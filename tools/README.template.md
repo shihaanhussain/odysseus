@@ -21,6 +21,8 @@
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
 
+<p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain</a></p>
+
 ## What you get
 
 - **A searchable gallery.** Find a style by name, look or section, and share its own page.

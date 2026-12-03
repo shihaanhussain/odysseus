@@ -18,7 +18,7 @@ fs.writeFileSync(P('docs/plans.js'),'window.PLANS='+JSON.stringify(PL)+';');
 fs.writeFileSync(P('docs/plan.js'),'window.PLAN=(()=>{'+planSrc+'return{detail,video,clip,shots,parts}})();\n');
 fs.writeFileSync(P('docs/data.js'),'window.STYLES=[\n'+S.map(o=>JSON.stringify(o)).join(',\n')+'\n];');
 fs.writeFileSync(P('docs/.nojekyll'),'');
-fs.writeFileSync(P('docs/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base,LINKS:Q.homeLinks,LD:Q.ld({'@context':'https://schema.org','@graph':[{'@type':'WebSite',name:C.title,url:base+'/',description:`${n} animation, motion and image styles with AI prompts and video plans.`},{'@type':'SoftwareSourceCode',name:'Style Bible Claude skill',codeRepository:gh,programmingLanguage:'JavaScript',license:'https://opensource.org/licenses/MIT'}]})}));
+fs.writeFileSync(P('docs/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base,LINKS:Q.homeLinks,LD:Q.ld({'@context':'https://schema.org','@graph':[{'@type':'WebSite',author:{'@type':'Person',name:'Shihaan Hussain',url:'https://github.com/shihaanhussain'},name:C.title,url:base+'/',description:`${n} animation, motion and image styles with AI prompts and video plans.`},{'@type':'SoftwareSourceCode',name:'Style Bible Claude skill',codeRepository:gh,programmingLanguage:'JavaScript',license:'https://opensource.org/licenses/MIT'}]})}));
 const t=read('tools/style.template.html');
 fs.rmSync(P('docs/styles'),{recursive:true,force:true});
 for(const o of S){const sibs=S.filter(x=>x.section===o.section),i=sibs.indexOf(o),near=S.filter(x=>x.section===o.section&&x.group===o.group&&x!==o&&!x.noPicture);
