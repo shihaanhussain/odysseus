@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 (2026-12-03)
+
+- New section, Video editing: 79 styles in 11 groups, each with a picture, a hand-written plan and notes.
+- New list page, Video editing styles: those 79 and 149 existing styles together.
+- 4,121 styles.
+
 ## 2.4.1 (2026-12-03)
 
 - New style: Cinematic podcast edit, with its picture, hand-written plan and notes. 4,042 styles.

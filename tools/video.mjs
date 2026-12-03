@@ -28,6 +28,7 @@ const overrule = o => { const n = o.name.toLowerCase(), L = over.filter(v => v.s
 
 // group -> [recipe, structure]; the words rules below can change the recipe for one style
 const G = {
+  'Video editing': ['edit', 'beatcut'],
   'Animation|Japanese anime and feature animation': ['anime', 'story'], 'Animation|Korean and Chinese animation and comics': ['webtoon', 'story'],
   'Animation|Western hand-drawn animation': ['toon', 'story'], 'Animation|CG features and stylized 3D': ['cgfilm', 'story'],
   'Animation|Graphic hybrids and game-cinematic': ['hybrid', 'story'], 'Animation|European auteur and graphic-novel animation': ['gnovel', 'story'],

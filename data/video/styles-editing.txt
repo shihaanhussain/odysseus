@@ -1,0 +1,80 @@
+# slug | signature move | picture detail | never | recipe | story
+jump-cut-vlog | breath and pauses removed, head position skips, one tiny punch-in on the key word | same speaker in three stacked positions, locked background, tight pacing | smooth dissolves, matching poses, empty pauses | captions | why
+iman-gadzhi-style-edit | slow push on a dark face, cut to grainy detail, small serif line fades in and holds | near-black grade, warm key light, thin serif line, film grain, wide empty margins | yellow captions, emoji, fast zooms, money promises | captions | risefall
+multicam-podcast-edit | cut lands on the answer, reaction angle held for one beat, wide resets the room | three matching angles, two microphones, same eye line and light | one camera only, crossed eye lines, mismatched colour | credits | interview
+split-screen-podcast | active speaker's frame brightens and grows slightly while the other listens | two equal frames, thin divider, matched head size, shared caption line | different head sizes, covered mouths, overlapping faces | captions | debate
+podcast-b-roll-edit | speaker for one line, cutaway arrives on the noun, speaker returns on the point | speaker frame beside the thing being discussed, voice waveform unbroken | random stock, cutaways that do not match the noun | captions | essay
+audiogram | waveform rises with the voice, active word lights, picture breathes by two percent | square artwork, clean waveform, one caption line, progress bar | moving footage, fake waveform, crowded text | audioviz | interview
+reaction-video | main clip pauses, face frame grows for the comment, then shrinks back | large clip, corner face with a clear emotion, pause mark | copied film clip, covered action, neutral face | captions | scene
+rant-edit | each claim punches closer, word slams on stress, dead stop before the final line | extreme close crop, huge word, tilted frame, shake blur | calm framing, small text, music under everything | captions | claims
+cutout-presenter-edit | presenter slides in with a white edge, graphic builds behind on each noun | clean white cutout edge, flat backdrop, objects larger than the presenter | soft halo edges, cluttered backdrop, floating feet | captions | how
+retention-edit | new angle, object, text or sound every two seconds, open question kept on screen | progress bar, next-step counter, bright object, close face | long holds, change with no meaning, clutter everywhere | captions | challenge
+sludge-edit | panels keep moving at different speeds while one caption stays centred | stacked story, gameplay and satisfying clip in one tall frame | single calm shot, copyrighted game footage, unreadable caption | edit | gag
+seamless-loop-edit | closing move matches the opening frame, last word completes the first sentence | matching first and last frames joined in a ring | fade to black, outro card, jump at the join | edit | loop
+countdown-list-edit | big number slams, clip plays, mini board fills, pause before number one | large numeral, small rank board, one clear clip | all items at once, random order, covered clip | edit | rank
+slow-living-edit | each shot holds a full action, sound of water or paper leads the next shot | window light, hands at work, soft grain, empty space | fast cuts, big captions, loud music | field | observe
+raw-phone-edit | arm shifts, focus hunts once, hard cut, plain caption stays low | phone framing, uneven light, real mess, one simple caption | studio grade, stabilised glide, animated titles | phone | journey
+character-edit | slow look, flash of memory, drop on the stare, last still | one face in three moods, strong grade, glow on the eyes | real celebrity, film stills, text spam | edit | beatcut
+flow-edit | exit speed and direction match the next entry, curve carries through the cut | matching motion lines across three frames | hard flashes, opposing directions, shake | edit | beatcut
+beat-sync-edit | cuts follow kick and snare, one held shot breaks the pattern | clip blocks lined to waveform peaks | cuts between beats, random flashes | edit | beatcut
+thirst-edit | slow turn, light sweep, close detail, smile held on the chorus | soft bloom, warm skin, shallow focus, adult fully dressed | minors, nudity, real celebrity | edit | beatcut
+scenepack-edit | matching looks, matching gestures, then the odd one out | contact sheet of one subject, selected frames marked | unrelated clips, unlicensed film | edit | beatcut
+manga-music-edit | panel border cracks, layers slide, eyes hold for one beat, white flash | ink panels, screentone, one colour accent, separated layers | copied manga pages, coloured anime frames | comic | beatcut
+twixtor-edit | fast entry, near stop at contact, smooth crawl, snap to the next hit | ghosted in-between frames, one frozen contact point | warped limbs, constant slow motion | edit | beatcut
+raw-clip-edit | simple cuts, matched motion, one speed change at the drop | clean clips, natural grade, precise cut marks | glow, shake, overlays, text | edit | beatcut
+sad-edit | rain or window light moves, figure pauses, line fades, cut to empty place | blue-grey grade, lone figure, small soft text, grain | fast cuts, bright colour, self-harm imagery | edit | parable
+typography-edit | word shape follows its meaning, stacks and cuts to the next phrase | large words around a cutout figure, tight grid | tiny subtitles, copied lyrics | kinetic | music
+mashup-edit | source A, source B, shared gesture joins them, final hybrid frame | two worlds meeting on one matching line | no shared idea, unlicensed film | edit | compare
+minimal-motion-graphics | single shape enters, changes meaning once, rests | large empty field, one circle, one accent, precise spacing | icon clutter, gradients, many easing types | geometric | why
+keynote-product-film | light edge travels over the object, detail fills frame, one claim replaces it | black or white void, rim light, floating product, clean large type | real logos, busy scenery, long copy | cg | demo
+3d-product-animation | turn, parts separate along one axis, key part glows, parts close | aligned floating parts, soft shadow, one accent part | impossible parts, random floating bits | exploded | teardown
+screen-zoom-edit | cursor moves, camera eases to target, click ring, pull back | rounded app window, enlarged button, cursor ring, soft backdrop | raw full screen, shaky zoom, fake private data | screen | tutorial
+cyber-glitch-edit | signal slips, RGB layers split, block tears, image locks back | cyan and red channel split, scan blocks, dark subject | constant distortion, unreadable frame | edit | beatcut
+true-crime-edit | time appears, place pushes in, file line lights, interview answers | dark desk, map, dated photo, red time mark, empty place | gore, real victims, guilt stated as fact | evidence | minute
+nature-documentary-edit | wide place, detail, wait, one decisive action, long breath | animal small in habitat beside a sharp detail | constant music hits, wrong animal, fake behaviour | field | observe
+continuity-editing | wide, shot, reverse and action match keep the same line | three shots with one eye line and screen direction | crossed line, changed prop, jump in action | credits | scene
+montage-sequence | repeated action improves step by step, music carries the gaps | five stages of one task in a rising strip | unrelated pretty shots, no change | edit | journey
+cross-cutting | place A, place B, shorter each time, both meet | two moving subjects aimed toward each other, alternating strip | same place, no link between events | credits | debate
+elliptical-editing | action begins, gap, result already there | start and result with a blank missing middle | every step shown, confusing gap | edit | journey
+discontinuity-editing | angle flips, time skips, sound breaks, viewer notices the cut | misaligned frames, reversed direction, broken strip | accidental errors, smooth matching | edit | essay
+long-take | camera follows, waits, reveals and settles without a cut | one unbroken frame with a traced camera path | cuts, many angles | cinema | scene
+hidden-cut | dark back fills frame, take changes behind it, move continues | foreground object covering the join between two matching places | visible flash, mismatched speed | fxtrans | trans
+non-linear-edit | ending first, return, missing piece, ending seen anew | numbered story frames in shuffled order | random order, lost cause | edit | reveal
+jump-cut | subject disappears from one position and appears in the next | one set, three displaced poses | new angle, smooth dissolve | edit | scene
+smash-cut | sound and motion peak, instant silence in the next place | loud hot frame touching a still cold frame | dissolve, matching mood | edit | gag
+j-cut | next sound starts under the current picture, picture follows | timeline with audio starting left of the picture cut | aligned audio and picture cut | credits | scene
+l-cut | picture cuts to listener while the voice continues | timeline with audio running right past the picture cut | aligned audio and picture cut | credits | scene
+cutaway-and-insert | main action, detail that explains it, return on the same motion | wide action with a precise detail inset | unrelated detail, changed prop | credits | scene
+freeze-frame-narration | motion stops, colour drops, name card enters, sound snaps it back | frozen mid-action figure, graphic outline, short label | blurred freeze, long card | edit | every
+hip-hop-montage | four tiny actions, four sounds, repeat faster, stop on result | tight grid of hand, eye, switch and object details | wide shots, slow dissolves | edit | process
+in-camera-edit | record, stop, move, record; each start matches the last end | camera roll with ordered shots and record marks | post effects, reordered clips | phone | observe
+mixed-media-edit | footage freezes, drawing continues it, paper carries it out | live photo edge, pencil line, torn paper, solid object | random stickers, one uniform texture | collage | essay
+photo-stop-frame-edit | eight stills advance, one pose holds, sequence repeats | contact strip of small pose changes | smooth video, morphing | photo | loop
+comic-panel-edit | panel opens on action, figure breaks border, next panel slams in | inked frames, halftone photo, crossing border, blank bubbles | copied comics, crowded text | comic | story
+surreal-collage-edit | object opens, small figure enters, scale reverses | giant object, tiny person, flat sky, clean cut edges | random pile, gore, matching perspective | collage | whatif
+film-emulation-edit | grain lives, highlight glows red at edge, gate breathes slightly | soft highlights, warm skin, fine grain, red halation | heavy scratches, fake burn over every shot | edit | essay
+dv-camcorder-edit | zoom rocks, exposure jumps, record cut, date advances | soft video edges, interlace lines, date corner, on-camera light | film grain, clean HD, horror effects | foundfoot | observe
+sports-hype-edit | wait, sprint, slow contact, crowd burst, number slam | athlete frozen at peak, diagonal streaks, score-like number without brand | real teams, logos, random shake | edit | beatcut
+gaming-montage | setup, hit, replay detail, next hit on snare | invented game frame, hit marker, short combo number | copied game footage, flashing without plays | edit | beatcut
+gym-edit | breath, plate sound, rep cuts, failed lift, final lift | dark gym, chalk, strained hand, rim light | body shaming, unsafe form, fake before-after | edit | challenge
+car-edit | headlight wakes, wheel turns, launch, long rolling hold | wet road, low car, light streaks, no badge | real badges, crashes, constant shake | edit | beatcut
+travel-film-edit | door opens to sea, turn matches street, sky closes the day | two places joined by one line, strong depth | random landmarks, fake map | edit | journey
+sam-kolder-style-edit | body crosses as mask, ramp through sky, slow landing in the new place | vivid sky, strong subject mask, curved motion blur | flat colour, locked shots, copied shots | edit | beatcut
+hyperlapse-edit | subject stays locked as streets and light rush around it | stable centre, streaked sides, several sun positions | unlocked centre, jitter | timelapse | tour
+wedding-film-edit | voice of vow, hand, look, aisle, dance, quiet last light | soft daylight, rings or cloth, invented couple, film grain | fake luxury, random effects | field | story
+food-sound-edit | knife, sizzle, pour, crack, bite, silence | wet food detail, steam, sound spikes | music over sound, plastic food | macro | process
+quick-cut-recipe | ingredient lands, hand acts, finished state replaces it on the beat | top view, ordered ingredients, one hand, finished dish | chef talk, skipped step, wrong utensil | bench | tutorial
+product-ad-edit | problem freezes, product crosses, benefit shown once, end pack | hero object, clean light, one proof detail, empty call area | false claim, real logo, coupon clutter | cg | solve
+ugc-ad | problem to camera, product in hand, close proof, honest limit | phone framing, real room, unbranded item, simple caption | fake review, hidden ad, studio set | phone | demo
+real-estate-tour-edit | door, hall, reveal, detail, window, outside | straight verticals, open doorway, room sequence | warped walls, random rooms, speed shake | building | tour
+event-recap | arrival, crowd, speaker, detail, peak, farewell | crowd energy beside badge-like detail with no readable brand | empty room, logo wall, random smiles | edit | journey
+trailer-edit | quiet line, three questions, blackout, peak run, title space | wide frame, black gaps, rising image strip | full ending, real studio logo | edit | reveal
+brand-film | small need, choice, human result, quiet product | natural light, one person, object used in real life | feature list, logo everywhere | cinema | parable
+corporate-video | result, person, work in action, proof, next step | clean office, person at work, restrained lower strip | handshake stock, fake numbers, buzzword wall | corporate | case
+reaction-sticker-edit | clip says one thing, sticker denies it, pause, small return gag | one clear clip, oversized face sticker, arrow, simple symbol | copyrighted meme, celebrity, sticker spam | memeclip | gag
+deadpan-edit | odd action, wide hold, one blink, cut late | flat wide frame, tiny strange detail, centred neutral person | laugh track, fast zoom, mugging | edit | comedy
+crash-zoom-comedy | normal shot, instant zoom, one sound, hold too long | nested zoom frames ending on a face | slow push, many zooms | memeclip | gag
+cutaway-gag | line promises scene, hard cut, gag, hard return | plain conversation next to absurd scene | slow setup, copied cartoon | memeclip | comedy
+game-overlay-comedy | quest appears, bar drops, choice fails, reward is useless | ordinary person, original health bar, choice box and quest mark | real game interface, too much text | memeclip | gag
+ai-story-reel | character enters, choice, trouble, turn, same face in final image | three consistent scenes, one character, clear progression | face changes, extra fingers, real person | aiscene | story
+ai-talking-object | object wakes, complains, gets used, last look | one ordinary item, simple face, real kitchen scale | famous character, human skin, gore | aiscene | gag
