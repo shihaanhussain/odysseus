@@ -1,0 +1,27 @@
+name: Skill branch
+# keeps a small copy of the skill, so installing it does not download the pictures
+on:
+  push:
+    branches: [main]
+    paths: ['plugin/**', '.claude-plugin/**', 'LICENSE*', 'CREDITS.md', '.github/workflows/skill.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            plugin
+            .claude-plugin
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git config core.sparseCheckout false
+          B=$(git rev-parse HEAD)
+          W=$(mktemp -d)
+          cp -r plugin .claude-plugin LICENSE LICENSE-CONTENT.md CREDITS.md "$W"
+          cd "$W" && git init -q -b skill && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Skill from $B"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" skill

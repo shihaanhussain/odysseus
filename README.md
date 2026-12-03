@@ -70,7 +70,7 @@
 ## Use it in Claude Code
 
 ```sh
-claude plugin marketplace add shihaanhussain/style-bible
+claude plugin marketplace add https://github.com/shihaanhussain/style-bible.git#skill
 claude plugin install style-prompts@style-bible
 ```
 

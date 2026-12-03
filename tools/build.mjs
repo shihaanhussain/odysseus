@@ -29,7 +29,7 @@ for(const o of S){const sibs=S.filter(x=>x.section===o.section),i=sibs.indexOf(o
   PREV:pv.slug,NEXT:nx.slug}))}
 fs.writeFileSync(P('docs/sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+['/',...S.map(o=>`/styles/${o.slug}/`)].map(u=>`<url><loc>${base}${u}</loc></url>`).join('\n')+'\n</urlset>\n');
 fs.writeFileSync(P('plugin/skills/style-prompts/styles.json'),'[\n'+S.map(({id,noPicture,original,pending,...o})=>JSON.stringify(o)).join(',\n')+'\n]\n');
-fs.writeFileSync(P('.claude-plugin/marketplace.json'),JSON.stringify({name:C.repo,owner:{name:C.owner},plugins:[{name:'style-prompts',source:'./plugin',description:`Find any of ${n} visual styles and make a picture in it.`}]},null,2)+'\n');
+fs.writeFileSync(P('.claude-plugin/marketplace.json'),JSON.stringify({name:C.repo,description:`${n} visual styles with a prompt and a picture for each.`,owner:{name:C.owner},plugins:[{name:'style-prompts',source:'./plugin',description:`Find any of ${n} visual styles and make a picture in it.`}]},null,2)+'\n');
 fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'1.0.0',description:`Find any of ${n} visual styles and make a picture in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
 const sec=new Map();S.forEach(o=>sec.set(o.section,(sec.get(o.section)||0)+1));
 const sm=(C.samples||[]).map(k=>S.find(o=>o.slug===k)).filter(Boolean),cell=f=>sm.reduce((a,o,i)=>(i%3?a[a.length-1].push(f(o)):a.push([f(o)]),a),[]);

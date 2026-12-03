@@ -50,7 +50,7 @@
 ## Use it in Claude Code
 
 ```sh
-claude plugin marketplace add {{OWNER}}/{{REPO}}
+claude plugin marketplace add https://github.com/{{OWNER}}/{{REPO}}.git#skill
 claude plugin install style-prompts@{{REPO}}
 ```
 
