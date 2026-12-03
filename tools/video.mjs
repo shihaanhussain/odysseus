@@ -15,7 +15,7 @@ export const groups = {};
 for (const [k, palette, staging, proof, negative] of rows('groups.txt')) groups[k] = { palette, staging, proof, negative };
 // hand-written lines for single styles: slug | signature move | what makes its picture unmistakable | what it must not become
 export const notes = {};
-for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative, recipe, story] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move, detail, negative, recipe, story } }
+for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative, recipe, story] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move: move === '-' ? '' : move, detail, negative, recipe, story } }
 export const groupOf = o => groups[o.section + '/' + o.group] || groups[o.group];
 export const sections = Object.fromEntries(rows('sections.txt').map(([k, line, shape, camera, material, colour, negative]) => [k, { line, shape, camera, material, colour, negative }]));
 export const images = {};

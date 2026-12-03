@@ -1,0 +1,205 @@
+gobekli-tepe-neolithic | torchlight wakes a fox on a pillar, then a crane | T-stones, ring, dust | pyramids, writing
+mesopotamian-ziggurat | a file of lamps climbs the great stair | mud brick, steps | smooth point
+minoan-palace | light drops down a well onto a blue wave wall | red taper columns | marble white
+phoenician-architecture | a mast passes a stone quay temple | dressed block, leaf capitals | Greek front
+nabatean-rock-cut | a canyon opens and the rose face is there | carved cliff, sand | free-standing
+achaemenid-palace | a shadow climbs a carved stair of visitors | tall columns, beast heads | arches
+parthian-iwan | wind crosses a hall open on one side | brick vault, stucco | columns
+sasanian-palace | birds pour out of the great arch | mud brick, barrel dark | dome
+harappan-city | water fills the stepped bath at dawn | baked brick, drains | temple
+talud-tablero | sun steps up slope, panel, slope, panel | framed tiers | sheer wall
+puuc-maya | noon slides and the mosaic frieze turns to teeth | plain below, rich above | steep pyramid
+chan-chan-adobe | a low sun finds fish along a mile of wall | adobe, net relief | stone
+ancient-yemeni-tower | windows light one by one up a mud tower | white tracery | glass
+etruscan-temple | a painted figure strides the ridge against storm | deep porch, terracotta | marble
+anglo-saxon-church | a bell rocks in a small tower | strip stone, triangle arch | spires
+merovingian-crypt | a candle goes down among borrowed columns | low vault | height
+carolingian-westwork | doors open between two heavy towers | gallery, mass | tracery
+visigothic-church | a horseshoe of light crosses a tight stone floor | dry joints | pointed arch
+asturian-pre-romanesque | a rope of stone runs the tall hall | narrow, carved | dome
+armenian-church | cloud lifts off a cone on a gorge | tufa, cone | onion
+kievan-rus-church | snow light moves over clustered helms | white wall | gold onions
+cistercian | plain light walks a pale nave | bare stone | images
+norman-arab-byzantine | gold wakes under a honeycomb ceiling | mosaic, pointed | bare
+stave-church | a dragon end breaks snow | dark tiers, shingles | stone
+early-english-gothic | three lancets brighten left to right | slender shafts | big tracery
+decorated-gothic | a leaf capital seems to turn in sun | flowing tracery | plain
+perpendicular-gothic | the eye runs up to a fan and opens | vertical grid | round arch
+rayonnant-gothic | the wall goes to rose and blue | glass, thin stone | mass
+flamboyant-gothic | tracery flickers as cloud passes | flame curves | straight bars
+venetian-gothic | a boat's light ripples up ogee arches | canal, quatrefoil | dry street
+brick-gothic | gulls step up the gable | red brick, vast | carved stone
+mudejar | shade draws the brick lace | tile, carved wood | marble
+manueline | spray hits a portal of stone rope | coral, knots | plain
+plateresque | light picks the front like silverwork | dense relief | calm
+isabelline-gothic | a carved curtain of stone fills with dusk | lace, shields invented | plain
+motte-and-bailey | the gate drops and smoke leaves the mound | timber, ditch | stone keep
+star-fort | we rise and the star appears | bastions, moat | towers
+umayyad-architecture | striped arches recede and one lamp walks | gold mosaic | pointed
+abbasid-architecture | a figure winds up the outside of the tower | spiral, stucco brick | slim minaret
+fatimid-architecture | keel arches take the sun in turn | carved stone | tile
+mamluk-architecture | shade falls into a deep door | stripe, carved dome | brick
+ottoman-architecture | domes step down as gulls wheel | cascade, pencil towers | onion
+seljuk-architecture | stars of brick turn as we pass | portal, pattern | smooth
+timurid-architecture | turquoise ribs fill with dawn | vast iwan, tile | white
+safavid-isfahan | a vine of tile climbs the dome | curving floral blue | brick bare
+mughal-architecture | mist lets go of white marble | inlay, axis | red only
+moorish-architecture | a pool holds a lace arch still, then a leaf | stucco, tile | gilt
+sudano-sahelian | a mason climbs the beam ends with wet mud | earth, timber | stone
+swahili-coral-stone | a carved door opens on sea light | niches, coral lime | brick
+indo-islamic | jali stars slide across a floor | red stone, kiosk | glass
+caravanserai | camels pass from glare into arcade | court, gate | garden
+dravidian-temple | a lamp rises past a thousand small figures | gate tower, tank | plain spire
+nagara-temple | the spire fills from its foot with sun | honeycomb curve | dome
+hoysala-temple | rain brings up the soapstone lace | star plan | tower
+vijayanagara | a stone horse rears as shade moves | granite pillars | brick
+kalinga-temple | a wheel of stone turns with the day | ribbed curve | flat
+maru-gurjara | rings of carving circle up into white | marble dome | colour
+bengal-terracotta-temple | dusk warms red tiles of boats and dancers | hut roof | stone
+kerala-wooden-architecture | rain runs off the long roof past a gable | wood, tile | dome
+sikh-architecture | gold lies down on water at lamp time | white, flute | crowd face
+khmer-temple | a root flexes and a tower leans into it | lotus, gallery | clean
+burmese-pagoda | a bell of gold takes the first sun | filigree | pagoda tiers
+thai-temple | roof over roof over roof lifts its tips | colour tile, gold | dull
+rumah-adat | a saddle roof breaks mist | piles, thatch | flat
+bahay-kubo | bamboo creaks and the ladder is drawn | nipa, posts | brick
+dzong | a high wall turns red at sundown | white slope, band | spires
+newar-pagoda | pigeons spiral off tier by tier | brick, struts | stone
+stepwell | feet go down and the blue comes up | zigzag stairs | pool
+tang-timber-hall | a lantern shows one bracket, then the forest of them | low, broad | curled eaves
+song-architecture | an eave lifts the rain off its tip | refined, slender | heavy
+ming-palace | yellow roofs wake across marble | red columns | grey
+tulou | a drum of doors opens ring by ring | earth, round | square
+hui-style | a black gable steps into a pond | white wall | red
+yaodong | smoke leaves an arch in a yellow cliff | loess, paper window | house
+shinden-zukuri | a boat of music drifts past open halls | pond, floor | walls
+shoin-zukuri | a screen slides and pine gold faces pine | tatami, alcove | chairs
+sukiya-zukuri | a guest stoops and the small room is large | paper, branch | ornament
+minka | smoke goes up inside the thatch | beams, hearth | tile
+japanese-castle | cloud lets the white keep go | curved base, tiers | towers round
+hanok | a paper door glows and floor warms | curved tile, oak | tatami
+giyofu | a clock tower tries a wooden dome | clapboard, odd | true western
+palladian-villa | sun squares the porch and the fields agree | temple front | asymmetry
+french-renaissance-chateau | a boat slips under the gallery | steep slate, turrets | flat
+polish-renaissance-attic | swallows thread the arcaded court | parapet scrolls | plain
+herrerian | shade draws one hard line on granite | severe, slate | ornament
+tudor | a casement opens under twisted chimneys | half timber | symmetry
+elizabethan-prodigy-house | the whole front flashes with sunset | glass grid, towers | few windows
+jacobean-interior | a fire finds straps in plaster | dark panel | white
+brancovenesc | a twisted column turns with the walker | loggia, carved | classic
+roman-baroque | the front swells, dips, and the sky is in it | curve, broken top | flat
+churrigueresque | candle after candle and the gold never ends | carved riot | calm
+sicilian-baroque | a laugh of stone holds up the balcony | honey, stairs | plain
+andean-baroque | stone flowers flatten in highland sun | mestizo relief | depth
+naryshkin-baroque | red and white tiers climb into snow | lace trim | grey
+elizabethan-russian-baroque | turquoise and gold slide by a sleigh | columns | brick
+earthquake-baroque | a typhoon passes and the church has not moved | thick, low | tall
+rococo-interior | shells of gold swim in mirrors | pastel, curve | straight
+cape-dutch | a white curl of gable under a tablecloth cloud | thatch, oak | tower
+spanish-colonial | a fountain talks to an arcade | tile, white | snow
+portuguese-azulejo-facade | a tram's shade runs along blue tile | pattern street | bare
+georgian | fanlights come on down the row | brick, sash | turret
+adam-style | a pale medallion catches morning | plaster, pastel | heavy
+federal-style | an oval room holds one long sunbeam | slender | bulky
+empire-style-interior | a green drape falls by gilt laurel | mahogany | pastel
+biedermeier-interior | a clock ticks in honey wood | plain, curve | gilt
+greek-revival | dawn files between white columns | porch | brick arch
+egyptian-revival | a winged disc takes fire at noon | battered wall | dome
+gothic-revival | a spire writes on fog | bands, points | round
+carpenter-gothic | icicles copy the gingerbread | steep wood | stone
+collegiate-gothic | leaves fall through a quad bell | ivy, tower | glass
+scots-baronial | a raven circles a corbelled turret | grey, crow-step | stucco
+italianate | brackets throw teeth of shade | tower, eaves | steep
+second-empire | iron cresting sparks in storm | mansard | flat
+queen-anne-house | the porch wraps and we follow it round | turret, shingle | box
+stick-style | boards cross like drawing on the wall | stick frame | brick
+shingle-style | fog silvers one skin of shingle | porch, sweep | trim
+richardsonian-romanesque | an arch swallows a carriage | rough stone | fine
+beaux-arts | a crowd parts on the grand stair | pairs, sculpture | plain
+chateauesque | a train arrives under copper spires | steep hotel | low
+moorish-revival | a curtain lifts in a striped arch | onion, theatre | gothic
+mayan-revival | light combs the stepped block | concrete, abstract glyph | stone ruin
+indo-saracenic | domes and clocks share a monsoon sky | civic, arches | pure type
+mission-revival | a bell swings in a curved wall | stucco | brick
+pueblo-revival | a beam end draws the hour | soft adobe | sharp
+mediterranean-revival | palms comb a pink wall | tile, court | grey
+dragestil | a dragon gable bites sleet | wood, red | stone
+russian-revival | a tent roof of tile shines after rain | pattern | plain
+edwardian-baroque | a dome clears fog over a boulevard | white, heavy | light
+swiss-chalet-style | geraniums nod under the great eave | carved, snow | flat
+arts-and-crafts-house | a hearth is lit and the inglenook fills | brick, oak | chrome
+glasgow-style | a tall chair's shade crosses white | rose, grid | curves heavy
+modernisme | a wall ripples and its tiles swim | iron, bone | straight
+liberty-style | a lily of iron opens on a balcony | floral | stone plain
+national-romantic | a granite tower lets one lamp out | folk, north | stucco
+prairie-style | dusk lies flat along the eaves | horizontal, art glass | tall
+american-craftsman-bungalow | a lamp warms tapered posts | porch, rafters | towers
+chicago-school | a grid of windows takes the whole street's sky | steel, brick | ornament
+brick-expressionism | a prow of brick cuts fog | angles, dark | white
+amsterdam-school | brick swells round a corner like dough | tower | flat
+expressionist-architecture | a crystal roof gathers dawn | drip, shard | box
+constructivist-architecture | a glass stair fills with red | volumes, mast | classic
+de-stijl-interior | a red plane slides and the room is bigger | black lines | curves
+bauhaus-building | curtain glass turns from sky to workers | white block | gable
+international-style | a slab floats over its own lights | steel, glass | mass
+stalinist-skyscraper | a spire steps into searchlights | tiers | flat
+usonian | a door opens and the house is garden | wood, low | upstairs
+organic-architecture | a wall bends to let a rock by | stone, plants | right angle
+mid-century-modern-interior | a record drops and low sun finds walnut | glass wall | gilt
+danish-functionalism | a lamp swings over a plain good table | light wood | drama
+brutalism | rain darkens the mass floor by floor | raw, deep | glass
+metabolism | one pod's light goes out on the core | capsules | curtain
+structural-expressionism | clouds slide behind one giant X | frame | hidden
+critical-regionalism | a wind wall turns heat to shade | local stone | glass tower
+postmodern-architecture | a huge keystone winks at columns | colour, play | pure
+blobitecture | the skin breathes silver | bulge | edge
+parametricism | a wave runs the roof and does not stop | flow | grid
+neo-futurism | a white wing opens over a bay | aero | brick
+new-classical | new columns take an old light | proportion | glass
+memphis-interior | a squiggle shelf drops its ball | laminate | wood
+minimalist-interior | a chair waits while the sun arrives | bare | things
+wabi-sabi-interior | dust turns above a worn bench | clay | new
+japandi-interior | linen lifts over oak | low | bright
+maximalist-interior | a parrot print swallows a lamp | jewel | white
+hollywood-regency | a lacquer door doubles in mirror | symmetry | rustic
+biophilic-architecture | mist drips down a balcony forest | green | bare
+mass-timber-architecture | light walks a hall of beams | wood | steel
+arcology | evening comes on all over the mountain city | terraces | suburb
+igloo | the dome glows as a block is set | snow, blue | brick
+tipi | flaps turn to the wind | cone, plain, invented pattern | sacred copy
+longhouse | smoke slots light a long hall | bark, arch | brick
+hogan | a door faces dawn under earth | log, mound | stone
+plank-house | rain runs a carved front by the sea | cedar, invented crest | copied clan art
+cliff-dwelling | the shade line climbs off the rooms | stone, overhang | free
+turf-house | a sheep grazes the roof | turf, gable | tile
+trullo | cones of stone ring a lane | white, dry | wood
+black-forest-house | snow slides off the great hip | wood | flat
+log-cabin | a kettle's light in log chinks | lake | brick
+sod-house | grass blows on a wall | sod, plain | trees
+saltbox | the long roof takes the gale on its back | siding | porch
+shotgun-house | a fan turns through three rooms in a row | bright, porch | wide
+brownstone | stoops fill on a hot night | brown, carved | lawn
+dacha | a samovar steams among phlox | paint, wood | city
+zakopane-style | peaks pink behind carved gables | timber | stucco
+wooden-carpathian-church | shingles shine like fish in rain | onion, fir | stone
+queenslander | a storm cools the veranda | iron, stilts | cellar
+black-house-hebrides | ropes hum over thatch | stone, wind | timber
+beehive-clochan | sea fog goes round the stone hives | dry domes | mortar
+musgum-earthen-house | a figure climbs the ribs to mend rain | clay, tall | brick
+ndebele-house | a brush runs a black edge round blue | bold paint | copied exact pattern
+asir-house-painting | a hand adds one more stripe to the hall | bright bands | grey
+tibetan-house | colour strips snap on a white wall | black trapezoids | fake text
+yurt | the lattice opens and felt goes over | steppe | brick
+palafito | the tide lifts boats to the doors | stilts, paint | dry
+badgir-house | the tower drinks wind and a curtain moves | adobe | glass
+yakhchal | the cone keeps a blue block at noon | mud, desert | snow
+quonset-hut | sparks light a corrugated half-moon | tin | stone
+brazilian-favela-color | lights climb the hill with the music | paint, stack | slum pity
+french-formal-garden | fountains rise down the axis on cue | clip, gravel | wild
+english-landscape-garden | a cloud shade walks to the temple | lake, lawn | hedge rows
+italian-renaissance-garden | water steps from terrace to grotto | cypress | flat
+persian-garden | four channels meet under shade | pool, trees | lawn
+japanese-dry-garden | a rake draws a wave round a stone | gravel, moss | water
+chinese-scholar-garden | the moon gate frames a rock, then its twin | pond | lawn
+cottage-garden | bees cross a path that is all flowers | crowded | clipped
+xeriscape | a spike's shade tells the time on gravel | succulent | grass

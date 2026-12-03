@@ -1,0 +1,123 @@
+paper-cut-multiplane | paper hills slide at different speeds and a cut boat passes between them | cast shadows between sheets, scissor edges, fibre | painted gradients, single flat plane
+silhouette-animation | a jointed black figure bows and its shadow city lights behind | pinned joints, lace-like cut detail, glowing tissue | faces shown, grey shading
+collage-found-paper | a torn strip slaps down and the headline scrap becomes a wing | ragged white edges, glue ripple, mismatched scale | clean cutouts, one uniform texture
+photo-cutout-animation | a photo jaw drops on a pin and the arm arrives late | visible seams, pivot dots, jerky twos | smooth puppet rig, lip sync
+woodcut-linocut | a gouge clears white and a wave stands black | chatter marks, rough solid, few inks | thin even outlines, soft tone
+risograph | pink drops, then teal lands two pixels off and makes a third colour | grain, overlap, missed register | perfect alignment, many hues
+screen-print | a squeegee drags and one flat colour floods the stencil | opaque spot ink, crisp edge, slight gap | gradients, fine texture
+cuban-socialist-poster-animation | a fist-like flower snaps open in three poster beats | flat geometry, two hot inks, hand-cut type blocks blank | real slogans, photo realism
+textile-embroidery | needle pulls and thread rows tilt to catch light as a bird fills | thread direction, fabric ground, edge pull | flat fill, ink line
+textile-collage-wax-print | bright cloth shifts behind a cut figure so its dress pattern travels | repeated motif, layered edge, bold dye | faded tones, tiny detail
+stained-glass | sun moves behind and a king's blue cloak brightens pane by pane | dark leading, pooled jewel light, grain | even light, no leads
+mosaic-manuscript | tiles turn gold one by one along an arch | square stones, ink border, uneven glint | smooth paint, real scripture text
+pacific-barkcloth-pattern | a beater prints and the frond rhythm walks across bark | fibre, brown-black dye, repeat | copied sacred pattern, bright hues
+folk-art-ornament | a vine frames the sheet and two birds meet in the middle | mirrored flowers, flat colour, border | perspective, shading
+saul-bass | a paper arm bends and the bars it points at fall into place | jagged cut edge, two colours, slab space | gradients, smooth curves, real film title
+ray-and-charles-eames | each square shrinks into the next and the picnic is a dot | centred frame, constant zoom rate, nested border | cuts, drifting camera
+reduction-linocut | the block is cut again and the next colour covers the last | layered ink ridge, misregister, dwindling shapes | clean digital layers
+wood-engraving | a burin flicks and a feather turns from black to white | fine white lines, dense ground, tiny scale | black line on white, wide strokes
+drypoint | a needle scratches copper and the wiped ink keeps a soft halo | burr fuzz, plate tone, plate mark | crisp vector line
+etching | acid bubbles and a street darkens by line only | bitten line, hatching, warm plate film | flat wash, colour
+aquatint | a grey bites one step darker and the sky steps in | grain fields, stepped tone, sharp stop-out | smooth gradient
+mezzotint | a scraper rubs and a candle rises out of velvet black | dense rocker dots, soft edge light | outlines, bright paper
+crayon-lithograph | a greasy crayon skids on stone and a dancer turns | tooth of stone, broken stroke, flat tint | clean line
+chromolithograph | fifteen stones land in turn and a parrot grows rich | stippled tints, oil gloss, gold edge | two-colour print
+gig-poster-screenprint | a screen lifts and a wolf moon prints over halftone | flat inks, bold dots, deckle paper | band names, gradients
+collagraph | glued string and leaf are inked and their ridges come out | embossed texture, uneven black | flat cut
+monotype | one wipe of a rag takes the light out of a wet field | streaks, brush ghosts, one-off | repeated identical print
+gelatin-monoprint | a fern peels off and its white ghost sits in yellow | translucent layers, leaf veins | hard edges
+potato-print | the potato stamps fish, fish, half a fish | blotchy fill, repeat, starch gaps | fine detail
+mimeograph | a drum turns and the purple page comes out damp and crooked | purple ink, faint fill, typed blocks blank | crisp black
+thermal-receipt | a strip chatters up and a little sun prints in dots | heat dots, torn edge, fading | colour, high detail
+dot-matrix-printout | pins buzz and a banner unfolds sheet by sheet | dots, striped paper, sprocket holes | smooth line
+offset-newspaper | the photo leans closer and dissolves into dots | coarse rosette, show-through, yellow | glossy print, readable news
+rubber-stamp-art | thump, thump, and each owl is fainter | ink starve, rim marks, slight rotation | identical copies
+foil-print | light tilts and gold fills a fox on navy | mirrored line, crisp edge, dark card | flat yellow
+holographic-print | a star slides from green to violet with the hand | rainbow sweep, simple symbol | fixed colour
+lenticular-print | the card tips and the closed eye opens | vertical ribs, two states, ghost between | smooth morph
+gyotaku | paper lifts off and the fish is there, scale by scale | ink rub, scale texture, painted eye | drawn outline
+nature-print | a leaf is pressed and every vein stays | vein print, pale ground, ink gap | drawn leaf
+swiss-international-style | the photo locks to the grid, then one line slides and stops dead | flush-left blocks, white space, one red | centred, ornament
+dutch-total-design | blue, red and yellow blocks swap seats without overlap | tight grid, lower-case block, clear system | texture, shadow
+japanese-modern-poster | a red circle rises and stops above one black curve | vast space, flat symbol | clutter
+psychedelic-concert-poster | letters breathe and push into the shape of hair | melted forms, clashing pair of hues | straight type, muted colour
+1990s-rave-flyer | a chrome ball swells and the airbrushed grid falls away | chrome, lens flare, neon edge | flat modern layout
+new-wave-typography | stepped bars climb behind type that widens letter by letter | diagonals, dot screens, layered blocks | strict grid
+emigre-digital-type | big pixels grow a serif and slide over another layer | bitmap steps, overlaps, odd spacing | smooth outline
+brutalist-web | raw boxes drop unstyled and one oversized word pushes the rest down | default borders, hard yellow, no easing | rounded, soft shadow
+bento-grid | cards size up, one opens and the rest make room | rounded tiles, even gap, one focus | loose scatter
+editorial-grid | a full photo shrinks into its column as the headline settles | wide margin, serif, hairline | crowded page
+dark-luxury-branding | one gold line draws a mark and the light leaves | black field, thin metal, slow | bright colour, busy
+direct-mail-ad | the offer bursts, the coupon's dashed edge is cut | bold block, product shot, dashed box | minimal calm, real price claim
+museum-exhibition-poster | a cropped vase turns slowly past the edge of the sheet | tight crop, small type block | decoration
+conceptual-book-jacket | a red thread pulled from the spine becomes a road | one idea, flat field | scene full of people
+classic-paperback-grid | coloured bands slide in and a symbol drops to the centre | band grid, small seal | photo
+jazz-record-modernism | a tinted horn player flips off-centre and a block swings in | duotone, asymmetry, abstract bar | full colour
+cassette-insert | the J-card folds and the neon grid wraps the spine | narrow panels, fold lines | wide layout
+vinyl-label | the label spins up and the stripes blur to rings | centre hole, curved blocks | square layout
+spy-title-sequence | rings close on a walking silhouette and open on a skyline | circles, flat colour, silhouette | real film, faces
+motion-type-poster | a word stretches tall, repeats, and slips a row | elastic type, loop, poster crop | static captions
+concrete-poetry | words pour down and are the rain, then the roof | type as image only | drawn picture
+monogram | two letters slide, hook, and lock in a ring | interlace, even stroke | real brand mark
+wayfinding | an arrow runs along a wall, turns, and an icon answers | colour route, big sign | tiny text
+postage-stamp | perforations tear and a tiny engraved ship sails its frame | teeth, fine line, one ink | real country issue
+banknote-engraving | rosettes turn like gears behind an invented heron | guilloche, micro line, pale tints | real currency
+playing-card | a queen turns upside down and winks at herself | mirrored half, corner pips | single figure
+matchbox-label | a tiger strikes and the label flares | small emblem, misprint, cheap ink | fine detail
+crate-label | an orange rolls out of the orchard and fills the label | airbrush fruit, bold letters blank | real brand
+candy-wrapper | a wrapper twists and the mascot pops out grinning | foil crimp, hot pattern | muted tones
+cereal-box | milk splashes, loops fly, the mascot leaps the bowl | burst, big spoon, panel | real mascot
+toy-box | the window flares and the toy jumps toward us on action lines | plastic window, burst, hot type blank | calm layout
+arcade-flyer | a ship tears out of a chrome title over a grid | airbrush scene, neon | flat minimal
+vintage-travel-brochure | the panels unfold and the coast runs across all three | fold lines, warm sky | city map detail
+seed-packet | a seed cracks and the beet grows up out of its frame | botanical hero, worn border | photo
+ticket-stub | a ticket is torn and the stub keeps half the trapeze artist | perforation, codes blank | full poster
+passport-stamps | thump: an ink lion lands over yesterday's bridge | layered stamps, bleed, tilt | real country names
+parametric-poster | two line fields drift and a wave appears between | moire, fine lines | figures
+wartime-information-poster | one worker points, the arrow becomes a road | single gesture, flat colour | real state symbols
+magazine-cover | pages flick and the face lands under the masthead block | bold portrait, blank cover lines | real title or celebrity
+tabloid-front-page | a headline slams, a starburst spins, a circle rings a detail | huge block, rough photo | real person, real news
+bauhaus-poster | circle rolls down the bar and stops against the triangle | primaries, black bar | texture
+calligram-poster | written strokes run and settle as a running horse | picture from script | separate caption
+blackletter-graphic | a broad pen turns and the gothic stroke grows thorns | dense black, diamonds | thin sans
+graffiti-wildstyle | arrows shoot out of letters that keep interlocking | fills, 3D block, highlights | legible plain type
+chicano-lettering | a fine line turns into a rose and shades itself grey | thin script, rose, dot shade | thick cartoon line
+arabic-calligraphy-composition | strokes cross, rise, and balance as a boat shape | interlaced curves, dots, negative space | fake or sacred wording
+chrome-type-2000s | a bevel glints and a star flashes on the corner | chrome gradient, bevel | flat type
+bubble-type | letters puff like balloons and squeak together | gloss, round, highlight | thin letters
+app-icon-set | icons flip in turn and one jiggles | rounded squares, gradients | real app icon
+emoji-illustration | a round face blinks, melts and laughs | gloss dome, simple eyes | realistic face
+pictogram-set | a stick person walks from sign to sign doing each task | one weight, black | colour, detail
+brand-mascot-sheet | the mascot hops between poses on one sheet | same character, several poses | changing design
+packaging-mockup | a label wraps the bottle as the box closes | clean ground, soft shadow | real brand
+business-slide-deck | three cards rise and the chart finishes the sentence | title block, simple chart | dense text
+wedding-stationery | wash leaves grow round a fine script line blank | watercolour, thin pen, deckle | heavy type
+skate-deck-graphic | a skull-free tiger stretches down the deck as wheels spin | long vertical board, bold line | square layout
+band-t-shirt | the print cracks as the shirt is pulled | washed black, crack, faded ink | fresh bright, real band
+enamel-pin | the pin drops, spins and its enamel catches light | metal line, gloss fill | soft shading
+trading-card | a card tilts and the foil hero flashes | frame, foil texture, invented hero | real card game
+embroidered-patch-set | patches land and their stitched rims bite the denim | merrow edge, thread fill | flat sticker
+a-la-poupee-print | a rag dabs three inks and a pink dusk is one pull | blended colours, plate mark | hard separations
+carborundum-print | grit holds ink and a mountain sinks to velvet | sandpaper black, emboss | thin line
+catchpenny-print | crude panels hop along | blotchy colour, rough cut, rhyme boxes blank | gore, refinement
+chine-colle | a thin blue sheet lands under the etched line | tinted paper edge, fine etching | painted colour
+epinal-print | soldiers of paper march panel to panel | stencil colour, block line | shading
+hectograph | the page lifts from jelly and the drawing is purple and soft | violet blur, fading copies | black line
+mokulito | grain of plywood becomes the sea under a wash | wood grain, litho wash | clean ground
+photochrom | a grey harbour takes pale blue, then rose | photo base, dreamy tints | modern colour photo
+print-gocco | a flashbulb pops and a tiny strawberry prints | dotted edge, cheerful inks | large poster, realism
+stipple-engraving | dots gather and a cheek turns to the light | engraved dots, soft | line hatch
+tinsel-print | foil scraps are glued and the hero blazes in stage light | tinsel, punched dots, flat print | plain print
+viscosity-print | stiff and loose inks sort themselves and a rainbow bites | relief colour, etched levels | flat
+papel-picado-poster | cut tissue sways and the sun face is holes | perforation, bright sheets, string | solid print
+stencil-duplicator-zine | two colours miss and the page is folded anyway | rough paper, flat ink | registration
+pictorial-letterhead | smoke leaves the factory and crosses the bird's-eye city | engraved aerial, ornate type blank | real firm
+trade-card | roses part and a kettle steams on the card | gloss scrap, gilt, flowers | modern
+fruit-crate-label | sun lifts over rows and a giant orange rolls up | airbrush, orchard, deep sky | real brand
+luggage-label | a train curves past the hotel and sticks on leather | silhouette, curve, gummed edge | real hotel
+cigar-band | the medallion turns in gold relief | emboss, red, gold, tiny | real cigar brand
+psychedelic-rock-poster | letters drip and swallow the dancer | melted type, vibration | legible layout
+polish-poster-school | a coat opens on a birdcage full of sky | paint, surreal metaphor, hand letters blank | slick photo
+cuban-poster-school | one flat flower becomes a loudspeaker | silkscreen, bright flat | slogans
+private-press-book | the press bites and the initial grows leaves | deep impression, deckle, red | flat print
+anti-design-layout | type collides, falls, and a page is taped over it | broken grid, rough crop | tidy alignment

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 (2026-12-03)
+
+- Every one of the 4,041 styles now has its own hand-written motion, picture notes and negatives.
+- Pictures for the last 151 styles: every style has one.
+- Five new code films (geometric, map, kinetic type, papercut, generative) and four clips from a video model (clay, puppet, noir, anime).
+
 ## 2.3.0 (2026-12-03)
 
 - Longer prompts: a key moment, shape language, line and edges, viewpoint, materials, colour use, level of detail, mood and correctness, with craft rules written for each of the 18 sections.

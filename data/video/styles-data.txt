@@ -1,0 +1,144 @@
+natural-history-plate | a shell is inked, tinted, and turns to its second view | stipple, fine wash, specimen spacing, plate mark | scenery, cartoon face
+alchemy-diagram | a sun and moon pour into one vessel and a dragon bites its tail | woodcut line, symbols, banners blank | modern icons
+celestial-atlas | brass spheres turn and a painted bear walks into its stars | engraved rings, gilt, dark blue | photo space
+portolan-map | a coast inks itself and compass lines shoot across the sea | rhumb lines, coast-crowding marks blank, vellum | inland detail, satellite
+vesalius-anatomy | a muscle figure shifts weight and one layer falls like cloth | engraved hatching, landscape behind | gore, colour photo
+botanical-press | a fern is laid, pressed, and browns along its edges | specimen tape, label blank, flat shadow | living plant
+patent-plate | parts slide out and find their numbers blank | fine line, hatching, several views | colour, perspective drama
+isotype | one figure becomes ten and the row says the amount | identical icons, flat colour, counted rows | scaled icons, bars
+stratigraphy | a layer settles, tilts, and the next covers it | banded patterns, fault line, fossils | landscape photo
+weather-chart | a cold front walks east and the pressure lines squeeze | isobars, toothed fronts, pale map | cartoon sun icons
+medical-moulage | light crosses a wax hand and the case door clicks | matte wax, pins, old label blank | wounds, gore
+feynman-diagram | two arrows meet, a wave joins them, two leave | plain line, wiggle, vertex dot | glowing particles, readable formula
+bump-chart | lines swap places and one colour climbs to first | thick rounded lines, end dots | legend clutter, bars
+slope-chart | two columns hold and the lines tilt between, one against the rest | thin lines, one accent | extra years, gridlines
+waffle-chart | squares tick on ten at a time until the share is clear | hundred squares, two tones | pie, 3D
+beeswarm | dots fall and shove sideways until they fit | packed dots, one axis | overlap, bars
+ridgeline-plot | hills rise back to front and one peak drifts right | overlaps, soft fill, shared axis | separate panels
+violin-plot | shapes breathe out from a line to show where values crowd | mirrored curve, median dot | bars
+box-plot | whiskers stretch, the box snaps, one outlier pops off | thin line, box, dots | decoration
+sankey-diagram | streams pour left to right and one splits to a trickle | width is value, soft curves | arrows of equal size
+chord-diagram | ribbons arc across the ring and one thick tie lights | circle, coloured ribbons | hairball
+treemap | a block splits into blocks and the largest keeps its place | nested tiles, shade by group | circles
+sunburst-chart | rings unfold outward from the centre, a slice opens | radial levels, one hue family | 3D pie
+circle-packing | small circles drop into big ones and settle | nested round, gaps | overlap
+heatmap | cells warm one by one and a hot corner appears | grid, single ramp | rainbow
+calendar-heatmap | a year of squares fills by week and a streak shows | week columns, tints | lines
+streamgraph | bands swell and pinch as the river of time passes | smooth layers, centre line | hard steps
+connected-scatterplot | a point walks, leaves a path, and doubles back | joined dots, order | regression line
+radar-chart | a web stretches spoke by spoke, then a second overlaps | radial axes, two shapes | many shapes
+gantt-chart | bars slide along time and one late bar pushes three | rows, dependency arrows, today line | pies
+population-pyramid | ages stack up and the young base narrows | two sides, age rows | fake numbers
+proportional-circles | circles inflate by area along one line | true area, spacing | radius scaling
+data-sculpture | threads lift between pegs and a season becomes a hill | real material, shadow | flat screen chart
+data-comic | a character climbs the line and slips where it drops | panels, drawn chart | dashboard
+uncertainty-fan | one line runs on, then the future fans out | median, pale bands | single certain line
+decision-tree | a token falls through choices and one path stays lit | forks, outcomes | loops
+causal-diagram | an arrow grows, then a hidden cause joins both ends | nodes, arrows, dashed unknown | correlation line only
+tree-of-life | one line forks, forks, and a branch stops | even splits, time axis | ladder of progress
+family-tree | couples join, children drop, a cousin appears far off | rows by generation | real family
+arc-diagram | arcs leap over a line and one spans it all | half circles, one axis | straight links
+shot-chart | shots land as dots and a hot zone blooms | court lines, makes and misses | real team
+parliament-seat-chart | dots take seats in arcs and a majority line is crossed | half circle, neutral hues | real parties
+warming-stripes | stripes lay down left to right from blue to red | no axis, vertical bars | labels, gradients
+candlestick-chart | candles rise and fall and one long wick marks panic | thin wick, body, dark ground | advice arrows
+dashboard | the headline number counts, then its small charts agree | clear tiers, few cards | twenty widgets
+word-cloud | words grow by count and nudge each other | size is frequency, two hues | rotated chaos
+mind-map | a centre thought throws branches and one throws its own | curved coloured limbs | straight chart
+sketchnote | a marker draws the idea as it is spoken | hand boxes, arrows, stick figures | clean vector
+choropleth | regions fill on the beat and one stays pale | single ramp, thin borders | rainbow, 3D
+cartogram | countries swell and shrink until people, not land, set size | distorted shapes, kept neighbours | normal map at end
+tile-grid-map | regions drop into equal tiles and then colour | same-size squares, rough geography | real outlines
+dot-density-map | dots rain until a coast of people appears | equal dots, no fill | shaded regions
+isochrone-map | a blob spreads from a point at ten-minute rings | contour bands, roads | perfect circles
+flow-map | a thick line leaves a port and thins as it delivers | width, direction | equal arrows
+topographic-contour | lines rise ring by ring and a hill stands | brown contours, index lines | shading
+shaded-relief | a sun rolls round and ridges throw shade | painted relief, soft tint | contour only
+bathymetric-map | blues deepen step by step and a ridge shows | depth bands, contour | land detail
+geologic-map | rock colours wrap a fold and a fault cuts them | age colours, strike marks | terrain photo
+nautical-chart | a boat line crosses soundings toward a light's arc | depth marks blank, buoys, buff land | satellite
+fantasy-map | the pen draws mountains as the party walks off the edge | ink peaks, old paper | real country
+pictorial-tourist-map | a road hops past giant cakes and towers | huge landmarks, playful scale | accurate scale
+axonometric-city-map | a street draws, then its buildings rise at one angle | parallel projection, fine roofs | vanishing point
+figure-ground-map | black blocks land and the white left over is the city | two values only | roads drawn
+fire-insurance-map | footprints tint by material and one is pasted over | pink, yellow, notes blank | modern map
+evacuation-map | a dot leaves the room and follows the arrow out | simple plan, exit path | decoration
+mappa-mundi | the round world turns and beasts wake at the rim | circle, east at top, cities | correct geography
+globe-projection | a sphere spins to the route and the line arcs | curved horizon, theme colour | flat map
+dymaxion-map | a globe unfolds into triangles and the land stays whole | facets, one ocean | rectangle map
+night-lights-map | lamps come on and coasts draw themselves | black land, gold dots | borders
+change-detection-map | before wipes to after and loss glows red | difference colour, same frame | different views
+star-chart | stars appear, lines join, the circle turns by hour | fine rings, dots by size | photo sky
+moon-map | shadow crosses and craters rise, then patches tint | relief, pastel units | night glow
+parchment-treasure-map | a dotted path walks round a skull rock to the cross | burnt edge, compass | clean map
+paper-cut-layered-map | sheets drop and the valley sinks in steps | cut edges, shadows | printed relief
+tabletop-relief-map | a hand pins a ridge and thread runs to the next | plaster terrain, pins | screen map
+uml-diagram | boxes appear with what they depend on already wired | plain boxes, arrow types | icons
+sequence-diagram | a message runs right, waits, and the reply runs back | lifelines, bars, order | crossing web
+flowchart | a token meets a diamond and takes no | clear yes and no paths | decoration
+wiring-diagram | current walks the red wire and the lamp lights | terminals, colour paths | photo wires
+circuit-board-layout | traces route round each other and a via jumps layers | green, copper, pads | random lines
+industrial-piping-diagram | a valve closes and the line behind goes red | tanks, symbols, flow | realistic plant
+architectural-plan | walls draw, doors swing their arcs, sizes fall in | thick walls, thin marks | furniture photo
+building-section | a plane slices the house and floors are there | cut poche, stairs | outside view
+phantom-cutaway | the shell thins to glass and the gears keep running | translucent skin, solid inside | opaque
+orthographic-drawing | front, side and top turn out from one part | aligned views, hidden dashes | perspective
+free-body-diagram | arrows push a crate until they balance | simple block, force arrows | scene
+vector-field | arrows swing to face the field and a dot rides them | grid arrows, colour by strength | one arrow
+optical-ray-diagram | rays bend at the lens and meet at a point | thin rays, focus mark | glow
+punnett-square | letters cross into the grid and one quarter differs | two by two, tints | realism
+metabolic-pathway | a molecule changes shape at each arrow and leaves a spark | nodes, loops | clutter
+food-web | the hawk dims and arrows behind it thicken | creatures, feeding arrows | linear chain only
+water-cycle | a drop rises, joins, falls and runs under the hill | cutaway hill, arrows | photo
+cell-diagram | the membrane opens and parts light one at a time | soft colour, leader lines | realism gore
+anatomy-atlas-plate | skin fades to muscle, muscle to bone | layers, leaders, calm tone | blood
+orbital-diagram | a craft leaves one circle, coasts an ellipse, meets the next | orbits, burn marks | star clutter
+spacecraft-cutaway | the hull clears and air, fuel and crew glow in turn | transparent shell, systems | exterior only
+engineering-stress-map | load presses and red climbs to the corner | rainbow by stress, mesh | plain colour
+flow-simulation-plot | streams part, speed up, and curl behind | lines, pressure colour | smoke photo
+mri-slice | slices step through and a shape opens and closes | grey, sharp tissue | gore, diagnosis
+ultrasound | a fan flickers and a tiny hand form waves | speckle, fan, grey | sharp detail
+electron-micrograph | the beam scans down and a pollen grain stands like a mace | grey, depth, scale bar blank | colour
+crystallography-plot | spots flash in rings and symmetry turns | black, dots, centre stop | picture
+spectrogram | a bird note climbs as bright bands | time sideways, pitch up | waveform
+seismograph | the needle trembles, then the page goes black | drum line, dense burst | calm line
+sonar-sweep | a sweep turns and a wreck glows behind it | fan echo, amber | clear photo
+air-traffic-display | blips step and two tracks bend apart | dark scope, trails, tags blank | real flights
+mission-control-screen | plots climb together, one goes flat, then returns | screens, path arc | real agency marks
+sports-play-diagram | circles break on dashes and one cross is fooled | chalk field, arrows | real team
+knitting-chart | squares colour in a row and the knit appears beneath | symbols, grid | photo only
+dance-notation | symbols climb the staff as a dot dances the floor path | vertical staff, floor plan | dancer only
+music-notation | a note drops, lights, and the stave scrolls | colour notes, beat line | fake score text
+sewing-pattern | pieces rotate, notch meets notch, the coat closes | dashes, grain arrows | finished coat only
+chemistry-apparatus | a drop falls, gas bubbles, the jar fills upside down | thin glass, labels blank | unsafe recipe
+periodic-table-tile | one tile flips up and its family glows down the column | colour blocks, symbol blank | random letters
+safety-pictogram-board | each hazard pops and its gear clicks over it | plain symbols, strong colour | gore
+furniture-assembly-sheet | a wordless figure finds the missing peg | thin line, steps, arrows | text, brand
+kagi-chart | the line thickens as the old high breaks | right angles, no time axis | candles
+smith-chart | a dot spirals along circles toward the centre | circular grid | square grid
+nolan-style-compass-chart | a mark drifts round the diamond and corners light | neutral corners, generic | real parties
+pert-chart | arrows race and the longest chain turns red | circles, arrows | bars
+wardley-style-map | pieces slide right as they become common | chain, evolution axis | plain list
+dymaxion-like-projection | facets hinge down and seas join | triangles, folds | globe only
+azimuthal-projection | the pole spins and a straight line is the true way | round map, far lands stretched | rectangle
+mercator-chart | north swells as the grid climbs | straight bearings, big pole | globe
+goode-homolosine | the skin of the world splits in the seas | lobes, gaps | oval
+mollweide-projection | the oval fills and no land is cheated | ellipse, curved meridians | rectangle
+peirce-quincuncial | the square tiles and the world walks off its own edge | four corners, repeat | circle
+tissot-indicatrix | equal circles stretch as they near the pole | ellipses on map | no comparison
+hyperbolic-tree | the focus slides and branches bloom from the rim | disk, shrinking edge | plain tree
+phase-diagram | a point crosses a curve and ice is water | regions, triple point | bars
+penrose-diagram | a line crosses the diamond and cannot turn back | 45-degree light, edges | orbits
+feynman-style-diagram | straight lines meet and a ripple passes | wave, arrow | glow
+voronoi-map | points drift and their territories trade edges | cells, dots | regions with borders
+contour-plot | loops nest inward to a summit | closed lines, values blank | shaded hill
+recurrence-plot | the same time meets itself and a pattern stripes | square, mirrored | line chart
+bode-plot | gain falls off as phase dips below | two stacked plots | one plot
+skew-t-chart | two lines cross and the cloud's height is there | slanted grid, barbs | simple chart
+wind-rose | petals extend by direction and the west wins | radial bars, speed tints | compass only
+seismogram | small wave, pause, great wave | dense trace, time ticks | smooth sine
+electrocardiogram | beat, beat, skip, beat | red grid, sharp spike | diagnosis text
+cladogram | a trait lights and everything after carries it | forks, tips | ladder
+pourbaix-style-regions | a point moves across borders as acid rises | regions, dashed water lines | curves chart
+exploded-isometric-assembly | parts slide along dashes and home with a click | isometric, dashed axes | perspective
+cutaway-cross-section | the side lifts off and every room is mid-scene | thick cut, busy rooms | outside view

@@ -1,0 +1,633 @@
+zack-d-films | - | waxy skin, blank eyes, soft studio key, glossy organs, one prop per shot | realistic gore, film grain, busy rooms
+kurzgesagt | - | neon gradients, thick rounded shapes, rim glow, tiny birds for scale | outlines, photo texture, sad palette
+cgp-grey | - | black stick limbs, bold role icons, flat colour fields, dry pauses | faces with detail, gradients
+oversimplified | - | bean bodies, thin arms, uniform buttons, deadpan white labels blank | anatomical bodies, gore
+sam-o-nella | - | shaky marker, off-register colour, ugly hands, white paper | clean vector, grace
+bill-wurtz | - | rainbow type blanks, clip shapes, hard cuts on sung notes | muted tones, slow fades
+exurb1a | - | clouds, dark water, one line of dry text blank, long holds | cheerful colour, charts
+casually-explained | - | dot eyes, one prop, white void, thin black line | backgrounds, shading
+the-paint-explainer | - | wobbly brush, filled bucket colour, one picture per item | 3D, smooth line
+alan-becker | - | pixel cursors as weapons, window frames as floors, smear speed | detailed bodies, static poses
+3blue1brown | - | blue and yellow curves, exact grids, glow on the live term, black field | hand wobble, clutter
+veritasium | - | location light, real prop in hand, slow detail shot, simple overlay | cartoon characters, stock clips
+vsauce | - | plain wall, centred gaze, one odd object, sudden lean in | crowded set, graphics storm
+minutephysics | - | marker squeak, white board, colour caps, hand in frame edge | typeset text, shading
+asapscience | - | dry marker, bright fills, doodle scientists, drawn arrows | photo, 3D
+smartereveryday | - | phantom-slow splash, sun flare, real mud, gleeful close face | studio gloss, cartoon
+mark-rober | - | neon rig parts, workshop clutter, confetti payoff, wide test yard | calm desk, tiny scale
+practical-engineering | - | clear tank, dyed water, sand layers, hands for scale | CG only, drama
+real-engineering | - | blue wire edges, force arrows, dark hangar, spec callouts blank | cartoon, warm nostalgia
+lesics | - | glassy housings, flat-lit steel, one moving part coloured | dirt, dramatic light
+jared-owen | - | matte parts, soft grey sky, each part named blank, steady orbit | grunge, fast cuts
+animagraffs | - | dense fine line, quiet loop, coloured flow, parchment field | camera moves, cartoon face
+primer | - | soft blob bodies, pale plane, live graph beside, dice chance | realism, narration faces
+sebastian-lague | - | terminal glow, colour gradients, rough terrain, slider steps | stock footage, polish logos
+nile-red | - | amber flask, crystals forming, gloved hand, flat fume-hood light | explosions, recipe steps
+technology-connections | - | beige plastic, cutaway lamp, brown shirt tones, patient pointing | gloss, hype
+tom-scott | - | red top, one wide real place, wind noise, no cut | b-roll, graphics
+johnny-harris | - | tactile maps, red ink trail, desk lamp, fast hands | clean vector globe, stock office
+vox-explainer | - | torn grey photos, yellow swipe, paper grain, off-white ground | glossy 3D, neon
+wendover | - | thin route lines, muted map, plane icons, tidy counts | hand doodles, drama
+half-as-interesting | - | stock people, bad puns, plain route map, snap zoom | beauty shots, gravitas
+reallifelore | - | red outline, satellite grain, slow push, simple question | characters, paper
+map-men | - | silly hats, big paper map, pointing sticks, plain room | CG globe, solemn tone
+kings-and-generals | - | glossy arrows, regiment blocks, hill shade, painted generals | modern footage, gore
+epic-history | - | oil portraits, ember light, map parchment, slow drift | memes, flat vector
+bazbattles | - | red and blue blocks, plain green field, dotted moves | faces, terrain detail
+fern | - | grey figures, sodium light, cut-open rooms, evidence glow | faces, saturated colour
+lemmino | - | black field, thin white type blank, slow parallax, one photo | jokes, bright hues
+nexpo-night-mind | - | crt haze, freeze frames, dim screen captures, hum | gore, cheerful music
+wendigoon | - | beard-lit host, shelf gloom, ice tiers, long take | fast cuts, polish
+magnatesmedia | - | gold-black grade, ticker rain, boardroom silhouettes, snap text blank | real logos, advice
+coldfusion | - | blue haze, device macro, slow orchestral push, archive fade | jokes, doodles
+company-man | - | flat store front, line chart, navy ground, steady card | drama zoom, real brand
+every-frame-a-painting | - | split frames, drawn boxes, muted voice, film grain | host face, real film stills
+nerdwriter1 | - | detail crops, pencil circles, soft fade, gallery light | loud text, memes
+captain-disillusion | - | chrome paint, wire frames, node trees, warning stripes | deadpan realism, real hoax faces
+contrapoints | - | velvet, candle, wigs, coloured gel, mirror double | plain wall, charts
+philosophy-tube | - | stage spot, costume shift, painted flat, direct gaze | office talk, stock
+hbomberguy | - | paper stacks, plain wall, cited page crops, long pause | hype cuts, gloss
+defunctland | - | faded park film, ride blueprints, sun-bleached signs blank | real mascots, CG polish
+jon-bois | - | tower charts over farmland, pale sky, calendar sheets, sax calm | talking heads, real teams
+summoning-salt | - | split timers, world line creeping down, pixel capture, small jump | real players, cinema
+ahoy | - | flat orange, exact line weight, black field, silent rotation | hand wobble, real brand
+game-maker-s-toolkit | - | game capture, boxed arrows, idea tag, clear loop | host face, known game
+videogamedunkey | - | flat voice, broken physics, hard cut, tiny joke caption blank | gloss, sincerity
+fireship | - | dark editor, flame icon generic, memes per second, hard zoom | slow pace, real logos
+code-bullet | - | stick walkers, generation counter, falling bodies, score curve | realism, gore
+metaballstudios | - | scale line-up, labels blank, smooth dolly, city below | story, faces
+watchdata | - | coin towers, clean plane, rising counter, grey sky | characters, jokes
+riddleme | - | tiny gray man, vast steel, dim hall, one switch | gore, colour
+the-infographics-show | - | flat faces, red alert, side profile rooms, quick icons | realism, gore
+ted-ed | - | textured shapes, warm narrator pace, visual pun, muted hues | corporate vector, stock
+rsa-animate | - | one endless white sheet, black marker, side jokes, fast hand | colour floods, fades
+school-of-life | - | cut engravings, pale teal, slow drift, lonely figure | cheer, 3D
+crash-course | - | globe desk, thought bubble burst, quick hands, bright icons | dim light, silence
+extra-credits-extra-history | - | round heads, simple brows, muted map, gentle shake | gore, realism
+tibees-bob-ross-lessons | - | chalk whisper, easel, soft lamp, slow brush | loud cut, caps
+how-to-basic | - | egg spray, squeak, gloves, sudden chaos, plain kitchen | instructions that work, calm
+primitive-technology | - | wet clay, bare hands, birdsong, no words, forest noon | music, tools, talk
+baumgartner-restoration | - | cotton swab, varnish line, magnifier, quiet bench | speed, music hype
+project-farm | - | gauges, vise, score board blank, rapid equal tests | story, real brand
+how-ridiculous | - | dam drop, tiny target, slow-motion burst, wide sky | desk, cartoon
+daniel-thrasher-ryan-george | - | two shirts, matched eye line, plain office, quick beat | crowd, effects
+zach-king | - | match cut on hand, hidden edit, bright kitchen, wink | CG gloss, long setup
+khaby-lame | - | flat stare, open palms, simple fix, no words | speech, captions
+hydraulic-press-channel | - | steel plates, slow bulge, snap, laugh off-camera | gore, people
+jacksepticeye-style-reaction-explanation | - | round camera, game clip, sudden lean, bright room | real streamer, muted
+casual-geographic | - | zoomed animal face, slang card blank, freeze, big text blank | calm documentary, gore
+ze-frank | - | close fur, odd sound sync, small captions blank, dry wit | sentiment, charts
+aperture-pursuit-of-wonder | - | dusk skyline, lone figure, slow piano, soft text blank | jokes, vectors
+after-skool | - | dense pen city, colour spots, hand at edge, long scroll | minimal page, photo
+dan-koe | - | white hairline, black void, single dot, branch tips glow | colour, faces
+ali-abdaal | - | desk sun, friendly eye, small icon pops, pastel | drama, cinema grade
+alex-hormozi-style-edit | - | tight crop, yellow word, hard punch-in, dark wall | real person, money promises
+mrbeast-style-explainer | - | giant set, clock, crowd roar, cash-like props blank | real host, quiet
+nas-daily | - | yellow caption blocks blank, handheld smiles, one minute arc | real person, slow
+cleo-abram | - | sunny lab, hands on, clean overlay, wonder face | doom, clutter
+great-big-story | - | one craftsperson, golden window, slow hands, hush | host, graphics
+vox-atlas | - | layered satellite, yellow trace, torn photo, border by hand | 3D globe, cartoons
+vox-earworm | - | piano roll blocks, sleeve collage, paper dust, beat hits | talk head, real album
+vox-almanac | - | scanned columns, ad crops, warm desk, magnifier drift | CG, loud
+vox-darkroom | - | one photo, red circle, crop push, map pin, silence | montage, gore
+vox-missing-chapter | - | red string, album corner, faded faces invented, slow pull | neon, jokes
+netflix-explained | - | big question blank, mixed footage, bold hue, crisp cut | clutter, real titles
+nyt-visual-investigations | - | synced clips, grey model, sight line, clock strip | gore, opinion graphics
+nyt-op-docs | - | one subject, window light, held face, room tone | narration card, music swell
+the-upshot-charts | - | empty axes, reader line, true line after, serif hush | 3D bars, icons
+bloomberg-quicktake | - | colour block, market line, city cut, bold sans blank | hand paper, real ticker
+bloomberg-originals | - | dark premium, skyline interview, inset data, slow dolly | cartoon, meme
+wsj-explainer | - | stipple portrait, clean desk, floating page, tidy chart | doodle, real person
+the-economist-film | - | red corner, dry collage, calm map, one sharp chart | neon, real leaders
+financial-times-film | - | salmon ground, hairline chart, expert medium shot | dark grade, memes
+reuters-graphics | - | step diagram, tiny labels blank, white, exact line | photo, drama
+south-china-morning-post-infographic | - | full page ink, vertical flow, dense small art, muted red | empty space, stock
+guardian-explainer | - | blue panel, bold head blank, archive still, quick caption | gold grade, 3D
+bbc-ideas | - | handmade shift per minute, warm voice, odd metaphor | chart wall, news desk
+bbc-reality-check | - | big panel, verdict stamp blank, presenter side | comedy, real claim
+al-jazeera-start-here | - | warm eye line, pop-up card, hand note, map corner | dark drama, real logos
+aj-caption-video | - | square frame, yellow words blank, quick footage, no voice | wide, host
+nowthis-captions | - | chunky highlight blank, each shot worded, social pace | voice, slow
+dw-planet-a | - | leaf green, host outdoors, simple bar, honest tone | doom gold, cartoon
+tldr-news | - | plain host, flat blocks, poll line, flags small | real leaders, cinema
+caspianreport | - | dark relief, red arrow, very slow zoom, low voice | jokes, pastel
+polymatter | - | pastel field, flat icons, tidy arrows, white gaps | texture, host
+neo-geopolitics | - | dark globe, glow border, data towers, hum | paper, humour
+search-party | - | hand-marked map, grain, sports clip feel, fast cut | glossy globe, calm
+last-week-tonight | - | desk, absurd corner graphic, skyline, deadpan turn | real host, sincerity
+the-daily-show-explainer | - | desk, clip stack, parody strap blank, eyebrow | real host, real clips
+adam-ruins-everything | - | freeze, walk-in, citation plaque blank, bright suit | quiet realism, real host
+some-more-news | - | stained set, bad screen, frantic cut, dry stare | gloss, real host
+cnbc-make-it | - | sun apartment, pastel budget, hands, coffee | chart wall, advice
+cnbc-business-documentary | - | factory dolly, suit interview, stock line, steel | cartoon, hype
+business-insider-so-expensive | - | macro craft, price blank, hush, one secret | speed, studio host
+wired-five-levels | - | bare studio, two chairs, level card blank, age rises | set dressing, graphics
+wired-autocomplete | - | board strip tape, grin, plain seamless, quick peel | real guest, real question text
+wired-tech-support | - | seamless hue, floating posts blank, expert nod | real posts, brand
+the-verge-explainer | - | neon wedge, device macro, sharp type blank, cool haze | paper, warm
+quartz-chart-video | - | single chart, one line moves, short caption blank | host, clutter
+axios-smart-brevity | - | bold head blank, bullet card, one chart, white | drama, texture
+fivethirtyeight | - | mascot corner, odds bars, orange, drawn dice | real politics, 3D
+propublica-news-app | - | search box, page crop, quiet grey, highlight | motion flash, humour
+bellingcat-geolocation | - | paired views, box match, line join, coordinate blank | gore, faces
+forensic-architecture | - | grey model, projected still, time axis, no music | gore, drama
+kontinentalist | - | warm flat colour, custom map, small people | grey, stock
+our-world-in-data | - | direct labels blank, thin lines, white, source note blank | 3D, icons
+gapminder-bubbles | - | bubbles drift, year ghost, two axes, sound pop | bars, faces
+minuteearth | - | marker line, pastel leaf, white field, quick fact | gradients, gloss
+it-s-okay-to-be-smart | - | retro lab, friendly lean, insert drawing, prop heap | cold CG, doom
+scishow | - | blue wall, icon pop, rapid host, number blank | quiet, film grain
+pbs-space-time | - | deep nebula, floating equation glow, host small | cartoon, daylight
+pbs-eons | - | painted swamp, time strip, fossil room, soft voice | meme, neon
+deep-look | - | macro leg, shallow edge, hush, colour jewel | wide landscape, host
+journey-to-the-microcosmos | - | dark field, slow cell, tiny glow, lullaby voice | labels, speed
+kyle-hill | - | red lamp, concrete lab, warning strip blank, low grin | pastel, gore
+steve-mould | - | flat tank, dyed flow, hands, one trick | CG, crowd
+physics-girl | - | yard test, hand arrow, sun, slow splash | studio, gloom
+the-slow-mo-guys | - | lab coats, huge splash, black backdrop, replay | normal speed, graphics
+stuff-made-here | - | garage, robot arm, CAD ghost, proud fail | white lab, sleek
+applied-science | - | bench glass, careful label blank, plain light | cinematic, jokes
+nileblue | - | casual hood, bright reaction, beaker, cut laugh | formal, explosions
+sixty-symbols | - | brown paper, pen, cluttered office, lean | slides, CG
+numberphile | - | kraft paper, fat marker, hand close, squeak | board, glow
+computerphile | - | fanfold sheets, green pen, machine room hum | slick UI, robots
+mathologer | - | proof layers, host corner, symmetric wipe, pun shirt blank | stock, 3D drama
+stand-up-maths | - | sheet grid, folded paper, grin, live fail | solemn, gloss
+welch-labs | - | cut paper surface, dark table, lit curve, ruler | glossy CG, host face
+reducible | - | dark blue, node glow, queue slide, exact steps | hand wobble, photo
+two-minute-papers | - | sim grid, side by side, label blank, happy tone | story, faces
+branch-education | - | layer peel, metal micro, labelled glow blank, slow dive | cartoon, blur
+ben-eater | - | breadboard, colour wire runs, label notes blank, hands | CG, dim
+new-mind | - | old film, clean line diagram, warm machinery | memes, neon
+real-science | - | wild footage, glass anatomy, calm gold light | cartoon, gore
+tierzoo | - | stat bar, tier row, animal card, game sting | solemn, real game UI
+curious-archive | - | field note, fog creature, painted habitat, quiet | known creature, jokes
+atlas-pro | - | relief tint, climate band, slow pan, calm voice | host, cartoon
+geography-now | - | flags, quick host, map pop, jump cuts | hush, real leaders
+epic-spaceman | - | host in void, scale jump, rim light, awe | flat vector, desk
+melodysheep | - | vast stars, choral swell, deep time, no host | captions, jokes
+astrum | - | planet slow spin, orbit label blank, dark | cartoon, city
+cool-worlds | - | moody lamp, exoplanet rise, low voice, grain | bright, comedy
+isaac-arthur | - | colossal habitats, wide drift, soft glow | earthly desk, meme
+everyday-astronaut | - | cutaway tank, flow hues, engine rig, host jumpsuit | fantasy, cartoon
+scott-manley | - | sim capture, orbit line, small corner host | cinema, paper
+what-if-channel | - | sky fails, count blank, city wide, panic small | gore, cartoon
+cosmos | - | ship deck, painted cosmos, warm guide, slow turn | memes, real host
+bbc-horizon | - | silhouette, slow dolly, dark lab, sting | pastel, jokes
+blue-planet-style | - | blue depth, steady macro, whale pass, hush | host, text
+bill-nye-lab | - | tilted lens, smoke, bow tie, fast props | slow, gloss
+magic-school-bus | - | bright bus, cartoon guts, kids cheer, curls of line | known bus, realism
+once-upon-a-time-life | - | cell workers, round faces, soft cel, warm red | known cast, gore
+inner-life-of-the-cell | - | protein walk, glow strand, slow float, dark sea | labels, faces
+xvivo-medical-film | - | clear tissue, soft glow, molecule drift | blood, cartoon
+chubbyemu | - | lab values blank, dim patient shape, calm dread | gore, real person
+osmosis | - | white board, colour blocks, clean organ sketch | photo, gore
+ninja-nerd | - | huge board, colour chains, marker taps | slides, gloss
+armando-hasudungan | - | hand drawn organ, quick shading, white | typed, 3D
+institute-of-human-anatomy | - | quiet lab, gloved gesture, covered care | gore, jokes
+amoeba-sisters | - | pink blob, doodle label blank, pastel | realism, dark
+psych2go | - | leaf mascot, pastel list, soft round people | neon, anger
+khan-academy | - | black slate, neon strokes, cursor voice, small erase | host, textures
+organic-chemistry-tutor | - | dark screen, colour steps, steady hand, number by number | animation flash, host
+common-craft | - | paper cut, two hands, white table, quick swap | CG, typed text
+schoolhouse-rock | - | groovy letters blank, 70s cel, sing beat | modern vector, known song
+sesame-street-lesson | - | felt, street step, one letter, giggle | known puppets, gloss
+donald-in-mathmagic-land | - | painted geometry, mid-century line, curious figure | known duck, 3D
+our-friend-the-atom | - | glowing atom, painted lab, space-age hue | grim bomb, realism
+cs50-lecture | - | black stage, code wall, one lecturer, hush | outdoors, cartoon
+bytebytego | - | numbered arrow, icon boxes, crisp dark card | photo, wobble
+ibm-technology-lightboard | - | glass neon, dark host, mirrored hand, glow | paper, daylight
+networkchuck | - | coffee, neon rack, terminal overlay blank, grin | calm, pastel
+julia-evans-zine | - | black ink, small panels, command box blank, friendly | colour, gloss
+the-coding-train | - | rainbow edge, live sketch, train whistle, chroma | grey, solemn
+ted-talk | - | round carpet, single slide, dark hall, pace | real logo, crowd CG
+ted-ed-claymation | - | thumb clay, felt set, quiet puppet, warm | smooth CG, talk
+sprouts | - | black line, one accent, white, drifting paper | full colour, host
+fightmediocrity-book-summary | - | marker people, quick reveal, book frame blank | gloss, gore
+productivity-game | - | one page, icon sections, neat hand | film, 3D
+better-ideas | - | white room, deadpan, small text blank, still | hype, colour
+einzelganger | - | painted shadow, quiet caption blank, dusk hills | meme, neon
+academy-of-ideas | - | old masters crop, slow zoom, solemn | cartoon, bright
+crash-course-kids | - | school set, icon pop, kid pace | dark, lecture hall
+duolingo-story | - | round flat cast, green, card lines blank | known owl, realism
+brilliant-interactive | - | puzzle card, drag part, calm dark or white | host, noise
+historia-civilis | - | coloured squares, plain map, dry move, pause | faces, terrain art
+invicta | - | painted ranks, formation shift, dust | modern, meme
+armchair-historian | - | uniform host, panel shift, smoke art | real insignia, comedy
+simple-history | - | flat soldiers, cutaway gear, plain sky | gore, real insignia
+knowledgia | - | border creep, faceless rulers, soft map | speech, jokes
+history-matters | - | round heads, sign held blank, map flat | gradients, gore
+feature-history | - | icon map, dry caption blank, plain tan | epic score, 3D
+ollie-bye-map-history | - | year counter blank, map recolour, steady pace | host, cartoon
+suibhne | - | country mascots, storybook paint, quips blank | real leaders, realism
+drunk-history | - | bad lip-sync, powdered wig, sway, giggle | solemn, real star
+horrible-histories | - | mud, rags, joke card blank, rat puppet | gore, gloss
+fall-of-civilizations | - | ruin dawn, slow drift, lone voice, dust | host, meme
+voices-of-the-past | - | letter hand blank, painted scene, lamp | chart, jokes
+tasting-history | - | period hearth, manuscript blank, spoon tilt | modern gloss, speed
+townsends | - | candle, iron pan, linen, patient hands | neon, rush
+connections-james-burke | - | walking host, real place, turn to object | desk, cartoon
+civilisation-kenneth-clark | - | stately lens, marble, 60s film hue | meme, quick cut
+ways-of-seeing | - | blue screen, cut paintings, direct stare | gloss, music
+the-operations-room | - | top-down, unit tags, clean grid, slow time | gore, faces
+montemayor | - | black map, limited sight, small marks, dread | terrain art, colour
+kraut | - | ball nations, long panel, dry map | smooth CG, hate, slur
+perun | - | dense slide, bullet rows blank, monotone | cinema, cartoon
+british-pathe-newsreel | - | silver newsreel, title card blank, brisk band | colour, modern
+duck-and-cover | - | cel turtle, school film, 50s grain | fear gore, modern
+sponsored-educational-film | - | technicolor, proud voice, clean kitchen | irony gloss, modern
+look-around-you | - | beige lab, odd diagram, flat voice, vhs | gloss, real science
+world-at-war | - | grave archive, title fire, witness hush | jokes, colour
+pbs-american-experience | - | sepia title, slow pan photo, historian chair | meme, neon
+how-it-s-made | - | machine rhythm, steel close, no hands speak | host, drama
+mythbusters | - | blueprint card, rig, earmuffs, fireball far | calm studio, gore
+the-b1m | - | tower render, time-lapse crane, bright host | paper, retro
+not-just-bikes | - | street level, bike pass, car wide, plain voice | drone gloss, cartoon
+city-beautiful | - | aerial lines, planner corner, tidy notes blank | cinema, neon
+stewart-hicks | - | warm sketch, foam model, building photo | hype, dark
+mustard | - | pastel sky, retro craft, floating camera | modern grit, host
+found-and-explained | - | hangar shade, cancelled wing, concept glow | cartoon, real brand
+curious-droid | - | archive capsule, steady host, dark sky | joke, pastel
+mentour-pilot | - | cockpit seat, checklist blank, sim replay | crash gore, hype
+disaster-breakdown | - | sim path, caption clock blank, grey sky | gore, jokes
+green-dot-aviation | - | dark cockpit, gauge macro, rain, dread | gore, bright
+plainly-difficult | - | paint diagrams, rating bar blank, dry wit | gloss, gore
+fascinating-horror | - | old photo, quiet piano, slow fade | gore, jokes
+us-chemical-safety-board | - | neutral 3D, valve label blank, vapour, steady | fireball cinema, gore
+air-crash-investigation | - | cabin shake, transcript blank, CG wing | gore, cartoon
+megastructures | - | crane hero, wireframe overlay, big score | cartoon, quiet
+david-macaulay | - | pen hatch, cut wall, tiny workers | colour flood, gloss
+dk-eyewitness-page | - | white page, object shadow, label line blank | scene, dark
+stephen-biesty-cross-section | - | sliced hull, hundred people, ink, jokes | empty space, 3D
+richard-scarry-busy-town | - | animal workers, labelled street blank, gentle ink | known cast, gloss
+ikea-manual | - | line figure, numbered box, no word | shading, brand
+airline-safety-card | - | flat panels, arrow, calm people | fear, gloss
+haynes-manual | - | black line, part number blank, grey | photo, colour
+popular-mechanics-cutaway | - | painted machine, mid-century blue, captions blank | CG, modern
+economics-explained | - | flat chart, flag card, stock street, score blank | real advice, drama
+how-money-works | - | office stock, dry caption blank, quick line | host, glow
+modern-mba | - | store aisle, tidy table, long view | meme, neon
+patrick-boyle | - | dark suit, chart corner, dry pause | hype, real person
+wall-street-millennial | - | ticker line, clip article blank, flat grey | cinema, jokes
+coffeezilla | - | noir lamp, glowing wall, trench shape | real scam names, pastel
+bright-sun-films | - | empty atrium, old ad, dust light | gore, cheer
+logically-answered | - | simple icons, quick graph, dark | real logos, cinema
+swedish-investor | - | marker man, numbered rule, white | advice, gloss
+the-plain-bagel | - | coin bounce, host desk, small chart | drama, real brand
+two-cents | - | two hosts, cardboard money, bright | dark, real person
+crisis-of-credit | - | pictograms, house fall, flat | photo, real bank
+story-of-stuff | - | line stick, live host, quick draw | gloss, shade
+great-art-explained | - | gallery crop, slow pan, brush crack | loud music, cartoon
+lessons-from-the-screenplay | - | page beside scene, underline, quiet | real film, real script
+thomas-flight | - | timeline, compare frames, grid | real film, host face
+like-stories-of-old | - | wide land, thought line blank, slow | joke, graphics
+folding-ideas | - | curtain, evidence clip, warm lamp | CG, speed
+jacob-geller | - | dark level, long corridor, soft voice | meme, real game
+super-eyepatch-wolf | - | manga tear, ring light, emotional zoom | real art, calm
+solar-sands | - | odd painting, dark field, plain text blank | bright, hype
+polyphonic | - | hand-drawn wave, bold shape, beat cut | lyric text, real band
+12tone | - | doodle staff, speed hand, white | gloss, 3D
+adam-neely | - | bass, notation slide, flat wit | neon, cartoon
+david-bennett-piano | - | key top-down, chord hue, label blank | host face, drama
+listening-in | - | vinyl glow, pastel wave, slow zoom | real cover, loud
+cinema-autopsy-split-screen | - | twin frames, guide lines, dark | real film, meme
+scott-mccloud-comics-lesson | - | line author, panel talk, simple eyes | photo, real person
+legaleagle | - | suit, page excerpt blank, court prop | real case, gloss
+doctor-mike-reaction | - | scrubs, pause bar, desk monitor | real clip, gore
+adam-ragusea | - | home stove, quick diagram, steam | studio, hype
+ethan-chlebowski | - | paired plates, label blank, weigh | cinema, jokes
+america-s-test-kitchen | - | bright kitchen, cut pot, tool row | messy, meme
+food-theory | - | board strings, food icon, big arrow | real brand, calm
+game-theory | - | neon board, clip tile, pointing | real game, hush
+mrballen | - | dark set, one photo, lean in | gore, cheer
+jcs-interrogation | - | interview cam, small caption blank, stillness | real person, gore
+barely-sociable | - | black, tiny text blank, old page | neon, host
+qxir | - | crude portrait, droll voice, flat | gloss, gore
+scary-interesting | - | tight cave diagram, red dot, breath | gore, jokes
+bright-side | - | glossy stock, cartoon pop, quick fact | hush, grain
+brew | - | dark cute loop, round eyes, black joke | gore, realism
+storybooth | - | simple cartoon, true voice, soft | 3D, gloss
+human | - | face, black field, direct look | graphics, real person
+humans-of-new-york | - | street portrait, quote blank, soft focus | real person, flash
+storycorps-animation | - | warm cartoon, old voice, slow | neon, satire
+radiolab-visual | - | abstract pulse, drawn line, sound shape | literal stock, host
+99-invisible-design-card | - | one object, white space, red note blank | scene, clutter
+the-pudding | - | scroll step, doodle crowd, live chart | news desk, gloss
+nicky-case-explorable | - | drawn faces, play system, white | realism, 3D
+bartosz-ciechanowski | - | calm page, drag model, exact shade | host, ads
+distill-article | - | thin figure, white, hover colour | photo, cartoon
+r2d3 | - | dots fall, tree split, scroll pace | faces, 3D
+xkcd | - | stick wit, dry axes, small caption blank | colour, shading
+xkcd-what-if | - | ink stick disaster, small equations blank, deadpan scale | colour, gore
+thing-explainer | - | blueprint white line, plain-word label blank, giant machine | jargon, photo
+wait-but-why | - | crude stick, colossal scale chart, hand scrawl | polish, gloss
+snow-fall-scrollytelling | - | full photo, ridge fly-through, serif text blank, snow hush | cartoon, ads
+information-is-beautiful | - | balanced bubble field, bright hue, tiny label blank | clutter, 3D
+nigel-holmes | - | chart as object, bold ink, wit, limited hue | plain bars, photo
+edward-tufte | - | thin ink, small multiples, no border, cream page | decoration, 3D
+minard-flow-map | - | thinning band, temperature line, cream, quiet | people, gore
+florence-nightingale-rose | - | pastel wedges, engraved label blank, month order | 3D pie, photo
+larry-gonick-cartoon-history | - | loose ink, gag aside, panel lecture | gloss, colour flood
+economix-comic | - | black-white panels, narrator at corner, arrows | photo, advice
+data-zine | - | riso fold, misregister, doodle chart, staple | gloss, perfect ink
+museum-wall-panel | - | wall timeline, artefact light, short label blank | screen UI, jokes
+national-geographic-foldout | - | painted cutaway, dense leader lines, unfolding sheet | flat vector, meme
+scientific-american-diagram | - | numbered stages, airbrushed form, quiet colour | cartoon, flash
+wikipedia-diagram | - | plain vector, sans label blank, white | shade, texture
+instagram-carousel-explainer | - | square slides, swipe arrow, one idea, bold head blank | wide, crowd
+twitter-thread-explainer | - | stacked cards, numbers, one chart | real users, film
+tiktok-green-screen-explainer | - | host cut-out, article behind, pointing hand, vertical | real article, studio
+tiktok-comment-reply | - | pinned bubble blank, vertical face, quick answer | real user, wide
+substack-essay-graphic | - | handmade chart, serif essay margin, warm paper | dashboard, gloss
+apple-guided-tour | - | floating product, white field, one feature, calm arc | real brand, clutter
+saas-product-demo | - | interface cards, soft gradient, smooth cursor, tiny zoom | real app, texture
+kickstarter-video | - | workshop bench, prototype, honest maker, warm lamp | hype, real brand
+corporate-whiteboard-hand | - | cut photo hand, marker line, white | 3D, colour flood
+vyond-office-cartoon | - | template office, flat arms, potted plant, pop props | realism, real logo
+doodly-sketch | - | stroke by stroke ink, hand pen, white | fades, gloss
+google-doodle-explainer | - | playful shapes, primary hue, single idea, bounce | real logo, dark
+dollar-shave-pitch | - | warehouse walk, deadpan founder, absurd gag, long take | real person, brand
+safety-training-film | - | before-after hazard, cones, plain voice, vhs | gore, jokes
+dumb-ways-to-die | - | bean cast, pastel, sweet song, silly peril | gore, harm detail
+public-health-notice | - | clear pictogram, friendly hue, three steps | fear, photo
+gov-uk-plain-explainer | - | black on white, big type blank, one step per screen | colour, decoration
+election-explainer | - | ballot box, seat arcs, neutral hues | real parties, opinion
+budget-explainer | - | stacked coins, true proportions, plain labels blank | real leaders, drama
+nonprofit-animation | - | grain texture, one person, soft dusk hue | pity, gloss
+museum-app-tour | - | phone hotspot, layered object, gallery light | real app, speed
+courtroom-animation | - | neutral grey 3D, distance marks, slow replay | gore, blame
+weather-presenter | - | pressure map, waving hand, calm suit | real channel, cartoon
+sports-tactics-board | - | pitch green, moving dots, curved arrow | real team, crowd
+broadcast-election-wall | - | giant touch map, swipe, presenter shadow | real results, party
+explainer-mascot | - | one mascot, three steps, friendly tilt | known mascot, clutter
+sign-language-explainer | - | signer large, clear hands, small icon, plain ground | cropped hands, busy ground
+easy-read-explainer | - | one picture, one short line blank, wide space | jargon, clutter
+podcast-clip-explainer | - | two mics, waveform, word highlight, warm room | real hosts, graphics storm
+audio-only-cover-explainer | - | one symbol, slow wave, quiet field | talking face, clutter
+editorial-documentary | - | document close, interview dusk, chart insert, calm score | opinion rant, cartoon
+central-question | - | one question card, layers peel, return at end | side tracks, hype
+investigative-reveal | - | torch on file, new fact redraws board, pause | gore, certainty early
+mystery-or-puzzle | - | odd object first, clues in order, quiet click | answer early, gloss
+myth-busting | - | belief stated, test shown, why it stuck | mockery, real brands
+claim-by-claim-fact-check | - | claim tiles, source beside, verdict mark blank | insults, real person
+document-close-reading | - | page macro, underline, margin note, slow pan | real private data, flash
+scene-or-artifact-analysis | - | pause, crop, circle, replay, gallery hush | real film, speed
+data-led | - | shape of data first, guess line, reveal | story before data, 3D
+video-essay | - | personal voice, layered stills, recurring image | neutral list, hype
+debate-or-steelman | - | two sides equal light, best case each, mirrored frame | strawman, winner fireworks
+interview-led | - | face medium, hands cutaway, room tone | host chatter, graphics
+historical-timeline | - | dates as posts, camera travels, scenes rise | random order, gloss
+minute-by-minute | - | clock corner, same places return, tension climbs | gore, flashback
+cause-and-effect-chain | - | domino links, each cut on impact | skipped link, montage
+origin-story-or-deep-history | - | today object dissolves back era by era | modern only, jokes
+rise-and-fall | - | bright rise, crest frame, cold fall, empty room | real firm, gore
+hidden-in-plain-sight | - | ordinary thing huge, hidden clue circled | exotic opening, hype
+biography-or-character-portrait | - | one face across ages, rooms change, one habit stays | list of dates, real person
+first-person-journey | - | host learns, fails, hands dirty, shift shown | expert voice only, polish
+second-person-pov | - | your hands, your breath, period light | narrator face, modern prop
+observational-documentary | - | no voice-over, patient frame, work continues | interview, graphics
+ethnographic-explainer | - | hands teach hands, natural sound, respect | exotic gaze, host centre
+case-study | - | one place, one problem, one change, scale out | abstract only, hype
+reenactment | - | period set, marked as staged, restrained acting | gore, unmarked fact
+fiction-or-parable | - | invented folk, simple set, moral in action | lecture, real person
+comedy-sketch-or-parody | - | concept acted straight-faced, absurd escalation | cruelty, gloss
+how-it-works | - | case turns clear, parts move in order, one colour leads | story, clutter
+systems-explainer | - | nodes pulse, loops close, one push travels | single cause, faces
+follow-the-money | - | coin path, hands pass, share splits, risk stays | real firm, advice
+follow-the-object | - | one object centre, places slide behind | people first, jump
+reverse-engineering-or-teardown | - | screws out in order, parts laid, why found | magic explode, dirt
+process-walkthrough | - | input left, output right, stage light moves | shuffle, drama
+demonstration | - | table rig, one variable, hush, clear result | CG fake, hype
+experiment-or-field-test | - | guess card, trial, result, limit said | fake data, music hype
+challenge-or-build | - | failed versions line up, last one works | first-try win, gloss
+simulation | - | slider drags, dots respond, curve grows | faces, film
+map-led | - | terrain leads, route inks, border breathes | talking head, clutter
+scale-journey | - | constant zoom, size ticks blank, nested worlds | cut, story
+analogy-led | - | known machine left, new idea right, parts pair | mixed metaphors, clutter
+what-if | - | one change, hour then year, scale ladder | gore, many changes
+thought-experiment | - | plain room, two doors, one lever, hush | real case, gore
+counterfactual | - | fork in line, ghost path dashed, assumptions shown | certainty, real blame
+future-forecast | - | trend extends, bands widen, choices fork | single future, advice
+two-case-comparison | - | matched frames, same angle, one differs | unequal shots, winner early
+ranking-or-tier-list | - | rule shown, items land, argue, move | no rule, real brands
+iceberg | - | water line, deeper darker, odd items | gore, flat list
+every-x-explained | - | rapid cards, one picture each, steady beat | long story, gloss
+five-levels | - | five chairs, five ages, same question | one level, set clutter
+dialogue-or-socratic | - | two voices, wrong turn kept, idea redraws | lecture, winner
+faq-or-misconception-ladder | - | question cards climb, each answers next | random, jargon
+tutorial-or-worked-example | - | worked line by line, choice circled | skip step, hype
+decision-guide | - | options in columns, cost weight, pick marked | pushy, real brand
+problem-and-solution | - | pain shown, pause, fix slides in | hype, real brand
+oral-history | - | portraits in turn, quotes blank, one shared photo | host, gore
+expert-interview | - | workplace, model in hand, steady eye | studio void, hype
+witness-interview | - | one face, soft memory behind, silence kept | gore, music swell
+guided-practice | - | two tables, same step, gentle correction | montage, gloss
+kinetic-motion-graphics | - | flat shapes, inner glow, cute beings, easing | outline, grit
+infographic-explainer | - | textured flat scenes, icon pops, calm palette | photo, 3D
+vector-icons | - | line icons, morph in place, two hues | people, texture
+pictograms | - | solid figures, counted rows, sign clarity | detail, shade
+geometric-shapes | - | circles and bars in rhythm, strict grid | faces, grain
+abstract-motion | - | shapes answer sound, no object | literal scene, text
+corporate-flat | - | long limbs, small heads, bright flats | outline, grit
+animated-infographics | - | bars rise in scenes, label blank, quick | 3D, clutter
+isometric | - | thirty degrees, tiny town, soft shadow | vanishing point, grit
+liquid-morphing | - | blob to blob, gooey neck, smooth | cuts, edges
+gradients | - | colour drift, soft shapes, slow | line, texture
+glass | - | blur panels, thin edge, colour behind | opaque, grit
+talking-head | - | eye-level face, soft key, clean cut | crowd, shake
+studio-host | - | desk, screen panel, balanced light | street, grain
+lecture-with-graphics | - | podium, slide zoom, audience backs | gloss, montage
+walk-and-talk | - | walking two-shot, street passes, steady | desk, graphics
+on-location-stand-up | - | place behind, wind mic, pointed hand | studio, CG
+lightboard | - | glass ink glow, dark host, mirrored script | daylight, typed
+green-screen | - | cut-out host, changing plate, slight edge | matched real set
+interviews | - | medium face, window key, hands cutaway | graphics, host
+verite | - | shoulder camera, focus hunts, real sound | tripod, score
+observational-scenes | - | wide wait, life crosses, no voice | interview, text
+photojournalistic-montage | - | strong stills, beat cuts, silence | video, fades
+field-dispatches | - | dust, satellite delay, rolled sleeves | studio, gloss
+vox-collage | - | cut photo, paper texture, yellow swipe | 3D, gloss
+paper-cut-outs | - | layered paper, shadow edge, slide | paint, blur
+photocopy | - | crushed black, toner specks, skew | colour, smooth
+newspaper-clippings | - | yellow clippings, tear, stack | real headline, gloss
+scrapbook | - | taped photo, page turn, ticket | screen UI, clean
+zine | - | xerox, staple, marker, tilt | polish, gradient
+halftone | - | dots grow, two inks, offset | smooth tone
+photo-parallax | - | split layers, slow drift, depth | video, flat pan
+ken-burns | - | slow push, film grain, soft fade | shake, flash
+evidence-board | - | red string, pins, lamp sway | real person, tidy UI
+annotated-documents | - | underline, circle, zoom crop | private data, animation storm
+dark-business-documentary | - | black-gold, ticker, silhouette | real brand, pastel
+whiteboard | - | marker, white, hand in frame | typed, 3D
+sketchbook | - | pencil page, spiral, smudge | vector, gloss
+doodles | - | wobbly line, margin jokes | realism, gloss
+notebook-paper | - | ruled lines, pen, torn edge | dark UI, 3D
+visual-note-taking | - | icons and arrows as spoken, two hues | paragraphs, photo
+one-line | - | unbroken line, no lift, white | fill, shade
+pencil | - | graphite, tooth, erase ghost | colour, vector
+crayon | - | wax grain, bold kid shape | fine line, gloss
+da-vinci-notebook | - | brown ink, machine view, mirror script fake | modern, colour
+cartoon | - | bold shape, squash, clear face | realism, stiff
+comic-strip | - | gutter beat, balloon blank, panel step | full film, blur
+mascots | - | one mascot, repeat pose, wink | known mascot, detail
+anime | - | cel shade, held pose, speed line | western flat, known show
+rubber-hose | - | hose limbs, pie eyes, bounce | joints, modern
+storytime | - | simple avatar, blink talk, cut-in gag | realism, gloss
+stick-figure | - | black stick, quick pose, white | colour, detail
+country-characters | - | flag balls, dot eyes, wobble | hate, real leaders
+paint-style | - | bucket fill, jag line, crude | anti-alias, polish
+kinetic-type | - | one word per beat, scale hit | paragraphs, picture
+animated-captions | - | word lights as said, clean strap | static, crowd
+lyric-video | - | lines move with vowels, original words blank | real lyrics, plain caption
+editorial-headlines | - | headline slides, underline, serif | real paper, neon
+flash-cuts | - | single frames, black between, beat | fades, long hold
+text-message-story | - | bubbles stack, typing dots, pause | real names, wide
+animated-lines-and-bars | - | line grows, label rides tip | 3D, all at once
+bar-chart-races | - | bars swap, year rolls blank | real brands, pie
+dot-plots | - | dots fall into rows | bars, glow
+scrollytelling | - | scroll moves scene, text card blank | autoplay storm
+networks | - | nodes pull, cluster lights | hairball static
+small-multiples | - | same frame repeated, one differs | mixed scales
+route-map | - | line inks, dot travels, towns rise | globe, clutter
+satellite-zoom | - | clouds part, land sharpens, pin | cartoon, cut
+layered-map | - | sheets stack, one lifts | single sheet, photo
+transit-diagram | - | coloured lines, round stops, right angles | geography, texture
+terrain | - | ridge shade, slow sun, contour | flat fill
+gis-overlay | - | layers toggle, outline glow, grid | paint, doodle
+3d-map | - | tilt, columns rise, orbit | flat, static
+battle-map | - | blocks push, arrows curve, smoke | gore, real insignia
+border-timelapse | - | borders breathe, year blank | people, score bombast
+schematic | - | symbols on rails, signal glow | photo, shadow
+exploded-view | - | parts drift on axis, return | explosion fire
+cutaway | - | wall clears, inner moves | opaque, gore
+patent-drawing | - | fig view, hatch, dashed lead | colour, modern
+cross-section | - | slice plane, fill hatch | outside view
+instruction-manual | - | wordless figure, numbered step | brand, shade
+circuit-diagram | - | trace lights, switch flips | photo board
+photoreal-reconstruction | - | real light, dust, true scale | cartoon, gore
+stylized-model | - | simple shapes, soft key | realism, outline
+medical | - | clear tissue, one pathway lit | gore, cartoon
+engineering-simulation | - | stress colours, mesh, slow load | story, faces
+digital-twin | - | city twin, live layers, grid | paint, people
+size-line-up | - | row grows, camera passes feet | story, gore
+soft-clay-3d | - | puffy matte, pastel, fingerprint-free | grit, edge
+hologram | - | blue lines, scan flicker, float | solid, daylight
+2d-characters-in-3d | - | flat cast, painted 3D world, depth blur | 3D faces
+tabletop-demo | - | top-down table, hands, dyed water | CG, crowd
+miniatures | - | tilt blur, tiny people, glue edge | full scale
+dioramas | - | boxed layers, inside light | open set
+toys | - | plastic play, big fingers | realism, brand
+bricks | - | studs, snap, small pose | real brand, smooth
+puppets | - | felt mouth, rod arm, sway | CG, known puppet
+practical-optics | - | beam splits, dark room, haze | CG glow
+macro-objects | - | fibre and dust, shallow edge | wide
+clay | - | thumbprints, jump on twos | smooth CG
+paper | - | fold, shadow, small jitter | paint, 3D
+felt | - | fuzz edge, stitch, soft | gloss
+wool | - | yarn fibre, loose end | hard
+food | - | crumbs, real food moves | CG, waste gross
+cardboard | - | corrugate, tape, flap | gloss
+objects | - | pegs and keys walk | hands seen, CG
+sticky-notes | - | squares flip, grid picture | fades
+sand | - | grain slides on lit glass | sculpted sand
+hand-assembled-collage | - | hands place scraps, glue shine | digital cut
+screencast | - | cursor leads, zoom to click | host wall, film
+live-coding | - | typing, error, fix, run | fake code rain
+screenlife | - | windows tell plot, chat blank | real apps, camera
+annotated-websites | - | scroll, box, arrow note | real site, host
+terminal | - | green prompt, cursor, output blank | readable secrets, GUI
+app-flythrough | - | screens fly in depth, tap ripple | real app, texture
+spreadsheet | - | cells fill, chart snaps | drama, film
+fake-desktop | - | old desktop, windows cascade | real brand, modern
+geometry-proofs | - | lines construct, angle marks, exact | wobble, photo
+oscilloscope | - | green trace, hum, graticule | bars, colour
+algorithm-visualization | - | bars swap, node light, step | faces, photo
+agent-simulation | - | dots follow rule, count curve | heroes, film
+generative-art | - | seeded lines, slow growth | literal scene
+sketch | - | two-person timing, plain set | effects, solemn
+reenactment-2 | - | period kit, restrained light | gore, modern
+role-play | - | cards, two chairs, switch | spectacle, CG
+puppetry | - | rod hands, booth, wide mouth | CG, known puppet
+musical-explainer | - | verse beat, set change, chorus gesture | real song, flat talk
+spoken-word | - | one voice, one light, pause | music wall, text
+supercuts | - | tile grid, matched action | real celebrity, single clip
+split-screens | - | two frames in sync | unequal time
+side-by-side-replays | - | same moment twice, box | slow fade
+annotations | - | drawn circle follows subject | static text
+meme-montage | - | clip, caption blank, hard cut | real persons, solemn
+microscope | - | round field, drift, stain | labels, wide
+macro | - | shallow focus, texture | wide, CG
+high-speed | - | frozen drop, black backdrop | normal speed
+time-lapse | - | fixed frame, light races | pan, talk
+thermal | - | heat palette, soft body | normal light, faces ID
+x-ray | - | clear white bone-like parts, dark | gore, colour
+lidar | - | point sweep, gaps, night | solid, texture
+radar | - | sweep line, echoes, dark | photo, people
+satellite | - | top view, seasons, box | cartoon, tilt
+game-engine-scenes | - | engine light, idle loop, free camera | known game, film
+hud | - | target box, meters blank, glow | paper, real weapon
+inventories | - | slots, hover, item turn | realism, brand
+strategy-maps | - | hex grid, fog lifts, unit hop | faces, gore
+rpg-dialogue | - | portrait, text box blank, choice | known game, film
+vhs | - | tracking, chroma bleed, stamp blank | HD, clean
+crt | - | scan lines, curve, phosphor | flat LCD
+ascii | - | glyph shade, mono, refresh | smooth art
+silent-film | - | iris, card blank, flicker | voice, colour
+scratched-film | - | dust, gate jump, burn | clean
+glitch | - | slices, offset, freeze | constant noise
+surveillance-camera | - | high wide, low fps, clock blank | cinema move, gore
+cyanotype | - | white leaf shape, prussian blue | other hue, line
+letterpress-poster | - | wood type blank, deep press, two inks | smooth, photo
+stickers-and-receipts | - | die-cut edge, thermal fade | real store
+ransom-note-newspaper-collage | - | mismatched letters blank, paste | one font
+engineering-tracing-overlay | - | tracing layers, tape, lightbox | photo, colour
+illustrated-lab-notebook | - | grid page, tape, red pen | clean UI
+ballpoint-doodle | - | blue pen loops, margin, dents | marker, vector
+stencil-graffiti | - | soft spray edge, concrete, drip | brush, gang tags
+cross-stitch | - | x stitches fill row by row | curves
+embroidered-patch | - | merrow edge, satin fill | flat sticker
+fused-beads | - | bead tubes, ironed melt | smooth
+petroglyph | - | pecked rock, varnish dark | paint, sacred copy
+cave-painting | - | torch sway, ochre, hand stencil | clean line
+roman-mosaic | - | stone rows, grout, border | big tiles
+delft-tile | - | cobalt on tin white, corner motif | many hues
+vintage-instrument-panel | - | needle swings, lamp, brushed metal | flat UI
+diffuse-glass-ui | - | frost blur, soft gradient | opaque
+early-1-bit-paint-software | - | dither fill, menu bar blank, 1-bit | grey, real logo
+soft-3d-candy-spheres | - | candy balls, soft light, roll | grit
+shape-morph-with-onion-skin | - | ghost frames, one outline | cut
+vhs-home-video | - | tungsten cast, tape bleed, handheld | HD
+picture-in-picture-simulation | - | real inset, model big, synced | unsynced, clutter
+interactive-slider | - | knob drags, picture responds | autoplay, film
+annotated-screenshots | - | crop, box, arrow, number | private data, film
+illustrated-reenactment | - | painted event, slow pan, marked as art | gore, photo claim
+ai-agent-flow-explainer | - | nodes wake, cards pass, loop closes | robots, faces
+case-study-reel | - | problem card, turn, one number blank | fake results, clutter
+blackboard-economist | - | chalk curve shifts, dust, dark | gloss, advice
+glass-wall-strategy-session | - | notes move, marker arrow, city behind | stock grin, text
+map-and-3d-props-explainer | - | old map, small models, one glowing line | globe, clutter
+cinematic-3d-body-explainer | - | glass body, one bright cut, plain figure | gore, text
+faceless-stock-explainer | - | moody clip, one word blank, slow push | host, real brands
+wojak-story-explainer | - | thin ink face, dark room, held look | shading, gore
+cartoon-heads-history | - | photo-cut heads, drawn coats, map | real persons, gore
+puppet-anchor-explainer | - | tiny desk, felt lips, over-shoulder card | known puppet, solemn
+pop-up-book-explainer | - | page turns, scene lifts, tab pull | flat page
+toy-brick-explainer | - | studs, snapped step, hand-sized world | real brand
+comic-panel-explainer | - | numbered box, gutter, narrator strip blank | film, gloss
+museum-curator-explainer | - | one lit object, quiet guide, label blank | crowd, hype
+kitchen-table-explainer | - | bread and salt as parts, hands | CG, gore
+coin-and-cups-explainer | - | cups slide, coin vanishes, top view | people, effects
+chess-board-explainer | - | piece moves, idea follows, shadow | faces, flames
+pixel-game-explainer | - | jump, coin, gate per step | known game, smooth
+newspaper-front-page-explainer | - | headline blank slides, clip stacks | real paper, neon
+courtroom-sketch-explainer | - | pastel scrape, exhibit tag, hush | photo, real case
+weather-map-explainer | - | fronts advance, pressure rings, hand | storms gore, cartoon
+transit-map-explainer | - | stops light in order, transfer, train dot | streets, photo
+field-notes-explainer | - | specimen, sketch, note blank, field light | gloss, dark
+lab-bench-explainer | - | hands, glass, label tape, plain top | explosions, host wall
+car-mechanic-explainer | - | part laid out, oil, point | white studio, brand
+sports-analysis-explainer | - | freeze, arrow, zone, run again | real team, crowd
+recipe-style-explainer | - | bowl of causes, whisk, plate result | waste, real brand
+family-tree-explainer | - | card joins card, line down, gap | real family, crowd
+split-timeline-explainer | - | two tracks, one axis, cross once | one track, jump
+letter-reading-explainer | - | ink macro, fold, window, quiet voice | real letter, speed

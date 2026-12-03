@@ -110,7 +110,7 @@ You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothi
 
 - Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
 - Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
-- 1,651 styles have a hand-written plan, and 1,018 of them also have hand-written picture notes. The other 2,390 plans combine one of 163 written motion recipes with the style's own look.
+- 4,041 styles have a hand-written plan, and 4,041 of them also have hand-written picture notes. The other 0 plans combine one of 163 written motion recipes with the style's own look.
 - The ten films above are the ones tested from start to finish. The model route has not been tested yet.
 
 ### Without Claude Code

@@ -1,0 +1,118 @@
+alan-walker-style-spectrum-video | bars pulse in a ring as a hooded figure turns to the skyline | spectrum ring, mist, single glow hue | real logo, celebrity
+lower-thirds | a bar wipes in, the name strap unfolds, holds, folds away | two-tier bar, accent edge, text blank | centre title
+typewriter | a cursor blinks and letters land one at a time | fixed pitch, caret, uneven rhythm | whole-line fade
+ticker | a strip crawls along the foot and never stops | band, dot separators, text blank | bouncing words
+split-flap | flaps clatter through the alphabet and stop in order | split panels, row wave | smooth scroll
+marquee | bulbs chase round the frame and one is late | warm bulbs, black sign | LED text
+ransom-note | cut letters slap down one by one, none matching | torn scraps, glue, tilt | one typeface
+subtitles | a line appears under the held frame on the breath | small type low, dark film still | centre caption
+speech-bubbles | a bubble pops, its tail swings to whoever speaks | ink oval, tail, blank words | plain captions
+text-behind-subject | a big word rises and the walker passes in front of it | depth mask, huge type | text on top
+3d-titles | steel letters turn and the light runs their bevel | extrude, shadow | flat type
+paper-tear | the sheet rips left to right and the next scene is under it | fibre edge, curl shadow | straight wipe
+whip-pan | the pan smears to streaks and lands elsewhere | horizontal blur, matched direction | dissolve
+match-cut | an eye closes on a circle and opens as a moon | same size, same place | mismatched shape
+page-turn | a corner lifts and the page carries the scene away | curl, backside, shadow | slide
+film-burn | the frame browns, bubbles, and opens a hole onto the next | burnt ring, orange | fade
+ink-reveal | a drop blooms black and the scene is inside the ink | feathered edge | hard mask
+mask-wipe | a shape grows and everything in it is tomorrow | crisp edge, one shape | crossfade
+liquid | the picture sloshes, pours, and refills as another | wave edge, drips | straight edge
+portal | a ring opens, sparks circle, a hand reaches through | rim glow, other place inside | plain zoom
+shutter | slats tip and the new scene is on their backs | strips, stagger | fade
+pixel-sort | rows melt sideways into sorted colour | streaks by brightness | blur
+zoom-through | the camera dives into a window and is in the next town | continuous push | cut without motion
+particles | dust gathers, becomes a hand, and lets go | points, drift | solid shape
+fractals | the edge opens and the same edge is inside it | self-similar, endless zoom | random texture
+cellular-automata | cells live and die by rule and one glider escapes | grid, two states | smooth motion
+flow-field | lines comb across a field and bend round a stone | thousands, no crossing | straight lines
+voronoi | seeds move and walls redraw between them | cells, straight edges | circles
+l-systems | a stem forks, forks, and the tree is the rule | recursion, leaf tips | hand-drawn tree
+reaction-diffusion | spots split, join, and become stripes | coral pattern, two tones | particles
+boids | a flock folds, splits at a tower, and heals | many small birds, shared turn | leader
+physics | blocks drop, stack, and one nudge takes them all | weight, bounce | floaty
+fluid | dye is stirred and the swirl keeps turning | curls, thin filaments | blocky
+metaballs | two blobs reach, neck, and are one | smooth merge | hard overlap
+point-cloud | points part as the scan walks through a room | dots, depth | surfaces
+slit-scan | a dancer smears along time like ribbon | one column per moment | plain frame
+kaleidoscope | a flower turns and eight others turn against it | mirrored wedges | asymmetry
+moire | two grids slide and a third thing walks | thin lines | solid colour
+optical-illusion | still circles seem to spin when you look away | contrast pairs | real motion
+anamorphosis | from here it is noise; one step right, a bird | single true angle | always readable
+smoke | smoke folds and for a second it is a horse | soft wisps, black | hard line
+water | water leaps, hangs, and is a running hare | splash form, clear | solid figure
+fire | a flame licks up and shapes a dancer | orange, black | smoke
+ink | a drop falls and blooms like a jellyfish | plume, white | mix to grey
+oil-bubbles | oil circles swell over colour and kiss | round, gradient | froth
+magnetic-fluid | black liquid spikes rise to the beat | gloss spikes, magnet | water
+light-painting | a light pen writes a swan in the dark | long trail | lit room
+shadow-drawing | clutter turns and its shadow is a city | object plus shadow | drawn shadow
+salt-vibration | the tone rises and salt jumps to a new figure | plate, nodal lines | drawn pattern
+marbling | a comb drags colour to feathers | floating ink | brush
+smoke-ring | a ring leaves a hand and passes through another | spinning torus | cloud
+ice | drip by drip the ice swan loses its neck | clear, melt | glass
+foil | foil crinkles itself into a mouse | facets, shine | smooth metal
+balloon | a long balloon twists, squeaks, and is a dog | gloss, knots | solid
+string-art | thread runs nail to nail until curves appear | straight threads | curved strings
+broadcast-glass-package | glass bars cross and a highlight sweeps them | bevel, reflect | flat modern
+liquid-logo-motion | a drop splits, circles, and sets as a mark | gooey edge | real logo
+stretch-type | letters are pulled long and snap back | warp, perspective | rigid
+variable-font-motion | a wave of weight crosses a wall of letters | thin to fat | size change
+grid-flip | tiles turn in a diagonal and show the new image | flip, grid gap | fade
+infinite-corridor-zoom | frame after frame passes and we are back | one centre, seamless | drift
+tracked-labels | a tag sticks to a running bus and swings | anchored, thin line | floating on screen
+tracked-scribble | a chalk crown follows a skater and laughs | boiling line | clean vector
+echo-trail | a leap leaves nine fading selves | ghosts | blur
+pixel-mosaic-transition | pixels swell to blocks and shrink to elsewhere | square steps | blur
+rgb-split | a hit: three colours jump apart and rejoin | channel offset | constant glitch
+light-leak | orange leaks in, floods, and the scene is another | soft flare | hard wipe
+film-countdown | a hand sweeps the circle and the beep is two | cross lines, scratches | digital clock
+iris-wipe | black closes on one wink | circle, centred late | square
+paint-wipe | three wide strokes and the garden is there | bristle edge | fade
+morph-chain | a drop is a leaf is a fish is an eye | same contour logic | cut
+object-match-montage | coin, plate, wheel, moon, on the beat | matched outline | different placement
+photo-carousel | prints slide, stack, one is pulled back | shadows, hand rhythm | digital slide
+spotlight-reveal | a beam finds a shoe, a chair, a face | dark, one pool | full light
+film-strip-slide | frames ride past, jam, and burn on one | sprockets | smooth crossfade
+countdown-clock | wheels roll and the last one sticks | heavy digits | app clock
+logo-sting | lines of light meet and a shape rings out | flash, hold | real logo
+glitch-logo | bands tear the mark, then it locks | slices | soft fade
+newspaper-spin | the page spins up from black and stops blank-headed | spiral, halftone | real headline
+laser-drawing | beams sketch a deer in haze and it runs | thin, smoke | solid fill
+neon-sign | a tube stutters, hums, and the wall goes pink | glow, glass | LED
+gobo-shadow | a leaf shadow crosses a face like thought | cut light | flat light
+caustics | light nets dance up a wall | bright lines | plain water
+god-rays | beams swing through dust as a door opens | shafts | fog flat
+bokeh-particles | round lights drift and one comes sharp | soft discs | points
+embers | ash climbs past a still helmet | orange, dark | snow
+magic-sparkle | a finger draws and dust follows late | sparkle trail | solid line
+energy-aura | a glow builds in layers and the hair lifts | rim, pulse | known hero
+lightning-effect | a fork leaps, branches, is gone | white-blue | slow bolt
+shockwave | a ring runs out and the dust stands up | distortion | fireball
+powder-explosion | two powders meet and hang | cloud colour, black | liquid
+frost-growth | ferns of frost close over a window lamp | crystal edge | snow
+plant-growth | vines take the car and bloom on the mirror | fast growth | dead leaves
+crystallization | facets climb a bird until it is quartz | sharp planes | melt
+rust-spread | orange creeps and the sign gives way | flake, stain | paint
+melting-object | a chair sags and runs to a bright pool | drip | fire
+dissolve-to-dust | a runner thins into sand from the heel | grains, wind | fade
+gravity-reversal | cups rise round someone who keeps reading | slow lift | falling
+time-freeze | rain stops and one person walks between drops | still drops | slow motion all
+mirror-world | the reflection sits down first | one wrongness | jump scare
+mobius-loop | an ant walks and is under where it began | one-sided strip | ring
+audio-waveform | bars lean toward the voice | round caps | random bars
+circular-visualizer | spikes ring the emblem and kick on the drum | circle | real logo
+drone-light-show | points lift, sort, and a whale swims the sky | dots, night | fireworks
+fireworks | shells burst and the last is a heart | trails | drones
+pepper-s-ghost | a pale dancer stands where the stage is empty | glass ghost | solid
+dye-in-water | red falls through clear and slows to lace | plume | stirred
+soap-film | bands slide down the film until it is black, then nothing | rainbow | bubble cartoon
+fiber-optic-field | strands tip and the light runs to their ends | fibre glow | lamps
+uv-paint | the lamp goes violet and the body is a map | fluorescent | daylight
+liquid-light-show | dye cells swell and crawl over the wall | oil, projector | digital blobs
+planetarium-dome | stars turn over tipped heads | dome curve | flat screen
+shadow-hand-animals | two hands meet and bark | wall shadow | drawn animal
+sparkler-writing | a hand signs a loop and it stays | sparks, trail | neon
+burning-steel-wool | a spinning shower draws a globe of sparks | orange arcs | small sparkler
+newton-s-cradle-and-physics-toys | click, and the far ball leaves | chrome, plain | magic
+bubble-macro | colours swirl in a planet of soap | macro | many bubbles
+glitter-macro | flecks tumble and each one flashes once | sharp, soft | powder

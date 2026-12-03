@@ -1,0 +1,86 @@
+anime-gacha-cel-shaded-3d-genshin | a swordswoman glides off a cliff, cloak filling, as grass ripples outward below | two-step toon shade, gradient hair tips, gold trim, painted sky dome, soft bloom | photoreal skin, grey realism, known character
+toon-shaded-adventure-wind-waker | a gust drawn as a white swirl pushes a tiny sail and puffs round smoke balls | swirl smoke, pie eyes, flat two-tone shade, squat limbs | fine texture, realistic water, known hero
+painterly-open-world-cel-breath-of-the-wild | a climber lets go of a cliff and drifts over a wind-combed valley on cloth | soft cel edge, gouache ground, glowing grass rims, wide pale distance | hard black outline, photo terrain
+thick-outline-cel-shaded-borderlands | a hand cannon kicks and cartoon sparks fly while ink lines stay put on the metal | uneven black contour, hatched creases in texture, rust and dust | clean vector line, smooth plastic
+stylish-persona-ui-flavored-persona | a mask is torn off and the screen slams into slanted red cut-out panels | jagged shapes, one flat red, black halftone, tilted blank type blocks | soft gradients, centred calm layout, real logo
+painterly-comic-ink-game-hades | a dash leaves a slash of colour, then the pose freezes in hard light | chiselled ink planes, rim light in pure hue, gold and blood-orange | thin even line, pastel softness
+oil-painted-rpg-disco-elysium | a thought appears as a smear of paint beside a slumped detective | broken oil strokes, tilted isometric room, sickly highlights, unfinished edges | clean digital paint, photo lighting
+hand-drawn-metroidvania-hollow-knight | a small horned bug lands, dust puffs, and lamps of spores wake down the cavern | round white mask faces, soft ink edge, blue-grey layers, lace-like foreground | bright daylight, thick cartoon colour, known knight
+luminous-painterly-platformer-ori | a light spirit leaps branch to branch and each touch makes leaves glow | black foreground shapes, mist layers, one white glow figure, deep parallax | flat light, hard outlines
+watercolor-puzzle-game-gris | a step releases a wash of one new colour through a pale ruin | wet watercolour edge, hairline drawing, cut circle geometry, empty paper | heavy outline, full colour from the start
+silhouette-noir-game-limbo-inside | a boy stops at the edge of a trap as two lights open in the fog | pure silhouettes, white eyes only, grain, shallow grey depth | visible faces, colour, gore
+heavy-shadow-comic-game-darkest-dungeon | a torch dies and the black shapes swallow the party one by one | shadow covers most faces, chipped ink blocks, rust and ochre | fine shading, bright fill light
+scratchy-gothic-cartoon-game-don-t-starve | a thin camper turns like a paper card as night creeps in from the edges | scratchy line, flat rotating cards, big heads, worn paper ground | smooth render, saturated colour
+cute-dark-cartoon-cult-of-the-lamb | a plump lamb preacher bounces, raises hands, and tiny followers hop with it | heavy round outline, huge eyes, pastel plus red and black | realistic gore, muted realism, known lamb
+moebius-like-cel-game-sable | a hoverbike draws one thin dust line across a flat desert | even thin contour, flat pale fields, tiny rider, huge monolith | shaded render, thick line, dense texture
+retro-3d-ps1-playstation-1 | the camera turns and walls swim and snap as vertices jump | affine warp, 15-bit dither, fog wall, visible seams | smooth textures, high polygon count
+retro-3d-n64-nintendo-64 | a round hero triple-hops up a hill as fog reveals the next castle | smeared bilinear texture, smooth shade, primary colour, low polygon hills | pixel-sharp texture, modern lighting
+8-bit-pixel-nes | a three-frame walk reaches the screen edge and the room scrolls over | sixteen-pixel grid, four colours a sprite, black sky, tile repeats | smooth rotation, gradients, small pixels
+stylized-hero-shooter-cg-overwatch-tf2 | a squad slides into a team pose and one throws a glowing gadget at us | big hands, brushed texture, clean silhouette, warm key and cool rim | realistic armour noise, known hero
+blizzard-cinematic-cg-blizzard | a warlord lifts a hammer; snow lifts with it; the army behind answers | giant shoulders, painted wear, storm rim light, breath fog | slim realistic armour, flat light, known character
+papercraft-game-paper-mario-tearaway | a flat hero turns sideways into a line, slips a crack, and a page folds down as a bridge | white cut edge, crease shadow, printed pattern, tape | rounded volume, gloss, known character
+cozy-life-sim-animal-crossing-stardew | a villager waters a row, waves, and a fish leaps from the stream | big head, soft corners, toy houses, small repeating trees | tall realistic bodies, harsh contrast
+atari-blocks | a square ship fires one block that erases a row of blocks | fat pixels, four flat colours, black void, no curves | small pixels, shading
+zx-spectrum | a runner crosses a ladder and its colour stains the tiles behind | attribute clash squares, black ground, eight bright colours | clean separate colours, gradients
+commodore-64 | a fat sprite climbs as a brown and blue tower scrolls | wide double pixels, muddy palette, border frame | bright neon, fine pixels
+game-boy-green | a four-shade hero blinks, jumps, and the window flashes inverted | four olive tones, visible dot grid, tiny tiles | any fifth colour, smooth scroll blur
+snes-rpg-village | the party walks single file into the inn and the lamp lights | layered tile trees, red roofs, three-quarter view, soft shadow ovals | 3D camera, smooth vectors
+sega-genesis-action | a fighter runs as three skies slide at different speeds | hot contrast, dithered gradients, crisp dark edge | soft pastel, blur
+arcade-fighter-sprites | two big sprites trade one light and one heavy blow, then the crowd jumps | large muscled sprites, hit flash, side stage, spark star | 3D models, tiny characters
+vector-arcade | a wire ship turns and splits a wire rock into three | glowing lines, black screen, burn trail, no fills | filled surfaces, pixels
+early-ray-caster | the corridor slides by in steps and a door panel opens | flat sprite guards facing us, pixel walls, no floor detail | real 3D curves, modern light
+pre-rendered-adventure | a still room ripples once as a sliding panel clicks | baked ray-traced shine, hard CG edges, static camera | real-time motion blur, film grain
+painted-point-and-click | a cursor becomes a hand and a painted drawer opens | brushed backdrop, small animated hero, warm lamp pools | 3D render, empty interface clutter
+fmv-game | a compressed actor turns to us, freezes, and waits for a choice | video block artefacts, chroma fringe, dark studio set | clean HD, animation
+ps2-survival-horror | a corridor camera cuts to a high corner as a door creaks | low texture, green-brown murk, film noise, short fog | crisp textures, bright light
+dreamcast-arcade | a blue car drifts past palms and the sky wraps round | clean early polygons, sharp blue, sun flare, pop-in trees | grit, dark palette
+gamecube-toon | a stout hero swings wide and the shadow swings wider | round simple forms, blob shadow, two-tone shade | fine detail, photo texture
+flash-browser-game | a button bounces on hover and a stick hero slides in by tween | vector gradients, gloss buttons, thick outline, tween slide | texture, frame-by-frame smoothness
+mid-2000s-shooter-engine | a physics crate tips off a ledge and wakes a grey room | baked light maps, concrete, hazard strip, grey sky | neon, stylised shapes
+block-building-game | a cliff is dug block by block until cave light spills | one-metre cubes, pixel texture, square cloud, strange cube animal | round shapes, known mob
+block-avatar-world | a block avatar misses a spinning bar and falls in parts | plastic studs, painted face, bright arena, name plate blank | realistic body, known logo
+isometric-action-rpg | a spinning strike clears a circle and drops coins of light | fixed angle, torch pools, small bodies, spell ring | first-person view, flat bright floor
+tactical-isometric | a unit steps two tiles, aims, and the path glows before the shot | tile grid, cover shapes, small painted units | free camera, huge faces
+classic-rts | a drag box selects ten troops and they march round a rock | top angle, team colour, panel shape, fog of war | cinematic close-up, realism
+city-builder | one road is drawn and houses pop up along both sides | tiny grid lots, traffic dots, clean roofs | street-level view, single hero
+god-game | a giant cursor hand lifts a villager and sets it by a farm | small valley, soft terrain, tiny people, tall shadow hand | horror, close faces
+roguelike-ascii | one symbol steps, the room is revealed, and a letter moves closer | glyphs on black, few colours, box walls | drawn sprites, gradients
+pixel-farming | crops rise one stage, rain falls, then harvest flicks off the soil | warm tiles, season palette, little house smoke | 3D, harsh contrast
+hd-2d | a pixel traveller opens a door and real light floods the miniature town | sprite in 3D set, tilt blur, bloom, dust motes | flat light, smooth characters
+cinematic-platformer | a runner hesitates at a gap, jumps, barely grabs the edge | small human scale, mist planes, rotoscope weight | cartoon stretch, bright flat tiles
+lane-runner | the runner swaps lane, slides, hops as the world curves away | three clear lanes, coin arcs, bright props | free roaming, muted colour
+rhythm-highway | notes race toward a line and burst on the beat | perspective board, four colour notes, flare on hit | slow still scene, realistic room
+fighting-game-select | a cursor hops along portraits and the chosen fighter poses huge | portrait grid, slanted split, glow frame | known fighter, empty layout
+jrpg-battle-menu | a menu flips open, the mage casts, numbers-like bursts pop | side line-up, bold panels blank, spell bloom | real text, open-world camera
+dating-sim | the portrait blushes, the hair moves, and two choice cards slide in | soft adult faces, sparkles, room backdrop | childlike figures, real text
+battle-royale-lobby | a squad drops onto a lit platform and taps fists as cards flip | bright skins, spotlight plinth, rarity glow | known skin or logo, grim colour
+racing-hud | the needle swings past red, gears jump, and the map dot turns | speed blur, dial, mirror, road vanishing | parked car, cluttered text
+flight-simulator | flaps move, the runway tilts away, and the gauge horizon follows | detailed panel, wide land, haze | toy plane, close face
+space-strategy | fleets slide along star lines and one system changes colour | dark galaxy, thin orbits, panel frames blank | ship cockpit, cartoon
+mmo-character-select | a chosen hero steps forward onto a ring of light and turns | platform mist, armour glow, side hero dimmed | crowded battle, flat light
+moba-splash-art | the pose snaps forward as painted magic whips round the body | foreshortened hand, brush sweep, sharp face, loose edge | stiff stance, plain ground
+card-battler | a card is lifted, tilted, slammed, and the table shakes | gilt frame, painted art, gems, felt glow | real brand back, tiny unreadable rows
+tower-defense | towers pop up and a line of creatures melts along the path | clear winding road, range rings, chunky towers | first-person view, empty field
+match-three | two gems swap, three flash, the column falls and chains | glossy icons, tidy grid, burst stars | dull colour, realism
+hypercasual-mobile | a simple runner gathers copies through a gate and grows a crowd | plain 3D, one hazard, pastel track | detail, grit
+immersive-sim | a hand tries a drawer, moves a crate, and finds another way in | readable props, steam pipes, two visible routes | corridor with one path, HUD clutter
+walking-simulator | footsteps stop; only wind moves the curtain in an empty house | long still views, left objects, pale daylight | enemies, weapons, hurry
+soulslike-architecture | the traveller bows to a huge door as ash drifts down | giant ruin, chipped armour, weak sun | cute shapes, bright crowd
+boomer-shooter | strafing through red arches as chunky foes burst into pixels | thick pixels, red stone, big weapon frame, no gore | realistic blood, smooth render
+cosmic-sea-game | a small boat crosses ink and something far larger passes beneath | black water, thin lantern, map-like swirl | bright sea, full monster reveal
+open-world-crime-satire | comic panels slide apart to show a car at sunset | bold contour, hot sky, cropped city blocks | real brand, known cover
+military-shooter-trailer | dust wall hits, rotor blades cut light, boots run past lens | tracer streaks, teal sand grade, shaking frame | gore, real insignia
+sports-game-presentation | a rating card spins and the stadium roars behind the player | big graphic wedges, floodlight, blank badge | real team, real face
+party-game | four round players leap as the stage floor tilts | bright props, round bodies, timer shape | dark mood, realism
+monster-catching-handheld | tall grass shakes, the screen wipes, two creatures face off | tile route, ovals, box frame, invented beasts | known creature
+doll-dress-up-game | a hat flies from the wardrobe and snaps onto the paper figure | tabs, pastel panels, sparkle, flat doll | adult content, 3D realism
+roblox-era-obstacle-course | a block avatar hops coloured pads, slips, and restarts | bright pads over void, simple face, checkpoint flag | known logo, textured realism
+ar-game | a phone lifts and a small beast hops onto the pavement | real street, contact shadow, phone edge | fully virtual world, flat sticker
+speedrun-overlay | the runner skips a wall and the timer bar turns gold | split list blank, route line, game frame | readable real names, cinematic crop
+game-devlog | a grey block room gains texture, light, then a bug makes it spin | editor gizmos, wire view, graph boxes | finished game only, readable code
+claymation-game | a clay hero squashes to jump; thumbprints shift each pose | fingerprints, wire bend, felt floor | smooth CG, gloss
+hand-painted-fantasy-mmo | a huge shield swings and painted sparks leave brush tails | chunky bevels, painted highlights, fat roots | realistic metal, thin shapes
+scratched-cardboard-game | a cardboard door is torn open and corrugated stairs unfold | ripped edges, tape, pencil marks, brown layers | clean vector, shiny plastic
+pinball-table | the ball kicks off a bumper and the painted glass lights up | chrome ball, lit inserts, backglass art | real brand, flat drawing
+board-game | a wooden meeple walks three tiles and flips a card | grain, linen cards, soft table light | digital UI, plastic gloss
+tabletop-battle-map | a miniature slides one square and fog lifts from the next room | grid paper, dice, painted minis, hand tiles | screen HUD, full-size people

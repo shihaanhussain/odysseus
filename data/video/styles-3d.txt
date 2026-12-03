@@ -1,0 +1,73 @@
+low-poly | facets flip colour as a fox turns its head | flat-shaded planes, angular, few hues | smooth skin, outlines
+voxel | cubes drop in and a small house lights its window | blocks, soft bounce, tilt blur | curves, fine texture
+pixel-art | a sprite breathes on two frames while three skies slide | clustered pixels, dither, small palette | anti-aliased blur
+vector-flash-animation | a symbol arm swings on its pivot and eases past | clean shapes, joints, gradient | hand texture, boil
+flat-corporate-vector | a tiny-headed figure strides and the next block colour follows | long limbs, no outline, few hues | faces detailed, realism
+isometric-illustration | a street lifts tile by tile and a van loops it | thirty-degree view, tiny people | perspective
+motion-comic | ink layers drift apart and the panel pushes in | parallax, panel frame, held pose | full animation
+machinima-real-time-engine | an avatar crosses, glances too long, and the camera glides | game shading, loop idle | film grain, known game
+synthwave-retrowave | a car rides the grid into a sliced sun | neon grid, wire hills, chrome | daylight, texture
+vaporwave | a bust rotates as windows open behind it | checker floor, pink-teal, glitch | realism, brand
+y2k-chrome-futurism | a chrome blob stretches and snaps to a star | liquid metal, flare, clear plastic | matte, earthy
+cyberpunk-neon | rain falls through a hologram and the crowd walks under | stacked signs blank, wet neon | sunlit, clean street
+beeple | a giant broken toy looms as a lone figure walks up | colossal scale, haze, detail | real brands, comedy flat
+claymorphism | a puffy button sinks and springs | soft plastic, double shadow, pastel | sharp edge
+thick-glass-3d | a thick letterform turns and bends the colour behind it | refraction, rim, caustic | matte
+isometric-room | the wall lifts off and the lamp clicks on | cutaway, small props, plain field | full house
+floating-island | an island bobs and its waterfall leaves the edge | tiny world, underside rock | ground plane
+papercraft-render | a sheet folds along creases into a whale | paper fibre, fold, tabs | gloss
+knitted-3d | loops stretch as a knitted bear waves | yarn loops, fuzz | plastic
+wood-toy-3d | a carved elephant rolls over a book | grain, rounded edge | fur
+porcelain-figurine | a porcelain deer turns and a highlight slides | gloss, soft shadow, hairline | rough clay
+gold-statue-render | light climbs a gold figure in the dark | polish, reflections | colour
+marble-statue-render | a shadow passes over marble and the lips seem to part | white stone, soft subsurface | gold, paint
+balloon-animal-3d | a silver dog twists itself up and floats | taut knots, mirror | matte
+jelly-3d | a jelly dome drops, wobbles, holds a cherry | clear, jiggle, gleam | rigid
+candy-3d | sugar falls on gummy hills | gloss, crystals, hot hues | grey
+fur-3d | fur ruffles in a wave as it sneezes | dense strands, bright | bald smooth
+cloth-simulation | a sheet falls and finds a chair nobody sees | folds, weight | stiff
+destruction-simulation | a vase meets the floor and dust outruns it | chunks, secondary debris | clean cut
+particle-assembly | dots swirl, hesitate, and are a horse | glow points, dark | solid start
+wireframe-3d | edges draw and the form turns in lines | mesh glow, hidden none | shading
+clay-render | a grey head spins under one soft lamp | matte, sculpt marks | colour
+normal-map-view | light does not move but blue-violet slides over the form | normal colours | realistic light
+depth-pass | white comes forward, black stays far | depth greys | texture
+painterly-shader | strokes slide over a turning apple | directional dabs | crisp texture
+ink-shader | ink pools in the shadow side as it turns | brush line, spot black | soft shade
+halftone-shader | dots grow where light leaves | dot shade, flat hue | gradients
+x-ray-3d | the shell fades and a glowing heart of gears beats | layered glow | opaque
+stylized-avatar | an avatar tilts, blinks, changes jacket | big eyes, smooth, clean | known avatar
+metaverse-lobby | avatars hop in and wave in a bright hall | plastic, floating panels blank | real brand
+cad-render | a part rotates and its sizes pull out | grey, edges, marks | material
+archviz | sun crosses an empty room and the curtain lifts | natural bounce, real materials | people crowd
+medical-cgi | a pathway lights through a clear body | translucent, calm | gore
+molecular-ribbon | a helix uncoils and locks to its fit | ribbons, colours | balls only
+vfx-breakdown | wipe: plate, mesh, light, final | side by side | one stage
+motion-capture-view | dots jump and the puppet jumps with them | marker suit, grid floor | real actor face
+1990s-cgi | a mirror ball rolls over checks with hard shadows | raw rays, plastic | soft light
+early-2000s-cg-cartoon | a plastic-skinned kid grins too wide and slips | simple shade, bright | known film
+product-render-hero | a plinth turns and a light ring sweeps the product | gradient ground, crisp | real logo
+surreal-pastel-3d | a ball rolls down stairs to a pink sea | arches, pastel | people, realism
+backrooms-style-render | the flash finds one more doorless room | yellow walls, grain | monsters
+abstract-looping-3d | tubes slide through tubes and the loop has no seam | soft, satin | cuts
+model-railway | the train leaves the tunnel and a tiny crossing drops | flock trees, figures | full scale
+architectural-model | sun wheels and foam towers throw long shade | white, crisp | colour
+diorama-lightbox | light fades up behind layers and the fox is between | box frame, depth | open set
+wargame-miniature | a knight's shadow crosses painted rubble | brush highlights, base | real person
+snow-globe | a shake, and snow hides the house | glass curve, flakes | open air
+bottle-world | a ship's sail is pulled up by thread | bottle distortion, cork | open sea
+terrarium-world | mist beads and a snail passes the cottage | moss, glass | desert
+anatomical-model | a liver lifts out and clicks back | plastic, seams | gore
+marble-run | a marble drops, triggers the lift, returns | track, colour balls | still object
+domino-mural | the first tips and the picture runs across the floor | falling wave | stop midway
+automaton | a crank turns and a carved gull flaps | gears seen, wood | motor hidden
+chain-reaction-machine | a match burns a string that drops a spoon that wakes a fan | single chain | cuts hiding links
+mirror-infinity-room | a lamp sways and a million sway | mirrors, points | plain wall
+light-installation | a body stops and the wall of light warms | vast glow, silhouette | detail
+wrapped-architecture | cloth falls from the roof and the palace is a ghost | folds, rope | bare building
+found-object-sculpture | scrap crawls together and stands as a heron | bolts, rust | smooth
+paper-sculpture | white sheets lift into a wave | shadow only | colour
+wire-sculpture | a wire bends on and becomes a cyclist | one line, wall shadow | filled form
+wax-museum | light passes a wax king and the eyes do not follow | gloss skin, set | real person
+shop-window-display | a blind rises and the window's clockwork starts | glass reflections, staged | street focus
+museum-habitat-diorama | dusk is dialled in and the painted herd stays | curved backdrop, posed | live wild
