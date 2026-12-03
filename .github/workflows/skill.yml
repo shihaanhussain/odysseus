@@ -3,7 +3,6 @@ name: Skill branch
 on:
   push:
     branches: [main]
-    paths: ['plugin/**', '.claude-plugin/**', 'LICENSE*', 'CREDITS.md', '.github/workflows/skill.yml']
 permissions:
   contents: write
 jobs:
