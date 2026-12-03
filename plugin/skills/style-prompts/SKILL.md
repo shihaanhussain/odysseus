@@ -40,6 +40,7 @@ The plan says how that style is made, its signature move, the story shape with t
 2. **Story**: replace every beat with something true and specific. Check facts, names, dates and shapes. Show the shot list before building unless the user said to go ahead.
 3. **Way**, from the plan:
    - `Drawn in code` is free. Build it.
+   - Any style, free: `node scripts/film.mjs <style> <folder> --still a.png,b.png` writes a finished `film.html` from pictures. The picture is built on screen the way that style is made (painted on, stitched, inked line then colour, printed plate by plate, tuned in from tape and so on), then the camera moves through it in depth. Without `--still` it uses the style's sample picture, which is only a look test. `--draw yes` starts a rough scene in code with the style's colours, for you to redraw. This moves pictures; it does not make a character walk or talk, so say so.
    - `A video model` can cost credits. Give the price and wait for a yes. The free way is layers of a still or drawing, moved in code at the style's own rate. Say plainly that the free version is simpler.
    - `Cut together` uses stills or footage the user may use.
 4. **Key frame**: finish one frame first. Compare it with the look. Fix it before animating.

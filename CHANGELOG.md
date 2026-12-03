@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 (2026-12-03)
+
+- Film code for every style: `film.mjs` turns your pictures into a film, built on screen the way that style is made (15 builds), with camera, depth, cuts and sound.
+- `--draw yes` starts a rough scene in code in the style's own colours.
+- `tools/film-check.mjs` renders seven moments of every style: 4,119 of 4,121 pass; two very dark game styles move less than it asks.
+- README: corrected test notes and install line.
+
 ## 2.5.0 (2026-12-03)
 
 - New section, Video editing: 79 styles in 11 groups, each with a picture, a hand-written plan and notes.

@@ -5,7 +5,7 @@ export async function open(url, w, h) {
   const exe = spots.find(p => p && fs.existsSync(p));
   if (!exe) throw Error('Chrome or Edge not found. Set CHROME to its path.');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-'));
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-gpu', '--disable-accelerated-2d-canvas', '--no-first-run', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${w},${h}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-accelerated-2d-canvas', ...(process.env.FILM_GPU === '1' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--no-first-run', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${w},${h}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const close = () => new Promise(r => { proc.once('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { } r() }); proc.kill() });
   const ws = await new Promise((ok, no) => { let s = ''; proc.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/[^\s]+/); if (m) ok(m[0]) }); proc.once('exit', () => no(Error('browser closed'))); setTimeout(() => no(Error('browser did not start')), 20000) });
   const port = new URL(ws).port, tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');

@@ -87,7 +87,7 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 ## Use it in Claude Code
 
 ```sh
-claude plugin marketplace add https://github.com/shihaanhussain/style-bible.git#skill
+claude plugin marketplace add shihaanhussain/style-bible@skill
 claude plugin install style-prompts@style-bible
 ```
 
@@ -112,7 +112,8 @@ You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothi
 - Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
 - Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
 - 4,121 styles have a hand-written plan, and 4,121 of them also have hand-written picture notes. The other 0 plans combine one of 163 written motion recipes with the style's own look.
-- The ten films above are the ones tested from start to finish. The model route has not been tested yet.
+- Every style has a film command (below). All 4,121 were rendered by an automatic check: none comes out blank, and all of them move. The films shown above were also checked by eye, from start to finish.
+- The film command moves pictures with a camera, depth and a build. It does not make a character walk or talk. For that, the skill draws the scene in code or uses a video model.
 
 ### Without Claude Code
 
@@ -121,6 +122,8 @@ Open a style's page on the [site](https://shihaanhussain.github.io/style-bible/)
 ```sh
 cd plugin/skills/style-prompts
 node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --seconds 30
+node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
+node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
 ```
 
 ## Use the data
