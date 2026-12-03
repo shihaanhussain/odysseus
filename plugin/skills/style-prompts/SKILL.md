@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,121 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, or wants one subject tried in several styles.
+description: Makes pictures and videos in any of 4,121 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
 ---
 
 # Style Prompts
@@ -12,9 +12,17 @@ Run the scripts from this skill's folder. They need Node 22 or newer. Films also
 ```sh
 node scripts/find.mjs warli
 node scripts/find.mjs "dark ink horror" --limit 8
+node scripts/find.mjs dream --section Horror
+node scripts/find.mjs --like warli
+node scripts/find.mjs --list yes          # sections; --list Games shows its groups
+node scripts/find.mjs --surprise 5
 ```
 
-It prints the slug, name, section and look. If nothing fits, say so. Never claim a style the script did not list. If the user named no style, offer three that suit the idea, one line each.
+It prints the slug, name, section, look and a link to the style's picture. Spelling mistakes and famous names ("naruto", "van gogh") work.
+- `closest to "naruto"` means a near look with another name. Say so.
+- "Closest:" on top means no style has every word. Offer them as near matches, and search again with the material, the era or the feeling before saying nothing fits.
+- Never claim a style the script did not list.
+- If the user named no style, search for the mood, the subject's world and the purpose, one search each. Then offer three that differ (for example one drawn, one handmade, one filmed), each with one line of why and its link. Pick for them when they say "you choose".
 
 ## 2. Picture
 
@@ -23,6 +31,10 @@ node scripts/find.mjs --prompt warli --subject "a lighthouse keeper during a sto
 ```
 
 It prints a detailed prompt and a NEGATIVE line. Replace the general lines with facts of the subject: what is in the frame, the pose, the place, the time. Keep the style, medium and people lines.
+- For two styles in one picture add `--mix <slug>`: the first style gives the drawing and layout, the second the colour, light and surface. Swap them if the result reads wrong. More than two turns to mud, so say so.
+- If the general lines do not suit the subject (a "subject" the size of a city, a style with no people), rewrite those lines. WHAT MAKES IT THIS STYLE always wins.
+- For a tool that wants short text, use `--short yes`.
+- For a set (a series, a storyboard), keep every line the same except SUBJECT and KEY MOMENT, and repeat the same description of each character word for word.
 - If the image tool has a negative field, put NEGATIVE there. If not, add it to the end as "Do not include: ...".
 - If a tool is connected, name it and its price, and wait for a yes before spending. If none is, give the prompt in a code block.
 - For several styles, make one first, then the rest after approval.

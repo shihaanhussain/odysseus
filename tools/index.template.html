@@ -29,7 +29,7 @@
 <p class="meta" id="du"></p></div></dialog>
 <script src="lib.js"></script>
 <script src="data.js"></script>
-<script src="plan.js"></script>
+<script src="plan.js"></script><script src="search.js"></script>
 <script src="plans.js"></script>
 <script>{
 const S=(window.STYLES||[]).map(o=>({...o,n:o.name,s:o.section,g:o.group,d:o.look,e:o.prompt,b:o.best,r:o.reference})),$=i=>document.getElementById(i),mine=SPL.mine,copy=SPL.copy;
@@ -49,8 +49,8 @@ const opts=(el,a,first)=>{el.textContent='';for(const [v,t] of [['',first],...a]
 const tally=(k,f=()=>true)=>{const m=new Map();S.filter(f).forEach(o=>m.set(o[k],(m.get(o[k])||0)+1));return [...m].map(([v,n])=>[v,v+' ('+n+')'])};
 opts($('sec'),tally('s'),'All sections ('+S.length+')');
 const groups=()=>opts($('grp'),$('sec').value?tally('g',o=>o.s===$('sec').value):[],'All groups');
-const run=()=>{const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),s=$('sec').value,g=$('grp').value;
- shown=S.filter((o,i)=>{const y=(!s||o.s===s)&&(!g||o.g===g)&&w.every(x=>cards[i].hay.includes(x));cards[i].hidden=!y;return y});
+const run=()=>{const t=$('q').value.trim(),w=t.toLowerCase().split(/\s+/).filter(Boolean),f=t.length>1?FIND(S,t,400):[],x=f.some(h=>h.all)?f.filter(h=>h.all):f.slice(0,24),hit=new Set(x.map(h=>h.o)),s=$('sec').value,g=$('grp').value;
+ shown=S.filter((o,i)=>{const y=(!s||o.s===s)&&(!g||o.g===g)&&(!w.length||hit.has(o)||w.every(x=>cards[i].hay.includes(x)));cards[i].hidden=!y;return y});
  $('count').textContent=shown.length.toLocaleString('en')+(shown.length===1?' style':' styles')+(sub()?', with your subject':'');$('none').hidden=!!shown.length;heads.forEach((h,j)=>{const e=j+1<heads.length?heads[j+1].from:S.length;let any=false;for(let i=h.from;i<e&&!any;i++)any=!cards[i].hidden;h.hidden=!any});document.querySelectorAll('#heads button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));$('all').disabled=!shown.length};
 $('q').oninput=$('sub').oninput=$('grp').onchange=run;$('sec').onchange=()=>{groups();run()};
 $('reset').onclick=()=>{$('q').value='';$('sec').value='';groups();run()};

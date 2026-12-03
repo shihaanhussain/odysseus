@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0 (2026-12-03)
+
+- Search understands plain words, British and American spelling, spelling mistakes and about 200 famous names ("naruto", "van gogh", "spiderverse"). The gallery uses the same search.
+- `--mix`: one style's drawing with another's colour, light and surface.
+- `--like`, `--list`, `--section` and `--surprise`. Every result has a link to its picture.
+- A wrong slug now suggests the closest ones.
+- Fixed: 800 or so prompts said that dress and objects belong to a category ("Mood and color") as if it were a place.
+- README: a one-minute start, and corrected test notes.
+
 ## 2.6.0 (2026-12-03)
 
 - Film code for every style: `film.mjs` turns your pictures into a film, built on screen the way that style is made (15 builds), with camera, depth, cuts and sound.
