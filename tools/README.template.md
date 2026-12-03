@@ -4,7 +4,7 @@
 
 <h1 align="center">{{TITLE}}</h1>
 
-<p align="center"><b>{{N}} visual styles, from cave art to memes. Each has a detailed prompt, a negative prompt and a video plan.</b></p>
+<p align="center"><b>{{N}} animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="{{BASE}}/"><b>Open the gallery</b></a> ·
@@ -28,6 +28,7 @@
 - **A video plan for every style.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **Negative prompts.** What each style must not turn into.
 - **A Claude Code skill.** Ask for a picture or a video in any style, by name.
+- **Style lists.** [Animation styles]({{BASE}}/animation-styles/), [motion styles]({{BASE}}/motion-styles/), [image styles]({{BASE}}/image-styles/), [explainer video styles]({{BASE}}/explainer-video-styles/), [game art styles]({{BASE}}/game-art-styles/) and [storytelling styles]({{BASE}}/storytelling-styles/).
 - **Open data.** Every style is one line of JSON.
 
 ## Films made with it

@@ -4,7 +4,7 @@
 
 <h1 align="center">Style Bible</h1>
 
-<p align="center"><b>3,890 visual styles, from cave art to memes. Each has a detailed prompt, a negative prompt and a video plan.</b></p>
+<p align="center"><b>4,041 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-3%2C890-111" alt="3,890 styles">
+  <img src="https://img.shields.io/badge/styles-4%2C041-111" alt="4,041 styles">
   <img src="https://img.shields.io/badge/pictures-3%2C890-111" alt="3,890 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
@@ -28,6 +28,7 @@
 - **A video plan for every style.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **Negative prompts.** What each style must not turn into.
 - **A Claude Code skill.** Ask for a picture or a video in any style, by name.
+- **Style lists.** [Animation styles](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion styles](https://shihaanhussain.github.io/style-bible/motion-styles/), [image styles](https://shihaanhussain.github.io/style-bible/image-styles/), [explainer video styles](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art styles](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling styles](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
 - **Open data.** Every style is one line of JSON.
 
 ## Films made with it
@@ -46,7 +47,7 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 <tr><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 3,890](https://shihaanhussain.github.io/style-bible/)
+[See all 4,041](https://shihaanhussain.github.io/style-bible/)
 
 ## Sections
 
@@ -63,12 +64,13 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 | Print and graphic design | 123 |
 | Data, maps and diagrams | 144 |
 | Photography | 122 |
-| Games | 86 |
+| Games | 166 |
 | 3D and miniature | 73 |
 | Light, motion and effects | 118 |
 | Internet and culture | 356 |
 | Memes | 241 |
 | Horror | 147 |
+| Storytelling | 71 |
 
 ## Use it in the browser
 
@@ -104,7 +106,7 @@ You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothi
 
 - Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
 - Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
-- 975 styles have a hand-written plan, and 342 of them also have hand-written picture notes. The other 2,915 plans combine one of 163 written motion recipes with the style's own look.
+- 1,651 styles have a hand-written plan, and 1,018 of them also have hand-written picture notes. The other 2,390 plans combine one of 163 written motion recipes with the style's own look.
 - The ten films above are the ones tested from start to finish. The model route has not been tested yet.
 
 ### Without Claude Code
@@ -138,7 +140,7 @@ console.log(warli.prompt);
 
 All pictures are AI-generated, most with GPT Image through Magnific. They illustrate a style. They are not historic works, or the work of any creator, studio or community named here.
 
-Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know.
+Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know. 151 styles have a prompt but no picture.
 
 This is a big list, but no list of styles is ever complete. [Suggest one that is missing](../../issues/new/choose).
 

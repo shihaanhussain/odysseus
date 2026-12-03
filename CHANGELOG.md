@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 (2026-12-03)
+
+- Hand-written motion, picture notes and negatives for all 525 Animation styles.
+- New: 71 storytelling styles, each with its own five story beats, and 80 named game looks. They have prompts and video plans, but no pictures yet.
+- Style list pages, page titles, descriptions and structured data for search engines. Every style page now holds its full prompt as plain text.
+
 ## 2.1.1 (2026-12-03)
 
 - Fixed the gallery page script, which was broken in 2.1.0.

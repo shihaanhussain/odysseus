@@ -15,7 +15,7 @@ export const groups = {};
 for (const [k, palette, staging, proof, negative] of rows('groups.txt')) groups[k] = { palette, staging, proof, negative };
 // hand-written lines for single styles: slug | signature move | what makes its picture unmistakable | what it must not become
 export const notes = {};
-for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move, detail, negative } }
+for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative, recipe, story] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move, detail, negative, recipe, story } }
 export const groupOf = o => groups[o.section + '/' + o.group] || groups[o.group];
 export const images = {};
 for (const [keys, medium, light, frame, surface, negative] of rows('images.txt')) for (const k of keys.split(',')) images[k] = { medium, light, frame, surface, negative };
@@ -59,7 +59,7 @@ const G = {
   'Data, maps and diagrams|Scientific traditions': ['page', 'how'], 'Data, maps and diagrams|Charts': ['chart', 'data'], 'Data, maps and diagrams|Maps': ['map', 'mapled'],
   'Data, maps and diagrams|Technical and scientific diagrams': ['schematic', 'how'], 'Data, maps and diagrams|More charts and maps': ['chart', 'data'],
   'Photography': ['photolive', 'photo'], 'Photography|Processes and movements': ['photoold', 'photo'], 'Photography|Techniques': ['phototime', 'photo'],
-  'Games|Game art styles': ['gameplay', 'playthrough'], 'Games|Consoles and genres': ['gameplay', 'playthrough'],
+  'Games|Game art styles': ['gameplay', 'playthrough'], 'Games|Named game looks': ['gameplay', 'playthrough'], 'Storytelling': ['storybook', 'story'], 'Games|Consoles and genres': ['gameplay', 'playthrough'],
   '3D and miniature': ['cg', 'loop'], '3D and miniature|Rendered looks': ['toon3d', 'loop'], '3D and miniature|Physical miniatures and installations': ['miniature', 'tour'],
   'Light, motion and effects|Motion creators': ['audioviz', 'music'], 'Light, motion and effects|Type': ['kinetic', 'music'], 'Light, motion and effects|Transitions': ['fxtrans', 'trans'],
   'Light, motion and effects|Generative': ['generative', 'loop'], 'Light, motion and effects|Material': ['fxmatter', 'loop'],
@@ -157,7 +157,7 @@ export function assign(o) {
 }
 export function all(S) {
   const out = {};
-  for (const o of S) { const a = assign(o); if (!a || !recipes[a.recipe] || !images[a.recipe] || !structures[a.story]) throw Error('no video plan for ' + o.slug + ' ' + JSON.stringify(a)); const n = notes[o.slug]; if (!groupOf(o)) throw Error('no group notes for ' + o.group); out[o.slug] = [a.recipe, a.story, n?.move || a.move, a.hand || n ? 1 : 0, ...(n ? [n.detail, n.negative] : [])]; }
+  for (const o of S) { const a = assign(o), own = notes[o.slug]; if (a && own?.recipe) a.recipe = own.recipe; if (a && own?.story) a.story = own.story; if (!a || !recipes[a.recipe] || !images[a.recipe] || !structures[a.story]) throw Error('no video plan for ' + o.slug + ' ' + JSON.stringify(a)); const n = notes[o.slug]; if (!groupOf(o)) throw Error('no group notes for ' + o.group); out[o.slug] = [a.recipe, a.story, n?.move || a.move, a.hand || n ? 1 : 0, ...(n ? [n.detail, n.negative] : [])]; }
   return out;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

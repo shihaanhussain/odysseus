@@ -71,3 +71,74 @@ trans |  | Scene A, readable > The carrier object enters > It covers or becomes 
 beatcut |  | Hook image on beat one > Build > Pre-drop pause > Drop: strongest images > One last image on the final beat
 music |  | Silence and the first sound > The sound's shape > It grows > Full form on the chorus > Back to one line
 legend |  | The sign everyone fears or loves > Who lives here > The meeting > The being or hero acts > The place, and the saying people keep
+tell-three-act-structure |  | The normal world and the want > The event that forces action > Midpoint: the plan seems to work, then costs more > Lowest point and the decisive act > The same world, changed
+tell-hero-s-journey |  | Home and the call > Crossing the threshold with a guide > Trials and a false victory > The cave, the fear and the prize > Return, with the gift used
+tell-story-circle |  | Comfort, and a need > Enters the unfamiliar > Adapts and finds it > Pays a heavy price > Returns, changed
+tell-kishotenketsu |  | Ki: an ordinary thing > Sho: it continues, a little deeper > Ten: something seemingly unrelated > The two meet > Ketsu: both make one quiet sense
+tell-freytag-s-pyramid |  | Exposition on level ground > Rising steps of trouble > Climax at the top > Falling action, each choice answered > Catastrophe or calm
+tell-five-act-tragedy |  | Power and a small flaw > The flaw is fed > Point of no return > Friends fall away > The fall, then silence
+tell-in-medias-res |  | Already falling > Hours before, all calm > The choices that lead here > The frozen moment again, now understood > What follows it
+tell-frame-story |  | Teller and a reason to tell > The inner tale begins > Listener interrupts > The inner tale turns > The frame changes because of it
+tell-nested-stories |  | Outer world > Second world inside an object > Third, smallest world > The key found there > Back out, unlocking each layer
+tell-nonlinear-puzzle |  | An effect with no cause > A scene from much later > A scene from much earlier > The missing piece > All pieces in true order in seconds
+tell-reverse-chronology |  | The end > Just before > The choice > The promise > The first hopeful moment
+tell-rashomon-conflicting-witnesses |  | The event, unclear > Witness one > Witness two contradicts > Witness three breaks both > What all agree on, and the gap
+tell-unreliable-narrator |  | A trustworthy telling > A tiny mismatch > Larger ones, explained away > The proof in frame > The opening, seen truly
+tell-dual-timeline |  | Place today > Same place then > Parallel trouble > One act echoes across time > The two times share a frame
+tell-parallel-lives |  | Two mornings > Same obstacle, different answer > Paths drift apart > A near miss > One shared frame
+tell-circular-story |  | The first image > Leaving it > Farthest point > Unwilling turn back > The first image, changed
+tell-rags-to-riches |  | Nothing but one gift > First luck > High place, wrong reasons > Loss of it all > Keeping what mattered
+tell-quest |  | The need and the map > Company gathers > Lands test each one > The goal, not as promised > The way home matters more
+tell-voyage-and-return |  | A dull day > Through the door > Wonder > The rule turns dangerous > Back, with one proof
+tell-overcoming-the-monster |  | The harm > It cannot be faced > Learning its pattern > The face-to-face > Quiet after
+tell-mystery-clue-chain |  | The impossible fact > Clue that points wrong > Clue that does not fit > Connection shown > Replay, with the clue visible
+tell-ticking-clock |  | Deadline set > Simple plan > Delay costs time > Last seconds choice > Zero, and what remains
+tell-heist |  | The prize > The crew and plan > It goes wrong > The hidden second plan > The getaway, and what it cost
+tell-slow-burn-dread |  | A calm place > One thing off > It is closer > You notice what it wants > The calm place, empty
+tell-comedy-of-escalation |  | A tiny lie > A bigger cover > Everyone helps it grow > It collapses at once > The lie was not needed
+tell-fable |  | Who they are > The choice > Easy answer > Cost > The lesson in one picture
+tell-parable |  | A plain task > Something lost or offered > An unexpected choice > Others object > The meaning left open
+tell-sparkline-what-is-what-could-be |  | What is > What could be > What is, sharper > What could be, nearer > The new normal
+tell-three-beat-hook-turn-payoff |  | The unfinished result > Why it looks impossible > Work in fast steps > Turn > The exact promised result
+tell-homeric-epic |  | Begin in the middle of the wandering > Host asks who you are > The tale of losses > Homecoming in disguise > Sign of recognition
+tell-aesop |  | Two animals > A boast or want > The trick > The result > The plain picture of the lesson
+tell-scheherazade |  | Night one and the danger > Tale opens > A tale inside it > Dawn cuts it short > The listener spares another day
+tell-sophocles-like-tragedy |  | A city suffers > The proud search > Warnings > The truth is the searcher > Exit, changed
+tell-shakespearean-stage |  | A disorder > Disguise or plot > Play within the play > Reckoning > Order, or bodies and a speech without words
+tell-dickensian-serial |  | A small person, a big wrong > Grotesque helpers > Secret link > Exposure > Hearth
+tell-edgar-allan-poe-dread |  | I am calm, I say > The obsession > The act, hidden > The sound > Confession
+tell-brothers-grimm-tale |  | Want or hunger > Into the wood > Three tests > Cunning wins > Hard reward
+tell-andersen-s-small-sorrow |  | The small wish > Being different > The price > Loss > A quiet light
+tell-jules-verne-expedition |  | A wager > The machine explained > Into the unknown > Failure at depth > Return with proof
+tell-h-g-wells-intrusion |  | Ordinary parish > Report > Denial > Collapse > The quiet after
+tell-conan-doyle-deduction |  | A stranger enters > Read at a glance > The scene > False solution > Reconstruction
+tell-agatha-christie-closed-circle |  | The sealed circle > The death or theft > Each one questioned > The false answer > All gathered, the truth
+tell-kafkaesque-corridor |  | Accused of something > Polite waiting > Wrong office > Nearly there > The door was only for you
+tell-jorge-luis-borges-labyrinth |  | A found book > Its impossible rule > Followed to the limit > The reader is inside > Closed book
+tell-gabriel-garcia-marquez-magic-realism |  | Village day > A wonder, ignored > Years pass in one street > A love or ruin > Wind
+tell-tolkien-like-legendarium |  | Small home > Old danger > Road and fellowship > Burden alone > Home, not the same
+tell-hemingway-iceberg |  | Two people wait > Small talk > Almost said > Not said > One leaves the table
+tell-kurosawa-moving-weather-suspense |  | Weather turns > Group divides > The long wait > One sudden strike > Rain on what is left
+tell-hitchcock-suspense |  | Show the bomb > Small talk > Near discovery > It stops > One more second
+tell-spielberg-wonder |  | Ordinary family > Strange sign > Faces see it before we do > The thing itself > Goodbye, changed
+tell-pixar-style-emotional-ladder |  | Once and every day > Until one day > Because of that > Because of that, worse > Until finally, and ever since
+tell-miyazaki-quiet-interval |  | Arrival and chores > Wonder > Quiet interval > Flight or flood > Work again
+tell-le-guin-anthropological-fable |  | A custom > Learn its sense > It clashes with us > Cost > The outsider has changed
+tell-anansi-trickster-telling |  | Wants what the strong own > Bargain > Trick > Trick turns > Why things are so
+tell-griot-praise-history |  | Naming the family > Founder's deed > Test > Praise and warning > You now carry it
+tell-rakugo-storyteller |  | Seated bow > Two voices > Mistake grows > Misunderstanding peaks > The ochi, a word turn shown as gesture
+tell-murasaki-court-episode |  | Season sign > A letter > Glimpse behind a screen > Parting > Season turns
+tell-calvino-invisible-city |  | Arrive > The rule > Living with it > Its flaw > It was your own city
+tell-vonnegut-story-curves |  | Line starts > Lucky climb > Drop > Deeper or sudden rise > Where the line points
+tell-campfire-tale |  | Hush > It happened here > It came closer > The sound > Look behind you
+tell-bedtime-story |  | Lamp on > Toys wake > Small trouble > Solved gently > Lamp off
+tell-letters-and-diaries |  | First letter > Hope > A gap > The unsent one > Reply, too late or just in time
+tell-found-documents |  | One odd item > Ordinary records > A contradiction > The missing item > The table, whole
+tell-wordless-picture-story |  | Who > Wants > Blocked > Turns > Rests
+tell-second-person-choice-story |  | You wake > Choice one > Cost > Choice two > The ending you made
+tell-oral-call-and-response |  | Call > Answer > Story verse > Crowd takes over > Last call together
+tell-stained-glass-saint-s-life |  | Birth or calling > First act > Trial > Great deed > Light
+tell-processional-frieze |  | First in line > Bearers of cause > The break > The main figure > The empty end
+tell-scroll-journey |  | Gate > Road > Storm or pass > Far town > Blank end of paper
+tell-radio-play-visualised |  | Sound in the dark > Place from echoes > A voice, but whose > It moves closer > Silence, one last sound
+tell-living-museum-exhibit |  | Case dark > Light > Scene plays > A detail wrong or moving > Visitor reflected in it

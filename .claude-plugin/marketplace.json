@@ -1,6 +1,6 @@
 {
   "name": "style-bible",
-  "description": "3,890 visual styles with a picture, a detailed prompt and a video plan for each.",
+  "description": "4,041 animation, motion and image styles with a detailed prompt and a video plan for each.",
   "owner": {
     "name": "shihaanhussain"
   },
@@ -8,7 +8,7 @@
     {
       "name": "style-prompts",
       "source": "./plugin",
-      "description": "Find any of 3,890 visual styles and make a picture or a finished video in it."
+      "description": "Find any of 4,041 animation, motion and image styles and make a picture or a finished video in it."
     }
   ]
 }

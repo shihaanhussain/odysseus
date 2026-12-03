@@ -1,0 +1,49 @@
+// Titles, descriptions, structured data and the plain link pages search engines can read.
+export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const kind = { Animation: 'animation style', Explainer: 'explainer video style', 'Light, motion and effects': 'motion style', Games: 'game art style', Storytelling: 'storytelling style', Photography: 'photography style', 'Film and documentary': 'film style', '3D and miniature': '3D style', Memes: 'meme style', Horror: 'horror style' };
+export const kindOf = o => kind[o.section] || 'image style';
+export const styleTitle = o => { const k = kindOf(o), n = o.name; return n + (n.toLowerCase().endsWith(k.split(' ')[0]) || /style$/i.test(n) ? '' : ' ' + k) + ': AI prompt and video plan' };
+export const cut = (s, n = 155) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,;:]$/, '') + '…';
+export const styleDesc = o => cut(`${o.name}, ${/^[aeiou]/i.test(kindOf(o)) ? 'an' : 'a'} ${kindOf(o)}: image prompt, negative prompt and video plan. ${o.look}`);
+export const ld = x => '<script type="application/ld+json">' + JSON.stringify(x).replace(/</g, '\\u003c') + '</script>';
+// page slug, title, intro, which styles
+const sec = (...s) => o => s.includes(o.section);
+export const pages = [
+  ['animation-styles', 'Animation styles', 'Animation styles with an AI image prompt, a negative prompt and a motion plan for each: anime, cartoon, 3D, stop motion, claymation, comics, pencil and more.', sec('Animation')],
+  ['motion-styles', 'Motion styles and motion graphics', 'Motion styles for video: motion graphics, kinetic type, light effects, transitions and animation techniques, each with camera, timing, sound and a prompt.', o => o.section === 'Light, motion and effects' || o.group === 'Animation techniques' || o.group === 'Experimental and abstract'],
+  ['image-styles', 'Image styles for AI prompts', 'Image styles for AI image generators: painting, illustration, print, photography and 3D, each with a full prompt and a negative prompt.', sec('Painting and illustration', 'Print and graphic design', 'Photography', '3D and miniature', 'Traditional crafts')],
+  ['explainer-video-styles', 'Explainer video styles', 'Explainer video styles from stick figure and whiteboard to documentary collage, with a story shape, motion rules and an image prompt for each.', sec('Explainer')],
+  ['game-art-styles', 'Game art styles', 'Video game art styles, from pixel art and PS1 to Roblox, Minecraft, GTA and Cyberpunk looks, each with an AI prompt and a video plan.', sec('Games')],
+  ['storytelling-styles', 'Storytelling styles', "Storytelling styles and story structures: hero's journey, kishotenketsu, three acts, Rashomon, fables and master storytellers, as pictures and film plans.", sec('Storytelling')],
+  ['art-styles', 'Art styles and movements', 'Art styles and movements from prehistory to today, with a detailed AI prompt, negative prompt and video plan for each.', sec('History and world art')],
+  ['film-styles', 'Film styles', 'Film and documentary styles, directors and camera looks, with an AI prompt and a shot plan for each.', sec('Film and documentary')],
+  ['aesthetics', 'Internet aesthetics and meme styles', 'Internet aesthetics, meme formats and short-video styles with a prompt and a video plan for each.', sec('Internet and culture', 'Memes')],
+  ['architecture-styles', 'Architecture and interior styles', 'Architecture and interior design styles with an AI image prompt and a video plan for each.', sec('Architecture and interiors')],
+  ['fashion-styles', 'Fashion and subculture styles', 'Fashion and subculture styles with an AI image prompt and a video plan for each.', sec('Fashion and subcultures')],
+  ['data-map-styles', 'Chart, map and diagram styles', 'Data visualisation, map and diagram styles with a prompt and an animation plan for each.', sec('Data, maps and diagrams')],
+  ['horror-styles', 'Horror styles', 'Horror art and horror video styles with an AI prompt and a video plan for each.', sec('Horror')],
+];
+export const pageOf = o => (pages.find(p => p[3](o) && !['motion-styles'].includes(p[0])) || pages.find(p => p[3](o)));
+const head = (t, d, url, base, extra = '') => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}">
+<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:image" content="${base}/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap"><link rel="stylesheet" href="../site.css">${extra}</head><body class="one">`;
+const nav = `<nav class="views" aria-label="Style lists">${pages.map(([s, t]) => `<a class="btn" href="../${s}/">${t}</a>`).join('')}<a class="btn" href="../claude-skills/">Claude skill</a></nav>`;
+export function listPage([slug, title, intro, pick], S, base, gh, site) {
+  const L = S.filter(pick), g = new Map(); L.forEach(o => g.set(o.group, [...(g.get(o.group) || []), o]));
+  const url = `${base}/${slug}/`, t = `${L.length.toLocaleString('en')} ${title[0].toLowerCase() + title.slice(1)} with AI prompts | ${site}`;
+  const hero = L.filter(o => !o.noPicture), show = [...Array(6)].map((_, i) => hero[Math.floor(i * hero.length / 6)]).filter((o, i, a) => o && a.indexOf(o) === i);
+  return head(t, cut(intro), url, base, ld({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description: intro, url, isPartOf: { '@type': 'WebSite', name: site, url: base + '/' } })) +
+    `<header class="wrap top"><a href="../">${site}</a><a href="${gh}">GitHub</a></header><main class="wrap"><h1>${title}</h1><p class="lead">${esc(intro)} ${L.length.toLocaleString('en')} styles, free to copy.</p>` +
+    (show.length ? `<div class="rel">${show.map(o => `<a href="../styles/${o.slug}/"><img src="../img/${o.slug}.jpg" width="960" height="540" alt="${esc(o.name)} ${kindOf(o)} example"><span>${esc(o.name)}</span></a>`).join('')}</div>` : '') +
+    [...g].map(([n, a]) => `<h2>${esc(n)}</h2><ul class="list">${a.map(o => `<li><a href="../styles/${o.slug}/">${esc(o.name)}</a>${o.look.toLowerCase() === o.name.toLowerCase() ? '' : ' <span class="meta">' + esc(cut(o.look, 110)) + '</span>'}</li>`).join('')}</ul>`).join('') +
+    `<h2>More style lists</h2>${nav}</main><footer class="wrap meta">Pictures are AI-generated.</footer></body></html>`;
+}
+export function skillPage(n, base, gh, site, owner, repo) {
+  const url = `${base}/claude-skills/`, d = `A free Claude skill with ${n} animation, motion and image styles. Ask Claude Code for a picture or a video in any style by name.`;
+  const qa = [['What is the Style Bible Claude skill?', `A free, open-source skill for Claude Code. It finds any of ${n} styles and writes the image prompt, the negative prompt and a full video plan, and it can draw films in code.`], ['Does it cost credits?', 'Prompts and films drawn in code cost nothing beyond your Claude use. A paid image or video model is only used if you choose one.'], ['Which image generators do the prompts work with?', 'They are plain text, so you can paste them into any image model. Put the negative prompt in its own box where the tool has one.'], ['Can I use the styles without Claude?', 'Yes. Search the gallery, type your subject and copy the prompt.']];
+  return head(`Claude skill for animation, motion and image styles | ${site}`, d, url, base, ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })) +
+    `<header class="wrap top"><a href="../">${site}</a><a href="${gh}">GitHub</a></header><main class="wrap"><h1>Claude skill for animation, motion and image styles</h1><p class="lead">${d}</p><h2>Install it in Claude Code</h2><pre>claude plugin marketplace add https://github.com/${owner}/${repo}.git#skill</pre><pre>claude plugin install style-prompts@${repo}</pre><h2>Then ask</h2><pre>Make a 30 second video about volcanoes in the paper-cut style</pre><pre>Show me five anime styles for a story about a lighthouse</pre>${qa.map(([q, a]) => `<h2>${q}</h2><p>${a}</p>`).join('')}<p><a class="btn go" href="${gh}">Get it on GitHub</a></p><h2>Browse the styles</h2>${nav}</main><footer class="wrap meta">Pictures are AI-generated.</footer></body></html>`;
+}
+export const homeLinks = `<nav class="wrap views" aria-label="Style lists">${pages.map(([s, t]) => `<a class="btn" href="${s}/">${t}</a>`).join('')}<a class="btn" href="claude-skills/">Claude skill</a></nav>`;
