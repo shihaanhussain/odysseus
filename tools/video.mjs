@@ -17,6 +17,7 @@ for (const [k, palette, staging, proof, negative] of rows('groups.txt')) groups[
 export const notes = {};
 for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative, recipe, story] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move, detail, negative, recipe, story } }
 export const groupOf = o => groups[o.section + '/' + o.group] || groups[o.group];
+export const sections = Object.fromEntries(rows('sections.txt').map(([k, line, shape, camera, material, colour, negative]) => [k, { line, shape, camera, material, colour, negative }]));
 export const images = {};
 for (const [keys, medium, light, frame, surface, negative] of rows('images.txt')) for (const k of keys.split(',')) images[k] = { medium, light, frame, surface, negative };
 const hand = new Map(rows('explainers.txt').map(([n, r, s, m]) => [n, [r, s, m]]));

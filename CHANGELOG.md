@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 (2026-12-03)
+
+- Longer prompts: a key moment, shape language, line and edges, viewpoint, materials, colour use, level of detail, mood and correctness, with craft rules written for each of the 18 sections.
+- Longer negatives, with the usual mistakes of each section.
+- The short prompt moved into a fold.
+
 ## 2.2.0 (2026-12-03)
 
 - Hand-written motion, picture notes and negatives for all 525 Animation styles.

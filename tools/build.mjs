@@ -10,7 +10,7 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const n=S.length.toLocaleString('en');
 const fill=(t,m)=>t.replace(/\{\{(\w+)\}\}/g,(_,k)=>{if(!(k in m))throw Error('no value for '+k);return m[k]});
 S.forEach((o,i)=>o.id=i);
-const PL={recipes:V.recipes,structures:V.structures,images:Object.fromEntries(Object.entries(V.images).filter(([k])=>V.recipes[k])),groups:V.groups,styles:V.all(S)};
+const PL={recipes:V.recipes,structures:V.structures,images:Object.fromEntries(Object.entries(V.images).filter(([k])=>V.recipes[k])),groups:V.groups,sections:V.sections,styles:V.all(S)};
 const planSrc=read('plugin/skills/style-prompts/scripts/plan.js').replace(/^export /gm,'');
 fs.writeFileSync(P('plugin/skills/style-prompts/plans.json'),JSON.stringify(PL).replace(/"([^"]+)":\["/g,'\n"$1":["'));
 fs.writeFileSync(P('docs/plans.js'),'window.PLANS='+JSON.stringify(PL)+';');
@@ -32,7 +32,7 @@ for(const o of S){const sibs=S.filter(x=>x.section===o.section),i=sibs.indexOf(o
   SECTION:esc(o.section),GROUP:esc(o.group),LOOK:o.look.toLowerCase()===o.name.toLowerCase()?'':`<p class="lead">${esc(o.look)}</p>`,
   NOTE:o.inspired?'<p class="meta">Inspired by this look. Not affiliated with or endorsed by the creator.</p>':o.meme?'<p class="meta">A reference to a meme format. Any characters and trademarks belong to their owners.</p>':'',
   NOTES:notes.length?'<dl>'+notes.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>':'',
-  LABEL:o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture',PROMPT:esc(o.prompt),PLANS:JSON.stringify({recipes:{[PL.styles[o.slug][0]]:PL.recipes[PL.styles[o.slug][0]]},structures:{[PL.styles[o.slug][1]]:PL.structures[PL.styles[o.slug][1]]},images:{[PL.styles[o.slug][0]]:PL.images[PL.styles[o.slug][0]]},groups:{[o.group]:V.groupOf(o)},styles:{[o.slug]:PL.styles[o.slug]}}).replace(/</g,'\\u003c'),JSON:JSON.stringify(o).replace(/</g,'\\u003c'),
+  LABEL:o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture',PROMPT:esc(o.prompt),PLANS:JSON.stringify({recipes:{[PL.styles[o.slug][0]]:PL.recipes[PL.styles[o.slug][0]]},structures:{[PL.styles[o.slug][1]]:PL.structures[PL.styles[o.slug][1]]},images:{[PL.styles[o.slug][0]]:PL.images[PL.styles[o.slug][0]]},groups:{[o.group]:V.groupOf(o)},sections:{[o.section]:V.sections[o.section]},styles:{[o.slug]:PL.styles[o.slug]}}).replace(/</g,'\\u003c'),JSON:JSON.stringify(o).replace(/</g,'\\u003c'),
   REL:rel.length?'<h2>More like this</h2><div class="rel">'+rel.map(x=>`<a href="../${x.slug}/"><img src="../../img/${x.slug}.jpg" loading="lazy" width="960" height="540" alt=""><span>${esc(x.name)}</span></a>`).join('')+'</div>':'',
   PREV:pv.slug,NEXT:nx.slug}))}
 for(const p of Q.pages){fs.mkdirSync(P('docs',p[0]),{recursive:true});fs.writeFileSync(P('docs',p[0],'index.html'),Q.listPage(p,S,base,gh,C.title))}
@@ -40,7 +40,7 @@ fs.mkdirSync(P('docs/claude-skills'),{recursive:true});fs.writeFileSync(P('docs/
 fs.writeFileSync(P('docs/sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+['/',...Q.pages.map(p=>`/${p[0]}/`),'/claude-skills/',...S.map(o=>`/styles/${o.slug}/`)].map(u=>`<url><loc>${base}${u}</loc></url>`).join('\n')+'\n</urlset>\n');
 fs.writeFileSync(P('plugin/skills/style-prompts/styles.json'),'[\n'+S.map(({id,noPicture,original,pending,...o})=>JSON.stringify(o)).join(',\n')+'\n]\n');
 fs.writeFileSync(P('.claude-plugin/marketplace.json'),JSON.stringify({name:C.repo,description:`${n} animation, motion and image styles with a detailed prompt and a video plan for each.`,owner:{name:C.owner},plugins:[{name:'style-prompts',source:'./plugin',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`}]},null,2)+'\n');
-fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'2.2.0',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
+fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'2.3.0',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
 const sec=new Map();S.forEach(o=>sec.set(o.section,(sec.get(o.section)||0)+1));
 const sm=(C.samples||[]).map(k=>S.find(o=>o.slug===k)).filter(Boolean),cell=f=>sm.reduce((a,o,i)=>(i%3?a[a.length-1].push(f(o)):a.push([f(o)]),a),[]);
 const samples='<table>\n'+cell(o=>`<td align="center" width="33%"><a href="${base}/styles/${o.slug}/"><img src="docs/img/${o.slug}.jpg" alt="${esc(o.name)}"><br>${esc(o.name)}</a></td>`).map(r=>'<tr>'+r.join('')+'</tr>').join('\n')+'\n</table>';

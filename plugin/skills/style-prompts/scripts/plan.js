@@ -10,7 +10,7 @@ export function parts(o, P) {
 
 // Everything a picture needs: subject, look, medium, colour, light, frame, surface, and what to keep out.
 export function detail(o, P, subject, shape = '16:9') {
-  const { img, grp, own, not, r } = parts(o, P), look = o.look.replace(/[.]$/, '');
+  const { img, grp, own, not, r, move, hand } = parts(o, P), sec = P.sections[o.section], look = o.look.replace(/[.]$/, '');
   const name = look.toLowerCase().startsWith(o.name.toLowerCase()) ? look : o.name + ': ' + look;
   const view = { '16:9': 'wide frame, read left to right', '9:16': 'tall frame, subject in the middle third, top and bottom kept calm', '1:1': 'square frame, subject centred or on one diagonal' }[shape] || shape;
   const place = /^(History|Traditional|Arch|Fashion|Film)/.test(o.section);
@@ -19,21 +19,28 @@ export function detail(o, P, subject, shape = '16:9') {
     'STYLE: ' + dot(name) + ' Filed under ' + o.section + ', ' + o.group + '. This is the rule every other line serves.',
     own ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(own)) : '',
     o.scene ? 'LAYOUT IDEA, adapted to the subject: ' + dot(o.scene) : '',
+    'KEY MOMENT: choose the single instant that suggests this, frozen: ' + dot(move) + ' Show what just happened and what is about to happen.',
     'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
     'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
-    'PALETTE: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(grp.palette)),
+    'SHAPE LANGUAGE: ' + dot(up(sec.shape)),
+    'LINE AND EDGES (as far as this style has them): ' + dot(up(sec.line)),
+    'PALETTE: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(grp.palette)) + ' ' + dot(up(sec.colour)),
     'LIGHT AND TONE: ' + dot(up(img.light)) + ' One light logic for the whole picture, and a clear light, middle and dark.',
+    'VIEWPOINT: ' + dot(up(sec.camera)),
     'COMPOSITION: ' + dot(up(img.frame)) + ' ' + up(view) + ', ' + shape + ', artwork edge to edge, nothing important touching the border, one focal point with the strongest contrast.',
     'DEPTH: foreground, subject and background are separated by scale, overlap and value, only as far as this style allows depth.',
-    'SURFACE: ' + dot(up(img.surface)),
+    'SURFACE: ' + dot(up(img.surface)) + ' ' + dot(up(sec.material)),
+    'LEVEL OF DETAIL: most at the focal point, half as much on the rest of the subject, least in the background. Small things are drawn by the same rules as large ones.',
     'DETAILS THAT PROVE IT: ' + dot(up(grp.proof)),
     'BACKGROUND: only what explains the subject or the style, quieter than the subject, made in the same medium.',
     'PEOPLE: invented people and characters only, with correct hands, joints and eyes as far as the style draws them.' + (place ? ' Dress, objects, buildings and ornament belong to ' + o.group + ' and nowhere else.' : ''),
     'TEXT IN THE PICTURE: ' + (o.meme ? 'only the few caption words the format needs, spelled correctly.' : 'none, unless the subject asks for an exact word. Do not write the style name.'),
+    'MOOD: carried by light, spacing and gesture rather than by decoration; one clear feeling, readable without words.',
+    'KEEP TRUE: correct objects, tools, anatomy, physics and number of things for the subject; left and right, inside and outside, near and far all make sense.',
     'FINISH: one finished piece with a single consistent style. Where a detail is uncertain, simplify it in the style instead of adding more.',
     'CHECK BEFORE ACCEPTING: ' + dot(up(r.check)) + ' A stranger could name the style without being told.',
   ].filter(Boolean).join('\n');
-  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))].join(', ');
+  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))].join(', ');
   return { prompt, negative };
 }
 
