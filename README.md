@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
-  <a href="#use-it-in-claude-code">Claude Code skill</a> ·
+  <a href="#start-in-one-minute">Claude Code skill</a> ·
   <a href="data/styles.json">Data</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
