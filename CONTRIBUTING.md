@@ -12,6 +12,9 @@ Give its name, what it looks like in one line, and a link that shows it is a rea
 
 Corrections to existing styles are easiest to accept. New styles also need a picture in `docs/img/` and rebuilt sprites, so please suggest those in an issue.
 
+## Improve a video plan
+One line per style or recipe in `data/video/`: `explainers.txt` and `overrides.txt` for a style, `recipes.txt` and `images.txt` for a whole recipe. A plan is better when it names something only that style does. Run `node tools/build.mjs && node tools/check.mjs`.
+
 ## Ground rules
 - Say what a style looks like. Do not ask for a copy of one artwork.
 - Pictures show invented people and characters, with no logos.

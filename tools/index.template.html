@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
-<meta name="description" content="{{N}} visual styles, each with an image prompt to copy.">
+<meta name="description" content="{{N}} visual styles, each with an image prompt, a negative prompt and a video plan.">
 <link rel="canonical" href="{{BASE}}/">
-<meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{N}} visual styles, each with an image prompt to copy."><meta property="og:image" content="{{BASE}}/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{N}} visual styles, each with an image prompt, a negative prompt and a video plan."><meta property="og:image" content="{{BASE}}/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="site.css"></head><body>
 <div class="wall" id="wall" aria-label="A sample of styles"></div>
-<header class="wrap"><h1>Every style, with a prompt to make it</h1>
-<p class="lead">{{N}} styles from explainers and cave art to memes, each with a prompt to copy. Type your own subject and every prompt changes to match.</p>
+<header class="wrap"><h1>Every style, as a picture or a film</h1>
+<p class="lead">{{N}} styles from explainers and cave art to memes, each with a detailed prompt, a negative prompt and a video plan to copy. Type your own subject and every prompt changes to match.</p>
 <nav class="views" aria-label="Links"><a class="btn" href="{{GH}}">GitHub and Claude skill</a></nav></header>
+<section class="wrap films" aria-label="Films made with the skill"><h2>Films made with the skill</h2><p class="meta">Drawn in code from each style's plan, with sound and no credits.</p><div class="filmrow"><figure><video controls preload="none" playsinline poster="films/stickman.jpg" src="films/stickman.mp4"></video><figcaption><a href="styles/stick-figure/">Stick figure</a><br>Why you cannot tickle yourself</figcaption></figure><figure><video controls preload="none" playsinline poster="films/silhouette.jpg" src="films/silhouette.mp4"></video><figcaption><a href="styles/silhouette-animation/">Silhouette animation</a><br>The fox who wanted the moon</figcaption></figure><figure><video controls preload="none" playsinline poster="films/pixel.jpg" src="films/pixel.mp4"></video><figcaption><a href="styles/pixel-game-explainer/">Pixel-game explainer</a><br>Coins make coins</figcaption></figure><figure><video controls preload="none" playsinline poster="films/blueprint.jpg" src="films/blueprint.mp4"></video><figcaption><a href="styles/thing-explainer/">Thing Explainer blueprint</a><br>How a pulley halves the pull</figcaption></figure><figure><video controls preload="none" playsinline poster="films/woodblock.jpg" src="films/woodblock.mp4"></video><figcaption><a href="styles/ukiyo-e-woodblock/">Ukiyo-e woodblock</a><br>A wave is printed, then breaks</figcaption></figure></div></section>
 <main id="gallery">
 <div class="tools"><div class="wrap">
 <label>Search<input id="q" type="search" placeholder="vox explainer, doge, ink, map"></label>
@@ -56,7 +57,7 @@ const open=o=>{cur=shown.indexOf(o);const d=$('dp');d.style.backgroundSize='';pa
  if(!o.noPicture){d.style.backgroundImage='url(img/'+o.slug+'.jpg)';d.style.backgroundSize='cover';d.style.backgroundPosition='center'}
  $('dn').textContent=o.n;$('dm').textContent=o.s+', '+o.g+(o.r?'. Reference: '+o.r:'')+(o.b?'. Best for: '+o.b:'');
  $('l1').textContent=o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture';$('p1').textContent=o.e;$('p2').textContent=mine(o,sub()||'[your subject]');
- {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Open the page for this style';$('du').replaceChildren(a)}
+ {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Detailed prompt, negative prompt and video plan';$('du').replaceChildren(a)}
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const step=n=>{if(shown.length)open(shown[(cur+n+shown.length)%shown.length])};
 $('c1').onclick=()=>copy($('p1').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));

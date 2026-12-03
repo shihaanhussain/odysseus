@@ -19,15 +19,27 @@
 <pre id="p1">Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Tralalero Tralala, shark with sneakers</pre><button class="btn go" id="c1">Copy prompt</button>
 <h2>Make it about your subject</h2>
 <label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
-<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+<h3>Detailed image prompt</h3>
+<pre id="p3"></pre><button class="btn go" id="c3">Copy detailed prompt</button>
+<h3>Negative prompt</h3>
+<pre id="p4"></pre><button class="btn" id="c4">Copy negative prompt</button>
+<h3>Short prompt</h3>
+<pre id="p2"></pre><button class="btn" id="c2">Copy short prompt</button>
+<h2>Make a video in this style</h2>
+<p>With the <a href="https://github.com/shihaanhussain/style-bible#use-it-in-claude-code">Claude Code skill</a> installed, say:</p>
+<pre id="p5"></pre><button class="btn go" id="c5">Copy request</button>
+<div class="pick"><label>Length<select id="sec"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label><label>Shape<select id="shape"><option>16:9</option><option>9:16</option><option>1:1</option></select></label></div>
+<details><summary>The plan it follows for this style</summary><pre id="p6"></pre><button class="btn" id="c6">Copy the plan</button></details>
 
 <div class="row nav"><a class="btn" id="prev" href="../nextbots/">Previous style</a><a class="btn" id="next" href="../bombardiro-crocodilo/">Next style</a><a class="btn" href="../../">All styles</a></div>
 <h2>More like this</h2><div class="rel"><a href="../bombardiro-crocodilo/"><img src="../../img/bombardiro-crocodilo.jpg" loading="lazy" width="960" height="540" alt=""><span>Bombardiro Crocodilo</span></a><a href="../tung-tung-tung-sahur/"><img src="../../img/tung-tung-tung-sahur.jpg" loading="lazy" width="960" height="540" alt=""><span>Tung Tung Tung Sahur</span></a><a href="../ballerina-cappuccina/"><img src="../../img/ballerina-cappuccina.jpg" loading="lazy" width="960" height="540" alt=""><span>Ballerina Cappuccina</span></a><a href="../cappuccino-assassino/"><img src="../../img/cappuccino-assassino.jpg" loading="lazy" width="960" height="540" alt=""><span>Cappuccino Assassino</span></a><a href="../brr-brr-patapim/"><img src="../../img/brr-brr-patapim.jpg" loading="lazy" width="960" height="540" alt=""><span>Brr Brr Patapim</span></a><a href="../lirili-larila/"><img src="../../img/lirili-larila.jpg" loading="lazy" width="960" height="540" alt=""><span>Lirili Larila</span></a></div>
 </main>
 <footer class="wrap meta">Pictures are AI-generated.</footer>
 <script src="../../lib.js"></script>
+<script src="../../plan.js"></script>
 <script>{
-const o={"slug":"tralalero-tralala","name":"Tralalero Tralala","section":"Memes","group":"Italian Brainrot","look":"Tralalero Tralala, shark with sneakers","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Tralalero Tralala, shark with sneakers","original":false,"meme":true,"id":3642},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
-$('sub').oninput=draw;draw();
-$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+const o={"slug":"tralalero-tralala","name":"Tralalero Tralala","section":"Memes","group":"Italian Brainrot","look":"Tralalero Tralala, shark with sneakers","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Tralalero Tralala, shark with sneakers","original":false,"meme":true,"id":3642},P={"recipes":{"brainrot":{"way":"model","fps":24,"hold":1,"make":"Invented animal-object character, glossy still","moves":"Walks, spins, chants with mouth flap, scale change","camera":"Low angle hero, crash zoom","cuts":"Cut on each chant phrase","type":"Name card, large","sound":"Rhythmic nonsense chant, bass","finish":"clean","avoid":"Named existing characters","check":"Name and shape rhyme"}},"structures":{"gag":{"format":"","beats":["The setup in one image","The wrong expectation","The turn","The face","Hard stop"]}},"images":{"brainrot":{"medium":"deliberate generated look with one clear chosen visual rule","light":"controlled light unless the error is the style","frame":"one character or object, action obvious","surface":"intended artifact or material kept consistent","negative":"accidental extra limbs, real person, named character, random text, watermark"}},"styles":{"tralalero-tralala":["brainrot","gag","Walks, using only the materials and marks this style names",0]}},$=i=>document.getElementById(i),draw=()=>{const s=$('sub').value.trim()||'[your subject]',sec=+$('sec').value,shape=$('shape').value,d=PLAN.detail(o,P,s,shape);
+$('p2').textContent=SPL.mine(o,s);$('p3').textContent=d.prompt;$('p4').textContent=d.negative;$('p5').textContent='Make a '+sec+' second '+shape+' video about '+s+' in the "'+o.name+'" style from Style Bible ('+o.slug+').';$('p6').textContent=PLAN.video(o,P,s,{seconds:sec,shape})};
+$('sub').oninput=$('sec').onchange=$('shape').onchange=draw;draw();
+for(const n of [1,2,3,4,5,6])$('c'+n).onclick=()=>SPL.copy(n===1?o.prompt:$('p'+n).textContent,$('c'+n));
 }</script></body></html>

@@ -19,15 +19,27 @@
 <pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Adire, resist-dyed indigo spirals</pre><button class="btn go" id="c1">Copy prompt</button>
 <h2>Make it about your subject</h2>
 <label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
-<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+<h3>Detailed image prompt</h3>
+<pre id="p3"></pre><button class="btn go" id="c3">Copy detailed prompt</button>
+<h3>Negative prompt</h3>
+<pre id="p4"></pre><button class="btn" id="c4">Copy negative prompt</button>
+<h3>Short prompt</h3>
+<pre id="p2"></pre><button class="btn" id="c2">Copy short prompt</button>
+<h2>Make a video in this style</h2>
+<p>With the <a href="https://github.com/shihaanhussain/style-bible#use-it-in-claude-code">Claude Code skill</a> installed, say:</p>
+<pre id="p5"></pre><button class="btn go" id="c5">Copy request</button>
+<div class="pick"><label>Length<select id="sec"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label><label>Shape<select id="shape"><option>16:9</option><option>9:16</option><option>1:1</option></select></label></div>
+<details><summary>The plan it follows for this style</summary><pre id="p6"></pre><button class="btn" id="c6">Copy the plan</button></details>
 
 <div class="row nav"><a class="btn" id="prev" href="../tie-dye-spiral/">Previous style</a><a class="btn" id="next" href="../toile-de-jouy/">Next style</a><a class="btn" href="../../">All styles</a></div>
 <h2>More like this</h2><div class="rel"><a href="../toile-de-jouy/"><img src="../../img/toile-de-jouy.jpg" loading="lazy" width="960" height="540" alt=""><span>Toile de Jouy</span></a><a href="../paisley-shawl/"><img src="../../img/paisley-shawl.jpg" loading="lazy" width="960" height="540" alt=""><span>Paisley shawl</span></a><a href="../damask/"><img src="../../img/damask.jpg" loading="lazy" width="960" height="540" alt=""><span>Damask</span></a><a href="../brocade/"><img src="../../img/brocade.jpg" loading="lazy" width="960" height="540" alt=""><span>Brocade</span></a><a href="../tartan/"><img src="../../img/tartan.jpg" loading="lazy" width="960" height="540" alt=""><span>Tartan</span></a><a href="../houndstooth/"><img src="../../img/houndstooth.jpg" loading="lazy" width="960" height="540" alt=""><span>Houndstooth</span></a></div>
 </main>
 <footer class="wrap meta">Pictures are AI-generated.</footer>
 <script src="../../lib.js"></script>
+<script src="../../plan.js"></script>
 <script>{
-const o={"slug":"adire","name":"Adire","section":"Traditional crafts","group":"Textile and embroidery","look":"Resist-dyed indigo spirals","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Adire, resist-dyed indigo spirals","original":false,"id":2408},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
-$('sub').oninput=draw;draw();
-$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+const o={"slug":"adire","name":"Adire","section":"Traditional crafts","group":"Textile and embroidery","look":"Resist-dyed indigo spirals","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Adire, resist-dyed indigo spirals","original":false,"id":2408},P={"recipes":{"textile":{"way":"code","fps":12,"hold":1,"make":"Stitch, weave or bead grid from the pattern","moves":"Rows weave on, thread runs, pattern repeats, cloth lifts in wind","camera":"Macro along the thread then full cloth","cuts":"Thread pull or cloth fold","type":"Stitched only","sound":"Loom beat, thread pull","finish":"twos","avoid":"Print moving across fixed weave","check":"Pattern follows the grid"}},"structures":{"making":{"format":"","beats":["Finished object, one second","Raw material","First shape","The delicate step","Finished object catches the light"]}},"images":{"textile":{"medium":"a real made object with tool marks and construction visible","light":"raking museum light or workshop light, material's own colour","frame":"object fills 60 to 70 percent, true silhouette, scale clue","surface":"grain, thread, glaze, chisel, weld or fold physically possible","negative":"melted joints, printed texture over wrong form, impossible weave, generic ornament, CGI shine"}},"styles":{"adire":["textile","making","Rows weave on, using only the materials and marks this style names",0]}},$=i=>document.getElementById(i),draw=()=>{const s=$('sub').value.trim()||'[your subject]',sec=+$('sec').value,shape=$('shape').value,d=PLAN.detail(o,P,s,shape);
+$('p2').textContent=SPL.mine(o,s);$('p3').textContent=d.prompt;$('p4').textContent=d.negative;$('p5').textContent='Make a '+sec+' second '+shape+' video about '+s+' in the "'+o.name+'" style from Style Bible ('+o.slug+').';$('p6').textContent=PLAN.video(o,P,s,{seconds:sec,shape})};
+$('sub').oninput=$('sec').onchange=$('shape').onchange=draw;draw();
+for(const n of [1,2,3,4,5,6])$('c'+n).onclick=()=>SPL.copy(n===1?o.prompt:$('p'+n).textContent,$('c'+n));
 }</script></body></html>

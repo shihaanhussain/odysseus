@@ -1,33 +1,76 @@
 ---
 name: style-prompts
-description: Finds a visual style by name or description in a library of 3,890 (explainers, animation and anime studios, comics and manga, film, painting, crafts, print, data and maps, photography, games, 3D, effects, internet aesthetics, memes, horror) and writes the image prompt for the user's subject. Use when the user wants a picture, thumbnail, illustration or image prompt in a named art style, asks which styles fit an idea, or wants one subject tried in several styles. For still pictures, not finished videos.
+description: Makes pictures and videos in any of 3,890 visual styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, or wants one subject tried in several styles.
 ---
 
 # Style Prompts
 
+Run the scripts from this skill's folder. They need Node 22 or newer. Films also need ffmpeg and Chrome or Edge.
+
 ## 1. Find the style
-Run, from this skill's folder:
 
 ```sh
 node scripts/find.mjs warli
 node scripts/find.mjs "dark ink horror" --limit 8
 ```
 
-It prints the slug, name, section and look of the best matches. If nothing fits, say so. Never claim the library has a style that the script did not list.
+It prints the slug, name, section and look. If nothing fits, say so. Never claim a style the script did not list. If the user named no style, offer three that suit the idea, one line each.
 
-If the user named no style, offer three different ones that suit the idea, with one line each.
-
-## 2. Write the prompt
+## 2. Picture
 
 ```sh
-node scripts/find.mjs --prompt warli --subject "a lighthouse keeper during a storm"
+node scripts/find.mjs --prompt warli --subject "a lighthouse keeper during a storm" --shape 16:9
 ```
 
-Use the printed prompt. Change the aspect ratio if the user asked for one. Keep the lines about invented people and no trademarked characters.
+It prints a detailed prompt and a NEGATIVE line. Replace the general lines with facts of the subject: what is in the frame, the pose, the place, the time. Keep the style, medium and people lines.
+- If the image tool has a negative field, put NEGATIVE there. If not, add it to the end as "Do not include: ...".
+- If a tool is connected, name it and its price, and wait for a yes before spending. If none is, give the prompt in a code block.
+- For several styles, make one first, then the rest after approval.
+- Look at the result. If the style is weak, strengthen its medium and marks line and try once more.
 
-## 3. Make the picture
-- If an image tool is connected, say which one you will use and what it costs if it uses paid credits, and wait for a yes before spending.
-- If none is connected, give the prompt in a code block to paste into any image model.
-- For the same subject in several styles, make one picture first, then the rest after the user approves.
+## 3. Video
 
-Look at the result. If the style does not show clearly, strengthen its materials and marks in the prompt and say what you changed.
+```sh
+node scripts/find.mjs --video stick-figure --subject "why you cannot tickle yourself" --seconds 30 --shape 9:16
+```
+
+The plan says how that style is made, its signature move, the story shape with times, the rules of motion and the acceptance checks. Follow it, not a general idea of "animation".
+
+1. **Ask once**: length, shape (16:9 or 9:16), voice or music. Skip what the user already said. Default: 30 seconds, 16:9, sound effects and music, no voice.
+2. **Story**: replace every beat with something true and specific. Check facts, names, dates and shapes. Show the shot list before building unless the user said to go ahead.
+3. **Way**, from the plan:
+   - `Drawn in code` is free. Build it.
+   - `A video model` can cost credits. Give the price and wait for a yes. The free way is layers of a still or drawing, moved in code at the style's own rate. Say plainly that the free version is simpler.
+   - `Cut together` uses stills or footage the user may use.
+4. **Key frame**: finish one frame first. Compare it with the look. Fix it before animating.
+5. **Build** `film.html` in the user's folder:
+
+```html
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style><canvas></canvas>
+<script src="kit.js"></script><script>
+const K = kit(document.querySelector('canvas'), { hold: 2, fps: 24 });
+window.film = { seconds: 30, draw(t) { K.begin(t, '#fff') /* the frame at time t, from t alone */ },
+  sounds: [{ t: 1, type: 'pop' }], music: { bpm: 100, notes: 'C4 E4 G4 x', gain: .4 } };
+</script>
+```
+
+   Copy `scripts/kit.js` beside it. Every frame must depend only on `t`, with no Math.random or clock. Set `smooth: true` if the page holds its own drawings while the camera moves. Read the closest file in `examples/` first: `stickman.html` (poses, hands, speech), `silhouette.html` (hinged cutouts), `pixel.html` (low-resolution sprites), `blueprint.html` (self-drawing diagram, exact geometry), `woodblock.html` (print layers).
+   Do not stop at example quality: use the plan's own materials, layout and signature move. Never reuse an example's character or story.
+6. **Look before rendering**: `node scripts/render.mjs film.html sheet.jpg --still 1,4,8,12,18,25`. Open the sheet. Fix overlapping words, cut-off limbs, floating feet, empty frames and wrong facts.
+7. **Render, sound, finish, review** with the plan's numbers:
+
+```sh
+node scripts/render.mjs film.html picture.mp4 --fps 24 --hold 2 --shape 9:16
+node scripts/sound.mjs film.html sound.wav
+node scripts/finish.mjs picture.mp4 film.mp4 --style stick-figure --audio sound.wav
+node scripts/review.mjs film.mp4
+```
+
+   For a voice, use the voice tool the user has (quote it if paid), put each line at its shot time, and mix it over `sound.wav` with ffmpeg. Use `--keepmotion yes` only when the page already sets its own frame rate.
+8. **Accept it** only if every line under "Accept it only if" in the plan is true. Then give the user the film, what it cost, and anything that is weaker than the style deserves.
+
+### What a stick figure request gives
+"Make a stick figure video about why you cannot tickle yourself" gives: the plan (24 fps, each drawing held two frames), a checked shot list, `film.html`, a picture sheet, `film.mp4` at 1080p with sound, and a review. No credits are used. `examples/stickman.html` is that film.
+
+## Names
+Use invented people and characters, even in a style named after a creator, studio or film. Do not copy their characters, logos or scenes.

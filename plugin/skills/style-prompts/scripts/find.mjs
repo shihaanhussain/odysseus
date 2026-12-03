@@ -1,8 +1,12 @@
-// node find.mjs <words> [--limit 8]  |  node find.mjs --prompt <slug> [--subject "..."]
+// node find.mjs <words> [--limit 8]
+// node find.mjs --prompt <slug> --subject "..." [--shape 16:9] [--short yes]
+// node find.mjs --video <slug> --subject "..." [--seconds 30] [--shape 16:9]
 import fs from 'fs';
+import { detail, video } from './plan.js';
 const S = JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8'));
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
-const limit = +(opt('--limit') || 8), slug = opt('--prompt'), subject = opt('--subject');
+const limit = +(opt('--limit') || 8), vid = opt('--video'), slug = vid || opt('--prompt'), subject = opt('--subject'), seconds = +(opt('--seconds') || 30), shape = opt('--shape') || '16:9', short = opt('--short');
+const plans = () => JSON.parse(fs.readFileSync(new URL('../plans.json', import.meta.url), 'utf8'));
 // same wording as mine() in docs/lib.js
 const mine = (o, s) => {
   const t = o.look.replace(/\.$/, ''), cap = s[0].toUpperCase() + s.slice(1);
@@ -15,7 +19,9 @@ const mine = (o, s) => {
 if (slug) {
   const o = S.find(x => x.slug === slug);
   if (!o) { console.error('No style with slug ' + slug + '. Search for it first.'); process.exit(1) }
-  console.log(subject ? mine(o, subject) : o.prompt);
+  if (vid) { if (!subject) { console.error('Add --subject "what the video is about".'); process.exit(1) } console.log(video(o, plans(), subject, { seconds, shape })) }
+  else if (short) console.log(subject ? mine(o, subject) : o.prompt);
+  else { const d = detail(o, plans(), subject || 'the user\'s subject', shape); console.log(d.prompt + '\n\nNEGATIVE: ' + d.negative) }
 } else {
   const w = a.join(' ').toLowerCase().split(/\s+/).filter(Boolean);
   if (!w.length) { console.error('Give some words to search for.'); process.exit(1) }

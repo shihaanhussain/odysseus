@@ -1,0 +1,634 @@
+# style name | recipe | structure | the motion this one is known for
+Zack D. Films | shockcg | chain | One ordinary act goes wrong, camera dives through the skin, cutaway shows the damage step by step, body snaps back
+Kurzgesagt | flat | scale | Round birds float through glowing layers, each scene morphs by shape into a thing a thousand times larger
+CGP Grey | icons | system | Stick people with a role icon split into groups, arrows redraw the rules, a rule box flips and the groups resort
+OverSimplified | flat | timeline | Round leaders bob on the spot, deliver one-line motives, army blobs shove, cut to a deadpan label
+Sam O'Nella | crude | every | One bad drawing per sentence, swapped on the insult word, flat reaction face held too long
+Bill Wurtz | kinetic | timeline | Neon word slams on every sung phrase, a shape jiggles behind it, sudden jingle chord ends the chapter
+Exurb1a | photo | thought | Slow drifting nature frames, hard cut to black for one bleak sentence, then something tiny and funny
+Casually Explained | stick | levels | White figure barely moves, only head tilt and one arm, graph drawn beside him carries the joke
+The Paint Explainer | crude | every | Name card, one crude picture, one fact, hard cut, equal time per item until the odd one
+Alan Becker | stick | story | Stick fighter drags a window, breaks a toolbar and uses interface parts as weapons, no words at all
+3Blue1Brown | math | why | Equation terms lift off and become lengths or areas, grid warps continuously, colour stays with its term
+Veritasium | walkhost | myth | People on the street give the wrong answer, host runs the real setup, slow reveal of the result
+Vsauce | host | thought | Host pops into frame from below or the side, holds an object, sudden pause, music lifts on 'or is it'
+MinutePhysics | marker | why | Hand draws fast, smears to erase, whole sketch pans along one long sheet
+AsapSCIENCE | marker | faq | Coloured marker figures are drawn then animate two poses, brain or body part fills with colour
+SmarterEveryDay | highspeed | experiment | Host rigs the camera, real time run, then the same event stretched with one circle on the cause
+Mark Rober | walkhost | challenge | Fast build montage, prototype fails in slow motion, giant version runs with cheering crowd
+Practical Engineering | bench | demo | Model in a tank, water rises, soil slips, host's hand adds one drain and it holds
+Real Engineering | simulation | how | Wireframe aircraft turns, force arrows grow with the number, skin fades over structure
+Lesics | exploded | how | Ghosted machine runs while one coloured part moves, next part fades in only when needed
+Jared Owen | exploded | teardown | Machine lifts apart layer by layer, friendly labels, camera circles once, everything closes
+Animagraffs | exploded | how | One locked diagram loops its full cycle, parts colour in as named
+Primer | algo | sim | Blobs wander, eat, split or die each day, graph grows beside them
+Sebastian Lague | screen | challenge | Code line changes, planet or creature updates live, slider pulled too far breaks it nicely
+Nile Red | bench | challenge | Slow pour, colour change, long filter, dry line of narration over a failed flask, crystals at last
+Technology Connections | host | hidden | Host lifts the old appliance, opens it, points at one clever spring, side remark to camera two
+Tom Scott | walkhost | hidden | One continuous take walking to the thing, reveal timed to the last sentence
+Johnny Harris | document | mapled | Hands lay a paper map, red marker circles, camera drops in, map turns into archive film
+Vox explainer | collage | why | Cut-out photo slides over map, yellow marker sweeps the exact phrase, paper tears to the next exhibit
+Wendover | map | system | Plane icon flies hub to hub, network thickens, one closed link reroutes everything
+Half as Interesting | map | hidden | Zoom to a silly place, stock joke flashes one second, map line corrects it
+RealLifeLore | mapfly | why | Satellite dive, country glows, rivals and distances appear as rings
+Map Men | sketch | mapled | Two hosts argue at a giant map, peel off a border like a sticker, costume cutaway
+Kings and Generals | battlemap | timeline | Flagged unit blocks wheel over painted terrain, charge arrow bends the line, portrait card on command
+Epic History | battlemap | timeline | Painted portrait fades to campaign route, columns draw across country, battle block maps for key days
+BazBattles | battlemap | minute | Flat rectangles push, dent and encircle, numbers drop beside them
+Fern | cg | reveal | Gray faceless figures freeze mid act, camera passes through walls, lights pick one object
+LEMMiNO | photo | mystery | Black space, thin white timeline, documents float in, slow zoom to one unexplained word
+Nexpo, Night Mind | screen | mystery | Slow zoom into video window, timestamp rewinds, waveform and frame get circled, screen glitches once
+Wendigoon | host | iceberg | Host leans in, iceberg picture behind slides down one level at a time
+MagnatesMedia | photo | risefall | Founder portrait pushes forward, headlines stack, money line climbs then red break
+ColdFusion | photo | origin | Smooth product and archive dissolves, soft type floats in depth, synth pulse
+Company Man | chart | risefall | Store picture, calm chart, pin on the decline year, options listed left to right
+Every Frame a Painting | credits | scene | Shot plays, freezes, line shows the composition, next shot proves the same rule
+Nerdwriter1 | document | essay | Slow crop walks the canvas, freeze, line divides it, music turns with the insight
+Captain Disillusion | vfxhost | myth | Viral clip rewinds, layers separate in 3D space, performer points at the join, snap of fingers
+Contrapoints | performance | debate | Two costumed sides speak from matching frames, light changes with the argument, theatrical pause
+Philosophy Tube | performance | essay | Set piece speech, costume change on the turn, quotation appears on stage dressing
+Hbomberguy | host | claims | Host drops a pile of papers, clip stops, source overlays it, joke outlasts comfort
+Defunctland | archive | risefall | Map of the park, old promo clip, ride path traced on plan, gates close
+Jon Bois | mapfly | chain | Giant chart bars rise out of a satellite map, camera glides between them, date columns tower
+Summoning Salt | chart | rank | Record steps down the graph, new name drops on the line, clip of the attempt, synth rises
+Ahoy | schematic | origin | Orange vector object rotates on plate, parts isolate, spec text ticks in strict grid
+Game Maker's Toolkit | gameplay | compare | Game clip pauses, rule icon overlays, same moment replays with the rule changed
+Videogamedunkey | gameplay | comedy | Gameplay speed cut to failure, freeze and zoom, repeat three times, dry line
+Fireship | screen | every | Code appears fully formed, meme flash, icon stack, stopwatch to one hundred seconds
+Code Bullet | algo | challenge | Wobbling walkers fall by generation, one learns an ugly trick, crowd of clones copies it
+MetaBallStudios | sizes | scale | Objects stand in line, camera tracks right, person shrinks to a dot, pull back
+WatchData | sizes | compare | Identical slots fill with objects at different speeds, winner keeps growing off frame
+RiddleMe | cg | pov | Small figure alone in clean huge room, machine starts, rules appear, door shuts
+The Infographics Show | flat | pov | Vector person in trouble, red arrow or timer, quick scene swaps, worst case card
+Ted-Ed | storybook | parable | Textured figures act a tale, metaphor object becomes the concept, loop closes on the opening picture
+RSA Animate | marker | essay | One endless board fills, hand races ahead of the speech, final pull back shows one picture
+School of Life | collage | essay | Cut-out people stiffly move in painted rooms, melancholy close-up, single gold sentence
+Crash Course | host | how | Desk host turns to camera two, thought bubble opens into flat animation, snaps back
+Extra Credits / Extra History | flat | bio | Round still figures slide and squash, one eyebrow change, red flag of failure grows
+Tibees, Bob Ross lessons | chalk | tutorial | Soft hand draws a hill that becomes a curve, happy little axis, gentle brush tap
+How to Basic | bench | comedy | Two correct steps, hand slams an egg, rhythm breaks, total mess, title end card
+Primitive Technology | field | process | Hands dig, fire, shape; no words; each tool is used to make the next
+Baumgartner Restoration | bench | process | Cotton swab rolls a clean path, before and after line crosses the face
+Project Farm | bench | rank | Tool in the same rig, gauge needle, number to table, next tool at once
+How Ridiculous | highspeed | scale | Drop from height, tracked ball, impact at four angles, bigger ball
+Daniel Thrasher, Ryan George | sketch | comedy | Same actor in two frames, quick agreement to nonsense, catchphrase beat
+Zach King | vfxhost | comedy | Hand passes through a picture, object leaves it, casual walk away hides the join
+Khaby Lame | phone | comedy | Split of complicated method, then one simple move, both palms out, silence
+Hydraulic Press Channel | bench | demo | Slow press, pause before failure, burst, slow replay, laugh off screen
+Jacksepticeye-style reaction explanation | credits | scene | Clip plays small, face reacts early, pause ring, circle and replay
+Casual Geographic | credits | every | Animal clip freezes on its face, meme cutaway, rapid narration, name card
+Ze Frank | credits | every | Macro animal clip, odd word lands on a blink, long awkward pause, cut
+Aperture, Pursuit of Wonder | photo | essay | Lone person in vast place, slow fade, clock or sea, one sentence on black
+After Skool | marker | essay | Dense drawing grows around the speaker's metaphor, finished artwork breathes at the end
+Dan Koe | line | essay | White dot grows a hairline tree, every choice splits, tips light, pulse ring
+Ali Abdaal | host | decide | Talking head with three clean cards sliding in, book or tool cutaway
+Alex Hormozi-style edit | captions | solve | Punch in on verbs, yellow word block, prop on table, hard number
+MrBeast-style explainer | walkhost | challenge | Count of money or people first, giant set reveal, timer, elimination wall
+Nas Daily | captions | case | Spin or jump cut between places, two word yellow caption, ends on 'that's one minute'
+Cleo Abram | walkhost | forecast | Host touches the machine, big number lives in space, hopeful reveal
+Great Big Story | field | bio | Hands first, face later, tiny craft detail, warm closing portrait
+Vox Atlas | mapfly | mapled | Layered satellite map, yellow border line, torn archive drops over the place it happened
+Vox Earworm | audioviz | scene | Notes roll in colour under the song, one chord isolates, loops, rejoins the mix
+Vox Almanac | document | origin | Newspaper fills the frame, zoom through ad to ad, small paper character points
+Vox Darkroom | photo | scene | One photo is cropped, people circled, street matched to map, full photo returns
+Vox Missing Chapter | evidence | reveal | Album page turns, faded photo, red thread to a law, empty photo corner fills
+Netflix Explained | kinetic | why | Full screen question, sliced archive, object animation, narrator line lands on black
+NYT Visual Investigations | credits | minute | Clips sync on one clock, 3D street model lines them up, sight lines draw
+NYT Op-Docs | field | observe | Patient natural light portrait, voice off screen, last look held
+The Upshot charts | chart | data | Blank chart asks viewer to draw, guessed line appears, true line redraws over it
+Bloomberg Quicktake | captions | money | Colour block wipes over city footage, price line, bold two-line caption
+Bloomberg Originals | field | money | Polished interview, number card built into architecture, dark data room inset
+WSJ explainer | host | how | Reporter desk, documents float and pin, dotted portrait resolves
+The Economist film | chart | system | Red rectangle wipes, calm map, small satirical collage, restrained chart
+Financial Times film | chart | data | Pink paper, dark line draws, one label, expert inset
+Reuters Graphics | schematic | process | Numbered drawing scrolls step by step, small parts isolate on white
+South China Morning Post infographic | page | object | Huge inked page, camera travels detail to detail, whole sheet last
+Guardian explainer | captions | faq | Blue panel slides, archive still, brisk question line
+BBC Ideas | storybook | essay | Paint, ink and cut paper change with each idea, voice stays constant
+BBC Reality Check | host | claims | Claim card lands, presenter walks to panel, evidence rows, verdict stamp
+Al Jazeera Start Here | host | why | Host leans in, map card pops from hand, scribbled underline, warm sign-off
+AJ+ caption video | captions | case | Square clip, caption in two colours, pause on the human detail
+NowThis captions | captions | case | Silent-first clip, highlighted phrase per shot, number, ending face
+DW Planet A | walkhost | system | On-site host, green line graphic grows over the place, cost and trade-off
+TLDR News | chart | faq | Head and shoulders, seats hemicycle fills, party bars, flag markers
+CaspianReport | map | system | Slow dark terrain zoom, red arrows press, choke point ring, grave line
+PolyMatter | icons | system | Pastel card, one icon duplicates to show scale, smooth rearrange
+Neo geopolitics | mapfly | mapled | Glossy night globe, borders glow, data towers rise, camera locks on strait
+Search Party | document | mapled | Paper map, quick marker, sports clip, tape label, whip pan
+Last Week Tonight | host | system | Desk monologue, over-shoulder picture swaps on joke, absurd set reveal last
+The Daily Show explainer | host | claims | News clip then look to camera, correction graphic, montage proves pattern
+Adam Ruins Everything | sketch | myth | Host steps into scene, everyone freezes, citation floats in, world resets changed
+Some More News | host | claims | Anchor drops papers, cutaway breaks, graphics get more unhinged
+CNBC Make It | field | case | Day in life clips, budget bar divides, pastel amount labels
+CNBC business documentary | field | risefall | Factory rhythm, executive sound bite, stock line, aisle walk
+Business Insider So Expensive | macro | process | Hands sort, failure rejected, weight and price, final bite or wear
+Wired Five Levels | host | levels | Same table, learner changes, level card, expert leans closer
+Wired Autocomplete | host | faq | Peel strip slowly, read, laugh, answer, throw strip
+Wired Tech Support | host | faq | Question card floats beside expert, prop demo, card flicks away
+The Verge explainer | collage | compare | Neon shapes slice product close-up, spec words kinetic, gradient pulse
+Quartz chart video | chart | data | One chart line over footage, caption below, endpoint dot
+Axios Smart Brevity | slides | faq | Bold heading, two bullets, chart, why it matters
+FiveThirtyEight | chart | sim | Many trial dots fall into shape, mascot points at odds
+ProPublica news app | document | reveal | Search box, record opens, pattern of records fills list
+Bellingcat geolocation | evidence | reveal | Photo and satellite match box by box, lines join roof, tree, road
+Forensic Architecture | credits | minute | Grey model receives projected video, time bar scrubs, sight cones cross
+Kontinentalist | page | mapled | Flat warm map scroll, hand icons, regional story cards
+Our World in Data | chart | data | Many grey lines, one coloured, label at end, source held
+Gapminder bubbles | race | timeline | Bubbles drift with years, trail one country, two join in surprise
+MinuteEarth | marker | why | Rough animals walk on white, resource shapes shrink, tiny pun
+It's Okay To Be Smart | host | why | Host in set opens drawer or poster that becomes animation
+SciShow | host | faq | Blue wall, icon pops by head, fast fact, next question
+PBS Space Time | host | thought | Space render expands behind host, equation assembles, perspective warps
+PBS Eons | photo | origin | Timeline bar drags back, painted animal parallax, fossil match
+Deep Look | macro | how | Extreme detail in focus pull, tiny action, sound design, one diagram flash
+Journey to the Microcosmos | micro | observe | Slow dark drift, one organism followed, quiet thought, scale bar
+Kyle Hill | host | minute | Moody lab, glow pulse, disaster footage frames, meter climbs
+Steve Mould | bench | demo | Flat transparent model fills, unexpected flow, colour reveals the path
+Physics Girl | walkhost | experiment | Try outdoors, fail, slow motion, drawn arrow on replay
+The Slow Mo Guys | highspeed | demo | Count down, blast, stare, slow replay with wrong-sized wave, laugh
+Stuff Made Here | bench | challenge | CAD part to machined part, robot calibrates, absurd failure, precise success
+Applied Science | bench | demo | Plain bench pan, label, scope trace, careful hand
+NileBlue | bench | experiment | Casual colour change, spill, quick caption, clean vial
+Sixty Symbols | document | expert | Physicist sketches on brown paper, camera hunts, office object used as model
+Numberphile | document | why | Marker fills brown paper, gasp at pattern, close hand, sheet kept
+Computerphile | document | how | Green marker boxes on printer paper, arrow run of one bit
+Mathologer | math | why | Pieces slide into proof behind host, shirt joke, full colour completion
+Stand-up Maths | host | demo | Spreadsheet, paper prop, audience maths joke, graph proves it
+Welch Labs | math | origin | Plane lifts into surface, paper model matches, imaginary axis appears
+Reducible | algo | how | Nodes light on dark blue, array mirrors graph, frequency view swaps
+Two Minute Papers | credits | compare | Grid of old and new results runs together, label flips, wonder pause
+Branch Education | exploded | how | Product opens down scales until transistor, scale bar each step
+Ben Eater | bench | tutorial | Wire placed, light blinks, clock step, one bit moves
+New Mind | schematic | origin | Archive machine dissolves to line diagram, one change per era
+Real Science | macro | how | Wild animal shot freezes, skin fades to anatomy, resumes
+TierZoo | gameplay | rank | Animal on stat screen, bars fill, clip as combat, moves tier
+Curious Archive | storybook | ethno | Invented animal crosses plain like field footage, sketch notes, behaviour
+Atlas Pro | map | why | Relief map tilts, wind arrows, climate bands slide to match
+Geography Now | host | every | Flag wall, map slam, quick costume or food insert
+Epic Spaceman | spacecg | scale | Astronaut points, planet shrinks in hand, camera falls away
+melodysheep | spacecg | forecast | Slow cosmic event builds with music, era counter, voice fragments
+Astrum | spacecg | how | Planet turns, orbit line, probe path, quiet detail crop
+Cool Worlds | spacecg | thought | Dark planet limb, small astronomer line, probability curve
+Isaac Arthur | spacecg | forecast | Megastructure reveals from tiny ship, cutaway habitat, population count
+Everyday Astronaut | schematic | compare | Rocket cutaway, fuel colours flow, valves open, side by side
+Scott Manley | screen | how | Simulator path bends, burn node, orbit circle closes
+What If channel | spacecg | whatif | City normal, rule changes, hour counter, sky effect, last survivor wide
+Cosmos | spacecg | journey | Ship window opens to nebula, calendar of time, human face lit by stars
+BBC Horizon | cinema | mystery | Silhouette walk, laboratory light, withheld answer, slow title
+Blue Planet style | field | observe | Wide sea, animal enters, close eye, long action without cut
+Bill Nye lab | eduretro | demo | Crooked zoom, smoke, prop gag, freeze label, kid repeat
+Magic School Bus | toon | journey | Vehicle shrinks, enters system, students react, one part saves them
+Once Upon a Time Life | toon | system | Cell workers march, invader appears, team carries it, body smiles
+Inner Life of the Cell | medical | process | Walker steps along fiber, tiles assemble, membrane rolls like weather
+XVIVO medical film | medical | how | Camera enters tissue, receptor docks, glow travels pathway
+Chubbyemu | medical | case | Patient card, lab value turns red, organ silhouette, word root splits
+Osmosis | marker | how | Labelled body builds, color path, blocked step, treatment lands
+Ninja Nerd | marker | how | Teacher fills board left to right, pathway arrows, steps back
+Armando Hasudungan | marker | how | Single hand contour, shading, labels branch outward, full board
+Institute of Human Anatomy | bench | expert | Gloved pointing, model turn, gentle overlay, no shock
+Amoeba Sisters | flat | analogy | Pink amoebas react, cell part becomes household object, handout card
+Psych2Go | flat | faq | Pastel person sits, leaf friend hugs, thought cloud softens
+Khan Academy | chalk | tutorial | Neon handwriting solves while cursor leads, colour returns for same quantity
+Organic Chemistry Tutor | chalk | tutorial | Problem, known values, formula, colour substitution, boxed answer
+Common Craft | papercut | solve | Hand slides paper people on white, arrow, paper computer, sweep clear
+Schoolhouse Rock | toon | parable | Sung line makes words dance, chorus group marches, final rule repeats
+Sesame Street lesson | puppet | practice | Puppet gets letter wrong, street child helps, letter appears everywhere
+Donald in Mathmagic Land | goldenage | journey | Character enters geometry world, shapes become music and games
+Our Friend the Atom | eduretro | origin | Genie or atom orbits, pointer, optimistic city lights on
+CS50 lecture | host | demo | Stage walk, phone book tears or lights switch, code projects huge
+ByteByteGo | network | how | Numbered packet follows arrows through boxes, bottleneck turns red, cache added
+IBM Technology lightboard | lightboard | how | Presenter draws boxes, arrows light, adds one risk, circles answer
+NetworkChuck | screen | tutorial | Coffee sip, terminal command, neon diagram, immediate result
+Julia Evans zine | page | every | Panel per command, box arrows point, tiny person delighted
+The Coding Train | host | challenge | Sketch appears as code is typed, bug celebrated, rainbow run
+TED talk | host | essay | Walk to red circle, one slide, pause, hand close, wide audience
+TED-Ed claymation | clay | parable | Clay puppet changes shape into idea, set rebuilds between steps
+Sprouts | marker | how | Black line child drawn, one accent color marks change, hand exits
+FightMediocrity book summary | marker | case | Cartoon author and choice, quick draw, big quote object
+Productivity Game | page | decide | One page fills with book icons, arrows, final action list
+Better Ideas | photo | journey | Quiet room insert, plain sentence, small routine, outside light
+Einzelgänger | silhouette | essay | Silhouette walks painted land, quote, time of day changes
+Academy of Ideas | photo | essay | Classical painting slow crop, solemn line, next painting answers
+Crash Course Kids | host | experiment | Bright host prop, icon animation, predict and check
+Duolingo story | flat | socratic | Two round characters take turns, reply card opens, wrong answer wiggles
+Brilliant interactive | interface | sim | Piece dragged, shape updates, guess checked, rule appears
+Historia Civilis | battlemap | minute | Coloured squares hold, turn and argue, big square means power
+Invicta | battlemap | process | Painted soldier close-up becomes formation, ranks open, map zoom
+Armchair Historian | flat | pov | Host enters illustrated panel, soldiers act, border rolls
+Simple History | flat | how | Soldier turns, cutaway weapon, numbered steps, cartoon scene
+Knowledgia | borders | timeline | Soft faceless rulers fade over borders, color spreads
+History Matters | flat | why | Tiny figure holds sign, answer drops, sign flips
+Feature History | map | timeline | Plain map, icon pop, dry year, quick faction arrow
+Ollie Bye map history | borders | timeline | Every year changes border, legend list moves, no narration
+Suibhne | ball | timeline | Country animals shove and sulk, painted cloud map
+Drunk History | sketch | reenact | Costumed actors lip-sync slurred voice, storyteller hiccup, modern prop
+Horrible Histories | sketch | comedy | Historic person in modern TV show, muddy turn, rat card
+Fall of Civilizations | field | risefall | Empty ruin at dawn, long voice, map breath, night
+Voices of the Past | photo | reenact | Letter line appears, painted view travels, writer's dread
+Tasting History | host | origin | Recipe page, pan, taste, century map, final plate
+Townsends | field | practice | Candle hands, fire tool, warm talk, finished simple meal
+Connections, James Burke | walkhost | chain | Host walks from object to object, one line links two centuries, timed final reveal
+Civilisation, Kenneth Clark | walkhost | essay | Presenter beside art, slow pan to detail, cathedral wide
+Ways of Seeing | host | scene | Painting is cut, crop changes meaning, host addresses lens
+The Operations Room | battlemap | minute | Top-down craft follow clock, missile arcs, loss tag
+Montemayor | battlemap | pov | Only known ships visible, search area, question circles, sudden contact
+Kraut | ball | system | Flag balls on political map, trait icon, centuries of rubbing
+Perun | slides | system | Slide title, comparison rows, small laser mark, sourced conclusion
+British Pathé newsreel | archive | timeline | Spinning newsreel title, brisk clips, chirpy pun, end fanfare
+Duck and Cover | eduretro | practice | Turtle tucks, child repeats, flash warning, rhyme
+Sponsored educational film | eduretro | how | Proud factory line, diagram lights, family benefit, sunset logo space
+Look Around You | eduretro | experiment | Beige pointer, absurd fact, deadpan diagram, copy in notebook
+World at War | archive | witness | Fire title, grave footage, face remembers, empty street
+PBS American Experience | photo | timeline | Letter voice, portrait push, train or street archive, historian
+How It's Made | field | process | Machine repeats, hand checks, pun line, boxed product
+MythBusters | bench | experiment | Blueprint card, small test, full-size rig, blast replay, verdict
+The B1M | timelapse | challenge | Tower render to site, crane time-lapse, host foot of building
+Not Just Bikes | field | compare | Same crossing in two cities, sound difference, bike glides
+City Beautiful | map | system | Aerial zoom, planner draws lane and lot, rule leads to shape
+Stewart Hicks | schematic | scene | Building photo becomes sketch, model opens, street returns
+Mustard | cg | risefall | Retro vehicle glides through period poster light, cutaway, graveyard
+Found and Explained | cg | counter | Plane rolls out that never flew, specs, imagined service
+Curious Droid | archive | how | Technical archive, calm host, inset diagram
+Mentour Pilot | host | minute | Cockpit host, simulator path, checklist step, lesson
+Disaster Breakdown | simulation | minute | Simulator track with clock, warning light, final radar
+Green Dot Aviation | cg | minute | Dark cockpit close, instrument drops, transcript line, silence
+Plainly Difficult | crude | minute | Beige blocks mark plant, red line leak, disaster scale ticks
+Fascinating Horror | photo | minute | Period postcard, slow push to exit, names, changed law
+US Chemical Safety Board | simulation | chain | Valve label, vapor fills by physics, ignition, what barrier failed
+Air Crash Investigation | cinema | minute | Cabin calm, alarm, CG exterior, investigators replay recorder
+Megastructures | timelapse | challenge | Wireframe over site, deadline, huge lift, weather
+David Macaulay | pencil | how | Ink building rises, wall cut open, tiny workers carry stones
+DK Eyewitness page | page | every | Object on white turns, label lines grow, next object slides
+Stephen Biesty cross-section | page | hidden | Vast ship slices, camera travels rooms, small jokes happen
+Richard Scarry busy town | storybook | system | Animals all work at once, follow one parcel through town
+IKEA manual | schematic | tutorial | Figure puzzled, one screw flies, arrow turn, finished shelf
+Airline safety card | icons | practice | Panel arrow moves, wrong pose crossed, correct pose repeats
+Haynes manual | exploded | tutorial | Line parts pull out, number, tool arc, refit
+Popular Mechanics cutaway | exploded | forecast | Painted machine skin peels, proud caption, crowd below
+Economics Explained | chart | case | Country flag, scorecard numbers stamp, stock scene, chart
+How Money Works | captions | money | Office stock clip with deadpan title, cost line, hidden fee
+Modern MBA | chart | case | Store walk, table highlights row, competitor column
+Patrick Boyle | host | comedy | Suited host, tiny joke, chart overlay, no smile
+Wall Street Millennial | chart | reveal | Stock line, filing snippet, circle footnote, drop
+Coffeezilla | evidence | reveal | Desk lamp host, evidence wall lights, recorded line, case closes
+Bright Sun Films | archive | risefall | Abandoned hall, old ad cuts in same spot, gate
+Logically Answered | chart | risefall | Simple company icon rises, quick headline, split
+Swedish Investor | marker | every | Numbered rule, coin person, wrong then right choice
+The Plain Bagel | host | analogy | Coin prop, small animation, calm caution
+Two Cents | host | decide | Two hosts trade handmade money props, wallet box fills
+Crisis of Credit | icons | chain | House, bank and cash pictograms pass risk until blocks fall
+Story of Stuff | marker | object | Live host in white, line stick world grows around, trash loops
+Great Art Explained | document | scene | Painting crop by crop, x-ray or sketch layer, full work
+Lessons from the Screenplay | document | scene | Script line scrolls beside scene, beat mark, change
+Thomas Flight | credits | compare | Timeline clips slide, frames align, one cut tested
+Like Stories of Old | cinema | essay | Landscape match, myth line, hero at edge, music release
+Folding Ideas | host | reveal | Host by curtain, clip, pile of facts, quiet reversal
+Jacob Geller | gameplay | essay | Empty game room, real art match, slow dread line
+Super Eyepatch Wolf | credits | essay | Panel and ring clips collide, personal turn, held shot
+Solar Sands | document | scene | Painting on dark, part isolated, small text, eerie reveal
+Polyphonic | collage | scene | Lyric drawn around singer silhouette, shape becomes next line
+12tone | marker | scene | Hand doodles pun on staff at speed, chord word, final page
+Adam Neely | host | why | Bass example, notation scroll, loop, deadpan answer
+David Bennett Piano | audioviz | every | Overhead keys color chord, song example, same shape again
+Listening In | audioviz | bio | Vinyl spins, waveform turns to city, pastel lyric
+Cinema Autopsy split screen | credits | compare | Two frames align, guide line, action syncs
+Scott McCloud comics lesson | comic | scene | Author steps across panels, gutter closes, time stretches
+LegalEagle | host | claims | Suit host, statute phrase, objection cut, ruling
+Doctor Mike reaction | credits | claims | Clip pauses, note, anatomy card, resume
+Adam Ragusea | bench | why | Pan sizzles, one variable, drawn molecule, taste
+Ethan Chlebowski | bench | compare | Same dish two ways, side plates, measured result
+America's Test Kitchen | bench | tutorial | Wrong texture cutaway, fix step, equipment insert
+Food Theory | flat | mystery | Board links snack clues, bright zoom, menu math
+Game Theory | evidence | mystery | Neon pins join clips, host points, wild link, twist
+MrBallen | host | mystery | Stillness in dark set, one photo at peak, return to face
+JCS interrogation | credits | scene | Room camera rolls, behaviour caption, pause on denial
+Barely Sociable | screen | mystery | Black space, tiny forum text, long waveform, archive page
+Qxir | crude | bio | Portrait slides in, eyebrow, droll quote, grave
+Scary Interesting | schematic | minute | Cave tunnel side view, dot inches, depth, air bar
+Bright Side | flat | faq | Glossy question picture, quick cartoon, number, next
+Brew | storybook | hidden | Small dark loop repeats, odd detail grows, loop closes
+Storybooth | storytime | witness | Child voice drives simple expressions, memory room, quiet end
+Human | host | witness | Face on black, breath, answer, next face rhymes
+Humans of New York | photo | witness | Street portrait, line by line quote, hands detail
+StoryCorps animation | storybook | witness | Two voices, simple remembered objects, gentle joke, empty chair
+Radiolab visual | abstract | mystery | Sound becomes dots and lines, word bends shape, silence
+99% Invisible design card | document | hidden | Small object alone, one part circles, city context, object again
+The Pudding | scrolly | data | Illustrated person steps into dots, dots sort, story reads
+Nicky Case explorable | algo | sim | Faces copy neighbours, slider changes world, invite a fix
+Bartosz Ciechanowski | exploded | how | Drag turns clear model, force arrow, one state per paragraph
+Distill article | interface | how | Hover neuron, image patch changes, small multiples answer
+R2D3 | scrolly | how | Dots fall through split lines into tree, errors glow
+xkcd | stick | comedy | Two figures talk still, graph drawn, hover-style final line
+xkcd What If | stick | whatif | Absurd setup, physics arrow, scale jump, tiny person still curious
+Thing Explainer | schematic | teardown | Blueprint part outlines, simple word label, joke label
+Wait But Why | stick | scale | Crude person sees graph, scroll continues too long, panic creature
+Snow Fall scrollytelling | scrolly | minute | Full photo, terrain flight, slope path, name
+Information Is Beautiful | page | compare | Bubbles pack, colors sort, scale pull back
+Nigel Holmes | chart | analogy | Object stretches into chart bar, face reacts
+Edward Tufte | chart | data | Small lines draw at once, one annotation, no ornament
+Minard flow map | map | minute | Band advances thick, returns thin, cold line falls under it
+Florence Nightingale rose | chart | solve | Petals grow month by month, cause color shrinks
+Larry Gonick cartoon history | comic | timeline | Narrator walks through ages, side joke in panel corner
+Economix comic | comic | system | Cartoon banker passes coin panel to panel, loop arrow
+Data zine | page | data | Folded page opens, dots misregister, fact spreads
+Museum wall panel | page | timeline | Light moves along wall, artifact enters, date line
+National Geographic foldout | page | hidden | Fold opens, land slices, creature or machine, full sheet
+Scientific American diagram | schematic | how | Stage number glows, part enlarges, next stage
+Wikipedia diagram | schematic | faq | Plain labels appear, arrow path, neutral summary
+Instagram carousel explainer | page | faq | Swipe, bold line, one proof, swipe, save card
+Twitter thread explainer | page | every | Post stacks, numbered line, chart opens, last post
+TikTok green-screen explainer | phone | claims | Host points behind, article zoom, underline, shrug
+TikTok comment reply | phone | faq | Bubble pinned, jump cut reply, prop, last look
+Substack essay graphic | chart | essay | Hand chart draws beside paragraph, one human note
+Apple guided tour | cg | demo | Device floats, finger gesture, layer opens, plain benefit
+SaaS product demo | interface | solve | Messy card, cursor, cards connect, done tick
+Kickstarter video | field | challenge | Sketch, broken prototype, maker hands, product in use
+Corporate whiteboard hand | marker | solve | Photo hand draws worried customer, idea bulb, handshake
+Vyond office cartoon | flat | solve | Template worker sighs, laptop, coworker, thumbs up
+Doodly sketch | marker | tutorial | Stroke art, hand, one idea, wipe
+Google doodle explainer | flat | why | Playful shape becomes letter, child, machine, then letter
+Dollar Shave pitch | walkhost | comedy | One walk through warehouse, props enter late, deadpan escalation
+Safety training film | eduretro | practice | Unsafe act, stop, cause circle, safe act
+Dumb Ways to Die | flat | every | Bean does bad idea, cute end, chorus adds bean
+Public health notice | icons | practice | Step pictograms repeat, hands clean, numbered card
+GOV.UK plain explainer | kinetic | tutorial | Plain line, pause, next step, deadline
+Election explainer | icons | system | Ballot drops, map fills, seats count
+Budget explainer | icons | money | Coins sort into blocks, one block opens, debt block
+Nonprofit animation | storybook | solve | One textured person, barrier, helper, changed day
+Museum app tour | interface | scene | Phone meets object, hotspot opens layer, object stays hero
+Courtroom animation | simulation | minute | Neutral car paths, distance, pause, uncertainty note
+Weather presenter | host | mapled | Front slides, host hand leads, city icons
+Sports tactics board | battlemap | scene | Players freeze, lane draws, replay opens space
+Broadcast election wall | host | mapled | Touch map, county zoom, swing, total
+Explainer mascot | flat | solve | Mascot points three steps, stumbles, celebrates
+Sign-language explainer | host | faq | Signer full hands visible, icon waits, captions stay
+Easy-read explainer | page | tutorial | One picture, one sentence, pause, next
+Podcast clip explainer | captions | interview | Two frames switch, waveform, highlighted quote
+Audio-only cover explainer | audioviz | interview | Single image breathes with voice waveform
+Editorial documentary | cinema | doc | Evidence object returns in three scenes with new meaning
+Central question | kinetic | why | Question splits into parts, parts solve, joins as answer
+Investigative reveal | evidence | reveal | Each proof changes the center card
+Mystery or puzzle | evidence | mystery | Missing puzzle space stays visible until last piece
+Myth-busting | sketch | myth | Myth scene plays, freezes, cracks, truth replays
+Claim-by-claim fact-check | document | claims | Quote breaks into clauses, each gets source and mark
+Document close reading | document | close | Reading line moves, words lift, consequence shown
+Scene or artifact analysis | credits | scene | Same moment three times, each with one new layer
+Data-led | chart | data | Dots form surprise before axes arrive
+Video essay | photo | essay | One recurring image changes meaning
+Debate or steelman | credits | debate | Equal halves, equal time, center fact moves
+Interview-led | host | interview | Voice carries picture, speaker reacts
+Historical timeline | photo | timeline | Axis passes under scenes, gaps show time
+Minute-by-minute | schematic | minute | Clock governs every object and cut
+Cause-and-effect chain | flat | chain | Each result physically triggers next picture
+Origin story or deep history | photo | origin | Object de-ages then grows forward
+Rise and fall | photo | risefall | Vertical height is success in every frame
+Hidden in plain sight | document | hidden | Crop ordinary scene until secret fills frame
+Biography or character portrait | photo | bio | One possession appears at each age
+First-person journey | walkhost | journey | Host's skill visibly changes
+Second-person POV | cinema | pov | Hands only, orders to you, mirror avoided
+Observational documentary | field | observe | Let one task finish without narration
+Ethnographic explainer | field | ethno | Practitioner leads camera and corrects guess
+Case study | chart | case | One person's path splits into mechanism
+Reenactment | cinema | reenact | Frozen object returns at decisive second
+Fiction or parable | storybook | parable | Wish object grows heavier
+Comedy sketch or parody | sketch | comedy | Rule repeats with bigger prop
+How it works | exploded | how | One token travels whole machine
+Systems explainer | network | system | Loop visibly feeds itself
+Follow the money | icons | money | Same coin loses slices
+Follow the object | cinema | object | Object never leaves frame
+Reverse engineering or teardown | exploded | teardown | Last part removed explains first oddity
+Process walkthrough | field | process | Input and output share framing
+Demonstration | bench | demo | One control changes beside identical setup
+Experiment or field test | bench | experiment | Prediction line stays on result
+Challenge or build | bench | challenge | Version counter climbs
+Simulation | algo | sim | Same seed reruns with one rule
+Map-led | map | mapled | Terrain forces line before narrator says so
+Scale journey | sizes | scale | Match circle across powers of ten
+Analogy-led | flat | analogy | Two systems move in sync until mismatch
+What if | spacecg | whatif | Rule lever pulls, clock expands
+Thought experiment | line | thought | One room, one rule, one changed object
+Counterfactual | borders | counter | Solid line fact, dotted line imagined
+Future forecast | chart | forecast | Fan spreads, scenes sit at edges
+Two-case comparison | credits | compare | Same camera, one difference
+Ranking or tier list | page | rank | Cards move only after proof
+Iceberg | page | iceberg | Camera never rises until last shot
+Every X explained | icons | every | Equal slots, one odd pause
+Five levels | host | levels | Same object gets five explanations
+Dialogue or Socratic | stick | socratic | Wrong answer redraws picture
+FAQ or misconception ladder | page | faq | Each question opens the next step
+Tutorial or worked example | screen | tutorial | Mistake shown before fix
+Decision guide | network | decide | Path lights from viewer condition
+Problem and solution | flat | solve | Same scene before and after
+Oral history | photo | oral | Voices overlap on one place
+Expert interview | host | expert | Hands use real model while speaking
+Witness interview | host | witness | Memory layer stays faint behind face
+Guided practice | host | practice | Same step in two hands
+Kinetic Motion Graphics | flat | why | Glow shape becomes every noun
+Infographic Explainer | flat | system | Picture scene turns into diagram
+Vector icons | icons | every | Icons share one stroke and join
+Pictograms | icons | process | Figure count shows amount
+Geometric shapes | geometric | analogy | Circle, square and line act roles
+Abstract motion | generative | essay | One motion rule equals one feeling
+Corporate flat | corporate | solve | Long figures connect shared shape
+Animated infographics | chart | data | Object fills become values
+Isometric | iso | system | Follow parcel across block city
+Liquid morphing | morph | chain | Blob never cuts between objects
+Gradients | generative | essay | Color field shifts at argument turn
+Glass | interface | solve | Panels refract the active object
+Talking head | host | why | Punch in at doubt and answer
+Studio host | host | how | Prop and screen answer gestures
+Lecture with graphics | host | tutorial | Pointer and figure stay synced
+Walk-and-talk | walkhost | hidden | Arrival equals answer
+On-location stand-up | walkhost | case | Place proves last line
+Lightboard | lightboard | system | Strokes build around speaker
+Green screen | host | mapled | Background changes only on claim
+Interviews | field | interview | Hands and place cover edits
+Vérité | handheld | observe | Camera misses first beat
+Observational scenes | field | observe | Wide action held to finish
+Photojournalistic montage | photo | doc | Decisive stills in motive order
+Field dispatches | walkhost | minute | Location stamp, quick witness
+Vox collage | collage | why | Evidence pieces land and connect
+Paper cut-outs | papercut | parable | Hinged figures pulled through layers
+Photocopy | collage | reveal | Copy darkens each generation
+Newspaper clippings | document | timeline | Headline columns move forward
+Scrapbook | collage | bio | Album page builds memory
+Zine | page | essay | Folded sheet flips to next thought
+Halftone | print | doc | Dots enlarge into next photo
+Photo parallax | photo | origin | Subject parts slightly from place
+Ken Burns | photo | bio | Zoom ends on named eye or hand
+Evidence board | evidence | mystery | String follows proof
+Annotated documents | document | close | Pen answers narrator
+Dark business documentary | photo | risefall | Portrait, skyline, red line
+Whiteboard | marker | how | Page fills into one picture
+Sketchbook | pencil | journey | Pages turn through days
+Doodles | crude | every | Margin creature explains
+Notebook paper | pencil | tutorial | Ruled page solves example
+Visual note-taking | marker | essay | Sections grow around center
+One-line | line | parable | Single stroke becomes cast
+Pencil | pencil | story | Construction line becomes person
+Crayon | crude | story | Wax fill wobbles outside line
+Da Vinci notebook | schematic | teardown | Ink machine turns, mirror notes
+Cartoon | toon | parable | Strong take at mistake
+Comic strip | comic | comedy | Last panel changes meaning
+Mascots | flat | solve | Mascot fails then guides
+Anime | anime | story | Held eyes before burst
+Rubber hose | rubber | process | Every object bounces
+Storytime | storytime | witness | Avatar swaps pose each phrase
+Stick figure | stick | socratic | Two figures solve with one prop
+Country characters | ball | timeline | Flag bodies bump borders
+Paint-style | crude | every | Bucket fill changes scene
+Kinetic type | kinetic | essay | Letters perform verbs
+Animated captions | captions | interview | Spoken word lights
+Lyric video | kinetic | music | Lyrics build image of chorus
+Editorial headlines | document | chain | Headlines push facts forward
+Flash cuts | edit | myth | Rapid proofs, one long hold
+Text-message story | screen | mystery | Typing pause creates turn
+Animated lines and bars | chart | data | Line pauses at break
+Bar-chart races | race | rank | Leader change slows time
+Dot plots | chart | compare | Points slide to true category
+Scrollytelling | scrolly | data | Card triggers state
+Networks | network | system | One signal travels
+Small multiples | chart | compare | All panels draw, odd one lights
+Route map | map | journey | Marker leads route
+Satellite zoom | mapfly | hidden | Orbit to one building
+Layered map | map | mapled | Transparent causes stack
+Transit diagram | network | process | Train stops at ideas
+Terrain | mapfly | mapled | Ridge blocks route
+GIS overlay | map | reveal | Layer toggle exposes match
+3D map | mapfly | case | Building block data rises
+Battle map | battlemap | minute | Gap decides attack
+Border timelapse | borders | timeline | Year ticks, land breathes
+Schematic | schematic | how | Signal follows path
+Exploded view | exploded | teardown | Parts open on axis
+Cutaway | exploded | hidden | Skin fades at cause
+Patent drawing | schematic | origin | Numbered part moves
+Cross-section | schematic | how | Slice plane crosses
+Instruction manual | schematic | tutorial | Arrow step repeats
+Circuit diagram | schematic | how | Current pulse branches
+Photoreal reconstruction | cg | reenact | Layers rebuild from ruins
+Stylized model | toon3d | process | Model pieces pop
+Medical | medical | how | Organ context to molecule
+Engineering simulation | simulation | experiment | Stress peak grows
+Digital twin | simulation | forecast | Live model mirrors site
+Size line-up | sizes | scale | Person stays ruler
+Soft clay 3D | toon3d | solve | Rounded object squashes
+Hologram | hud | teardown | Light layer opens
+2D characters in 3D | toon3d | parable | Flat card turns in deep town
+Tabletop demo | bench | demo | Hands change one part
+Miniatures | miniature | system | Tiny flow loops
+Dioramas | miniature | reenact | Light reveals frozen acts
+Toys | toys | analogy | Toy substitutes process
+Bricks | toys | process | Structure rebuilds each step
+Puppets | puppet | debate | Two heads argue
+Practical optics | bench | demo | Beam bends in smoke
+Macro objects | macro | hidden | Texture becomes place
+Clay | clay | analogy | Clay changes state
+Paper | papercut | process | Fold is step
+Felt | fiber | parable | Fabric pieces make setting
+Wool | fiber | chain | One yarn links all
+Food | stopobj | analogy | Ingredients become chart
+Cardboard | stopobj | challenge | Box machine folds up
+Objects | stopobj | every | Objects take roles
+Sticky notes | stopobj | system | Notes swarm into loop
+Sand | sand | origin | Image grows from sweep
+Hand-assembled collage | collage | bio | Hands place evidence
+Screencast | screen | tutorial | Cursor causes result
+Live coding | screen | challenge | Code changes picture
+Screenlife | screen | mystery | Story only through windows
+Annotated websites | document | claims | Page marks isolate trick
+Terminal | screen | process | Command reveals state
+App flythrough | interface | demo | Camera enters screen layers
+Spreadsheet | screen | money | Cells calculate, outlier glows
+Fake desktop | retroui | mystery | Files reveal person
+Geometry proofs | math | why | Areas rearrange
+Oscilloscope | generative | how | Beam traces sound shape
+Algorithm visualization | algo | how | Current compare glows
+Agent simulation | algo | sim | Crowd rule emerges
+Generative art | generative | thought | Seed grows idea
+Sketch | sketch | comedy | Wrong rule escalates
+Reenactment | cinema | reenact | Choices replay
+Role-play | sketch | practice | Roles switch
+Puppetry | puppet | parable | Strings show control
+Musical explainer | performance | music | Chorus repeats fact
+Spoken word | kinetic | essay | Breath controls type
+Supercuts | edit | data | Repetition proves pattern
+Split screens | credits | compare | Actions stay synced
+Side-by-side replays | credits | scene | Same action aligned
+Annotations | credits | scene | Circle stops point
+Meme montage | memeclip | myth | Formats answer claims
+Microscope | micro | observe | Objective changes
+Macro | macro | hidden | Focus reveals cause
+High-speed | highspeed | demo | Normal then slow
+Time-lapse | timelapse | process | Same landmark
+Thermal | sensor | reveal | Hidden heat appears
+X-ray | sensor | teardown | Density reveals inside
+LiDAR | sensor | reveal | Points strip canopy
+Radar | sensor | minute | Sweep updates threat
+Satellite | mapfly | compare | Same place, two years
+Game-engine scenes | gameplay | sim | Camera replays rule
+HUD | hud | decide | Target value changes
+Inventories | gameplay | compare | Items equip with effect
+Strategy maps | battlemap | system | Resources choose move
+RPG dialogue | pixel | socratic | Choice changes reply
+VHS | archive | witness | Tape pauses at truth
+CRT | retroui | origin | Phosphor draws state
+ASCII | ascii | process | Characters form machine
+Silent film | silentfilm | parable | Card after visible act
+Scratched film | abstract | music | Scratches hit sound
+Glitch | edit | reveal | Corruption hides then reveals
+Surveillance camera | foundfoot | minute | Clock and fixed view
+Cyanotype | print | origin | Sun exposes shadow
+Letterpress poster | print | essay | Type presses
+Stickers and receipts | collage | money | Receipt feeds total
+Ransom-note newspaper collage | collage | mystery | Letters assemble clue
+Engineering tracing overlay | schematic | compare | Transparent sheet aligns
+Illustrated lab notebook | pencil | experiment | Result fills page
+Ballpoint doodle | pencil | journey | Blue line hatches thought
+Stencil graffiti | spray | essay | Mask peels message
+Cross-stitch | textile | process | Stitches count state
+Embroidered patch | textile | bio | Thread fills symbol
+Fused beads | textile | every | Beads click into picture
+Petroglyph | mural | origin | Peck marks make story
+Cave painting | mural | story | Torch wakes animals
+Roman mosaic | mosaic | story | Tiles turn scene
+Delft tile | ceramic | every | Blue brush fills tile
+Vintage instrument panel | hud | how | Needle follows signal
+Diffuse glass UI | interface | demo | Frosted card focuses
+Early 1-bit paint software | pixel | tutorial | Fill and lasso act
+Soft 3D candy spheres | toon3d | analogy | Balls sort by idea
+Shape morph with onion skin | morph | chain | Ghost frames show path
+VHS home video | foundfoot | witness | Zoom hunts birthday detail
+Picture-in-picture simulation | credits | compare | Model and real run together
+Interactive slider | interface | sim | Handle changes result
+Annotated screenshots | document | tutorial | Arrow lands after press
+Illustrated reenactment | comic | reenact | Frozen panels breathe
+AI-agent flow explainer | network | process | Task token meets agents
+Case-study reel | kinetic | case | Problem number changes
+Blackboard economist | chalk | system | Curve shift moves price
+Glass-wall strategy session | marker | solve | Notes cluster on glass
+Map and 3D props explainer | mapfly | journey | Props rise beside glowing route
+Cinematic 3D body explainer | shockcg | chain | Translucent body slow dive
+Faceless stock explainer | captions | essay | Stock person hides face, one word
+Wojak story explainer | wojak | story | Face changes after reveal
+Cartoon heads history | collage | timeline | Photo heads nod on drawn bodies
+Puppet anchor explainer | puppet | claims | Puppet desk card falls
+Pop-up book explainer | papercut | story | Page rises as each place
+Toy-brick explainer | toys | process | Bricks click into next stage
+Comic-panel explainer | comic | process | Narrator box leads panel
+Museum-curator explainer | host | scene | Light lands on detail
+Kitchen-table explainer | bench | analogy | Food acts as model
+Coin-and-cups explainer | stopobj | system | Coins pass under cups
+Chess-board explainer | stopobj | decide | Piece move equals choice
+Pixel-game explainer | pixel | pov | Obstacle teaches rule
+Newspaper front-page explainer | document | chain | Front page updates
+Courtroom-sketch explainer | pastel | reenact | Chalk witness turns
+Weather-map explainer | map | analogy | Idea fronts collide
+Transit-map explainer | network | process | Train reaches term
+Field-notes explainer | pencil | ethno | Specimen sketch gains notes
+Lab-bench explainer | bench | experiment | Labels follow vessel
+Car-mechanic explainer | bench | teardown | Part held beside failure
+Sports-analysis explainer | credits | scene | Freeze, lane, replay
+Recipe-style explainer | bench | process | Cause measured as ingredient
+Family-tree explainer | network | bio | Branch grows generations
+Split-timeline explainer | credits | compare | Two lives meet
+Letter-reading explainer | document | close | Ink line matches voice

@@ -19,15 +19,27 @@
 <pre id="p1">Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Sogga, wet cat</pre><button class="btn go" id="c1">Copy prompt</button>
 <h2>Make it about your subject</h2>
 <label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
-<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+<h3>Detailed image prompt</h3>
+<pre id="p3"></pre><button class="btn go" id="c3">Copy detailed prompt</button>
+<h3>Negative prompt</h3>
+<pre id="p4"></pre><button class="btn" id="c4">Copy negative prompt</button>
+<h3>Short prompt</h3>
+<pre id="p2"></pre><button class="btn" id="c2">Copy short prompt</button>
+<h2>Make a video in this style</h2>
+<p>With the <a href="https://github.com/shihaanhussain/style-bible#use-it-in-claude-code">Claude Code skill</a> installed, say:</p>
+<pre id="p5"></pre><button class="btn go" id="c5">Copy request</button>
+<div class="pick"><label>Length<select id="sec"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label><label>Shape<select id="shape"><option>16:9</option><option>9:16</option><option>1:1</option></select></label></div>
+<details><summary>The plan it follows for this style</summary><pre id="p6"></pre><button class="btn" id="c6">Copy the plan</button></details>
 
 <div class="row nav"><a class="btn" id="prev" href="../bingus/">Previous style</a><a class="btn" id="next" href="../capybara/">Next style</a><a class="btn" href="../../">All styles</a></div>
 <h2>More like this</h2><div class="rel"><a href="../grumpy-cat/"><img src="../../img/grumpy-cat.jpg" loading="lazy" width="960" height="540" alt=""><span>Grumpy Cat</span></a><a href="../nyan-cat/"><img src="../../img/nyan-cat.jpg" loading="lazy" width="960" height="540" alt=""><span>Nyan Cat</span></a><a href="../keyboard-cat/"><img src="../../img/keyboard-cat.jpg" loading="lazy" width="960" height="540" alt=""><span>Keyboard Cat</span></a><a href="../longcat/"><img src="../../img/longcat.jpg" loading="lazy" width="960" height="540" alt=""><span>Longcat</span></a><a href="../ceiling-cat/"><img src="../../img/ceiling-cat.jpg" loading="lazy" width="960" height="540" alt=""><span>Ceiling Cat</span></a><a href="../lolcats/"><img src="../../img/lolcats.jpg" loading="lazy" width="960" height="540" alt=""><span>LOLcats</span></a></div>
 </main>
 <footer class="wrap meta">Pictures are AI-generated.</footer>
 <script src="../../lib.js"></script>
+<script src="../../plan.js"></script>
 <script>{
-const o={"slug":"sogga","name":"Sogga","section":"Memes","group":"Cats","look":"Sogga, wet cat","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Sogga, wet cat","original":true,"meme":true,"id":3584},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
-$('sub').oninput=draw;draw();
-$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+const o={"slug":"sogga","name":"Sogga","section":"Memes","group":"Cats","look":"Sogga, wet cat","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Sogga, wet cat","original":true,"meme":true,"id":3584},P={"recipes":{"animalmeme":{"way":"model","fps":24,"hold":1,"make":"Animal still with the expression","moves":"Stare, head tilt, tiny step, freeze","camera":"Locked phone, crash zoom","cuts":"Hard cut","type":"Short caption","sound":"Real animal sound, pause","finish":"none","avoid":"Human mouth, dancing limbs unless format needs it","check":"Expression stays on the face"}},"structures":{"gag":{"format":"","beats":["The setup in one image","The wrong expectation","The turn","The face","Hard stop"]}},"images":{"animalmeme":{"medium":"simple meme drawing, plain animal photo or panel template with one readable emotion","light":"plain white, flat fill or ordinary phone light","frame":"face or joke order clear at small size","surface":"rough line or low-fi picture where the format uses it","negative":"glossy rendering, extra jokes, unreadable text, real person, trademarked character"}},"styles":{"sogga":["animalmeme","gag","Animal movement follows its real gait and pauses to look",0]}},$=i=>document.getElementById(i),draw=()=>{const s=$('sub').value.trim()||'[your subject]',sec=+$('sec').value,shape=$('shape').value,d=PLAN.detail(o,P,s,shape);
+$('p2').textContent=SPL.mine(o,s);$('p3').textContent=d.prompt;$('p4').textContent=d.negative;$('p5').textContent='Make a '+sec+' second '+shape+' video about '+s+' in the "'+o.name+'" style from Style Bible ('+o.slug+').';$('p6').textContent=PLAN.video(o,P,s,{seconds:sec,shape})};
+$('sub').oninput=$('sec').onchange=$('shape').onchange=draw;draw();
+for(const n of [1,2,3,4,5,6])$('c'+n).onclick=()=>SPL.copy(n===1?o.prompt:$('p'+n).textContent,$('c'+n));
 }</script></body></html>

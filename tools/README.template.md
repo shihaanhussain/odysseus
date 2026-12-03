@@ -4,7 +4,7 @@
 
 <h1 align="center">{{TITLE}}</h1>
 
-<p align="center"><b>{{N}} visual styles, from cave art to memes. Each has a picture and a prompt you can copy.</b></p>
+<p align="center"><b>{{N}} visual styles, from cave art to memes. Each has a detailed prompt, a negative prompt and a video plan.</b></p>
 
 <p align="center">
   <a href="{{BASE}}/"><b>Open the gallery</b></a> ·
@@ -25,8 +25,18 @@
 
 - **A searchable gallery.** Find a style by name, look or section, and share its own page.
 - **Prompts you can make your own.** Type your subject and every prompt changes to match. They are plain text, so you can paste them into any image model.
-- **A Claude Code skill.** Ask for a picture in any style, by name.
+- **A video plan for every style.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
+- **Negative prompts.** What each style must not turn into.
+- **A Claude Code skill.** Ask for a picture or a video in any style, by name.
 - **Open data.** Every style is one line of JSON.
+
+## Films made with it
+
+Drawn in code from the style's own plan, with sound. No video model and no credits. Click one to play it.
+
+<table><tr><td width="33%"><a href="{{BASE}}/films/stickman.mp4"><img src="docs/films/stickman.gif" width="100%" alt="Why you cannot tickle yourself"></a><br><b>Stick figure</b><br>Why you cannot tickle yourself</td><td width="33%"><a href="{{BASE}}/films/silhouette.mp4"><img src="docs/films/silhouette.gif" width="100%" alt="The fox who wanted the moon"></a><br><b>Silhouette animation</b><br>The fox who wanted the moon</td><td width="33%"><a href="{{BASE}}/films/pixel.mp4"><img src="docs/films/pixel.gif" width="100%" alt="Coins make coins"></a><br><b>Pixel-game explainer</b><br>Coins make coins</td></tr><tr><td width="33%"><a href="{{BASE}}/films/blueprint.mp4"><img src="docs/films/blueprint.gif" width="100%" alt="How a pulley halves the pull"></a><br><b>Thing Explainer blueprint</b><br>How a pulley halves the pull</td><td width="33%"><a href="{{BASE}}/films/woodblock.mp4"><img src="docs/films/woodblock.gif" width="100%" alt="A wave is printed, then breaks"></a><br><b>Ukiyo-e woodblock</b><br>A wave is printed, then breaks</td></tr></table>
+
+The source of each film is in [`examples`](plugin/skills/style-prompts/examples).
 
 ## A few styles
 
@@ -59,6 +69,32 @@ Then ask:
 > Make a picture of a lighthouse keeper in the Warli style.
 
 The skill finds the style and writes the prompt. To make the picture, it uses whatever image tool you have connected, and asks before spending credits.
+
+For a video:
+
+> Make a 30 second stick figure video about why you cannot tickle yourself.
+
+1. It reads that style's plan and writes a shot list with checked facts.
+2. It draws one key frame, then the whole film as a web page.
+3. It renders the page to an MP4, makes the sound, adds the style's finish and reviews the result.
+
+You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothing.
+
+### What to expect
+
+- Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
+- Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
+- The 633 explainer styles have hand-written plans. The other {{COMPOSED}} combine one of {{RECIPES}} written motion recipes with the style's own look.
+- The five films above are the ones tested from start to finish. The model route has not been tested yet.
+
+### Without Claude Code
+
+Open a style's page on the [site]({{BASE}}/) and copy its prompt, its negative prompt or its whole video request into any assistant. Or run the scripts yourself:
+
+```sh
+cd plugin/skills/style-prompts
+node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --seconds 30
+```
 
 ## Use the data
 
@@ -98,6 +134,7 @@ It needs only Node. It rebuilds `docs/`, the skill's data and this README from `
 
 ```
 data/styles.json   every style
+data/video/        motion recipes, story shapes and image notes
 docs/              the website (GitHub Pages)
 plugin/            the Claude Code skill
 tools/             build script and templates

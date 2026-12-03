@@ -1,0 +1,73 @@
+# key | explainer format it belongs to (blank if none) | five beats: what happens in each. Time share is 12, 18, 25, 28, 17 percent unless a story says otherwise
+doc | Editorial documentary | The strongest piece of evidence, shown before any title > The official version of events > First document that does not fit > How the pieces connect, with the key proof held on screen > What changed, and what is still unknown
+why | Central question | The odd thing and the question in one line > The obvious answer, and why it fails > First real cause, shown working > Second cause that makes it last > The question again, now answered in one sentence
+reveal | Investigative reveal | The finding nobody expected, without the explanation > First lead > Second lead changes who or what is responsible > The link that proves it > Response and limits of the proof
+mystery | Mystery or puzzle | Two facts that cannot both be true > Clue one, read wrongly > Clue two, read rightly > The mechanism that makes both true > Replay of the opening, now making sense
+myth | Myth-busting | The belief, stated fairly > Where it came from > Test it > What is true instead > Why people keep believing it
+claims | Claim-by-claim fact-check | The full claim on screen > Split it into parts > Check part one against its source > Check part two and the missing context > Verdict per part
+close | Document close reading | One sentence of the document, highlighted > What the page is and who wrote it > The phrase that matters, read slowly > What the phrase allows in practice > The same sentence, read again
+scene | Scene or artifact analysis | Play or show it once untouched > Freeze on the detail > Pull that detail apart > Compare with another choice > Show it again with the detail visible
+data | Data-led | The pattern, unlabeled > Axes and what is counted > Test explanation one, it fails > Test explanation two, it holds > The one number to remember and its limit
+essay | Video essay | A single image and a personal claim > The usual reading > The evidence for yours > The doubt you take seriously > The image again, changed
+debate | Debate or steelman | The question with both sides equal > Best case for A > Best case for B > The fact each side cannot explain > What would change your mind
+interview | Interview-led | The most surprising sentence spoken > Who is speaking and why they know > The story or finding > A second voice agrees or disagrees > A quiet last line
+timeline | Historical timeline | The moment everyone knows > Before it > First turning point > Second turning point > After it, and today
+minute | Minute-by-minute | Clock at the last safe minute > Normal routine > First wrong sign > Decisions against the clock > Clock stops and consequence
+chain | Cause-and-effect chain | The final effect > The small first cause > Link two > Links three and four speed up > Full chain shown at once
+origin | Origin story or deep history | Familiar thing today > Its strange ancestor > The change that made it useful > The change that made it common > Today's version beside the first
+risefall | Rise and fall | The ruin > The idea that worked > The peak > The hidden weakness and the slide > The ruin again with its reason
+hidden | Hidden in plain sight | The thing you walk past > Look closer > What it is for > What would happen without it > You cannot unsee it
+bio | Biography or character portrait | A defining choice > Where they began > What they wanted > The cost > What remained
+journey | First-person journey | I try it and fail > Who can teach me > Practice > The real attempt > What I now know
+pov | Second-person POV | You wake here > Your first task > The rule you did not know > The danger and your choice > What your choice costs
+observe | Observational documentary | Sound before picture > Work begins > A small problem > The problem is handled without comment > The place after they leave
+ethno | Ethnographic explainer | One gesture > Who does it and when > They explain it in their words > The full practice > The gesture again
+case | Case study | Result first > Starting state > What was done > Why it worked or failed > What carries over
+reenact | Reenactment | The decisive second, frozen > Back to the start > Choice one > Choice two leads to the frozen second > What records say happened next
+parable | Fiction or parable | A character with one want > The easy way > The cost appears > The turn > The plain meaning, said once or not at all
+comedy | Comedy sketch or parody | A normal situation with one absurd rule > The rule applied > The rule applied harder > The rule breaks its owner > Snap back to normal
+how | How it works | The thing working > Open it > Follow one unit through step one > Step two and the clever part > Close it and run it again
+system | Systems explainer | The result everyone complains about > The actors > What each one wants > The loop that keeps it going > Where the loop can be cut
+money | Follow the money | The price > First cut taken > Who carries the risk > Who profits when it fails > The full bill
+object | Follow the object | Object in hand > Where it was born > Where it changes > The hidden trip > Where it ends
+teardown | Reverse engineering or teardown | Whole object > Outer layer off > The surprising part > Why it is built that way > Back together
+process | Process walkthrough | Finished item > Raw input > First change > The step that can ruin it > Finished item in use
+demo | Demonstration | Setup with a bet > Run it > Same thing slowly > The principle drawn on it > Run it with one change
+experiment | Experiment or field test | Prediction > Method > Run one > Result and surprise > Limits and next test
+challenge | Challenge or build | The impossible goal > First build > It fails > The fix > Final attempt
+sim | Simulation | Rules in three icons > Run with defaults > Change one variable > Change it too far > What the model leaves out
+mapled | Map-led | Place and question > Terrain explains the first part > Route or border explains the second > The choke point > Pull back to what it decides
+scale | Scale journey | Human size > Ten times > Thousand times > Beyond imagination > Back to human size
+analogy | Analogy-led | Familiar thing > Hard thing beside it > Match part by part > Where the match breaks > The hard thing, now clear
+whatif | What if | Change one rule > First second > First day > First year > The new normal, or undo it
+thought | Thought experiment | Impossible setup > One rule > The comfortable answer > The case that breaks it > What it says about us
+counter | Counterfactual | The event as it was > The one change > Nearest effects > Far effects, labelled less certain > What would stay the same
+forecast | Future forecast | A day in that future > The trend today > Case low > Case high > What to watch
+compare | Two-case comparison | Two look the same > First difference > Second difference > The cause of both > Which suits whom
+rank | Ranking or tier list | The test for ranking > Bottom > Middle, with a fight > Second > First, and why
+iceberg | Iceberg | What everyone knows > Below the water > Strange > Barely documented > The deepest one, calmly
+every | Every X explained | All items at once > Items in quick equal slots > The odd one slows down > Final items > All at once, now named
+levels | Five levels | A child's version > Teen > Student > Graduate > Expert, then back to the child's version
+socratic | Dialogue or Socratic | Wrong answer, said confidently > A question > A better wrong answer > The example that breaks it > The learner says it right
+faq | FAQ or misconception ladder | The newcomer's question > Short answer > The follow-up > The mistake behind it > The one sentence to keep
+tutorial | Tutorial or worked example | Finished result > Setup > Step with the reason > The usual mistake > Finished result, yours
+decide | Decision guide | The choice > What matters to you > Option A cost > Option B cost > If this, pick that
+solve | Problem and solution | Pain in one scene > Why usual fixes fail > The fix > Proof > Life after
+oral | Oral history | One line over a portrait > Voice one sets the place > Voice two contradicts > The shared moment > Where they are now
+expert | Expert interview | The thing on the expert's table > The question > Expert shows, not tells > The part that surprised them > The plain summary
+witness | Witness interview | A face before speaking > What an ordinary day was > What they saw > The detail they kept > Silence
+practice | Guided practice | Learner's first try > Teacher does it slowly > Both together > Correct one habit > Learner alone
+story |  | A person wants something now > The first obstacle > It gets worse > The turn, at the strongest image of this style > A changed version of the opening image
+making |  | Finished object, one second > Raw material > First shape > The delicate step > Finished object catches the light
+tour |  | A detail with no context > Arrive at the outside > Enter and look up > The detail explained by the whole > The outside at another hour
+lookbook |  | One fastening or fabric detail > Full silhouette > It moves > The place it belongs to > Hold like a portrait
+paintlive |  | Bare ground of the medium > First marks > The picture forms > One thing in it moves > It settles into the finished picture
+loop |  | Frame one, already in mood > Small motion starts > Second small motion answers > Peak of the loop > Return to frame one
+gag |  | The setup in one image > The wrong expectation > The turn > The face > Hard stop
+dread |  | An ordinary picture > One detail off > It is gone or closer > You understand too late > Ordinary picture again
+playthrough |  | Start state and goal > First input > Obstacle > Skill or twist > Reward screen
+photo |  | Shutter opens > The place breathes > The decisive moment > Detail > The still
+trans |  | Scene A, readable > The carrier object enters > It covers or becomes the frame > Scene B resolves > Hold on B
+beatcut |  | Hook image on beat one > Build > Pre-drop pause > Drop: strongest images > One last image on the final beat
+music |  | Silence and the first sound > The sound's shape > It grows > Full form on the chorus > Back to one line
+legend |  | The sign everyone fears or loves > Who lives here > The meeting > The being or hero acts > The place, and the saying people keep
