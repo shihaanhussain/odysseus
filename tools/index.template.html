@@ -5,7 +5,7 @@
 <link rel="canonical" href="{{BASE}}/">
 <meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{N}} animation, motion and image styles, each with an AI image prompt, a negative prompt and a video plan. Free gallery and Claude skill."><meta property="og:image" content="{{BASE}}/cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
-<meta name="author" content="Shihaan Hussain"><link rel="stylesheet" href="site.css">{{LD}}</head><body>
+<meta name="author" content="Shihaan Hussain Irshad"><link rel="stylesheet" href="site.css">{{LD}}</head><body>
 <div class="wall" id="wall" aria-label="A sample of styles"></div>
 <header class="wrap"><h1>Every animation, motion and image style, with prompts</h1>
 <p class="lead">{{N}} styles from explainers and cave art to memes, each with a detailed prompt, a negative prompt and a video plan to copy. Type your own subject and every prompt changes to match.</p>
@@ -21,8 +21,8 @@
 <div class="wrap"><div class="bar"><span id="count" aria-live="polite"></span><button class="btn" id="all">Copy all shown prompts</button></div>
 <nav id="heads" class="heads" aria-label="Main headings"></nav>
 <div class="grid" id="grid"></div><p class="empty" id="none" hidden>No style matches. <button class="btn" id="reset">Clear search</button></p></div></main>
-<section class="wrap"><h2>Browse by style list</h2></section>{{LINKS}}<footer class="wrap meta">Made by <a rel="author" href="https://github.com/shihaanhussain">Shihaan Hussain</a>. Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation. <a href="{{GH}}/blob/main/CREDITS.md">Credits</a></footer>
-<dialog id="dlg" aria-labelledby="dn"><div class="big pic" id="dp"></div><div class="in"><h2 id="dn"></h2><p class="meta" id="dm"></p>
+<section class="wrap"><h2>Browse by style list</h2></section>{{LINKS}}<footer class="wrap meta">Made by <a rel="author" href="https://github.com/shihaanhussain">Shihaan Hussain Irshad</a>. Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation. <a href="{{GH}}/blob/main/CREDITS.md">Credits</a></footer>
+<dialog id="dlg" aria-labelledby="dn"><div class="big pic" id="dp"></div><div class="in"><h2 id="dn"></h2><p class="meta" id="dm"></p><p class="play"><button class="btn" id="mv" hidden></button> <span class="meta" id="mw"></span></p>
 <h3 id="l1"></h3><pre id="p1"></pre><h3>Negative prompt</h3><pre id="p3"></pre><button class="btn go" id="c1">Copy prompt and negative</button>
 <details><summary>Short version, for tools with a length limit</summary><pre id="p2"></pre></details>
 <div class="row"><button class="btn" id="c2">Copy short prompt</button><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn" id="cl">Close</button></div>
@@ -31,6 +31,7 @@
 <script src="data.js"></script>
 <script src="plan.js"></script><script src="search.js"></script>
 <script src="plans.js"></script>
+<script src="moves.js" defer></script><script src="motion.js"></script>
 <script>{
 const S=(window.STYLES||[]).map(o=>({...o,n:o.name,s:o.section,g:o.group,d:o.look,e:o.prompt,b:o.best,r:o.reference})),$=i=>document.getElementById(i),mine=SPL.mine,copy=SPL.copy;
 let shown=S,cur=0;
@@ -39,11 +40,14 @@ const url=o=>'sprites/s'+String(Math.floor(o.sp/24)).padStart(2,'0')+'.jpg';
 const paint=(el,o)=>{el.classList.toggle('held',!!o.noPicture);if(o.noPicture){el.style.backgroundImage='none';el.textContent=o.pending?'Picture not made yet':'No picture, prompt only';return}el.textContent='';el.style.backgroundImage='url('+url(o)+')';el.style.backgroundPosition=pos(o)};
 const sub=()=>$('sub').value.trim(),parts=o=>PLAN.detail(o,PLANS,sub()||"[your subject]"),prompt=o=>{const d=parts(o);return d.prompt+"\n\nNEGATIVE: "+d.negative};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){paint(e.target.querySelector('.pic'),S[+e.target.dataset.i]);io.unobserve(e.target)}}),{rootMargin:'500px'});
+// hover or keyboard focus plays the style's film on its card
+const fine=matchMedia('(hover:hover) and (pointer:fine)').matches&&!MOTION.calm();let wait=0;
+const hover=(b,p,o)=>{if(o.noPicture||!fine)return;b.onpointerenter=()=>{clearTimeout(wait);wait=setTimeout(()=>{const m=window.MOVES&&MOVES[o.slug];if(m)MOTION.play(p,'img/'+o.slug+'.jpg',m,{seconds:6,width:480})},280)};b.onpointerleave=()=>{clearTimeout(wait);MOTION.stop()}};
 const cards=S.map(o=>{const c=document.createElement('article');c.className='card';c.dataset.i=o.id;io.observe(c);const b=document.createElement('button');b.className='open';b.setAttribute('aria-label','Open '+o.n);
  const p=document.createElement('span');p.className='pic';
  const n=document.createElement('strong');n.textContent=o.n;const g=document.createElement('small');g.textContent=o.g==='Creators'||o.g==='Main list'?o.s:o.g;b.append(p,n,g);
  if(o.d.toLowerCase()!==o.n.toLowerCase()){const i=document.createElement('i');i.textContent=o.d;b.append(i)}
- const k=document.createElement('button');k.className='copy';k.textContent='Copy prompt';k.onclick=()=>copy(prompt(o),k);b.onclick=()=>open(o);c.append(b,k);c.hay=(o.n+' '+o.g+' '+o.s+' '+o.d+' '+(o.r||'')+' '+(o.b||'')+(/^Explainer/.test(o.s)?' explainer explainers':'')).toLowerCase();return c});
+ const k=document.createElement('button');k.className='copy';k.textContent='Copy prompt';k.onclick=()=>copy(prompt(o),k);b.onclick=()=>open(o);hover(b,p,o);c.append(b,k);c.hay=(o.n+' '+o.g+' '+o.s+' '+o.d+' '+(o.r||'')+' '+(o.b||'')+(/^Explainer/.test(o.s)?' explainer explainers':'')).toLowerCase();return c});
 const heads=[];let lastH='';cards.forEach((c,i)=>{const o=S[i],k=o.s+'|'+o.g;if(k!==lastH){lastH=k;const h=document.createElement('h2');h.className='gh';h.textContent=o.g;const m=document.createElement('small');m.textContent=o.s;h.append(m);h.from=i;heads.push(h);$('grid').append(h)}$('grid').append(c)});
 const opts=(el,a,first)=>{el.textContent='';for(const [v,t] of [['',first],...a]){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}};
 const tally=(k,f=()=>true)=>{const m=new Map();S.filter(f).forEach(o=>m.set(o[k],(m.get(o[k])||0)+1));return [...m].map(([v,n])=>[v,v+' ('+n+')'])};
@@ -60,10 +64,12 @@ const open=o=>{cur=shown.indexOf(o);const d=$('dp');d.style.backgroundSize='';pa
  $('dn').textContent=o.n;$('dm').textContent=o.s+', '+o.g+(o.r?'. Reference: '+o.r:'')+(o.b?'. Best for: '+o.b:'');
  {const d=parts(o);$('l1').textContent='Prompt';$('p1').textContent=d.prompt;$('p3').textContent=d.negative}$('p2').textContent=mine(o,sub()||'[your subject]');
  {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Video plan and the prompt behind the picture';$('du').replaceChildren(a)}
+ clearTimeout(wait);MOTION.stop();{const m=window.MOVES&&MOVES[o.slug],b=$('mv');b.hidden=!m||!!o.noPicture;b.textContent='Play as a film';b.onclick=()=>MOTION.play(d,'img/'+o.slug+'.jpg',m,{onstart(){b.textContent='Playing'},onend(){b.textContent='Play again'}});if(m)$('mw').textContent='In a film, this picture is '+MOTION.NAMES[m[0]]+'.'}
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const step=n=>{if(shown.length)open(shown[(cur+n+shown.length)%shown.length])};
 $('c1').onclick=()=>copy($('p1').textContent+'\n\nNEGATIVE: '+$('p3').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('cl').onclick=()=>$('dlg').close();
+$('dlg').onclose=()=>MOTION.stop();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('dlg').onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
 const pick=[...Array(16)].map((_,i)=>S.slice(Math.floor((i+.37)*S.length/16)).find(o=>!o.noPicture)).filter(Boolean);

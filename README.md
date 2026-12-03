@@ -21,7 +21,7 @@
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
 
-<p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain</a></p>
+<p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain Irshad</a></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/films/six.mp4"><img src="docs/films/hero.gif" width="720" alt="An oil painting, a comic, a cross-stitch and an anime picture each build on screen the way they are made"></a><br>
@@ -59,6 +59,7 @@ Films need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install not
 - **4,325 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
 - **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **A film command for each.** Your pictures become a film, free.
+- **Moving previews.** Every style page plays its picture as a film, live in your browser.
 - **Style lists.** [Animation](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion](https://shihaanhussain.github.io/style-bible/motion-styles/), [image](https://shihaanhussain.github.io/style-bible/image-styles/), [video editing](https://shihaanhussain.github.io/style-bible/editing-styles/), [explainer video](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
 - **Open data.** One line of JSON per style.
 

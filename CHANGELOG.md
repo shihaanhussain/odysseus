@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0 (2026-12-03)
+
+- Moving previews: every style page plays the skill film of its picture live, with the style build, camera and frame rate. Hover a gallery card to see it there. Respects reduced motion and data saver.
+- `picture.js` compiles only the builds a film uses, so films start faster.
+- Author name: Shihaan Hussain Irshad.
+
 ## 2.8.0 (2026-12-03)
 
 - New section, Camera and shots: 204 shot sizes, angles, moves, rigs, lenses, focus and shutter techniques, compositions, devices, frame shapes and blocking patterns. Every picture was shot in one 3D set with a real lens and camera position.
