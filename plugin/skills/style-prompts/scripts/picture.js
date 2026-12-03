@@ -52,10 +52,12 @@ function depth(im) {
   const o = x.createImageData(w, h); for (let i = 0; i < N; i++) { const v = clamp(z[i]) * 255; o.data[i * 4] = o.data[i * 4 + 1] = o.data[i * 4 + 2] = v; o.data[i * 4 + 3] = 255 } x.putImageData(o, 0, 0); return c;
 }
 window.picture = function (cv, ST) {
-  const W = cv.width = innerWidth, H = cv.height = innerHeight; cv.style.cssText = 'display:block;width:100vw;height:100vh';
+  const W = cv.width = ST.w || innerWidth, H = cv.height = ST.h || innerHeight; if (!ST.w) cv.style.cssText = 'display:block;width:100vw;height:100vh';
+  // only the builds this film uses, so the shader compiles fast
+  const used = new Set(ST.shots.map(s => Math.max(0, BUILDS.indexOf(s.build || ST.build || 'rack')))), FRAG = FS.split('\n').map(l => { const m = l.match(/^ (?:else )?if\(B==(\d+)\)/), k = m ? +m[1] : l.startsWith(' else{') ? 14 : -1; return k < 0 ? l : used.has(k) ? ' if(B==' + k + ')' + l.slice(l.indexOf('{')) : '' }).join('\n');
   const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false }); if (!gl) throw Error('WebGL2 is not available');
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x };
-  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   const U = n => gl.getUniformLocation(pr, n), f = (n, x) => gl.uniform1f(U(n), x), tex = src => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t };
   gl.uniform1i(U('I'), 0); gl.uniform1i(U('D'), 1); gl.uniform2f(U('R'), W, H); f('seed', (ST.seed || 1) % 97); f('boil', ST.boil || 0); f('size', ST.size || 1); f('dpar', ST.depth ?? 1); gl.uniform3fv(U('paper'), rgb(ST.paper || '#f2ece0')); gl.uniform3fv(U('ink'), rgb(ST.ink || '#15151b'));
@@ -70,7 +72,7 @@ window.picture = function (cv, ST) {
     gl.uniform2f(U('IR'), s.w, s.h); f('T', t); f('U', s.built ? 1 : clamp(.12 + .88 * lt / (s.build_s || len * .55))); gl.uniform1i(U('B'), Math.max(0, BUILDS.indexOf(s.build || ST.build || 'rack'))); gl.uniform3f(U('cam'), x, y, z); gl.uniform2f(U('pan'), px, py); f('out_', ease((t - (ST.seconds - .35)) / .35) * (s === shots[shots.length - 1] ? 1 : 0));
     gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   }
-  return { seconds: ST.seconds, smooth: ST.smooth !== false, draw, ready, sounds: ST.sounds || [], music: ST.music || null };
+  return { seconds: ST.seconds, smooth: ST.smooth !== false, draw, ready, end() { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext() }, sounds: ST.sounds || [], music: ST.music || null };
 };
 window.picture.builds = BUILDS;
 })();

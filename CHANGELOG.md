@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 (2026-12-03)
+
+- Moving previews: every style page plays the skill film of its picture live, with the style build, camera and frame rate. Hover a gallery card to see it there. Respects reduced motion and data saver.
+- `picture.js` compiles only the builds a film uses, so films start faster.
+- Author name: Shihaan Hussain Irshad.
+
 ## 2.7.0 (2026-12-03)
 
 - Search understands plain words, British and American spelling, spelling mistakes and about 200 famous names ("naruto", "van gogh", "spiderverse"). The gallery uses the same search.
