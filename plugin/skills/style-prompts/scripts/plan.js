@@ -13,7 +13,7 @@ export function detail(o, P, subject, shape = '16:9') {
   const { img, grp, own, not, r, move, hand } = parts(o, P), sec = P.sections[o.section], look = o.look.replace(/[.]$/, '');
   const name = look.toLowerCase().startsWith(o.name.toLowerCase()) ? look : o.name + ': ' + look;
   const view = { '16:9': 'wide frame, read left to right', '9:16': 'tall frame, subject in the middle third, top and bottom kept calm', '1:1': 'square frame, subject centred or on one diagonal' }[shape] || shape;
-  const place = /^(History|Traditional|Arch|Fashion|Film)/.test(o.section);
+  const era = /^(History|Arch|Fashion|Film)/.test(o.section), place = era && /^(Ancient Near East|Egypt|Mediterranean|Medieval Europe|Islamic|South|China|Japan|Himalaya|Americas|Pacific|East Asia|Indian)/.test(o.group);
   const prompt = [
     'SUBJECT: ' + dot(up(subject)) + ' Show one clear moment of it: who or what, doing what, where, and at what time of day. The main subject is recognisable at thumbnail size.',
     'STYLE: ' + dot(name) + ' Filed under ' + o.section + ', ' + o.group + '. This is the rule every other line serves.',
@@ -33,7 +33,7 @@ export function detail(o, P, subject, shape = '16:9') {
     'LEVEL OF DETAIL: most at the focal point, half as much on the rest of the subject, least in the background. Small things are drawn by the same rules as large ones.',
     'DETAILS THAT PROVE IT: ' + dot(up(grp.proof)),
     'BACKGROUND: only what explains the subject or the style, quieter than the subject, made in the same medium.',
-    'PEOPLE: invented people and characters only, with correct hands, joints and eyes as far as the style draws them.' + (place ? ' Dress, objects, buildings and ornament belong to ' + o.group + ' and nowhere else.' : ''),
+    'PEOPLE: invented people and characters only, with correct hands, joints and eyes as far as the style draws them.' + (place ? ' Dress, objects, buildings and ornament belong to ' + o.group + ' and nowhere else.' : era ? ' Dress, objects and buildings fit one time and place, the one this style comes from unless the subject names another.' : ''),
     'TEXT IN THE PICTURE: ' + (o.meme ? 'only the few caption words the format needs, spelled correctly.' : 'none, unless the subject asks for an exact word. Do not write the style name.'),
     'MOOD: carried by light, spacing and gesture rather than by decoration; one clear feeling, readable without words.',
     'KEEP TRUE: correct objects, tools, anatomy, physics and number of things for the subject; left and right, inside and outside, near and far all make sense.',
@@ -85,4 +85,14 @@ export function video(o, P, subject, { seconds = 30, shape = '16:9' } = {}) {
     '7. node scripts/review.mjs film.mp4   then look at the contact sheet.',
     '', '## Accept it only if', '- ' + dot(r.check), '- ' + up(move.split(/[;,]/)[0].trim()) + ' is visible.', '- ' + dot(up(img.medium)), '- A stranger could name the style from three random frames.', '- It makes sense muted, and every word stays up long enough to read twice.',
   ].join('\n');
+}
+
+// Two styles in one picture: a gives the drawing and the layout, b gives colour, light and surface.
+export function mix(a, b, P, subject, shape = '16:9') {
+  const A = detail(a, P, subject, shape), B = detail(b, P, subject, shape), key = l => l.split(':')[0], from = new Set(['PALETTE', 'LIGHT AND TONE', 'SURFACE']);
+  const lines = B.prompt.split('\n'), pick = k => lines.find(l => key(l) === k);
+  const prompt = A.prompt.split('\n').map(l => key(l) === 'STYLE' ? l.replace(/ This is the rule.*/, '') + ' Combined with ' + b.name + ': ' + dot(b.look) + (parts(b, P).own ? ' ' + dot(up(parts(b, P).own)) : '') + ' The first style owns the drawing, figures and layout. The second owns the colour, light and surface. One picture, not two halves.' : from.has(key(l)) ? pick(key(l)) || l : l).join('\n');
+  const gone = B.negative.split(', '), out = new Set(A.negative.split(', ').filter(x => !/(colou?r|shading|fill|palette|monochrome|texture|grain|mixed styles)/.test(x)));
+  ['two separate pictures', 'split screen', 'style changing halfway across the frame', ...gone.filter(x => A.negative.includes(x))].forEach(x => { if (x !== 'mixed styles') out.add(x) });
+  return { prompt, negative: [...out].join(', ') };
 }

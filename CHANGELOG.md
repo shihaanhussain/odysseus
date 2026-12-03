@@ -1,10 +1,27 @@
 # Changelog
 
-## 2.6.0 (2026-12-03)
+## 2.8.0 (2026-12-03)
 
 - New section, Camera and shots: 204 shot sizes, angles, moves, rigs, lenses, focus and shutter techniques, compositions, devices, frame shapes and blocking patterns. Every picture was shot in one 3D set with a real lens and camera position.
 - New list page, Camera shots, angles and moves: 267 styles with the existing ones.
+- Film settings for the new styles, measured by the new `tools/palettes.mjs`. All 204 pass the film check.
 - 4,325 styles.
+
+## 2.7.0 (2026-12-03)
+
+- Search understands plain words, British and American spelling, spelling mistakes and about 200 famous names ("naruto", "van gogh", "spiderverse"). The gallery uses the same search.
+- `--mix`: one style's drawing with another's colour, light and surface.
+- `--like`, `--list`, `--section` and `--surprise`. Every result has a link to its picture.
+- A wrong slug now suggests the closest ones.
+- Fixed: 800 or so prompts said that dress and objects belong to a category ("Mood and color") as if it were a place.
+- README: a one-minute start, and corrected test notes.
+
+## 2.6.0 (2026-12-03)
+
+- Film code for every style: `film.mjs` turns your pictures into a film, built on screen the way that style is made (15 builds), with camera, depth, cuts and sound.
+- `--draw yes` starts a rough scene in code in the style's own colours.
+- `tools/film-check.mjs` renders seven moments of every style: 4,119 of 4,121 pass; two very dark game styles move less than it asks.
+- README: corrected test notes and install line.
 
 ## 2.5.0 (2026-12-03)
 

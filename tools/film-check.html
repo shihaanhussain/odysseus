@@ -1,0 +1,7 @@
+<!doctype html><body style="margin:0"><script src="../plugin/skills/style-prompts/scripts/picture.js"></script><script>
+window.film={seconds:1,draw(){}};
+const grab=cv=>{const c=grab.c||(grab.c=Object.assign(document.createElement('canvas'),{width:48,height:27}).getContext('2d',{willReadFrequently:true}));c.drawImage(cv,0,0,48,27);return c.getImageData(0,0,48,27).data.filter((_,i)=>i%4<3)};
+const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length},sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
+async function test(ST){const cv=document.createElement('canvas');const f=picture(cv,ST);await f.ready;const b=ST.shots[0].build_s,ts=[b*.15,b*.5,b*.8,b*1.05,ST.shots[1].from+.2,ST.shots[2].from+.5,ST.seconds-.5].map(t=>{f.draw(t);return grab(cv)});cv.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+ const pic=ts[6];return{flat:sd(pic),build:Math.max(diff(ts[0],ts[3]),diff(ts[1],ts[3])),mid:diff(ts[1],ts[0]),cut:diff(ts[4],ts[3]),blank:sd(ts[3]),err:diff(ts[3],ts[6])}}
+</script>

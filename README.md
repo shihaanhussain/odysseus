@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
-  <a href="#use-it-in-claude-code">Claude Code skill</a> ·
+  <a href="#start-in-one-minute">Claude Code skill</a> ·
   <a href="data/styles.json">Data</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -21,15 +21,46 @@
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
 
+<p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain</a></p>
+
+<p align="center">
+  <a href="https://shihaanhussain.github.io/style-bible/films/six.mp4"><img src="docs/films/hero.gif" width="720" alt="An oil painting, a comic, a cross-stitch and an anime picture each build on screen the way they are made"></a><br>
+  <sub>Each picture builds the way its style is made. Made by the skill, in code. <a href="https://shihaanhussain.github.io/style-bible/films/six.mp4">Play with sound</a></sub>
+</p>
+
+## Start in one minute
+
+**In the browser:** open the [gallery](https://shihaanhussain.github.io/style-bible/), search, type your subject, copy the prompt into any image tool.
+
+**In Claude Code:**
+
+```sh
+claude plugin marketplace add shihaanhussain/style-bible@skill
+claude plugin install style-prompts@style-bible
+```
+
+Then just ask:
+
+| You say | You get |
+|---|---|
+| *A lighthouse keeper in the Warli style* | A detailed prompt and its negative, or the picture if you have an image tool connected |
+| *Which styles suit a sad bedtime story?* | A few that fit, each with a link to see it |
+| *A street market, drawn like Warli but lit like film noir* | One prompt that mixes two styles |
+| *A 30 second stick figure video about why you cannot tickle yourself* | A finished MP4 with sound |
+| *Turn these four photos into a cyanotype film* | Your pictures, built on screen the way that style is made |
+| *Surprise me* | Styles you did not know existed |
+
+You do not need the exact name. "naruto", "watercolour", "claymaton" and "make it look like an old map" all find something. It asks before spending credits on anything.
+
+Films need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothing.
+
 ## What you get
 
-- **A searchable gallery.** Find a style by name, look or section, and share its own page.
-- **Prompts you can make your own.** Type your subject and every prompt changes to match. They are plain text, so you can paste them into any image model.
-- **A video plan for every style.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
-- **Negative prompts.** What each style must not turn into.
-- **A Claude Code skill.** Ask for a picture or a video in any style, by name.
-- **Style lists.** [Animation styles](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion styles](https://shihaanhussain.github.io/style-bible/motion-styles/), [image styles](https://shihaanhussain.github.io/style-bible/image-styles/), [explainer video styles](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art styles](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling styles](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
-- **Open data.** Every style is one line of JSON.
+- **4,325 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
+- **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
+- **A film command for each.** Your pictures become a film, free.
+- **Style lists.** [Animation](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion](https://shihaanhussain.github.io/style-bible/motion-styles/), [image](https://shihaanhussain.github.io/style-bible/image-styles/), [video editing](https://shihaanhussain.github.io/style-bible/editing-styles/), [explainer video](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
+- **Open data.** One line of JSON per style.
 
 ## Films made with it
 
@@ -78,50 +109,25 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 | Horror | 147 |
 | Storytelling | 71 |
 
-## Use it in the browser
-
-1. Open the [gallery](https://shihaanhussain.github.io/style-bible/).
-2. Search, or pick a section.
-3. Type your subject, for example *a lighthouse keeper during a storm*.
-4. Copy the prompt and paste it into your image tool.
-
-## Use it in Claude Code
-
-```sh
-claude plugin marketplace add https://github.com/shihaanhussain/style-bible.git#skill
-claude plugin install style-prompts@style-bible
-```
-
-Then ask:
-
-> Make a picture of a lighthouse keeper in the Warli style.
-
-The skill finds the style and writes the prompt. To make the picture, it uses whatever image tool you have connected, and asks before spending credits.
-
-For a video:
-
-> Make a 30 second stick figure video about why you cannot tickle yourself.
-
-1. It reads that style's plan and writes a shot list with checked facts.
-2. It draws one key frame, then the whole film as a web page.
-3. It renders the page to an MP4, makes the sound, adds the style's finish and reviews the result.
-
-You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothing.
-
-### What to expect
+## What to expect
 
 - Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
 - Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
-- 4,325 styles have a hand-written plan, and 4,325 of them also have hand-written picture notes. The other 0 plans combine one of 163 written motion recipes with the style's own look.
-- The ten films above are the ones tested from start to finish. The model route has not been tested yet.
+- Every style has a hand-written plan and hand-written picture notes.
+- An automatic check rendered the film command for every style. None comes out blank, and all but two very dark game styles (`atari-blocks`, `vector-arcade`) move as much as it asks. The films shown above were also checked by eye, from start to finish.
+- The film command moves pictures with a camera, depth and a build. It does not make a character walk or talk. For that, the skill draws the scene in code or uses a video model.
 
-### Without Claude Code
+## Run the scripts yourself
 
-Open a style's page on the [site](https://shihaanhussain.github.io/style-bible/) and copy its prompt, its negative prompt or its whole video request into any assistant. Or run the scripts yourself:
+Any assistant or terminal can use them. No Claude needed.
 
 ```sh
 cd plugin/skills/style-prompts
+node scripts/find.mjs "dark ink horror"
+node scripts/find.mjs --prompt warli --mix film-noir --subject "a street market"
 node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --seconds 30
+node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
+node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
 ```
 
 ## Use the data

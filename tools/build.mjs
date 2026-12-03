@@ -15,10 +15,12 @@ const PL={recipes:V.recipes,structures:V.structures,images:Object.fromEntries(Ob
 const planSrc=read('plugin/skills/style-prompts/scripts/plan.js').replace(/^export /gm,'');
 fs.writeFileSync(P('plugin/skills/style-prompts/plans.json'),JSON.stringify(PL).replace(/"([^"]+)":\["/g,'\n"$1":["'));
 fs.writeFileSync(P('docs/plans.js'),'window.PLANS='+JSON.stringify(PL)+';');
-fs.writeFileSync(P('docs/plan.js'),'window.PLAN=(()=>{'+planSrc+'return{detail,video,clip,shots,parts}})();\n');
+fs.writeFileSync(P('docs/plan.js'),'window.PLAN=(()=>{'+planSrc+'return{detail,video,clip,shots,parts,mix}})();\n');
+const rd=f=>read('plugin/skills/style-prompts/scripts/'+f);
+fs.writeFileSync(P('docs/search.js'),'window.FIND=(()=>{'+rd('search.js').replace(/^export /gm,'')+'const N='+JSON.stringify(JSON.parse(rd('names.json')))+';return(S,q,n)=>search(S,q,N,n)})();');
 fs.writeFileSync(P('docs/data.js'),'window.STYLES=[\n'+S.map(o=>JSON.stringify(o)).join(',\n')+'\n];');
 fs.writeFileSync(P('docs/.nojekyll'),'');
-fs.writeFileSync(P('docs/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base,LINKS:Q.homeLinks,LD:Q.ld({'@context':'https://schema.org','@graph':[{'@type':'WebSite',name:C.title,url:base+'/',description:`${n} animation, motion and image styles with AI prompts and video plans.`},{'@type':'SoftwareSourceCode',name:'Style Bible Claude skill',codeRepository:gh,programmingLanguage:'JavaScript',license:'https://opensource.org/licenses/MIT'}]})}));
+fs.writeFileSync(P('docs/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base,LINKS:Q.homeLinks,LD:Q.ld({'@context':'https://schema.org','@graph':[{'@type':'WebSite',author:{'@type':'Person',name:'Shihaan Hussain',url:'https://github.com/shihaanhussain'},name:C.title,url:base+'/',description:`${n} animation, motion and image styles with AI prompts and video plans.`},{'@type':'SoftwareSourceCode',name:'Style Bible Claude skill',codeRepository:gh,programmingLanguage:'JavaScript',license:'https://opensource.org/licenses/MIT'}]})}));
 const t=read('tools/style.template.html');
 fs.rmSync(P('docs/styles'),{recursive:true,force:true});
 for(const o of S){const sibs=S.filter(x=>x.section===o.section),i=sibs.indexOf(o),near=S.filter(x=>x.section===o.section&&x.group===o.group&&x!==o&&!x.noPicture);
@@ -41,7 +43,7 @@ fs.mkdirSync(P('docs/claude-skills'),{recursive:true});fs.writeFileSync(P('docs/
 fs.writeFileSync(P('docs/sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+['/',...Q.pages.map(p=>`/${p[0]}/`),'/claude-skills/',...S.map(o=>`/styles/${o.slug}/`)].map(u=>`<url><loc>${base}${u}</loc></url>`).join('\n')+'\n</urlset>\n');
 fs.writeFileSync(P('plugin/skills/style-prompts/styles.json'),'[\n'+S.map(({id,noPicture,original,pending,...o})=>JSON.stringify(o)).join(',\n')+'\n]\n');
 fs.writeFileSync(P('.claude-plugin/marketplace.json'),JSON.stringify({name:C.repo,description:`${n} animation, motion and image styles with a detailed prompt and a video plan for each.`,owner:{name:C.owner},plugins:[{name:'style-prompts',source:'./plugin',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`}]},null,2)+'\n');
-fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'2.6.0',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
+fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'2.8.0',description:`Find any of ${n} animation, motion and image styles and make a picture or a finished video in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
 const sec=new Map();S.forEach(o=>sec.set(o.section,(sec.get(o.section)||0)+1));
 const sm=(C.samples||[]).map(k=>S.find(o=>o.slug===k)).filter(Boolean),cell=f=>sm.reduce((a,o,i)=>(i%3?a[a.length-1].push(f(o)):a.push([f(o)]),a),[]);
 const samples='<table>\n'+cell(o=>`<td align="center" width="33%"><a href="${base}/styles/${o.slug}/"><img src="docs/img/${o.slug}.jpg" alt="${esc(o.name)}"><br>${esc(o.name)}</a></td>`).map(r=>'<tr>'+r.join('')+'</tr>').join('\n')+'\n</table>';
