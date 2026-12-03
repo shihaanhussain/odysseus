@@ -4,27 +4,36 @@ const dot = s => s.replace(/[.\s]+$/, '') + '.';
 const up = s => s[0].toUpperCase() + s.slice(1);
 
 function parts(o, P) {
-  const [recipe, story, move, hand] = P.styles[o.slug];
-  return { recipe, r: P.recipes[recipe], story, beats: P.structures[story].beats, move, hand: !!hand, img: P.images[recipe] };
+  const [recipe, story, move, hand, own, not] = P.styles[o.slug];
+  return { recipe, r: P.recipes[recipe], story, beats: P.structures[story].beats, move, hand: !!hand, own, not, grp: P.groups[o.section + '/' + o.group] || P.groups[o.group], img: P.images[recipe] };
 }
 
 // Everything a picture needs: subject, look, medium, colour, light, frame, surface, and what to keep out.
 function detail(o, P, subject, shape = '16:9') {
-  const { img } = parts(o, P), look = o.look.replace(/\.$/, '');
-  const own = look.toLowerCase().startsWith(o.name.toLowerCase()) ? look : o.name + ': ' + look;
+  const { img, grp, own, not, r } = parts(o, P), look = o.look.replace(/[.]$/, '');
+  const name = look.toLowerCase().startsWith(o.name.toLowerCase()) ? look : o.name + ': ' + look;
+  const view = { '16:9': 'wide frame, read left to right', '9:16': 'tall frame, subject in the middle third, top and bottom kept calm', '1:1': 'square frame, subject centred or on one diagonal' }[shape] || shape;
+  const place = /^(History|Traditional|Arch|Fashion|Film)/.test(o.section);
   const prompt = [
-    'SUBJECT: ' + dot(up(subject)) + ' Show one clear moment of it, with the main subject recognisable at thumbnail size.',
-    'STYLE: ' + dot(own) + ' This is the rule every other line serves.',
+    'SUBJECT: ' + dot(up(subject)) + ' Show one clear moment of it: who or what, doing what, where, and at what time of day. The main subject is recognisable at thumbnail size.',
+    'STYLE: ' + dot(name) + ' Filed under ' + o.section + ', ' + o.group + '. This is the rule every other line serves.',
+    own ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(own)) : '',
     o.scene ? 'LAYOUT IDEA, adapted to the subject: ' + dot(o.scene) : '',
-    'MEDIUM AND MARKS: ' + dot(up(img.medium)),
-    'COLOUR AND LIGHT: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(img.light)),
-    'COMPOSITION: ' + dot(up(img.frame)) + ' ' + shape + ', artwork edge to edge, nothing important touching the border.',
-    'SURFACE AND DETAIL: ' + dot(up(img.surface)),
+    'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
+    'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
+    'PALETTE: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(grp.palette)),
+    'LIGHT AND TONE: ' + dot(up(img.light)) + ' One light logic for the whole picture, and a clear light, middle and dark.',
+    'COMPOSITION: ' + dot(up(img.frame)) + ' ' + up(view) + ', ' + shape + ', artwork edge to edge, nothing important touching the border, one focal point with the strongest contrast.',
+    'DEPTH: foreground, subject and background are separated by scale, overlap and value, only as far as this style allows depth.',
+    'SURFACE: ' + dot(up(img.surface)),
+    'DETAILS THAT PROVE IT: ' + dot(up(grp.proof)),
     'BACKGROUND: only what explains the subject or the style, quieter than the subject, made in the same medium.',
-    'PEOPLE: invented people and characters only.' + (/^(History|Traditional|Arch|Fashion|Film)/.test(o.section) ? ' Dress, objects and ornament belong to ' + o.group + '.' : ''),
+    'PEOPLE: invented people and characters only, with correct hands, joints and eyes as far as the style draws them.' + (place ? ' Dress, objects, buildings and ornament belong to ' + o.group + ' and nowhere else.' : ''),
     'TEXT IN THE PICTURE: ' + (o.meme ? 'only the few caption words the format needs, spelled correctly.' : 'none, unless the subject asks for an exact word. Do not write the style name.'),
+    'FINISH: one finished piece with a single consistent style. Where a detail is uncertain, simplify it in the style instead of adding more.',
+    'CHECK BEFORE ACCEPTING: ' + dot(up(r.check)) + ' A stranger could name the style without being told.',
   ].filter(Boolean).join('\n');
-  const negative = [...new Set((img.negative + (o.avoid ? ', ' + o.avoid.replace(/\.$/, '') : '') + ', watermark, signature, frame border, style name as text, real person, trademarked character, duplicate subject, cropped subject, low resolution, compression artefacts').split(/,\s*/).map(x => x.trim()).filter(Boolean))].join(', ');
+  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))].join(', ');
   return { prompt, negative };
 }
 

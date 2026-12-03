@@ -11,6 +11,12 @@ export const recipes = Object.fromEntries(rows('recipes.txt').map(([key, way, t,
 export const structures = Object.fromEntries(fs.readFileSync(path.join(R, 'data/video/structures.txt'), 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => {
   const [key, format, beats] = l.split('|').map(x => x.trim()); return [key, { format, beats: beats.split(' > ') }];
 }));
+export const groups = {};
+for (const [k, palette, staging, proof, negative] of rows('groups.txt')) groups[k] = { palette, staging, proof, negative };
+// hand-written lines for single styles: slug | signature move | what makes its picture unmistakable | what it must not become
+export const notes = {};
+for (const f of fs.readdirSync(new URL('../data/video/', import.meta.url)).filter(f => f.startsWith('styles-'))) for (const [k, move, detail, negative] of rows(f)) { if (!negative || notes[k]) throw Error(f + ': check ' + k); notes[k] = { move, detail, negative } }
+export const groupOf = o => groups[o.section + '/' + o.group] || groups[o.group];
 export const images = {};
 for (const [keys, medium, light, frame, surface, negative] of rows('images.txt')) for (const k of keys.split(',')) images[k] = { medium, light, frame, surface, negative };
 const hand = new Map(rows('explainers.txt').map(([n, r, s, m]) => [n, [r, s, m]]));
@@ -151,7 +157,7 @@ export function assign(o) {
 }
 export function all(S) {
   const out = {};
-  for (const o of S) { const a = assign(o); if (!a || !recipes[a.recipe] || !images[a.recipe] || !structures[a.story]) throw Error('no video plan for ' + o.slug + ' ' + JSON.stringify(a)); out[o.slug] = [a.recipe, a.story, a.move, a.hand || 0]; }
+  for (const o of S) { const a = assign(o); if (!a || !recipes[a.recipe] || !images[a.recipe] || !structures[a.story]) throw Error('no video plan for ' + o.slug + ' ' + JSON.stringify(a)); const n = notes[o.slug]; if (!groupOf(o)) throw Error('no group notes for ' + o.group); out[o.slug] = [a.recipe, a.story, n?.move || a.move, a.hand || n ? 1 : 0, ...(n ? [n.detail, n.negative] : [])]; }
   return out;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

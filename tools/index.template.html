@@ -10,32 +10,36 @@
 <header class="wrap"><h1>Every style, as a picture or a film</h1>
 <p class="lead">{{N}} styles from explainers and cave art to memes, each with a detailed prompt, a negative prompt and a video plan to copy. Type your own subject and every prompt changes to match.</p>
 <nav class="views" aria-label="Links"><a class="btn" href="{{GH}}">GitHub and Claude skill</a></nav></header>
-<section class="wrap films" aria-label="Films made with the skill"><h2>Films made with the skill</h2><p class="meta">Drawn in code from each style's plan, with sound and no credits.</p><div class="filmrow"><figure><video controls preload="none" playsinline poster="films/stickman.jpg" src="films/stickman.mp4"></video><figcaption><a href="styles/stick-figure/">Stick figure</a><br>Why you cannot tickle yourself</figcaption></figure><figure><video controls preload="none" playsinline poster="films/silhouette.jpg" src="films/silhouette.mp4"></video><figcaption><a href="styles/silhouette-animation/">Silhouette animation</a><br>The fox who wanted the moon</figcaption></figure><figure><video controls preload="none" playsinline poster="films/pixel.jpg" src="films/pixel.mp4"></video><figcaption><a href="styles/pixel-game-explainer/">Pixel-game explainer</a><br>Coins make coins</figcaption></figure><figure><video controls preload="none" playsinline poster="films/blueprint.jpg" src="films/blueprint.mp4"></video><figcaption><a href="styles/thing-explainer/">Thing Explainer blueprint</a><br>How a pulley halves the pull</figcaption></figure><figure><video controls preload="none" playsinline poster="films/woodblock.jpg" src="films/woodblock.mp4"></video><figcaption><a href="styles/ukiyo-e-woodblock/">Ukiyo-e woodblock</a><br>A wave is printed, then breaks</figcaption></figure></div></section>
+<section class="wrap films" aria-label="Films made with the skill"><h2>Films made with the skill</h2><p class="meta">Drawn in code from each style's plan, with sound and no credits.</p><div class="filmrow"><figure><video controls preload="none" playsinline poster="films/stickman.jpg" src="films/stickman.mp4"></video><figcaption><a href="styles/stick-figure/">Stick figure</a><br>Why you cannot tickle yourself</figcaption></figure><figure><video controls preload="none" playsinline poster="films/silhouette.jpg" src="films/silhouette.mp4"></video><figcaption><a href="styles/silhouette-animation/">Silhouette animation</a><br>The fox who wanted the moon</figcaption></figure><figure><video controls preload="none" playsinline poster="films/pixel.jpg" src="films/pixel.mp4"></video><figcaption><a href="styles/pixel-game-explainer/">Pixel-game explainer</a><br>Coins make coins</figcaption></figure><figure><video controls preload="none" playsinline poster="films/blueprint.jpg" src="films/blueprint.mp4"></video><figcaption><a href="styles/thing-explainer/">Thing Explainer blueprint</a><br>How a pulley halves the pull</figcaption></figure><figure><video controls preload="none" playsinline poster="films/woodblock.jpg" src="films/woodblock.mp4"></video><figcaption><a href="styles/ukiyo-e-woodblock/">Ukiyo-e woodblock</a><br>A wave is printed, then breaks</figcaption></figure><figure><video controls preload="none" playsinline poster="films/oil.jpg" src="films/oil.mp4"></video><figcaption><a href="styles/oil-painting/">Oil painting</a><br>One tree, one day</figcaption></figure><figure><video controls preload="none" playsinline poster="films/textile.jpg" src="films/textile.mp4"></video><figcaption><a href="styles/cross-stitch/">Cross-stitch</a><br>A cottage, day to night</figcaption></figure><figure><video controls preload="none" playsinline poster="films/comic.jpg" src="films/comic.mp4"></video><figcaption><a href="styles/comic-strip/">Comic strip</a><br>The last biscuit</figcaption></figure><figure><video controls preload="none" playsinline poster="films/poster.jpg" src="films/poster.mp4"></video><figcaption><a href="styles/mid-century-travel-poster/">Mid-Century Travel Poster</a><br>Night train</figcaption></figure><figure><video controls preload="none" playsinline poster="films/chart.jpg" src="films/chart.mp4"></video><figcaption><a href="styles/the-upshot-charts/">Chart</a><br>The billions came faster</figcaption></figure></div></section>
 <main id="gallery">
 <div class="tools"><div class="wrap">
 <label>Search<input id="q" type="search" placeholder="vox explainer, doge, ink, map"></label>
 <label>Section<select id="sec"></select></label>
 <label>Group<select id="grp"></select></label>
-<label>Your subject (empty: the standard prompt)<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
 </div></div>
 <div class="wrap"><div class="bar"><span id="count" aria-live="polite"></span><button class="btn" id="all">Copy all shown prompts</button></div>
 <nav id="heads" class="heads" aria-label="Main headings"></nav>
 <div class="grid" id="grid"></div><p class="empty" id="none" hidden>No style matches. <button class="btn" id="reset">Clear search</button></p></div></main>
 <footer class="wrap meta">Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation. <a href="{{GH}}/blob/main/CREDITS.md">Credits</a></footer>
 <dialog id="dlg" aria-labelledby="dn"><div class="big pic" id="dp"></div><div class="in"><h2 id="dn"></h2><p class="meta" id="dm"></p>
-<h3 id="l1"></h3><pre id="p1"></pre><button class="btn go" id="c1">Copy prompt</button>
-<h3>With your subject</h3><pre id="p2"></pre>
-<div class="row"><button class="btn" id="c2">Copy this version</button><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn" id="cl">Close</button></div>
+<h3 id="l1"></h3><pre id="p1"></pre><h3>Negative prompt</h3><pre id="p3"></pre><button class="btn go" id="c1">Copy prompt and negative</button>
+<h3>Short prompt</h3><pre id="p2"></pre>
+<div class="row"><button class="btn" id="c2">Copy short prompt</button><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn" id="cl">Close</button></div>
 <p class="meta" id="du"></p></div></dialog>
 <script src="lib.js"></script>
 <script src="data.js"></script>
+<script src="plan.js"></script>
+<script src="plans.js"></script>
 <script>{
 const S=(window.STYLES||[]).map(o=>({...o,n:o.name,s:o.section,g:o.group,d:o.look,e:o.prompt,b:o.best,r:o.reference})),$=i=>document.getElementById(i),mine=SPL.mine,copy=SPL.copy;
 let shown=S,cur=0;
 const pos=o=>{const k=o.id%24;return (k%4)*100/3+'% '+Math.floor(k/4)*20+'%'};
 const url=o=>'sprites/s'+String(Math.floor(o.id/24)).padStart(2,'0')+'.jpg';
 const paint=(el,o)=>{el.classList.toggle('held',!!o.noPicture);if(o.noPicture){el.style.backgroundImage='none';el.textContent=o.pending?'Picture not made yet':'No picture, prompt only';return}el.textContent='';el.style.backgroundImage='url('+url(o)+')';el.style.backgroundPosition=pos(o)};
-const sub=()=>$('sub').value.trim(),prompt=o=>sub()?mine(o,sub()):o.e;
+const sub=()=>$('sub').value.trim(),parts=o=>PLAN.detail(o,PLANS,sub()||"[your subject]"),prompt=o=>{const d=parts(o);return d.prompt+"
+
+NEGATIVE: "+d.negative};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){paint(e.target.querySelector('.pic'),S[+e.target.dataset.i]);io.unobserve(e.target)}}),{rootMargin:'500px'});
 const cards=S.map(o=>{const c=document.createElement('article');c.className='card';c.dataset.i=o.id;io.observe(c);const b=document.createElement('button');b.className='open';b.setAttribute('aria-label','Open '+o.n);
  const p=document.createElement('span');p.className='pic';
@@ -56,11 +60,13 @@ $('all').onclick=()=>copy(shown.map(o=>o.n+' ['+o.s+', '+o.g+']\n'+prompt(o)).jo
 const open=o=>{cur=shown.indexOf(o);const d=$('dp');d.style.backgroundSize='';paint(d,o);
  if(!o.noPicture){d.style.backgroundImage='url(img/'+o.slug+'.jpg)';d.style.backgroundSize='cover';d.style.backgroundPosition='center'}
  $('dn').textContent=o.n;$('dm').textContent=o.s+', '+o.g+(o.r?'. Reference: '+o.r:'')+(o.b?'. Best for: '+o.b:'');
- $('l1').textContent=o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture';$('p1').textContent=o.e;$('p2').textContent=mine(o,sub()||'[your subject]');
- {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Detailed prompt, negative prompt and video plan';$('du').replaceChildren(a)}
+ {const d=parts(o);$('l1').textContent='Prompt';$('p1').textContent=d.prompt;$('p3').textContent=d.negative}$('p2').textContent=mine(o,sub()||'[your subject]');
+ {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Video plan and the prompt behind the picture';$('du').replaceChildren(a)}
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const step=n=>{if(shown.length)open(shown[(cur+n+shown.length)%shown.length])};
-$('c1').onclick=()=>copy($('p1').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
+$('c1').onclick=()=>copy($('p1').textContent+'
+
+NEGATIVE: '+$('p3').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('cl').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('dlg').onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 (2026-12-03)
+
+- Image prompts are about twice as long and cover staging, palette, light, depth, proof details and an acceptance check. Negative prompts cover medium, group and common image-model errors.
+- The gallery shows the full prompt and the negative prompt.
+- Hand-written plans and picture notes for all 342 History and world art styles.
+- Five more films: oil, cross-stitch, comic, poster and chart.
+
 ## 2.0.0 (2026-12-03)
 
 - A video plan for all 3,890 styles.
