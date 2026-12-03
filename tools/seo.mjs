@@ -1,6 +1,6 @@
 // Titles, descriptions, structured data and the plain link pages search engines can read.
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const kind = { Animation: 'animation style', Explainer: 'explainer video style', 'Video editing': 'video editing style', 'Light, motion and effects': 'motion style', Games: 'game art style', Storytelling: 'storytelling style', Photography: 'photography style', 'Film and documentary': 'film style', '3D and miniature': '3D style', Memes: 'meme style', Horror: 'horror style' };
+const kind = { Animation: 'animation style', Explainer: 'explainer video style', 'Video editing': 'video editing style', 'Camera and shots': 'camera technique', 'Light, motion and effects': 'motion style', Games: 'game art style', Storytelling: 'storytelling style', Photography: 'photography style', 'Film and documentary': 'film style', '3D and miniature': '3D style', Memes: 'meme style', Horror: 'horror style' };
 export const kindOf = o => kind[o.section] || 'image style';
 export const styleTitle = o => { const k = kindOf(o), n = o.name; return n + (n.toLowerCase().endsWith(k.split(' ')[0]) || /style$/i.test(n) ? '' : ' ' + k) + ': AI prompt and video plan' };
 export const cut = (s, n = 155) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,;:]$/, '') + '…';
@@ -14,6 +14,7 @@ export const pages = [
   ['image-styles', 'Image styles for AI prompts', 'Image styles for AI image generators: painting, illustration, print, photography and 3D, each with a full prompt and a negative prompt.', sec('Painting and illustration', 'Print and graphic design', 'Photography', '3D and miniature', 'Traditional crafts')],
   ['explainer-video-styles', 'Explainer video styles', 'Explainer video styles from stick figure and whiteboard to documentary collage, with a story shape, motion rules and an image prompt for each.', sec('Explainer')],
   ['editing-styles', 'Video editing styles', 'Video editing styles in 11 groups: talking head, retention, fan edits, motion graphics, documentary, film cuts, handmade, film looks, commercial, comedy and AI, each with an edit plan.', o => o.section === 'Video editing' || !!o.editing],
+  ['camera-shots', 'Camera shots, angles and moves', 'Camera shots, angles, moves, rigs, lenses, focus and composition for film and AI video, each with a picture, a prompt and a shot plan.', o => o.section === 'Camera and shots' || !!o.camera],
   ['game-art-styles', 'Game art styles', 'Video game art styles, from pixel art and PS1 to Roblox, Minecraft, GTA and Cyberpunk looks, each with an AI prompt and a video plan.', sec('Games')],
   ['storytelling-styles', 'Storytelling styles', "Storytelling styles and story structures: hero's journey, kishotenketsu, three acts, Rashomon, fables and master storytellers, as pictures and film plans.", sec('Storytelling')],
   ['art-styles', 'Art styles and movements', 'Art styles and movements from prehistory to today, with a detailed AI prompt, negative prompt and video plan for each.', sec('History and world art')],
@@ -25,7 +26,7 @@ export const pages = [
   ['horror-styles', 'Horror styles', 'Horror art and horror video styles with an AI prompt and a video plan for each.', sec('Horror')],
 ];
 // a style tagged for the editing page keeps the page of its own section
-export const pageOf = o => { const L = pages.filter(p => p[3](o) && (p[0] !== 'editing-styles' || o.section === 'Video editing')); return L.find(p => p[0] !== 'motion-styles') || L[0] || pages.find(p => p[3](o)); };
+export const pageOf = o => { const L = pages.filter(p => p[3](o) && (p[0] !== 'editing-styles' || o.section === 'Video editing') && (p[0] !== 'camera-shots' || o.section === 'Camera and shots')); return L.find(p => p[0] !== 'motion-styles') || L[0] || pages.find(p => p[3](o)); };
 const head = (t, d, url, base, extra = '') => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}">
@@ -33,8 +34,8 @@ const head = (t, d, url, base, extra = '') => `<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap"><link rel="stylesheet" href="../site.css">${extra}</head><body class="one">`;
 const nav = `<nav class="views" aria-label="Style lists">${pages.map(([s, t]) => `<a class="btn" href="../${s}/">${t}</a>`).join('')}<a class="btn" href="../claude-skills/">Claude skill</a></nav>`;
 export function listPage([slug, title, intro, pick], S, base, gh, site) {
-  const L = S.filter(pick), g = new Map(), key = o => slug === 'editing-styles' && o.editing || o.group;
-  if (slug === 'editing-styles') L.filter(o => !o.editing).forEach(o => g.set(o.group, []));
+  const L = S.filter(pick), g = new Map(), key = o => slug === 'editing-styles' && o.editing || slug === 'camera-shots' && o.camera || o.group;
+  if (slug === 'editing-styles' || slug === 'camera-shots') L.filter(o => !o[slug === 'camera-shots' ? 'camera' : 'editing']).forEach(o => g.set(o.group, []));
   L.forEach(o => g.set(key(o), [...(g.get(key(o)) || []), o]));
   const url = `${base}/${slug}/`, t = `${L.length.toLocaleString('en')} ${title[0].toLowerCase() + title.slice(1)} with AI prompts | ${site}`;
   const hero = L.filter(o => !o.noPicture), show = [...Array(6)].map((_, i) => hero[Math.floor(i * hero.length / 6)]).filter((o, i, a) => o && a.indexOf(o) === i);

@@ -1,0 +1,205 @@
+# slug | signature move | picture detail | never | recipe | story
+extreme-wide-shot | hold long enough for the eye to find the small figure, then let it move | figure under a tenth of the frame height, clear horizon, one readable path or landmark | centred portrait, crowded foreground, cropped horizon | cinema | scale
+establishing-shot | a slow drift or still hold, one sign of life, then cut inside | whole place, time of day, weather and main landmark in one frame | close faces, unclear location, night and day mixed | cinema | tour
+wide-shot | let the action cross the frame without cutting | head to feet visible, figures about a third of the height, setting readable | cropped feet, empty backdrop, distorted edges | cinema | story
+full-shot | the body does the acting: one posture change carries the beat | shoes and hat both inside the frame, small air above and below | cut ankles, huge headroom, face close-up | cinema | story
+medium-full-shot | hand drops toward the belt, camera holds at hip height | head to just below the knee, hands visible, hip-height camera | cut through the knee joint, hidden hands | cinema | story
+medium-shot | gesture enters the frame and leads the cut | waist to head, hands can enter, background readable but softer | cut at elbow, floating head, flat wall | cinema | interview
+medium-close-up | tiny push as the important line arrives | chest to just above the hair, eyes on the upper third, soft background | top of head lost, eyes in the centre, busy background | cinema | interview
+close-up-shot | hold past the line and wait for the reaction | chin to hairline, catchlight in both eyes, blurred place | distorted nose, dead eyes, visible second subject | cinema | close
+big-close-up | the eyes shift, nothing else moves | forehead and chin cut, both eyes sharp, no background detail | wide-lens nose, crooked crop, full head | cinema | close
+extreme-close-up | micro movement only: pupil, breath, tremble | texture at pore level, one feature across the frame, razor focus | whole face, plastic skin, soft focus on the feature | macro | reveal
+insert-shot | cut in on the action, hold until it is read, cut back on movement | object fills the frame, hand or edge links it to the scene | different prop, unreadable object, wrong light | macro | object
+cut-in-shot | match the action across the cut, same screen direction | same light, pose and prop as the wider frame | new angle that flips direction, changed prop | cinema | close
+clean-single | cut between clean singles to separate the speakers | one figure, side space in the direction of the look | stray shoulder, centred stare | cinema | interview
+dirty-single | the edge figure moves and reminds us they are there | blurred shoulder or ear on one edge, sharp face opposite | shoulder covering the face, two sharp people | cinema | interview
+two-shot | one leans in or turns away and the balance changes | both faces readable, gap between them deliberate | one hidden, equal stiff poses | cinema | debate
+three-shot | attention passes from one to the next | triangle of heads, clear front figure, no overlap on faces | line-up like a photo, hidden face | cinema | debate
+group-shot | the crowd reacts as one, the lead stays still | lead figure brightest or sharpest, rows in depth | everyone equal, cropped heads, clones | cinema | story
+over-the-shoulder-shot | swap sides on the reply, eye lines meet across the cut | soft near shoulder fills a third, far face sharp | both sharp, wrong eye line, crossed axis | cinema | interview
+reverse-shot | cut on the look, same size and height as the first angle | opposite screen side, matched lens and eye line | same side twice, mismatched size | cinema | interview
+profile-two-shot | both hold still, the one who moves first loses | mirrored profiles, empty gap in the centre | three-quarter faces, uneven size | cinema | debate
+back-of-head-shot | hold behind until the turn is earned | head and shoulders from behind, the view beyond readable | face visible, centred empty background | cinema | journey
+reaction-shot | cut away from the event and wait for the face to understand | single face, eyes aimed just off camera, event only as light or sound | event in frame, posed shock | cinema | close
+hidden-foreground-shot | drift sideways until the gap opens | dark blurred object covers part of the frame, subject sharp in the gap | everything sharp, random blur blob | cinema | observe
+eye-level-shot | stay level as they move, neutral and equal | horizon passes near the eyes, straight verticals | tilt, looming, distortion | cinema | story
+low-angle-shot | they step forward and fill the sky | camera below the waist, sky or ceiling behind, converging verticals | eye-level horizon, tiny figure | cinema | story
+high-angle-shot | camera stays still while they shrink into the ground | ground fills the background, short body, long shadow | horizon in frame, heroic scale | cinema | story
+worm-s-eye-view | something passes overhead and blocks the sky | soles and height, vanishing point above | eye level, floor hidden | cinema | scale
+ground-level-shot | feet arrive, stop, turn | stones sharp in front, shoes large, low horizon | waist view, empty ground | cinema | journey
+knee-level-shot | walk past the lens, legs dominate, face leaves the frame | knees in the centre, torso cropped or distant | eye level, hidden legs | cinema | story
+hip-level-shot | the hand moves first, the body follows | hands and belt line centred, slight upward view of the face | missing hands, top view | cinema | story
+shoulder-level-shot | small settle as the person stops | shoulder line level with the lens, face slightly strong | looming, tilt | cinema | interview
+overhead-shot | hands and objects move in a flat plan | true top view, no horizon, shapes arranged like a diagram | angled view, vanishing point, tilted table | cinema | process
+bird-s-eye-view | one small thing moves through the pattern | roofs and streets as shapes, people as dots | eye-level faces, horizon | cinema | mapled
+aerial-shot | steady forward flight over the place | town, coast and horizon together, long shadows | straight-down plan, close faces | cinema | tour
+dutch-angle | tilt grows as the person loses control | horizon and verticals lean 15 to 25 degrees, subject stays readable | level horizon, random spin | cinema | dread
+three-quarter-angle | a slow turn from profile to camera | both eyes visible, near cheek lit, far cheek shaded | flat front, pure profile | cinema | interview
+profile-shot | the look travels out of frame and the cut follows | clean outline of nose and hat, empty space ahead | both eyes visible, busy background | cinema | story
+rear-three-quarter-shot | they look, we look with them | cheek edge visible, destination clear beyond | full face, hidden destination | cinema | journey
+isometric-camera-angle | things move along three fixed axes | parallel edges never meet, plan and height both readable | vanishing point, lens distortion | miniature | system
+static-lock-off | only people and light move inside the frame | identical frame from start to end, strong composition | drift, shake, zoom | cinema | observe
+pan-right | start on one thing, sweep level, land on the next | fixed position, horizon stays level, lead space ahead | sliding position, tilting horizon, strobing speed | cinema | reveal
+pan-left | start at the goal, sweep back to who is watching | fixed position, level horizon, end frame composed | travelling parallax, jerky stop | cinema | reveal
+following-pan | keep the subject at one spot while the world slides past | subject sharp, background blurred sideways | subject drifting, sharp background | cinema | journey
+tilt-up | begin on feet or ground, rise to the top | fixed position, verticals stay centred, reveal at the end | rising camera, sideways drift | cinema | scale
+tilt-down | begin on sky or sign, settle on the person | fixed position, sky to ground, settle on subject | descending camera, spin | cinema | reveal
+zoom-in | smooth lens push to one detail, background grows with the subject | same position, perspective unchanged, crop tightens | parallax change, moving camera | cinema | close
+zoom-out | begin tight, widen until the context changes the meaning | same position, perspective unchanged, frame opens | moving camera, cut | cinema | reveal
+slow-zoom | many seconds for a small change, never stops | tiny size change over time, locked horizon | fast move, wobble | cinema | dread
+snap-zoom | fast zoom, tiny overshoot, settle | wide start, tight end, hint of smear between | smooth ease, dolly parallax | handheld | gag
+dolly-zoom | subject stays the same size, background stretches or crushes | same face size, background grows or shrinks behind it | subject changing size, plain zoom | cinema | dread
+camera-roll | slow rotation until up is no longer up | same position and framing, horizon rotates | pan, tilt, sideways travel | cinema | dread
+barrel-roll-shot | complete one turn and land level on the next scene | radial smear, centre stays sharp, level start and end | flat spin, lost subject | cinema | trans
+pan-and-scan-reveal | first stop gives the clue, second gives the answer | two clear stops on one line | one continuous blur, third stop | cinema | reveal
+pan-360 | complete circle, something has changed when we return | whole surroundings from one point, matching first and last frame | orbit around subject, cut | cinema | tour
+push-in | steady forward move ending as the thought lands | perspective changes, near edges leave the frame | lens zoom, wobble | cinema | close
+pull-out | start close, retreat, let emptiness arrive | new foreground enters, figure shrinks in place | lens zoom, cut | cinema | reveal
+track-left | near things pass fast, far things slow | strong parallax layers, level frame | pan from one point, no foreground | cinema | story
+track-right | move with the reading direction past layers | near poles cross the frame, far town barely moves | pan, tilt | cinema | story
+follow-shot | match their pace, stop when they stop | back of figure same size, world comes toward us | face visible, drifting distance | cinema | journey
+leading-shot | retreat at walking speed, face held | face same size, street opens behind | camera passing them, static background | cinema | journey
+side-tracking-shot | subject fixed in frame, street scrolls behind | profile at constant size, scrolling layers | pan, growing subject | cinema | journey
+arc-shot | quarter circle, subject stays centred, background swings | same subject size, three clear viewpoints on one curve | straight slide, zoom | cinema | reveal
+360-orbit | one full smooth circle, background streams past | front, side and back of the same still subject | subject turning instead, pan on the spot | cinema | reveal
+opposing-orbit | two rotations cross and speed feels doubled | subject and background rotate in opposite directions | same direction, static subject | cinema | reveal
+push-through | approach the opening, edges fill and leave, arrive beyond | frame of window or railing passes the lens | cut, zoom, wall collision | cinema | trans
+reveal-from-behind | dark edge clears sideways, subject appears last | foreground covers the frame at first, then a third, then none | fade, cut | cinema | reveal
+parallax-slide | small, even slide, close object passes far object | shallow distance, three depth layers | long travel, flat background | cinema | object
+dolly-out-to-black | bright scene shrinks inside a growing dark frame | lit picture small, black all round | fade, zoom | cinema | reveal
+counter-dolly | subject and camera pass each other, then separate | subject large, level, then small behind | following at same speed | cinema | journey
+zigzag-track | slip left, slip right, keep the goal in sight | near figures cross alternate edges, goal centred | straight line, collision | handheld | journey
+double-dolly-shot | body still, background glides | figure fixed and rigid, background moves smoothly | walking legs, bounce | cinema | dread
+pedestal-up | rise from hands to eyes without tilting | level horizon at each height, vertical travel only | tilt, forward travel | cinema | reveal
+pedestal-down | sink from face to what the hands hold | level lens, vertical travel only | tilt, zoom | cinema | reveal
+crane-up | start at the person, rise and look down | figure shrinks, street plan opens | flat zoom, cut | cinema | reveal
+crane-down | rooftops first, land at eye level | high wide start, eye-level end on one person | zoom, tilt only | cinema | tour
+boom-over | edge passes under the lens, scene opens | obstacle fills the low frame then clears | cut, pan | cinema | reveal
+jib-sweep | one curve mixing rise and side travel | low near foreground to high wide view | straight rise | cinema | tour
+drone-reveal | rise past a roof or hill, horizon appears | near edge first, then huge view beyond | zoom, ground view | cinema | reveal
+drone-fly-over | constant height and speed, subject passes below | ground flows under, horizon fixed | hover, bank | cinema | tour
+drone-orbit | landmark centred, land rotates behind | same landmark from three sides, high and wide | ground-level orbit | cinema | tour
+drone-top-down-rise | person becomes a dot in a pattern | vertical view, growing plan, centred figure | horizon, tilt | cinema | scale
+drone-pull-away | begin at face level, retreat until the land takes over | subject centred, shrinking, more land each moment | zoom, pan | cinema | reveal
+drone-follow | hold height and distance as the road turns | subject small and steady, road leads ahead | side view, drifting subject | cinema | journey
+dive-shot | nose down, accelerate, level out at the subject | steep roofs, growing target, level end | slow descent | cinema | journey
+spiral-ascent | corkscrew up around the subject | subject centred, higher and rotated each moment | straight rise | cinema | reveal
+fly-through | thread street, window and door without a cut | close edges rush past, clear path ahead | collision, cut | cinema | tour
+cable-cam-run | fast straight run above heads | high straight line, people below, level | curve, shake | cinema | journey
+tripod-frame | begin still, move once, end still | exact horizon, no sway | float, shake | cinema | observe
+steadicam-walk | smooth human glide, slight breathing, corners taken without cuts | eye-height path, steady horizon, deep space | footstep bounce, mechanical slide | cinema | journey
+gimbal-glide | low to high in one smooth path | level horizon during fast turns | shake, rolled frame | cinema | tour
+handheld-shot | small reframes follow the action late | slightly off level, active reframing | tripod stillness, violent shake | handheld | observe
+shaky-cam | jolts on impacts, subject half lost | tilt, smear, partial framing | smooth glide, readable pose | handheld | journey
+shoulder-rig-news-shot | find the subject, zoom, refocus | shoulder height, direct light, imperfect frame | dolly smoothness | handheld | witness
+slider-shot | a few centimetres of travel, perfectly even | small parallax, exact level | long travel, bounce | cinema | object
+probe-lens-shot | push through small gaps at insect height | huge foreground, deep detail, tiny world scale | high viewpoint, shallow blur everywhere | macro | journey
+car-mount-shot | car steady, world moves | body panel fixed in frame, road streaks | static road, floating camera | cinema | journey
+hood-mount-shot | reflections slide over glass | windscreen centred, reflections crossing | side view, empty glass | cinema | journey
+motion-control-shot | same path twice, different action in each pass | identical framing, doubled person, exact alignment | drift between passes | cinema | process
+robot-arm-whip | fast curve, freeze on the hero angle | object sharp, background streaked in a curve | hand shake, soft stop | highspeed | object
+bolted-on-prop-cam | object fixed, the room moves around it | rigid foreground object, tilted world | hand movement | cinema | gag
+invisible-camera-pass | enter the wall, see inside, exit the other side | cutaway edge, both spaces in view | collision, cut | cinema | journey
+camera-on-a-swing | swing forward and back, rhythm slows | curved path, tilted ends, centre lowest | straight dolly | cinema | loop
+lazy-susan-table-spin | continuous circle, faces or dishes pass | one centre, matched distance | uneven circle | cinema | debate
+ultra-wide-lens | small moves feel fast, near things loom | huge foreground, tiny distance, stretched corners | flat perspective, blurred background | cinema | scale
+wide-angle-lens | move close, space opens behind | near subject large, street deep, mild stretch | compressed background | cinema | story
+standard-lens | calm, natural movement | natural proportions, gentle background blur | stretch, compression | cinema | story
+portrait-lens | still camera, focus breathing on the eyes | natural features, round soft lights behind | big nose, sharp background | cinema | close
+super-telephoto | tiny corrections, shimmer of air | very flat layers, blurred foreground, far subject | wide view, sharp everything | cinema | observe
+fisheye-lens | get very close, edges wrap | curved horizon, bulging centre, dark circle edge | straight lines, mild wide angle | cinema | gag
+macro-lens | focus crawls across texture | very thin focus, texture visible, huge scale | whole object sharp, distance | macro | object
+anamorphic-lens | lights flare as the camera moves | oval highlights, thin blue streak, very wide frame | round lights, tall frame | cinema | story
+tilt-lens-slice | band of sharpness slides across | one sharp strip, blur above and below | uniform blur, deep focus | miniature | scale
+petzval-swirl | subject still, swirl turns as camera moves | sharp centre, blur curling in rings | flat smooth blur | cinema | close
+mirror-lens-rings | slow rack makes rings grow | doughnut highlights, long-lens flatness | solid discs, deep focus | photolive | close
+pinhole-camera-shot | long exposure drift | soft everywhere, heavy corner falloff, no blur difference | crisp lens, shallow focus | photolive | photo
+vintage-soft-lens | highlights bloom as they cross the lens | glowing edges, low contrast, coloured flare | clinical sharpness | cinema | story
+prism-filter | turn the prism, ghosts rotate | two or three offset copies, spectrum edges | clean single image | cinema | music
+star-filter | stars turn as the filter turns | thin crossed rays only on bright lights | glow without rays | cinema | music
+diffusion-filter | glow breathes with the light | halo round lamps, lifted blacks, sharp eyes | full blur, harsh black | cinema | close
+lens-baby-spot | sweet spot moves to the next thing | one sharp disc, radial smear | even blur | photolive | close
+deep-focus | action in front and behind at the same time | foreground and distance both crisp | blurred background | cinema | story
+shallow-focus | subject leans out of focus and back | eyes sharp, background soft discs | everything sharp | cinema | close
+rack-focus | sharpness leaves the near subject and lands on the far one | near blurred and far sharp, then swapped | both sharp, cut | cinema | reveal
+pull-focus-follow | subject stays sharp as they grow | three sizes, always sharp, background always soft | subject drifting soft | cinema | journey
+out-of-focus-reveal | begin as colour blobs, resolve on arrival | blurred, half, sharp in order | cut, fade | cinema | reveal
+focus-breathing-pulse | soft swell in rhythm | tiny size change with focus change | zoom, static | cinema | loop
+focus-stack-look | slow drift, no blur anywhere | tiny subject, all detail sharp | shallow blur | macro | object
+slow-shutter-smear | still things sharp, moving things smear | sideways trails on the mover only | whole frame blurred | cinema | music
+staccato-shutter | every drop and crumb frozen between steps | sharp separated positions, flying droplets | motion blur | cinema | witness
+slow-motion | impact, hang, fall | frozen droplets, cloth fold, sharp particles | blur, normal speed | highspeed | process
+fast-motion | jerky speed, small held pauses | many positions, quick light change | slow smooth motion | timelapse | gag
+time-lapse-camera | shadows sweep, sky turns, lights switch on | same frame by day, dusk and night | moving frame, one time only | timelapse | minute
+hyperlapse-walk | landmark locked in the centre while the street rushes | fixed landmark, streaming edges | static frame, smooth video | timelapse | journey
+speed-ramp | fast in, hang at the peak, fast out | smeared approach, crisp peak, smeared exit | constant speed | highspeed | beatcut
+step-printed-motion | every move leaves stepped ghosts | three or four stacked ghosts, smeared light | smooth motion | cinema | music
+reverse-motion | pieces gather, steps undo | fragments flying toward the hand, arrows of motion inward | normal fall | cinema | gag
+freeze-camera-move | drops hang, viewpoint slides | suspended particles from shifting angles | moving subject | highspeed | reveal
+silhouette-exposure | the outline alone acts | pure dark shape, bright sky, readable pose | face detail, grey shape | cinema | story
+whip-focus-montage-hit | snap soft to sharp on each beat | one sharp object, others soft, strong order | slow drift | macro | beatcut
+rule-of-thirds | subject moves from one crossing to another | eyes on an upper crossing, horizon on a third | dead-centre subject | cinema | story
+centre-framing | move straight toward or away on the axis | mirror balance left and right | off-axis camera | symmetry | story
+one-point-perspective | travel straight down the axis | converging roofs and kerbs, central vanishing point | two-point corner view | symmetry | story
+two-point-perspective | slide past the corner | vertical edge forward, two vanishing sides | flat front | building | tour
+leading-lines | eye runs along the line and lands | kerb, rail or road points to the subject | lines pointing away | cinema | journey
+diagonal-composition | action runs along the diagonal | one corner-to-corner line, balanced weight | level bands | cinema | story
+triangle-composition | the top point changes owner | three heads or objects in a clear triangle | straight row | cinema | debate
+golden-spiral | movement follows the curve inward | large sweep into a tight focal point | centre stack | cinema | reveal
+frame-within-a-frame | someone enters the inner frame | dark border, lit inner picture | no border, cropped subject | cinema | observe
+negative-space | small subject waits, emptiness presses | one small subject, large calm field | clutter, centred close-up | cinema | story
+lead-room | subject moves into the open side | more space ahead than behind | nose against the edge | cinema | journey
+short-sided-framing | look presses into the edge | face near the edge it looks toward | lead room | cinema | dread
+headroom-crush | person stays low, emptiness above holds | head in the lower third, blank above | tight headroom | cinema | dread
+layered-depth | each layer acts in turn | three readable layers, overlap, size change | flat single layer | cinema | story
+foreground-framing | slide until it clears | blurred near edge, sharp middle | everything at one distance | cinema | observe
+flat-planimetric-frame | people move left and right only | parallel planes, no diagonals, even spacing | angled walls | symmetry | comedy
+repetition-and-break | hold the pattern, then the odd one moves | regular row, one different colour | random crowd | cinema | reveal
+scale-contrast | small thing moves, big thing does not | clear size gap, shared ground | equal sizes | cinema | scale
+reflection-shot | ripple breaks the reflected person | mirrored picture as the main subject | direct view only | cinema | reveal
+shadow-composition | shadow arrives before the person | long clear shadow shape, body cropped | soft shapeless shadow | noirfilm | dread
+low-horizon-frame | clouds or light move above a small world | four fifths sky, small ground | middle horizon | cinema | story
+high-horizon-frame | figure struggles across ground | four fifths ground, thin sky | middle horizon | cinema | story
+open-frame | people enter and leave the sides | figures cropped at edges, unbalanced | neat closed arrangement | handheld | observe
+closed-frame | nothing crosses the border | full objects, strong border shapes | cropped bodies | symmetry | story
+point-of-view-shot | look, blink, look again | hands or brim at the edge, eye-height movement | character's face, floating view | handheld | pov
+over-the-hood-game-camera | camera swings behind on each turn | hero's back low in frame, path ahead | front view | gameplay | journey
+keyhole-shot | eye shifts, edge hides part | black keyhole edge, small lit scene | full frame scene | cinema | observe
+binocular-view | wobble, refocus, find | double-circle mask, long-lens flatness | wide view | cinema | observe
+rifle-scope-style-view | drift and steady breathing | single circle, thin marks, far figure | real weapon detail | cinema | observe
+dashcam | steady road, sudden event | bonnet edge, wide lens, time stamp | cinematic angle | sensor | witness
+action-cam-chest-mount | arms swing into frame each step | stretched wide view, both hands | face view | phone | pov
+helmet-camera | quick head turns, tilt with the body | brim edge, tilted horizon | smooth level move | phone | pov
+selfie-stick-shot | turn on the spot, place spins behind | large near face, extended arm, wide place | hidden arm, flat lens | phone | tour
+webcam-shot | stillness, sudden lean in | slightly high angle, soft detail, screen light | cinema depth | phone | interview
+phone-vertical-shot | quick tilt to the thing | tall picture, person full height, casual level | wide frame, dolly | phone | witness
+camcorder-zoom | zoom, miss, refocus | soft video, date stamp, off centre | film grade | phone | witness
+night-vision-view | eyes shine, noise crawls | single green channel, blown lamps, grain | normal colour | sensor | witness
+drone-operator-screen | height and heading change | top view, thin marks, centred target | real military logo | sensor | observe
+periscope-view | slow rotation, water laps the glass | circle mask, waterline, far shore | full frame | cinema | observe
+underwater-half-shot | line rises and falls | curved waterline, air above, blue below | all above or all below | cinema | scale
+little-planet-360 | planet rotates and unwraps | ground as a ball, houses pointing outward | flat panorama | phone | loop
+mirror-selfie-shot | turn and show | phone hides part of face, mirror edge | camera crew | phone | lookbook
+hidden-camera | nothing moves but the people | blocked corner, odd height, poor exposure | perfect framing | sensor | witness
+eye-of-the-object-shot | lid opens, light floods, face looks in | dark edges, face leaning over the opening | outside view | cinema | gag
+academy-4-3-frame | people stack vertically | 4:3 picture, side bars | wide composition | cinema | story
+widescreen-1-85-frame | natural blocking across | slim top and bottom bars | extreme bars | cinema | story
+scope-2-39-frame | action crosses the width | thick bars, wide spread | tall composition | cinema | story
+tall-imax-frame | eye travels up | tall picture, huge vertical space | thin strip | cinema | scale
+vertical-9-16-frame | move in depth, not sideways | safe space top and bottom, one subject | wide action | phone | story
+square-1-1-frame | subject stays centred | square picture, strong centre | wide bars | photolive | story
+changing-aspect-ratio | bars slide away on the turn | narrow frame beside wide frame of same scene | random crop | cinema | reveal
+triptych-screen | action passes from panel to panel | three linked views, shared horizon | unrelated pictures | cinema | story
+iris-shot | circle tightens, holds, closes | round black mask, centred detail | fade | silentfilm | reveal
+master-shot | everyone enters, plays and leaves in view | all people and exits visible | close face | cinema | scene
+shot-reverse-shot | cut on the look, sizes match | two opposite singles, meeting eye lines | same screen side | cinema | interview
+single-take-blocking | wide becomes close because the actor walks in | three sizes in one frame path | cuts | cinema | scene
+lateral-staging | one crosses behind another | even spacing side to side, shared plane | depth stacking | symmetry | debate
+deep-staging | near person listens while far one acts | large near head, small far figure, both readable | flat line | cinema | debate
+crossing-the-line | screen direction flips on the cut | same two people swapped sides | matched direction | cinema | dread
+eyeline-match | look off, cut, see | face looking one way, object placed opposite | unrelated angle | cinema | reveal
+entrance-framing | hold empty, figure enters on one side | unbalanced empty space, then filled | subject already there | cinema | reveal
+exit-framing | hold the empty place after they go | figure half out of frame, place remains | camera following | cinema | story
+walk-into-close-up | size grows by walking only | small, medium, huge in one fixed frame | zoom, dolly | cinema | reveal
+background-action | front stays calm, back changes | clear front person, readable event behind | front person reacting | cinema | gag
+circle-blocking | each face answers the next | people around the lens, even distance | outside view | cinema | debate

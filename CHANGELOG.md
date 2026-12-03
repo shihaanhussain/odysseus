@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 (2026-12-03)
+
+- New section, Camera and shots: 204 shot sizes, angles, moves, rigs, lenses, focus and shutter techniques, compositions, devices, frame shapes and blocking patterns. Every picture was shot in one 3D set with a real lens and camera position.
+- New list page, Camera shots, angles and moves: 267 styles with the existing ones.
+- 4,325 styles.
+
 ## 2.5.0 (2026-12-03)
 
 - New section, Video editing: 79 styles in 11 groups, each with a picture, a hand-written plan and notes.
