@@ -4,29 +4,30 @@
 <meta name="description" content="Monkas: Monkas, sweating frog emote">
 <link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/monkas/">
 <meta property="og:title" content="Monkas"><meta property="og:description" content="Monkas: Monkas, sweating frog emote"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/monkas/">
-
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/monkas.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../../site.css"></head><body class="one">
 <header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
 <main class="wrap">
-<p class="held">No picture here: ours came out too close to a real character, brand or person. The prompt still works.</p>
+<img class="hero" src="../../img/monkas.jpg" width="960" height="540" alt="A picture in the style Monkas">
 <h1>Monkas</h1>
 <p class="meta">Memes, Pepe family</p>
 <p class="lead">Monkas, sweating frog emote</p>
 <p class="meta">A reference to a meme format. Any characters and trademarks belong to their owners.</p>
-<h2>Prompt</h2>
+<h2>Prompt written to match this picture</h2>
 <pre id="p1">Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Monkas, sweating frog emote</pre><button class="btn go" id="c1">Copy prompt</button>
 <h2>Make it about your subject</h2>
 <label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
 <pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
 
 <div class="row nav"><a class="btn" id="prev" href="../feels-good-man/">Previous style</a><a class="btn" id="next" href="../pepe-hands/">Next style</a><a class="btn" href="../../">All styles</a></div>
-
+<h2>More like this</h2><div class="rel"><a href="../pepe-hands/"><img src="../../img/pepe-hands.jpg" loading="lazy" width="960" height="540" alt=""><span>Pepe Hands</span></a><a href="../peepo/"><img src="../../img/peepo.jpg" loading="lazy" width="960" height="540" alt=""><span>Peepo</span></a><a href="../apu-apustaja/"><img src="../../img/apu-apustaja.jpg" loading="lazy" width="960" height="540" alt=""><span>Apu Apustaja</span></a><a href="../pepe/"><img src="../../img/pepe.jpg" loading="lazy" width="960" height="540" alt=""><span>Pepe</span></a><a href="../sad-frog/"><img src="../../img/sad-frog.jpg" loading="lazy" width="960" height="540" alt=""><span>Sad Frog</span></a><a href="../smug-pepe/"><img src="../../img/smug-pepe.jpg" loading="lazy" width="960" height="540" alt=""><span>Smug Pepe</span></a></div>
 </main>
 <footer class="wrap meta">Pictures are AI-generated.</footer>
 <script src="../../lib.js"></script>
 <script>{
-const o={"slug":"monkas","name":"Monkas","section":"Memes","group":"Pepe family","look":"Monkas, sweating frog emote","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Monkas, sweating frog emote","original":true,"meme":true,"noPicture":true,"id":3546},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+const o={"slug":"monkas","name":"Monkas","section":"Memes","group":"Pepe family","look":"Monkas, sweating frog emote","prompt":"Make one original 16:9 picture that shows this internet meme style or format at a glance. Draw a fresh, invented character or scene in the spirit of the format: no real person's likeness, no copy of a trademarked character. Centered, edge to edge. Do not write the style name or a watermark; only short caption words that the format needs. Style: Monkas, sweating frog emote","original":false,"meme":true,"id":3546},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
 $('sub').oninput=draw;draw();
 $('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
 }</script></body></html>

@@ -1,0 +1,15 @@
+name: Suggest a style
+description: A style that is missing
+labels: [new style]
+body:
+  - type: input
+    id: name
+    attributes: {label: Name of the style}
+    validations: {required: true}
+  - type: textarea
+    id: look
+    attributes: {label: What it looks like}
+    validations: {required: true}
+  - type: input
+    id: link
+    attributes: {label: A link that shows it}

@@ -2,7 +2,7 @@
 
 - **Pictures:** AI-generated through Magnific. No real artwork was copied into this repository.
 - **Creator styles:** inspired by the look of well-known channels, filmmakers and artists. Names are used only to identify a look. This project is not affiliated with or endorsed by any of them, and no picture is their work.
-- **Memes, characters and brands:** named only as references. Their trademarks and copyrights belong to their owners. Pictures judged too close to a real character, brand, logo or person were left out.
+- **Memes, characters and brands:** named only as references. Their trademarks and copyrights belong to their owners. Pictures judged too close to a real character, brand, logo or person were replaced with invented ones.
 - **Traditional and Indigenous styles:** shown as AI illustrations for reference. They are not the work of those communities and should not be presented as such.
 - **Gallery idea:** inspired by [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (docs CC BY-NC 4.0, films CC BY 4.0, code MIT). Nothing from it is included.
 - **Font:** Familjen Grotesk, SIL Open Font License, loaded from Google Fonts.

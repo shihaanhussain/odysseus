@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Finds a visual style by name or description in a library of over 2,500 (explainers, animation and anime studios, comics and manga, film, painting, crafts, print, data and maps, photography, games, 3D, effects, internet aesthetics, memes, horror) and writes the image prompt for the user's subject. Use when the user wants a picture, thumbnail, illustration or image prompt in a named art style, asks which styles fit an idea, or wants one subject tried in several styles. For still pictures, not finished videos.
+description: Finds a visual style by name or description in a library of 3,890 (explainers, animation and anime studios, comics and manga, film, painting, crafts, print, data and maps, photography, games, 3D, effects, internet aesthetics, memes, horror) and writes the image prompt for the user's subject. Use when the user wants a picture, thumbnail, illustration or image prompt in a named art style, asks which styles fit an idea, or wants one subject tried in several styles. For still pictures, not finished videos.
 ---
 
 # Style Prompts

@@ -1,5 +1,16 @@
 {
   "owner": "shihaanhussain",
   "repo": "style-bible",
-  "title": "Style Bible"
+  "title": "Style Bible",
+  "samples": [
+    "warli",
+    "stained-glass",
+    "paper-cut",
+    "wool",
+    "cyanotype",
+    "synthwave",
+    "azulejo",
+    "sashiko",
+    "isometric"
+  ]
 }
