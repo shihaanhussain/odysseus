@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infinite zoom · Style Bible</title>
+<meta name="description" content="Infinite zoom: infinite zoom">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/infinite-zoom/">
+<meta property="og:title" content="Infinite zoom"><meta property="og:description" content="Infinite zoom: infinite zoom"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/infinite-zoom/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/infinite-zoom.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/infinite-zoom.jpg" width="960" height="540" alt="A picture in the style Infinite zoom">
+<h1>Infinite zoom</h1>
+<p class="meta">Internet and culture, AI process styles</p>
+
+
+<h2>Prompt behind this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: infinite zoom</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+
+<div class="row nav"><a class="btn" id="prev" href="../latent-morph/">Previous style</a><a class="btn" id="next" href="../style-transfer/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../latent-morph/"><img src="../../img/latent-morph.jpg" loading="lazy" width="960" height="540" alt=""><span>Latent morph</span></a><a href="../style-transfer/"><img src="../../img/style-transfer.jpg" loading="lazy" width="960" height="540" alt=""><span>Style transfer</span></a><a href="../image-to-video/"><img src="../../img/image-to-video.jpg" loading="lazy" width="960" height="540" alt=""><span>Image-to-video</span></a><a href="../prompt-evolution/"><img src="../../img/prompt-evolution.jpg" loading="lazy" width="960" height="540" alt=""><span>Prompt-evolution</span></a><a href="../face-to-character/"><img src="../../img/face-to-character.jpg" loading="lazy" width="960" height="540" alt=""><span>Face-to-character</span></a><a href="../video-to-animation/"><img src="../../img/video-to-animation.jpg" loading="lazy" width="960" height="540" alt=""><span>Video-to-animation</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"infinite-zoom","name":"Infinite zoom","section":"Internet and culture","group":"AI process styles","look":"infinite zoom","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: infinite zoom","original":true,"id":3363},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

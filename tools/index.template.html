@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{N}} visual styles, each with an image prompt to copy.">
+<link rel="canonical" href="{{BASE}}/">
+<meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{N}} visual styles, each with an image prompt to copy."><meta property="og:image" content="{{BASE}}/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="site.css"></head><body>
+<div class="wall" id="wall" aria-label="A sample of styles"></div>
+<header class="wrap"><h1>Every style, with a prompt to make it</h1>
+<p class="lead">{{N}} styles from explainers and cave art to memes, each with a prompt to copy. Type your own subject and every prompt changes to match.</p>
+<nav class="views" aria-label="Links"><a class="btn" href="{{GH}}">GitHub and Claude skill</a></nav></header>
+<main id="gallery">
+<div class="tools"><div class="wrap">
+<label>Search<input id="q" type="search" placeholder="vox explainer, doge, ink, map"></label>
+<label>Section<select id="sec"></select></label>
+<label>Group<select id="grp"></select></label>
+<label>Your subject (empty: the standard prompt)<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+</div></div>
+<div class="wrap"><div class="bar"><span id="count" aria-live="polite"></span><button class="btn" id="all">Copy all shown prompts</button></div>
+<nav id="heads" class="heads" aria-label="Main headings"></nav>
+<div class="grid" id="grid"></div><p class="empty" id="none" hidden>No style matches. <button class="btn" id="reset">Clear search</button></p></div></main>
+<footer class="wrap meta">Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation. <a href="{{GH}}/blob/main/CREDITS.md">Credits</a></footer>
+<dialog id="dlg" aria-labelledby="dn"><div class="big pic" id="dp"></div><div class="in"><h2 id="dn"></h2><p class="meta" id="dm"></p>
+<h3 id="l1"></h3><pre id="p1"></pre><button class="btn go" id="c1">Copy prompt</button>
+<h3>With your subject</h3><pre id="p2"></pre>
+<div class="row"><button class="btn" id="c2">Copy this version</button><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn" id="cl">Close</button></div>
+<p class="meta" id="du"></p></div></dialog>
+<script src="lib.js"></script>
+<script src="data.js"></script>
+<script>{
+const S=(window.STYLES||[]).map(o=>({...o,n:o.name,s:o.section,g:o.group,d:o.look,e:o.prompt,b:o.best,r:o.reference})),$=i=>document.getElementById(i),mine=SPL.mine,copy=SPL.copy;
+let shown=S,cur=0;
+const pos=o=>{const k=o.id%24;return (k%4)*100/3+'% '+Math.floor(k/4)*20+'%'};
+const url=o=>'sprites/s'+String(Math.floor(o.id/24)).padStart(2,'0')+'.jpg';
+const paint=(el,o)=>{el.classList.toggle('held',!!o.noPicture);if(o.noPicture){el.style.backgroundImage='none';el.textContent=o.pending?'Picture not made yet':'No picture, prompt only';return}el.textContent='';el.style.backgroundImage='url('+url(o)+')';el.style.backgroundPosition=pos(o)};
+const sub=()=>$('sub').value.trim(),prompt=o=>sub()?mine(o,sub()):o.e;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){paint(e.target.querySelector('.pic'),S[+e.target.dataset.i]);io.unobserve(e.target)}}),{rootMargin:'500px'});
+const cards=S.map(o=>{const c=document.createElement('article');c.className='card';c.dataset.i=o.id;io.observe(c);const b=document.createElement('button');b.className='open';b.setAttribute('aria-label','Open '+o.n);
+ const p=document.createElement('span');p.className='pic';
+ const n=document.createElement('strong');n.textContent=o.n;const g=document.createElement('small');g.textContent=o.g==='Creators'||o.g==='Main list'?o.s:o.g;b.append(p,n,g);
+ if(o.d.toLowerCase()!==o.n.toLowerCase()){const i=document.createElement('i');i.textContent=o.d;b.append(i)}
+ const k=document.createElement('button');k.className='copy';k.textContent='Copy prompt';k.onclick=()=>copy(prompt(o),k);b.onclick=()=>open(o);c.append(b,k);c.hay=(o.n+' '+o.g+' '+o.s+' '+o.d+' '+(o.r||'')+' '+(o.b||'')+(/^Explainer/.test(o.s)?' explainer explainers':'')).toLowerCase();return c});
+const heads=[];let lastH='';cards.forEach((c,i)=>{const o=S[i],k=o.s+'|'+o.g;if(k!==lastH){lastH=k;const h=document.createElement('h2');h.className='gh';h.textContent=o.g;const m=document.createElement('small');m.textContent=o.s;h.append(m);h.from=i;heads.push(h);$('grid').append(h)}$('grid').append(c)});
+const opts=(el,a,first)=>{el.textContent='';for(const [v,t] of [['',first],...a]){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}};
+const tally=(k,f=()=>true)=>{const m=new Map();S.filter(f).forEach(o=>m.set(o[k],(m.get(o[k])||0)+1));return [...m].map(([v,n])=>[v,v+' ('+n+')'])};
+opts($('sec'),tally('s'),'All sections ('+S.length+')');
+const groups=()=>opts($('grp'),$('sec').value?tally('g',o=>o.s===$('sec').value):[],'All groups');
+const run=()=>{const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),s=$('sec').value,g=$('grp').value;
+ shown=S.filter((o,i)=>{const y=(!s||o.s===s)&&(!g||o.g===g)&&w.every(x=>cards[i].hay.includes(x));cards[i].hidden=!y;return y});
+ $('count').textContent=shown.length.toLocaleString('en')+(shown.length===1?' style':' styles')+(sub()?', with your subject':'');$('none').hidden=!!shown.length;heads.forEach((h,j)=>{const e=j+1<heads.length?heads[j+1].from:S.length;let any=false;for(let i=h.from;i<e&&!any;i++)any=!cards[i].hidden;h.hidden=!any});document.querySelectorAll('#heads button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));$('all').disabled=!shown.length};
+$('q').oninput=$('sub').oninput=$('grp').onchange=run;$('sec').onchange=()=>{groups();run()};
+$('reset').onclick=()=>{$('q').value='';$('sec').value='';groups();run()};
+$('all').onclick=()=>copy(shown.map(o=>o.n+' ['+o.s+', '+o.g+']\n'+prompt(o)).join('\n\n'),$('all'));
+const open=o=>{cur=shown.indexOf(o);const d=$('dp');d.style.backgroundSize='';paint(d,o);
+ if(!o.noPicture){d.style.backgroundImage='url(img/'+o.slug+'.jpg)';d.style.backgroundSize='cover';d.style.backgroundPosition='center'}
+ $('dn').textContent=o.n;$('dm').textContent=o.s+', '+o.g+(o.r?'. Reference: '+o.r:'')+(o.b?'. Best for: '+o.b:'');
+ $('l1').textContent=o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture';$('p1').textContent=o.e;$('p2').textContent=mine(o,sub()||'[your subject]');
+ {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Open the page for this style';$('du').replaceChildren(a)}
+ if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
+const step=n=>{if(shown.length)open(shown[(cur+n+shown.length)%shown.length])};
+$('c1').onclick=()=>copy($('p1').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('cl').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('dlg').onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+const pick=[...Array(16)].map((_,i)=>S.slice(Math.floor((i+.37)*S.length/16)).find(o=>!o.noPicture)).filter(Boolean);
+for(const o of pick){const b=document.createElement('button');b.className='pic';b.setAttribute('aria-label',o.n);b.title=o.n;paint(b,o);b.onclick=()=>open(o);$('wall').append(b)}
+[['','All',S.length],...tally('s').map(([v])=>[v,v,S.filter(o=>o.s===v).length])].forEach(([v,n,c])=>{const b=document.createElement('button');b.dataset.s=v;b.textContent=n+' ';const m=document.createElement('small');m.textContent=c;b.append(m);b.onclick=()=>{$('sec').value=v;groups();run()};$('heads').append(b)});
+groups();run();
+}</script></body></html>

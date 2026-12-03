@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Point-and-shoot · Style Bible</title>
+<meta name="description" content="Point-and-shoot: point-and-shoot">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/point-and-shoot/">
+<meta property="og:title" content="Point-and-shoot"><meta property="og:description" content="Point-and-shoot: point-and-shoot"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/point-and-shoot/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/point-and-shoot.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/point-and-shoot.jpg" width="960" height="540" alt="A picture in the style Point-and-shoot">
+<h1>Point-and-shoot</h1>
+<p class="meta">Photography, Photography basics</p>
+
+
+<h2>Prompt behind this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: point-and-shoot</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+
+<div class="row nav"><a class="btn" id="prev" href="../disposable-flash/">Previous style</a><a class="btn" id="next" href="../tilt-shift/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../tilt-shift/"><img src="../../img/tilt-shift.jpg" loading="lazy" width="960" height="540" alt=""><span>Tilt-shift</span></a><a href="../long-exposure/"><img src="../../img/long-exposure.jpg" loading="lazy" width="960" height="540" alt=""><span>Long exposure</span></a><a href="../daguerreotype/"><img src="../../img/daguerreotype.jpg" loading="lazy" width="960" height="540" alt=""><span>Daguerreotype</span></a><a href="../autochrome/"><img src="../../img/autochrome.jpg" loading="lazy" width="960" height="540" alt=""><span>Autochrome</span></a><a href="../tintype/"><img src="../../img/tintype.jpg" loading="lazy" width="960" height="540" alt=""><span>Tintype</span></a><a href="../pictorialism/"><img src="../../img/pictorialism.jpg" loading="lazy" width="960" height="540" alt=""><span>Pictorialism</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"point-and-shoot","name":"Point-and-shoot","section":"Photography","group":"Photography basics","look":"point-and-shoot","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: point-and-shoot","original":true,"context":true,"id":2761},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

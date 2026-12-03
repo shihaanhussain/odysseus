@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stick figure · Style Bible</title>
+<meta name="description" content="Stick figure: stick figure">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/stick-figure/">
+<meta property="og:title" content="Stick figure"><meta property="og:description" content="Stick figure: stick figure"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/stick-figure/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/stick-figure.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/stick-figure.jpg" width="960" height="540" alt="A picture in the style Stick figure">
+<h1>Stick figure</h1>
+<p class="meta">Explainer, Looks: Characters</p>
+
+
+<h2>Prompt behind this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: stick figure</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+
+<div class="row nav"><a class="btn" id="prev" href="../storytime/">Previous style</a><a class="btn" id="next" href="../country-characters/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../country-characters/"><img src="../../img/country-characters.jpg" loading="lazy" width="960" height="540" alt=""><span>Country characters</span></a><a href="../paint-style/"><img src="../../img/paint-style.jpg" loading="lazy" width="960" height="540" alt=""><span>Paint-style</span></a><a href="../cartoon/"><img src="../../img/cartoon.jpg" loading="lazy" width="960" height="540" alt=""><span>Cartoon</span></a><a href="../comic-strip/"><img src="../../img/comic-strip.jpg" loading="lazy" width="960" height="540" alt=""><span>Comic strip</span></a><a href="../mascots/"><img src="../../img/mascots.jpg" loading="lazy" width="960" height="540" alt=""><span>Mascots</span></a><a href="../anime/"><img src="../../img/anime.jpg" loading="lazy" width="960" height="540" alt=""><span>Anime</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"stick-figure","name":"Stick figure","section":"Explainer","group":"Looks: Characters","look":"stick figure","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: stick figure","original":true,"context":true,"id":475},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

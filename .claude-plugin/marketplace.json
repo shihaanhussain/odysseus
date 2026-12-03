@@ -1,0 +1,13 @@
+{
+  "name": "style-bible",
+  "owner": {
+    "name": "shihaanhussain"
+  },
+  "plugins": [
+    {
+      "name": "style-prompts",
+      "source": "./plugin",
+      "description": "Find any of 3,890 visual styles and make a picture in it."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mappa mundi · Style Bible</title>
+<meta name="description" content="Mappa mundi: Circular medieval world, cities and creatures">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/mappa-mundi/">
+<meta property="og:title" content="Mappa mundi"><meta property="og:description" content="Mappa mundi: Circular medieval world, cities and creatures"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/mappa-mundi/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/mappa-mundi.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/mappa-mundi.jpg" width="960" height="540" alt="A picture in the style Mappa mundi">
+<h1>Mappa mundi</h1>
+<p class="meta">Data, maps and diagrams, Maps</p>
+<p class="lead">Circular medieval world, cities and creatures</p>
+
+<h2>Prompt written to match this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Mappa mundi, circular medieval world, cities and creatures</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+
+<div class="row nav"><a class="btn" id="prev" href="../evacuation-map/">Previous style</a><a class="btn" id="next" href="../globe-projection/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../globe-projection/"><img src="../../img/globe-projection.jpg" loading="lazy" width="960" height="540" alt=""><span>Globe projection</span></a><a href="../dymaxion-map/"><img src="../../img/dymaxion-map.jpg" loading="lazy" width="960" height="540" alt=""><span>Dymaxion map</span></a><a href="../night-lights-map/"><img src="../../img/night-lights-map.jpg" loading="lazy" width="960" height="540" alt=""><span>Night-lights map</span></a><a href="../change-detection-map/"><img src="../../img/change-detection-map.jpg" loading="lazy" width="960" height="540" alt=""><span>Change-detection map</span></a><a href="../star-chart/"><img src="../../img/star-chart.jpg" loading="lazy" width="960" height="540" alt=""><span>Star chart</span></a><a href="../moon-map/"><img src="../../img/moon-map.jpg" loading="lazy" width="960" height="540" alt=""><span>Moon map</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"mappa-mundi","name":"Mappa mundi","section":"Data, maps and diagrams","group":"Maps","look":"Circular medieval world, cities and creatures","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Mappa mundi, circular medieval world, cities and creatures","original":false,"id":2668},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

@@ -1,0 +1,36 @@
+// node tools/build.mjs : data/styles.json + config.json -> docs/ (the site) and the skill's copy of the data
+import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
+const R=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),P=(...a)=>path.join(R,...a),read=f=>fs.readFileSync(P(f),'utf8');
+const C=JSON.parse(read('config.json')),S=JSON.parse(read('data/styles.json'));
+const base=`https://${C.owner.toLowerCase()}.github.io/${C.repo}`,gh=`https://github.com/${C.owner}/${C.repo}`;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const n=S.length.toLocaleString('en');
+const fill=(t,m)=>t.replace(/\{\{(\w+)\}\}/g,(_,k)=>{if(!(k in m))throw Error('no value for '+k);return m[k]});
+S.forEach((o,i)=>o.id=i);
+fs.writeFileSync(P('docs/data.js'),'window.STYLES=[\n'+S.map(o=>JSON.stringify(o)).join(',\n')+'\n];');
+fs.writeFileSync(P('docs/.nojekyll'),'');
+fs.writeFileSync(P('docs/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base}));
+const t=read('tools/style.template.html');
+fs.rmSync(P('docs/styles'),{recursive:true,force:true});
+for(const o of S){const sibs=S.filter(x=>x.section===o.section),i=sibs.indexOf(o),near=S.filter(x=>x.section===o.section&&x.group===o.group&&x!==o&&!x.noPicture);
+ const k=Math.max(0,near.findIndex(x=>x.id>o.id));const rel=near.length<=6?near:[...near,...near].slice(k,k+6);
+ const pv=sibs[(i-1+sibs.length)%sibs.length],nx=sibs[(i+1)%sibs.length];
+ const desc=`${o.name}: ${o.look}`.slice(0,155);
+ const notes=[];if(o.best)notes.push(['Best for',o.best]);if(o.palette)notes.push(['Palette',o.palette]);if(o.avoid)notes.push(['Avoid',o.avoid]);if(o.reference)notes.push(['Reference',o.reference]);
+ fs.mkdirSync(P('docs/styles',o.slug),{recursive:true});
+ fs.writeFileSync(P('docs/styles',o.slug,'index.html'),fill(t,{NAME:esc(o.name),DESC:esc(desc),URL:`${base}/styles/${o.slug}/`,TITLE:esc(C.title),GH:gh,
+  OG:o.noPicture?'':`<meta property="og:image" content="${base}/img/${o.slug}.jpg">\n<meta name="twitter:card" content="summary_large_image">`,
+  PIC:o.noPicture?'<p class="held">'+(o.pending?'No picture yet. The prompt is ready to use.':'No picture here: ours came out too close to a real character, brand or person. The prompt still works.')+'</p>':`<img class="hero" src="../../img/${o.slug}.jpg" width="960" height="540" alt="A picture in the style ${esc(o.name)}">`,
+  SECTION:esc(o.section),GROUP:esc(o.group),LOOK:o.look.toLowerCase()===o.name.toLowerCase()?'':`<p class="lead">${esc(o.look)}</p>`,
+  NOTE:o.inspired?'<p class="meta">Inspired by this look. Not affiliated with or endorsed by the creator.</p>':o.meme?'<p class="meta">A reference to a meme format. Any characters and trademarks belong to their owners.</p>':'',
+  NOTES:notes.length?'<dl>'+notes.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>':'',
+  LABEL:o.noPicture?'Prompt':o.original?'Prompt behind this picture':'Prompt written to match this picture',PROMPT:esc(o.prompt),JSON:JSON.stringify(o).replace(/</g,'\\u003c'),
+  REL:rel.length?'<h2>More like this</h2><div class="rel">'+rel.map(x=>`<a href="../${x.slug}/"><img src="../../img/${x.slug}.jpg" loading="lazy" width="960" height="540" alt=""><span>${esc(x.name)}</span></a>`).join('')+'</div>':'',
+  PREV:pv.slug,NEXT:nx.slug}))}
+fs.writeFileSync(P('docs/sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+['/',...S.map(o=>`/styles/${o.slug}/`)].map(u=>`<url><loc>${base}${u}</loc></url>`).join('\n')+'\n</urlset>\n');
+fs.writeFileSync(P('plugin/skills/style-prompts/styles.json'),'[\n'+S.map(({id,noPicture,original,pending,...o})=>JSON.stringify(o)).join(',\n')+'\n]\n');
+fs.writeFileSync(P('.claude-plugin/marketplace.json'),JSON.stringify({name:C.repo,owner:{name:C.owner},plugins:[{name:'style-prompts',source:'./plugin',description:`Find any of ${n} visual styles and make a picture in it.`}]},null,2)+'\n');
+fs.writeFileSync(P('plugin/.claude-plugin/plugin.json'),JSON.stringify({name:'style-prompts',version:'1.0.0',description:`Find any of ${n} visual styles and make a picture in it.`,author:{name:C.owner},repository:gh},null,2)+'\n');
+const sec=new Map();S.forEach(o=>sec.set(o.section,(sec.get(o.section)||0)+1));
+fs.writeFileSync(P('README.md'),fill(read('tools/README.template.md'),{TITLE:C.title,N:n,PICS:S.filter(o=>!o.noPicture).length.toLocaleString('en'),HELD:S.filter(o=>o.noPicture&&!o.pending).length,PENDING:S.filter(o=>o.pending).length,SECTIONS:[...sec].map(([a,b])=>`| ${a} | ${b} |`).join('\n'),BASE:base,GH:gh,OWNER:C.owner,REPO:C.repo}));
+console.log(n,'styles built for',base);

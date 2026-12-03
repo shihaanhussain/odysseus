@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case study · Style Bible</title>
+<meta name="description" content="Case study: One concrete example shows a mechanism">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/case-study/">
+<meta property="og:title" content="Case study"><meta property="og:description" content="Case study: One concrete example shows a mechanism"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/case-study/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/case-study.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/case-study.jpg" width="960" height="540" alt="A picture in the style Case study">
+<h1>Case study</h1>
+<p class="meta">Explainer, Formats: Time and story</p>
+<p class="lead">One concrete example shows a mechanism</p>
+
+<h2>Prompt written to match this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: one shop opened like a file with causes and results</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+<dl><dt>Best for</dt><dd>Business, policy, engineering</dd></dl>
+<div class="row nav"><a class="btn" id="prev" href="../ethnographic-explainer/">Previous style</a><a class="btn" id="next" href="../reenactment/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../reenactment/"><img src="../../img/reenactment.jpg" loading="lazy" width="960" height="540" alt=""><span>Reenactment</span></a><a href="../fiction-or-parable/"><img src="../../img/fiction-or-parable.jpg" loading="lazy" width="960" height="540" alt=""><span>Fiction or parable</span></a><a href="../comedy-sketch-or-parody/"><img src="../../img/comedy-sketch-or-parody.jpg" loading="lazy" width="960" height="540" alt=""><span>Comedy sketch or parody</span></a><a href="../historical-timeline/"><img src="../../img/historical-timeline.jpg" loading="lazy" width="960" height="540" alt=""><span>Historical timeline</span></a><a href="../minute-by-minute/"><img src="../../img/minute-by-minute.jpg" loading="lazy" width="960" height="540" alt=""><span>Minute-by-minute</span></a><a href="../cause-and-effect-chain/"><img src="../../img/cause-and-effect-chain.jpg" loading="lazy" width="960" height="540" alt=""><span>Cause-and-effect chain</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"case-study","name":"Case study","section":"Explainer","group":"Formats: Time and story","look":"One concrete example shows a mechanism","best":"Business, policy, engineering","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: one shop opened like a file with causes and results","original":false,"scene":"one shop opened like a file with causes and results","id":389},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

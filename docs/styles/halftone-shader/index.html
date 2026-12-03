@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halftone shader · Style Bible</title>
+<meta name="description" content="Halftone shader: 3D form shaded by comic dots">
+<link rel="canonical" href="https://shihaanhussain.github.io/style-bible/styles/halftone-shader/">
+<meta property="og:title" content="Halftone shader"><meta property="og:description" content="Halftone shader: 3D form shaded by comic dots"><meta property="og:url" content="https://shihaanhussain.github.io/style-bible/styles/halftone-shader/">
+<meta property="og:image" content="https://shihaanhussain.github.io/style-bible/img/halftone-shader.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">Style Bible</a><a href="https://github.com/shihaanhussain/style-bible">GitHub</a></header>
+<main class="wrap">
+<img class="hero" src="../../img/halftone-shader.jpg" width="960" height="540" alt="A picture in the style Halftone shader">
+<h1>Halftone shader</h1>
+<p class="meta">3D and miniature, Rendered looks</p>
+<p class="lead">3D form shaded by comic dots</p>
+
+<h2>Prompt written to match this picture</h2>
+<pre id="p1">Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Halftone shader, 3D form shaded by comic dots</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+
+<div class="row nav"><a class="btn" id="prev" href="../ink-shader/">Previous style</a><a class="btn" id="next" href="../x-ray-3d/">Next style</a><a class="btn" href="../../">All styles</a></div>
+<h2>More like this</h2><div class="rel"><a href="../x-ray-3d/"><img src="../../img/x-ray-3d.jpg" loading="lazy" width="960" height="540" alt=""><span>X-ray 3D</span></a><a href="../stylized-avatar/"><img src="../../img/stylized-avatar.jpg" loading="lazy" width="960" height="540" alt=""><span>Stylized avatar</span></a><a href="../metaverse-lobby/"><img src="../../img/metaverse-lobby.jpg" loading="lazy" width="960" height="540" alt=""><span>Metaverse lobby</span></a><a href="../cad-render/"><img src="../../img/cad-render.jpg" loading="lazy" width="960" height="540" alt=""><span>CAD render</span></a><a href="../archviz/"><img src="../../img/archviz.jpg" loading="lazy" width="960" height="540" alt=""><span>Archviz</span></a><a href="../medical-cgi/"><img src="../../img/medical-cgi.jpg" loading="lazy" width="960" height="540" alt=""><span>Medical CGI</span></a></div>
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={"slug":"halftone-shader","name":"Halftone shader","section":"3D and miniature","group":"Rendered looks","look":"3D form shaded by comic dots","prompt":"Make one original 16:9 picture that shows what the visual style named below looks like. Use a simple clear subject that suits the style, with its materials, marks, palette and layout obvious at thumbnail size. All people and characters are fictional and invented: no real person's likeness, no copy of an existing artwork or logo. Artwork edge to edge. Do not write the style name, a watermark or a frame in the picture; only short words that the style itself needs. Style: Halftone shader, 3D form shaded by comic dots","original":false,"id":2991},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

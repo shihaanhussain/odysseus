@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{NAME}} · {{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="{{NAME}}"><meta property="og:description" content="{{DESC}}"><meta property="og:url" content="{{URL}}">
+{{OG}}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../../site.css"></head><body class="one">
+<header class="wrap top"><a href="../../">{{TITLE}}</a><a href="{{GH}}">GitHub</a></header>
+<main class="wrap">
+{{PIC}}
+<h1>{{NAME}}</h1>
+<p class="meta">{{SECTION}}, {{GROUP}}</p>
+{{LOOK}}
+{{NOTE}}
+<h2>{{LABEL}}</h2>
+<pre id="p1">{{PROMPT}}</pre><button class="btn go" id="c1">Copy prompt</button>
+<h2>Make it about your subject</h2>
+<label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
+<pre id="p2"></pre><button class="btn go" id="c2">Copy this version</button>
+{{NOTES}}
+<div class="row nav"><a class="btn" id="prev" href="../{{PREV}}/">Previous style</a><a class="btn" id="next" href="../{{NEXT}}/">Next style</a><a class="btn" href="../../">All styles</a></div>
+{{REL}}
+</main>
+<footer class="wrap meta">Pictures are AI-generated.</footer>
+<script src="../../lib.js"></script>
+<script>{
+const o={{JSON}},$=i=>document.getElementById(i),draw=()=>$('p2').textContent=SPL.mine(o,$('sub').value.trim()||'[your subject]');
+$('sub').oninput=draw;draw();
+$('c1').onclick=()=>SPL.copy(o.prompt,$('c1'));$('c2').onclick=()=>SPL.copy($('p2').textContent,$('c2'));
+}</script></body></html>

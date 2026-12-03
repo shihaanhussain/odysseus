@@ -1,0 +1,9 @@
+{
+  "name": "style-prompts",
+  "version": "1.0.0",
+  "description": "Find any of 3,890 visual styles and make a picture in it.",
+  "author": {
+    "name": "shihaanhussain"
+  },
+  "repository": "https://github.com/shihaanhussain/style-bible"
+}
