@@ -16,3 +16,4 @@ for(const k in notes)if(!seen.has(k))bad.push(k+': notes for a style that does n
 console.log(S.filter(o=>notes[o.slug]).length,'styles with their own picture notes,',S.filter(o=>now[o.slug][3]).length,'plans by hand');
 console.log(S.length,'styles,',bad.length,'problems');
 if(bad.length){console.error(bad.slice(0,40).join('\n'));process.exit(1)}
+for(const f of ['docs/index.html','docs/styles/'+S[0].slug+'/index.html'])for(const m of fs.readFileSync(f,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);

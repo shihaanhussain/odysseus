@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (2026-12-03)
+## 2.1.1 (2026-12-03)
 
 - Image prompts are about twice as long and cover staging, palette, light, depth, proof details and an acceptance check. Negative prompts cover medium, group and common image-model errors.
 - The gallery shows the full prompt and the negative prompt.

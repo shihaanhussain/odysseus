@@ -37,9 +37,7 @@ let shown=S,cur=0;
 const pos=o=>{const k=o.id%24;return (k%4)*100/3+'% '+Math.floor(k/4)*20+'%'};
 const url=o=>'sprites/s'+String(Math.floor(o.id/24)).padStart(2,'0')+'.jpg';
 const paint=(el,o)=>{el.classList.toggle('held',!!o.noPicture);if(o.noPicture){el.style.backgroundImage='none';el.textContent=o.pending?'Picture not made yet':'No picture, prompt only';return}el.textContent='';el.style.backgroundImage='url('+url(o)+')';el.style.backgroundPosition=pos(o)};
-const sub=()=>$('sub').value.trim(),parts=o=>PLAN.detail(o,PLANS,sub()||"[your subject]"),prompt=o=>{const d=parts(o);return d.prompt+"
-
-NEGATIVE: "+d.negative};
+const sub=()=>$('sub').value.trim(),parts=o=>PLAN.detail(o,PLANS,sub()||"[your subject]"),prompt=o=>{const d=parts(o);return d.prompt+"\n\nNEGATIVE: "+d.negative};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){paint(e.target.querySelector('.pic'),S[+e.target.dataset.i]);io.unobserve(e.target)}}),{rootMargin:'500px'});
 const cards=S.map(o=>{const c=document.createElement('article');c.className='card';c.dataset.i=o.id;io.observe(c);const b=document.createElement('button');b.className='open';b.setAttribute('aria-label','Open '+o.n);
  const p=document.createElement('span');p.className='pic';
@@ -64,9 +62,7 @@ const open=o=>{cur=shown.indexOf(o);const d=$('dp');d.style.backgroundSize='';pa
  {const a=document.createElement('a');a.href='styles/'+o.slug+'/';a.textContent='Video plan and the prompt behind the picture';$('du').replaceChildren(a)}
  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const step=n=>{if(shown.length)open(shown[(cur+n+shown.length)%shown.length])};
-$('c1').onclick=()=>copy($('p1').textContent+'
-
-NEGATIVE: '+$('p3').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
+$('c1').onclick=()=>copy($('p1').textContent+'\n\nNEGATIVE: '+$('p3').textContent,$('c1'));$('c2').onclick=()=>copy($('p2').textContent,$('c2'));
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('cl').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('dlg').onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
