@@ -4,7 +4,7 @@
 
 <h1 align="center">Style Bible</h1>
 
-<p align="center"><b>4,041 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>4,042 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
@@ -15,8 +15,8 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-4%2C041-111" alt="4,041 styles">
-  <img src="https://img.shields.io/badge/pictures-4%2C041-111" alt="4,041 pictures">
+  <img src="https://img.shields.io/badge/styles-4%2C042-111" alt="4,042 styles">
+  <img src="https://img.shields.io/badge/pictures-4%2C042-111" alt="4,042 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
@@ -51,13 +51,13 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 <tr><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 4,041](https://shihaanhussain.github.io/style-bible/)
+[See all 4,042](https://shihaanhussain.github.io/style-bible/)
 
 ## Sections
 
 | Section | Styles |
 |---|--:|
-| Explainer | 633 |
+| Explainer | 634 |
 | Animation | 525 |
 | Film and documentary | 174 |
 | Painting and illustration | 301 |
@@ -110,7 +110,7 @@ You need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothi
 
 - Styles that can be drawn (stick figure, silhouette, pixel, blueprint, map, print and many more) are free.
 - Clay, puppets, live action and detailed anime look best with a video model. The skill quotes the price first. Without one, it moves layers of a still, which is simpler.
-- 4,041 styles have a hand-written plan, and 4,041 of them also have hand-written picture notes. The other 0 plans combine one of 163 written motion recipes with the style's own look.
+- 4,042 styles have a hand-written plan, and 4,042 of them also have hand-written picture notes. The other 0 plans combine one of 163 written motion recipes with the style's own look.
 - The ten films above are the ones tested from start to finish. The model route has not been tested yet.
 
 ### Without Claude Code

@@ -436,6 +436,7 @@ Liquid morphing | morph | chain | Blob never cuts between objects
 Gradients | generative | essay | Color field shifts at argument turn
 Glass | interface | solve | Panels refract the active object
 Talking head | host | why | Punch in at doubt and answer
+Cinematic podcast edit | captions | essay | Headline rises on the spoken word, footage pushes up with blur into a navy 3D object that acts out the line, footage shrinks to a card, punch-in on the key claim
 Studio host | host | how | Prop and screen answer gestures
 Lecture with graphics | host | tutorial | Pointer and figure stay synced
 Walk-and-talk | walkhost | hidden | Arrival equals answer

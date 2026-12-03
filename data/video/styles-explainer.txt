@@ -435,6 +435,7 @@ liquid-morphing | - | blob to blob, gooey neck, smooth | cuts, edges
 gradients | - | colour drift, soft shapes, slow | line, texture
 glass | - | blur panels, thin edge, colour behind | opaque, grit
 talking-head | - | eye-level face, soft key, clean cut | crowd, shake
+cinematic-podcast-edit | - | dark-graded speaker, stacked headline, red keyword, navy void, one real 3D prop with floor shadow | yellow captions, flat icons, stock b-roll
 studio-host | - | desk, screen panel, balanced light | street, grain
 lecture-with-graphics | - | podium, slide zoom, audience backs | gloss, montage
 walk-and-talk | - | walking two-shot, street passes, steady | desk, graphics

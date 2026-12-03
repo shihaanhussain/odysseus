@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 (2026-12-03)
+
+- New style: Cinematic podcast edit, with its picture, hand-written plan and notes. 4,042 styles.
+
 ## 2.4.0 (2026-12-03)
 
 - Every one of the 4,041 styles now has its own hand-written motion, picture notes and negatives.
