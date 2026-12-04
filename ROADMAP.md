@@ -35,8 +35,8 @@ Legend: **Done**, **Partly**, **Not started**.
 |---|---|---|
 | Three levels | Done in lifecycle, script, storyboard, publishing, lighting | No-slop guide |
 | No-slop rules | Done in every guide so far | Add to each new guide |
-| A worked example | Not started | One real video taken through every stage, with every file kept, so a beginner can copy it |
-| The guided skill | Partly | A `project.mjs` that makes the project folder, tracks which stage is done, and says what is next |
+| A worked example | Partly (2.30.0) | `examples/project-molasses/`: a 30-second Short taken through stages 0 to 7 with every check passing. Next: light to measure, once those tools exist |
+| The guided skill | Done (2.30.0) | `project.mjs`: new, status (17 stages read from the files), next, done, undo, log |
 | Learning | Ongoing | Research outliers for each stage before writing its guide; keep sources |
 
 ## Order of work
@@ -49,7 +49,7 @@ Legend: **Done**, **Partly**, **Not started**.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
 7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template (done, 2.28.0).
 8. Done (2.29.0): make: shooting guide, AI video guide.
-9. The guided project: `project.mjs` and the worked example.
+9. Done (2.30.0): the guided project: `project.mjs` and the worked example.
 10. Promote and measure guides.
 11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
 

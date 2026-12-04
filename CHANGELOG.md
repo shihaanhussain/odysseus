@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.30.0 (2026-12-04)
+
+- New `project.mjs`: `new` makes one folder per video (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script to fill in; `status` reads the files and runs the brief, fact and camera checks to show which of the 17 stages are done, started or to do; `next` names the next stage, its guide and the commands; `done` and `undo` mark stages a file can't prove; `log` keeps views, click-through and retention after posting.
+- New worked example, `examples/project-molasses/`: a 30-second Short on the 1919 Boston molasses flood, taken through stages 0 to 7 with sourced facts (two independent sources per claim, a primary source, a disputed table) and every check passing.
+- `facts.mjs`: estimates said with "about" no longer need a primary source; comment lines in the script are skipped; names after "In", "The" and similar words are matched without them.
+
 ## 2.29.0 (2026-12-04)
 
 - New shooting guide: gear in the order to buy it, camera settings, framing, light and sound on set, talking to camera, b-roll and the five-shot sequence, coverage and continuity, the shooting order, files, permission and safety, three levels.

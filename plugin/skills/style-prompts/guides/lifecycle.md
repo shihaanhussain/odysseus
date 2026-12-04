@@ -6,6 +6,8 @@ Do the stages in order the first time. Later you will loop back: the numbers at 
 
 Names in `code` are styles in this library. Guides named here are in `guides/`.
 
+To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a finished example of stages 0 to 7.
+
 ## Stage 0. What is it for?
 
 **Job:** know why the video exists before anything else.

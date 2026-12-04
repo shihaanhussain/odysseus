@@ -93,7 +93,8 @@ if (o.check) {
     for (const w of new Set(start)) warn.push(`${n}: ${w}.`);
     if (hard && doms.size < 2) warn.push(`${n}: ${doms.size ? 'one independent source' : 'no strong source'}. Numbers, dates, names, quotes and "first/only/biggest" need two that did not copy each other.`);
     const prim = /primary/i.test(r.kind) || good.some(s => PRIMARY.test(s));
-    if (/\d/.test(r.claim) && !prim) warn.push(`${n}: a number with no primary source (the study, record, dataset or document itself).`);
+    const est = /estimate/i.test(r.kind) && /\b(about|around|roughly|estimated|up to|as many as|nearly)\b/i.test(r.claim);
+    if (/\d/.test(r.claim) && !prim && !est) warn.push(`${n}: a number with no primary source (the study, record, dataset or document itself).`);
     if (/\b(studies show|scientists say|experts say|research shows|it is said|some say|many believe)\b/i.test(r.claim)) warn.push(`${n}: "${r.claim.match(/studies show|scientists say|experts say|research shows|it is said|some say|many believe/i)[0]}" hides who. Name the study or the person.`);
     if (/\b(\d+)0{3,}\b/.test(r.claim.replace(/,/g, '')) && !/about|around|roughly|nearly|over|more than|estimate/i.test(r.claim + ' ' + r.kind)) warn.push(`${n}: a round number. Is it exact, or should the video say "about"?`);
     if (/\bestimate/i.test(r.kind) && !/about|around|roughly|estimated|up to|as many as/i.test(r.claim)) warn.push(`${n}: marked as an estimate; say "about" or "an estimated" in the video.`);
@@ -112,7 +113,7 @@ if (o.script) {
   const rows = readSheet(o.facts), sheet = rows.map(r => r.claim + ' ' + r.note).join(' \n ').toLowerCase();
   const norm = s => s.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d+(?:\.\d+)?)\s?(million|billion|thousand)\b/g, (m, n, u) => String(Math.round(+n * { thousand: 1e3, million: 1e6, billion: 1e9 }[u])));
   const sheetN = norm(sheet);
-  const text = fs.readFileSync(o.script, 'utf8').split(/\r?\n/).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
+  const text = fs.readFileSync(o.script, 'utf8').split(/\r?\n/).filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
   const miss = [], seen = new Set();
   const add = (kind, v, line) => { const k = kind + v.toLowerCase(); if (seen.has(k)) return; seen.add(k); miss.push([kind, v, line.trim().slice(0, 90)]); };
   const lines = text.split('\n');
@@ -129,7 +130,7 @@ if (o.script) {
     for (const m of clean.matchAll(/(?:^|(?<=[\s(]))((?:[A-Z][a-z]+(?:\s(?:of|de|van|von|the)\s|\s)){0,3}[A-Z][a-z]+)/g)) {
       const atStart = m.index === 0 || /[.!?:]\s*$/.test(clean.slice(0, m.index));
       if (atStart && !/\s/.test(m[0].trim())) continue;
-      const v = m[0].trim(); if (/^(The|This|That|But|And|When|Then|What|Why|How|Here|There|They|Their|It|In|On|At|By|For|So|If|We|You|He|She|His|Her|One|A|An|I)$/.test(v)) continue;
+      const v = m[0].trim().replace(/^(The|This|That|But|And|When|Then|In|On|At|By|For|So|If|A|An|From|To|Of)\s+/, ''); if (/^(The|This|That|But|And|When|Then|What|Why|How|Here|There|They|Their|It|In|On|At|By|For|So|If|We|You|He|She|His|Her|One|A|An|I)$/.test(v)) continue;
       if (!sheet.includes(v.toLowerCase())) add('name', v, line);
     }
     for (const m of line.matchAll(/\b(first|only|never|always|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) if (!sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line);

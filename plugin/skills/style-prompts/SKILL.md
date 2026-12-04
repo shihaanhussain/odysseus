@@ -17,6 +17,18 @@ Run the scripts from this skill's folder (the one with this file), and write the
 
 When someone wants a video and has not said much, first ask what it is for: who will watch, on which platform, what they should feel or do, how long, and what the user already has (face, voice, footage, brand, music). Then walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done.
 
+Keep each video in a project folder so nothing is lost between stages:
+
+```sh
+node scripts/project.mjs new "The Boston molasses flood" --for shorts --seconds 30 --post 2027-01-15 --level first
+node scripts/project.mjs status <folder>   # all 17 stages, done or not, read from the files themselves
+node scripts/project.mjs next <folder>     # the next stage, the guide to read and the commands to run
+node scripts/project.mjs done light <folder>   # for stages a file can't prove (light, edit, finish ...)
+node scripts/project.mjs log <folder> --views 1200 --ctr 6.1 --retention 54 --note "hook too slow"
+```
+
+`new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a worked example taken through the first eight stages, every check passing: show it to beginners.
+
 ## Rank the whole road
 
 After step 0, rank the choices for every stage from SS (best fit) to F (avoid), and show the user the top of each list with its reason, so picking is easy:
