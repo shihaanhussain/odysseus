@@ -1,0 +1,157 @@
+# Storyboard guide
+
+A storyboard is the film drawn before it is made: one box per shot, in order, with what we see, what we hear and how the camera moves. It is the cheapest place to find mistakes. A bad shot costs an eraser here and a day or credits later. Names in `code` are styles in this library.
+
+The tool turns a script into boards:
+
+```sh
+node scripts/board.mjs script.txt boards --shape 9:16
+node scripts/board.mjs script.txt boards --style stick-figure --pics boards/pics
+node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
+```
+
+It writes a shot list (`shots.md`), printable boards (`boards.html`) and an animatic (`animatic.html`) that plays every shot for its time, with the words as subtitles. Put a picture called `shot01.png` (or `.jpg`) per shot in the pictures folder and it uses them; until then each box shows its description.
+
+## The five kinds of board
+
+Use the first that is enough. Most short videos need only the first two.
+
+| Kind | What it is | When |
+|---|---|---|
+| Thumbnails | Tiny rough boxes, a few seconds each, many on one page | First pass, to find the order and the shapes |
+| Shot list | A table: number, size, angle, move, what happens, words | Every video. Filmed videos can go straight from here |
+| Storyboard | A drawn box per shot with notes below | Anything with action, effects, actors or a client |
+| Beat board | One big painted frame per story beat, not per shot | To fix the look and the feeling of each part |
+| Animatic | The boards cut to the voice and music, timed | Anything animated or made with a video model |
+
+## Step 1. Split the script into shots
+
+Start from the two-column script (`guides/script.md`). Every SEE line is at least one shot. Then ask of each line:
+
+- **Does the picture change?** A new place, a new person, a new size of shot or a new idea is a new shot.
+- **How long is it?** The words decide: about 2.5 spoken words per second. A shot with no words needs at least 1.5 seconds to read, 3 seconds if there is text on screen.
+- **How fast should it feel?** Shorts change the picture about every 1.5 to 3 seconds. Calm long films hold 4 to 10 seconds. Change the rhythm on purpose: fast in the chase, a long hold after the big line.
+
+## Step 2. What each box holds
+
+```
+SHOT 07   0:14 to 0:17 (3 s)   BEAT: Headfake
+SIZE: close-up   ANGLE: low   MOVE: slow push in
+SEE: Mara's hands stop drying the plate.
+HEAR: "Till two?"            SOUND: rain stops
+TEXT: none                   CUT: hard cut to 08
+```
+
+- **Number** every shot. Numbers never change; a shot added later is 07A.
+- **Size, angle, move** in the short words below.
+- **What changes** inside the shot. A shot where nothing changes is a photo; make sure that is the point.
+- **Arrows** in the drawing: a thick arrow for the camera, a thin one for people and things. A frame drawn inside the frame shows where a push in ends.
+
+## Shot words
+
+| Size | Short | Shows | Style |
+|---|---|---|---|
+| Extreme wide | EWS | A whole place, people tiny | `extreme-wide-shot` |
+| Wide | WS | Whole body and surroundings | `wide-shot` |
+| Full | FS | Head to feet | `full-shot` |
+| Medium | MS | Waist up | `medium-shot` |
+| Medium close-up | MCU | Chest up | `medium-close-up` |
+| Close-up | CU | The face | `close-up-shot` |
+| Extreme close-up | ECU | Eyes, a hand, a key | `extreme-close-up` |
+| Insert | INS | An object that matters | `insert-shot` |
+
+| Angle | Says | Style |
+|---|---|---|
+| Eye level | Equal, honest | `eye-level-shot` |
+| Low | Strong, big, a threat | `low-angle-shot` |
+| High | Small, watched, weak | `high-angle-shot` |
+| Top down | A plan, a map, a pattern | `overhead-shot` |
+| Tilted | Wrong, uneasy | `dutch-angle` |
+| Over the shoulder | A talk, two sides | `over-the-shoulder-shot` |
+| Point of view | We are them | `point-of-view-shot` |
+
+| Move | Says | Style |
+|---|---|---|
+| Still | Watch closely | `static-lock-off` |
+| Push in | A thought lands | `push-in` |
+| Pull out | The world is bigger, or alone | `pull-out` |
+| Pan | Look over there; link two things | `pan-left`, `pan-right` |
+| Tilt | Size, from feet to face | `tilt-up`, `tilt-down` |
+| Track | Go with them | `side-tracking-shot` |
+| Crane up | Leaving, ending, scale | `crane-up` |
+| Handheld | Here, now, danger | `handheld-shot` |
+
+Write them on the board as `MS, low, push in`. The tool reads a `SHOT:` line in that form.
+
+## Step 3. Make the shots join
+
+Boards show cutting problems before they cost anything.
+
+- **Wide, then closer.** Show the place once early (`establishing-shot`), then go in. Come back out when the place changes.
+- **The line.** In a talk between two people, keep the camera on one side of the line between them, so one always looks left and the other right (`shot-reverse-shot`). Cross it only on purpose (`crossing-the-line`).
+- **Screen direction.** If they travel left to right, they keep going left to right until we see them turn.
+- **Eyelines.** If she looks up and right, the next shot shows what is up and right (`eyeline-match`).
+- **Change enough.** Cutting between two shots of the same size and angle looks like a mistake (a jump cut). Change size by at least one step, or angle by about 30 degrees.
+- **Cut on action.** End a shot as a move starts; begin the next as it continues.
+- **Match cuts.** A round shape becomes another round shape; a door closing becomes a book closing. Plan them on the board; they rarely happen by luck.
+- **Coverage for filmed scenes.** A wide master of the whole scene, then mediums, then close-ups and inserts (`master-shot`). Then the edit has choices.
+
+## Step 4. Draw them
+
+You do not need to draw well.
+
+- **First video:** stick figures, boxes for things, an arrow for the camera. Write the size and move under each.
+- **Getting good:** draw in the real frame shape (16:9 or 9:16). Put the eyes on the thirds line. Keep three depths: something near, the subject, the background.
+- **Pro:** a value sketch: just three greys, so the eye goes where you want. Board the light too (where is the brightest spot).
+- **Vertical video:** keep faces and text in the middle 70 percent; the top and bottom are covered by buttons and captions.
+
+### Boards made with an image model
+
+Boards can be quick pictures, which also become the first frames for a video model.
+
+- Pick the look once (`node scripts/find.mjs --prompt <slug>`) and keep the same style lines in every board.
+- Describe each person once, in one fixed block of words, and paste it into every board word for word.
+- Write each board's prompt as: shot size and angle, who, doing what, where, the light card (`guides/lighting.md`).
+- Make the widest shot of each scene first. Its picture rules the rest.
+- Rough is fine at this stage. Spend credits on finished frames only after the animatic works.
+- `board.mjs --style <slug>` prints a ready prompt per shot in `shots.md`.
+
+## Step 5. The animatic
+
+Cut the boards to a scratch voice (your own phone recording is enough) and the music. Watch it three times:
+
+1. **For story.** Does it make sense with the sound off? With eyes closed?
+2. **For time.** Is any shot too short to read or so long you look away?
+3. **For the turns.** Does a big picture change land on each headfake, reveal and beat of the music?
+
+Fix it here. Changing a two-second box is free; changing a finished shot is not.
+
+```sh
+node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
+node scripts/finish.mjs boards/animatic.mp4 boards/animatic-voice.mp4 --audio scratch.wav
+```
+
+## No slop in boards
+
+- **Every board shows an idea the words do not.** A box that only shows the narrator saying the line, or the line written on screen, is a wasted shot.
+- **Not every shot pushes in.** Mix still shots, moves and sizes. Some shots should be wide.
+- **No floating heads.** People stand on something, in a place, with light from a source.
+- **Things leave the frame.** Not everything sits in the centre and waits to be looked at.
+- **Vary the length.** The same 2 seconds per shot from start to end feels machine-made.
+
+## Check before you shoot or animate
+
+1. Is every line of the script covered by a shot?
+2. Does each shot have a size, angle and move, and a reason for the move?
+3. Does the size change between shots that cut together?
+4. Is the place shown before we go close?
+5. Are the line, screen direction and eyelines kept?
+6. Does every SEE add to its HEAR?
+7. Does the animatic fit the length, and land the turns on time?
+8. Is there one shot you are proud of? If not, find it before going on.
+
+## Levels
+
+- **First video:** a shot list, one line per shot, timed by the words.
+- **Getting good:** drawn boards in the real frame shape, joined by the rules above, and an animatic with a scratch voice.
+- **Pro:** beat boards for the look, a full animatic with music and sound, light boarded, and every paid shot approved from its board first.

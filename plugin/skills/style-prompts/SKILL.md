@@ -28,6 +28,17 @@ node scripts/script.mjs --check script.txt --seconds 60 --topic "Odyssey"
 
 Write each line as SEE and HEAR, labelled with its beat. Fix everything `--check` flags, then show the script before building. For dialogue, follow the dialogue rules in the guide.
 
+## Storyboard
+
+Before building or spending credits, board the script with `guides/storyboard.md`. Give each block a `SHOT:` line (size, angle, move), then:
+
+```sh
+node scripts/board.mjs script.txt boards --shape 9:16 --style <slug>
+node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
+```
+
+It writes `shots.md` (shot list, problems to fix, and a prompt per shot with `--style`), `boards.html` (printable) and `animatic.html`. Put pictures in `boards/pics` as shot01.png, shot02.png and run it again. Show the user the boards or the animatic and get a yes before making finished shots.
+
 ## 1. Find the style
 
 ```sh

@@ -93,6 +93,8 @@ Read `guides/script.md`. Pick a method there (triple hook to open, then a story 
 
 **Job:** draw every shot before making any of them.
 
+Read `guides/storyboard.md`, then run `node scripts/board.mjs script.txt boards` for a shot list, boards and an animatic.
+
 - **First video:** stick figures in boxes, one per line of the script.
 - **Getting good:** for each shot: size, angle, move, what changes. Use the camera styles (list page Camera and shots).
 - **Pro:** an animatic: the boards cut to the voice track, so timing problems show before anything costs money.

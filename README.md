@@ -81,6 +81,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **No AI look.** Films leave out the default AI-video look (cream cards, italic accent words, spring pop-ins, a whoosh on every cut), use your fonts, colours and music, and land their big moves on your track's beats. See the [no-slop guide](https://shihaanhussain.github.io/style-bible/no-slop-guide/).
 - **The whole road.** A [map of every stage](https://shihaanhussain.github.io/style-bible/lifecycle-guide/) from the first idea to publishing, promoting and reading the numbers, at three levels: first video, getting good and pro.
 - **Scripts.** A [script guide](https://shihaanhussain.github.io/style-bible/script-guide/) with the triple hook, 19 story methods, dialogue rules, and `script.mjs`, which times the beats for your length and checks a script for chatbot phrases, a late topic and long sentences.
+- **Storyboards.** A [storyboard guide](https://shihaanhussain.github.io/style-bible/storyboard-guide/) and `board.mjs`, which turns a script into a shot list, printable boards and an animatic you can render to MP4, with a picture prompt for every shot.
 - **Open data.** One line of JSON per style.
 
 ## Films made with it
