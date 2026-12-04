@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { search } from './search.js';
+import { suggest, EDITS } from './edit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
 const S = JSON.parse(fs.readFileSync(path.join(root, 'styles.json'), 'utf8'));
@@ -187,12 +188,22 @@ const directs = DIR.map(d => {
   return item('Directed like ' + d.name, s, notes.join('; '), d.id);
 });
 
+// the kind of edit: how the whole video is cut (node scripts/edit.mjs <id> for the plan)
+const editKinds = suggest({ forWhere: plat, goal, idea }).map(({ t, s }) => item(t.name, s + (secs < 90 ? (/9:16/.test(t.shape) ? 6 : -8) : (/9:16/.test(t.shape) ? -10 : 4)), t.pace + '; node scripts/edit.mjs ' + t.id, t.id));
+
+if (!/(kids?|children|child|preschool|toddler|nursery)/i.test(idea)) for (const e of editKinds) if (e.slug === 'kids-cartoon') { e.score = clamp(e.score - 25); e.tier = tier(e.score); e.why = 'for small children only; ' + e.why }
+editKinds.sort((x, y) => y.score - x.score);
+// editing styles follow the kind of edit: a cartoon is not cut like a podcast
+{ const top = EDITS.find(t => t.id === editKinds[0].slug), talk = new Set(EDITS.filter(t => t.group === 'Talk').flatMap(t => t.styles));
+  for (const e of edits) { if (top.styles.includes(e.slug)) { e.score = clamp(e.score + 20); e.why = 'fits a ' + top.name.toLowerCase() + '; ' + e.why }
+    else if (top.group !== 'Talk' && (talk.has(e.slug) || /podcast|talking|audiogram/.test(e.slug + ' ' + e.name.toLowerCase()))) { e.score = clamp(e.score - 30); e.why = 'a talk edit, wrong for a ' + top.name.toLowerCase() } e.tier = tier(e.score) } }
+
 const rank = L => L.sort((x, y) => y.score - x.score);
 const out = {
   brief: { idea, platform: plat, shape, seconds: secs, goal, face, footage, budget, level, mood },
   stages: {
     'Hook stance': rank(hooks), Direction: rank(directs), 'Story method': rank(methods), 'Visual style': rank(visuals), 'Camera and shots': rank(cams),
-    Lighting: rank(lights), 'Editing style': rank(edits), Sound: rank(sound), [vertical ? 'Cover' : 'Thumbnail']: rank(thumbs)
+    Lighting: rank(lights), 'Edit recipe': rank(editKinds), 'Editing style': rank(edits), Sound: rank(sound), [vertical ? 'Cover' : 'Thumbnail']: rank(thumbs)
   }
 };
 if (a.json) { console.log(JSON.stringify(out, null, 2)); process.exit(0); }

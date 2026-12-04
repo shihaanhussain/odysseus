@@ -177,7 +177,7 @@ Filmed: shoot the widest shot first, record clean sound, keep a slate or clap at
 
 **Job:** shape the pieces into the story.
 
-Use the editing styles (list page Video editing).
+Each kind of video has its own edit: read `guides/editing.md` and print yours with `node scripts/edit.mjs --list`, then `node scripts/edit.mjs <kind>` for its pace, cuts, words and a cut list. Add editing styles from the list page Video editing that fit that kind.
 
 - **First video:** cut out every pause and every line the viewer does not need.
 - **Getting good:** cut on action, J and L cuts, a change of picture every few seconds in short videos.

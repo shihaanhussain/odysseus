@@ -1,0 +1,170 @@
+# Editing guide
+
+Editing decides what the viewer sees, for how long, in what order and with what sound. The same footage cut as a podcast and cut as a cartoon are two different videos. So the first editing choice is not a transition or an effect: it is **what kind of video this is**. A cartoon story cut like a podcast clip (jump cuts, zoom punches, word-by-word captions) looks wrong, and so does a podcast cut like a trailer.
+
+This guide gives a recipe for 26 kinds of video, each with its pace, cuts, transitions, zooms, b-roll, words, sound, music, what never to do, the editing styles that fit, and a mockup of its timeline drawn in code.
+
+```sh
+node scripts/edit.mjs --list
+node scripts/edit.mjs cartoon-story --seconds 180
+node scripts/edit.mjs --for shorts --goal explain --idea "why bridges collapse"
+node scripts/edit.mjs podcast-clip --mock edit.html
+node scripts/render.mjs edit.html edit-mockup.mp4 --fps 30
+node scripts/edit.mjs podcast-clip --png edit.jpg
+```
+
+`edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
+
+## What editing decides
+
+| Decision | The question | Bad default |
+|---|---|---|
+| Kind | What kind of video is this, and how is that kind cut? | One edit template for every video |
+| Pace | How long does each shot stay, section by section? | Every shot the same length |
+| Order | What does the viewer learn first, what is held back? | The order it was filmed or written |
+| Cut | Where exactly does each cut land: on action, on a word, on a look, on a beat? | Wherever the clip ends |
+| Cover | What is on screen while the voice talks? | Stock footage that only repeats the words |
+| Words | Captions, titles, labels: which, where and how big? | Word-by-word pop captions on everything |
+| Sound | What is heard before it is seen, where is the silence? | Music from start to end, a whoosh on every cut |
+| Look | Do the shots match each other, and then what is the look? | A preset grade over unmatched shots |
+
+## The kinds of video
+
+| Kind | Shape | Seconds per shot | Cut on | Captions | Never |
+|---|---|---|---|---|---|
+| Podcast or interview (long) | 16:9 | 8 to 20 | the answer and the reaction | subtitle file | zooming every sentence |
+| Podcast clip (Short) | 9:16 | 2 to 4 | every pause removed | burned in, high | captions under the buttons |
+| Talking-head YouTube video | 16:9 | 4 to 8 | jump cuts with two framings | key words only | a whoosh on every cut |
+| Animated explainer (long) | 16:9 | 4 to 7 | the narration's full stops | labels in the art | pictures that repeat the words |
+| Faceless explainer (Short) | 9:16 | 1.5 to 3 | every phrase | two to four words, high | a stock photo slideshow |
+| Cartoon story or animated short | 16:9 | 3 to 6, action 1 to 2 | action, looks, shot and reverse shot | none on screen | podcast jump cuts and punch-ins |
+| Cartoon Short or animated reel | 9:16 | 1.5 to 3 | action, a smash cut for the twist | optional, high | slow establishing shots |
+| Preschool cartoon or kids' song | 16:9 | 4 to 8 | the beat in songs | single words taught | flashing and scary stings |
+| Documentary or video essay | 16:9 | 5 to 12 | J and L cuts into evidence | names, dates, places | fake archive shown as real |
+| True crime or mystery | 16:9 | 4 to 8 | timestamps and clues | times and names | re-enacted gore |
+| Vlog or day in the life | 16:9 | 2 to 6 | jump cuts, montage beats | places and times | a grade that hides the real day |
+| Travel film | 16:9 | 0.5 to 3 | the beat, matched motion | place names | every transition a whip |
+| Tutorial or screen recording | 16:9 | 5 to 10 | each step, waits removed | step numbers, menu paths | music over instructions |
+| Product review or tech video | 16:9 | 3 to 6 | each claim to its test | numbers and specs | claims without a test |
+| Gaming commentary | 16:9 | 3 to 10 | reactions, dead time removed | jokes and counters | ten-minute walks |
+| Top 10 or countdown list | 16:9 | 3 to 5 | a number card per entry | number and name | a new transition per entry |
+| Reaction or commentary | 16:9 | 3 to 10 | the pause to comment | source credit | long unedited source |
+| Comedy sketch | 16:9 | 2 to 5 | reactions, the punchline | little or none | laugh tracks, holding after the button |
+| Short film or drama | 2.39:1 or 16:9 | 4 to 10 | the look and the reaction | subtitle file | cutting away from the best take |
+| Music video | 16:9 or 9:16 | 1 to 8 beats | the beat and the lyric | none | lips out of sync |
+| Fan edit or beat edit | 9:16 | 0.2 to 1 | every beat and accent | styled lyric | cuts off the beat |
+| Ad or UGC ad | 9:16 | 1 to 2 | each benefit | one benefit at a time | a logo before the hook |
+| Trailer or teaser | 16:9 | 5 down to 0.5 | the sound design | short cards | showing the ending |
+| Recipe or food video | 9:16 | 1 to 2 | each step | amounts | music hiding the sizzle |
+| Sports highlight or hype | 16:9 or 9:16 | 0.5 to 2 | the beat, slow into impact | names, score | slow motion on everything |
+| Wedding or event film | 16:9 | 3 to 6 | vows as voice-over | names and date | unlicensed songs |
+
+### What the mockups show
+
+Each mockup has three parts. The frame on the left shows the current shot as the viewer sees it: subject, captions, lower thirds, titles and the safe area for 9:16. The card on the right names the section, the pace, the cut rule and three nevers. The timeline at the bottom shows the tracks of that kind of video (angles or shots, b-roll, words, zooms, voices, effects, ambience, music) around the playhead, and a strip with the whole video and its sections.
+
+![Cartoon story edit mockup](edits/cartoon-story.jpg)
+
+![Podcast clip edit mockup](edits/podcast-clip.jpg)
+
+![Animated explainer edit mockup](edits/explainer-long.jpg)
+
+![Faceless explainer Short edit mockup](edits/explainer-short.jpg)
+
+![Documentary edit mockup](edits/documentary.jpg)
+
+![Tutorial edit mockup](edits/tutorial.jpg)
+
+Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-roll track at all, and its sound is dialogue, foley, ambience and a score that falls silent in the worst moment. The podcast clip has a caption every second, zoom punches, a voice that never stops and a music bed ducked under it.
+
+## Pace
+
+- **Shot length is the strongest choice you make.** Long shots ask the viewer to look; short ones push them on. Set it per section, not per video.
+- **Change pace with the story.** Faster in action and lists, slower for the big idea, the reveal, the worst moment and the ending.
+- **Shorts change picture every 1.5 to 3 seconds;** long videos breathe more, but something should change (a cut, a move, a graphic) at least every 10 seconds in an explainer.
+- **Hold the most important shot longer than feels safe.**
+
+## Cuts
+
+| Cut | What it is | Use it for |
+|---|---|---|
+| Straight cut | One shot ends, the next begins | Almost everything |
+| Cut on action | The cut lands in the middle of a movement | Stories, cartoons, any action |
+| Shot and reverse shot | Alternate between two people talking | Dialogue in stories and sketches |
+| Jump cut | A cut inside one shot of the same person | Talking heads, vlogs, clips; never in a cartoon |
+| J-cut | The next sound starts before the next picture | Documentaries, stories, interviews |
+| L-cut | The old sound carries over the new picture | Voice-over across b-roll, vows over moments |
+| Match cut | A shape, move or sound links two shots | Explainers, travel, time passing |
+| Cutaway or insert | A detail or proof shot inside a scene | Reviews, tutorials, documentaries |
+| Smash cut | A sudden cut from calm to loud, or the opposite | Comedy, the twist of a Short |
+| Cross-cutting | Two places or times alternate | Tension, non-linear stories |
+| Montage | Many short images compress time | Training, a journey, a build |
+
+## Transitions
+
+A straight cut is a transition. Most good videos use cuts and one or two kinds of transition, kept consistent: a dissolve for time passing, a fade to black between acts, one number card in a list, a whip pan between places in travel. A different spin, glitch or slide on every cut is the clearest sign of a template edit.
+
+## Zoom and camera in the edit
+
+- **Punch-ins** (a digital zoom to about 115 to 130 percent) belong to talking heads, podcasts and clips: they hide jump cuts and stress a word. Not on every cut.
+- **Cartoons, films and drawn explainers move the camera in the shot**, for a reason the character or the idea gives. A digital zoom on a drawing looks like a mistake.
+- **Slow pushes across stills** (photos, documents, maps) keep a held image alive in documentaries and true crime.
+
+## Cover and b-roll
+
+Every cover shot must add something the words do not say: the proof, the thing named, the detail. Stock footage that only illustrates the sentence ("money" over a shot of money) is filler. Cartoons and films have no b-roll; inserts there are story details.
+
+## Words on screen
+
+| Kind of words | Where |
+|---|---|
+| Burned-in captions, two to four words | Shorts and clips; high in the safe area, out of the buttons |
+| Subtitle file | Long videos, stories, films; turned on by the viewer |
+| Key words and numbers | Talking heads, explainers, reviews |
+| Lower thirds | Names in interviews and documentaries, once per person |
+| Labels inside the art | Drawn explainers |
+| Title and chapter cards | Long videos, lists, trailers |
+
+## Sound in the edit
+
+Edit the sound as carefully as the picture: room tone under every cut, sound that leads into the next scene (J-cuts), effects for things that move or appear (not for every cut), the music changing when the story turns, and one silence that matters. See `guides/sound.md` and mix with `node scripts/mix.mjs`.
+
+## Edit to the style
+
+The look of a style (`node scripts/find.mjs --video <slug>`) also has its own cut rules: a stick figure film holds drawings for two frames, a woodblock film cuts like a print being turned, a podcast edit cuts on the answer. Use the style's plan for how each shot moves and this guide for how the whole video is cut. If they disagree, the kind of video wins for pace and the style wins for how a shot looks.
+
+## The order of work
+
+1. **Assembly:** every usable piece in story order, too long.
+2. **Rough cut:** the story works; sections in the right order; pace roughly right.
+3. **Fine cut:** every cut placed on the frame; J and L cuts; b-roll and words in.
+4. **Picture lock:** nothing moves after this.
+5. **Sound, colour, captions, export:** in that order. See `guides/sound.md`.
+
+Watch the locked cut once with the sound off (does the picture tell it?) and once with your eyes closed (does the sound tell it?).
+
+## Tools
+
+| Level | Tools |
+|---|---|
+| First video | CapCut, iMovie, the phone's own editor |
+| Getting good | DaVinci Resolve (free), Premiere Pro, Final Cut Pro |
+| Pro | Resolve or Premiere with proxies, multicam, a sound editor, colour management |
+| In code | `scripts/film.mjs` and `scripts/render.mjs` for drawn films, HyperFrames or Remotion for motion graphics |
+
+## Levels
+
+**First video.** Pick your kind with `node scripts/edit.mjs --list`. Cut out every pause and every line the viewer does not need. Straight cuts only. One music track, quieter than the voice.
+
+**Getting good.** Follow the recipe's sections and shot lengths. Cut on action, J and L cuts, cover that adds proof, captions that fit the kind. Render the mockup and compare your timeline with it.
+
+**Pro.** Assembly, rough, fine, lock. Pace planned per section and checked against retention. Sound edited with the picture. A look matched across every shot. Your own house rules, so viewers know your edit without your name on it.
+
+## No slop in editing
+
+- No podcast edit on a cartoon, and no cartoon edit on a podcast.
+- No whoosh, zoom or glitch on every cut.
+- No word-by-word pop captions on a film or a long video.
+- No stock clip that only repeats the words.
+- No music at one level from start to end.
+- No AI clips joined in the order they were made: every shot has a place in the cut list.

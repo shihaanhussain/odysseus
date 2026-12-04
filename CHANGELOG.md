@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.0 (2026-12-04)
+
+- New editing guide: what editing decides, 26 kinds of video and how each is cut, pace, cuts, transitions, zoom, cover, words, sound in the edit, editing to the style, the order of work, tools, three levels and no slop.
+- New `edit.mjs` and `scripts/edits.json`: a recipe for each kind of video (podcast, podcast clip, talking head, long and short explainers, cartoon story, cartoon Short, preschool cartoon, documentary, true crime, vlog, travel, tutorial, review, gaming, top 10, reaction, sketch, short film, music video, fan edit, ad, trailer, recipe, sports, wedding). It prints the sections with times and shot lengths, how it is cut, nevers, the editing styles that fit, a timed cut list and checks.
+- Edit mockups drawn in code: `--png` draws the frame, the recipe and the timeline tracks of that kind of video; `--mock` writes a page that `render.mjs` turns into a moving mockup. The guide shows them.
+- `rank.mjs` has an Edit recipe stage, and editing styles now follow the kind of edit: talk edits rank F for a cartoon or a film.
+
 ## 2.22.0 (2026-12-04)
 
 - New section, Direction: 51 directors with a picture each, in five groups (film structure and suspense, film mood and image, documentary, comedy TV and music video, animation), and a list page.

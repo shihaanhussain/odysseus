@@ -63,6 +63,20 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 
 It writes `shots.md` (shot list, problems to fix, and a prompt per shot with `--style`), `boards.html` (printable) and `animatic.html`. Put pictures in `boards/pics` as shot01.png, shot02.png and run it again. Show the user the boards or the animatic and get a yes before making finished shots.
 
+## Edit
+
+Each kind of video is cut differently: a cartoon is not cut like a podcast. Read `guides/editing.md`, then print the recipe and a timed cut list for the user's kind of video, and show the mockup:
+
+```sh
+node scripts/edit.mjs --list
+node scripts/edit.mjs cartoon-story --seconds 180
+node scripts/edit.mjs podcast-clip --png edit.jpg
+node scripts/edit.mjs podcast-clip --mock edit.html
+node scripts/render.mjs edit.html edit.mp4 --fps 30
+```
+
+Follow its pace per section, cut rules, words and nevers. If the style's own video plan disagrees, the kind of video sets the pace and the style sets how each shot looks.
+
 ## Sound
 
 For voice, music, effects or the mix, read `guides/sound.md`. Mix and check:
