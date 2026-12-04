@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 2.13.0 (2026-12-04)
+
+- 8 more famous styles, each with its own picture: Annie Leibovitz painted portraits, Orozco fire murals, Tamayo earth figures, Hirst spots and specimens, Koons mirror sculptures, Winslow Homer sea watercolours, a glowing alien jungle epic and a summer shark thriller. 4,419 styles.
+- Raphael, Millais, Waterhouse, Apex and Alien now find the styles that already cover them.
+
 ## 2.12.1 (2026-12-04)
 
 - Claymation, puppet stop-motion, film noir and samurai anime films are back, now drawn in code with sound. 27 films, all code.
