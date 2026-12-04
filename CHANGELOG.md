@@ -1,9 +1,14 @@
 # Changelog
 
-## 2.34.1 (2026-12-04)
+## 2.35.1 (2026-12-04)
 
 - Tested end to end on a real 110 s film (why bridges collapse, stick figure, Fish voice). `sheet.mjs sheet.json` now keeps your own fields through a rebuild, and a `strike` (seconds) on a shot puts its release on that time, so the strike can land on the stressed word of a recorded voice. The pace check counts the triple hook by when the snapback lands, not when its shot ends.
 - `pace.mjs film.mp4` reads line art right: the cut threshold follows the film's own scene scores (thin lines on a page score far below 0.3 on a cut), even rhythm is judged on clear cuts only, and dark ink on a bright page counts as contrast, not flat light.
+
+## 2.35.0 (2026-12-04)
+
+- All 204 Camera and shots pictures now share one scene: a fisherman in a red beanie and yellow raincoat on a harbour quay at dusk, with a woman in a teal coat and a man in a navy jacket. Only the framing, angle, lens or move changes from picture to picture, so shots can be compared side by side. Made with a GPT image model on Fish Audio; the lighting pictures from 2.33.1 stay.
+- The camera guide sheets (sizes, angles, lenses) are rebuilt from the new pictures, and the 204 palettes are measured again.
 
 ## 2.34.0 (2026-12-04)
 
