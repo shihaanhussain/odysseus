@@ -210,6 +210,8 @@ Read `guides/sound.md`. Mix and check with `node scripts/mix.mjs`.
 - **Pro:** export once per platform, at its own shape and length.
 - **No slop:** captions that pop one word at a time in the middle of every video are the default look. Choose a caption style that fits the film.
 
+Read `guides/colour.md`, `guides/vfx.md` and `guides/captions.md`. Tools: `grade.mjs` (check, balance, match, looks), `captions.mjs` (styles, burn-in, subtitle file, check), `export.mjs` (a file per platform, and a check).
+
 **Hand on:** the final file for each platform.
 
 ## Stage 13. Package

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.24.0 (2026-12-04)
+
+- New colour guide: correct, then match, then the look; reading the waveform, parade and vectorscope; the skin line; matching to a hero shot; looks chosen by feeling; colour for code films; HDR; three levels and no slop.
+- New `grade.mjs`: `--check` lists each shot's black, middle and white levels, colour cast and saturation, and flags crushed blacks, clipped whites, washed-out or dull shots and jumps in brightness or colour at the cuts. `--scopes` draws a frame with its waveform and vectorscope, with the skin line. `--sheet` shows one frame per shot. `--balance` gently fixes levels and colour casts, `--match` copies a hero shot's levels and colour, `--look` adds one of 13 looks at any strength, and `--lut` takes any `.cube` file.
+- New VFX guide: when a story needs an effect, the kinds of effect, the eight things that make an effect sit in the shot, keying and tracking, effects in code films, AI inserts, planning, three levels and no slop.
+- New captions and export guide: subtitles, burned-in captions, titles and callouts, six caption styles, reading rules, where captions go on vertical video, and export settings for YouTube, Shorts, Reels, TikTok and Facebook.
+- New `captions.mjs`: reads SRT, VTT or whisper JSON and writes styled captions (film, doc, bold, karaoke, boxed, quiet) placed out of the apps' buttons, burns them into a video, always writes a clean subtitle file to upload, shows every style on one frame (`--demo`), and checks reading speed, line length, timing, flicker and bad line breaks (`--check`).
+- New `export.mjs`: one file per platform from one master, at the right shape (crop around a focus point, a blurred fill or bars), H.264 yuv420p with Rec. 709 tags, a high bitrate, AAC at -14 LUFS and fast start, with captions made for each shape; `--check` says whether a file is ready to upload.
+
 ## 2.23.0 (2026-12-04)
 
 - New editing guide: what editing decides, 26 kinds of video and how each is cut, pace, cuts, transitions, zoom, cover, words, sound in the edit, editing to the style, the order of work, tools, three levels and no slop.

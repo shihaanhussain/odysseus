@@ -86,6 +86,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **Editing by kind of video.** An [editing guide](https://shihaanhussain.github.io/style-bible/editing-guide/) and recipes for 26 kinds of video, from podcasts and cartoons to documentaries, tutorials, ads and music videos. `edit.mjs` prints the pace for each section, the cuts, transitions, zooms, b-roll, captions, sound and music, a timed cut list and checks, and draws the timeline as a mockup in code, as a picture or a moving video.
 - **Direction.** A [direction guide](https://shihaanhussain.github.io/style-bible/direction-guide/) (the vision in one page, story order, camera, time, people, AI tools) and 51 directors, from Christopher Nolan and Denis Villeneuve to Lance Oppenheim and Nathan Fielder. Add `--director nolan` to any video plan and the story order, camera, cuts and sound follow that director while the style keeps the look.
 - **Sound.** A [sound guide](https://shihaanhussain.github.io/style-bible/sound-guide/) (voice, dialogue, music and licences, effects, ambience, the mix, loudness per platform) and `mix.mjs`, which cleans a voice, dips music under it, sets the platform loudness and checks a finished film.
+- **Finish.** A [colour guide](https://shihaanhussain.github.io/style-bible/colour-guide/) and `grade.mjs` (checks every shot for clipping, colour casts and jumps between cuts, draws scopes with the skin line, balances, matches shots and adds one of 13 looks), a [VFX guide](https://shihaanhussain.github.io/style-bible/vfx-guide/), and a [captions and export guide](https://shihaanhussain.github.io/style-bible/captions-guide/) with `captions.mjs` (six caption styles, burned in where the apps leave room, plus a clean subtitle file and a reading-speed check) and `export.mjs` (one file per platform at the right shape, bitrate, colour tags and loudness, and a check before upload).
 - **Publishing.** A [publishing guide](https://shihaanhussain.github.io/style-bible/publishing-guide/) for YouTube, Shorts, Reels, TikTok and Facebook, `thumb.mjs` for thumbnails and covers in ten looks (yellow box, big word, number, versus, before and after, question, quote, top hook, clean, circle), a [list of thumbnail and cover styles](https://shihaanhussain.github.io/style-bible/thumbnail-styles/) with pictures, with a test at real size, and `publish.mjs` for checklists and a check of titles, descriptions and hashtags.
 - **Roadmap.** What is done and what is next, stage by stage: [ROADMAP.md](ROADMAP.md).
 - **Open data.** One line of JSON per style.
@@ -130,6 +131,9 @@ node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --sec
 node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
 node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
 node scripts/beats.mjs song.mp3                 # tempo, bar lines and the strongest hits, to cut on
+node scripts/grade.mjs --check film.mp4         # clipping, colour casts and jumps between shots
+node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video film.mp4
+node scripts/export.mjs film.mp4 out --for youtube,shorts,reels,tiktok --subs words.srt
 ```
 
 ## Use the data

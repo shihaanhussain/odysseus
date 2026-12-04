@@ -86,6 +86,21 @@ node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wa
 node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
+## Finish: colour, effects, captions, export
+
+Before export, read `guides/colour.md` (correct, then match, then the look), `guides/vfx.md` when a shot needs an effect, and `guides/captions.md` for words on screen and export:
+
+```sh
+node scripts/grade.mjs --check film.mp4
+node scripts/grade.mjs film.mp4 graded.mp4 --balance --look warm-film --strength 0.6
+node scripts/captions.mjs --demo demo.jpg --pic frame.jpg --shape 9:16
+node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video graded.mp4
+node scripts/export.mjs graded.mp4 out --for youtube,shorts,reels,tiktok,facebook --subs words.srt
+node scripts/export.mjs --check out/reels.mp4 --for reels
+```
+
+Choose the look from the script's feeling and the caption style from the kind of video, never by default. Get word timings with `whisper-cli -ml 1` and fix every name and number before burning captions in. Look at the `--check` lists and at the cropped vertical exports before handing anything over.
+
 ## Publish
 
 When the video is done, or when the user asks for a thumbnail, cover, title, description, caption or hashtags, read `guides/publishing.md`. Write the title and sketch the thumbnail early, then:
