@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.12.0 (2026-12-04)
+
+- Camera styles now play their own move when shown as a film: zoom out goes out, tilt up goes up, pan left goes left, orbits circle. Before, every camera style pushed in, so many looked reversed.
+- New section, Lighting: 297 face patterns, setups and ratios, contrast, tools, daylight, lamps, colour, shadows, air, stage and screen genres, product, moving, computer and story light. Every picture was lit with real light sources in 3D.
+- New list page, Lighting styles and setups: 366 styles with the existing ones.
+- New lighting guide, in the skill and on the site.
+- 4,708 styles.
+
 
 ## 2.11.0 (2026-12-03)
 

@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,325 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
+description: Makes pictures and videos in any of 4,708 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
 ---
 
 # Style Prompts
@@ -44,6 +44,17 @@ It prints a detailed prompt and a NEGATIVE line. Replace the general lines with 
 - If a tool is connected, name it and its price, and wait for a yes before spending. If none is, give the prompt in a code block.
 - For several styles, make one first, then the rest after approval.
 - Look at the result. If the style is weak, strengthen its medium and marks line and try once more.
+
+## Light
+
+When the user asks about lighting, or a film has people or places in it, read `guides/lighting.md` first. Choose the feeling, the source and the contrast, then take one lighting style per scene:
+
+```sh
+node scripts/find.mjs "candle" --section Lighting
+node scripts/find.mjs --prompt warli --mix candlelight --subject "a lighthouse keeper"
+```
+
+Write one light card per scene (the guide shows it) and paste it unchanged into every prompt of that scene.
 
 ## 3. Video
 

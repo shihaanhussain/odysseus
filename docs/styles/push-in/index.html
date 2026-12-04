@@ -63,5 +63,5 @@ const o={"slug":"push-in","name":"Push-in","section":"Camera and shots","group":
 $('p2').textContent=SPL.mine(o,s);$('p3').textContent=d.prompt;$('p4').textContent=d.negative;$('p5').textContent='Make a '+sec+' second '+shape+' video about '+s+' in the "'+o.name+'" style from Style Bible ('+o.slug+').';$('p6').textContent=PLAN.video(o,P,s,{seconds:sec,shape})};
 $('sub').oninput=$('sec').onchange=$('shape').onchange=draw;draw();
 for(const n of [1,2,3,4,5,6])$('c'+n).onclick=()=>SPL.copy(n===1?o.prompt:$('p'+n).textContent,$('c'+n));
-const mv=["rack",2202,"push",0.87,0,24,0];if(mv)MOTION.hero($('stage'),'../../img/push-in.jpg',mv,$('mb'),$('ms'));
+const mv=["rack",2202,"push",0.87,0,24,0,"push"];if(mv)MOTION.hero($('stage'),'../../img/push-in.jpg',mv,$('mb'),$('ms'));
 }</script></body></html>

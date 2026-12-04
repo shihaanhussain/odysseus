@@ -2,6 +2,7 @@
 window.MOTION = (() => {
   /*PICTURE_STYLE*/
   const NAMES = { rack: 'pulled into focus', paint: 'painted on, big strokes first', wash: 'bled in wet', line: 'drawn in line, then coloured', tiles: 'laid piece by piece', inks: 'printed one ink at a time', rake: 'raked by a moving light', pixel: 'sharpened block by block', panels: 'slid in panel by panel', tape: 'tuned in from tape', scan: 'scanned in', ignite: 'lit up part by part', cut: 'laid down as cut pieces', glass: 'lit pane by pane', stop: 'lit and nudged frame by frame' };
+  const CAM = { push: 'moves slowly in', pull: 'moves slowly back', rise: 'tilts or rises up', sink: 'tilts or sinks down', pan: 'moves to the right', panl: 'moves to the left', zoomin: 'zooms in', zoomout: 'zooms out', snap: 'snaps in on the subject', orbit: 'circles the subject', whip: 'whips across', vertigo: 'moves in while the lens widens', hand: 'is held in the hand', lock: 'does not move', drift: 'floats gently' };
   const here = document.currentScript.src;
   let code = null;
   const load = () => code || (code = new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('picture.js', here).href; s.onload = ok; s.onerror = no; document.head.append(s) }).catch(e => { code = null; throw e }));
@@ -17,7 +18,7 @@ window.MOTION = (() => {
       if (!me.on) return;
       const w = Math.round(Math.min(width, Math.max(320, box.clientWidth * Math.min(devicePixelRatio || 1, 1.5)))), h = Math.round(w * box.clientHeight / box.clientWidth) || Math.round(w * 9 / 16), cv = me.cv = document.createElement('canvas');
       cv.className = 'motion'; cv.setAttribute('aria-hidden', 'true');
-      const ST = pictureStyle({ name: '', build, seed, camera, size, boil, recipe: still ? 'building' : '', bed: 'wind', music: {} }, [src], seconds);
+      const ST = m[7] ? { seconds, seed, size, boil, depth: .7, shots: [{ src, build: 'rack', built: 1, from: 0, to: seconds, camera: m[7] }] } : pictureStyle({ name: '', build, seed, camera, size, boil, recipe: still ? 'building' : '', bed: 'wind', music: {} }, [src], seconds);
       const film = me.film = picture(cv, { ...ST, w, h });
       await film.ready;
       if (!me.on) { film.end(); return }
@@ -37,7 +38,7 @@ window.MOTION = (() => {
   }
   // a style page: plays once when it opens, and again on the button
   function hero(box, src, m, btn, say) {
-    say.textContent = 'In a film, this picture is ' + NAMES[m[0]] + '.';
+    say.textContent = m[7] ? 'Played as a film, the camera ' + (CAM[m[7]] || 'moves') + '.' : 'In a film, this picture is ' + NAMES[m[0]] + '.';
     const go = () => play(box, src, m, { onstart() { btn.textContent = 'Stop' }, onend() { btn.textContent = 'Play again' } });
     btn.hidden = false;
     btn.onclick = () => { if (live) stop(); else { btn.textContent = 'Loading'; go() } };

@@ -1,0 +1,298 @@
+# slug | signature move | picture detail | never | recipe | story
+loop-lighting | the head turns a little and the loop grows or shrinks | key about 35 degrees to the side and above eye level, short loop shadow that does not touch the cheek shadow | nose shadow reaching the lip, flat front light, two nose shadows | cinema | interview
+butterfly-lighting | chin lifts until the shadow sits exactly under the nose | key high and straight in front, symmetrical shadow under nose and chin, carved cheekbones | side shadow, shadow over the lips, dead eye sockets | fashion | close
+split-lighting | the person turns from half dark to fully lit as the truth comes out | key at 90 degrees to the face, shadow line runs down the middle of nose and chin | light on both cheeks, fill in the dark half | cinema | reveal
+broad-lighting | slow turn keeps the near cheek bright | face three-quarter, near cheek and ear bright, far side in soft shadow | far cheek brighter than near cheek | photolive | interview
+short-lighting | camera drifts around the shadow side | key from the far side, near cheek in shadow, bright edge along nose and brow | near cheek brightest, flat face | cinema | scene
+clamshell-lighting | tiny push in as the skin glows | large soft key high in front, weaker soft light below chin, two catchlights | under-chin shadow, horror underlight | fashion | close
+rim-light-portrait | the front light arrives after the edge | bright edges on hair and shoulders, face mostly dark, dark background | bright face, glow without a source | noirfilm | reveal
+hair-light | the head moves and the highlight slides over the hair | soft highlight on crown and shoulder, no spill on nose | nose lit from behind, white halo | photolive | interview
+kicker-light | jaw turns into and out of the kick | bright streak along jaw and cheekbone on the shadow side, warm or cool against the key | front light, streak on both sides | cinema | scene
+cross-light-on-two-people | cut between the two singles without moving a light | each face keyed from its far side, each head rimmed by the other lamp | double shadows on one face, flat front light | cinema | debate
+underlight | the flame or screen lowers and the shadows climb | key below the chin, shadows of nose and brows go up, lit nostrils and lids | light from above, normal nose shadow | folkhorror | mystery
+top-light | the head lifts and the eyes appear at last | bright crown, nose and shoulders, black eye sockets, dark background | catchlights while the head is down, side light | cinema | scene
+flat-front-light | nothing in the light moves, the person does | no nose shadow, even skin, hard outline shadow right behind | side shadows, moody falloff | subculture | interview
+three-quarter-back-key | the person turns toward the light on the key word | far cheek lit, near side two stops darker but readable, bright hair edge | front light, black featureless face | cinema | essay
+catchlight-eye-light | the light in the eyes arrives with the thought | low-key face with one clear bright dot in each eye at the same clock position | no catchlight, many random dots | cinema | close
+ring-light-face | creator leans in and the circles grow | ring-shaped catchlights, even skin, thin soft shadow all around on a close wall | window catchlight, side shadow | phone | interview
+triangle-headshot-light | the expression changes, the triangle stays in the eyes | triangle of catchlights, clean skin, white background | single dull catchlight, grey background | photolive | interview
+double-rim-light | front fill rises until we know who it is | bright line on both cheeks and shoulders, dark centre, black background | one rim only, lit face | cinema | reveal
+far-side-window-key | clouds dim and return the window | soft wide key from far side, gradual falloff across the face, dark near side | hard nose shadow, flat face | cinema | essay
+profile-edge-light | the profile turns into shadow at the end | forehead, nose, lips and chin traced by light, rest dark | front face, broken line | cinema | bio
+three-point-lighting | fill fades out and the same face turns dramatic | clear key side, half-bright fill side, edge on hair and shoulder, quieter background | flat face, missing edge, three equal shadows | host | interview
+four-point-lighting | background light comes up last | key, fill, hair light and a soft pool on the wall behind | black hole behind the head | host | interview
+one-light-setup | the person steps in and out of one light | one shadow direction, deep falloff, no fill | second shadow, invisible fill glow | cinema | scene
+ratio-2-to-1 | hold, the mood stays friendly | one stop between both sides of the face, soft visible shape | black shadow side, no shape | host | interview
+ratio-4-to-1 | the shadow side turns to us on the doubt | clear modelling, detail kept in the dark cheek | flat face, crushed cheek | cinema | scene
+ratio-8-to-1 | only the bright side speaks | strong bright side, dark side with only a hint of eye | visible fill, grey background | noirfilm | mystery
+ratio-16-to-1 | the dark swallows one feature at a time | four stops between sides, black shadow side, small bright area | grey blacks, filled eyes | noirfilm | reveal
+book-light | the person leans forward into softness | large wrapping source from one side, almost no shadow edge, smooth cheek gradient | hard nose shadow, small catchlight | cinema | essay
+cove-light | the actor walks and the light never breaks | huge curved soft source around one side, continuous wrap, tiny falloff | several hard shadows | cinema | scene
+negative-fill | the black card slides in and the cheek darkens | soft daylight face with one cheek deepened by a dark surface | added lamp, hard edge | cinema | essay
+bounce-fill | the card swings in and the eyes open | one hard key and gentle lifted shadows from the other side | second shadow, over-filled face | photolive | demo
+upstage-key | coverage changes, key stays on the far side | shadow side of every face toward the lens | key from camera side | cinema | scene
+background-halo | the halo widens as the talk opens | round gradient directly behind the head, darker corners | hard circle, off-centre glow | host | interview
+checkerboard-lighting | the person turns and the pattern flips | lit cheek over dark wall, dark cheek over lit wall | same tone behind both sides | cinema | debate
+white-seamless-lighting | the person walks on and nothing else exists | clean white everywhere, soft contact shadow, normal skin | grey patches, blown skin | photolive | demo
+black-void-lighting | details arrive out of nothing | subject lit from sides, background pure black, no spill | grey wall, visible corners | noirfilm | interview
+green-screen-lighting | switch from green to the finished place | flat even green, person two metres forward, matching key direction, clean edges | green spill, shadows on green | vfxhost | demo
+overhead-coop-light | people circle the table and stay lit | soft top light on heads and table, dark walls, no hard shadow | side key, black eyes | cinema | scene
+background-gradient-light | the fade moves slowly across | smooth diagonal tone change behind a steady face | banding, hot spot | photolive | interview
+tabletop-bounce-light | the page turns and the faces brighten | warm bounce from below on faces, bright paper, dark room | lamp in the eyes, horror underlight | cinema | process
+chiaroscuro | one gesture passes from dark into light | one strong warm side key, rich dark brown shadows, lit hands and face only | even light, blue shadows | oil | scene
+mid-key-lighting | hold, let performance lead | balanced tones, soft shape, detail at both ends | crushed blacks, white glow | cinema | scene
+pool-of-light | the person walks into the pool, then out | round lit floor, one person inside, darkness all around | lit room, many pools | performance | parable
+multiple-pools-of-light | someone passes light, dark, light, dark | row of separate lit circles down a space | continuous light | noirfilm | journey
+practicals-only | someone switches one off | visible lamps, warm falloff, dark corners, true spill on walls | light with no visible source | cinema | scene
+underexposed-night-interior | a face crosses the only bright spot | dim tones two stops under, readable shapes, one bright accent | noise, grey wash, lit faces | cinema | mystery
+overexposed-white-out | the figure dissolves into brightness | blown window, glowing edges, pale low-contrast figure | grey whites, dark figure | dream | essay
+half-and-half-frame | a person crosses the line | vertical border of light and dark, one person on each side | even frame | noirfilm | debate
+hot-background-dark-subject | camera circles to the lit side | face three stops under a bright background, shape still readable | lit front face | cinema | scene
+dark-background-bright-subject | background fades down as the story narrows | subject two stops over background, clean separation | equal tones | cinema | bio
+low-contrast-veil | slow drift, nothing sharp | milky blacks, pale light, soft edges | deep black, hard shadow | dream | essay
+hard-graphic-contrast | shapes lock together then break | pure light and dark areas, sharp diagonals, no middle grey | gradients, soft edges | noirfilm | story
+flat-sitcom-lighting | actors cross, no one leaves the light | bright even room, soft multiple fills, visible faces at all marks | mood shadows, dark corners | tv | comedy
+hard-light | the shadow moves before the person | crisp shadow edges, bright highlights, clear texture | soft shadow edge, blurred nose shadow | noirfilm | scene
+soft-light | the face turns with no edge | smooth shadow transition, big catchlight, gentle skin | sharp nose shadow | photolive | interview
+softbox-light | box moves closer and the light softens | rectangular catchlight, soft shadow, dark surround | round catchlight | photolive | demo
+strip-box-light | strip slides and the edge travels down the body | long narrow highlight along arm, side or bottle | wide wrap | fashion | reveal
+octabox-light | slow turn, catchlight stays round | near-round catchlight, soft loop shadow | square catchlight | photolive | interview
+beauty-dish-light | chin turns, cheekbones flash | bright centre with fast falloff, crisp soft-edged nose shadow | flat soft fill | fashion | close
+umbrella-light | group moves freely | broad soft light with spill on walls, round ribbed catchlight | controlled edge | photolive | interview
+china-ball-light | people gather under the globe | warm round source above, soft shadows radiating out, bright walls | hard beams | cinema | scene
+silk-diffusion | the silk flies in and the face relaxes | soft face while the ground around stays sunny | hard nose shadow | photolive | demo
+snoot-light | spot finds the object | small soft-edged circle on one detail, rest dark | wide spill | noirfilm | object
+grid-honeycomb-light | subject stays lit, room goes dark | soft face light, fast falloff, dark background | spill on background | photolive | interview
+barn-door-cut | door closes to a slit across the eyes | straight-edged band of light across the face, dark above and below | soft vignette | noirfilm | close
+fresnel-spot | beam widens from face to figure | round beam, smooth falloff, defined shadow on wall behind | square light | performance | reveal
+flagged-light | the person rises out of the cut | clear soft-edged cut line across body or wall | even light | cinema | scene
+dappled-cookie-light | patches drift slowly | irregular soft patches over wall and face | regular grid | cinema | scene
+silver-reflector | board tilts and eyes light up | crisp bright fill from below side, sparkly catchlight | matte fill | photolive | demo
+gold-reflector | board tilts and skin turns gold | warm fill from below side against neutral key | cool fill, orange everywhere | photolive | demo
+bare-bulb-light | bulb swings and shadows swing | visible bulb, hard radiating shadows, bright ceiling | soft shadows, hidden source | noirfilm | scene
+led-tube-light | tubes switch on one by one | visible long tubes, reflections in eyes, coloured edges | hidden source | wave | story
+eyelight-panel | tears catch it | dark face plus soft low catchlight, no change to shadow pattern | bright chin | cinema | close
+projector-texture-light | image changes over a still face | picture pattern wrapped over face, strong colour blocks | screen rectangle beside the person | wave | essay
+light-through-glass-blocks | silhouette passes behind | wavy bright patches, blurred shape | clear window | cinema | mystery
+pre-dawn-light | first window turns on | blue sky glow, no shadows, warm small lights | visible sun, black sky | cinema | tour
+dawn-light | sun edge clears the roofs | low warm rim, long blue shadows, pale sky | high sun, orange wash | phototime | journey
+golden-hour | person walks with the sun behind | low sun, long shadows, warm edges and cool shade | noon shadow, flat orange filter | phototime | journey
+golden-hour-backlight | the sun flares past the head | glowing hair edge, soft lit front, warm haze | front sun, black face | phototime | essay
+high-noon-light | nobody moves, shadows hide under hats | short shadows under feet, dark eye sockets, white ground | long shadows, soft face | cinema | debate
+hard-side-sun | a person crosses from shade to sun | sharp building shadows, one bright side and one shaded side | overcast sky | phototime | tour
+open-shade | person steps back into shade | even cool face, bright sunny background, soft catchlight | hard sun spots on face | photolive | interview
+overcast-light | nothing shifts, colours stay true | no shadow edges, gentle top-down shape, muted sky | sun patches, blue sky | cinema | observe
+dappled-light | leaves move and spots swim | round soft sun spots, green-tinted shade | even shade, hard grid | photolive | essay
+forest-shafts | someone walks from beam to beam | parallel beams in mist, dark trunks, lit ground patches | beams without source direction | animefilm | journey
+storm-light | the last sun leaves the wall | slate sky, sunlit foreground, high contrast | blue sky, even grey | cinema | reveal
+sunset-backlight | sun slides under the edge | orange to purple sky, rimmed figures, sun path on water | front light | cinema | tour
+blue-hour | street lamps come on | saturated blue ambient, warm lamps, no shadows | black sky, day sun | phototime | tour
+dusk-with-lit-windows | one window after another lights | even balance of blue outside and amber inside | black sky, blown windows | phototime | tour
+moonlight | a shadow moves on the pale ground | cool hard key from above, deep readable shadows, dark sky | bright blue day, soft shadow | cinema | mystery
+starlight-night | figure stands against the sky | star field, dark land shape, faint edge | lit ground, moon | phototime | scale
+snow-bounce-light | the person exhales in the glare | bright low fill, no dark eye sockets, pale blue shade | black shadows, warm ground | photolive | journey
+fog-light | a figure grows out of grey | pale layers, glowing lamps, low contrast with distance | clear horizon | cinema | mystery
+rain-night-light | feet break the reflections | streaks of lamp reflections, bright rain in backlight | dry street | cinema | scene
+desert-heat-light | horizon trembles | warm bounce from below, white sky, small sharp shadow | green tint, soft cloud | cinema | journey
+north-window-light | work goes on in unchanging light | large cool side key, slow falloff, quiet dark room | sun patch, warm lamp | oil | process
+window-sun-shaft | dust drifts through the shaft | visible beam, window shape on floor, dark room | lamp light, no window | cinema | essay
+doorway-light | door opens, slab grows, figure enters | bright doorway, long slab on floor, silhouette in it | lit room | cinema | reveal
+light-under-the-door | two feet stop in the line | bright strip below door, dark room, foot shadows | lit door face | folkhorror | mystery
+curtain-glow | curtain breathes | glowing soft window, pale wrap, low contrast | hard sun on face | photolive | essay
+skylight-light | person enters the column | soft vertical light, bright floor square, dark walls | side light | cinema | reveal
+sun-flare-light | head covers and uncovers the sun | veiling flare, warm streaks, backlit figure | sun out of frame without cause | handheld | journey
+underwater-sun-rays | beams sweep as waves pass | shimmering beams from above, blue-green fade to dark | dry clear air | cgfilm | scale
+water-reflection-light | ripples swim across the face | moving bright net from below, darker room | still light | cinema | essay
+eclipse-light | light drains in seconds | dark blue sky, black sun with white ring, silver low light | normal blue day | cinema | reveal
+aurora-light | curtain ripples and colours change | green sky bands, tinted ground, dark figure | street light, white sky | phototime | scale
+volcanic-ember-light | glow pulses with the eruption | red-orange low light, black rock, dark smoke | blue daylight | cgfilm | journey
+candlelight | flame leans when someone moves | orange small source, fast falloff, soft flicker on faces | white light, lit walls | cinema | scene
+candle-cluster | more flames appear as we pull back | many visible flames, warm wrap, dark top | single lamp | cinema | reveal
+campfire-light | fire jumps at the scare | light from below front, moving shadows, black forest | even light | cinema | scene
+fireplace-light | logs fall and light jumps | orange low side key, dark far side, warm floor | ceiling light | cinema | bio
+match-strike-light | strike, flare, settle, dark | small flame near face, hand-shaped shadow, black around | lit room | noirfilm | reveal
+torch-flame-light | walls appear as the torch passes | moving warm source in hand, rough wall texture, black distance | static lamp | cinema | journey
+oil-lantern-light | circle walks through the dark | visible lantern, warm low light, long leg shadows | white beam | animefilm | journey
+table-lamp-light | lamp clicks off at the end | bright shade, warm circle on table and wall, dark room | ceiling light | cinema | scene
+desk-lamp-work-light | hands enter and leave the light | bright page, lit hands, face by bounce | lit room | cinema | process
+ceiling-fluorescent-light | one tube flickers | green-white top light, visible tubes, pale skin | warm lamps | analog | observe
+flickering-fluorescent | each flash something has changed | one lit frame beside one dark frame, cold colour | steady warm light | folkhorror | mystery
+sodium-street-light | person passes under lamp after lamp | monochrome orange pools, black sky, dark gaps | white street, blue moon | cinema | scene
+mercury-vapour-light | lamp buzzes and dims | cyan-green top pools, dull skin, dark edges | warm orange lamps | cinema | mystery
+led-street-light | cyclist passes pools | neutral-cool pools, sharp shadow, dark sky | orange tint | cinema | observe
+car-headlights | beams turn the corner and find someone | low white beams, long shadows behind, flare | high light | cinema | reveal
+brake-light-red | glow dies and he drives off | red low light on face and wet road | white headlights | noirfilm | scene
+dashboard-light | passing lamps sweep over | dim coloured under-light, dark car, moving streaks outside | bright car interior | cinema | essay
+television-glow | brightness jumps with the cuts | cool changing front light, dark room, big shadow behind | warm steady lamp | cinema | scene
+computer-screen-glow | screen changes colour with the result | cool front light, screen reflection in eyes, dark room | ceiling light | cinema | how
+phone-glow | screen goes dark and so does the face | small cool low key, dark surroundings | room light | phone | scene
+fridge-light | door opens, door closes | tall cold rectangle, lit front, dark behind | kitchen lit | cinema | comedy
+flashlight-beam | beam stops on something | narrow cone, bright circle with hot centre, black around | wide glow | foundfoot | mystery
+neon-sign-light | sign buzzes, colour drops out | visible tube shapes, saturated spill, dark night | white key | noirfilm | scene
+christmas-string-light | lights switch on in a wave | small bulbs, warm low glow, blurred dots | one strong lamp | photolive | story
+paper-lantern-light | lanterns rise | soft warm globes, gentle top light, blue night | hard shadow | animefilm | reveal
+police-light | colours alternate on one face | red on one side and blue on the other, dark gaps | one colour only | cinema | scene
+emergency-red-light | siren turns, red sweeps | deep red light, black shadows, no other colour | white light | cinema | minute
+welding-light | arc on, arc off | blinding blue source, spark trails, hard shadows | warm soft light | fxlight | process
+lightning-flash | dark, flash, something there, dark | hard white-blue light, sharp shadow, next to darkness | warm light | cinema | reveal
+explosion-light | light arrives before sound | huge warm side light, long moving shadows, dark far side | even light | vfxhost | minute
+projector-beam-light | dust dances in the beam | visible cone from back to front, dark seats, glowing screen | lit hall | cinema | essay
+lighthouse-sweep | beam passes, returns, finds a boat | visible rotating beam, dark sea, brief bright wall | steady lamp | animefilm | mystery
+elevator-light | floor lights count down | bright ceiling, reflections in metal, shadowed eyes | side window | cinema | scene
+shop-window-light | the window goes off | bright tall panel of light, person lit from shop side, dark street | street lit | cinema | scene
+vending-machine-light | insect circles the light | bright coloured panel, lit pavement, dark street | busy street | animefilm | essay
+scanner-light-bar | bar travels from chin to hair | thin bright band, cool colour, dark elsewhere | wide light | hud | how
+tungsten-warmth | warmth fades when someone leaves | 3200 kelvin look, amber whites, brown shadows | white walls, blue light | cinema | scene
+cool-daylight-interior | day goes by | 6500 kelvin look, grey-blue shade | amber lamps | cinema | observe
+mixed-colour-temperature | person moves from blue to amber | amber one side, blue other side, natural sources visible | one colour | cinema | debate
+teal-and-orange | warm figure crosses cool space | orange key on skin, teal shadows and background | orange background, green skin | cinema | scene
+complementary-gels | colours swap sides on the beat | clear two-colour split with black between | three mixed colours | wave | reveal
+single-colour-light | colour changes when mood does | monochrome saturated light, all objects same hue | white highlights, second hue | wave | scene
+red-room-light | red deepens | deep red on everything, black shadows | natural skin, white | bodyhorror | mystery
+blue-night-wash | only a warm window breaks it | blue ambient with readable shadow, one warm accent | black crush, purple | cinema | scene
+green-sick-light | cast grows slowly | green-yellow top light, pale skin, dirty whites | clean white | cinema | mystery
+magenta-and-cyan-light | head turns through both | pink cheek, cyan cheek, violet blend, dark wall | warm white | wave | story
+triple-colour-shadows | hand moves and colours separate | one object, three coloured shadows overlapping to other colours, pale lit wall | black shadow | bench | demo
+rainbow-prism-light | spectrum slides over the eyes | narrow band of all colours, soft daylight | full-screen rainbow | photolive | essay
+pastel-soft-wash | hues drift | low-saturation coloured softness, bright frame | neon, black | aesthetic | story
+sunset-gradient-light | gradient slides down | smooth warm gradient behind a figure | white wall, hard edge | aesthetic | story
+amber-and-green-nostalgia | slow push into memory | amber highlights, green-tinted darks | neutral greys | cinema | essay
+candle-warm-against-moon-cold | fire dies, moon wins | orange near side, pale blue far side | same colour both sides | cinema | debate
+colour-coded-characters | colours meet when they do | two people, each with own hue, blend between | same light on both | cinema | debate
+white-light-intrusion | door opens, colour dies | coloured room cut by a hard white slab | all colour | wave | reveal
+skin-glow-warm-fill | warmth returns at the touch | cool key, subtle warm cheek fill | all blue skin | cinema | scene
+uv-blacklight | shapes appear when the lamp comes on | violet ambience, glowing paint or clothes, dark skin | white key | wave | reveal
+venetian-blind-shadows | blinds tilt shut | parallel soft-edged stripes bending over face and wall | random stripes, straight over curves | noirfilm | mystery
+window-pane-shadow | cross slides as the day passes | four bright panes with dark cross, slanted | no source direction | cinema | essay
+prison-bar-shadows | person steps forward into the stripes | regular vertical dark bars over body | horizontal blinds | noirfilm | bio
+leaf-shadows | leaves sway | soft plant shadows, warm wall | grid, black frame | photolive | essay
+lattice-screen-shadows | pattern slides over cloth | diamond or star lattice across face and floor | plain light | cinema | scene
+lace-shadow | veil moves and pattern swims | small broken pattern on face, hard source | blurred blobs | fashion | close
+giant-wall-shadow | shadow grows before person enters | low near lamp, big sharp shadow on wall, small figure | small shadow | silhouette | reveal
+shadow-tells-another-story | person still, shadow moves | figure and clearly different shadow shape | matching shadow | silhouette | reveal
+approaching-shadow | shadow stretches toward us | long human shadow entering frame, owner unseen | visible owner | noirfilm | minute
+hand-shadow-over-face | fingers slide off the eyes | finger-shaped shadow across face, hard light | real hand covering | noirfilm | close
+long-evening-shadows | shadows cross before people meet | very long parallel shadows on ground, low sun | short shadow | phototime | journey
+shadow-behind-paper-screen | shape grows as it nears | crisp figure shape on pale lit screen, dark frame | visible face | silhouette | scene
+slit-of-light | line widens | narrow vertical band over half the face | wide light | noirfilm | reveal
+eye-band-light | eyes widen inside the band | horizontal band across eyes, rest dark | lit mouth | noirfilm | close
+raking-texture-light | lamp sweeps and letters appear | grazing light, long tiny shadows, rough relief | front light | macro | hidden
+shadowless-light | objects turn, no shadow | no shadow, even white, clear edges | contact shadow | sizes | demo
+double-shadow | shadows separate | two clear shadows at different angles | one shadow | noirfilm | debate
+shadow-line-across-the-room | someone crosses the line | hard straight edge over floor, table and wall | soft fade | cinema | debate
+cucoloris-night-foliage | patches sway | cool irregular patches on wall and bed | grid | cinema | mystery
+cage-light-shadows | lamp swings, net spins | grid lines radiating from a bulb on walls | parallel bars | folkhorror | mystery
+haze-beams | beams switch on in turn | visible cones, dark between, soft air | clear air, fog wall | performance | reveal
+backlit-smoke | figure walks through the glow | bright smoke edge, silhouette, dark top | front-lit grey smoke | fxmatter | scene
+backlit-rain | drops flash past a lamp | bright streaks, dark background, rim on person | invisible rain | cinema | scene
+backlit-dust | hand stirs the dust | bright dots in shaft, dark room | snow flakes | cinema | essay
+backlit-breath | breath leaves on the line | small bright cloud at mouth, rim light, dark | no back light | cinema | journey
+steam-glow | steam curls up | white soft plume lit from behind, dark background | flat grey | photolive | process
+snow-in-backlight | flakes drift by a lamp | bright flakes, dark sky, rim on figure | grey dots | cinema | essay
+wet-down-reflections | step breaks the mirror | long reflections, dark ground, lamp shapes | dry matte ground | cinema | tour
+halation-glow | lamp enters and blooms | warm ring around bright points, soft detail | sharp digital edge | cinema | essay
+bloom-highlight | brightness swells | soft glow around windows and lamps | crisp edges | dream | reveal
+light-through-leaves-glow | wind turns leaves on and off | glowing translucent leaves, dark stems | grey leaves | animefilm | tour
+light-through-skin-glow | hand covers a lamp | warm red glow at thin edges | opaque wax | macro | close
+wet-skin-highlights | drop runs through the highlight | small hard highlights, darker skin, rim light | matte skin | fashion | minute
+metal-reflection-light | strip travels along the edge | clean gradient strips, dark gaps | noisy reflections | photolive | teardown
+fabric-sheen-light | cloth falls through light | raking soft side key, visible folds | flat front | fashion | close
+eye-reflection-light | reflection changes | clear window or screen shape in iris | empty eye | macro | reveal
+film-noir-key | smoke and a turn into shadow | hard side key, hat or brow shadow, shape on wall | soft fill, colour | noirfilm | mystery
+horror-low-key | the black moves | low or top source, hidden corners, one cold accent | lit corners | folkhorror | mystery
+thriller-side-key | half face turns away | cool side key, dark half, sparse background | warm fill | cinema | minute
+romance-glow | foreheads touch in the flare | warm rim, soft bright faces, creamy background | hard shadow | cinema | story
+rom-com-bright | everyone glows | bright soft key, white windows, light shadows | noir contrast | cinema | comedy
+sci-fi-panel-light | panels wake along the corridor | glowing strips, cool even light, reflections | visible bulbs | cgfilm | tour
+fantasy-ray-light | the object lights the finder | strong glow from one object, soft rays, dark wood | studio light | cgfilm | journey
+western-interior | doors swing, dust glows | bright door behind, warm dark room, hat edges | blue light | cinema | debate
+war-documentary-light | light never helps | flat natural source, dirty air, muted tones | beauty rim | field | observe
+news-studio-light | camera moves desk to wall | soft frontal keys, edge light, blue background | moody face | broadcast | doc
+talk-show-light | guest enters into warmth | warm front wash, hair lights, colourful back | dark host | broadcast | interview
+game-show-light | all lights go red on a wrong answer | saturated beams, glowing floor, lit faces | natural light | broadcast | challenge
+soap-opera-light | hold on the look | bright key, bright fill, strong back light, plain set | cinema contrast | tv | debate
+music-video-light | change on every bar | coloured backlights, haze, dark body, flare | natural room | wave | story
+documentary-available-light | person moves, exposure holds | window or street only, honest exposure | added edge | field | observe
+true-crime-interview-light | slow push | dark room, side key, practical in background | bright studio | cinema | interview
+podcast-studio-light | cut between matching singles | soft side key, coloured wall gradient, practical | white wall, flat | host | interview
+vlog-window-light | creator leans in | soft frontal daylight, big catchlight, cosy background | ceiling light | phone | interview
+commercial-beauty-light | turn and smile in slow motion | soft front, double edge, clean pale background | hard pores shadow | fashion | close
+anime-night-light | source pulses with emotion | clean blue shadows, strong rim, glowing accent | grey night | animefilm | scene
+follow-spot | circle misses, finds, holds | round hard-edged spot, black stage | even stage | performance | story
+front-stage-wash | wash fades to blue | bright even actors and floor, soft shadow behind | black gaps | performance | scene
+footlights | shadow giants on curtain | low front warm light, big shadows up curtain | top light | performance | comedy
+ballet-side-light | dancer turns through edges | side edges on limbs, dark front, dark floor | front wash | performance | story
+concert-back-light | blackout, hit, beams | beams toward us, silhouettes, haze | front lit band | performance | reveal
+disco-mirror-ball | spots circle | many small round spots on walls and people | large beams | performance | story
+strobe-light | pose, black, pose, black | bright frozen frame next to black and other pose | motion blur | performance | minute
+laser-show | fan opens | sharp thin beams, haze, dark hall | wide beams | performance | reveal
+museum-spot | spot fades up | small soft-edged spot, dark room, lit object | even room | photolive | object
+opera-colour-wash | blue to blood red | coloured backdrop, small figure, gradient | white stage | performance | story
+dark-field-glass-light | edges appear first | black background, white edges along glass | grey glass | photolive | object
+bright-field-glass-light | liquid pours in | white background, thin dark edges | black background | photolive | object
+backlit-bottle | glow rises | glowing liquid, dark surround, label readable | dull liquid | photolive | reveal
+gradient-sweep-product-light | gradient slides | smooth dark to light backdrop, clean highlight | banding | photolive | reveal
+light-tent | turntable spins | even white, soft reflections, small shadow | hard highlights | sizes | demo
+underlit-table | parts arrive on light | white glowing surface, dark-edged objects | top shadow | photolive | teardown
+top-down-soft-light | items slide in | soft even top light, small shadow around | long shadow | photolive | process
+food-side-window | steam rises | side-back soft light, texture, dark front side | flash | photolive | process
+metal-strip-reflections | strips roll over | long clean highlights, dark core | spots | photolive | teardown
+jewellery-sparkle-light | stone turns, sparks jump | small star highlights, dark ground | soft flat | macro | reveal
+product-silhouette-to-light | outline, sweep, full | one dark outline frame, one lit frame | fully lit start | photolive | reveal
+light-sweep-over-logo-free-object | band travels once | one bright band on dark object | even light | photolive | reveal
+wet-product-rim | drop slides | backlit drops, glowing edge, dark ground | dry | photolive | minute
+coloured-product-backdrop-light | wall colour changes | clean object, saturated gradient wall | colour spill on object | photolive | story
+hard-sun-product-light | shadow turns like a day | sharp long shadow, bright colour ground | soft shadow | photolive | story
+window-gobo-product-light | shadow sways | soft pattern on pastel wall, product lit | plain wall | photolive | essay
+car-rim-light | edges draw, then headlights | bright roof and side line, black room | lit car | photolive | reveal
+macro-raking-light | lamp circles | long tiny shadows, rich texture | flat | macro | hidden
+light-switch-on | one frame change | dark half and lit half of the same view | fade | cinema | reveal
+lights-out | lights drop bank by bank | lit, half lit, dark sequence | random dark | cinema | minute
+slow-fade-up | one long rise | three stages of same view, dark to clear | sudden | cinema | reveal
+power-cut | off, pause, red on | normal, black, red sequence | normal only | cinema | minute
+swinging-lamp | swing on the beat | three views, lamp left, middle, right | still lamp | folkhorror | minute
+passing-light-sweep | band crosses face | bright band left, centre, right | static | cinema | essay
+orbiting-key-light | one full circle | same face in three key angles | moving head | photolive | demo
+sunrise-time-lapse-light | shadow runs along the wall | low, mid, high sun positions | jump cuts | timelapse | timeline
+day-to-night-change | lights on at the end | three times of day, same view | different place | timelapse | timeline
+lightning-sequence | flash on the beat | dark, flash, dark | steady | cinema | reveal
+searchlight-sweep | beam passes, stops | beam left, middle, on person | still | cinema | minute
+lamp-walks-closer | steps, steps, face | far, near, close lamp | static | animefilm | mystery
+colour-change-on-emotion | slow turn over one line | same face in three light colours | cut to new place | wave | story
+pulse-light | bright, dim, bright | bright, half, dim | steady | wave | minute
+silhouette-to-lit-reveal | front light rises | silhouette, half, lit | lit start | cinema | reveal
+flash-frame-hit | two frames white | normal, burnt white, normal | long white | edit | minute
+window-blind-closing | slats turn | wide, thin, closed stripes | door | noirfilm | minute
+torch-reveal-sweep | beam moves, stops, holds | beam left, middle, on target | lit wall | cinema | reveal
+hdri-sky-light | sky turns | soft all-round light, sky in reflections | black background | cg | demo
+unlit-flat-shading | object turns, no shade | flat colours, no shadow | soft shade | lowpolygame | demo
+ambient-occlusion-clay | turntable | white clay, soft dark contacts | colour, cast shadow | cg | teardown
+baked-soft-light | walk through | soft static shadow, warm bounce, simple shapes | moving shadow | gameplay | tour
+path-traced-bounce | box walls change | red and green side bleed on white shapes, soft shadow | no colour bleed | cg | demo
+cel-two-tone-light | border moves over face | flat light tone, flat dark tone, crisp edge | gradients | anime | story
+fresnel-rim-glow | glow pulses | bright coloured edge all round, dark body | side key | cg | reveal
+emissive-world-light | plants wake as you pass | glowing objects, dark ground, coloured spill | sun | gameplay | journey
+volumetric-game-fog-light | walk through beams | shafts, dust, dark columns | clear air | gameplay | journey
+caustic-pool-light | net swims | bright curved caustics on table | plain shadow | cg | demo
+subsurface-wax-light | lamp goes behind | inner glow at thin parts | hard plastic | cg | demo
+gradient-ramp-light | ramp shifts | shade changes hue from warm to violet | grey shade | toon3d | story
+iridescent-light | turn | rainbow sheen on dark smooth body | single hue | cg | reveal
+hologram-light | flickers on | blue translucent figure, scan lines, glow on table | solid body | hud | how
+pixel-dither-light | torch steps | dither bands around a light | smooth gradient | pixel | journey
+lit-by-screen-wall | the world on the wall changes, so does the light | picture wall behind, matching colour on person | mismatched light | vfxhost | demo
+light-as-hope | it stays, then nears | tiny warm light in large dark, small figure facing it | many lights | cinema | journey
+leaving-the-light | warm behind, black ahead | bright doorway behind, figure toward dark | lit path | cinema | risefall
+stepping-into-light | one step | half body in shadow, face entering light | lit all along | cinema | reveal
+closing-circle-of-dark | circle tightens | lit face, wide dark falloff | lit room | cinema | minute
+isolated-in-a-crowd | everyone dims but one | one lit figure, dark figures all round | equal light | cinema | bio
+two-worlds-of-light | choice at the window | warm half, cold half, figure at border | one temperature | cinema | debate
+face-hidden-until-the-line | lean forward into light | seated dark head, lit hands | lit face | noirfilm | reveal
+light-changes-sides | key crosses table | two people, first one lit, then the other | both lit | cinema | debate
+dead-lamp | switch clicked, nothing | unlit lamp in centre, cold room | glowing lamp | cinema | essay
+last-light-on | it goes out | row of dark houses, one lit window | many windows | cinema | bio
+light-motif-object | new, broken, mended | one lamp in three different scenes | different object | animefilm | story
+truth-under-white-light | lamp clicks on | bright flat top-front light, no hiding place | flattering key | cinema | reveal
+warm-memory-cold-present | cut on one gesture | same view amber, same view grey-blue | different room | cinema | essay
+light-leads-the-eye | brightest place moves | one brightest place in a busy dim frame | equal brightness | cinema | hidden
+equal-light-for-equals | two keys match | two people, matched light | one darker | cinema | debate
+sunlight-on-one-hand | hand closes on it | sun patch on hand or cup, dim room | lit face | cinema | close

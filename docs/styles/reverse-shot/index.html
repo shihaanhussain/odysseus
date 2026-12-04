@@ -63,5 +63,5 @@ const o={"slug":"reverse-shot","name":"Reverse shot","section":"Camera and shots
 $('p2').textContent=SPL.mine(o,s);$('p3').textContent=d.prompt;$('p4').textContent=d.negative;$('p5').textContent='Make a '+sec+' second '+shape+' video about '+s+' in the "'+o.name+'" style from Style Bible ('+o.slug+').';$('p6').textContent=PLAN.video(o,P,s,{seconds:sec,shape})};
 $('sub').oninput=$('sec').onchange=$('shape').onchange=draw;draw();
 for(const n of [1,2,3,4,5,6])$('c'+n).onclick=()=>SPL.copy(n===1?o.prompt:$('p'+n).textContent,$('c'+n));
-const mv=["rack",9163,"push",0.88,0,24,0];if(mv)MOTION.hero($('stage'),'../../img/reverse-shot.jpg',mv,$('mb'),$('ms'));
+const mv=["rack",9163,"push",0.88,0,24,0,"lock"];if(mv)MOTION.hero($('stage'),'../../img/reverse-shot.jpg',mv,$('mb'),$('ms'));
 }</script></body></html>
