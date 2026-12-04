@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.28.0 (2026-12-04)
+
+- New plan guide: the one-page brief; choosing the way of making per part (filmed, code, video model, footage, moving stills); the budget with tries and 20% for fixes; the schedule worked back from the post date; tests before making; risks and backups; files and folders; working with others; no slop; three levels.
+- New `brief.mjs`: `--brief` writes a 20-line brief; `--check` flags empty lines and vague answers ("everyone", "viral", "cinematic", "TBD"); `--budget` totals paid steps with and without tries, the cost per finished second and the biggest cost, and says whether it fits what you have; `--schedule` lays eleven stages plus a buffer back from the post date by length, way of making, level and hours a day, and when the start is already past, gives the earliest real post date.
+
 ## 2.27.0 (2026-12-04)
 
 - New research and fact-check guide: start with the question; the source ladder (primary, secondary, tertiary, leads); two independent sources and circular reporting; reading a study; numbers; quotes; pictures, footage, maps and licences; chatbots as leads only; the fact sheet; saying what is uncertain; citing on screen and in the description; corrections; legal basics; no slop; three levels.

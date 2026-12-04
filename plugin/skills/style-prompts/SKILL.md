@@ -107,6 +107,16 @@ node scripts/facts.mjs --check facts.md
 node scripts/facts.mjs --script script.txt --facts facts.md   # anything in the script not on the sheet
 ```
 
+## Plan
+
+Before the script, read `guides/plan.md`: a one-page brief, the way of making per part (cheapest way that keeps the promise), a budget with tries and 20% for fixes, and a schedule worked back from the post date:
+
+```sh
+node scripts/brief.mjs --brief brief.md && node scripts/brief.mjs --check brief.md
+node scripts/brief.mjs --budget budget.txt --have 5000      # start with --budget new
+node scripts/brief.mjs --schedule --post 2026-12-20 --for shorts --seconds 60 --way code --level first
+```
+
 ## Camera
 
 For shot sizes, angles, lenses, moves, rigs, focus, composition, coverage and vertical framing, read `guides/camera.md`. Every move needs a reason; the default is eye level, a normal lens, still:

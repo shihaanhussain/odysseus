@@ -102,6 +102,8 @@ Write a one-page plan:
 - **Pro:** a budget line for each paid step, and a backup for each.
 - **No slop:** choose the look on purpose. The default AI look is what you get when you skip this.
 
+Read `guides/plan.md`. Tools: `node scripts/brief.mjs --brief brief.md`, `--check brief.md`, `--budget budget.txt --have <credits>`, `--schedule --post <date> --for <platform> --seconds <n> --way <code|ai|film|footage|mixed>`.
+
 **Hand on:** the plan page.
 
 ## Stage 4. Script
