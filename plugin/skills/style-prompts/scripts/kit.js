@@ -58,6 +58,8 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   };
   // dramatic pose change: small move the other way, snap, settle
   const snap = (A, B, at, d = .3) => { const u = clamp((t - at) / d); return lerpPose(A, B, u <= 0 ? 0 : u < .25 ? -.12 * Math.sin(u / .25 * Math.PI / 2) : u < .6 ? mix(-.12, 1.12, (u - .25) / .35) : mix(1.12, 1, (u - .6) / .4)) };
+  // read a sheet.json from scripts/sheet.mjs: K.cue(sheet, 'subject') gives that object's current key (act, shot) and u, 0 to 1 of the way to its next key
+  const cue = (X, obj) => { const f = t * X.fps, ks = X.shots.flatMap(s => s.keys.filter(k => k.obj === obj).map(k => ({ ...k, shot: s.n }))), i = Math.max(0, ks.findLastIndex(k => k.f <= f)), k = ks[i] || { act: '', f: 0 }, nx = ks[i + 1]; return { act: k.act, shot: k.shot || 0, u: nx ? clamp((f - k.f) / Math.max(1, nx.f - k.f)) : 1 } };
   const cam = (x, y, z, f) => { c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-x, -y); f(); c.restore() };
-  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cam, fit };
+  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
 };

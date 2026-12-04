@@ -78,6 +78,40 @@ See `guides/storyboard.md` for shot sizes, angles and moves, and `guides/lightin
 - **Stretch the decisive moment** with several short cuts of the same second (Hitchcock). **Compress** the boring parts with a fast montage (Edgar Wright, Aronofsky).
 - **Speed up towards the end** when timelines meet; slow down after the climax.
 
+## Direct every second: keep them watching
+
+A long video loses people in the quiet parts. The plan from `find.mjs --video` is built so there are no quiet parts. From 20 seconds up, every plan has this shape:
+
+1. **Triple hook, first 4 seconds.** Context (say and show the subject), Lean (tip the viewer one way), Snapback (tip them back, with a hard picture change). See `guides/script.md`.
+2. **Loops, one every 10 to 15 seconds.** Each loop is Stakes > Question > Headfake > Rehook. The headfake is the peak: the biggest change of picture, camera and sound. The stakes shot after a rehook is the release: calmer, so the next peak can climb.
+3. **Each loop is bigger than the last.** The plan names how: the everyday case, then more at stake, then closer to the viewer, then faster, then stranger, then a hidden cause, and so on. Never the same loop twice.
+4. **Payoff and tease.** The payoff closes the first question with the biggest image. The tease opens the next video.
+
+Every shot is labelled with its role and an intensity out of 100. It starts at 70, climbs, and the payoff is 100. The style's own beats (for stick figure: the wrong answer, a question, a better wrong answer, the example that breaks it, the learner says it right) decide what each loop is about, and its signature move lands on every peak.
+
+A 2-minute plan has about 40 shots of 1 to 5 seconds, all different lengths. That is normal: five shots of the same length in a row feel machine-made, and the check below fails them.
+
+### One moment per shot, frame by frame
+
+Under the story, the plan prints an **action sheet**: for every shot, one row per object (subject, prop, background, camera, text, sound) with the time and frame of each key. Each strike has four keys:
+
+- **Anticipation:** a small move the opposite way, 2 to 4 frames.
+- **Release:** the action itself, on the stressed word of the voice line.
+- **Shock:** the overshoot past the pose, and on a peak the camera punch, the hit sound and the reveal in the background, all on the same frame.
+- **Settle:** back to the pose and hold, with a blink or a breath so it stays alive.
+
+Move a strike to the real voice word once you have the voice recording; keep the gaps around it. Words on screen are drawn into the picture and point at the thing they name, never a pop-up card. See `guides/storyboard.md` for how to read and edit the sheet, and `examples/bridges-2min.md` for a full 2-minute example.
+
+### Check it before and after you build
+
+```sh
+node scripts/sheet.mjs stick-figure --subject "why bridges collapse" --seconds 120 --json sheet.json
+node scripts/pace.mjs sheet.json
+node scripts/pace.mjs film.mp4
+```
+
+The check fails when there is no triple hook in the first 5 seconds, more than 15 seconds between two turns, more than 4 seconds where nothing changes, or five shots in a row of about the same length. On a finished film it finds still pictures and even cuts; listen for the rehooks yourself.
+
 ## Direct people
 
 Whether it is you on camera, a voice actor, a friend or an AI character:

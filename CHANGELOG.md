@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Video plans from 20 s up follow the retention arc: the triple hook (Context, Lean, Snapback) in the first 4 s, then a Stakes > Question > Headfake > Rehook loop every 10 to 15 s, each loop one named step bigger, then a payoff and a tease. Every shot has a role and an intensity; no more "part 2 of 4" copies.
+- Every plan prints an action sheet: for each shot, the subject, prop, background, camera, text and sound as timed keys (anticipation, release, shock, settle) in frames at the style's fps. New `sheet.mjs` saves it as JSON, and `kit.js` reads it with `K.cue(sheet, obj)`.
+- New `pace.mjs`: fails a plan or a finished film with a dead stretch over 4 s, no hook, more than 15 s between rehooks, or even shot lengths.
+- Direction and storyboard guides explain the arc and the sheet; worked 2-minute example in `examples/bridges-2min.md`.
+
 ## 2.33.1 (2026-12-04)
 
 - All 291 Lighting pictures remade as real editorial photographs: one invented person or a real object in a believable place, lit by a source you can point at, with the direction, softness and colour of the light easy to read at thumbnail size.

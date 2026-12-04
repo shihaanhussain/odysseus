@@ -247,6 +247,7 @@ Read `guides/no-slop.md` before building. A film that looks like every other AI 
 
 1. **Ask once**: length, shape (16:9 or 9:16), voice or music, and their own material: fonts, colours, logo, reference films or pictures, past work, and a music track. Skip what the user already said. Default: 30 seconds, 16:9, sound effects and music, no voice, the style's own palette.
 2. **Story**: replace every beat with something true and specific. Check facts, names, dates and shapes. Show the shot list before building unless the user said to go ahead.
+   From 20 seconds up the story is a retention arc (triple hook, then a Stakes > Question > Headfake > Rehook loop every 10 to 15 s, each bigger, then payoff and tease) with an action sheet: every object's keys in frames. Keep every role, put each strike on its voice word, and run `node scripts/sheet.mjs <style> --subject "..." --seconds N --json sheet.json` then `node scripts/pace.mjs sheet.json`. Read `guides/direction.md` (Direct every second) and `examples/bridges-2min.md`.
 3. **Way**, from the plan:
    - `Drawn in code` is free. Build it.
    - Any style, free: `node scripts/film.mjs <style> <folder> --still a.png,b.png` writes a finished `film.html` from pictures. The picture is built on screen the way that style is made (painted on, stitched, inked line then colour, printed plate by plate, tuned in from tape and so on), then the camera moves through it in depth. Without `--still` it uses the style's sample picture, which is only a look test. `--draw yes` starts a rough scene in code with the style's colours, for you to redraw. This moves pictures; it does not make a character walk or talk, so say so.
@@ -275,6 +276,7 @@ node scripts/render.mjs film.html picture.mp4 --fps 24 --hold 2 --shape 9:16
 node scripts/sound.mjs film.html sound.wav
 node scripts/finish.mjs picture.mp4 film.mp4 --style stick-figure --audio sound.wav
 node scripts/review.mjs film.mp4
+node scripts/pace.mjs film.mp4
 ```
 
    For a voice, use the voice tool the user has (quote it if paid), put each line at its shot time, and mix it over `sound.wav` with ffmpeg. Use `--keepmotion yes` only when the page already sets its own frame rate.

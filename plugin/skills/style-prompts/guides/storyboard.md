@@ -47,6 +47,27 @@ TEXT: none                   CUT: hard cut to 08
 - **What changes** inside the shot. A shot where nothing changes is a photo; make sure that is the point.
 - **Arrows** in the drawing: a thick arrow for the camera, a thin one for people and things. A frame drawn inside the frame shows where a push in ends.
 
+## Step 2b. The action sheet: what every object does, and when
+
+A board shows one frame. An animated shot needs more: what each thing does over time. Write one row per object under the box, with timed keys, all on the same clock:
+
+```
+SHOT 06  0:10.42 to 0:13.92 (3.5 s, f250 to f334)  HEADFAKE  intensity 90
+  learner    0:12.42 [f298] anticipation 2f | 0:12.50 [f300] release: points hard | 0:12.67 [f304] shock: overshoot 4f | 0:12.92 [f310] settle
+  sign       0:12.50 [f300] flips: "1940", squash 4f | 0:12.67 [f304] settles
+  camera     0:12.50 [f300] punch in to 115 percent, no ease | 0:12.92 [f310] hold to the cut
+  text       0:12.67 [f304] "4 MONTHS OLD" writes on, arrow to the sign | 0:13.92 [f334] off on the cut
+  sound      0:12.42 [f298] whoosh | 0:12.50 [f300] voice word lands, hit sound
+```
+
+- **Time and frame.** `0:12.50 [f300]` is 12.5 seconds, frame 300 at 24 frames a second. Use frames when you animate; use the time when you edit.
+- **Keys land on the style's frames.** A style held on 2s (each drawing held 2 frames) keys on even frames.
+- **One strike per shot,** with anticipation, release, shock and settle. The voice word, the hit sound and the camera punch share the release frame.
+- **Every object has a row,** even when it holds still. Then you can see a gap: if no row changes for 4 seconds, the shot is dead.
+- **Things carry across the cut.** An object starts the next shot in the pose it ended on, unless the shot opens a new place.
+
+You do not have to write it from nothing. `find.mjs --video` prints a full sheet for every shot; `sheet.mjs` saves it as `sheet.json`, which film.html can read with `K.cue(sheet, 'subject')` from kit.js. Rename subject and prop to your own things and add a row for anything else that moves. After you change a shot's times or role, `node scripts/sheet.mjs sheet.json --json sheet.json` moves every key to fit, and `node scripts/pace.mjs sheet.json` checks the pace. A full 2-minute example is in `examples/bridges-2min.md`.
+
 ## Shot words
 
 | Size | Short | Shows | Style |
