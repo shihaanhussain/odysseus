@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.36.0 (2026-12-04)
+
+- The second brain. `project.mjs pick` remembers each video's choices (look, hook, thumbnail, music, voice, director, title; platform and length are read by themselves), and `project.mjs learn` compares every pick with your usual views, click-through and retention across all your videos, saving `brain.json`. Under 3 videos a pick is a hint; 3 or more all the same way and over 10% is a rule. `new` lists what worked and what did worse before you start, and `next` shows the lessons for the stage you are on. `project.mjs files` lists every stage's files and `project.mjs stage` gives one stage as JSON.
+- The agentic operating system. New `agents.mjs`: one agent per stage (producer, ideas, researcher, planner, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, packager, publisher, promoter, analyst). `run` says who works next, `brief` writes the full task from the project's own brief, picks and lessons, and `gate` shows what was handed in; the maker answers `--approve` or `--redo "what to change"`, and the note goes into the next brief. No agent can start before the gate in front of it is approved. The Claude Code plugin ships the 17 agents as subagents, one named after each stage.
+- "Run it with agents" and the second brain in `guides/lifecycle.md`.
 ## 2.35.1 (2026-12-04)
 
 - Tested end to end on a real 110 s film (why bridges collapse, stick figure, Fish voice). `sheet.mjs sheet.json` now keeps your own fields through a rebuild, and a `strike` (seconds) on a shot puts its release on that time, so the strike can land on the stressed word of a recorded voice. The pace check counts the triple hook by when the snapback lands, not when its shot ends.

@@ -57,5 +57,5 @@ Legend: **Done**, **Partly**, **Not started**.
 ## Next big steps (asked for on 2026-12-04)
 
 - **Pictures from chat image makers.** Done: lighting in 2.33.1, camera in 2.35.0.
-- **A second brain.** The skill recommends for the whole pipeline once the maker says what they want (`rank.mjs` is the first part). Next: `project.mjs` keeps the brief, the picks and every stage's files, and learns from the maker's own numbers.
-- **An agentic operating system.** After the pipeline is complete: agents for each stage (research, script, board, make, edit, sound, package, publish, measure) that hand work to each other, with the maker approving at each gate.
+- **A second brain.** Done in 2.36.0: `project.mjs pick` and `learn` keep the picks and learn hints and rules from the maker's own numbers.
+- **An agentic operating system.** Done in 2.36.0: `agents.mjs`, one agent per stage with a gate the maker approves, shipped as Claude Code subagents.

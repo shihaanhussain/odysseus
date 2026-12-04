@@ -6,6 +6,10 @@
 //   node scripts/project.mjs done <stage> [folder]    mark a stage done by hand (stages with no file to read: light, publish, promote, measure)
 //   node scripts/project.mjs undo <stage> [folder]
 //   node scripts/project.mjs log [folder] --views 12000 --ctr 6.1 --retention 54 [--note "..."]   record results (stage 16)
+//   node scripts/project.mjs pick <what> <value> [folder]   remember a choice: look, director, hook, thumb, music, voice, title (any word)
+//   node scripts/project.mjs stage <stage> [folder]   one stage as JSON (used by agents.mjs)
+//   node scripts/project.mjs files [folder]           every stage's files in this video's folder
+//   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
 // Stage names: purpose idea research plan script board look camera light make edit sound finish package publish promote measure
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,6 +74,48 @@ function states(d) {
   });
 }
 
+// ---- the second brain: picks + results across all the maker's videos
+const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
+const PICK_STAGE = { look: 'look', director: 'plan', hook: 'script', title: 'package', thumb: 'package', music: 'sound', voice: 'sound', length: 'plan', for: 'purpose' };
+const METRICS = ['views', 'ctr', 'retention'];
+const band = n => !n ? '' : n <= 30 ? 'up to 30 s' : n <= 60 ? '31-60 s' : n <= 180 ? '1-3 min' : n <= 600 ? '3-10 min' : 'over 10 min';
+const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+function picksOf(d) {
+  const p = proj(d), out = { for: p.for, length: band(p.seconds) };
+  const look = field(read(d, 'brief.md'), 'Look'), slug = (look.match(/[a-z0-9]+(?:-[a-z0-9]+)+/) || [''])[0];
+  if (slug) out.look = slug;
+  return Object.fromEntries(Object.entries({ ...out, ...(p.picks || {}) }).filter(([, v]) => v));
+}
+function videosIn(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).map(f => path.join(dir, f)).filter(f => fs.existsSync(path.join(f, 'project.json'))).map(d => {
+    const p = proj(d), r = (p.results || []).slice(-1)[0] || null; return { d, title: p.title, picks: picksOf(d), result: r };
+  });
+}
+function learn(dir) {
+  const vids = videosIn(dir), scored = vids.filter(v => v.result), lessons = [], usual = {};
+  for (const m of METRICS) { const xs = scored.map(v => v.result[m]).filter(x => typeof x === 'number' && x > 0); if (xs.length) usual[m] = med(xs); }
+  const groups = {};
+  for (const v of scored) for (const [k, val] of Object.entries(v.picks)) for (const m of METRICS) {
+    const x = v.result[m]; if (typeof x !== 'number' || !usual[m]) continue;
+    (groups[`${k}\t${val}\t${m}`] ||= []).push(x / usual[m] - 1);
+  }
+  for (const [key, lifts] of Object.entries(groups)) {
+    const [what, value, metric] = key.split('\t'), m = med(lifts), same = lifts.filter(l => Math.sign(l) === Math.sign(m)).length;
+    if (scored.every(v => v.picks[what] === value)) continue; // everything shares it: nothing to compare
+    const kind = lifts.length < 3 ? (Math.abs(m) < 0.1 ? 'noise' : 'hint') : same === lifts.length && Math.abs(m) >= 0.1 ? (m > 0 ? 'rule: keep it' : 'rule: stop it') : 'mixed';
+    if (kind !== 'noise') lessons.push({ what, value, metric, videos: lifts.length, lift: +m.toFixed(2), kind, stage: PICK_STAGE[what] || 'plan' });
+  }
+  lessons.sort((a, b) => (b.kind.startsWith('rule') - a.kind.startsWith('rule')) || Math.abs(b.lift) - Math.abs(a.lift));
+  return { folder: dir, videos: vids.length, withResults: scored.length, usual, lessons, updated: new Date().toISOString().slice(0, 10) };
+}
+const say = l => `${l.what} "${l.value}": ${l.metric} ${l.lift > 0 ? '+' : ''}${Math.round(l.lift * 100)}% against your usual over ${l.videos} video${l.videos > 1 ? 's' : ''} (${l.kind})`;
+function brainFor(d, stage) {
+  const b = learn(path.dirname(d)), L = b.lessons.filter(l => !stage || l.stage === stage);
+  if (!b.withResults) return '';
+  return L.length ? `\nYour own numbers (${b.withResults} videos with results):\n${L.slice(0, 5).map(l => '  - ' + say(l)).join('\n')}\n` : '';
+}
+
 // ---- new
 if (cmd === 'new') {
   const title = rest.join(' ').trim();
@@ -89,7 +135,8 @@ if (cmd === 'new') {
   fs.writeFileSync(path.join(d, 'ideas.txt'), `# One idea per line. Score each 1-5:  idea | click 4 | make 3 | edge 5\n${title}\n`);
   fs.writeFileSync(path.join(d, 'script.txt'), `# One shot per block. See guides/script.md and guides/storyboard.md.\n# [0:00] SEE: what we see  SHOT: MS, eye level, still  AT: place  WHO: person\n# HEAR: the words\n`);
   fs.writeFileSync(path.join(d, 'README.md'), `# ${title}\n\n${p.for}, ${p.shape}, about ${p.seconds} seconds${p.post ? ', post ' + p.post : ''}.\n\nWhere things are: brief.md (the plan page), ideas.txt, facts.md (sources), budget.txt, script.txt (the board script), board/ (shot list, boards, animatic), assets/ (pictures, footage, music: licences in facts.md), make/ (shots, named shot01_v01), edit/, sound/, out/ (exports, thumbnails, captions).\n\nWhat to do next: ${S('project.mjs')} next ${rel(d)}\n`);
-  console.log(`Made ${d}\n\nNext: ${S('project.mjs')} next ${rel(d)}`);
+  const b = learn(path.dirname(d)), keep = b.lessons.filter(l => l.lift > 0).slice(0, 5), avoid = b.lessons.filter(l => l.lift < 0).slice(0, 3);
+  console.log(`Made ${d}${b.withResults ? `\n\nFrom your ${b.withResults} earlier videos with results:${keep.length ? '\n  worked: ' + keep.map(say).join('\n          ') : ''}${avoid.length ? '\n  did worse: ' + avoid.map(say).join('\n             ') : ''}${!keep.length && !avoid.length ? ' nothing stands out yet. Record your picks (project.mjs pick look <slug>) so the next videos can be compared.' : ''}` : ''}\n\nNext: ${S('project.mjs')} next ${rel(d)}`);
   process.exit(0);
 }
 
@@ -100,6 +147,40 @@ if (cmd === 'done' || cmd === 'undo') {
   p.done = p.done || {}; if (cmd === 'done') p.done[k] = new Date().toISOString().slice(0, 10); else delete p.done[k];
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   console.log(`${k}: ${cmd === 'done' ? 'done' : 'not done'}.`); process.exit(0);
+}
+
+// ---- pick / files / learn
+if (cmd === 'pick') {
+  const [what, value, dir] = rest; if (!what || !value) { console.error(`${S('project.mjs')} pick <what> <value> [folder]   e.g. pick look film-noir, pick hook question, pick thumb face-and-word`); process.exit(1); }
+  const d = find(dir), p = JSON.parse(read(d, 'project.json'));
+  p.picks = { ...(p.picks || {}), [what.toLowerCase()]: value };
+  fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  console.log(`Picked ${what}: ${value}. Picks: ${Object.entries(picksOf(d)).map(([k, v]) => k + ' ' + v).join(', ')}`); process.exit(0);
+}
+if (cmd === 'stage') {
+  const k = rest[0]; if (!KEYS.includes(k)) { console.error('Stages: ' + KEYS.join(' ')); process.exit(1); }
+  const d = find(rest[1]), st = states(d).find(x => x.k === k), b = learn(path.dirname(d));
+  console.log(JSON.stringify({ folder: d, project: proj(d), picks: picksOf(d), brief: Object.fromEntries(['Who', 'Where', 'After watching they will', 'Length and shape', 'The idea in one sentence', 'The promise', 'Look'].map(f => [f, field(read(d, 'brief.md'), f)]).filter(([, v]) => v)), stage: { ...st, index: KEYS.indexOf(k), files: STAGE_FILES[k] }, lessons: b.lessons.filter(l => l.stage === k).map(say) }, null, 2));
+  process.exit(0);
+}
+if (cmd === 'files') {
+  const d = find(rest[0]);
+  for (const [k, fl] of Object.entries(STAGE_FILES)) {
+    const have = fl.flatMap(f => f.endsWith('/') ? files(d, f).map(x => f + x) : exists(d, f) ? [f] : []);
+    console.log(`${k.padEnd(9)} ${have.length ? have.slice(0, 8).join(', ') + (have.length > 8 ? ` and ${have.length - 8} more` : '') : '-'}`);
+  }
+  process.exit(0);
+}
+if (cmd === 'learn') {
+  const dir = path.resolve(o.in && o.in !== true ? o.in : (fs.existsSync('project.json') ? '..' : '.')), b = learn(dir);
+  fs.writeFileSync(path.join(dir, 'brain.json'), JSON.stringify(b, null, 2) + '\n');
+  console.log(`${b.videos} videos in ${dir}, ${b.withResults} with results.`);
+  if (!b.withResults) { console.log(`Log results after posting: ${S('project.mjs')} log <folder> --views <n> --ctr <percent> --retention <percent>`); process.exit(0); }
+  console.log(`Your usual: ${Object.entries(b.usual).map(([k, v]) => k + ' ' + v).join(', ')}${b.withResults < 5 ? ' (fewer than 5 videos: rough)' : ''}\n`);
+  if (!b.lessons.length) console.log('Nothing stands out yet. Change one pick per video and record it with project.mjs pick.');
+  for (const l of b.lessons) console.log('- ' + say(l) + `  [stage: ${l.stage}]`);
+  console.log(`\nSaved ${rel(path.join(dir, 'brain.json'))}. Under 3 videos is a hint, not proof; differences under 10% are noise.`);
+  process.exit(0);
 }
 
 // ---- log results
@@ -121,7 +202,7 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   if (cmd === 'next') {
     if (!next) { console.log(`Every stage is done for "${p.title}". Log the results again after a week and a month, then start the next video.`); process.exit(0); }
     const i = st.indexOf(next);
-    console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n\nThen: ${S('project.mjs')} status ${rel(d)}`);
+    console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n${brainFor(d, next.k)}\nThen: ${S('project.mjs')} status ${rel(d)}`);
     process.exit(0);
   }
   const mark = { done: 'done   ', started: 'started', todo: 'to do  ' };
@@ -133,4 +214,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: new, status, next, done, undo, log`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);

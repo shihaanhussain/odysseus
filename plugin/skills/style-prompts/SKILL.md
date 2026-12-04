@@ -25,9 +25,14 @@ node scripts/project.mjs status <folder>   # all 17 stages, done or not, read fr
 node scripts/project.mjs next <folder>     # the next stage, the guide to read and the commands to run
 node scripts/project.mjs done light <folder>   # for stages a file can't prove (light, edit, finish ...)
 node scripts/project.mjs log <folder> --views 1200 --ctr 6.1 --retention 54 --note "hook too slow"
+node scripts/project.mjs pick look film-noir <folder>   # remember a choice (look, hook, thumb, music, voice, director)
+node scripts/project.mjs learn --in <folder of videos>  # the second brain: which picks beat your usual numbers
+node scripts/agents.mjs run <folder>       # one agent per stage; the maker approves every gate
 ```
 
 `new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a worked example taken through the first eight stages, every check passing: show it to beginners.
+
+The second brain: record picks with `project.mjs pick` and results with `project.mjs log` on every video, and `project.mjs learn` turns them into hints and rules from the maker's own numbers; `new` and `next` show them where they matter. To run the stages as agents (one per stage, the maker approving each gate), use `agents.mjs` and read "Run it with agents" in `guides/lifecycle.md`.
 
 ## Rank the whole road
 
