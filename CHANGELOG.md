@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.33.2 (2026-12-04)
+
+- All 204 Camera and shots pictures remade as real editorial photographs. Each one teaches its framing, lens or camera move with one invented person in a believable place, so the shot size, angle or movement is easy to read at thumbnail size.
+
 ## 2.33.1 (2026-12-04)
 
 - All 291 Lighting pictures remade as real editorial photographs: one invented person or a real object in a believable place, lit by a source you can point at, with the direction, softness and colour of the light easy to read at thumbnail size.
