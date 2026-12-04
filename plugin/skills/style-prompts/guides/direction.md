@@ -147,6 +147,61 @@ The style keeps the look of every frame. The director changes the story beats, a
 | A history of letters home from war | Ken Burns | Slow moves across photographs, letters read aloud, one returning melody |
 | I tried to plan the perfect day | Nathan Fielder | A deadpan plan, a full-size rehearsal, an awkward honest ending |
 
+### The whole film, with the director's crew
+
+A director never works alone. Their look comes as much from their regular cinematographer, composer, editor and production designer. Every director in `scripts/directors.json` has a `crew` block: who those people are (checked against published filmographies and interviews), and the methods each is known for: format and lens, aspect ratio, light, contrast and colour, camera movement, face framing, grain; instruments, pulse and silence; cutting rhythm; places, sets, materials, palette and scale. Where a director has no single regular collaborator, it says so instead of inventing one.
+
+```sh
+node scripts/treat.mjs --director nolan --idea "why the town clock stopped" --seconds 120
+```
+
+This writes the full treatment: the vision, the structure the director's way, a numbered shot list in which every department's rule is applied to each shot (camera, light, design, music, cut), the frame-by-frame action sheet with rows for every object, the light, the camera, the text and the sound, and the checks. Add `--style <slug>` to make it in any look from the library; without it, the director's own "Directed like" style is used. `--json sheet.json` saves the sheet for film.html.
+
+Take the methods, never the work: no shot, score, theme, set or title from their films.
+
+### Cheap or directed: what the check looks for
+
+The same shot can look cheap or directed. The difference is in three places, and the plan and `pace.mjs` check all three:
+
+| | Cheap | Directed |
+|---|---|---|
+| Movement | Things slide at one constant speed and stop dead | Anticipation, an arc, fast out and slow in, overshoot, follow-through of loose parts, a small secondary action, settle (the principles in *The Illusion of Life*) |
+| Light | Even, flat light everywhere; objects float | One focal spot, the rest darker so the eye is led; contact shadows under everything; haze or dust between near and far |
+| Sound | Things move in silence | A Foley sound on every hit, whoosh, hinge and arrival, matched to the material; silence only on purpose, before a line |
+
+Styles with no light at all (stick figure, flat vector) lead the eye with contrast instead: the darkest line and the only accent on the subject, a ground line so nothing floats. On a finished film `pace.mjs film.mp4` measures contrast and finds motion with no sound; anticipation and follow-through are drawing, so check those by eye against the sheet.
+
+### Worked example: one idea, normal and directed like Nolan
+
+The idea (invented): **why the town clock stopped**. A small town's clock tower stops at 4:12 one night; everyone blames the storm.
+
+**The normal version** is what most videos do: a narrator explains it in order. The tower, its history, the storm, the inspection, the answer. Shots of about the same length, a slow push in on each, music from start to end, evenly lit, things sliding into place in silence. Nothing is held back, so nothing pulls the viewer on.
+
+**Directed like Nolan, with his crew's methods.** The vision: the clock did not stop in one night; it stopped over forty years, and we only saw the last second. Two timelines: forty years of a worn gear (labelled with the year in the corner) and the last eleven minutes of the storm night (labelled with the minute). One fact is planted in plain sight in the first 20 seconds: an oil can on a shelf, dry. From the treatment:
+
+| Shot | Time | Role | Normal | Directed like Nolan |
+|---|---|---|---|---|
+| 01 | 0:00.0 | Context [70] | Postcard view of the town, title text | Extreme wide, still, full-height frame: the tower huge, one small keeper at its foot. Hard cool daylight, deep blacks. One sound before the picture: a single tick, then nothing. Cut on the first word: "The clock stopped at 4:12." |
+| 03 | 0:02.5 | Snapback [90] | Narrator says "let's find out why" | Close-up, low, hard cut in on the keeper's face. "The storm had nothing to do with it." The music stops dead on "nothing" |
+| 06 | 0:10.4 | Headfake [90] | Lightning stock clip | Insert, straight on: the lightning rod, untouched. Punch in on the hit, the focal light snaps harder, the background shows the year stamp jump from 1984 to the storm night. Swell, then cut it dead |
+| 40 | 1:53.0 | Payoff [100] | Narrator sums up | Extreme wide, low, pulling out to the whole tower; both timelines meet in one frame as the last tooth of the gear shears. Full score, then silence on the final image |
+| 41 | 1:57.3 | Tease [72] | "Thanks for watching" | Close on the dry oil can from shot 05, now with meaning. "Every clock in town is oiled from the same can." Cut to black on the last word |
+
+Shot 06 in the action sheet (24 fps), every row on one clock:
+
+```
+SHOT 06  0:10.42 to 0:13.88 (3.5 s, f250 to f333)  HEADFAKE  intensity 90
+  keeper     0:12.38 [f297] anticipation 3f | 0:12.50 [f300] release: looks up at the rod, on an arc | 0:12.67 [f304] shock: overshoot 4f | 0:12.71 [f305] follow-through: coat and lantern swing 2 to 4f behind | 0:12.96 [f311] settle
+  rod        0:12.50 [f300] rain runs off it, untouched: no scorch, no spark
+  background 0:12.50 [f300] the year stamp jumps from 1984 to the storm night (the reveal)
+  light      0:10.42 [f250] one hard cool source from above, the rest two stops darker, contact shadow under the keeper, rain haze between the layers | 0:12.50 [f300] the source snaps harder
+  camera     0:12.50 [f300] punch in to 115 percent on the hit, no ease | 0:12.92 [f310] hold to the cut
+  text       0:12.67 [f304] the year stamp in the corner writes on: "STORM NIGHT, 4:01"
+  sound      0:12.38 [f297] rising tone and wind | 0:12.50 [f300] "untouched" lands; rain on metal, ticking stops | 0:13.88 [f333] hard cut
+```
+
+Run `node scripts/treat.mjs --director nolan --idea "why the town clock stopped" --seconds 120` to get all 41 shots, each with its camera, light, design, music and cut lines and its full action sheet.
+
 ### Borrow the method, never the image
 
 - Take how they **order** the story, **frame** people, **cut** and **use sound**. Never take their scenes, characters, famous props, music or titles.

@@ -49,7 +49,25 @@
     ],
     "topics": "time history war disaster mystery collapse science physics bridge plane"
    },
-   "needs": "hard"
+   "needs": "hard",
+   "crew": {
+    "camera": {
+     "who": "Hoyte van Hoytema (from 2014); earlier Wally Pfister",
+     "methods": "IMAX and 65 mm film, large-format wides with people small against real structures; aspect switching between 2.20 and full-height 1.43 for scale; practical and natural light, hard cool daylight, deep true blacks; handheld IMAX close-ups held tight on faces in action; real film grain, almost no grade"
+    },
+    "music": {
+     "who": "Hans Zimmer; later Ludwig Göransson",
+     "methods": "a pulse that never resolves: ticking, rising-tone illusions, sustained low brass and organ notes, synth bass under everything; the score swells under dialogue and cuts to dead silence on the reveal"
+    },
+    "cut": {
+     "who": "Lee Smith; later Jennifer Lame",
+     "methods": "cross-cutting between timelines that speeds up as they converge; scenes entered late and left early; long builds released by a hard cut"
+    },
+    "design": {
+     "who": "Nathan Crowley",
+     "methods": "real locations and full-size practical builds over computer graphics; concrete, steel, glass and machinery; muted greys and blues; enormous scale against one small human"
+    }
+   }
   },
   {
    "id": "fincher",
@@ -98,6 +116,24 @@
      "tense"
     ],
     "topics": "crime case data hacker investigation company fraud killer leak"
+   },
+   "crew": {
+    "camera": {
+     "who": "Jeff Cronenweth; later Erik Messerschmidt",
+     "methods": "digital cameras on smooth remote heads and dollies, never handheld; precise, centred frames; low-key light from practicals; green-yellow sodium and cold fluorescent tones; faces framed square-on and still; clean, noiseless image"
+    },
+    "music": {
+     "who": "Trent Reznor and Atticus Ross",
+     "methods": "ambient synth textures, processed piano, low pulsing electronics; music as a cold room tone that tightens rather than melody"
+    },
+    "cut": {
+     "who": "Kirk Baxter (with Angus Wall earlier)",
+     "methods": "exact, rhythmic dialogue cutting with overlaps; information delivered fast; no wasted frame"
+    },
+    "design": {
+     "who": "Donald Graham Burt",
+     "methods": "real, believable spaces, muted and tidy; offices, apartments and city streets in desaturated greens and browns"
+    }
    }
   },
   {
@@ -147,7 +183,25 @@
     ],
     "topics": "crime heist revenge money gang robbery"
    },
-   "needs": "hard"
+   "needs": "hard",
+   "crew": {
+    "camera": {
+     "who": "Robert Richardson (from 2003)",
+     "methods": "35 mm and 70 mm film, anamorphic wides; hot top light with glowing white halos on hair; saturated colour; trunk-shot low angles and long tracking takes; close inserts of hands and feet"
+    },
+    "music": {
+     "who": "no regular one: he uses existing records chosen against the scene",
+     "methods": "songs and old film-score cues placed against the tone of the scene; music cut off abruptly; long stretches of talk with no music before violence"
+    },
+    "cut": {
+     "who": "Sally Menke (to 2009); later Fred Raskin",
+     "methods": "chapters out of order with title cards; long dialogue scenes cut patiently, then sudden fast violence"
+    },
+    "design": {
+     "who": "David Wasco",
+     "methods": "period-perfect diners, cars and signage in saturated reds and yellows; lived-in, specific places"
+    }
+   }
   },
   {
    "id": "kurosawa",
@@ -195,6 +249,24 @@
      "tense"
     ],
     "topics": "war battle history weather storm samurai siege"
+   },
+   "crew": {
+    "camera": {
+     "who": "Asakazu Nakai (most films)",
+     "methods": "several cameras with long telephoto lenses on one action; deep focus; weather as light: rain, wind, mist and dust; strong black and white contrast, later bold colour"
+    },
+    "music": {
+     "who": "Fumio Hayasaka; later Masaru Sato",
+     "methods": "sparse orchestral and Japanese percussion; music often against the image; silence before action"
+    },
+    "cut": {
+     "who": "no regular one: Kurosawa largely edited his own films",
+     "methods": "wipe transitions between scenes; axial cuts straight in on the same line; movement on the cut"
+    },
+    "design": {
+     "who": "Yoshirō Muraki",
+     "methods": "full-size period sets and villages, mud, timber and rain; huge crowds staged in depth"
+    }
    }
   },
   {
@@ -243,6 +315,24 @@
      "tense"
     ],
     "topics": "danger deadline disaster crime risk failure"
+   },
+   "crew": {
+    "camera": {
+     "who": "Robert Burks (1951 to 1964)",
+     "methods": "controlled studio light, saturated Technicolor and VistaVision, rear projection; point-of-view shots; slow tracking towards a key object"
+    },
+    "music": {
+     "who": "Bernard Herrmann",
+     "methods": "strings and brass in short repeated cells instead of melodies; dissonant chords; ostinatos that build dread; total silence in some set pieces"
+    },
+    "cut": {
+     "who": "George Tomasini",
+     "methods": "look, see, react: a face, what it sees, the face again; montage of many short shots for one moment of violence"
+    },
+    "design": {
+     "who": "Robert F. Boyle; also Henry Bumstead",
+     "methods": "storyboarded studio sets and painted backdrops; famous places as stages for suspense"
+    }
    }
   },
   {
@@ -292,6 +382,24 @@
      "fun"
     ],
     "topics": "money class inequality housing rich poor city rent"
+   },
+   "crew": {
+    "camera": {
+     "who": "Hong Kyung-pyo; earlier Kim Hyung-koo",
+     "methods": "2.39 widescreen, exact compositions; vertical staging up and down stairs and slopes; natural light that changes with class, from sunlit lawns to semi-basement gloom"
+    },
+    "music": {
+     "who": "Jung Jae-il",
+     "methods": "baroque-styled orchestral pieces against modern scenes; playful strings that turn sinister"
+    },
+    "cut": {
+     "who": "Yang Jin-mo",
+     "methods": "tight comic rhythm that flips into horror within one scene; match cuts between rich and poor spaces"
+    },
+    "design": {
+     "who": "Lee Ha-jun",
+     "methods": "full built houses and sets with levels: stairs, windows, basements; clean minimal wealth against cramped clutter"
+    }
    }
   },
   {
@@ -340,6 +448,24 @@
      "warm"
     ],
     "topics": "growing up family women past school"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: Sam Levy, Yorick Le Saux and Rodrigo Prieto on different films",
+     "methods": "warm natural light, film grain, handheld closeness to talking faces; colour chosen per film (soft pastels, warm nostalgia, saturated pink)"
+    },
+    "music": {
+     "who": "no regular one: Jon Brion, Alexandre Desplat, Mark Ronson and Andrew Wyatt",
+     "methods": "lively, warm themes; music that runs on into the next scene"
+    },
+    "cut": {
+     "who": "Nick Houy",
+     "methods": "fast, overlapping dialogue cutting; scenes enter mid-conversation; time jumps cut together by feeling"
+    },
+    "design": {
+     "who": "no regular one: Jess Gonchor, Sarah Greenwood",
+     "methods": "specific, personal places; for heightened films, full painted sets"
+    }
    }
   },
   {
@@ -388,6 +514,24 @@
      "tense"
     ],
     "topics": "city night logistics heist crime port shipping"
+   },
+   "crew": {
+    "camera": {
+     "who": "Dante Spinotti; also Dion Beebe",
+     "methods": "cool blue night city light, sodium orange streets; early high-definition digital at night; long lenses, handheld on shoulders; faces in profile against the city"
+    },
+    "music": {
+     "who": "no regular one: scores by several composers with electronic layers",
+     "methods": "synth textures and electronic drones, then loud tight gunfire with no score"
+    },
+    "cut": {
+     "who": "no regular one: several editors per film",
+     "methods": "methodical procedure, then sudden fast action; long held looks between two professionals"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "real locations: glass houses, airports, freeways, banks; steel and blue"
+    }
    }
   },
   {
@@ -436,6 +580,24 @@
      "tense"
     ],
     "topics": "money debt deadline market gamble stock crypto"
+   },
+   "crew": {
+    "camera": {
+     "who": "Sean Price Williams; Darius Khondji on later work",
+     "methods": "long telephoto close-ups on 35 mm, faces filling the frame, handheld; street light and neon; heavy grain"
+    },
+    "music": {
+     "who": "Daniel Lopatin (Oneohtrix Point Never)",
+     "methods": "pulsing synth arpeggios that never let up; music under nearly every scene"
+    },
+    "cut": {
+     "who": "Ronald Bronstein (with Benny Safdie)",
+     "methods": "overlapping talk, no breathing room, cuts that pile pressure until release"
+    },
+    "design": {
+     "who": "Sam Lisenco",
+     "methods": "real cluttered city interiors, shops and apartments; cheap neon, glass cases"
+    }
    }
   },
   {
@@ -484,6 +646,24 @@
      "epic"
     ],
     "topics": "music practice sport craft training"
+   },
+   "crew": {
+    "camera": {
+     "who": "Linus Sandgren (from 2016); earlier Sharone Meir",
+     "methods": "35 mm and wide anamorphic; saturated primary colours or grainy 16 mm documentary closeness; whip pans between musicians; long flowing takes"
+    },
+    "music": {
+     "who": "Justin Hurwitz",
+     "methods": "jazz and big-band writing; tempo drives the scene; music and picture lock to the beat"
+    },
+    "cut": {
+     "who": "Tom Cross",
+     "methods": "cutting on the beat; montage of close-ups of instruments, hands and sweat at rising speed"
+    },
+    "design": {
+     "who": "no regular one: David Wasco, Florencia Martin",
+     "methods": "clubs, rehearsal rooms and studio backlots; colour blocks per scene"
+    }
    }
   },
   {
@@ -531,6 +711,24 @@
      "fun"
     ],
     "topics": "heist con scam gang money players deal"
+   },
+   "crew": {
+    "camera": {
+     "who": "Alan Stewart (later films); earlier Tim Maurice-Jones",
+     "methods": "speed ramps, freeze frames, snap zooms; warm grimy pubs and cold blue offices; ensemble wides then fast inserts"
+    },
+    "music": {
+     "who": "Christopher Benstead (later films)",
+     "methods": "percussive, swaggering scores and songs; music stops dead for a punchline"
+    },
+    "cut": {
+     "who": "James Herbert",
+     "methods": "freeze-frame name intros, rewinds and replays, fast parallel cutting between gangs"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "pubs, boxing gyms, country houses; tweed, leather and brick"
+    }
    }
   },
   {
@@ -578,6 +776,24 @@
      "tense"
     ],
     "topics": "rivalry versus duel compare battle"
+   },
+   "crew": {
+    "camera": {
+     "who": "Tonino Delli Colli; earlier Massimo Dallamano",
+     "methods": "Techniscope widescreen; extreme close-ups of eyes cut against extreme wides of desert; hard sun, dust and sweat; faces filling the frame"
+    },
+    "music": {
+     "who": "Ennio Morricone",
+     "methods": "a theme per character; whistling, electric guitar, voices, bells; music often written first and the scene played to it; long silences broken by a single sound"
+    },
+    "cut": {
+     "who": "Nino Baragli",
+     "methods": "very slow build-ups with ever closer close-ups, then a sudden cut to action"
+    },
+    "design": {
+     "who": "Carlo Simi",
+     "methods": "dusty frontier towns and stations, weathered wood and leather"
+    }
    }
   },
   {
@@ -625,7 +841,25 @@
     ],
     "topics": "trade drugs supply chain global system pandemic virus"
    },
-   "needs": "hard"
+   "needs": "hard",
+   "crew": {
+    "camera": {
+     "who": "Soderbergh himself (credited as Peter Andrews)",
+     "methods": "small digital cameras, even phones; available light; colour-coded timelines (warm yellow for one, cold blue for another); handheld closeness"
+    },
+    "music": {
+     "who": "Cliff Martinez; also David Holmes",
+     "methods": "minimal electronic pulses; cool funk for heists"
+    },
+    "cut": {
+     "who": "Soderbergh himself (credited as Mary Ann Bernard)",
+     "methods": "elliptical cutting, jumps in time, sound from the next scene laid early"
+    },
+    "design": {
+     "who": "Philip Messina",
+     "methods": "clean real locations; casinos, offices, hospitals"
+    }
+   }
   },
   {
    "id": "villeneuve",
@@ -674,6 +908,24 @@
      "calm"
     ],
     "topics": "space desert scale future storm ocean climate planet mountain"
+   },
+   "crew": {
+    "camera": {
+     "who": "Roger Deakins; later Greig Fraser; also Bradford Young",
+     "methods": "a single soft source per scene, silhouettes, haze; large-format digital wides with tiny figures against monoliths; natural low light; faces half in shadow; little camera movement"
+    },
+    "music": {
+     "who": "Jóhann Jóhannsson; later Hans Zimmer",
+     "methods": "low drones, sub-bass, throat singing and processed voices; sound design and score merge; long silences"
+    },
+    "cut": {
+     "who": "Joe Walker",
+     "methods": "patient holds that let scale sink in; quiet scenes, then a single loud cut"
+    },
+    "design": {
+     "who": "Patrice Vermette",
+     "methods": "brutalist monoliths, sand, concrete and stone; vast empty spaces at giant scale"
+    }
    }
   },
   {
@@ -722,6 +974,24 @@
      "calm"
     ],
     "topics": "technology ai computer system war machine corporate space"
+   },
+   "crew": {
+    "camera": {
+     "who": "John Alcott (1971 to 1980)",
+     "methods": "one-point perspective down corridors; wide-angle lenses; natural and candle light on very fast lenses; slow zooms out; gliding Steadicam; faces staring into the lens"
+    },
+    "music": {
+     "who": "no regular one: he used existing classical and modern recordings; Wendy Carlos scored two films",
+     "methods": "classical pieces set against the image; synthesizer versions of old music; long silences"
+    },
+    "cut": {
+     "who": "no regular one: Ray Lovejoy on two films",
+     "methods": "long held shots; slow, deliberate rhythm; match cuts across time"
+    },
+    "design": {
+     "who": "Ken Adam on two films",
+     "methods": "geometric, symmetrical sets; vast rooms; cold white and red"
+    }
    }
   },
   {
@@ -772,6 +1042,24 @@
      "warm"
     ],
     "topics": "hotel history family company miniature travel school museum"
+   },
+   "crew": {
+    "camera": {
+     "who": "Robert Yeoman",
+     "methods": "centred, symmetrical frames; flat front light; lateral tracking and whip pans; snap zooms; changing aspect ratios for different times; faces dead centre looking at the lens"
+    },
+    "music": {
+     "who": "Alexandre Desplat (from 2009); earlier Mark Mothersbaugh",
+     "methods": "plucked strings, celesta, mandolin, balalaika and small ensembles; music as a ticking toy"
+    },
+    "cut": {
+     "who": "Andrew Weisblum; also Barney Pilling",
+     "methods": "quick, precise cuts on whip pans; chapter cards; deadpan pauses"
+    },
+    "design": {
+     "who": "Adam Stockhausen",
+     "methods": "miniatures and full-size sets as cross-sections; pastel palettes; hand-made signage"
+    }
    }
   },
   {
@@ -821,6 +1109,24 @@
      "epic"
     ],
     "topics": "space discovery dinosaur science invention childhood alien"
+   },
+   "crew": {
+    "camera": {
+     "who": "Janusz Kamiński (from 1993)",
+     "methods": "strong backlight through haze and smoke, bleached highlights, desaturated colour; long moving takes; the slow push in on a face looking up in wonder"
+    },
+    "music": {
+     "who": "John Williams",
+     "methods": "full orchestra and a theme for each character or idea; music that tells you what to feel"
+    },
+    "cut": {
+     "who": "Michael Kahn",
+     "methods": "invisible continuity cutting; long developing shots, then classic coverage"
+    },
+    "design": {
+     "who": "Rick Carter",
+     "methods": "real places dressed for wonder or danger; scale from a child's eye"
+    }
    }
   },
   {
@@ -869,6 +1175,24 @@
      "fun"
     ],
     "topics": "money rise fall crime business empire scam mafia wall street"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: Michael Ballhaus, Robert Richardson, Rodrigo Prieto",
+     "methods": "long Steadicam takes into rooms; freeze frames; whip pans and fast push-ins; saturated reds"
+    },
+    "music": {
+     "who": "no regular one: he uses existing songs, often chosen with Robbie Robertson",
+     "methods": "rock, soul and doo-wop songs as a running commentary; music laid wall to wall in montages"
+    },
+    "cut": {
+     "who": "Thelma Schoonmaker",
+     "methods": "jump cuts, freeze frames, voice-over over montage; rhythm from the music"
+    },
+    "design": {
+     "who": "Dante Ferretti",
+     "methods": "period cities rebuilt in detail; clubs, casinos, streets"
+    }
    }
   },
   {
@@ -918,6 +1242,24 @@
      "fun"
     ],
     "topics": "cooking routine process how to recipe daily morning"
+   },
+   "crew": {
+    "camera": {
+     "who": "Bill Pope; later Chung-hoon Chung",
+     "methods": "whip pans, snap zooms, tight close-ups of hands doing small tasks; precise compositions; saturated night colour"
+    },
+    "music": {
+     "who": "Steven Price (scores); much is cut to existing songs",
+     "methods": "songs placed so action lands on the beat; a sound effect on every small action"
+    },
+    "cut": {
+     "who": "Paul Machliss; earlier Chris Dickens",
+     "methods": "rapid-fire montage of tiny actions, smash cuts, transitions hidden in movement, cutting to the beat"
+    },
+    "design": {
+     "who": "Marcus Rowland",
+     "methods": "ordinary pubs, flats and streets made graphic; bold colour"
+    }
    }
   },
   {
@@ -966,6 +1308,24 @@
      "warm"
     ],
     "topics": "nature faith memory family farm childhood"
+   },
+   "crew": {
+    "camera": {
+     "who": "Emmanuel Lubezki on four films; earlier Néstor Almendros",
+     "methods": "natural light only, often at magic hour; wide-angle lenses floating on Steadicam or handheld; backlit faces; grass, water and sky"
+    },
+    "music": {
+     "who": "no regular one: classical pieces and several composers",
+     "methods": "choral and classical music over long montages; whispered voice-over; wind and birdsong"
+    },
+    "cut": {
+     "who": "no regular one: several editors per film",
+     "methods": "elliptical montage of fragments; time drifts; scenes dissolve into images"
+    },
+    "design": {
+     "who": "Jack Fisk",
+     "methods": "real built houses and farms in real landscapes"
+    }
    }
   },
   {
@@ -1014,6 +1374,24 @@
      "calm"
     ],
     "topics": "city night love food loneliness"
+   },
+   "crew": {
+    "camera": {
+     "who": "Christopher Doyle",
+     "methods": "handheld, step-printed smears of motion; saturated neon and tungsten; cramped corridors framed through doors and glass; heavy grain"
+    },
+    "music": {
+     "who": "Shigeru Umebayashi on two films; also existing songs",
+     "methods": "one repeated waltz or song as a motif; slow motion matched to it"
+    },
+    "cut": {
+     "who": "William Chang Suk-ping (also production and costume designer)",
+     "methods": "repetition, slow motion, jump cuts; time stated by on-screen clocks and captions"
+    },
+    "design": {
+     "who": "William Chang Suk-ping",
+     "methods": "narrow stairs, wallpapers and patterned dresses; red, green and amber"
+    }
    }
   },
   {
@@ -1062,6 +1440,24 @@
      "warm"
     ],
     "topics": "oil business founder ambition cult inventor"
+   },
+   "crew": {
+    "camera": {
+     "who": "Robert Elswit (to 2014); later Michael Bauman",
+     "methods": "long Steadicam takes, 35 mm and 65 mm film, VistaVision; warm natural light; slow push-ins on faces"
+    },
+    "music": {
+     "who": "Jonny Greenwood (from 2007); earlier Jon Brion",
+     "methods": "dissonant strings, unsettling clusters and sudden percussion; music against comfort"
+    },
+    "cut": {
+     "who": "Dylan Tichenor; later Andy Jurgensen",
+     "methods": "long takes, then breakneck cross-cutting; scenes that run on past comfort"
+    },
+    "design": {
+     "who": "no regular one: Jack Fisk, Mark Tildesley and others",
+     "methods": "period places built in full; oil fields, dressmaking houses, Valley streets"
+    }
    }
   },
   {
@@ -1109,6 +1505,24 @@
      "tense"
     ],
     "topics": "society race social fear suburb"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: Toby Oliver, Mike Gioulakis, Hoyte van Hoytema",
+     "methods": "symmetrical frames, slow zooms, faces staring into the lens; bright daylight that still feels wrong"
+    },
+    "music": {
+     "who": "Michael Abels",
+     "methods": "choral voices, strings and rhythmic chanting; a familiar song turned uncanny"
+    },
+    "cut": {
+     "who": "no regular one: Gregory Plotkin; later Nicholas Monsour",
+     "methods": "comedy timing turned into suspense; long holds before the scare"
+    },
+    "design": {
+     "who": "Ruth De Jong (later films)",
+     "methods": "everyday homes and ranches with one thing wrong; red as the warning colour"
+    }
    }
   },
   {
@@ -1156,6 +1570,24 @@
      "tense"
     ],
     "topics": "mystery dream town unexplained disappearance"
+   },
+   "crew": {
+    "camera": {
+     "who": "Frederick Elmes; later Peter Deming",
+     "methods": "deep reds and blacks, flickering lights, slow push-ins into darkness; hard pools of light"
+    },
+    "music": {
+     "who": "Angelo Badalamenti",
+     "methods": "slow, dreamy synth pads, jazz bass and a sad melody; heavy room-tone drones"
+    },
+    "cut": {
+     "who": "Mary Sweeney",
+     "methods": "slow, dreamlike holds; scenes that end later than expected"
+    },
+    "design": {
+     "who": "no regular one: Patricia Norris, Jack Fisk",
+     "methods": "curtains, wood panelling and diners; ordinary rooms made strange"
+    }
    }
   },
   {
@@ -1205,6 +1637,24 @@
      "tense"
     ],
     "topics": "rules society absurd etiquette royal"
+   },
+   "crew": {
+    "camera": {
+     "who": "Thimios Bakatakis; later Robbie Ryan",
+     "methods": "fisheye and ultra-wide lenses, natural window and candle light, film grain; long whip pans; flat deadpan staging"
+    },
+    "music": {
+     "who": "no regular one: existing classical and modern pieces; Jerskin Fendrix on later films",
+     "methods": "jarring, repeated notes and strings; silence for the deadpan"
+    },
+    "cut": {
+     "who": "Yorgos Mavropsaridis",
+     "methods": "deadpan, abrupt cuts; long holds on awkward silence"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "stylised period rooms or sterile modern houses; rich fabrics or bare walls"
+    }
    }
   },
   {
@@ -1253,6 +1703,24 @@
      "tense"
     ],
     "topics": "myth monster folklore history war legend"
+   },
+   "crew": {
+    "camera": {
+     "who": "Guillermo Navarro; later Dan Laustsen",
+     "methods": "amber against cyan; moving camera through dense sets; wipes hidden in pillars; rich, saturated light"
+    },
+    "music": {
+     "who": "no regular one: Javier Navarrete, Alexandre Desplat, Marco Beltrami",
+     "methods": "lullaby-like themes and fairy-tale orchestra"
+    },
+    "cut": {
+     "who": "no regular one: varies",
+     "methods": "graceful, flowing scenes with hidden transitions"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "gothic interiors, clockwork, insects and creatures made by hand"
+    }
    }
   },
   {
@@ -1300,6 +1768,24 @@
      "calm"
     ],
     "topics": "memory faith time nature water"
+   },
+   "crew": {
+    "camera": {
+     "who": "Vadim Yusov; later Georgy Rerberg and Sven Nykvist",
+     "methods": "very long takes, slow tracking and push-ins; rain, wind, fire and water in shot; muted colour or monochrome switching"
+    },
+    "music": {
+     "who": "Eduard Artemyev (three films)",
+     "methods": "electronic drones mixed with natural sound; long silences"
+    },
+    "cut": {
+     "who": "Lyudmila Feiginova",
+     "methods": "few cuts; time felt in the shot itself"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "ruined rooms, flooded floors, bare woodland"
+    }
    }
   },
   {
@@ -1346,6 +1832,24 @@
      "tense"
     ],
     "topics": "addiction habit obsession body sleep diet"
+   },
+   "crew": {
+    "camera": {
+     "who": "Matthew Libatique (all but one film)",
+     "methods": "handheld right behind the character's head; 16 mm grain; tight close-ups; body-mounted camera"
+    },
+    "music": {
+     "who": "Clint Mansell (to 2014)",
+     "methods": "repeating minimalist string motifs that rise to a crushing climax"
+    },
+    "cut": {
+     "who": "Andrew Weisblum (several films)",
+     "methods": "hip-hop montage: rapid repeated close-up sequences with sharp sounds"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "claustrophobic apartments and rooms"
+    }
    }
   },
   {
@@ -1392,6 +1896,24 @@
      "warm"
     ],
     "topics": "loneliness travel hotel fame"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: Lance Acord, Harris Savides, Philippe Le Sourd",
+     "methods": "soft natural window light, pastel colour, long quiet holds; faces in reflective silence"
+    },
+    "music": {
+     "who": "no regular one: bands and existing songs (Air, Phoenix)",
+     "methods": "indie pop and dreamy electronic songs over long montages"
+    },
+    "cut": {
+     "who": "Sarah Flack",
+     "methods": "quiet, slow rhythm; scenes that end on a look"
+    },
+    "design": {
+     "who": "no regular one: Anne Ross, K. K. Barrett",
+     "methods": "hotel rooms, palaces and suburbs; pastel and gold"
+    }
    }
   },
   {
@@ -1437,6 +1959,24 @@
      "fun"
     ],
     "topics": "essay culture film opinion art"
+   },
+   "crew": {
+    "camera": {
+     "who": "Raoul Coutard (1960s)",
+     "methods": "handheld, available light, real streets; bold primary colours; direct address to the lens"
+    },
+    "music": {
+     "who": "no regular one: Michel Legrand and Georges Delerue on some films",
+     "methods": "music stops and starts mid-phrase; sound cut against picture"
+    },
+    "cut": {
+     "who": "Agnès Guillemot",
+     "methods": "jump cuts, broken continuity, text cards between scenes"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real cafés, flats and streets; primary-colour accents"
+    }
    }
   },
   {
@@ -1482,6 +2022,24 @@
      "warm"
     ],
     "topics": "politics community justice protest"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: Ernest Dickerson early; later several",
+     "methods": "the double-dolly float; Dutch angles; saturated hot colour; characters speaking into the lens"
+    },
+    "music": {
+     "who": "Terence Blanchard (from 1991)",
+     "methods": "jazz-orchestral themes, trumpet lines"
+    },
+    "cut": {
+     "who": "Barry Alexander Brown",
+     "methods": "direct-address montages; archive footage cut into fiction"
+    },
+    "design": {
+     "who": "Wynn Thomas",
+     "methods": "neighbourhood blocks as a stage; murals and brownstones"
+    }
    }
   },
   {
@@ -1533,7 +2091,25 @@
     ],
     "topics": "community retirement fantasy place people town fair"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "David Bolen",
+     "methods": "stable, composed tableaux, often symmetrical, with a heightened, almost staged look; soft pastel light"
+    },
+    "music": {
+     "who": "Ari Balouzian",
+     "methods": "mellotron and jazz-tinged mood pieces; tender, slightly unreal"
+    },
+    "cut": {
+     "who": "no regular one: editing shared with Oppenheim himself",
+     "methods": "observational scenes cut like fiction"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real places chosen for colour and symmetry"
+    }
+   }
   },
   {
    "id": "errol-morris",
@@ -1582,7 +2158,25 @@
     ],
     "topics": "truth case wrongful claim photo evidence"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "no regular one: Robert Richardson, Robert Chappell",
+     "methods": "interview subjects looking straight into the lens (the Interrotron); stylised slow-motion reenactments; extreme close-up inserts of objects"
+    },
+    "music": {
+     "who": "Philip Glass on several films",
+     "methods": "repeating minimalist arpeggios that drive the edit"
+    },
+    "cut": {
+     "who": "Karen Schmeer (several films)",
+     "methods": "interview cut with reenactment and archive; facts as images"
+    },
+    "design": {
+     "who": "no regular one: reenactment sets",
+     "methods": "stylised reenactment props on black"
+    }
+   }
   },
   {
    "id": "herzog",
@@ -1630,6 +2224,24 @@
      "calm"
     ],
     "topics": "nature volcano wild obsession animal ice jungle"
+   },
+   "crew": {
+    "camera": {
+     "who": "Peter Zeitlinger (from the 1990s); earlier Thomas Mauch",
+     "methods": "handheld in real, often extreme places; natural light; long held faces after the answer"
+    },
+    "music": {
+     "who": "Popol Vuh (early); later Ernst Reijseger",
+     "methods": "choral, drones and cello; music for awe"
+    },
+    "cut": {
+     "who": "Joe Bini (1990s to 2010s); earlier Beate Mainka-Jellinghaus",
+     "methods": "long takes; holding past the end of an interview answer"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real jungles, ice, caves and volcanoes"
+    }
    }
   },
   {
@@ -1679,7 +2291,25 @@
     ],
     "topics": "history war letters civil president"
    },
-   "needs": "archive"
+   "needs": "archive",
+   "crew": {
+    "camera": {
+     "who": "Buddy Squires (many series)",
+     "methods": "slow rostrum moves across still photographs; present-day landscapes in natural light"
+    },
+    "music": {
+     "who": "no regular one: period and folk music",
+     "methods": "fiddle, piano and period songs; one returning melody"
+    },
+    "cut": {
+     "who": "Paul Barnes; also Erik Ewers",
+     "methods": "letters read by actors over photographs; ambient sound under stills"
+    },
+    "design": {
+     "who": "no regular one: archive",
+     "methods": "photographs, letters and objects"
+    }
+   }
   },
   {
    "id": "adam-curtis",
@@ -1727,7 +2357,25 @@
     ],
     "topics": "power politics history ideas internet"
    },
-   "needs": "archive"
+   "needs": "archive",
+   "crew": {
+    "camera": {
+     "who": "no regular one: archive footage only",
+     "methods": "found archive in every texture; slow-motion fragments"
+    },
+    "music": {
+     "who": "no regular one: existing songs and electronic music",
+     "methods": "ironic pop songs and ambient electronica laid against archive"
+    },
+    "cut": {
+     "who": "no regular one: Curtis edits his own films",
+     "methods": "collage of unrelated archive; captions in plain type; his own narration"
+    },
+    "design": {
+     "who": "no regular one: archive",
+     "methods": "archive only"
+    }
+   }
   },
   {
    "id": "michael-moore",
@@ -1776,7 +2424,25 @@
     ],
     "topics": "corporate politics health guns company"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "no regular one: varies",
+     "methods": "handheld, the filmmaker in frame"
+    },
+    "music": {
+     "who": "Jeff Gibbs (two films)",
+     "methods": "ironic pop songs and light scores against grim archive"
+    },
+    "cut": {
+     "who": "Kurt Engfehr (two films)",
+     "methods": "archive juxtapositions for comedy and outrage; stunts on camera"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real towns, offices and lobbies"
+    }
+   }
   },
   {
    "id": "theroux",
@@ -1825,7 +2491,25 @@
     ],
     "topics": "subculture cult community people belief"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "no regular one: varies",
+     "methods": "one handheld camera; the presenter in frame"
+    },
+    "music": {
+     "who": "no regular one: varies",
+     "methods": "little music; awkward silences kept"
+    },
+    "cut": {
+     "who": "no regular one: varies",
+     "methods": "long uncomfortable takes kept whole"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real homes and institutions"
+    }
+   }
   },
   {
    "id": "wiseman",
@@ -1870,7 +2554,25 @@
     ],
     "topics": "institution hospital school city library police"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "John Davey (from about 1978); earlier William Brayne",
+     "methods": "handheld observation, long takes, available light, no interviews; Wiseman records the sound himself"
+    },
+    "music": {
+     "who": "no regular one: no music",
+     "methods": "no score, no narration; only sound recorded on location"
+    },
+    "cut": {
+     "who": "no regular one: Wiseman edits his own films",
+     "methods": "very long observed scenes; meaning built by order, not commentary"
+    },
+    "design": {
+     "who": "no regular one: real institutions",
+     "methods": "real hospitals, schools, offices"
+    }
+   }
   },
   {
    "id": "varda",
@@ -1919,7 +2621,25 @@
     ],
     "topics": "personal collect beach market"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "no regular one: varies",
+     "methods": "handheld, playful, essay-like images; real places; the director herself in frame"
+    },
+    "music": {
+     "who": "Michel Legrand on one film; otherwise varies",
+     "methods": "light, songlike themes"
+    },
+    "cut": {
+     "who": "no regular one: varies",
+     "methods": "essay cutting: digressions, puns and memories"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "beaches, markets and everyday rooms"
+    }
+   }
   },
   {
    "id": "kapadia",
@@ -1966,7 +2686,25 @@
     ],
     "topics": "biography sport music fame singer racing"
    },
-   "needs": "archive"
+   "needs": "archive",
+   "crew": {
+    "camera": {
+     "who": "no regular one: archive only",
+     "methods": "archive footage and home video, never new talking heads on screen"
+    },
+    "music": {
+     "who": "Antonio Pinto (several films)",
+     "methods": "emotional scores under archive"
+    },
+    "cut": {
+     "who": "Chris King (several films)",
+     "methods": "archive cut as drama with interviews as voice only"
+    },
+    "design": {
+     "who": "no regular one: archive",
+     "methods": "archive only"
+    }
+   }
   },
   {
    "id": "reggio",
@@ -2014,6 +2752,24 @@
      "calm"
     ],
     "topics": "city speed technology nature traffic"
+   },
+   "crew": {
+    "camera": {
+     "who": "Ron Fricke (Koyaanisqatsi)",
+     "methods": "time-lapse and slow motion; aerial landscapes; crowds and machines"
+    },
+    "music": {
+     "who": "Philip Glass",
+     "methods": "repetitive minimalist music that carries the whole film, no words"
+    },
+    "cut": {
+     "who": "no regular one: shared with the cinematographer",
+     "methods": "rhythm of image to music"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "cities, deserts, factories"
+    }
    }
   },
   {
@@ -2063,7 +2819,25 @@
     ],
     "topics": "everyday city how to street"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "John Wilson himself",
+     "methods": "handheld street footage of New York shot over years; found visual jokes"
+    },
+    "music": {
+     "who": "no regular one: no named composer",
+     "methods": "little music; deadpan narration"
+    },
+    "cut": {
+     "who": "Adam Locke-Norton",
+     "methods": "visual punchlines: the voice-over line matched to a found image"
+    },
+    "design": {
+     "who": "no regular one: real streets",
+     "methods": "real streets and shops"
+    }
+   }
   },
   {
    "id": "fielder",
@@ -2112,7 +2886,25 @@
     ],
     "topics": "experiment business plan rehearsal test"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "Marco Cordero (The Rehearsal)",
+     "methods": "reality-TV camera made to look plain and documentary; wides that reveal the built set"
+    },
+    "music": {
+     "who": "no regular one: varies",
+     "methods": "little music, deadpan"
+    },
+    "cut": {
+     "who": "Adam Locke-Norton",
+     "methods": "awkward pauses held; cuts that reveal the construction"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "full-size replicas of real places"
+    }
+   }
   },
   {
    "id": "guest",
@@ -2157,7 +2949,25 @@
     ],
     "topics": "hobby competition community show contest"
    },
-   "needs": "footage"
+   "needs": "footage",
+   "crew": {
+    "camera": {
+     "who": "Roberto Schaefer (several films)",
+     "methods": "handheld documentary coverage of improvised scenes"
+    },
+    "music": {
+     "who": "no regular one: songs written by the cast",
+     "methods": "in-world songs played straight"
+    },
+    "cut": {
+     "who": "Robert Leighton (several films)",
+     "methods": "mockumentary built from many hours of improvisation"
+    },
+    "design": {
+     "who": "no regular one: real locations",
+     "methods": "real hotels, halls and shows"
+    }
+   }
   },
   {
    "id": "gondry",
@@ -2205,6 +3015,24 @@
      "fun"
     ],
     "topics": "process cycle loop handmade how it works"
+   },
+   "crew": {
+    "camera": {
+     "who": "Ellen Kuras (two films)",
+     "methods": "in-camera tricks, handheld; lights that go out to change the scene"
+    },
+    "music": {
+     "who": "Jon Brion (one film)",
+     "methods": "playful, tender, slightly broken themes"
+    },
+    "cut": {
+     "who": "Valdís Óskarsdóttir (one film)",
+     "methods": "memory-logic cutting; scenes collapsing into each other"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "cardboard, forced perspective and hand-made effects"
+    }
    }
   },
   {
@@ -2251,6 +3079,24 @@
      "tense"
     ],
     "topics": "music society surreal"
+   },
+   "crew": {
+    "camera": {
+     "who": "Christian Sprenger",
+     "methods": "controlled naturalism, film-like digital, static wide frames that wait; soft natural light with deep shadows"
+    },
+    "music": {
+     "who": "no regular one: varies",
+     "methods": "little music; silence and room tone carry the dread"
+    },
+    "cut": {
+     "who": "Isaac Hagy and Kyle Reiter",
+     "methods": "holds that make comedy uneasy; sudden turns"
+    },
+    "design": {
+     "who": "no regular one: varies",
+     "methods": "real Atlanta locations made strange"
+    }
    }
   },
   {
@@ -2299,6 +3145,24 @@
      "calm"
     ],
     "topics": "nature flight craft plane forest"
+   },
+   "crew": {
+    "camera": {
+     "who": "Atsushi Okui (director of photography)",
+     "methods": "hand-painted backgrounds, gentle camera moves through layers; wind in grass and clouds; warm daylight"
+    },
+    "music": {
+     "who": "Joe Hisaishi",
+     "methods": "piano and orchestra themes, simple melodies; quiet moments with no music"
+    },
+    "cut": {
+     "who": "Takeshi Seyama",
+     "methods": "room for ma: pauses where nothing happens; calm, then flight"
+    },
+    "design": {
+     "who": "Kazuo Oga and Yōji Takeshige (art direction)",
+     "methods": "lush, painted nature and detailed old buildings"
+    }
    }
   },
   {
@@ -2344,7 +3208,25 @@
     ],
     "topics": "dream memory psychology perception mind"
    },
-   "needs": "hard"
+   "needs": "hard",
+   "crew": {
+    "camera": {
+     "who": "no regular one: varies",
+     "methods": "match cuts between dream and reality; realistic drawing"
+    },
+    "music": {
+     "who": "Susumu Hirasawa",
+     "methods": "electronic, layered and unsettling pop"
+    },
+    "cut": {
+     "who": "Takeshi Seyama",
+     "methods": "transitions that hide the cut: one reality becomes another in the same frame"
+    },
+    "design": {
+     "who": "Nobutaka Ike (art direction)",
+     "methods": "realistic city backgrounds that bend"
+    }
+   }
   },
   {
    "id": "shinkai",
@@ -2390,6 +3272,24 @@
      "epic"
     ],
     "topics": "sky space weather distance comet rain"
+   },
+   "crew": {
+    "camera": {
+     "who": "Makoto Shinkai himself",
+     "methods": "photoreal painted skies, lens flares, light rays and reflections; trains, rain and city light"
+    },
+    "music": {
+     "who": "RADWIMPS (three films)",
+     "methods": "rock songs as the emotional climax"
+    },
+    "cut": {
+     "who": "Makoto Shinkai himself",
+     "methods": "montage cut to song; time-lapse skies"
+    },
+    "design": {
+     "who": "Takumi Tanji (art direction)",
+     "methods": "detailed real Tokyo streets and rural towns"
+    }
    }
   },
   {
@@ -2438,7 +3338,26 @@
      "tense"
     ],
     "topics": "action prehistoric animal fight dinosaur"
+   },
+   "crew": {
+    "camera": {
+     "who": "no regular one: animation",
+     "methods": "wide letterbox frames, flat colour shapes, long silent holds, sudden violence"
+    },
+    "music": {
+     "who": "Tyler Bates (with Joanne Higginbottom)",
+     "methods": "primal percussion and voice; silence until the strike"
+    },
+    "cut": {
+     "who": "no regular one: varies",
+     "methods": "long holds broken by fast action; no dialogue"
+    },
+    "design": {
+     "who": "Scott Wills (art direction)",
+     "methods": "graphic painted backgrounds with no outlines"
+    }
    }
   }
- ]
+ ],
+ "crewNote": "crew: the director's regular collaborators (cinematographer, composer, editor, production designer) and the methods they are publicly known for, checked against published filmographies and interviews in December 2026. \"no regular one\" means there is no single repeat collaborator; never invent one. Use the methods only: never their scenes, music, images or titles."
 }

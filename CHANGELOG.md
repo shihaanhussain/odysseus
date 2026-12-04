@@ -5,7 +5,9 @@
 - Video plans from 20 s up follow the retention arc: the triple hook (Context, Lean, Snapback) in the first 4 s, then a Stakes > Question > Headfake > Rehook loop every 10 to 15 s, each loop one named step bigger, then a payoff and a tease. Every shot has a role and an intensity; no more "part 2 of 4" copies.
 - Every plan prints an action sheet: for each shot, the subject, prop, background, camera, text and sound as timed keys (anticipation, release, shock, settle) in frames at the style's fps. New `sheet.mjs` saves it as JSON, and `kit.js` reads it with `K.cue(sheet, obj)`.
 - New `pace.mjs`: fails a plan or a finished film with a dead stretch over 4 s, no hook, more than 15 s between rehooks, or even shot lengths.
-- Direction and storyboard guides explain the arc and the sheet; worked 2-minute example in `examples/bridges-2min.md`.
+- Every director in `directors.json` has a `crew` block: their regular cinematographer, composer, editor and production designer, checked against published credits, with the methods each is known for (or "no regular one", never invented). New `treat.mjs --director <id> --idea "..."` writes the whole film the way that director and crew would make it: vision, structure, every department's rule on every shot, and the action sheet.
+- The action sheet has a light row, and every move has follow-through and secondary action and a Foley sound. The check flags the cheap versions: constant-speed motion, flat even light and silent motion, in a sheet or (light and sound) in a finished film.
+- Direction and storyboard guides explain the arc and the sheet, and a normal versus Nolan-directed example of one idea; worked 2-minute example in `examples/bridges-2min.md`.
 
 ## 2.33.1 (2026-12-04)
 

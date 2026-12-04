@@ -88,21 +88,26 @@ const STRIKE = { CONTEXT: .35, LEAN: .45, SNAPBACK: .3, STAKES: .5, QUESTION: .5
 const DOES = { CONTEXT: 'shows the subject plainly', LEAN: 'leans into the obvious belief', SNAPBACK: 'snaps the other way', STAKES: 'reaches for what is at risk', QUESTION: 'stops and looks at the problem', HEADFAKE: 'does the expected thing and it fails', REHOOK: 'turns toward the next problem', PAYOFF: 'does it right and it works', TEASE: 'points off frame to what comes next', BEAT: 'does the one action of this beat' };
 const PEAK = new Set(['SNAPBACK', 'HEADFAKE', 'PAYOFF']), OPEN = new Set(['CONTEXT', 'STAKES', 'PAYOFF', 'BEAT']), WORDS = new Set(['CONTEXT', 'QUESTION', 'HEADFAKE', 'PAYOFF', 'BEAT']);
 export function sheet(o, P, S) {
-  const { r, move } = parts(o, P), fps = r.fps, h = Math.max(1, r.hold), sn = f => Math.max(h, Math.round(f / h) * h);
+  const { r, move, img } = parts(o, P), flat = /no light source|no shading|unlit|flat (colour|color|light)/i.test(img.light), fps = r.fps, h = Math.max(1, r.hold), sn = f => Math.max(h, Math.round(f / h) * h);
   const A = sn(+((r.moves.match(/(\d+)[ -]frames? anticipation/) || [])[1] || 3)), O = sn(+((r.moves.match(/(\d+)[ -]frames? overshoot/) || [])[1] || 4)), SET = sn(6);
   return { style: o.slug, fps, hold: h, anticipation: A, overshoot: O, seconds: S.length ? S[S.length - 1].to : 0, shots: S.map((s, i) => {
     const f0 = Math.round(s.from * fps), f1 = Math.round(s.to * fps), L = f1 - f0, k = f0 + Math.round(L * (STRIKE[s.role] ?? .5) / h) * h, x = Math.min(f1 - h, k + O), y = Math.min(f1 - h, x + SET), side = i % 2 ? 'right' : 'left', peak = PEAK.has(s.role), keys = [];
     const key = (obj, f, act, live = true) => keys.push({ obj, f: Math.max(f0, Math.min(f1, f)), act, live });
-    key('subject', f0, OPEN.has(s.role) ? 'enters from the ' + side + ', in its starting pose' : 'starts in the pose the last shot ended on (match the cut)');
+    key('subject', f0, OPEN.has(s.role) ? 'enters from the ' + side + ', in its starting pose' : 'starts in the pose the last shot ended on (match the cut)', OPEN.has(s.role));
+    if (OPEN.has(s.role)) key('sound', f0, 'Foley: footsteps, slide or whoosh as it enters');
     key('subject', k - A, 'anticipation: small move the opposite way, ' + A + 'f');
-    key('subject', k, 'release: ' + DOES[s.role] + (peak ? '; the style\'s move: ' + move.replace(/[.]$/, '') : ''));
+    key('subject', k, 'release: ' + DOES[s.role] + ', on an arc, fast out and slow in' + (peak ? '; the style\'s move: ' + move.replace(/[.]$/, '') : ''));
     key('subject', x, 'shock: overshoot ' + O + 'f past the pose');
+    key('subject', x + h, 'follow-through: loose parts (hair, cloth, tail, cable) trail 2 to 4f behind; secondary action: eyes or a hand move 2f after the body');
     key('subject', y, 'settle and hold' + (s.role === 'TEASE' ? '' : ' (a small breath or blink keeps it alive)'));
-    if (s.role === 'TEASE' || s.role === 'REHOOK') key('subject', f1 - h * 2, s.role === 'TEASE' ? 'exits toward the next video' : 'head turns to the next question as we cut');
+    if (s.role === 'TEASE' || s.role === 'REHOOK') { key('subject', f1 - h * 2, s.role === 'TEASE' ? 'exits toward the next video' : 'head turns to the next question as we cut'); key('sound', f1 - h * 2, s.role === 'TEASE' ? 'Foley: footsteps going away' : 'Foley: small cloth rustle on the turn') }
     key('prop', k - A - SET * 2, s.role === 'CONTEXT' || s.role === 'STAKES' ? 'draws on or slides in before it is used' : 'already in place from the last shot', s.role === 'CONTEXT' || s.role === 'STAKES');
+    if (s.role === 'CONTEXT' || s.role === 'STAKES') key('sound', k - A - SET * 2, 'Foley: pencil scratch, slide or whoosh as the prop arrives');
     key('prop', k, peak ? 'takes the hit: squash ' + h * 2 + 'f, then breaks, flips or lights up' : 'reacts to the action: small squash ' + h + 'f');
     key('prop', x, 'overshoot, then settles');
     key('background', f0, 'holds still, quieter than the subject', false);
+    key('light', f0, flat ? 'the style has no light: focus by contrast instead; the subject has the darkest line and the only accent, everything else lighter and thinner; a ground line or shadow blob under anything standing, so nothing floats' : 'one focal spot on the subject, the rest at least two stops darker; contact shadow under everything that touches the ground; haze or dust between near, middle and far', false);
+    if (peak) key('light', k, flat ? 'the accent lands on the thing that changed, on the release frame' : 'the focal spot snaps brighter, or the rest drops darker, on the release frame');
     if (peak) key('background', k, 'changes on the same frame: new information appears (the reveal)');
     if (peak) { key('camera', k, 'punch in 100 to 115 percent on the strike frame, no ease (as far as the style\'s camera allows)'); key('camera', y, 'hold the punch to the cut') }
     else key('camera', f0, s.role === 'QUESTION' ? 'locked, a little wider: room for the question' : 'locked', false);
@@ -110,7 +115,7 @@ export function sheet(o, P, S) {
     else key('text', f0, 'none', false);
     if (s.role === 'REHOOK' || s.role === 'SNAPBACK') key('sound', k - A - SET, 'silence ' + SET + 'f before the line');
     if (peak) key('sound', k - A, 'whoosh starts with the anticipation');
-    key('sound', k, 'voice: the key word of this line lands here; ' + (peak ? 'hit sound on this frame' : 'small pop or tick on this frame'));
+    key('sound', k, 'voice: the key word of this line lands here; Foley ' + (peak ? 'hit matched to the prop material on this frame' : 'pop or tick on this frame'));
     if (s.role === 'QUESTION') key('sound', f0, 'music drops to half');
     if (s.role === 'PAYOFF') key('sound', f0, 'music back to full');
     keys.sort((a, b) => a.f - b.f);
@@ -122,7 +127,7 @@ export function sheetText(X) {
   const out = ['Each line is one object. Keys are minutes:seconds [frame] at ' + X.fps + ' fps' + (X.hold > 1 ? ', drawings held ' + X.hold + ' frames, so keys land on every ' + X.hold + ' frames' : '') + '. subject = the main character or thing, prop = the object that carries the idea. Move each strike to the stressed word of the voice line and keep the gaps around it.'];
   for (const s of X.shots) {
     out.push('', 'SHOT ' + String(s.n).padStart(2, '0') + '  ' + tc(s.f0, X.fps) + ' to ' + tc(s.f1, X.fps) + ' (' + ((s.f1 - s.f0) / X.fps).toFixed(1) + ' s, f' + s.f0 + ' to f' + s.f1 + ')  ' + s.role + '  intensity ' + s.intensity);
-    for (const obj of ['subject', 'prop', 'background', 'camera', 'text', 'sound']) { const ks = s.keys.filter(k => k.obj === obj); if (ks.length) out.push('  ' + obj.padEnd(11) + ks.map(k => tc(k.f, X.fps) + ' [f' + k.f + '] ' + k.act).join(' | ')) }
+    for (const obj of ['subject', 'prop', 'background', 'light', 'camera', 'text', 'sound']) { const ks = s.keys.filter(k => k.obj === obj); if (ks.length) out.push('  ' + obj.padEnd(11) + ks.map(k => tc(k.f, X.fps) + ' [f' + k.f + '] ' + k.act).join(' | ')) }
   }
   return out.join('\n');
 }
@@ -139,6 +144,19 @@ export function pace(X) {
     for (let i = 1; i < turns.length; i++) if (turns[i] - turns[i - 1] > 15 * fps) bad.push('no rehook from ' + tc(turns[i - 1], fps) + ' to ' + tc(turns[i], fps) + ' (over 15 s)');
     if (!turns.length || X.seconds * fps - turns[turns.length - 1] > 15 * fps) bad.push('no rehook in the last 15 s');
   }
+  // cheap against directed: constant-speed motion, flat even light, silent motion
+  const lin = [], flatL = [], mute = [], h = X.hold || 1;
+  for (const s of S) {
+    const sub = s.keys.filter(k => k.obj === 'subject').map(k => k.act).join(' ');
+    if (!/anticipation/.test(sub) || !/overshoot/.test(sub) || !/follow-through/.test(sub) || !/settle/.test(sub)) lin.push(s.n);
+    if (!s.keys.some(k => k.obj === 'light')) flatL.push(s.n);
+    const snd = s.keys.filter(k => k.obj === 'sound').map(k => k.f);
+    for (const k of s.keys) if (k.live !== false && k.obj !== 'sound' && k.obj !== 'text' && /^(enters|release|takes the hit|reacts|punch|changes|exits|head turns|draws on)/.test(k.act) && !snd.some(f => Math.abs(f - k.f) <= 2 * h)) { mute.push(s.n + ' (' + k.obj + ' at f' + k.f + ')'); break }
+  }
+  const few = a => a.slice(0, 4).join(', ') + (a.length > 4 ? ' and ' + (a.length - 4) + ' more' : '');
+  if (lin.length) bad.push('cheap motion in shots ' + few(lin) + ': every move needs anticipation, an arc with ease, overshoot, follow-through and settle, never constant speed');
+  if (flatL.length) bad.push('flat light in shots ' + few(flatL) + ': give each shot one focal spot (or focus by contrast) and contact shadows');
+  if (mute.length) bad.push('silent motion in shots ' + few(mute) + ': put a Foley sound on every hit, whoosh and arrival');
   const d = S.map(s => s.f1 - s.f0);
   for (let i = 0; i + 5 <= d.length; i++) { const w = d.slice(i, i + 5); if (Math.max(...w) / Math.min(...w) < 1.15) { bad.push('shots ' + S[i].n + ' to ' + S[i + 4].n + ' are all about the same length: vary the rhythm'); break } }
   return bad;
@@ -161,6 +179,7 @@ export function direction(D, { seconds = 30, shape = '16:9' } = {}) {
     'Vision: ' + dot(D.vision),
     'Story shape: ' + dot(D.story) + ' The story beats below are this director\'s, not the style\'s.',
     'Camera: ' + dot(D.camera), 'Light and colour: ' + dot(D.light), 'Editing: ' + dot(D.edit), 'Sound and music: ' + dot(D.sound), 'Words: ' + dot(D.words), 'People on screen: ' + dot(D.actors),
+    ...(D.crew ? ['Crew methods (methods only, never their scenes, music or titles): camera and light as ' + D.crew.camera.who + ': ' + dot(D.crew.camera.methods) + ' Music as ' + D.crew.music.who + ': ' + dot(D.crew.music.methods) + ' Cutting as ' + D.crew.cut.who + ': ' + dot(D.crew.cut.methods) + ' Design as ' + D.crew.design.who + ': ' + dot(D.crew.design.methods) + ' Every shot, department by department: node scripts/treat.mjs --director ' + D.id + ' --idea "..."'] : []),
     'Signature moves (use at least two): ' + D.moves.map(m => m.replace(/[.]$/, '')).join('; ') + '.',
     (vertical ? 'For a Short: ' + dot(D.short) + ' For a longer version: ' + dot(D.explainer) : 'For an explainer: ' + dot(D.explainer) + ' For a Short: ' + dot(D.short)),
     D.needs === 'footage' ? 'Needs: real filmed people and places. With pictures only, keep the structure and the sound and say plainly that it is a reconstruction.' : D.needs === 'archive' ? 'Needs: archive you have the rights to. Never make fake archive look real; label anything reconstructed.' : '',

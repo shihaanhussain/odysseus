@@ -39,8 +39,10 @@ if (director && !slug) {
   const D = director, L = (k, v) => console.log(k + ': ' + v);
   console.log('# Directed like ' + D.name + '  (' + D.group + ')\n'); L('Vision', D.vision); console.log('\nStory beats:'); D.beats.forEach((b, i) => console.log('  ' + (i + 1) + '. ' + b)); console.log('');
   for (const [k, v] of [['Story shape', D.story], ['Camera', D.camera], ['Light and colour', D.light], ['Editing', D.edit], ['Sound and music', D.sound], ['Words', D.words], ['People', D.actors], ['Signature moves', D.moves.join('; ')], ['For an explainer', D.explainer], ['For a Short', D.short], ['Avoid', D.avoid], ['Accept it only if', D.check.join('; ')]]) L(k, v);
+  if (D.crew) { console.log('\nCrew (their methods only):'); for (const [k, c] of [['Camera and light', D.crew.camera], ['Music', D.crew.music], ['Cutting', D.crew.cut], ['Design', D.crew.design]]) console.log('  ' + k + ': ' + c.who + '. ' + c.methods) }
   const st = S.find(o => o.name === 'Directed like ' + D.name); if (st) console.log('\nPage: ' + SITE + 'styles/' + st.slug + '/');
   console.log('\nUse it on any style: node scripts/find.mjs --video <style> --subject "..." --director ' + D.id);
+  console.log('The whole film, every department, every shot: node scripts/treat.mjs --director ' + D.id + ' --idea "..." --seconds 120');
 } else if (slug) {
   const o = get(slug);
   if (!director && o.section === 'Direction') director = DIR.find(d => 'Directed like ' + d.name === o.name) || null;

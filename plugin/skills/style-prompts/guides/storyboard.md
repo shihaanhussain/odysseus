@@ -55,6 +55,7 @@ A board shows one frame. An animated shot needs more: what each thing does over 
 SHOT 06  0:10.42 to 0:13.92 (3.5 s, f250 to f334)  HEADFAKE  intensity 90
   learner    0:12.42 [f298] anticipation 2f | 0:12.50 [f300] release: points hard | 0:12.67 [f304] shock: overshoot 4f | 0:12.92 [f310] settle
   sign       0:12.50 [f300] flips: "1940", squash 4f | 0:12.67 [f304] settles
+  light      0:10.42 [f250] one focal spot on the learner, the rest darker, a shadow under the feet | 0:12.50 [f300] the accent lands on the sign
   camera     0:12.50 [f300] punch in to 115 percent, no ease | 0:12.92 [f310] hold to the cut
   text       0:12.67 [f304] "4 MONTHS OLD" writes on, arrow to the sign | 0:13.92 [f334] off on the cut
   sound      0:12.42 [f298] whoosh | 0:12.50 [f300] voice word lands, hit sound
@@ -64,6 +65,7 @@ SHOT 06  0:10.42 to 0:13.92 (3.5 s, f250 to f334)  HEADFAKE  intensity 90
 - **Keys land on the style's frames.** A style held on 2s (each drawing held 2 frames) keys on even frames.
 - **One strike per shot,** with anticipation, release, shock and settle. The voice word, the hit sound and the camera punch share the release frame.
 - **Every object has a row,** even when it holds still. Then you can see a gap: if no row changes for 4 seconds, the shot is dead.
+- **Never cheap.** Every move has anticipation, an arc, overshoot, follow-through and settle; every shot has one focal light (or, in flat styles, one point of contrast) and contact shadows; every hit, whoosh and arrival has a Foley sound. `pace.mjs` flags shots that miss any of these.
 - **Things carry across the cut.** An object starts the next shot in the pose it ended on, unless the shot opens a new place.
 
 You do not have to write it from nothing. `find.mjs --video` prints a full sheet for every shot; `sheet.mjs` saves it as `sheet.json`, which film.html can read with `K.cue(sheet, 'subject')` from kit.js. Rename subject and prop to your own things and add a row for anything else that moves. After you change a shot's times or role, `node scripts/sheet.mjs sheet.json --json sheet.json` moves every key to fit, and `node scripts/pace.mjs sheet.json` checks the pace. A full 2-minute example is in `examples/bridges-2min.md`.
