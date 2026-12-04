@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// Script beats and script check. See guides/script.md.
+//   node scripts/script.mjs --list
+//   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
+//   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const M = JSON.parse(fs.readFileSync(path.join(here, 'methods.json'), 'utf8'));
+const argv = process.argv.slice(2);
+const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] ?? true); };
+const has = k => argv.includes('--' + k);
+const pace = +opt('pace', 2.5);
+const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+if (has('list') || (!has('method') && !has('check'))) {
+  console.log('Methods (use the id with --method):\n');
+  for (const [id, m] of Object.entries(M.methods)) console.log(`${id.padEnd(16)} ${m.name}  [${m.level}]\n${' '.repeat(17)}${m.for}`);
+  console.log('\nEvery method opens with the triple hook unless you add --no-hook.');
+  process.exit(0);
+}
+
+if (has('method')) {
+  const id = opt('method'), m = M.methods[id];
+  if (!m) { console.error(`No method "${id}". Run --list.`); process.exit(1); }
+  const secs = +opt('seconds', 60);
+  const rows = [];
+  let t = 0;
+  const add = (name, dur, what) => { rows.push([t, dur, name, what]); t += dur; };
+  if (!has('no-hook')) {
+    const h = Math.min(30, Math.max(5, secs * 0.1));
+    for (const [n, f, w] of M.hook.beats) add(n, h * f, w);
+  }
+  const body = secs - t;
+  if (m.loop) {
+    const endS = body * m.endShare, loops = Math.max(1, Math.round((body - endS) / m.loopSeconds));
+    const each = (body - endS) / loops;
+    for (let i = 1; i <= loops; i++) for (const [n, f, w] of m.loop) add(`${n} ${i}`, each * f, i === 1 ? w : '');
+    for (const [n, f, w] of m.end) add(n, endS * f, w);
+  } else for (const [n, f, w] of m.beats) add(n, body * f, w);
+  console.log(`${m.name}, ${secs} seconds, about ${Math.round(secs * pace)} words at ${pace} words a second\n`);
+  for (const [s, d, n, w] of rows) console.log(`[${clock(s)}] ${n.padEnd(20)} ${String(Math.max(1, Math.round(d * pace))).padStart(4)} words${w ? '  ' + w : ''}`);
+  console.log('\nWrite each line as SEE (picture) and HEAR (words). Label lines with [Beat] so --check can read them.');
+  process.exit(0);
+}
+
+// --check
+const file = opt('check');
+if (!fs.existsSync(file)) { console.error(`No file ${file}`); process.exit(1); }
+const raw = fs.readFileSync(file, 'utf8');
+// spoken text: HEAR lines if any, otherwise every line that is not SEE, TEXT, a heading or a name in capitals
+const lines = raw.split(/\r?\n/);
+const hear = lines.filter(l => /\bHEAR:/i.test(l)).map(l => l.replace(/.*\bHEAR:\s*/i, ''));
+const spoken = (hear.length ? hear : lines.filter(l => l.trim() && !/^\s*(SEE|TEXT|#)/i.test(l) && !/^\s*[A-Z][A-Z .,'()0-9-]+$/.test(l.trim())))
+  .map(l => l.replace(/\[[^\]]*\]/g, '').replace(/\b(SEE|TEXT):.*$/i, '').replace(/["“”]/g, '').trim()).filter(Boolean).join(' ');
+const words = spoken.split(/\s+/).filter(w => /[a-z0-9]/i.test(w));
+const sentences = spoken.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => /[a-z0-9]/i.test(s));
+const syl = w => { w = w.toLowerCase().replace(/[^a-z]/g, ''); if (!w) return 0; if (w.length <= 3) return 1; w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, ''); return Math.max(1, (w.match(/[aeiouy]{1,2}/g) || []).length); };
+const sy = words.reduce((a, w) => a + syl(w), 0);
+const grade = 0.39 * (words.length / Math.max(1, sentences.length)) + 11.8 * (sy / Math.max(1, words.length)) - 15.59;
+const out = [], warn = m => out.push('! ' + m), ok = m => out.push('  ' + m);
+const secs = opt('seconds') ? +opt('seconds') : 0, need = words.length / pace;
+ok(`${words.length} words, ${sentences.length} sentences, about ${Math.round(need)} seconds at ${pace} words a second`);
+if (secs) { const d = need - secs; if (Math.abs(d) > secs * 0.1) warn(`${d > 0 ? 'Too long' : 'Short'} for ${secs} seconds by about ${Math.abs(Math.round(d))} seconds (${Math.abs(Math.round(d * pace))} words). ${d > 0 ? 'Cut.' : 'Leave gaps for pictures, or add a beat.'}`); else ok(`Fits ${secs} seconds.`); }
+const first = sentences[0] || '';
+if (first.split(/\s+/).length > 14) warn(`First sentence has ${first.split(/\s+/).length} words. Keep the hook under 14.`);
+if (/^(hi|hey|hello|welcome|so,? today|in this video|today (i|we))/i.test(first)) warn('The video opens with a greeting or "in this video". Open with the topic and the lean.');
+const topic = opt('topic');
+if (typeof topic === 'string') {
+  const half = first.split(/\s+/).slice(0, Math.max(6, Math.ceil(first.split(/\s+/).length / 2))).join(' ');
+  if (half.toLowerCase().includes(topic.toLowerCase())) ok(`Topic "${topic}" is in the first half of the first sentence.`);
+  else warn(`Topic "${topic}" is not in the first half of the first sentence. Say what it is about at once.`);
+}
+const long = sentences.filter(s => s.split(/\s+/).length > 20);
+if (long.length) { warn(`${long.length} sentences over 20 words. Split them:`); for (const s of long.slice(0, 5)) out.push('    ' + s.slice(0, 110) + (s.length > 110 ? '...' : '')); }
+(grade > 9 ? warn : ok)(`Reading level about school year ${Math.max(1, Math.round(grade))}${grade > 9 ? '. Aim for 6 to 8: shorter words and sentences.' : '.'}`);
+const low = ' ' + spoken.toLowerCase().replace(/[’]/g, "'") + ' ';
+const found = M.slop.filter(p => low.includes(p));
+if (found.length) warn(`Chatbot phrases: ${found.join('; ')}. Say it the way you would to a friend.`); else ok('No chatbot phrases found.');
+const andThen = (low.match(/\band then\b/g) || []).length;
+if (andThen > 1) warn(`"and then" ${andThen} times. Join beats with "but" or "therefore".`);
+const dash = (raw.match(/—/g) || []).length;
+if (dash > 2) warn(`${dash} long dashes. Spoken scripts read better with full stops.`);
+const vague = ['massive', 'countless', 'huge amount', 'a lot of', 'many people', 'very', 'really', 'incredibly', 'literally'].filter(v => low.includes(' ' + v + ' '));
+if (vague.length) warn(`Vague words: ${vague.join(', ')}. Use a number or an exact word.`);
+const rq = sentences.filter(s => s.endsWith('?')).length;
+if (rq > Math.max(3, sentences.length / 5)) warn(`${rq} questions. Too many asked and answered at once sounds like a chatbot.`);
+if (/(thanks for watching|see you (next time|in the next)|that's (it|all) for)/i.test(sentences.slice(-2).join(' '))) warn('Ends with a goodbye. End on the payoff and one line pointing to the next video.');
+const lens = sentences.map(s => s.split(/\s+/).length), mean = lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length);
+const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, lens.length));
+if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. Mix very short ones with longer ones.');
+console.log(out.join('\n'));
+console.log(`\n${out.filter(l => l.startsWith('!')).length} things to fix. Then read it aloud with a timer.`);

@@ -1,0 +1,241 @@
+# The whole road
+
+Every video goes through the same stages, from a thought in your head to numbers that tell you what to make next. This page is the map. Each stage has one job, one thing you hand to the next stage, three levels (first video, getting good, pro) and one rule against slop.
+
+Do the stages in order the first time. Later you will loop back: the numbers at the end send you to the idea at the start.
+
+Names in `code` are styles in this library. Guides named here are in `guides/`.
+
+## Stage 0. What is it for?
+
+**Job:** know why the video exists before anything else.
+
+Answer five questions in one line each:
+
+1. **Who** is it for? One real kind of person ("people who just bought their first car"), not "everyone".
+2. **Where** will they watch it? YouTube long, YouTube Shorts, TikTok, Instagram Reels, Facebook, a website, a class, a client.
+3. **What** should they feel or do at the end? Laugh, learn one thing, buy, follow, share, trust you.
+4. **How long?** Pick from the platform table below.
+5. **What do you already have?** Your face, your voice, footage, brand colours, music, money, time.
+
+| Platform | Shape | Usual length | The first seconds |
+|---|---|---|---|
+| YouTube long | 16:9 | 8 to 20 minutes | Title and thumbnail promise, kept in the first 30 seconds |
+| YouTube Shorts | 9:16 | 20 to 60 seconds | Topic said and shown in the first second |
+| TikTok | 9:16 | 15 to 90 seconds | Movement or a face in frame 1, text on screen |
+| Instagram Reels | 9:16 | 7 to 60 seconds | A picture that stops the thumb, works without sound |
+| Facebook | 9:16 or 1:1 | 15 to 60 seconds | Works muted, big captions, clear payoff |
+
+- **First video:** write the five answers on a sticky note. Keep it beside you.
+- **Getting good:** look at ten videos your viewer already watches. Write down what they share.
+- **Pro:** write one sentence: "This is for ___ who want ___; after watching they will ___." Every later choice is checked against it.
+- **No slop:** "for everyone" and "to go viral" are not answers. A video for nobody in particular looks like every other video.
+
+**Hand on:** the five answers.
+
+## Stage 1. Idea
+
+**Job:** find one idea worth the viewer's time.
+
+- **First video:** finish this sentence: "Most people think ___, but really ___." That gap is your idea.
+- **Getting good:** make a list of 20 ideas. Score each 1 to 5 on: would my viewer click, can I make it well, do I know something others don't. Keep the top three.
+- **Pro:** look for outliers: videos with far more views than their channel usually gets. Ask why that one worked, then find your own angle on the same itch. Never copy the video itself.
+- **No slop:** if the idea could come from typing "video ideas about X" into a chatbot, sharpen it until it could only come from you.
+
+**Hand on:** one idea in one sentence, and the promise it makes.
+
+## Stage 2. Research
+
+**Job:** get the facts right and find the surprising ones.
+
+- **First video:** write down three facts, and where each came from.
+- **Getting good:** two sources for every number, name or date. Keep a source list. Note the one fact that surprised you most; that is your hook.
+- **Pro:** go to first sources (the study, the archive, the person). Look for the detail nobody else used: the exact number, the odd object, the quote.
+- **No slop:** never let a chatbot be your only source. Made-up facts are the fastest way to lose trust. Check every name, date and number.
+
+**Hand on:** a fact sheet with sources and one surprise.
+
+## Stage 3. Plan
+
+**Job:** decide how it will be made before you make it.
+
+Write a one-page plan:
+
+- the promise (stage 1), the length and shape (stage 0)
+- the look: one style from this library, found with `node scripts/find.mjs`
+- the way: filmed, drawn in code, made with a video model, or cut from footage
+- the voice: your own, a voice tool, text only, or no words
+- the music: your track, a made score, or none
+- the money: what is free, what costs credits, and the total
+- the date it goes out, then work backwards
+
+- **First video:** one style, free tools, one sitting.
+- **Getting good:** a test of one shot before the whole film.
+- **Pro:** a budget line for each paid step, and a backup for each.
+- **No slop:** choose the look on purpose. The default AI look is what you get when you skip this.
+
+**Hand on:** the plan page.
+
+## Stage 4. Script
+
+**Job:** write every word the viewer hears or reads, and what they see while they hear it.
+
+Read `guides/script.md`. Pick a method there (triple hook to open, then a story shape), write it, then run `node scripts/script.mjs --check script.txt`.
+
+- **First video:** three parts: hook, the middle, the payoff. Read it out loud.
+- **Getting good:** a two-column script (what we see, what we hear), timed by words per second.
+- **Pro:** every line labelled with its beat, a rehook every 10 to 15 seconds, a table read, and two drafts cut by a third.
+- **No slop:** no chatbot phrases ("let's dive in", "in today's fast-paced world"). The checker lists them.
+
+**Hand on:** the script with times.
+
+## Stage 5. Storyboard
+
+**Job:** draw every shot before making any of them.
+
+- **First video:** stick figures in boxes, one per line of the script.
+- **Getting good:** for each shot: size, angle, move, what changes. Use the camera styles (list page Camera and shots).
+- **Pro:** an animatic: the boards cut to the voice track, so timing problems show before anything costs money.
+- **No slop:** each board must show one idea that the words do not already say. A board that only shows the line being spoken is a wasted shot.
+
+**Hand on:** a board per shot, or an animatic.
+
+## Stage 6. Look
+
+**Job:** choose and lock the style.
+
+- **First video:** one style from this library. Print its prompt with `node scripts/find.mjs --prompt <slug>`.
+- **Getting good:** mix two with `--mix`, and write a style card (colours, textures, lines, what never appears).
+- **Pro:** a key frame approved before anything moves. Every later frame is compared with it.
+- **No slop:** read `guides/no-slop.md`. Use your own brand colours and fonts inside the style's materials.
+
+**Hand on:** the key frame and the style card.
+
+## Stage 7. Camera
+
+**Job:** decide size, angle, lens and move for each shot.
+
+Use the camera styles in the library (for example `dolly-zoom`, `over-the-shoulder-shot`, `extreme-close-up`).
+
+- **First video:** wide to set the place, close for feeling, one move at most per shot.
+- **Getting good:** each move has a reason: reveal, follow, press in on a thought.
+- **Pro:** plan the cut between shots: match cuts, eyelines, the 180 degree line.
+- **No slop:** not every shot pushes in slowly. Mix still shots, moves, lengths.
+
+**Hand on:** a shot list with size, angle and move.
+
+## Stage 8. Light
+
+**Job:** make the light tell the feeling.
+
+Read `guides/lighting.md`. Write one light card per scene.
+
+- **No slop:** light from a source you can point at. "Cinematic lighting" is not a light.
+
+**Hand on:** a light card per scene.
+
+## Stage 9. Make
+
+**Job:** turn boards into pictures and sound.
+
+Filmed: shoot the widest shot first, record clean sound, keep a slate or clap at each take. Drawn in code: follow the style's video plan (`node scripts/find.mjs --video <slug>`). Video model: approved still first, price agreed, then the clip.
+
+- **First video:** one take you are happy with beats ten you are not.
+- **Getting good:** shoot extra: a cutaway, a reaction, room sound.
+- **Pro:** a check sheet after each scene, compared with the key frame.
+- **No slop:** look at every frame before you accept it. Extra fingers, melting text and swimming faces are not "fine at phone size".
+
+**Hand on:** all shots, named by scene and shot number.
+
+## Stage 10. Edit
+
+**Job:** shape the pieces into the story.
+
+Use the editing styles (list page Video editing).
+
+- **First video:** cut out every pause and every line the viewer does not need.
+- **Getting good:** cut on action, J and L cuts, a change of picture every few seconds in short videos.
+- **Pro:** a rough cut for story, a fine cut for rhythm, a lock. Watch it once muted and once with eyes closed.
+- **No slop:** not the same transition and whoosh on every cut. Let some cuts be plain.
+
+**Hand on:** a locked cut.
+
+## Stage 11. Sound
+
+**Job:** voice, dialogue, music, sound effects and the mix.
+
+- **Voice and dialogue:** record close to the mouth in a soft room. Remove breaths only where they distract.
+- **Music:** your own track, licensed music or a score made for this film. Find its beats with `node scripts/beats.mjs` and cut on them.
+- **Sound effects:** a sound for what we see, not for every cut.
+- **Mix:** voice on top. Music under the voice by about 15 to 20 dB. Aim for about -14 LUFS for most online platforms.
+- **No slop:** the same synth bed from start to end. Let the music change when the story turns.
+
+**Hand on:** a mixed track.
+
+## Stage 12. Finish
+
+**Job:** colour, effects, titles and captions.
+
+- **Colour:** match shots to each other first, then give the look.
+- **Effects:** only what the story needs. One clear effect beats ten.
+- **Captions:** big, high on the screen for 9:16 (out of the buttons), short lines, checked spelling.
+- **Pro:** export once per platform, at its own shape and length.
+- **No slop:** captions that pop one word at a time in the middle of every video are the default look. Choose a caption style that fits the film.
+
+**Hand on:** the final file for each platform.
+
+## Stage 13. Package
+
+**Job:** the title, thumbnail or cover, description, tags and the first line.
+
+The packaging is the promise. It is written before or with the script, and checked again here.
+
+- **Title:** the promise in under 60 characters, words the viewer would search, a gap they want closed.
+- **Thumbnail or cover:** one subject, one feeling, three words at most, readable at the size of a stamp.
+- **Description:** the first two lines say what it is and why to watch. Then sources, chapters and links.
+- **Tags and hashtags:** a few exact ones, not a wall.
+- **Pro:** two or three thumbnails tested against each other where the platform allows it.
+- **No slop:** the title and thumbnail must not promise what the video does not give.
+
+**Hand on:** title, thumbnail, description and tags per platform.
+
+## Stage 14. Publish
+
+**Job:** put it out at the right time, the right way.
+
+- Post when your viewers are online (your analytics show it).
+- Fill every field: chapters, captions file, language, end screen, pinned comment.
+- **Pro:** a checklist per platform, so nothing is forgotten.
+
+**Hand on:** the live links.
+
+## Stage 15. Promote
+
+**Job:** help the right people find it.
+
+- Answer the first comments in the first hour.
+- Cut a short from the long video, or a long from a series of shorts.
+- Share where your viewer already is, in their words, not as an advert.
+- **No slop:** no bought views or comment spam. Platforms find out and push you down.
+
+## Stage 16. Measure and learn
+
+**Job:** read the numbers and decide what to make next.
+
+| Number | What it tells you | If it is low |
+|---|---|---|
+| Click-through rate | The title and thumbnail worked | Change the packaging |
+| Viewed versus swiped away | The first second worked | Change the hook |
+| Average view duration and retention | The story held | Look where the line drops and fix that kind of moment |
+| Shares and saves | It was worth something | Give more value, fewer words |
+| Follows from the video | They want more | Promise the next video at the end |
+
+- **First video:** write down three numbers after 48 hours.
+- **Getting good:** compare each video with your last five.
+- **Pro:** change one thing per video and keep a log of what you changed and what happened.
+
+Then go back to stage 1 with what you learned.
+
+## The short version
+
+Purpose, idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Then again, better.

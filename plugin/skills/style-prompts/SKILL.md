@@ -12,6 +12,22 @@ Run the scripts from this skill's folder (the one with this file), and write the
 - No browser or ffmpeg and no way to install them: give the user the `film.html`, which plays in any browser (open it and add a play loop if the page has none), and say that it is not an MP4.
 - A picture: use the image tool you have (built in or connected), with the prompt from step 2.
 
+## 0. Start: what is it for?
+
+When someone wants a video and has not said much, first ask what it is for: who will watch, on which platform, what they should feel or do, how long, and what the user already has (face, voice, footage, brand, music). Then walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done.
+
+## Script
+
+Before any film with words, write the script with `guides/script.md`. Open with the triple hook, then pick a method:
+
+```sh
+node scripts/script.mjs --list
+node scripts/script.mjs --method modern-arc --seconds 60
+node scripts/script.mjs --check script.txt --seconds 60 --topic "Odyssey"
+```
+
+Write each line as SEE and HEAR, labelled with its beat. Fix everything `--check` flags, then show the script before building. For dialogue, follow the dialogue rules in the guide.
+
 ## 1. Find the style
 
 ```sh

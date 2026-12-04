@@ -79,6 +79,8 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
 - **Style lists.** [Animation](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion](https://shihaanhussain.github.io/style-bible/motion-styles/), [image](https://shihaanhussain.github.io/style-bible/image-styles/), [video editing](https://shihaanhussain.github.io/style-bible/editing-styles/), [explainer video](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
 - **No AI look.** Films leave out the default AI-video look (cream cards, italic accent words, spring pop-ins, a whoosh on every cut), use your fonts, colours and music, and land their big moves on your track's beats. See the [no-slop guide](https://shihaanhussain.github.io/style-bible/no-slop-guide/).
+- **The whole road.** A [map of every stage](https://shihaanhussain.github.io/style-bible/lifecycle-guide/) from the first idea to publishing, promoting and reading the numbers, at three levels: first video, getting good and pro.
+- **Scripts.** A [script guide](https://shihaanhussain.github.io/style-bible/script-guide/) with the triple hook, 19 story methods, dialogue rules, and `script.mjs`, which times the beats for your length and checks a script for chatbot phrases, a late topic and long sentences.
 - **Open data.** One line of JSON per style.
 
 ## Films made with it

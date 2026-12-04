@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.16.0 (2026-12-04)
+
+- New guide, The whole road: every stage of making a video, from what it is for, the idea and research to publishing, promoting and reading the numbers. Each stage has a first-video, getting-good and pro level and a rule against slop.
+- New script guide: the triple hook, kinds of hook, 19 story methods (modern story arc in loops, explainer curve, three acts, story circle, kishotenketsu, but and therefore, problem-agitate-solve and more), writing lines, dialogue and narration, endings, and what chatbot scripts sound like.
+- New `script.mjs`: prints a method's beats with times and word counts for any length, and checks a script for length, a late topic, greetings, long sentences, reading level, chatbot phrases and "and then" chains.
+- The skill now starts by asking what the video is for, then walks through the stages at the user's level.
+- Guides are linked from the home page; the storytelling list links the script guide.
+
 ## 2.15.0 (2026-12-04)
 
 - New no-slop guide, in the skill and on the site: the default AI-video look to leave out, the user's own fonts, colours and music, real texture, and a check on every key frame and picture sheet.
