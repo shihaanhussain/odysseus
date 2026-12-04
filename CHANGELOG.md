@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.33.0 (2026-12-04)
+
+- Pictures for the last 14 styles of 2.32.0: product turntable, testimonial, founder story, comparison, hands demo and lifestyle montage adverts, and the prop design, expression, line-up, shape language cast, silhouette test, costume callout, creature design and pose sheets. Made with a GPT image model; every product, brand and character is invented. "No picture yet" is gone from them, and their film settings are now measured from their own pictures instead of borrowed from related styles.
+
 ## 2.32.0 (2026-12-04)
 
 - Audit of the thin sections. Typography, logos and product films were spread over Graphic design and Television rather than missing; 54 new styles fill the real gaps:

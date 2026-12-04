@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
   <img src="https://img.shields.io/badge/styles-4%2C835-111" alt="4,835 styles">
-  <img src="https://img.shields.io/badge/pictures-4%2C821-111" alt="4,821 pictures">
+  <img src="https://img.shields.io/badge/pictures-4%2C835-111" alt="4,835 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
@@ -191,7 +191,7 @@ console.log(warli.prompt);
 
 All pictures are AI-generated, most with GPT Image through Magnific. They illustrate a style. They are not historic works, or the work of any creator, studio or community named here.
 
-Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know. 14 styles have a prompt but no picture.
+Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know.
 
 This is a big list, but no list of styles is ever complete. [Suggest one that is missing](../../issues/new/choose).
 
