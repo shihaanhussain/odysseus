@@ -13,3 +13,32 @@ jobs:
       - name: Built files are up to date
         run: git diff --exit-code --stat
       - run: node tools/check.mjs
+  harness:
+    # the skill alone, on every system, as any assistant would run it
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, node: 18}
+          - {os: ubuntu-latest, node: 24}
+          - {os: macos-latest, node: 22}
+          - {os: windows-latest, node: 22}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            plugin
+            tools
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ matrix.node }}"}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - run: node tools/harness-test.mjs
+      - name: Again as root with the network off, like a locked sandbox
+        if: runner.os == 'Linux'
+        run: sudo unshare -n env "PATH=$PATH" node tools/harness-test.mjs

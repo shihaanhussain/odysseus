@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
-  <a href="#start-in-one-minute">Claude Code skill</a> ·
+  <a href="#start-in-one-minute">Skill for Claude, Codex and more</a> ·
   <a href="data/styles.json">Data</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -39,6 +39,23 @@ claude plugin marketplace add shihaanhussain/style-bible@skill
 claude plugin install style-prompts@style-bible
 ```
 
+**In Codex:**
+
+```sh
+codex plugin marketplace add shihaanhussain/style-bible@skill
+codex plugin add style-prompts@style-bible
+```
+
+**In Cursor, or anything else that reads `~/.agents/skills`** (Codex does too):
+
+```sh
+git clone --depth 1 -b agents https://github.com/shihaanhussain/style-bible ~/.agents/skills/style-prompts
+```
+
+**In a chat that takes skill uploads, such as ChatGPT:** upload [style-prompts.zip](https://github.com/shihaanhussain/style-bible/raw/skill/style-prompts.zip). Search, prompts and plans work there. MP4 films also need ffmpeg and a browser in its workspace, so you may get a film page instead.
+
+**No skill support?** Any assistant that can run commands can use the scripts. Tell it to read `SKILL.md` in that folder.
+
 Then just ask:
 
 | You say | You get |
@@ -52,7 +69,7 @@ Then just ask:
 
 You do not need the exact name. "naruto", "watercolour", "claymaton" and "make it look like an old map" all find something. It asks before spending credits on anything.
 
-Films need Node 22 or newer, ffmpeg, and Chrome or Edge. The scripts install nothing.
+Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts/doctor.mjs` checks. The scripts install nothing, and work with the network off. Every push is tested on Windows, macOS and Linux.
 
 ## What you get
 
@@ -171,7 +188,7 @@ It needs only Node. It rebuilds `docs/`, the skill's data and this README from `
 data/styles.json   every style
 data/video/        motion recipes, story shapes and image notes
 docs/              the website (GitHub Pages)
-plugin/            the Claude Code skill
+plugin/            the skill, for Claude Code, Codex and others
 tools/             build script and templates
 ```
 

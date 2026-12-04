@@ -5,7 +5,12 @@ description: Makes pictures and videos in any of 4,325 animation, motion and ima
 
 # Style Prompts
 
-Run the scripts from this skill's folder. They need Node 22 or newer. Films also need ffmpeg and Chrome or Edge.
+Run the scripts from this skill's folder (the one with this file), and write the user's files in the user's folder, not here. Search, prompts and plans need Node 18 or newer and no internet. Films also need ffmpeg and Chrome, Edge or Chromium. It works in any assistant that can run commands.
+
+- `node scripts/doctor.mjs` says what works on this machine. Run it once before the first film.
+- If commands run in a sandbox and the browser does not start, ask to run that command outside it. Do not give up on the film.
+- No browser or ffmpeg and no way to install them: give the user the `film.html`, which plays in any browser (open it and add a play loop if the page has none), and say that it is not an MP4.
+- A picture: use the image tool you have (built in or connected), with the prompt from step 2.
 
 ## 1. Find the style
 

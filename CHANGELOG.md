@@ -1,5 +1,15 @@
 # Changelog
 
+
+## 2.10.0 (2026-12-03)
+
+- Runs in Codex as a plugin, in anything that reads `~/.agents/skills`, and as a zip to upload.
+- Films no longer need the network: the scripts talk to the browser over a pipe, and find Chrome, Edge, Chromium and Playwright's browser.
+- Works inside containers and locked sandboxes. Node 18 or newer is enough.
+- `doctor.mjs` says what works on this machine.
+- Missing files and tools are reported in plain words.
+- A test makes one of everything on Windows, macOS and Linux, and again on Linux as root with the network off.
+
 ## 2.9.0 (2026-12-03)
 
 - Moving previews: every style page plays the skill film of its picture live, with the style build, camera and frame rate. Hover a gallery card to see it there. Respects reduced motion and data saver.
