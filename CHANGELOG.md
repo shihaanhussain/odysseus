@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.18.0 (2026-12-04)
+
+- New publishing guide: a table for YouTube long, Shorts, Instagram Reels, TikTok and Facebook Reels (shapes, covers, limits, hashtags, safe areas), what makes a thumbnail work, the yellow-box look and why it is read first, covers for vertical video, title shapes, description and caption templates, subtitles, tags and hashtags, posting checklists, testing, promotion and the numbers to watch.
+- New `thumb.mjs`: a YouTube thumbnail and a vertical cover from one picture in seven looks (yellow box, big word, number, versus, question, clean, circle), inside each platform's safe area, with your font and colour, and a test sheet at real size, in grey and in the profile grid crop.
+- New `publish.mjs`: a checklist per platform, and a check of titles, descriptions, captions and hashtags for length, what shows before "more", greetings, bait words, capitals, emoji and broad tags.
+- The storyboard guide now says that chat-app image makers (ChatGPT, Grok) are fine for board pictures.
+- New ROADMAP.md: every stage, what is done and what is next.
+
 ## 2.17.0 (2026-12-04)
 
 - New storyboard guide: the five kinds of board, splitting a script into shots, what each box holds, shot sizes, angles and moves with their styles, joining shots (the line, screen direction, eyelines, match cuts, coverage), drawing at three levels, boards made with an image model, the animatic, and a check.

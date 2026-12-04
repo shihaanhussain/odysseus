@@ -82,6 +82,8 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **The whole road.** A [map of every stage](https://shihaanhussain.github.io/style-bible/lifecycle-guide/) from the first idea to publishing, promoting and reading the numbers, at three levels: first video, getting good and pro.
 - **Scripts.** A [script guide](https://shihaanhussain.github.io/style-bible/script-guide/) with the triple hook, 19 story methods, dialogue rules, and `script.mjs`, which times the beats for your length and checks a script for chatbot phrases, a late topic and long sentences.
 - **Storyboards.** A [storyboard guide](https://shihaanhussain.github.io/style-bible/storyboard-guide/) and `board.mjs`, which turns a script into a shot list, printable boards and an animatic you can render to MP4, with a picture prompt for every shot.
+- **Publishing.** A [publishing guide](https://shihaanhussain.github.io/style-bible/publishing-guide/) for YouTube, Shorts, Reels, TikTok and Facebook, `thumb.mjs` for thumbnails and covers in seven looks (yellow box, big word, number, versus, question, clean, circle) with a test at real size, and `publish.mjs` for checklists and a check of titles, descriptions and hashtags.
+- **Roadmap.** What is done and what is next, stage by stage: [ROADMAP.md](ROADMAP.md).
 - **Open data.** One line of JSON per style.
 
 ## Films made with it

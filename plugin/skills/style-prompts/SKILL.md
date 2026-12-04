@@ -39,6 +39,18 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 
 It writes `shots.md` (shot list, problems to fix, and a prompt per shot with `--style`), `boards.html` (printable) and `animatic.html`. Put pictures in `boards/pics` as shot01.png, shot02.png and run it again. Show the user the boards or the animatic and get a yes before making finished shots.
 
+## Publish
+
+When the video is done, or when the user asks for a thumbnail, cover, title, description, caption or hashtags, read `guides/publishing.md`. Write the title and sketch the thumbnail early, then:
+
+```sh
+node scripts/thumb.mjs --pic frame.jpg --text "Most people|rinse rice|*WRONG*" --look yellow-box --title "the title" out
+node scripts/publish.mjs --plan --for youtube,shorts,reels,tiktok,facebook
+node scripts/publish.mjs --check package.txt
+```
+
+Use a real frame of the video or the user's own photo for `--pic`, not a made-up face. Look at `out/check.jpg` (the thumbnail at the size people see it, and in grey) before giving it to the user. Use their font and colour with `--font` and `--accent`.
+
 ## 1. Find the style
 
 ```sh

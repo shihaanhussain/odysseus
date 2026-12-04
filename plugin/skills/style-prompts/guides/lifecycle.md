@@ -190,7 +190,7 @@ Use the editing styles (list page Video editing).
 
 **Job:** the title, thumbnail or cover, description, tags and the first line.
 
-The packaging is the promise. It is written before or with the script, and checked again here.
+The packaging is the promise. It is written before or with the script, and checked again here. Read `guides/publishing.md`; make the thumbnail and cover with `node scripts/thumb.mjs` and check the words with `node scripts/publish.mjs --check`.
 
 - **Title:** the promise in under 60 characters, words the viewer would search, a gap they want closed.
 - **Thumbnail or cover:** one subject, one feeling, three words at most, readable at the size of a stamp.

@@ -113,6 +113,7 @@ Boards can be quick pictures, which also become the first frames for a video mod
 - Describe each person once, in one fixed block of words, and paste it into every board word for word.
 - Write each board's prompt as: shot size and angle, who, doing what, where, the light card (`guides/lighting.md`).
 - Make the widest shot of each scene first. Its picture rules the rest.
+- No paid tool needed: the image makers in chat apps you may already pay for (ChatGPT, Grok and others) are fine for boards. Paste the shot's prompt, save the picture as `shot03.png` in the pictures folder, and run `board.mjs` again.
 - Rough is fine at this stage. Spend credits on finished frames only after the animatic works.
 - `board.mjs --style <slug>` prints a ready prompt per shot in `shots.md`.
 
