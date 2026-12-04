@@ -1,0 +1,52 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style><canvas></canvas><script src="../plugin/skills/style-prompts/scripts/kit.js"></script><script>
+// A grading plate: a woman by a cafe window at late afternoon. Skin, a blue sky, a warm lamp, a red cup, a green plant,
+// a grey wall, a black coat and a white shirt: everything a grade moves.
+const K = kit(document.querySelector('canvas'), { hold: 1, fps: 24 }), c = K.c, { hash } = K;
+const lin = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g };
+const rad = (x, y, r0, r1, stops) => { const g = c.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g };
+const blob = (pts, fill) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = fill; c.fill() };
+window.film = { seconds: 1, draw(t) {
+  K.begin(t, '#000');
+  // grey plaster wall, lit from the window side
+  c.fillStyle = lin(0, 0, 1920, 0, [[0, '#8d8c88'], [0.55, '#6c6b68'], [1, '#3a3937']]); c.fillRect(0, 0, 1920, 1080);
+  for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${hash(i) > .5 ? 255 : 0},${hash(i) > .5 ? 255 : 0},${hash(i) > .5 ? 255 : 0},${0.025 + hash(i * 3) * 0.03})`; c.fillRect(hash(i * 7) * 1920, hash(i * 11) * 1080, 2 + hash(i) * 3, 2 + hash(i * 5) * 3) }
+  // the window: sky, far city, a tree, frame
+  const wx = 90, wy = 120, ww = 760, wh = 640;
+  c.fillStyle = lin(0, wy, 0, wy + wh, [[0, '#4f86c6'], [0.55, '#9cc3e4'], [1, '#f2d9b8']]); c.fillRect(wx, wy, ww, wh);
+  c.fillStyle = 'rgba(255,255,255,.75)'; [[220, 260, 90], [330, 240, 70], [560, 300, 110], [660, 280, 60]].forEach(([x, y, r]) => { c.beginPath(); c.ellipse(x, y, r, r * .38, 0, 0, 7); c.fill() });
+  c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
+  for (let i = 0; i < 14; i++) { const bx = wx + i * 58, bh = 120 + hash(i) * 200; c.fillStyle = `hsl(${205 + hash(i * 2) * 20},${14 + hash(i) * 10}%,${52 + hash(i * 3) * 16}%)`; c.fillRect(bx, wy + wh - bh, 54, bh); c.fillStyle = 'rgba(255,240,200,.5)'; for (let k = 0; k < 6; k++) c.fillRect(bx + 8 + (k % 2) * 22, wy + wh - bh + 16 + Math.floor(k / 2) * 34, 12, 16) }
+  c.fillStyle = '#3d6b3a'; c.beginPath(); c.arc(760, 620, 120, 0, 7); c.arc(690, 680, 90, 0, 7); c.fill(); c.fillStyle = '#5a8f4e'; c.beginPath(); c.arc(730, 590, 70, 0, 7); c.fill(); c.restore();
+  c.strokeStyle = '#1c1b1a'; c.lineWidth = 26; c.strokeRect(wx, wy, ww, wh); c.lineWidth = 14; c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.moveTo(wx, wy + wh / 2); c.lineTo(wx + ww, wy + wh / 2); c.stroke();
+  // window light falling across the room
+  c.fillStyle = 'rgba(255,236,200,.10)'; blob([[wx + ww, wy], [1500, 260], [1500, 1080], [wx + ww, wy + wh]], c.fillStyle);
+  // the lamp on the right: a warm practical
+  c.fillStyle = rad(1680, 330, 10, 420, [[0, 'rgba(255,190,110,.55)'], [1, 'rgba(255,170,90,0)']]); c.fillRect(1200, 0, 720, 900);
+  c.fillStyle = '#2b2520'; c.fillRect(1672, 380, 16, 420);
+  blob([[1600, 380], [1760, 380], [1720, 260], [1640, 260]], lin(0, 260, 0, 380, [[0, '#f7d9a0'], [1, '#ffb45a']]));
+  c.fillStyle = '#fff4dc'; c.beginPath(); c.ellipse(1680, 384, 70, 12, 0, 0, 7); c.fill();
+  // the table
+  c.fillStyle = lin(0, 820, 0, 1080, [[0, '#6b4a33'], [1, '#2a1b12']]); c.fillRect(0, 820, 1920, 260); c.fillStyle = '#8a6446'; c.fillRect(0, 812, 1920, 14);
+  // a plant and a red cup
+  c.fillStyle = '#c4c2bc'; blob([[1440, 820], [1560, 820], [1540, 700], [1460, 700]], '#c4c2bc');
+  for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.28; c.fillStyle = i % 2 ? '#2f7a3a' : '#43a04b'; c.beginPath(); c.ellipse(1500 + Math.cos(a) * 70, 690 + Math.sin(a) * 80, 22, 70, a + 1.57, 0, 7); c.fill() }
+  c.fillStyle = lin(560, 0, 680, 0, [[0, '#a3161c'], [0.4, '#d8262b'], [1, '#7c0f14']]); c.fillRect(560, 730, 120, 96); c.strokeStyle = '#a3161c'; c.lineWidth = 14; c.beginPath(); c.arc(690, 776, 26, -1.4, 1.4); c.stroke(); c.fillStyle = '#3b2215'; c.beginPath(); c.ellipse(620, 732, 60, 9, 0, 0, 7); c.fill();
+  // the woman: black coat, white shirt collar, skin lit from the window on the left, warm lamp fill on the right
+  blob([[860, 1080], [880, 700], [960, 610], [1220, 610], [1300, 700], [1320, 1080]], lin(860, 0, 1320, 0, [[0, '#2a2a2e'], [0.5, '#141416'], [1, '#08080a']]));
+  blob([[1020, 610], [1160, 610], [1130, 720], [1090, 760], [1050, 720]], '#f4f3ef'); blob([[1090, 760], [1130, 720], [1160, 610], [1172, 618], [1140, 740]], '#cfcdc8');
+  // hair behind the head, falling to the shoulders
+  c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(950, 640); c.quadraticCurveTo(920, 420, 960, 330); c.quadraticCurveTo(1095, 220, 1230, 330); c.quadraticCurveTo(1270, 420, 1240, 640); c.quadraticCurveTo(1095, 600, 950, 640); c.fill();
+  c.fillStyle = lin(1040, 0, 1140, 0, [[0, '#e6b597'], [1, '#b07a5c']]); c.fillRect(1052, 520, 76, 110);
+  c.fillStyle = rad(1060, 400, 20, 190, [[0, '#f2c9ac'], [0.55, '#d49c7c'], [1, '#93604a']]); c.beginPath(); c.ellipse(1090, 430, 120, 150, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,170,90,.18)'; c.beginPath(); c.ellipse(1150, 440, 70, 130, 0, 0, 7); c.fill();
+  // a side-parted fringe over the forehead
+  c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(968, 420); c.quadraticCurveTo(960, 300, 1080, 278); c.quadraticCurveTo(1200, 270, 1222, 400); c.quadraticCurveTo(1170, 330, 1110, 335); c.quadraticCurveTo(1030, 345, 968, 420); c.fill();
+  c.fillStyle = 'rgba(255,220,180,.18)'; c.beginPath(); c.ellipse(1020, 320, 40, 14, -0.5, 0, 7); c.fill();
+  c.fillStyle = '#2b1a14'; c.beginPath(); c.ellipse(1050, 430, 13, 7, 0, 0, 7); c.ellipse(1140, 430, 13, 7, 0, 0, 7); c.fill();
+  c.strokeStyle = '#7a4636'; c.lineWidth = 3; c.beginPath(); c.moveTo(1092, 440); c.quadraticCurveTo(1084, 480, 1098, 486); c.stroke();
+  c.fillStyle = '#b5555a'; c.beginPath(); c.ellipse(1096, 520, 30, 9, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(1035, 395, 22, 12, -0.4, 0, 7); c.fill();
+  // a little grain so the grade has texture to move
+  for (let i = 0; i < 40000; i++) { const v = hash(i * 1.7) > .5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},.035)`; c.fillRect(hash(i * 2.3) * 1920, hash(i * 3.1) * 1080, 2, 2) }
+} };
+</script>

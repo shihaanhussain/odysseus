@@ -45,6 +45,8 @@ Work on a calm, grey screen in a dim room, with the screen's own colour effects 
 
 `grade.mjs --scopes` puts the frame, its waveform and its vectorscope in one picture, with the skin line drawn on.
 
+![A frame with its waveform and its vectorscope; the skin sits on the orange skin line](finish/scopes.jpg)
+
 ## 2. Match
 
 Grade the scene's best shot first (the hero shot), then make the others match it.
@@ -70,6 +72,10 @@ The look serves the story, the style and the place. Choose it from the script, n
 | Night | Medium | Blue-cyan, dark mids, bright practical lights | night |
 | Real, honest (news, vlog, tutorial) | Natural | Neutral, true skin | natural |
 | Old print, archive | Low | Faded, a colour shift, grain | faded, sepia, noir |
+
+Every look on the same shot (strength 0.85), and a washed-out shot before and after `--balance`:
+
+![The same shot ungraded and in 13 looks, and a washed-out shot before and after balance](finish/looks.jpg)
 
 `grade.mjs --looks` lists all the looks. `--strength 0.5` mixes half of a look over the corrected picture; most looks are better at 0.4 to 0.8 than at full. A `.cube` LUT from a camera maker or a colourist works the same way with `--lut file.cube`; put it after correction, never before.
 

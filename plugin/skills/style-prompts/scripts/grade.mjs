@@ -138,11 +138,11 @@ if (a.balance || a.match) {
     const du = 128 - me.UAVG, dv = 128 - me.VAVG, ys = [];
     const lo = me.YLOW, hi = me.YHIGH, L2 = lo > 40 ? 30 : lo, H2 = hi < 190 ? 205 : hi;
     if (L2 !== lo || H2 !== hi) {
-      // never stretch more than 1.6 times: a flat shot pulled too far turns to posterised noise
-      const k = Math.min(1.6, (H2 - L2) / Math.max(8, hi - lo)), base = lo > 40 ? L2 : Math.max(16, H2 - (hi - lo) * k);
-      ys.push(`(val-${lo.toFixed(1)})*${k.toFixed(4)}+${base.toFixed(1)}`);
+      // stretch around the middle, never more than 2 times: a flat shot pulled too far turns to posterised noise
+      const k = Math.min(2, (H2 - L2) / Math.max(8, hi - lo)), mid = (lo + hi) / 2, to = (L2 + H2) / 2, base = to - (mid - lo) * k;
+      ys.push(`(val-${mid.toFixed(1)})*${k.toFixed(4)}+${to.toFixed(1)}`);
       notes.push(`levels: darkest tenth ${Math.round(lo)} to ${Math.round(base)}, brightest tenth ${Math.round(hi)} to ${Math.round(base + (hi - lo) * k)}`);
-      if (base + (hi - lo) * k > hi + 5) notes.push('brightened: if this shot is dark on purpose (night, horror), leave out --balance');
+      if (to > mid + 10) notes.push('brightened: if this shot is dark on purpose (night, horror), leave out --balance');
     }
     const shift = Math.hypot(du, dv) > 2 ? 0.7 : 0;
     if (ys.length || shift) chain.push(`lutyuv=y='${ys.length ? clip(ys[0]) : 'val'}':u='${shift ? clip(`val+${(du * shift).toFixed(2)}`, 16, 240) : 'val'}':v='${shift ? clip(`val+${(dv * shift).toFixed(2)}`, 16, 240) : 'val'}'`);
@@ -154,7 +154,7 @@ if (a.lut) { chain.push(`lut3d=file='${a.lut.replace(/\\/g, '/').replace(/:/g, '
 let fc = `[0:v]format=yuv420p${chain.length ? ',' + chain.join(',') : ''}`;
 if (a.look) {
   const s = Math.min(1, Math.max(0, a.strength ? +a.strength : 0.8));
-  fc += s >= 0.999 ? `,${LOOKS[a.look][0]}[v]` : `,split[a][b];[b]${LOOKS[a.look][0]},format=yuv420p[g];[a][g]blend=all_mode=normal:all_opacity=${s}[v]`;
+  fc += s >= 0.999 ? `,${LOOKS[a.look][0]}[v]` : `,split[a][b];[b]${LOOKS[a.look][0]},format=yuv420p[g];[g][a]blend=all_mode=normal:all_opacity=${s}[v]`; // the first input is the top layer
   notes.push(`look ${a.look} at ${s}`);
   if (a.look === 'teal-orange') notes.push('teal-orange is the stock trailer look: be sure the story wants it');
 } else fc += '[v]';

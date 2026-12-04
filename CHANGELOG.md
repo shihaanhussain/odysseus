@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.24.1 (2026-12-04)
+
+- Pictures for the finish guides, all drawn in code: one shot in every colour look, a washed-out shot before and after `--balance`, the scopes with the skin line, and the six caption styles on a vertical and a wide frame. `tools/finish-pics.mjs` remakes them from a grading plate drawn with kit.js (`tools/finish-plate.html`).
+- Fixed: `grade.mjs --look` at a strength under 1 showed mostly the ungraded picture (the layers were the wrong way round).
+- `grade.mjs --balance` now stretches levels around the middle (up to 2 times), so a washed-out shot gets its contrast back without going dark.
+
 ## 2.24.0 (2026-12-04)
 
 - New colour guide: correct, then match, then the look; reading the waveform, parade and vectorscope; the skin line; matching to a hero shot; looks chosen by feeling; colour for code films; HDR; three levels and no slop.
