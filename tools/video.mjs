@@ -47,6 +47,8 @@ const G = {
   'Film and documentary|Early moving image': ['silentfilm', 'story'], 'Film and documentary|Filmmakers': ['cinema', 'story'], 'Film and documentary|Mood and color': ['cinema', 'story'],
   'Film and documentary|Film movements and genres': ['cinema', 'story'], 'Film and documentary|Directors and cinematography': ['cinema', 'story'],
   'Film and documentary|Television and documentary': ['tv', 'story'], 'Film and documentary|Film forms and genres': ['cinema', 'story'],
+  'Film and documentary|Colour grades': ['cinema', 'story'], 'Film and documentary|Adverts': ['tv', 'solve'], 'Print and graphic design|Logos and branding': ['poster', 'loop'],
+  'Storytelling|Hooks': ['cinema', 'story'], 'Animation|Character design': ['pencil', 'loop'],
   'Painting and illustration': ['oil', 'paintlive'], 'Painting and illustration|Illustrators and traditions': ['storybook', 'paintlive'],
   'Painting and illustration|Illustration and art movements': ['poster', 'paintlive'], 'History and world art': ['oil', 'paintlive'],
   'History and world art|More world traditions': ['folkart', 'legend'], 'History and world art|Prehistory': ['relief', 'legend'], 'History and world art|Ancient Near East': ['relief', 'legend'],

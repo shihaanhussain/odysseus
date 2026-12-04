@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,781 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
+description: Makes pictures and videos in any of 4,835 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
 ---
 
 # Style Prompts
@@ -16,6 +16,18 @@ Run the scripts from this skill's folder (the one with this file), and write the
 ## 0. Start: what is it for?
 
 When someone wants a video and has not said much, first ask what it is for: who will watch, on which platform, what they should feel or do, how long, and what the user already has (face, voice, footage, brand, music). Then walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done.
+
+Keep each video in a project folder so nothing is lost between stages:
+
+```sh
+node scripts/project.mjs new "The Boston molasses flood" --for shorts --seconds 30 --post 2027-01-15 --level first
+node scripts/project.mjs status <folder>   # all 17 stages, done or not, read from the files themselves
+node scripts/project.mjs next <folder>     # the next stage, the guide to read and the commands to run
+node scripts/project.mjs done light <folder>   # for stages a file can't prove (light, edit, finish ...)
+node scripts/project.mjs log <folder> --views 1200 --ctr 6.1 --retention 54 --note "hook too slow"
+```
+
+`new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a worked example taken through the first eight stages, every check passing: show it to beginners.
 
 ## Rank the whole road
 
@@ -86,6 +98,72 @@ node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wa
 node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
+## Ideas
+
+When the user has a topic but no sharp idea, or a list of ideas to choose from, read `guides/idea.md`. Test every idea with the five questions (who, click, show, edge, promise) and write three titles before any script:
+
+```sh
+node scripts/ideas.mjs --angles "topic"           # 16 ways into a topic
+node scripts/ideas.mjs --outliers videos.csv      # what beat its channel's usual views, and what those videos share
+node scripts/ideas.mjs --score ideas.txt          # rank a list (lines: idea | click 4 | make 3 | edge 5)
+node scripts/ideas.mjs --series "topic"           # repeatable formats
+```
+
+## Research and facts
+
+Any video with facts in it needs a fact sheet. Read `guides/research.md`: two independent sources for every number, date, name and quote, a primary source for numbers, chatbots only as leads, every citation opened:
+
+```sh
+node scripts/facts.mjs --sheet "topic" facts.md
+node scripts/facts.mjs --check facts.md
+node scripts/facts.mjs --script script.txt --facts facts.md   # anything in the script not on the sheet
+```
+
+## Plan
+
+Before the script, read `guides/plan.md`: a one-page brief, the way of making per part (cheapest way that keeps the promise), a budget with tries and 20% for fixes, and a schedule worked back from the post date:
+
+```sh
+node scripts/brief.mjs --brief brief.md && node scripts/brief.mjs --check brief.md
+node scripts/brief.mjs --budget budget.txt --have 5000      # start with --budget new
+node scripts/brief.mjs --schedule --post 2026-12-20 --for shorts --seconds 60 --way code --level first
+```
+
+## Camera
+
+For shot sizes, angles, lenses, moves, rigs, focus, composition, coverage and vertical framing, read `guides/camera.md`. Every move needs a reason; the default is eye level, a normal lens, still:
+
+```sh
+node scripts/camera.mjs --pick interview            # recipe for a feeling or job (--pick list)
+node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # plain sentence for a video model
+node scripts/camera.mjs --check script.txt          # jump cuts, fighting moves, too much motion
+```
+
+## Make: filming and video models
+
+For filmed parts read `guides/shooting.md` (gear by budget, settings, light and sound on set, b-roll, permission); for video-model shots read `guides/ai-video.md` (still first, then one move and one action; character cards; credits). Use a video model only for shots nothing cheaper can make:
+
+```sh
+node scripts/make.mjs --shoot script.txt --out shoot.md          # filming order by place and set-up
+node scripts/make.mjs --video script.txt --style <slug> --character card.txt --shape 9:16 --cost 140 --out prompts.md
+node scripts/make.mjs --lint "motion prompt"
+```
+
+## Finish: colour, effects, captions, export
+
+Before export, read `guides/colour.md` (correct, then match, then the look), `guides/vfx.md` when a shot needs an effect, and `guides/captions.md` for words on screen and export:
+
+```sh
+node scripts/grade.mjs --check film.mp4
+node scripts/grade.mjs film.mp4 graded.mp4 --balance --look warm-film --strength 0.6
+node scripts/captions.mjs --demo demo.jpg --pic frame.jpg --shape 9:16
+node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video graded.mp4
+node scripts/export.mjs graded.mp4 out --for youtube,shorts,reels,tiktok,facebook --subs words.srt
+node scripts/export.mjs --check out/reels.mp4 --for reels
+```
+
+Choose the look from the script's feeling and the caption style from the kind of video, never by default. Get word timings with `whisper-cli -ml 1` and fix every name and number before burning captions in. Look at the `--check` lists and at the cropped vertical exports before handing anything over.
+
 ## Publish
 
 When the video is done, or when the user asks for a thumbnail, cover, title, description, caption or hashtags, read `guides/publishing.md`. Write the title and sketch the thumbnail early, then:
@@ -97,6 +175,21 @@ node scripts/publish.mjs --check package.txt
 ```
 
 Use a real frame of the video or the user's own photo for `--pic`, not a made-up face. Look at `out/check.jpg` (the thumbnail at the size people see it, and in grey) before giving it to the user. Use their font and colour with `--font` and `--accent`. To show the user the choices, list the thumbnail and cover styles with `node scripts/find.mjs thumbnail --section "Thumbnails and covers"`; each has a picture on the site. For Reels and TikTok, the first frame is the cover: use `--look top-hook`.
+
+## Promote and measure
+
+After posting, read `guides/promote.md` (the first hour, cut-downs, native posts, communities, collaborations) and `guides/measure.md` (which number judges which part, the retention line, one change at a time):
+
+```sh
+node scripts/promote.mjs --plan <project folder>            # dated plan from two days before posting to two months after
+node scripts/promote.mjs --cuts script.txt --n 3            # moments of a long video for short cut-downs
+node scripts/promote.mjs --check post.txt                   # spam, engagement bait and slop in a share post
+node scripts/measure.mjs --read "Table data.csv"            # each video against the user's usual; the part to fix next
+node scripts/measure.mjs --retention curve.csv --seconds 600 --script script.txt
+node scripts/measure.mjs --log experiments.csv              # which changes really worked
+```
+
+Never suggest bought views, follow-for-follow or engagement bait. Judge numbers only against the user's own usual, after at least a week, and change one thing per video.
 
 ## 1. Find the style
 

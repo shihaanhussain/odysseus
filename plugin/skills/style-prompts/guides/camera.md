@@ -1,0 +1,234 @@
+# Camera guide
+
+Where the camera stands, how close it is, which lens it wears and whether it moves decide what the viewer feels before a word is said. This guide covers shot sizes, angles, lenses, moves, rigs, focus, composition, coverage, vertical video, camera for AI video models and for code films, at three levels. Names in `code` are styles in this library (204 of them, list page "Camera and shots"). Print one with `node scripts/find.mjs --prompt <slug>`.
+
+```sh
+node scripts/camera.mjs --pick tension          # a camera recipe for a feeling or a job (size, angle, lens, move, rig, why)
+node scripts/camera.mjs --pick list             # every feeling and job it knows
+node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # shorthand turned into a plain sentence for a video model
+node scripts/camera.mjs --check script.txt      # camera grammar of a board script: jump cuts, fighting moves, too much motion
+node scripts/camera.mjs --card                  # a camera card to fill in for each scene
+```
+
+## The six decisions for every shot
+
+Decide them in this order and write them on the board under the picture (see `guides/storyboard.md`):
+
+1. **Size:** how much of the subject fills the frame.
+2. **Angle and height:** where the lens is, compared with the subject's eyes.
+3. **Lens:** wide, normal or long. It changes how far apart things look, not only how much you see.
+4. **Move:** still, or one move with a reason.
+5. **Focus:** everything sharp, or only one thing; and whether the focus moves.
+6. **Composition:** where the subject sits, what is around it, what is cut off.
+
+If you cannot say why you chose any one of them, choose the plainest: eye level, a normal lens, still.
+
+## Shot size
+
+![The same man in eight shot sizes, from extreme wide to extreme close-up](camera/sizes.jpg)
+
+| Size | Shows | Use it for | Style |
+|---|---|---|---|
+| EWS | A person tiny in a big place | Where we are, loneliness, scale | `extreme-wide-shot`, `establishing-shot` |
+| WS | Whole body and the room | Geography, comedy, action | `wide-shot` |
+| FS | Head to feet | Walk, clothes, posture | `full-shot` |
+| MFS | Knees up | Two people standing, westerns | `medium-full-shot` |
+| MS | Waist up | Talk, gestures, explainers with a host | `medium-shot` |
+| MCU | Chest up | Interviews, talking heads | `medium-close-up` |
+| CU | Face | Feeling, the line that matters | `close-up-shot` |
+| ECU | Eyes, a hand, one detail | The peak, the clue | `extreme-close-up`, `insert-shot` |
+
+- **Distance is feeling.** Get closer as the feeling grows; step back when it is resolved or when we must see how small someone is.
+- **Change size by two steps when you cut** (WS to MCU, not MS to MCU). One step looks like a mistake.
+- **Make the widest shot of a scene first.** It sets where everyone is and how the light falls; closer shots follow it.
+- **Hold the close-up for the line that matters.** If every shot is a close-up, none of them is.
+
+## Angle and height
+
+![The same man from eight angles](camera/angles.jpg)
+
+| Angle | Says | Style |
+|---|---|---|
+| Eye level | Equal, honest, neutral | `eye-level-shot` |
+| Low | Strong, threatening, heroic | `low-angle-shot`, `worm-s-eye-view` |
+| High | Small, trapped, watched | `high-angle-shot` |
+| Overhead | A map, a pattern, fate, a recipe | `overhead-shot`, `bird-s-eye-view` |
+| Dutch (tilted) | The world has gone wrong | `dutch-angle` |
+| Three-quarter | Round, natural faces | `three-quarter-angle` |
+| Profile | Distance, thought, two people facing off | `profile-shot`, `profile-two-shot` |
+| Ground or knee level | Childhood, animals, feet, speed | `ground-level-shot`, `knee-level-shot` |
+
+Height is power. A slight change does most of the work; an extreme angle is a shout and wears out after one use. Keep the dutch angle for the one moment the story tilts.
+
+## Lens
+
+![The same man through eight lenses](camera/lenses.jpg)
+
+| Lens (full-frame) | Looks like | Use it for | Style |
+|---|---|---|---|
+| 14 to 18 mm | Space stretched, near things huge | Rooms, action close to the lens, comedy distortion | `ultra-wide-lens` |
+| 24 to 35 mm | Wide but natural | Walking shots, places, documentary | `wide-angle-lens` |
+| 40 to 50 mm | Like the eye | Honest, plain, most shots | `standard-lens` |
+| 85 to 135 mm | Faces flattered, background soft | Portraits, interviews, love | `portrait-lens` |
+| 200 mm and up | Distance squashed, crowds packed | Heat haze, surveillance, a face in a crowd | `super-telephoto` |
+| Macro | A tiny thing large | Product detail, food, insects | `macro-lens` |
+| Anamorphic | Wide frame, oval blur, streak flares | Cinema look | `anamorphic-lens` |
+
+- **The lens changes faces.** A wide lens close to a face makes the nose big; step back and use 50 to 85 mm for faces. Phone main cameras are about 24 to 26 mm, so do not hold them close to a face; use the 2x or 3x camera for portraits.
+- **One lens family per scene.** Shots cut together better when they share a lens look.
+- **A wide lens close in exaggerates movement; a long lens far away calms it.** Choose by the energy you want.
+
+## Moves
+
+The camera moves for a reason: someone moves, we discover something, or the feeling grows. If none of these is true, keep it still. A still frame makes the next move mean something.
+
+| Move | Says | Style |
+|---|---|---|
+| Still | Watch; I trust this moment | `static-lock-off` |
+| Push in | Pay attention; this matters now | `push-in` |
+| Pull out | Now see the whole; you are alone | `pull-out` |
+| Pan | Look over there; connect two things | `pan-right`, `pan-left`, `following-pan` |
+| Tilt | Reveal height, top to bottom | `tilt-up`, `tilt-down` |
+| Track sideways | Move with someone; time passing | `side-tracking-shot`, `parallax-slide` |
+| Follow or lead | We are with them | `follow-shot`, `leading-shot` |
+| Arc | Change of mind, two people bound together | `arc-shot` |
+| Crane or rise | Leaving, ending, scale | `crane-up`, `pedestal-up` |
+| Drone reveal | The size of the place | `drone-reveal` |
+| Zoom | Flattened, nervous, 1970s, TV | `slow-zoom`, `snap-zoom` |
+| Dolly zoom | The ground drops away | `dolly-zoom` |
+
+- **A push and a zoom are different.** A push moves into the space and the background shifts; a zoom only enlarges the picture. Use a push for feeling, a zoom for a deliberate flattened look.
+- **Start and end on a good frame.** Every move begins still for a moment and lands on a composition that would work as a still.
+- **Speed follows the feeling.** Slow for weight, fast only for energy. A move that is the same speed in every shot is a screensaver.
+- **Do not let moves fight across a cut.** A push followed by a pull, or a pan left followed by a pan right, jars. Cut from a move to a still, or keep the direction.
+- **Big moves are rare.** One orbit, one drone shot, one dolly zoom per video, at the moment that earns it.
+
+## Rigs: how the camera is held
+
+| Rig | Feel | Use for | Style |
+|---|---|---|---|
+| Tripod | Calm, certain, composed | Interviews, talking heads, comedy, horror | `tripod-frame` |
+| Slider | Small smooth moves | Products, food, b-roll | `slider-shot` |
+| Gimbal | Floating, glides with people | Walk and talk, vlogs, real estate | `gimbal-glide`, `steadicam-walk` |
+| Handheld | Alive, present, close | Documentary, drama, dance | `handheld-shot` |
+| Shaky | Panic, chaos, found footage | Action peaks, horror | `shaky-cam` |
+| Car or bike mount | Speed, a journey | Driving, sport | `car-mount-shot`, `hood-mount-shot` |
+| Motion control | Exact, repeatable, expensive | Product ads, VFX | `motion-control-shot` |
+
+Handheld should look held, not shaken: small sway, breathing, the operator reacting a beat late. Choose one rig for the video's main shots; switch rigs only when the story changes (calm tripod, then handheld when things go wrong).
+
+## Focus, shutter and speed
+
+- **Deep focus** (`deep-focus`) lets the viewer choose where to look; use it for staging in depth and for comedy.
+- **Shallow focus** (`shallow-focus`) chooses for them; use it for faces and products. Too shallow on everything looks like a phone portrait mode.
+- **A focus pull** (`rack-focus`) moves the eye from one thing to another inside a shot: the face, then the letter in her hand.
+- **Shutter:** the normal blur is half the frame time (1/50 s at 25 fps, 1/48 at 24). Faster gives sharp, stuttering action (`staccato-shutter`); slower gives smears (`slow-shutter-smear`).
+- **Speed:** slow motion (`slow-motion`) needs a reason (impact, beauty, memory); a ramp (`speed-ramp`) belongs to sport and music. Shoot slow motion at 50 or 60 fps or more and play at 24 or 25.
+- **Frame rate:** 24 for film, 25 for Europe, 30 for most phones and online, 60 for games and sport. Pick one per video.
+
+## Composition
+
+| Rule | What it does | Style |
+|---|---|---|
+| Rule of thirds | Natural balance, room to look | `rule-of-thirds` |
+| Centre | Power, symmetry, direct address | `centre-framing` |
+| Lead room | Space in front of a look or a move | `lead-room` |
+| Short-sided | Space behind: unease, trapped | `short-sided-framing` |
+| Negative space | Loneliness, quiet, room for text | `negative-space` |
+| Frame within a frame | Trapped, watched, a doorway | `frame-within-a-frame` |
+| Leading lines | Pull the eye to the subject | `leading-lines` |
+| Layers | Foreground, subject, background for depth | `layered-depth`, `foreground-framing` |
+| Flat and planimetric | Graphic, comic, tableau | `flat-planimetric-frame` |
+
+- **Eyes on the upper third line** for most people shots. Leave a little headroom; cut off the top of the head in a close-up, never the chin.
+- **Brightest, sharpest, biggest and most contrasting thing is where the eye goes.** Make that the subject (see `guides/lighting.md`).
+- **Keep text and captions in mind:** leave the space for them in the frame, not over a face.
+
+## Coverage: making shots cut together
+
+- **Master first.** Shoot or make the whole scene wide (`master-shot`), then the closer shots.
+- **The line.** In a talk between two people, keep the camera on one side of the line between them, so one always looks left and the other right (`shot-reverse-shot`). Cross only on purpose (`crossing-the-line`) or by moving across it in the shot.
+- **The 30 degree rule.** Between two shots of the same subject, move the camera at least 30 degrees or change size by two steps.
+- **Eyelines match.** If she looks down-left at him, he looks up-right at her (`eyeline-match`).
+- **Cut on action.** Start a move in one shot and finish it in the next.
+- **Reactions are coverage.** The listener's face (`reaction-shot`) is often the better shot.
+- **Matching lens and height** across the two sides of a conversation keeps people equal; change them only when the power changes.
+
+## Vertical video (Shorts, Reels, TikTok)
+
+- **Closer than feels normal.** A phone screen is small; MS to CU carries most shots. Wides need one big clear shape.
+- **Height, not width.** Use what is tall: a person head to toe, stairs, a tower, a falling object. Sideways tracking and pans have little room; push in, pull out, tilt and rise work better (`vertical-9-16-frame`).
+- **Keep the subject in the middle band.** The app covers the bottom third and the right edge (see `guides/captions.md`).
+- **Change size on new ideas.** A punch-in (`cut-in-shot`) every few seconds on a talking head replaces a second camera.
+- **Shoot vertical for vertical.** Cropping 16:9 throws away two thirds of the picture; frame for both only if you plan it (subject centred, space above and below).
+
+## Camera for AI video models
+
+- **One shot, one move.** Write the size, the angle, the lens and one move in plain words, and say the camera does nothing else. `camera.mjs --say` writes the sentence.
+- **Name what moves and what stays.** "The camera pushes in slowly; the man does not move; the background stays the same street."
+- **Start from a still.** Make the first frame with the right size and angle; video models keep the framing of the start image far better than a sentence.
+- **Avoid moves the models fake badly:** fast orbits, a 360 around a face, whip pans and dolly zooms often warp faces and backgrounds. Make them in the edit or in code instead.
+- **No stacked words** like "cinematic, epic, dynamic camera". They make the camera wander.
+- **Ask for still when you want still.** Models drift; "locked-off tripod shot, the camera does not move" is clearer than leaving it out.
+
+## Camera in code films
+
+Code films (`film.mjs`, `kit.js`) have a virtual camera:
+
+- Keep the camera on a path written as a function of time, eased in and out; never jitter it with random numbers.
+- Parallax sells depth: layers farther away move less (`parallax-slide`).
+- A slow push on the thing the voice names is the explainer's best move; hold still for the rest.
+- Use real lens rules: wide perspective for rooms, flat (long lens) for maps and diagrams.
+
+## Phones and cheap cameras
+
+- **Lock exposure and focus** (tap and hold on most phones) so they do not hunt mid-shot.
+- **Turn off auto stabilization crop** if it shakes the edges; use a cheap gimbal or lean on something.
+- **Use the 2x or 3x camera for faces,** the main camera for places, the ultra-wide almost never on people.
+- **Shoot the frame rate you will post,** usually 30 (or 24 for a film look); 60 only for slow motion.
+- **A tripod is the cheapest upgrade.** Most "amateur" looks are an unsteady camera that had no reason to move.
+
+## Keep shots consistent: the camera card
+
+Fill in one card per scene (`camera.mjs --card`) and keep it beside the light card from `guides/lighting.md`:
+
+```
+SHAPE: 9:16, subject inside the middle band
+LENS: 35 mm for places, 85 mm for faces, lens at eye height
+LINE: camera stays on her left side
+WIDEST SHOT: the kitchen from the door, made first
+SIZES: start WS, peak ECU on the letter, end MCU
+MOVE RULE: still unless she moves; the one move is the push in on the letter
+RIG: tripod, handheld only after the phone rings
+FOCUS: shallow on faces, rack from her face to the letter at the peak
+NEVER: orbit, drone, dutch
+```
+
+## No slop with the camera
+
+- No camera that moves in every shot "to keep it interesting".
+- No orbit, drone fly-over or dolly zoom as decoration.
+- No slow push in on every shot of an AI video; that is the default AI-video look.
+- No floating, weightless camera with no operator and no reason.
+- No ultra-wide lens on faces, unless the distortion is the joke.
+- No shaky-cam for calm scenes, no tripod-perfect frames for chaos.
+- No crossing the line by accident, no jump cuts by accident.
+- No tilted horizon unless the tilt is the point.
+
+## Check before you shoot or generate
+
+1. `node scripts/camera.mjs --check script.txt` shows no problems, or each one is a choice you can explain.
+2. Every move has a reason you can say in one sentence.
+3. The widest shot of each scene comes first and sets the geography.
+4. The peak of the video gets the closest shot.
+5. Faces are on 50 mm or longer, unless the wide is intended.
+6. On vertical video, the subject sits in the safe middle band.
+7. Each scene has a camera card, and every shot of the scene obeys it.
+
+## Levels
+
+**First video.** Phone on a tripod or leaning on something, at eye height. A wide to show the place, a medium for talk, a close-up for the line that matters. Still camera. Change size by two steps when you cut.
+
+**Getting good.** A camera card per scene. One lens family, one rig, one move per scene with a reason. Use the line and the 30 degree rule. Plan sizes as a curve: closer as the feeling grows. Run `camera.mjs --check` on every board script, and start AI shots from a framed still.
+
+**Pro.** Camera language as a rule held for the whole film (all centred, all handheld, all from above), broken once on purpose. Lens and height change with the power between people. Blocking designed with the camera (`single-take-blocking`, `deep-staging`), moves timed to the cut and the music, and every shot judged as a still at its first and last frame.

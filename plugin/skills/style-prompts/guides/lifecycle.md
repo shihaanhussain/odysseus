@@ -6,6 +6,8 @@ Do the stages in order the first time. Later you will loop back: the numbers at 
 
 Names in `code` are styles in this library. Guides named here are in `guides/`.
 
+To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a finished example of stages 0 to 7.
+
 ## Stage 0. What is it for?
 
 **Job:** know why the video exists before anything else.
@@ -64,6 +66,8 @@ What wins instead:
 - **Pro:** look for outliers: videos with far more views than their channel usually gets. Ask why that one worked, then find your own angle on the same itch. Never copy the video itself.
 - **No slop:** if the idea could come from typing "video ideas about X" into a chatbot, sharpen it until it could only come from you.
 
+Read `guides/idea.md`. Tools: `node scripts/ideas.mjs --angles "topic"`, `--outliers videos.csv`, `--score ideas.txt`, `--series "topic"`.
+
 **Hand on:** one idea in one sentence, and the promise it makes.
 
 ## Stage 2. Research
@@ -74,6 +78,8 @@ What wins instead:
 - **Getting good:** two sources for every number, name or date. Keep a source list. Note the one fact that surprised you most; that is your hook.
 - **Pro:** go to first sources (the study, the archive, the person). Look for the detail nobody else used: the exact number, the odd object, the quote.
 - **No slop:** never let a chatbot be your only source. Made-up facts are the fastest way to lose trust. Check every name, date and number.
+
+Read `guides/research.md`. Tools: `node scripts/facts.mjs --sheet "topic" facts.md`, `--check facts.md`, and `--script script.txt --facts facts.md` once the script exists.
 
 **Hand on:** a fact sheet with sources and one surprise.
 
@@ -97,6 +103,8 @@ Write a one-page plan:
 - **Getting good:** a test of one shot before the whole film.
 - **Pro:** a budget line for each paid step, and a backup for each.
 - **No slop:** choose the look on purpose. The default AI look is what you get when you skip this.
+
+Read `guides/plan.md`. Tools: `node scripts/brief.mjs --brief brief.md`, `--check brief.md`, `--budget budget.txt --have <credits>`, `--schedule --post <date> --for <platform> --seconds <n> --way <code|ai|film|footage|mixed>`.
 
 **Hand on:** the plan page.
 
@@ -141,7 +149,7 @@ Read `guides/storyboard.md`, then run `node scripts/board.mjs script.txt boards`
 
 **Job:** decide size, angle, lens and move for each shot.
 
-Use the camera styles in the library (for example `dolly-zoom`, `over-the-shoulder-shot`, `extreme-close-up`).
+Read `guides/camera.md`. Get a recipe with `node scripts/camera.mjs --pick <feeling or job>`, write a camera card per scene, and check the board script with `node scripts/camera.mjs --check script.txt`. Use the camera styles in the library (for example `dolly-zoom`, `over-the-shoulder-shot`, `extreme-close-up`).
 
 - **First video:** wide to set the place, close for feeling, one move at most per shot.
 - **Getting good:** each move has a reason: reveal, follow, press in on a thought.
@@ -170,6 +178,8 @@ Filmed: shoot the widest shot first, record clean sound, keep a slate or clap at
 - **Getting good:** shoot extra: a cutaway, a reaction, room sound.
 - **Pro:** a check sheet after each scene, compared with the key frame.
 - **No slop:** look at every frame before you accept it. Extra fingers, melting text and swimming faces are not "fine at phone size".
+
+Read `guides/shooting.md` for filmed shots and `guides/ai-video.md` for video-model shots. Tools: `node scripts/make.mjs --shoot script.txt`, `--video script.txt --style <slug>`, `--lint "prompt"`.
 
 **Hand on:** all shots, named by scene and shot number.
 
@@ -210,6 +220,8 @@ Read `guides/sound.md`. Mix and check with `node scripts/mix.mjs`.
 - **Pro:** export once per platform, at its own shape and length.
 - **No slop:** captions that pop one word at a time in the middle of every video are the default look. Choose a caption style that fits the film.
 
+Read `guides/colour.md`, `guides/vfx.md` and `guides/captions.md`. Tools: `grade.mjs` (check, balance, match, looks), `captions.mjs` (styles, burn-in, subtitle file, check), `export.mjs` (a file per platform, and a check).
+
 **Hand on:** the final file for each platform.
 
 ## Stage 13. Package
@@ -246,6 +258,8 @@ The packaging is the promise. It is written before or with the script, and check
 - Share where your viewer already is, in their words, not as an advert.
 - **No slop:** no bought views or comment spam. Platforms find out and push you down.
 
+Read `guides/promote.md`; `promote.mjs --plan` lays it out by date.
+
 ## Stage 16. Measure and learn
 
 **Job:** read the numbers and decide what to make next.
@@ -261,6 +275,8 @@ The packaging is the promise. It is written before or with the script, and check
 - **First video:** write down three numbers after 48 hours.
 - **Getting good:** compare each video with your last five.
 - **Pro:** change one thing per video and keep a log of what you changed and what happened.
+
+Read `guides/measure.md`; `measure.mjs --read` compares each video with your usual and names the part to fix.
 
 Then go back to stage 1 with what you learned.
 

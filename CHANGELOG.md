@@ -1,8 +1,82 @@
 # Changelog
 
-## 2.23.1 (2026-12-04)
+## 2.33.1 (2026-12-04)
 
 - All 291 Lighting pictures remade as real editorial photographs: one invented person or a real object in a believable place, lit by a source you can point at, with the direction, softness and colour of the light easy to read at thumbnail size.
+
+## 2.33.0 (2026-12-04)
+
+- Pictures for the last 14 styles of 2.32.0: product turntable, testimonial, founder story, comparison, hands demo and lifestyle montage adverts, and the prop design, expression, line-up, shape language cast, silhouette test, costume callout, creature design and pose sheets. Made with a GPT image model; every product, brand and character is invented. "No picture yet" is gone from them, and their film settings are now measured from their own pictures instead of borrowed from related styles.
+
+## 2.32.0 (2026-12-04)
+
+- Audit of the thin sections. Typography, logos and product films were spread over Graphic design and Television rather than missing; 54 new styles fill the real gaps:
+  - Colour grades (new group): two-strip Technicolor, sepia-toned print, green tint thriller, desaturated war, split-tone, faded matte, seventies warm, cold clinical.
+  - Type: outline echo, type on a path, handwritten write-on, giant cropped headline, text scramble decode, highlighter, masked line reveal, end credits roll.
+  - Transitions: cross-dissolve, dip to black, clock wipe, push slide, glitch, spin, luma fade, barn door wipe.
+  - Logos and branding (new group): line-draw and particle logo reveals, wordmark, emblem badge, letterform, negative-space logo, brand pattern system, brand guideline page. Every logo is invented.
+  - Hooks (new group): result-first, question, contrarian, stakes, mystery object, pattern interrupt, direct address, visual paradox.
+  - Adverts (new group): product turntable, testimonial, founder story, comparison, hands demo, lifestyle montage.
+  - Character design (new group): prop design, expression, line-up, shape language cast, silhouette test, costume callout, creature design, pose sheets.
+- 40 of them have pictures made in code from the library's own pictures (`tools/audit-pics.mjs` and `tools/audit-pics.html`): grades with ffmpeg, type, transitions, logos and hooks drawn on a canvas. The 14 advert and character design styles wait for ChatGPT or Grok pictures; their prompts and video plans work now.
+
+## 2.31.0 (2026-12-04)
+
+- New promote guide: what promotion can and can't do, the first hour, cut-downs from a long video with the related video link, posting natively per platform (Test & Compare, trial reels, collab posts), sharing in communities with the value in the post, comments, collaborations, the long tail, what never to do, three levels.
+- New measure guide: when to look, which number judges which part (reach, packaging, first second, story, promise), comparing with your own usual, reading the retention line, one change at a time, the log, what numbers can't tell you, the changed meaning of views, three levels.
+- New `promote.mjs`: `--plan` a dated promotion plan from the project's post date; `--cuts` the moments of a long script that work as short clips; `--check` flags engagement bait, generic asks, hashtag walls, link-only posts and hype words.
+- New `measure.mjs`: `--read` a YouTube Studio export against your median with the part to fix per video and one change for the next; `--retention` the opening drop, dips, rewatched parts and the ending, matched to script lines; `--log` says which changes are noise, hints or rules; `--project` reads results logged with `project.mjs`. Sample data in `examples/measure/`.
+- `project.mjs next` now points the promote and measure stages to the new tools.
+
+## 2.30.0 (2026-12-04)
+
+- New `project.mjs`: `new` makes one folder per video (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script to fill in; `status` reads the files and runs the brief, fact and camera checks to show which of the 17 stages are done, started or to do; `next` names the next stage, its guide and the commands; `done` and `undo` mark stages a file can't prove; `log` keeps views, click-through and retention after posting.
+- New worked example, `examples/project-molasses/`: a 30-second Short on the 1919 Boston molasses flood, taken through stages 0 to 7 with sourced facts (two independent sources per claim, a primary source, a disputed table) and every check passing.
+- `facts.mjs`: estimates said with "about" no longer need a primary source; comment lines in the script are skipped; names after "In", "The" and similar words are matched without them.
+
+## 2.29.0 (2026-12-04)
+
+- New shooting guide: gear in the order to buy it, camera settings, framing, light and sound on set, talking to camera, b-roll and the five-shot sequence, coverage and continuity, the shooting order, files, permission and safety, three levels.
+- New AI video guide: when to use a video model, still first then motion, writing the motion prompt, keeping characters consistent, what models do badly, credits, fixing and joining shots, sound, disclosure rules, no slop, three levels.
+- New `make.mjs`: `--video` writes a start-still prompt (style, framing without moves, the character card only where a person is in the shot, the light card) and a motion prompt (one camera sentence, the action, what stays) for every shot of a board script, with clips and credits; `--lint` checks a motion prompt for hype words, several moves or actions, negatives, text, moves models fake badly, crowds, detailed hands and named artists; `--shoot` groups shots by place and camera set-up, widest first, with lenses and checklists.
+- `camera.mjs --say` sentences no longer assume the subject is a person.
+
+## 2.28.0 (2026-12-04)
+
+- New plan guide: the one-page brief; choosing the way of making per part (filmed, code, video model, footage, moving stills); the budget with tries and 20% for fixes; the schedule worked back from the post date; tests before making; risks and backups; files and folders; working with others; no slop; three levels.
+- New `brief.mjs`: `--brief` writes a 20-line brief; `--check` flags empty lines and vague answers ("everyone", "viral", "cinematic", "TBD"); `--budget` totals paid steps with and without tries, the cost per finished second and the biggest cost, and says whether it fits what you have; `--schedule` lays eleven stages plus a buffer back from the post date by length, way of making, level and hours a day, and when the start is already past, gives the earliest real post date.
+
+## 2.27.0 (2026-12-04)
+
+- New research and fact-check guide: start with the question; the source ladder (primary, secondary, tertiary, leads); two independent sources and circular reporting; reading a study; numbers; quotes; pictures, footage, maps and licences; chatbots as leads only; the fact sheet; saying what is uncertain; citing on screen and in the description; corrections; legal basics; no slop; three levels.
+- New `facts.mjs`: `--sheet` writes a fact sheet (claims, sources, disputed claims, quotes, assets with licences); `--check` flags claims with no source or one, sources that copy each other, numbers with no primary source, chatbots, social posts, list sites and blogs used as proof, Wikipedia cited directly, "studies show" and round numbers; `--script` lists every number, year, name, quote and strong word in a script that is not on the sheet (it reads "2.3 million" and "2,300,000" as the same); `--cite` prints on-screen source lines and the description list.
+
+## 2.26.0 (2026-12-04)
+
+- New idea guide: what a good idea is and the five questions (who, click, show, edge, promise); where ideas come from; finding outliers and reading them, with a worked example from 30 real Veritasium videos; 16 angles on any topic; sharpening; testing the packaging before making; scoring a list; series; short-form ideas; no slop; three levels.
+- New `ideas.mjs`: `--angles` gives 16 ways into a topic with draft titles and hook stances; `--series` gives 12 repeatable formats; `--outliers` reads a CSV of titles and views (from YouTube Studio, vidIQ, NexLev or a spreadsheet), finds the videos that beat their own channel's median, and shows what they share against the rest; `--score` ranks an idea list from your own click, make and edge scores plus text signals (clear, gap, specific, stakes), marks chatbot phrases as slop and says what to sharpen.
+
+## 2.25.0 (2026-12-04)
+
+- New camera guide: the six decisions for every shot; shot sizes, angles and lenses, each with a side-by-side sheet of the same character; moves and what each says; rigs; focus, shutter and frame rate; composition; coverage, the line and the 30 degree rule; vertical video; camera for AI video models, code films and phones; a camera card; no-slop rules; three levels.
+- New `camera.mjs`: `--pick` gives a camera recipe (size, angle, lens, move, rig, why, styles to read) for 14 feelings and 14 kinds of video; `--say` turns shorthand like "MCU, low, slow push in, 35mm" into a plain sentence for a video model; `--check` reads a board script and flags jump cuts, moves that fight across a cut, too much motion, repeated big moves, dutch angles, missing wides and close-ups; `--card` prints a camera card.
+- `tools/camera-pics.mjs` builds the sheets from the camera styles' own pictures.
+- The camera styles list now links to the camera guide.
+
+## 2.24.1 (2026-12-04)
+
+- Pictures for the finish guides, all drawn in code: one shot in every colour look, a washed-out shot before and after `--balance`, the scopes with the skin line, and the six caption styles on a vertical and a wide frame. `tools/finish-pics.mjs` remakes them from a grading plate drawn with kit.js (`tools/finish-plate.html`).
+- Fixed: `grade.mjs --look` at a strength under 1 showed mostly the ungraded picture (the layers were the wrong way round).
+- `grade.mjs --balance` now stretches levels around the middle (up to 2 times), so a washed-out shot gets its contrast back without going dark.
+
+## 2.24.0 (2026-12-04)
+
+- New colour guide: correct, then match, then the look; reading the waveform, parade and vectorscope; the skin line; matching to a hero shot; looks chosen by feeling; colour for code films; HDR; three levels and no slop.
+- New `grade.mjs`: `--check` lists each shot's black, middle and white levels, colour cast and saturation, and flags crushed blacks, clipped whites, washed-out or dull shots and jumps in brightness or colour at the cuts. `--scopes` draws a frame with its waveform and vectorscope, with the skin line. `--sheet` shows one frame per shot. `--balance` gently fixes levels and colour casts, `--match` copies a hero shot's levels and colour, `--look` adds one of 13 looks at any strength, and `--lut` takes any `.cube` file.
+- New VFX guide: when a story needs an effect, the kinds of effect, the eight things that make an effect sit in the shot, keying and tracking, effects in code films, AI inserts, planning, three levels and no slop.
+- New captions and export guide: subtitles, burned-in captions, titles and callouts, six caption styles, reading rules, where captions go on vertical video, and export settings for YouTube, Shorts, Reels, TikTok and Facebook.
+- New `captions.mjs`: reads SRT, VTT or whisper JSON and writes styled captions (film, doc, bold, karaoke, boxed, quiet) placed out of the apps' buttons, burns them into a video, always writes a clean subtitle file to upload, shows every style on one frame (`--demo`), and checks reading speed, line length, timing, flicker and bad line breaks (`--check`).
+- New `export.mjs`: one file per platform from one master, at the right shape (crop around a focus point, a blurred fill or bars), H.264 yuv420p with Rec. 709 tags, a high bitrate, AAC at -14 LUFS and fast start, with captions made for each shape; `--check` says whether a file is ready to upload.
 
 ## 2.23.0 (2026-12-04)
 

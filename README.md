@@ -4,7 +4,7 @@
 
 <h1 align="center">Style Bible</h1>
 
-<p align="center"><b>4,781 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>4,835 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
@@ -15,8 +15,8 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-4%2C781-111" alt="4,781 styles">
-  <img src="https://img.shields.io/badge/pictures-4%2C781-111" alt="4,781 pictures">
+  <img src="https://img.shields.io/badge/styles-4%2C835-111" alt="4,835 styles">
+  <img src="https://img.shields.io/badge/pictures-4%2C835-111" alt="4,835 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
@@ -73,7 +73,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 
 ## What you get
 
-- **4,781 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
+- **4,835 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
 - **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
@@ -84,8 +84,16 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **Storyboards.** A [storyboard guide](https://shihaanhussain.github.io/style-bible/storyboard-guide/) and `board.mjs`, which turns a script into a shot list, printable boards and an animatic you can render to MP4, with a picture prompt for every shot.
 - **Ranks for the whole road.** `rank.mjs` takes one idea, the platform and the goal, and ranks hook stances, story methods, visual styles, shots, light, edit styles, sound and thumbnails from SS to F, each with its reason, and marks slop as F.
 - **Editing by kind of video.** An [editing guide](https://shihaanhussain.github.io/style-bible/editing-guide/) and recipes for 26 kinds of video, from podcasts and cartoons to documentaries, tutorials, ads and music videos. `edit.mjs` prints the pace for each section, the cuts, transitions, zooms, b-roll, captions, sound and music, a timed cut list and checks, and draws the timeline as a mockup in code, as a picture or a moving video.
+- **Ideas.** An [idea guide](https://shihaanhussain.github.io/style-bible/idea-guide/) (five questions every idea must pass, outliers, angles, sharpening, testing the packaging first, series) and `ideas.mjs`: 16 angles on any topic, 12 series formats, outliers from any list of videos with what they share, and a ranking of your idea list from your own scores and the words.
+- **Research.** A [research and fact-check guide](https://shihaanhussain.github.io/style-bible/research-guide/) (the source ladder, two independent sources, studies, numbers, quotes, picture licences, chatbots as leads only, corrections) and `facts.mjs`: a fact sheet, a check of every claim's sources, a check that every number, name and quote in the script is on the sheet, and source lines for the screen and the description.
+- **Plan.** A [plan guide](https://shihaanhussain.github.io/style-bible/plan-guide/) (the one-page brief, the way of making per part, budget, schedule, tests, backups, folders) and `brief.mjs`: a brief and a check for empty or vague answers, a budget that counts tries and says if it fits, and a schedule worked back from the post date that gives the earliest real date when time runs short.
+- **Camera.** A [camera guide](https://shihaanhussain.github.io/style-bible/camera-guide/) with side-by-side pictures of shot sizes, angles and lenses, moves and the reason for each, rigs, focus, composition, coverage, vertical video and camera for AI video models, plus `camera.mjs`: camera recipes for 28 feelings and kinds of video, shorthand turned into a plain sentence for a video model, and a check of a board script for jump cuts, fighting moves and too much motion.
+- **Project.** `project.mjs` makes one folder per video with a brief, fact sheet, budget and board script to fill in, reads the files to show which of the 17 stages are done, says what to do next with the commands, and logs the results after posting. A [worked example](https://github.com/shihaanhussain/style-bible/tree/main/plugin/skills/style-prompts/examples/project-molasses) (a 30-second Short on the Boston molasses flood) is taken through the first eight stages with every check passing.
+- **Promote and measure.** A [promote guide](https://shihaanhussain.github.io/style-bible/promote-guide/) (the first hour, cut-downs, native posts, communities, collaborations, the long tail) and a [measure guide](https://shihaanhussain.github.io/style-bible/measure-guide/) (which number judges which part, your own usual, the retention line, one change at a time), with `promote.mjs`: a dated promotion plan, the best moments of a long script for short clips, and a spam check for share posts; and `measure.mjs`: your videos against your usual with the part to fix, the retention line matched to the script, and a log that says which changes really worked.
+- **Make.** A [shooting guide](https://shihaanhussain.github.io/style-bible/shooting-guide/) (gear by budget, settings, light and sound on set, talking to camera, b-roll, permission) and an [AI video guide](https://shihaanhussain.github.io/style-bible/ai-video-guide/) (still first, motion prompts, consistent characters, what models do badly, credits, disclosure), with `make.mjs`: a start-still and a motion prompt for every shot of a board script with the clip count and credits, a prompt check, and a filming order grouped by place and set-up.
 - **Direction.** A [direction guide](https://shihaanhussain.github.io/style-bible/direction-guide/) (the vision in one page, story order, camera, time, people, AI tools) and 51 directors, from Christopher Nolan and Denis Villeneuve to Lance Oppenheim and Nathan Fielder. Add `--director nolan` to any video plan and the story order, camera, cuts and sound follow that director while the style keeps the look.
 - **Sound.** A [sound guide](https://shihaanhussain.github.io/style-bible/sound-guide/) (voice, dialogue, music and licences, effects, ambience, the mix, loudness per platform) and `mix.mjs`, which cleans a voice, dips music under it, sets the platform loudness and checks a finished film.
+- **Finish.** A [colour guide](https://shihaanhussain.github.io/style-bible/colour-guide/) and `grade.mjs` (checks every shot for clipping, colour casts and jumps between cuts, draws scopes with the skin line, balances, matches shots and adds one of 13 looks), a [VFX guide](https://shihaanhussain.github.io/style-bible/vfx-guide/), and a [captions and export guide](https://shihaanhussain.github.io/style-bible/captions-guide/) with `captions.mjs` (six caption styles, burned in where the apps leave room, plus a clean subtitle file and a reading-speed check) and `export.mjs` (one file per platform at the right shape, bitrate, colour tags and loudness, and a check before upload).
 - **Publishing.** A [publishing guide](https://shihaanhussain.github.io/style-bible/publishing-guide/) for YouTube, Shorts, Reels, TikTok and Facebook, `thumb.mjs` for thumbnails and covers in ten looks (yellow box, big word, number, versus, before and after, question, quote, top hook, clean, circle), a [list of thumbnail and cover styles](https://shihaanhussain.github.io/style-bible/thumbnail-styles/) with pictures, with a test at real size, and `publish.mjs` for checklists and a check of titles, descriptions and hashtags.
 - **Roadmap.** What is done and what is next, stage by stage: [ROADMAP.md](ROADMAP.md).
 - **Open data.** One line of JSON per style.
@@ -106,7 +114,7 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 <tr><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 4,781](https://shihaanhussain.github.io/style-bible/)
+[See all 4,835](https://shihaanhussain.github.io/style-bible/)
 
 ## Sections
 
@@ -118,23 +126,23 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 | Camera and shots | 204 |
 | Lighting | 297 |
 | Thumbnails and covers | 14 |
-| Animation | 538 |
-| Film and documentary | 191 |
+| Animation | 546 |
+| Film and documentary | 205 |
 | Painting and illustration | 345 |
 | History and world art | 342 |
 | Architecture and interiors | 205 |
 | Fashion and subcultures | 78 |
 | Traditional crafts | 222 |
-| Print and graphic design | 123 |
+| Print and graphic design | 131 |
 | Data, maps and diagrams | 144 |
 | Photography | 135 |
 | Games | 169 |
 | 3D and miniature | 73 |
-| Light, motion and effects | 118 |
+| Light, motion and effects | 134 |
 | Internet and culture | 359 |
 | Memes | 242 |
 | Horror | 147 |
-| Storytelling | 71 |
+| Storytelling | 79 |
 
 ## What to expect
 
@@ -156,6 +164,9 @@ node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --sec
 node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
 node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
 node scripts/beats.mjs song.mp3                 # tempo, bar lines and the strongest hits, to cut on
+node scripts/grade.mjs --check film.mp4         # clipping, colour casts and jumps between shots
+node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video film.mp4
+node scripts/export.mjs film.mp4 out --for youtube,shorts,reels,tiktok --subs words.srt
 ```
 
 ## Use the data

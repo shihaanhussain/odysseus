@@ -224,12 +224,16 @@ Only the first two lines show before "more". Chapters help people and search.
 
 ## Promote
 
+The full guide is `guides/promote.md`. In short:
+
 - Cut one short from every long video, and point it to the long one.
 - Post the same idea natively on each platform (its own shape, cover and caption), not one file pasted everywhere with another platform's watermark.
 - Share where your viewers already talk, in their words, with something useful, not just a link.
 - Reply to comments with short videos where the platform allows it.
 
 ## Measure
+
+The full guide is `guides/measure.md`. In short:
 
 | Number | Healthy range (varies by channel) | If low |
 |---|---|---|

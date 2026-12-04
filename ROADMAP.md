@@ -11,23 +11,23 @@ Legend: **Done**, **Partly**, **Not started**.
 | # | Stage | State | What exists | What is missing |
 |---|---|---|---|---|
 | 0 | What is it for | Partly | Lifecycle guide stage 0; the skill asks first | A real guided start: questions, a project folder, a brief file, a record of the answers |
-| 1 | Idea | Partly | Lifecycle guide stage 1 | An idea guide: outlier hunting, idea scoring, angles, series ideas; a tool that scores a list of ideas |
-| 2 | Research | Partly | Lifecycle guide stage 2 | A research and fact-check guide: sources, a fact sheet template, citing on screen |
-| 3 | Plan | Partly | Lifecycle guide stage 3 | A brief template; a budget and credit planner; a schedule worked back from the post date |
+| 1 | Idea | Done (2.26.0) | Idea guide; `ideas.mjs` (angles, series, outliers from any video list, scoring a list) | A log that compares idea scores with real results (with the measure guide) |
+| 2 | Research | Done (2.27.0) | Research and fact-check guide; `facts.mjs` (fact sheet, source check, script against the sheet, citations) | A source library kept across videos (with `project.mjs`) |
+| 3 | Plan | Done (2.28.0) | Plan guide; `brief.mjs` (brief and check, budget with tries, schedule worked back from the post date) | Real hours and tries per shot fed back from the measure log |
 | 3b | Direction | Done (2.22.0) | Direction guide, 51 directors with pictures, `--director` in find.mjs and script.mjs, Direction stage in rank.mjs | More directors (ask the user); a worked example directed two ways |
 | 4 | Script | Done | Script guide, triple hook, 19 methods, dialogue, `script.mjs` | More worked examples per method; voice-over performance notes |
 | 5 | Storyboard | Done | Storyboard guide, `board.mjs` (shot list, boards, animatic) | Board pictures drawn in code for people with no image tool |
 | 6 | Look and style | Done | 4,730 styles with pictures, prompts, negatives, video plans; mixing; no-slop guide | Character design and consistency guide; colour grade and palette depth; typography |
-| 7 | Camera | Done | 204 camera styles with 3D pictures; previews play their own move | A camera guide page (the styles exist, the guide does not) |
+| 7 | Camera | Done (2.25.0) | Camera guide with size, angle and lens sheets; `camera.mjs` (recipes, sentences for video models, board check); 204 camera styles with 3D pictures | Worked examples of one scene covered two ways |
 | 8 | Light | Done | 297 lighting styles, lighting guide with levels | Nothing big |
-| 9 | Make | Partly | Code films (28), film.mjs, render, finish; video plans per style | A shooting guide (phone, framing, sound on set); an AI video model guide (prompting, consistency, credits); a Blender path |
+| 9 | Make | Done (2.29.0) | Shooting guide; AI video guide; `make.mjs` (video prompts per shot with credits, prompt check, shooting order); code films (28), film.mjs, render, finish | Per-model notes as models change |
 | 10 | Edit | Done (2.23.0) | Editing guide, `edit.mjs` (26 kinds of video, cut lists, mockups drawn in code), 79 editing styles | More edit styles; an edit check that reads a finished video's shot lengths |
 | 11 | Sound | Done (2.21.0) | Sound guide, `mix.mjs` (clean, duck, loudness, check), `beats.mjs`, sound.mjs | Voice recording demo; a free effects library list |
-| 12 | Finish | Not started | finish.mjs grades per style | Colour grading guide, VFX guide, caption and subtitle styles, export settings per platform |
+| 12 | Finish | Done (2.24.0) | Colour guide and `grade.mjs` (check, scopes, sheet, balance, match, 13 looks, LUTs); VFX guide; captions and export guide, `captions.mjs` (6 styles, burn-in, SRT, check) and `export.mjs` (a file per platform, check); finish.mjs screen finishes | Caption styles as library entries with pictures; a VFX tool for code films (particles, weather) |
 | 13 | Package | Done (2.20.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
 | 14 | Publish | Mostly done (2.20.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
-| 15 | Promote | Partly | Publishing guide section | A promotion guide: repurposing, community, collaborations, comments |
-| 16 | Measure | Partly | Tables in lifecycle and publishing guides | A measure guide and a log template: what changed, what happened |
+| 15 | Promote | Done (2.31.0) | Promote guide, `promote.mjs` (dated plan, cut-down moments, post check) | A study of which promotion brought viewers who stayed |
+| 16 | Measure | Done (2.31.0) | Measure guide, `measure.mjs` (read an export, retention line, experiment log, project results), sample data | Facebook and TikTok export formats tested on real files |
 
 ## Across every stage
 
@@ -35,8 +35,8 @@ Legend: **Done**, **Partly**, **Not started**.
 |---|---|---|
 | Three levels | Done in lifecycle, script, storyboard, publishing, lighting | No-slop guide |
 | No-slop rules | Done in every guide so far | Add to each new guide |
-| A worked example | Not started | One real video taken through every stage, with every file kept, so a beginner can copy it |
-| The guided skill | Partly | A `project.mjs` that makes the project folder, tracks which stage is done, and says what is next |
+| A worked example | Partly (2.30.0) | `examples/project-molasses/`: a 30-second Short taken through stages 0 to 7 with every check passing. Next: light to measure, once those tools exist |
+| The guided skill | Done (2.30.0) | `project.mjs`: new, status (17 stages read from the files), next, done, undo, log |
 | Learning | Ongoing | Research outliers for each stage before writing its guide; keep sources |
 
 ## Order of work
@@ -45,13 +45,14 @@ Legend: **Done**, **Partly**, **Not started**.
 2. Done (2.21.0): the sound guide and `mix.mjs`; hooks and story checked against what top teachers say; `rank.mjs` (SS to F for the whole road); accents not always yellow; first style pictures made in ChatGPT instead of Blender.
 3. Done (2.22.0): direction: the guide, 51 directors that steer story, camera, cuts and sound, ranked in `rank.mjs`.
 4. Next: remake the Blender people pictures (lighting, camera, movement, shot plans, storyboards) with chat image makers, in batches.
-5. Post-production: colour, VFX and captions.
+5. Done (2.24.0): colour, VFX, captions and export.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
-7. Camera guide page, idea guide, research guide, plan template.
-8. Make: shooting guide, AI video model guide.
-9. The guided project: `project.mjs` and the worked example.
-10. Promote and measure guides.
-11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
+7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template (done, 2.28.0).
+8. Done (2.29.0): make: shooting guide, AI video guide.
+9. Done (2.30.0): the guided project: `project.mjs` and the worked example.
+10. Done (2.31.0): promote and measure guides.
+11. Done (2.32.0): audit of the thinner sections. Typography, logos and product films were less thin than they looked (many sat in Graphic design and Television); 54 styles fill the real gaps: 8 colour grades, 8 type, 8 transitions, 8 logos and branding, 8 hooks, 6 adverts, 8 character design. 40 have pictures made in code (`tools/audit-pics.mjs`).
+12. Done (2.33.0): pictures for the 6 advert and 8 character design styles, made with the GPT image model on Fish Audio (ChatGPT was out of image credits); their palettes are measured from the pictures.
 
 ## Next big steps (asked for on 2026-12-04)
 
