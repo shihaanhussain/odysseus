@@ -106,6 +106,7 @@ Move a strike to the real voice word once you have the voice recording; keep the
 
 ```sh
 node scripts/sheet.mjs stick-figure --subject "why bridges collapse" --seconds 120 --json sheet.json
+node scripts/sheet.mjs stick-figure --lines lines.txt --voice vo.mp3 --director nolan --json sheet.json   # after the voice is recorded
 node scripts/pace.mjs sheet.json
 node scripts/pace.mjs film.mp4
 ```

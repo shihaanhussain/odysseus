@@ -165,6 +165,7 @@ node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: yo
 node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
 node scripts/treat.mjs --director nolan --idea "why the town clock stopped" --seconds 120   # the whole film by a director and their crew, shot by shot
 node scripts/sheet.mjs stick-figure --subject "why bridges collapse" --seconds 120 --json sheet.json   # every object's keys, frame by frame
+node scripts/sheet.mjs stick-figure --lines lines.txt --voice vo.mp3 --json sheet.json   # the same, timed to your recorded voice: a cut per line, a strike per *stressed* word
 node scripts/pace.mjs sheet.json                # hook, rehooks, no dead stretch, no cheap motion, light or silence (also on film.mp4)
 node scripts/beats.mjs song.mp3                 # tempo, bar lines and the strongest hits, to cut on
 node scripts/grade.mjs --check film.mp4         # clipping, colour casts and jumps between shots

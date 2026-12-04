@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.37.0 (2026-12-04)
+
+- `sheet.mjs --lines lines.txt --voice vo.mp3` times the whole sheet to a recorded voice: one shot per line, each cut just before its line, each strike on the stressed word (marked *like this*, or guessed). Word times from whisper.cpp or `--words words.json`. Tested on the 120 s bridges film: all 41 strikes land on their words.
+- Short arc for 8 to 20 s videos: the triple hook in 3 s, one question and one headfake, then the payoff and a tease, checked by the pace check. Under 8 s it is still one shot per beat.
+- `sheet.mjs --director <id>` puts the director's camera, light and sound on every shot of the sheet; `find.mjs --video --director` does the same.
+- `treat.mjs` reads more like the director: each shot's camera, music and cut lines come from the director's own notes and their crew's methods (no repeats), light lines only from light, and every peak gets one of their signature moves.
+- Long shots get a second beat in the sheet, so nothing sits still for over 3 s after the settle.
+- `pace.mjs film.mp4` also sees big changes without a cut (a card popping in, the camera gliding to a new place) by comparing frames 0.25 s apart; tested on a painted map explainer, AI-video reels and the stick figure film. A one-take format is told to land its hook with a big move or line instead of a cut.
+- Errol Morris crew corrected (Fog of War: Robert Chappell with Peter Donahue). `tools/harness-test.mjs` covers the sheet, voice timing, short arc, director sheet, pace and treat.
+
 ## 2.35.1 (2026-12-04)
 
 - Tested end to end on a real 110 s film (why bridges collapse, stick figure, Fish voice). `sheet.mjs sheet.json` now keeps your own fields through a rebuild, and a `strike` (seconds) on a shot puts its release on that time, so the strike can land on the stressed word of a recorded voice. The pace check counts the triple hook by when the snapback lands, not when its shot ends.

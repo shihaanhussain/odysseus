@@ -17,6 +17,19 @@ run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12'
 run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
+run('action sheet', /Pace check: passes/, S('sheet.mjs'), 'stick-figure', '--subject', 'why bridges fall', '--seconds', '120', '--json', 'sheet.json');
+run('short arc sheet', /SNAPBACK[\s\S]*PAYOFF/, S('sheet.mjs'), 'stick-figure', '--subject', 'x', '--seconds', '15');
+run('directed sheet', /directed like Christopher Nolan/, S('sheet.mjs'), 'stick-figure', '--subject', 'x', '--seconds', '60', '--director', 'nolan', '--json', 'nolan.json');
+{ // a voice: 9 lines, word times made up at 2.5 words a second
+  const L = ['Why do bridges *fall*?', 'Too many trucks.', 'Wrong. Weight is fine.', 'You cross them every day.', 'So what breaks one?', 'Not age. One tiny crack.', 'And nobody looked.', 'Bridges fall over years.', 'Next: the crack still standing.'], W = []; let t = .2;
+  for (const l of L) { for (const w of l.replace(/\*/g, '').split(' ')) { W.push({ word: w, start: t, end: t + .3 }); t += .4 } t += .5 }
+  fs.writeFileSync(path.join(root, 'lines.txt'), L.join('\n')); fs.writeFileSync(path.join(root, 'words.json'), JSON.stringify(W));
+}
+run('sheet timed to a voice', /wrote voiced\.json: 9 shots/, S('sheet.mjs'), 'stick-figure', '--lines', 'lines.txt', '--words', 'words.json', '--json', 'voiced.json');
+run('pace of a sheet', /passes/, S('pace.mjs'), 'sheet.json');
+{ const q = spawnSync(process.execPath, [S('pace.mjs'), 'o.mp4'], { cwd: root, encoding: 'utf8', timeout: 240000 }), ok = /picture changes[\s\S]*(passes|FIX)/.test(q.stdout); if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + 'pace of a film (runs and reports; a 2 s test clip may be flagged)' + (ok ? '' : '\n' + q.stdout + q.stderr)) }
+run('director treatment', /SIGNATURE:[\s\S]*Accept it only if/, S('treat.mjs'), '--director', 'wes-anderson', '--idea', 'why bridges fall', '--seconds', '45');
+refuse('unknown director is refused in plain words', /No director/, S('sheet.mjs'), 'stick-figure', '--director', 'nobody-at-all');
 run('picture film page', /wrote/, S('film.mjs'), 'warli', 'pic film', '--still', 'sheet.jpg', '--seconds', '2');
 run('picture film', /wrote/, S('render.mjs'), 'pic film/film.html', 'q.png', '--still', '1', '--shape', '640x360');
 // no browser (ChatGPT, bare containers): films drawn with kit.js play on a canvas from npm

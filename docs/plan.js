@@ -56,7 +56,8 @@ function detail(o, P, subject, shape = '16:9') {
 }
 
 const SHARE = [0.12, 0.18, 0.25, 0.28, 0.17];
-// Under 20 s: one shot per style beat. From 20 s: the retention arc below, with the style's beats as the content.
+// Under 8 s: one shot per style beat. 8 to 20 s: the short arc (hook in 3 s, one question and headfake, payoff, tease).
+// From 20 s: the retention arc below, with the style's beats as the content.
 // Triple hook first (Context > Lean > Snapback), then loops of Stakes > Question > Headfake > Rehook,
 // each loop 10 to 15 s with a peak and a release, each loop one step bigger, then the payoff and a tease.
 const HOOK = [['CONTEXT', .3, 70, 'say and show the subject in the first half-sentence, picture and words at the same moment'], ['LEAN', .32, 78, 'tip the viewer one way: a number, a pain or a shock they already half believe'], ['SNAPBACK', .38, 90, 'tip them the other way; the picture changes hard on the turn word']];
@@ -66,10 +67,15 @@ const ESC = ['the everyday case', 'bigger: more at stake', 'closer: it could hap
 const LOOPLEN = [12, 14.5, 11, 13.5, 10.5, 14, 12.5];
 function shots(o, P, seconds = 30, beats) {
   const p = parts(o, P), B = beats || p.beats, out = []; let t = 0;
-  if (seconds < 20) { B.forEach((b, i) => { const d = seconds * SHARE[i]; out.push({ beat: i + 1, n: out.length + 1, from: t, to: t + d, role: 'BEAT', intensity: 70 + i * 5, what: b }); t += d }); return out }
+  if (seconds < 8) { B.forEach((b, i) => { const d = seconds * SHARE[i]; out.push({ beat: i + 1, n: out.length + 1, from: t, to: t + d, role: 'BEAT', intensity: 70 + i * 5, what: b }); t += d }); return out }
   const unit = Math.max(1, p.r.hold) / p.r.fps, snap = x => Math.round(x / unit) * unit;
   const beatAt = m => { let a = 0; for (let i = 0; i < B.length; i++) { a += SHARE[i] * seconds; if (m < a) return i } return B.length - 1 };
   const add = (role, d, inten, hint, esc) => { const from = snap(t), to = snap(t + d), i = beatAt((from + to) / 2); out.push({ beat: i + 1, n: out.length + 1, from, to, role, intensity: inten, what: role + ': ' + hint + ' | beat: ' + B[i] + (esc ? ', raised: ' + esc : '') }); t += d };
+  if (seconds < 20) { // short arc: every second counts, so one loop without the rehook and a payoff that lands by the last 30 percent
+    const hk = Math.min(3, seconds * .2), en = seconds * .3, mid = seconds - hk - en, L = seconds >= 12 ? [LOOP[0], LOOP[1], LOOP[2]] : [LOOP[1], LOOP[2]], sw = L.reduce((a, x) => a + x[1], 0);
+    HOOK.forEach(([role, sh, inten, hint]) => add(role, hk * sh, inten, hint)); L.forEach(([role, sh, dv, hint]) => add(role, mid * sh / sw, 88 + dv, hint)); END.forEach(([role, sh, inten, hint]) => add(role, en * sh, inten, hint));
+    out[out.length - 1].to = seconds; return out;
+  }
   const hook = Math.min(4, seconds * .13), end = Math.min(7, seconds * .1), mid = seconds - hook - end, n = Math.max(1, Math.round(mid / 12.6));
   const lens = [...Array(n)].map((_, k) => LOOPLEN[k % LOOPLEN.length]), k0 = mid / lens.reduce((a, b) => a + b, 0);
   HOOK.forEach(([role, sh, inten, hint]) => add(role, hook * sh, inten, hint));
@@ -82,15 +88,25 @@ function shots(o, P, seconds = 30, beats) {
   return out;
 }
 
+// The same arc for a fixed number of shots (one per recorded voice line): hook, loops of four, payoff, tease. Times come later from the voice.
+function arc(o, P, n, beats) {
+  const B = beats || parts(o, P).beats, out = [], add = (role, inten, hint, esc) => { const i = Math.min(B.length - 1, Math.floor(out.length / n * B.length)); out.push({ beat: i + 1, n: out.length + 1, from: 0, to: 0, role, intensity: inten, what: role + ': ' + hint + ' | beat: ' + B[i] + (esc ? ', raised: ' + esc : '') }) };
+  if (n < 5) { ['CONTEXT', 'SNAPBACK', 'PAYOFF', 'TEASE'].slice(4 - n).forEach((r, i) => { const h = [...HOOK, ...END].find(x => x[0] === r); add(r, h[2], h[3]) }); return out }
+  HOOK.forEach(([role, , inten, hint]) => add(role, inten, hint)); const m = n - 5, loops = Math.ceil(m / 4);
+  for (let j = 0; j < m; j++) { const k = Math.floor(j / 4), [role, , dv, hint] = LOOP[j % 4]; add(role, Math.min(92, 84 + Math.floor(k * 9 / Math.max(1, loops))) + dv, hint, ESC[k] || 'one step bigger than loop ' + k) }
+  END.forEach(([role, , inten, hint]) => add(role, inten, hint)); return out;
+}
+
 // Action sheet: every object in every shot as timed keys on one clock, in frames at the style's fps.
 // subject = the main character or thing, prop = the object that carries the idea.
 const STRIKE = { CONTEXT: .35, LEAN: .45, SNAPBACK: .3, STAKES: .5, QUESTION: .55, HEADFAKE: .6, REHOOK: .4, PAYOFF: .45, TEASE: .5, BEAT: .5 };
 const DOES = { CONTEXT: 'shows the subject plainly', LEAN: 'leans into the obvious belief', SNAPBACK: 'snaps the other way', STAKES: 'reaches for what is at risk', QUESTION: 'stops and looks at the problem', HEADFAKE: 'does the expected thing and it fails', REHOOK: 'turns toward the next problem', PAYOFF: 'does it right and it works', TEASE: 'points off frame to what comes next', BEAT: 'does the one action of this beat' };
 const PEAK = new Set(['SNAPBACK', 'HEADFAKE', 'PAYOFF']), OPEN = new Set(['CONTEXT', 'STAKES', 'PAYOFF', 'BEAT']), WORDS = new Set(['CONTEXT', 'QUESTION', 'HEADFAKE', 'PAYOFF', 'BEAT']);
-function sheet(o, P, S) {
+function sheet(o, P, S, D) {
+  const first = x => String(x || '').split(/(?<=.)s/)[0].replace(/[.]$/, '');
   const { r, move, img } = parts(o, P), flat = /no light source|no shading|unlit|flat (colour|color|light)/i.test(img.light), fps = r.fps, h = Math.max(1, r.hold), sn = f => Math.max(h, Math.round(f / h) * h);
   const A = sn(+((r.moves.match(/(\d+)[ -]frames? anticipation/) || [])[1] || 3)), O = sn(+((r.moves.match(/(\d+)[ -]frames? overshoot/) || [])[1] || 4)), SET = sn(6);
-  return { style: o.slug, fps, hold: h, anticipation: A, overshoot: O, seconds: S.length ? S[S.length - 1].to : 0, shots: S.map((s, i) => {
+  return { style: o.slug, ...(D ? { director: D.id } : {}), fps, hold: h, anticipation: A, overshoot: O, seconds: S.length ? S[S.length - 1].to : 0, shots: S.map((s, i) => {
     const f0 = Math.round(s.from * fps), f1 = Math.round(s.to * fps), L = f1 - f0, k = s.strike != null ? Math.max(f0 + h, Math.min(f1 - h, Math.round(s.strike * fps / h) * h)) : f0 + Math.round(L * (STRIKE[s.role] ?? .5) / h) * h, x = Math.min(f1 - h, k + O), y = Math.min(f1 - h, x + SET), side = i % 2 ? 'right' : 'left', peak = PEAK.has(s.role), keys = [];
     const key = (obj, f, act, live = true) => keys.push({ obj, f: Math.max(f0, Math.min(f1, f)), act, live });
     key('subject', f0, OPEN.has(s.role) ? 'enters from the ' + side + ', in its starting pose' : 'starts in the pose the last shot ended on (match the cut)', OPEN.has(s.role));
@@ -100,6 +116,7 @@ function sheet(o, P, S) {
     key('subject', x, 'shock: overshoot ' + O + 'f past the pose');
     key('subject', x + h, 'follow-through: loose parts (hair, cloth, tail, cable) trail 2 to 4f behind; secondary action: eyes or a hand move 2f after the body');
     key('subject', y, 'settle and hold' + (s.role === 'TEASE' ? '' : ' (a small breath or blink keeps it alive)'));
+    if (f1 - y > 3 * fps) { const m2 = y + Math.round((f1 - y) / 2 / h) * h; key('subject', m2, 'second beat: a smaller move or reveal on the next stressed word, so a long shot never sits still'); key('sound', m2, 'Foley: small tick or pop on the second beat') }
     if (s.role === 'TEASE' || s.role === 'REHOOK') { key('subject', f1 - h * 2, s.role === 'TEASE' ? 'exits toward the next video' : 'head turns to the next question as we cut'); key('sound', f1 - h * 2, s.role === 'TEASE' ? 'Foley: footsteps going away' : 'Foley: small cloth rustle on the turn') }
     key('prop', k - A - SET * 2, s.role === 'CONTEXT' || s.role === 'STAKES' ? 'draws on or slides in before it is used' : 'already in place from the last shot', s.role === 'CONTEXT' || s.role === 'STAKES');
     if (s.role === 'CONTEXT' || s.role === 'STAKES') key('sound', k - A - SET * 2, 'Foley: pencil scratch, slide or whoosh as the prop arrives');
@@ -107,6 +124,7 @@ function sheet(o, P, S) {
     key('prop', x, 'overshoot, then settles');
     key('background', f0, 'holds still, quieter than the subject', false);
     key('light', f0, flat ? 'the style has no light: focus by contrast instead; the subject has the darkest line and the only accent, everything else lighter and thinner; a ground line or shadow blob under anything standing, so nothing floats' : 'one focal spot on the subject, the rest at least two stops darker; contact shadow under everything that touches the ground; haze or dust between near, middle and far', false);
+    if (D) { key('camera', f0, 'as ' + D.name + ': ' + first(D.camera), false); key('light', f0, 'as ' + D.name + ': ' + first(D.light), false); if (peak) key('sound', k, 'as ' + D.name + ': ' + first(D.sound)) }
     if (peak) key('light', k, flat ? 'the accent lands on the thing that changed, on the release frame' : 'the focal spot snaps brighter, or the rest drops darker, on the release frame');
     if (peak) key('background', k, 'changes on the same frame: new information appears (the reveal)');
     if (peak) { key('camera', k, 'punch in 100 to 115 percent on the strike frame, no ease (as far as the style\'s camera allows)'); key('camera', y, 'hold the punch to the cut') }
@@ -137,8 +155,8 @@ function pace(X) {
   const bad = [], fps = X.fps, S = X.shots; if (!S || !S.length) return ['no shots'];
   const live = S.flatMap(s => s.keys.filter(k => k.live !== false).map(k => k.f)).concat(S.map(s => s.f0), [Math.round(X.seconds * fps)]).sort((a, b) => a - b);
   for (let i = 1; i < live.length; i++) if (live[i] - live[i - 1] > 4 * fps) bad.push('dead stretch: nothing changes from ' + tc(live[i - 1], fps) + ' to ' + tc(live[i], fps));
-  if (X.seconds >= 20) {
-    if (!S.some(s => s.role === 'SNAPBACK' && s.f0 <= 5 * fps)) bad.push('no triple hook (Context, Lean, Snapback) landing in the first 5 s');
+  if (X.seconds >= 8) {
+    const hk = X.seconds >= 20 ? 5 : 3; if (!S.some(s => s.role === 'SNAPBACK' && s.f0 <= hk * fps)) bad.push('no triple hook (Context, Lean, Snapback) landing in the first ' + hk + ' s');
     if (S[0].intensity < 70) bad.push('starts below intensity 70');
     const turns = S.filter(s => ['SNAPBACK', 'REHOOK', 'PAYOFF'].includes(s.role)).map(s => (s.keys.find(k => /^release/.test(k.act)) || { f: s.f0 }).f);
     for (let i = 1; i < turns.length; i++) if (turns[i] - turns[i - 1] > 15 * fps) bad.push('no rehook from ' + tc(turns[i - 1], fps) + ' to ' + tc(turns[i], fps) + ' (over 15 s)');
@@ -188,7 +206,7 @@ function direction(D, { seconds = 30, shape = '16:9' } = {}) {
 }
 
 function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}) {
-  const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds, D && D.beats), X = sheet(o, P, S); X.pace = pace(X);
+  const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds, D && D.beats), X = sheet(o, P, S, D); X.pace = pace(X);
   if (D) d.prompt = d.prompt.replace(/^(STYLE: .*)$/m, '$1\nDIRECTION (as far as the style allows): framed and lit as a ' + D.name + ' film would be: ' + dot(D.look) + ' ' + dot(D.light) + ' Invented people and an invented scene, never a frame from their films.');
   const way = { code: 'Drawn in code. No video model and no credits.', model: 'A video model animates one approved still per shot. This may cost credits: quote the price and wait for a yes. Free way: cut the still into layers and move them in code, see step 3.', edit: 'Cut together from stills, documents or footage the user may use. Animated in code where needed. No video model is required.' }[r.way];
   return [
@@ -197,7 +215,7 @@ function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}
     '', '## How it is made', way, dot(r.make), '',
     '## What makes it this style', dot(move) + (hand ? '' : ' Read the look again before drawing and add anything the style is known for that this line misses.'), 'Look: ' + dot(o.look),
     ...(D ? ['', direction(D, { seconds, shape })] : []),
-    '', '## Story', ...(seconds >= 20 ? ['Retention arc: triple hook in the first ' + mmss(S[2].to) + ', then a loop every 10 to 15 s (Stakes > Question > Headfake > Rehook), each loop one step bigger, then the payoff and a tease. Intensity (in brackets, out of 100) starts at 70 and climbs. The style\'s own beats are what the loops are about.'] : []), ...S.map(s => s.n + '. ' + mmss(s.from) + ' to ' + mmss(s.to) + '  ' + (s.role === 'BEAT' ? s.what : '[' + s.intensity + '] ' + s.what)),
+    '', '## Story', ...(seconds >= 8 && seconds < 20 ? ['Short arc: the triple hook in the first ' + mmss(S[2].to) + ', one question and one headfake, then the payoff by ' + mmss(S[S.length - 2].from) + ' and a tease. No time for loops: every shot is a turn.'] : []), ...(seconds >= 20 ? ['Retention arc: triple hook in the first ' + mmss(S[2].to) + ', then a loop every 10 to 15 s (Stakes > Question > Headfake > Rehook), each loop one step bigger, then the payoff and a tease. Intensity (in brackets, out of 100) starts at 70 and climbs. The style\'s own beats are what the loops are about.'] : []), ...S.map(s => s.n + '. ' + mmss(s.from) + ' to ' + mmss(s.to) + '  ' + (s.role === 'BEAT' ? s.what : '[' + s.intensity + '] ' + s.what)),
     'Write one spoken line per shot (about ' + Math.round(seconds * 2.4) + ' words in total if there is a voice), starting with its label in brackets, e.g. [HEADFAKE]. Replace each beat with something true about the subject. Check facts, names, dates and shapes before drawing.',
     '', '## Action sheet (what every object does, frame by frame)', sheetText(X), '', 'Pace check: ' + (X.pace.length ? 'FIX: ' + X.pace.join('; ') : 'passes (hook in time, a rehook at least every 15 s, nothing dead for 4 s, shot lengths vary)') + '. To use the sheet in film.html and check it again after edits: node scripts/sheet.mjs ' + o.slug + ' --subject "..." --seconds ' + seconds + ' --json sheet.json, then node scripts/pace.mjs sheet.json',
     '', '## Rules of motion', 'Moves: ' + dot(r.moves), 'Camera: ' + dot(r.camera) + (D ? ' Directed: ' + dot(D.camera) : ''), 'Cuts: ' + dot(r.cuts) + (D ? ' Directed: ' + dot(D.edit) : ''), 'Words on screen: ' + dot(r.type), 'Sound: ' + dot(r.sound) + (D ? ' Directed: ' + dot(D.sound) : ''), 'Keep out: ' + dot(r.avoid),

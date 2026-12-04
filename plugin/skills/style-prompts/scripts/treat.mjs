@@ -10,11 +10,15 @@ const D = a.director && (DIR.find(d => d.id === flat(a.director).replace(/ /g, '
 if (!D || !a.idea) { console.error('node treat.mjs --director <id> --idea "..." [--seconds 120] [--style <slug>]\nDirectors: ' + DIR.map(d => d.id).join(' ')); process.exit(1) }
 const o = a.style ? S.find(s => s.slug === a.style) : S.find(s => s.name === 'Directed like ' + D.name);
 if (!o) { console.error('No style ' + a.style + '. Find one: node scripts/find.mjs "words"'); process.exit(1) }
-const seconds = +(a.seconds || 120), shape = a.shape || '16:9', C = D.crew, list = shots(o, P, seconds, D.beats), X = sheet(o, P, list); X.director = D.id; X.idea = a.idea; X.pace = pace(X);
+const seconds = +(a.seconds || 120), shape = a.shape || '16:9', C = D.crew, list = shots(o, P, seconds, D.beats), X = sheet(o, P, list, D); X.director = D.id; X.idea = a.idea; X.pace = pace(X);
 const who = c => /^no regular/.test(c.who) ? 'crew' : c.who.split(/[;(]/)[0].trim();
 const parts = m => m.split(/;\s*|\.\s+/).map(x => x.replace(/[.\s]+$/, '')).filter(Boolean);
 // pick the clause of a crew method that fits the shot's role, so each shot gets the rule that belongs to it
-const WANT = { wide: /wide|scale|large|aerial|landscape|tableau|symmetr|real/i, close: /close|face|insert|tight|handheld|lens|eyes/i, move: /move|track|push|pan|take|steadicam|dolly|zoom|float|whip/i, hard: /hard|contrast|black|shadow|silhouette|half|single|pool/i, light: /light|sun|shadow|contrast|colou?r|haze|neon|daylight|night|black|grain|blue|amber|red|pastel/i };
+const WANT = { wide: /wide|scale|large|aerial|landscape|tableau|symmetr|real/i, close: /close|face|insert|tight|handheld|lens|eyes/i, move: /move|track|push|pan|take|steadicam|dolly|zoom|float|whip/i, hard: /hard|contrast|black|shadow|silhouette|half|single|pool/i, light: /\b(light|sun|shadow|contrast|colou?r|haze|neon|daylight|night|black|grain|blue|amber|red|pastel|lit|lamp|glow|dark)/i, hit: /silen|stop|drop|smash|hard|sudden|cut|quiet|stab|sting|bang|loud/i, build: /pulse|rise|build|swell|tick|drone|bass|rhythm|score|tension|long|slow|hold/i };
+// two clauses, but one when they say the same thing (most of the words shared)
+const two = (x, y) => { const w = s => new Set(s.toLowerCase().match(/[a-z]{4,}/g) || []), A = w(x), B = w(y), k = [...A].filter(v => B.has(v)).length; return k / Math.max(1, Math.min(A.size, B.size)) > .5 ? x : x + '; ' + y };
+const lightOnly = m => parts(m).filter(x => WANT.light.test(x)).join('; ') || m;
+const PEAKS = new Set(['SNAPBACK', 'HEADFAKE', 'PAYOFF']); let sig = 0;
 const SIZE = { CONTEXT: ['EWS', 'eye level', 'still', 'wide'], LEAN: ['MS', 'eye level', 'slow push in', 'move'], SNAPBACK: ['CU', 'low', 'hard cut in', 'close'], STAKES: ['WS', 'high', 'still', 'wide'], QUESTION: ['MCU', 'eye level', 'still', 'close'], HEADFAKE: ['INS', 'straight on', 'punch in on the hit', 'close'], REHOOK: ['MS', 'eye level', 'drift or pan to the next thing', 'move'], PAYOFF: ['EWS', 'low', 'pull out to the whole', 'wide'], TEASE: ['CU', 'eye level', 'still', 'close'], BEAT: ['MS', 'eye level', 'still', 'move'] };
 const MUSIC = { CONTEXT: 'one sound before the picture', LEAN: 'the pulse starts low', SNAPBACK: 'hard stop on the turn word', STAKES: 'pulse under, quiet', QUESTION: 'music thins to half', HEADFAKE: 'swell into the hit, then cut it dead', REHOOK: 'a breath of silence, then the pulse again', PAYOFF: 'full, then silence on the final image', TEASE: 'one held note into the cut', BEAT: 'under the voice' };
 const CUT = { CONTEXT: 'cut on the first word', LEAN: 'cut as the belief is said', SNAPBACK: 'hard cut on the turn', STAKES: 'hold a beat longer than comfortable', QUESTION: 'cut on the question mark', HEADFAKE: 'hard cut on the hit', REHOOK: 'cut on the new question, mid-move', PAYOFF: 'hold the payoff, the longest shot near the end', TEASE: 'cut to black on the last word', BEAT: 'cut on action' };
@@ -34,11 +38,12 @@ const out = [
 for (const s of sh) {
   const [size, angle, move, kind] = SIZE[s.role] || SIZE.BEAT, n = s.n;
   out.push('', String(n).padStart(2, '0') + '  ' + tc(s.f0) + ' to ' + tc(s.f1) + '  ' + s.role + ' [' + s.intensity + ']  ' + s.what.replace(/^[A-Z]+: /, ''),
-    '  CAMERA (' + who(C.camera) + '): ' + size + ', ' + angle + ', ' + move + '. ' + pick(C.camera.methods, kind, n, /light|grade|daylight|tones?\b/i),
-    '  LIGHT: ' + pick(C.camera.methods + '; ' + D.light, /(SNAPBACK|HEADFAKE|PAYOFF)/.test(s.role) ? 'hard' : 'light', n) + (/(SNAPBACK|HEADFAKE|PAYOFF)/.test(s.role) ? '; the focal light changes on the hit frame' : '; one focal spot, contact shadows'),
+    '  CAMERA (' + who(C.camera) + '): ' + size + ', ' + angle + ', ' + move + '. As ' + D.name + ': ' + pick(D.camera, kind, n) + '. ' + pick(C.camera.methods, kind, n, /light|grade|daylight|tones?\b/i),
+    ...(PEAKS.has(s.role) ? ['  SIGNATURE: ' + D.moves[sig++ % D.moves.length].replace(/[.]$/, '') + ', on the hit frame'] : []),
+    '  LIGHT: ' + pick(lightOnly(C.camera.methods + '; ' + D.light), /(SNAPBACK|HEADFAKE|PAYOFF)/.test(s.role) ? 'hard' : 'light', n) + (/(SNAPBACK|HEADFAKE|PAYOFF)/.test(s.role) ? '; the focal light changes on the hit frame' : '; one focal spot, contact shadows'),
     '  DESIGN (' + who(C.design) + '): ' + pick(C.design.methods, kind === 'close' ? 'close' : 'wide', n),
-    '  MUSIC (' + who(C.music) + '): ' + MUSIC[s.role] + '; ' + pick(C.music.methods, 'move', n) + '. Foley on every hit and arrival.',
-    '  CUT (' + who(C.cut) + '): ' + CUT[s.role] + '; ' + pick(C.cut.methods, 'move', n) + '.');
+    '  MUSIC (' + who(C.music) + '): ' + MUSIC[s.role] + '; ' + two(pick(D.sound, PEAKS.has(s.role) ? 'hit' : 'build', n), pick(C.music.methods, PEAKS.has(s.role) ? 'hit' : 'build', n)) + '. Foley on every hit and arrival.',
+    '  CUT (' + who(C.cut) + '): ' + CUT[s.role] + '; ' + two(pick(D.edit, PEAKS.has(s.role) ? 'hit' : 'build', n), pick(C.cut.methods, PEAKS.has(s.role) ? 'hit' : 'build', n)) + '.');
 }
 out.push('', '## Action sheet (every object, the light, camera, text and sound, frame by frame)', sheetText(X),
   '', '## Checks', X.pace.length ? 'Pace and craft: FIX\n- ' + X.pace.join('\n- ') : 'Pace and craft: passes (hook in time, a rehook at least every 15 s, nothing dead for 4 s, varied shot lengths, every move with anticipation and follow-through, a focal light in every shot, Foley on every hit).',
