@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.35.0 (2026-12-04)
+
+- All 204 Camera and shots pictures now share one scene: a fisherman in a red beanie and yellow raincoat on a harbour quay at dusk, with a woman in a teal coat and a man in a navy jacket. Only the framing, angle, lens or move changes from picture to picture, so shots can be compared side by side. Made with a GPT image model on Fish Audio; the lighting pictures from 2.33.1 stay.
+- The camera guide sheets (sizes, angles, lenses) are rebuilt from the new pictures, and the 204 palettes are measured again.
+
 ## 2.34.0 (2026-12-04)
 
 - Video plans from 20 s up follow the retention arc: the triple hook (Context, Lean, Snapback) in the first 4 s, then a Stakes > Question > Headfake > Rehook loop every 10 to 15 s, each loop one named step bigger, then a payoff and a tease. Every shot has a role and an intensity; no more "part 2 of 4" copies.

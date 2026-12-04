@@ -44,7 +44,7 @@ Legend: **Done**, **Partly**, **Not started**.
 1. Done: publishing (2.18.0), thumbnail and cover styles with pictures and the per-platform studies (2.20.0).
 2. Done (2.21.0): the sound guide and `mix.mjs`; hooks and story checked against what top teachers say; `rank.mjs` (SS to F for the whole road); accents not always yellow; first style pictures made in ChatGPT instead of Blender.
 3. Done (2.22.0): direction: the guide, 51 directors that steer story, camera, cuts and sound, ranked in `rank.mjs`.
-4. Next: remake the Blender people pictures (lighting, camera, movement, shot plans, storyboards) with chat image makers, in batches.
+4. Done (2.33.1, 2.33.2, 2.35.0): the Blender people pictures remade with image models: 291 lighting photographs, then 204 camera pictures in one shared harbour scene so they compare side by side.
 5. Done (2.24.0): colour, VFX, captions and export.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
 7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template (done, 2.28.0).
@@ -56,6 +56,6 @@ Legend: **Done**, **Partly**, **Not started**.
 
 ## Next big steps (asked for on 2026-12-04)
 
-- **Pictures from chat image makers.** Blender pictures for people (lighting and camera) look the same after a while. Remake them in ChatGPT or Grok, in batches, after a look at the pilot (6 lighting portraits done in 2.21.0).
+- **Pictures from chat image makers.** Done: lighting in 2.33.1, camera in 2.35.0.
 - **A second brain.** The skill recommends for the whole pipeline once the maker says what they want (`rank.mjs` is the first part). Next: `project.mjs` keeps the brief, the picks and every stage's files, and learns from the maker's own numbers.
 - **An agentic operating system.** After the pipeline is complete: agents for each stage (research, script, board, make, edit, sound, package, publish, measure) that hand work to each other, with the maker approving at each gate.
