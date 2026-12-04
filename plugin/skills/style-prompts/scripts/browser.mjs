@@ -1,13 +1,15 @@
 // A tiny driver for an installed Chrome or Edge. No packages to install.
-import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
+import { spawn, spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
 const env = process.env, home = os.homedir(), win = process.platform === 'win32';
 const ls = d => { try { return fs.readdirSync(d).sort().reverse().map(x => path.join(d, x)) } catch { return [] } };
+// a launcher script can point at a browser that was never installed (as /usr/bin/chromium does in some containers): such a script must answer --version
+const runs = p => { if (win) return true; try { const fd = fs.openSync(p, 'r'), h = Buffer.alloc(2); fs.readSync(fd, h, 0, 2, 0); fs.closeSync(fd); if (h.toString() !== '#!') return true } catch { return true } return spawnSync(p, ['--version'], { stdio: 'ignore', timeout: 15000 }).status === 0 };
 // the first Chrome, Edge or Chromium found: CHROME, the usual places, PATH, then Playwright and Puppeteer downloads
 export function findBrowser() {
   const spots = [env.CHROME, ...[env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean).flatMap(p => [p + '/Google/Chrome/Application/chrome.exe', p + '/Microsoft/Edge/Application/msedge.exe', p + '/Chromium/Application/chrome.exe']),
     ...['/Applications', home + '/Applications'].flatMap(p => [p + '/Google Chrome.app/Contents/MacOS/Google Chrome', p + '/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', p + '/Chromium.app/Contents/MacOS/Chromium']),
     ...(env.PATH || env.Path || '').split(path.delimiter).filter(Boolean).flatMap(p => ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'chrome', 'msedge'].map(n => path.join(p, n + (win ? '.exe' : ''))))];
-  const exe = spots.find(p => p && fs.existsSync(p)); if (exe) return exe;
+  const exe = spots.find(p => p && fs.existsSync(p) && runs(p)); if (exe) return exe;
   for (const d of [env.PLAYWRIGHT_BROWSERS_PATH, home + '/.cache/ms-playwright', home + '/Library/Caches/ms-playwright', env.LOCALAPPDATA && env.LOCALAPPDATA + '/ms-playwright', home + '/.cache/puppeteer/chrome', home + '/.cache/puppeteer/chrome-headless-shell'].filter(Boolean))
     for (const v of ls(d)) for (const k of ls(v)) for (const n of ['chrome', 'chrome.exe', 'headless_shell', 'chrome-headless-shell', 'chrome-headless-shell.exe', 'Chromium.app/Contents/MacOS/Chromium', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing']) if (fs.existsSync(path.join(k, n))) return path.join(k, n);
 }

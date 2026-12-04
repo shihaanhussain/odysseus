@@ -7,6 +7,11 @@
 - New `publish.mjs`: a checklist per platform, and a check of titles, descriptions, captions and hashtags for length, what shows before "more", greetings, bait words, capitals, emoji and broad tags.
 - The storyboard guide now says that chat-app image makers (ChatGPT, Grok) are fine for board pictures.
 - New ROADMAP.md: every stage, what is done and what is next.
+## 2.17.1 (2026-12-04)
+
+- Tested in ChatGPT (Work mode): search, prompts and style mixes work. Its workspace has no working browser, so films come as film.html there.
+- A browser launcher that points at a browser that was never installed is now skipped, so doctor tells the truth.
+- With no browser, the skill now hands over film.html instead of redrawing the film in other code, which lost the style.
 
 ## 2.17.0 (2026-12-04)
 
