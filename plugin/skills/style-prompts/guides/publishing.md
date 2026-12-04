@@ -44,11 +44,15 @@ Numbers change; check in the app before you post.
 
 ### The yellow-box look
 
-The layout that many top channels use, studied from a reel comparing two thumbnails (one got about 7 times the views; only the word box colour changed from red to yellow):
+The layout that many top channels use, studied from a reel comparing two thumbnails (one got about 7 times the views of the other):
 
-- Dark, slightly blurred room behind; the face on the right half, looking at the camera.
-- Two or three short lines on the left, white, very heavy, left-aligned.
-- The last phrase in a solid **yellow box with black text**.
+- A dark, plain wall behind (charcoal, a soft vignette), not a busy bright room.
+- The face on the right, 40 to 45 percent of the width, close, looking into the lens with a strong expression.
+- Three short lines on the left, white, extra heavy, lowercase, left-aligned. Each line is about a fifth of the frame's height.
+- The **whole last line** in a solid **yellow box (about #FFEE00) with black text**, not just one word.
+- A soft dark shadow under the words and the box, so they lift off the wall.
+
+Frame by frame, the losing version had a bright office, a calm face, title case and a red box on one word.
 
 Why yellow: on a screen yellow is almost as bright as white (about 93 against white 100, red 21, blue 7), so a yellow box is the brightest patch and is read first, even before the face. Treat this as a rule of brightness, not magic: the test was not controlled, and channel size, expression and wording also differ. Use one accent colour only; if the room is yellow, the box must be another colour that is still the brightest patch.
 
@@ -61,12 +65,32 @@ Make it: `node scripts/thumb.mjs --pic face.jpg --text "I tried|living on|*\$1 A
 | yellow-box | Talking heads, advice, stories with a face | 2 or 3 short lines, the last in a box |
 | big-word | One strong word over a strong picture | 1 or 2 words |
 | number | A price, a count, a record | A number and 1 or 2 words |
-| versus | Two things compared, before and after | Two labels; needs `--pic2` |
+| versus | Two things compared | Two labels; needs `--pic2` |
+| before-after | A change: repair, makeover, progress | Two labels; needs `--pic2`; the first picture is dulled |
 | question | A mystery, a "why" | A short question in a band |
+| quote | Interviews, true stories, essays | The quote, then `*who said it*` |
+| top-hook | The first frame of a reel or TikTok | A hook in capitals at the top |
 | clean | Documentary, art, calm channels | One small line, or none |
-| circle | Pointing at one detail in a wide picture | 1 to 3 words; `--point x,y` |
+| circle | Pointing at one detail in a wide picture or a map | 1 to 3 words; `--point x,y` |
 
-Use your own brand font and colours: `--font brand.ttf --accent "#00E0B0"`.
+Add `--badge "PART 2"` for a series or length badge in the top corner, away from the time stamp. Use your own brand font and colours: `--font brand.ttf --accent "#00E0B0"`.
+
+Every look has a page with a picture and a prompt in the style list "Thumbnails and covers", for example `yellow-box-thumbnail`, `versus-thumbnail`, `top-hook-cover` and `reel-grid-covers`:
+
+```sh
+node scripts/find.mjs thumbnail --section "Thumbnails and covers"
+```
+
+### What changed views
+
+When creators changed a thumbnail and views rose (a study of the biggest lifts on YouTube), the new one almost always had:
+
+- **Fewer things:** one face or one object instead of a busy frame or a screen recording.
+- **Bigger faces,** closer, with a clear feeling.
+- **Fewer, more concrete words:** "Left her for the TRAIN!" beat a vaguer line on the same picture.
+- **One device:** an arrow, a badge, a band or a versus bar, never all of them.
+
+When the title changed, the winners led with a feeling or the problem ("No power for weeks? 9 ways to still get safe water"), spoke as "I" or to "you", and named things exactly. Views rose after the change; the change is not proven to be the cause. Test your own.
 
 ### Covers for vertical video
 
@@ -74,6 +98,20 @@ Use your own brand font and colours: `--font brand.ttf --accent "#00E0B0"`.
 - Keep the face and the words inside the middle: the grid shows only the 3:4 middle of the 9:16 cover.
 - Same look on every cover of a series, so the grid reads as one channel.
 - On Shorts the feed shows the video itself, so the first frame is the real thumbnail: open on the clearest picture of the topic.
+
+### Hooks per platform
+
+The first second is the thumbnail of a vertical video. In a study of breakout education reels and TikToks, small accounts (1,000 to 16,000 followers) reached 100 to 3,000 times their usual views with these, so the format and hook matter more than size:
+
+| Platform | First frame | First words |
+|---|---|---|
+| YouTube long | The thumbnail does the work; the first frame shows its promise at once | Restate the promise in the first 5 seconds, then the first payoff by 30 seconds |
+| YouTube Shorts | The topic itself, large, no logo or title card | A why or how question, or an odd fact as a statement |
+| Instagram Reels | The hook in capitals at the top, the topic already visible below (`--look top-hook`) | The same as the text, said out loud in the first second |
+| TikTok | Like Reels; text out of the right-hand buttons and the bottom caption | Fast: the first sentence ends before 2 seconds |
+| Facebook Reels | Like Reels; a little slower, a face helps | Say who it is for: "If you own a dog..." |
+
+Formats that broke out again and again: a map that moves, a 3D cutaway of an object, stick figure animation, archive pictures over a speaker, a split screen. Most had fast cuts, moving captions and sound effects, and several were built to loop.
 
 ### No slop in thumbnails
 

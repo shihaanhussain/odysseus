@@ -1,6 +1,6 @@
 {
   "name": "style-bible",
-  "description": "4,716 animation, motion and image styles with a detailed prompt and a video plan for each.",
+  "description": "4,730 animation, motion and image styles with a detailed prompt and a video plan for each.",
   "owner": {
     "name": "Shihaan Hussain Irshad"
   },
@@ -8,7 +8,7 @@
     {
       "name": "style-prompts",
       "source": "./plugin",
-      "description": "Find any of 4,716 animation, motion and image styles and make a picture or a finished video in it."
+      "description": "Find any of 4,730 animation, motion and image styles and make a picture or a finished video in it."
     }
   ]
 }

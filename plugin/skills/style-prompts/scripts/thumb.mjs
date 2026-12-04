@@ -12,16 +12,16 @@ import { open, temp } from './browser.mjs';
 
 const argv = process.argv.slice(2), a = { _: [] };
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? a[argv[i].slice(2)] = argv[++i] : a._.push(argv[i]);
-const LOOKS = ['yellow-box', 'big-word', 'number', 'versus', 'question', 'clean', 'circle'];
+const LOOKS = ['yellow-box', 'big-word', 'number', 'versus', 'before-after', 'question', 'top-hook', 'quote', 'clean', 'circle'];
 const out = a._[0];
 if (!out || !a.pic || a.list) {
-  console.log('node scripts/thumb.mjs --pic frame.jpg --text "Line one|line two|*ACCENT*" --look yellow-box <folder>\nLooks: ' + LOOKS.join(', ') + '\nOptions: --for youtube,vertical  --pic2 b.jpg (versus)  --focus x,y (percent)  --point x,y (circle)  --accent "#FFD400"  --font brand.ttf  --title "video title"');
+  console.log('node scripts/thumb.mjs --pic frame.jpg --text "Line one|line two|*ACCENT*" --look yellow-box <folder>\nLooks: ' + LOOKS.join(', ') + '\nOptions: --for youtube,vertical  --pic2 b.jpg (versus)  --focus x,y (percent)  --point x,y (circle)  --accent "#FFD400"  --font brand.ttf  --badge "EP 3"  --title "video title"');
   process.exit(a.list ? 0 : 1);
 }
 const look = a.look || 'yellow-box';
 if (!LOOKS.includes(look)) { console.error(`No look "${look}". Looks: ${LOOKS.join(', ')}`); process.exit(1); }
 for (const f of [a.pic, a.pic2, a.font]) if (f && !fs.existsSync(f)) { console.error('File not found: ' + f); process.exit(1); }
-if (look === 'versus' && !a.pic2) { console.error('versus needs --pic2'); process.exit(1); }
+if ((look === 'versus' || look === 'before-after') && !a.pic2) { console.error(look + ' needs --pic2'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 const accent = a.accent || (look === 'circle' ? '#FF2A2A' : '#FFD400');
 const url = f => pathToFileURL(path.resolve(f)).href;
@@ -42,8 +42,8 @@ function page(kind, W, H) {
   if (look === 'yellow-box') {
     shade = v ? 'linear-gradient(180deg,rgba(0,0,0,.78) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 70%)' : 'linear-gradient(90deg,rgba(0,0,0,.88) 0,rgba(0,0,0,.55) 42%,rgba(0,0,0,0) 68%)';
     body = block(lines.map(l => isAcc(l) ? `<div><span class="box">${esc(plain(l))}</span></div>` : `<div>${accented(l)}</div>`).join(''));
-    move = v ? '' : 'transform:translateX(16%)';
-    css = `.box{background:${accent};color:#111;padding:.02em .18em .06em;display:inline-block;margin-top:.12em}.ac{color:${accent}}`;
+    move = v ? 'transform:translateY(16%)' : 'transform:translateX(16%)';
+    css = `.in{text-shadow:0 ${m * .006}px ${m * .02}px rgba(0,0,0,.55)}.box{background:${accent};color:#111;padding:.02em .18em .06em;display:inline-block;margin-top:.12em;text-shadow:none;box-shadow:0 ${m * .008}px ${m * .03}px rgba(0,0,0,.5)}.ac{color:${accent}}`;
   } else if (look === 'big-word') {
     shade = 'linear-gradient(0deg,rgba(0,0,0,.7) 0,rgba(0,0,0,0) 55%)';
     body = block(lines.map(l => `<div>${isAcc(l) ? `<b class="ac">${esc(plain(l))}</b>` : accented(l)}</div>`).join(''), v ? '' : `top:${zt + 10}%;height:${zh}%`);
@@ -60,6 +60,27 @@ function page(kind, W, H) {
     css = `.half{position:absolute;overflow:hidden}.half img{width:100%;height:100%;object-fit:cover}.lab{position:absolute;${v ? 'left:50%;transform:translateX(-50%);bottom:12%' : 'left:6%;top:8%'};background:#000c;color:#fff;font-size:${m * .085}px;padding:.05em .3em;white-space:nowrap}
 .bar{position:absolute;background:#fff;${v ? `left:0;right:0;top:calc(50% - ${m * .008}px);height:${m * .016}px` : `top:0;bottom:0;left:calc(50% - ${m * .008}px);width:${m * .016}px`}}
 .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:${accent};color:#111;border-radius:50%;width:${m * .24}px;height:${m * .24}px;display:flex;align-items:center;justify-content:center;font-size:${m * .09}px;border:${m * .012}px solid #fff}`;
+  } else if (look === 'before-after') {
+    // one picture, then the other, joined by a big arrow: the change is the story
+    const L = lines.length ? lines : ['BEFORE', 'AFTER'];
+    const pane = (src, pos, lab) => `<div class="half" style="${pos}"><img src="${src}"><span class="lab">${esc(plain(lab || ''))}</span></div>`;
+    body = (v ? pane(url(a.pic), 'left:0;top:0;width:100%;height:50%', L[0]) + pane(url(a.pic2), 'left:0;top:50%;width:100%;height:50%', L[1])
+      : pane(url(a.pic), 'left:0;top:0;width:50%;height:100%', L[0]) + pane(url(a.pic2), 'left:50%;top:0;width:50%;height:100%', L[1]))
+      + `<svg class="arr" viewBox="0 0 100 60"><path d="M4 22 H60 V6 L96 30 L60 54 V38 H4 Z" fill="${accent}" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg>`;
+    css = `.half{position:absolute;overflow:hidden}.half img{width:100%;height:100%;object-fit:cover}.half:first-child img{filter:saturate(.55) brightness(.8)}.lab{position:absolute;${v ? 'left:50%;transform:translateX(-50%);top:8%' : 'left:50%;transform:translateX(-50%);bottom:7%'};background:#000c;color:#fff;font-size:${m * .08}px;padding:.05em .3em;white-space:nowrap}
+.arr{position:absolute;left:50%;top:50%;width:${m * .32}px;transform:translate(-50%,-50%)${v ? ' rotate(90deg)' : ''};filter:drop-shadow(0 ${m * .01}px ${m * .02}px rgba(0,0,0,.6))}`;
+  } else if (look === 'top-hook') {
+    // the first frame of a reel or TikTok: the hook in capitals at the top, the picture below
+    shade = 'linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 45%)';
+    body = `<div class="fit" style="left:${v ? 7 : 4}%;top:${v ? 14 : 6}%;width:${v ? 86 : 92}%;height:${v ? 20 : 30}%;text-align:center"><div class="in">${lines.map(l => `<div>${accented(l.toUpperCase())}</div>`).join('')}</div></div>`;
+    css = `.in{-webkit-text-stroke:${(m * .012).toFixed(1)}px #000;paint-order:stroke fill;line-height:1.08}.ac{color:${accent}}`;
+  } else if (look === 'quote') {
+    // a quote card: big words in a serif, who said it in small type
+    const said = lines.filter(l => !isAcc(l)), who = lines.filter(isAcc).map(plain);
+    shade = v ? 'linear-gradient(180deg,rgba(0,0,0,.82) 0,rgba(0,0,0,.55) 55%,rgba(0,0,0,.2) 80%)' : 'linear-gradient(90deg,rgba(0,0,0,.88) 0,rgba(0,0,0,.6) 50%,rgba(0,0,0,.1) 75%)';
+    body = block(`<div class="q">&ldquo;${said.map(esc).join('<br>')}&rdquo;</div>${who.length ? `<div class="who">${esc(who.join(' '))}</div>` : ''}`);
+    move = v ? '' : 'transform:translateX(14%)';
+    css = `.q{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-style:italic;letter-spacing:0}.who{font-size:.36em;margin-top:.5em;color:${accent};font-weight:800;letter-spacing:.06em;text-transform:uppercase}`;
   } else if (look === 'question') {
     shade = 'linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,.35))';
     body = `<div class="band" style="${v ? `top:${zt + 6}%` : 'top:7%'}"><div class="fit" style="position:relative;left:4%;width:92%;height:100%;text-align:center"><div class="in">${lines.map(l => `<div>${esc(plain(l))}</div>`).join('')}</div></div></div>`;
@@ -78,7 +99,9 @@ function page(kind, W, H) {
     shade = 'linear-gradient(0deg,rgba(0,0,0,.2),rgba(0,0,0,.2))';
     css = `.in{-webkit-text-stroke:${(m * .007).toFixed(1)}px #000;paint-order:stroke fill}.ac{color:${accent}}`;
   }
-  const bg = look === 'versus' ? '' : `<img class="bg" src="${url(a.pic)}" style="object-position:${fx}% ${fy}%;${move}">`;
+  // a small series or length badge, top right, out of the time stamp's corner
+  if (a.badge) { body += `<div class="badge">${esc(a.badge)}</div>`; css += `.badge{position:absolute;right:${v ? 6 : 3}%;top:${v ? 12 : 5}%;background:${accent};color:#111;font-size:${m * .06}px;padding:.08em .35em;border-radius:.2em;box-shadow:0 ${m * .006}px ${m * .02}px rgba(0,0,0,.5)}`; }
+  const bg = look === 'versus' || look === 'before-after' ? '' : `<img class="bg" src="${url(a.pic)}" style="object-position:${fx}% ${fy}%;${move}">`;
   return `<!DOCTYPE html><meta charset="utf-8"><style>
 ${a.font ? `@font-face{font-family:Brand;src:url("${url(a.font)}")}` : ''}
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#111}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.19.0 (2026-12-04)
+
+- New section, Thumbnails and covers: 14 styles with pictures (yellow box, big word, number, question band, quote card, clean picture, circle and arrow, map circle, series badge, versus, before and after, top hook cover, yellow box cover, reel grid covers), and a list page.
+- `thumb.mjs` has three new looks (before-after, quote, top-hook) and `--badge` for a series or length badge. The vertical yellow box now sits the picture lower, so the words stay off the face.
+- The publishing guide has the yellow-box look frame by frame, what changed views when creators changed a thumbnail or a title, and hooks per platform from a study of breakout Reels, TikToks and Shorts.
+
 ## 2.18.0 (2026-12-04)
 
 - New publishing guide: a table for YouTube long, Shorts, Instagram Reels, TikTok and Facebook Reels (shapes, covers, limits, hashtags, safe areas), what makes a thumbnail work, the yellow-box look and why it is read first, covers for vertical video, title shapes, description and caption templates, subtitles, tags and hashtags, posting checklists, testing, promotion and the numbers to watch.
