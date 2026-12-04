@@ -278,7 +278,24 @@ Read `guides/promote.md`; `promote.mjs --plan` lays it out by date.
 
 Read `guides/measure.md`; `measure.mjs --read` compares each video with your usual and names the part to fix.
 
+**The second brain.** Keep every video in its own folder next to the others, record your choices with `project.mjs pick look film-noir` (also hook, thumb, music, voice, director, title) and log the numbers with `project.mjs log`. Then `project.mjs learn` compares every pick with your usual views, click-through and retention across all your videos and saves `brain.json`: under 3 videos a pick is a hint, 3 or more all the same way and over 10% is a rule (keep it or stop it), anything else is mixed. `project.mjs new` lists what worked and what did worse before you start, and `project.mjs next` shows the lessons for the stage you are on.
+
 Then go back to stage 1 with what you learned.
+
+## Run it with agents
+
+Each stage can be done by its own agent: a producer, ideas, researcher, planner, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, packager, publisher, promoter and analyst. Each one reads the project folder, does only its stage, hands in its files and stops at a gate. Nothing moves on until the maker says yes.
+
+```sh
+node scripts/agents.mjs list                      # the 17 agents, what each hands in and what the maker approves
+node scripts/agents.mjs run <folder>              # which agent works next, or which gate waits for you
+node scripts/agents.mjs brief script <folder>     # the full task for the writer: brief, picks, your own lessons, tools, rules
+node scripts/agents.mjs gate script <folder>      # what was handed in and whether the check passes
+node scripts/agents.mjs gate script <folder> --approve
+node scripts/agents.mjs gate script <folder> --redo "the hook is too slow"   # the note goes into the next brief
+```
+
+In Claude Code the plugin ships one subagent per stage, named after the stage, that runs its brief and stops at its gate. In any other assistant, paste the brief to a helper or follow it yourself. A brief for a stage whose earlier gate is not approved is refused, so no agent runs ahead of the maker. No agent spends credits or money without the maker's yes on the amount, and the maker presses publish.
 
 ## The short version
 

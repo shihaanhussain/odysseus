@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// The agentic operating system: one agent per stage, each hands its work to the next, and the maker approves at every gate.
+// See guides/lifecycle.md ("Run it with agents").
+//   node scripts/agents.mjs list                         the 17 agents, what each reads, does and hands on
+//   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
+//   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
+//   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
+//   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
+//   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
+//   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const argv = process.argv.slice(2), o = {}, pos = [];
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+const [cmd, ...rest] = pos;
+const S = n => `node ${path.join('scripts', n)}`;
+
+// [stage, agent name, role, what it must hand in, what the maker approves]
+const AGENTS = [
+  ['purpose', 'producer', 'Find out what the video is for. Ask the maker; never guess who it is for.', 'brief.md: who, where, what they will do after, length and shape, what we already have', 'the audience and the goal are right'],
+  ['idea', 'ideas', 'Find the angle with the best click, make and edge scores, using the maker\'s own lessons first.', 'ideas.txt scored, and in brief.md the idea in one sentence, the promise and three titles', 'the idea and the promise'],
+  ['research', 'researcher', 'Find a source for every claim. A claim without a source is cut, not softened.', 'facts.md where facts.mjs --check passes', 'the facts and their sources'],
+  ['plan', 'planner', 'Pick the way of making, the budget, the test and the backup, and date every stage back from the post date.', 'brief.md plan lines (brief.mjs --check passes) and budget.txt', 'the money, the time and the way of making'],
+  ['script', 'writer', 'Write the script on the retention arc: triple hook in the first 4 s, a rehook every 10-15 s, payoff and tease. Every line labelled.', 'script.txt with SEE / HEAR blocks; facts.mjs --script finds nothing unsourced', 'the words, read aloud'],
+  ['board', 'board artist', 'Turn the script into a shot list, boards and an animatic; one moment per shot, locked to a word of the voice.', 'board/shots.md and the board pictures', 'the shots and their order'],
+  ['look', 'art director', 'Pick one style from the library that fits the idea, and check it against guides/no-slop.md.', 'the Look line in brief.md with a library slug (project.mjs pick look <slug>)', 'the look'],
+  ['camera', 'cinematographer', 'Give every shot a size, angle, lens and move that serves the beat; no move without a reason.', 'SHOT: lines in script.txt where camera.mjs --check passes', 'the camera plan'],
+  ['light', 'gaffer', 'Write a light card per scene: key, fill, back, colour and the source you can point at.', 'lights.md, then project.mjs done light', 'the light cards'],
+  ['make', 'maker', 'Make every shot: shoot list or generation prompts, then the files, named shot01_v01.', 'every shot in make/', 'every shot exists and none looks generic'],
+  ['edit', 'editor', 'Cut to the arc: no dead stretch over 4 s (pace.mjs), cuts on action, the picture locked.', 'the cut in edit/', 'the locked picture'],
+  ['sound', 'sound designer', 'Voice, music and a Foley sound for every move; mix to the platform loudness.', 'sound/mix.wav that passes mix.mjs --check', 'the mix'],
+  ['finish', 'finisher', 'Grade, captions and the export for the platform.', 'the export in out/ (grade.mjs --check, export.mjs)', 'the finished film'],
+  ['package', 'packager', 'Thumbnail and title that keep the promise, tested at phone size.', 'thumbnail and cover in out/, the final title in brief.md', 'title and thumbnail'],
+  ['publish', 'publisher', 'Post at the planned time with the description, tags, captions file and chapters.', 'the post plan from publish.mjs --plan, the link in project.json notes', 'pressing publish (the maker does it)'],
+  ['promote', 'promoter', 'Run the first hour and the cut-downs from promote.mjs; no engagement bait.', 'the dated promotion plan done', 'what is posted where'],
+  ['measure', 'analyst', 'Log the numbers after a day, a week and a month, and say one change for the next video.', 'results in project.json (project.mjs log) and a line from project.mjs learn', 'the lesson to keep'],
+];
+const KEYS = AGENTS.map(a => a[0]);
+const agentOf = k => { const a = AGENTS.find(x => x[0] === k); if (!a) { console.error('Stages: ' + KEYS.join(' ')); process.exit(1); } return a; };
+const proj = (args) => { const r = spawnSync(process.execPath, [path.join(here, 'project.mjs'), ...args], { encoding: 'utf8' }); if (r.status) { process.stderr.write(r.stderr || r.stdout); process.exit(r.status); } return r.stdout; };
+const stage = (k, dir) => JSON.parse(proj(['stage', k, ...(dir ? [dir] : [])]));
+const pjFile = d => path.join(d, 'project.json');
+const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')); f(p); fs.writeFileSync(pjFile(d), JSON.stringify(p, null, 2) + '\n'); };
+
+if (cmd === 'list' || !cmd) {
+  console.log('One agent per stage. Each reads the project folder, does its stage, hands in files and stops at a gate the maker approves.\n');
+  AGENTS.forEach(([k, name, role, out, ok], i) => console.log(`${String(i).padStart(2)} ${k.padEnd(9)} ${name}\n     does: ${role}\n     hands in: ${out}\n     maker approves: ${ok}\n`));
+  console.log(`Start: ${S('agents.mjs')} run <folder>`);
+  process.exit(0);
+}
+
+if (cmd === 'run') {
+  const dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {};
+  for (const k of KEYS) {
+    if (appr[k]) continue;
+    const s = stage(k, dir), [, name] = agentOf(k);
+    if (s.stage.state === 'done' || (p.handedIn || {})[k]) {
+      console.log(`Gate ${s.stage.index} ${k}: the ${name} has handed in. The maker checks it now:\n  ${S('agents.mjs')} gate ${k} ${dir || ''}\nthen --approve, or --redo "what to change".`);
+    } else {
+      console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code: the style-${k} agent), or follow it yourself.`);
+    }
+    process.exit(0);
+  }
+  console.log(`Every gate is approved for "${p.title}". Log the numbers again in a week and a month, then: ${S('project.mjs')} learn`);
+  process.exit(0);
+}
+
+if (cmd === 'brief') {
+  const k = rest[0], [, name, role, out, ok] = agentOf(k), s = stage(k, rest[1]), p = s.project, i = KEYS.indexOf(k);
+  const before = KEYS.slice(0, i).filter(x => !(p.approved || {})[x]);
+  if (before.length && !o.force) { console.error(`Gate ${before[0]} is not approved yet. The maker approves it first: ${S('agents.mjs')} gate ${before[0]} ${rest[1] || ''} --approve  (or add --force)`); process.exit(2); }
+  const L = [];
+  L.push(`# Agent ${i}: ${name} (${k})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
+  L.push('## Your job', role, '', `Read first: ${s.stage.guide} (in the style-prompts skill folder).`);
+  if (Object.keys(s.brief).length) L.push('', '## The brief so far', ...Object.entries(s.brief).map(([a, b]) => `- ${a}: ${b}`));
+  if (Object.keys(s.picks).length) L.push('', '## The maker\'s picks', ...Object.entries(s.picks).map(([a, b]) => `- ${a}: ${b}`));
+  if (s.lessons.length) L.push('', '## What the maker\'s own numbers say (follow rules, test hints)', ...s.lessons.map(x => '- ' + x));
+  if ((p.redo || {})[k]) L.push('', '## The maker sent this back', p.redo[k]);
+  L.push('', '## Tools', ...s.stage.cmds.map(c => '- ' + c));
+  L.push('', '## Hand in', out, `Files for this stage: ${s.stage.files.join(', ')}`, '', '## Rules',
+    '- Work only in the project folder. Do not touch other stages\' files except to read them.',
+    '- Ask the maker when only they can know (taste, money, facts about them). Do not invent.',
+    '- No generic AI look: check guides/no-slop.md before handing in anything visual.',
+    '- Spend no credits or money without the maker\'s yes on the amount.',
+    `- When done, stop. Say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,
+    `- The maker approves: ${ok}. Nothing moves to the next agent before that.`);
+  console.log(L.join('\n'));
+  process.exit(0);
+}
+
+if (cmd === 'gate') {
+  const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
+  if (o.approve) {
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: new Date().toISOString().slice(0, 10) }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; });
+    const nx = KEYS[KEYS.indexOf(k) + 1];
+    console.log(`${k} approved.${nx ? ` Next agent: ${S('agents.mjs')} brief ${nx} ${rest[1] || ''}` : ' Every gate is done.'}`); process.exit(0);
+  }
+  if (o.redo) {
+    if (o.redo === true) { console.error('Say what to change: --redo "the hook is too slow"'); process.exit(1); }
+    save(d, p => { p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; if (p.approved) delete p.approved[k]; if (p.done) delete p.done[k]; if (p.handedIn) delete p.handedIn[k]; });
+    console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
+  }
+  save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; });
+  const have = proj(['files', d]).split(/\r?\n/).find(l => l.startsWith(k.padEnd(9))) || '';
+  console.log(`Gate ${s.stage.index} ${k}: the ${name} hands in ${out}.\n\nFiles: ${have.slice(10).trim() || 'none'}\nCheck: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}\n\nThe maker approves ${ok}?\n  yes: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve\n  no:  ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --redo "what to change"`);
+  process.exit(0);
+}
+
+if (cmd === 'write') {
+  const dir = path.resolve(rest[0] || 'agents'); fs.mkdirSync(dir, { recursive: true });
+  for (const [k, name, role, out, ok] of AGENTS) {
+    fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Style Bible video pipeline (stage ${k}). Use when a Style Bible project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and stops at the maker's gate.\n---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the style-prompts skill folder (it has SKILL.md and scripts/). From there run: \`node scripts/agents.mjs brief ${k} <project folder>\`. That brief is your task: follow it exactly.\n2. Hand in: ${out}.\n3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run \`node scripts/agents.mjs gate ${k} <project folder>\`. The maker approves ${ok}; you never approve your own work or start the next stage.\n`);
+  }
+  console.log(`Wrote ${AGENTS.length} agents to ${dir}`); process.exit(0);
+}
+
+console.error(`Unknown command "${cmd}". Commands: list, run, brief, gate, write`); process.exit(1);

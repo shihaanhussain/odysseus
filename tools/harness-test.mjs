@@ -41,6 +41,19 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.style-bible', 'x.js')
   refuse('no-browser WebGL page is refused in plain words', /WebGL/, S('render.mjs'), 'a film/film.html', 'c.jpg', '--still', '1');
   delete process.env.FILM_ENGINE;
 } else console.log('skip no-browser renderer: npm install --prefix ~/.style-bible @napi-rs/canvas');
+{ const v = path.join(root, 'my videos'); fs.mkdirSync(v);
+  for (const [t, look, views] of [['a', 'film-noir', 900], ['b', 'film-noir', 1400], ['c', 'film-noir', 1100], ['d', 'stick-figure', 300], ['e', 'watercolor', 500], ['f', 'stick-figure', 400]]) {
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--in', v]);
+    const d = path.join(v, '2027-01-0' + (t.charCodeAt(0) - 96) + '-video-' + t);
+    spawnSync(process.execPath, [S('project.mjs'), 'pick', 'look', look, d]); spawnSync(process.execPath, [S('project.mjs'), 'log', d, '--views', String(views)]);
+  }
+  run('second brain learns a rule', /film-noir.*rule: keep it/, S('project.mjs'), 'learn', '--in', v);
+  const d = path.join(v, '2027-01-01-video-a');
+  run('agents list', /analyst/, S('agents.mjs'), 'list');
+  run('agent brief', /Your job/, S('agents.mjs'), 'brief', 'purpose', d);
+  refuse('agent cannot run ahead of the maker', /not approved/, S('agents.mjs'), 'brief', 'script', d);
+  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d); }
 refuse('unknown style is refused in plain words', /Find a style|no style/i, S('film.mjs'), 'not-a-style', 'x');
 refuse('unknown style prompt is refused', /./, S('find.mjs'), '--prompt', 'not-a-style', '--subject', 'x');
 refuse('missing picture is refused in plain words', /not found|no file|cannot find/i, S('film.mjs'), 'warli', 'y', '--still', 'gone.png');
