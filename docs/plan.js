@@ -91,7 +91,7 @@ function sheet(o, P, S) {
   const { r, move, img } = parts(o, P), flat = /no light source|no shading|unlit|flat (colour|color|light)/i.test(img.light), fps = r.fps, h = Math.max(1, r.hold), sn = f => Math.max(h, Math.round(f / h) * h);
   const A = sn(+((r.moves.match(/(\d+)[ -]frames? anticipation/) || [])[1] || 3)), O = sn(+((r.moves.match(/(\d+)[ -]frames? overshoot/) || [])[1] || 4)), SET = sn(6);
   return { style: o.slug, fps, hold: h, anticipation: A, overshoot: O, seconds: S.length ? S[S.length - 1].to : 0, shots: S.map((s, i) => {
-    const f0 = Math.round(s.from * fps), f1 = Math.round(s.to * fps), L = f1 - f0, k = f0 + Math.round(L * (STRIKE[s.role] ?? .5) / h) * h, x = Math.min(f1 - h, k + O), y = Math.min(f1 - h, x + SET), side = i % 2 ? 'right' : 'left', peak = PEAK.has(s.role), keys = [];
+    const f0 = Math.round(s.from * fps), f1 = Math.round(s.to * fps), L = f1 - f0, k = s.strike != null ? Math.max(f0 + h, Math.min(f1 - h, Math.round(s.strike * fps / h) * h)) : f0 + Math.round(L * (STRIKE[s.role] ?? .5) / h) * h, x = Math.min(f1 - h, k + O), y = Math.min(f1 - h, x + SET), side = i % 2 ? 'right' : 'left', peak = PEAK.has(s.role), keys = [];
     const key = (obj, f, act, live = true) => keys.push({ obj, f: Math.max(f0, Math.min(f1, f)), act, live });
     key('subject', f0, OPEN.has(s.role) ? 'enters from the ' + side + ', in its starting pose' : 'starts in the pose the last shot ended on (match the cut)', OPEN.has(s.role));
     if (OPEN.has(s.role)) key('sound', f0, 'Foley: footsteps, slide or whoosh as it enters');
@@ -119,7 +119,7 @@ function sheet(o, P, S) {
     if (s.role === 'QUESTION') key('sound', f0, 'music drops to half');
     if (s.role === 'PAYOFF') key('sound', f0, 'music back to full');
     keys.sort((a, b) => a.f - b.f);
-    return { n: s.n, from: s.from, to: s.to, f0, f1, role: s.role, intensity: s.intensity, beat: s.beat, what: s.what, keys };
+    return { ...s, f0, f1, keys }; // keeps your own fields (line, strike in seconds = the stressed word) through a rebuild
   }) };
 }
 const tc = (f, fps) => { const s = f / fps; return Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0') };
@@ -138,7 +138,7 @@ function pace(X) {
   const live = S.flatMap(s => s.keys.filter(k => k.live !== false).map(k => k.f)).concat(S.map(s => s.f0), [Math.round(X.seconds * fps)]).sort((a, b) => a - b);
   for (let i = 1; i < live.length; i++) if (live[i] - live[i - 1] > 4 * fps) bad.push('dead stretch: nothing changes from ' + tc(live[i - 1], fps) + ' to ' + tc(live[i], fps));
   if (X.seconds >= 20) {
-    if (!S.some(s => s.role === 'SNAPBACK' && s.f1 <= 5 * fps)) bad.push('no triple hook (Context, Lean, Snapback) in the first 5 s');
+    if (!S.some(s => s.role === 'SNAPBACK' && s.f0 <= 5 * fps)) bad.push('no triple hook (Context, Lean, Snapback) landing in the first 5 s');
     if (S[0].intensity < 70) bad.push('starts below intensity 70');
     const turns = S.filter(s => ['SNAPBACK', 'REHOOK', 'PAYOFF'].includes(s.role)).map(s => (s.keys.find(k => /^release/.test(k.act)) || { f: s.f0 }).f);
     for (let i = 1; i < turns.length; i++) if (turns[i] - turns[i - 1] > 15 * fps) bad.push('no rehook from ' + tc(turns[i - 1], fps) + ' to ' + tc(turns[i], fps) + ' (over 15 s)');

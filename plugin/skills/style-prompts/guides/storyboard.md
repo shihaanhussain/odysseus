@@ -68,7 +68,7 @@ SHOT 06  0:10.42 to 0:13.92 (3.5 s, f250 to f334)  HEADFAKE  intensity 90
 - **Never cheap.** Every move has anticipation, an arc, overshoot, follow-through and settle; every shot has one focal light (or, in flat styles, one point of contrast) and contact shadows; every hit, whoosh and arrival has a Foley sound. `pace.mjs` flags shots that miss any of these.
 - **Things carry across the cut.** An object starts the next shot in the pose it ended on, unless the shot opens a new place.
 
-You do not have to write it from nothing. `find.mjs --video` prints a full sheet for every shot; `sheet.mjs` saves it as `sheet.json`, which film.html can read with `K.cue(sheet, 'subject')` from kit.js. Rename subject and prop to your own things and add a row for anything else that moves. After you change a shot's times or role, `node scripts/sheet.mjs sheet.json --json sheet.json` moves every key to fit, and `node scripts/pace.mjs sheet.json` checks the pace. A full 2-minute example is in `examples/bridges-2min.md`.
+You do not have to write it from nothing. `find.mjs --video` prints a full sheet for every shot; `sheet.mjs` saves it as `sheet.json`, which film.html can read with `K.cue(sheet, 'subject')` from kit.js. Rename subject and prop to your own things and add a row for anything else that moves. After you change a shot's times or role, `node scripts/sheet.mjs sheet.json --json sheet.json` moves every key to fit, and `node scripts/pace.mjs sheet.json` checks the pace. Once the voice is recorded, give each shot a `strike` (the second its stressed word starts) and rebuild: every release, hit sound and camera punch moves onto that word, and your own fields (such as the line) are kept. A full 2-minute example is in `examples/bridges-2min.md`.
 
 ## Shot words
 

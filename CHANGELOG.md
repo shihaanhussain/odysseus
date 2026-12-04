@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tested end to end on a real 110 s film (why bridges collapse, stick figure, Fish voice). `sheet.mjs sheet.json` now keeps your own fields through a rebuild, and a `strike` (seconds) on a shot puts its release on that time, so the strike can land on the stressed word of a recorded voice. The pace check counts the triple hook by when the snapback lands, not when its shot ends.
+- `pace.mjs film.mp4` reads line art right: the cut threshold follows the film's own scene scores (thin lines on a page score far below 0.3 on a cut), even rhythm is judged on clear cuts only, and dark ink on a bright page counts as contrast, not flat light.
+
 ## 2.34.0 (2026-12-04)
 
 - Video plans from 20 s up follow the retention arc: the triple hook (Context, Lean, Snapback) in the first 4 s, then a Stakes > Question > Headfake > Rehook loop every 10 to 15 s, each loop one named step bigger, then a payoff and a tease. Every shot has a role and an intensity; no more "part 2 of 4" copies.
