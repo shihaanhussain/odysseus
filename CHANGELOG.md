@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.19.0 (2026-12-04)
+
+- Films without a browser: where no browser runs (ChatGPT, bare containers), render.mjs and sound.mjs now play films drawn with kit.js on a canvas from npm (@napi-rs/canvas). Install once with the command doctor gives. All 28 example films match Chrome (similarity 0.99 or better), and fonts are picked the way a browser picks them.
+- Tested end to end in ChatGPT: a stick figure film made with the skill's own steps (storyboard, picture sheet, render, sound, finish, review), as a 1080p MP4 with sound.
+- Pages from film.mjs still need a browser, because they use WebGL. With no browser they stop with a plain message saying to draw the film with kit.js.
+
 ## 2.18.0 (2026-12-04)
 
 - New publishing guide: a table for YouTube long, Shorts, Instagram Reels, TikTok and Facebook Reels (shapes, covers, limits, hashtags, safe areas), what makes a thumbnail work, the yellow-box look and why it is read first, covers for vertical video, title shapes, description and caption templates, subtitles, tags and hashtags, posting checklists, testing, promotion and the numbers to watch.

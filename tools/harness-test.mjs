@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'style-prompts'), S = f => path.join(skill, 'scripts', f);
 fs.cpSync(new URL('../plugin/skills/style-prompts', import.meta.url), skill, { recursive: true });
 let bad = 0;
@@ -19,6 +19,15 @@ run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '-
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
 run('picture film page', /wrote/, S('film.mjs'), 'warli', 'pic film', '--still', 'sheet.jpg', '--seconds', '2');
 run('picture film', /wrote/, S('render.mjs'), 'pic film/film.html', 'q.png', '--still', '1', '--shape', '640x360');
+// no browser (ChatGPT, bare containers): films drawn with kit.js play on a canvas from npm
+if ((() => { try { createRequire(path.join(os.homedir(), '.style-bible', 'x.js'))('@napi-rs/canvas'); return true } catch { return false } })()) {
+  process.env.FILM_ENGINE = 'canvas';
+  run('no-browser doctor', /kit\.js \(2D\)/, S('doctor.mjs'));
+  run('no-browser film', /wrote/, S('render.mjs'), path.join(skill, 'examples', 'watercolor.html'), 'c.mp4', '--fps', '12', '--shape', '640x360');
+  run('no-browser sound', /wrote/, S('sound.mjs'), path.join(skill, 'examples', 'watercolor.html'), 'c.wav');
+  refuse('no-browser WebGL page is refused in plain words', /WebGL/, S('render.mjs'), 'a film/film.html', 'c.jpg', '--still', '1');
+  delete process.env.FILM_ENGINE;
+} else console.log('skip no-browser renderer: npm install --prefix ~/.style-bible @napi-rs/canvas');
 refuse('unknown style is refused in plain words', /Find a style|no style/i, S('film.mjs'), 'not-a-style', 'x');
 refuse('unknown style prompt is refused', /./, S('find.mjs'), '--prompt', 'not-a-style', '--subject', 'x');
 refuse('missing picture is refused in plain words', /not found|no file|cannot find/i, S('film.mjs'), 'warli', 'y', '--still', 'gone.png');

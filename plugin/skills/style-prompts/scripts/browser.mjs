@@ -36,10 +36,12 @@ async function start(exe, w, h, extra) {
   return { send, errors, close };
 }
 export async function open(url, w, h) {
-  const exe = findBrowser();
-  if (!exe) throw Error('No browser found. ' + HELP);
+  // no working browser: play 2D pages with @napi-rs/canvas instead (FILM_ENGINE=canvas forces it)
+  const exe = env.FILM_ENGINE === 'canvas' ? null : findBrowser();
+  if (!exe) { const { openCanvas, canvasLib, INSTALL } = await import('./canvas.mjs'); if (canvasLib() || env.FILM_ENGINE === 'canvas') return openCanvas(url, w, h); throw Error('No browser found. ' + HELP + '. Or, for films drawn with kit.js, run: ' + INSTALL) }
   // inside a container or another program's sandbox the browser cannot start its own; it only opens the local film page
-  const { send, errors, close } = await start(exe, w, h, []).catch(() => start(exe, w, h, ['--no-sandbox'])).catch(e => { throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
+  const st = await start(exe, w, h, []).catch(() => start(exe, w, h, ['--no-sandbox'])).catch(async e => { const { openCanvas, canvasLib } = await import('./canvas.mjs'); if (canvasLib()) return { canvas: await openCanvas(url, w, h) }; throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
+  if (st.canvas) return st.canvas; const { send, errors, close } = st;
   const run = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value };
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
