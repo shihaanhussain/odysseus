@@ -52,7 +52,7 @@ codex plugin add style-prompts@style-bible
 git clone --depth 1 -b agents https://github.com/{{OWNER}}/{{REPO}} ~/.agents/skills/style-prompts
 ```
 
-**In a chat that takes skill uploads, such as ChatGPT:** upload [style-prompts.zip](https://github.com/{{OWNER}}/{{REPO}}/raw/skill/style-prompts.zip). Search, prompts and plans work there. MP4 films also need ffmpeg and a browser in its workspace, so you may get a film page instead.
+**In a chat that takes skill uploads, such as ChatGPT:** upload [style-prompts.zip](https://github.com/{{OWNER}}/{{REPO}}/raw/skill/style-prompts.zip). In ChatGPT, add it under Skills (Add, then Upload) and use it in **Work** mode. Plain Chat mode does not run skills. Search, prompts, plans and films all work there. With no browser in its workspace, films drawn with kit.js render on a canvas from npm instead.
 
 **No skill support?** Any assistant that can run commands can use the scripts. Tell it to read `SKILL.md` in that folder.
 

@@ -23,8 +23,8 @@ Legend: **Done**, **Partly**, **Not started**.
 | 10 | Edit | Partly | 79 editing styles | An editing guide (rhythm, J and L cuts, pacing for each platform); more edit styles |
 | 11 | Sound | Partly | `beats.mjs`, sound.mjs, music in no-slop guide | A sound guide: voice recording and cleanup, dialogue, music choice and licensing, sound effects, the mix and loudness |
 | 12 | Finish | Not started | finish.mjs grades per style | Colour grading guide, VFX guide, caption and subtitle styles, export settings per platform |
-| 13 | Package | Done (2.19.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
-| 14 | Publish | Mostly done (2.19.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
+| 13 | Package | Done (2.20.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
+| 14 | Publish | Mostly done (2.20.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
 | 15 | Promote | Partly | Publishing guide section | A promotion guide: repurposing, community, collaborations, comments |
 | 16 | Measure | Partly | Tables in lifecycle and publishing guides | A measure guide and a log template: what changed, what happened |
 
@@ -40,7 +40,7 @@ Legend: **Done**, **Partly**, **Not started**.
 
 ## Order of work
 
-1. Done: publishing (2.18.0), thumbnail and cover styles with pictures and the per-platform studies (2.19.0).
+1. Done: publishing (2.18.0), thumbnail and cover styles with pictures and the per-platform studies (2.20.0).
 3. Post-production: the sound guide (voice, dialogue, music, effects, mix), then colour, VFX and captions.
 4. Editing guide and more edit styles.
 5. Camera guide page, idea guide, research guide, plan template.

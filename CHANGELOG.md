@@ -1,10 +1,16 @@
 # Changelog
 
-## 2.19.0 (2026-12-04)
+## 2.20.0 (2026-12-04)
 
 - New section, Thumbnails and covers: 14 styles with pictures (yellow box, big word, number, question band, quote card, clean picture, circle and arrow, map circle, series badge, versus, before and after, top hook cover, yellow box cover, reel grid covers), and a list page.
 - `thumb.mjs` has three new looks (before-after, quote, top-hook) and `--badge` for a series or length badge. The vertical yellow box now sits the picture lower, so the words stay off the face.
 - The publishing guide has the yellow-box look frame by frame, what changed views when creators changed a thumbnail or a title, and hooks per platform from a study of breakout Reels, TikToks and Shorts.
+
+## 2.19.0 (2026-12-04)
+
+- Films without a browser: where no browser runs (ChatGPT, bare containers), render.mjs and sound.mjs now play films drawn with kit.js on a canvas from npm (@napi-rs/canvas). Install once with the command doctor gives. All 28 example films match Chrome (similarity 0.99 or better), and fonts are picked the way a browser picks them.
+- Tested end to end in ChatGPT: a stick figure film made with the skill's own steps (storyboard, picture sheet, render, sound, finish, review), as a 1080p MP4 with sound.
+- Pages from film.mjs still need a browser, because they use WebGL. With no browser they stop with a plain message saying to draw the film with kit.js.
 
 ## 2.18.0 (2026-12-04)
 
