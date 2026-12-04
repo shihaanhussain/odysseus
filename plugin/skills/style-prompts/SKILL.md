@@ -176,6 +176,21 @@ node scripts/publish.mjs --check package.txt
 
 Use a real frame of the video or the user's own photo for `--pic`, not a made-up face. Look at `out/check.jpg` (the thumbnail at the size people see it, and in grey) before giving it to the user. Use their font and colour with `--font` and `--accent`. To show the user the choices, list the thumbnail and cover styles with `node scripts/find.mjs thumbnail --section "Thumbnails and covers"`; each has a picture on the site. For Reels and TikTok, the first frame is the cover: use `--look top-hook`.
 
+## Promote and measure
+
+After posting, read `guides/promote.md` (the first hour, cut-downs, native posts, communities, collaborations) and `guides/measure.md` (which number judges which part, the retention line, one change at a time):
+
+```sh
+node scripts/promote.mjs --plan <project folder>            # dated plan from two days before posting to two months after
+node scripts/promote.mjs --cuts script.txt --n 3            # moments of a long video for short cut-downs
+node scripts/promote.mjs --check post.txt                   # spam, engagement bait and slop in a share post
+node scripts/measure.mjs --read "Table data.csv"            # each video against the user's usual; the part to fix next
+node scripts/measure.mjs --retention curve.csv --seconds 600 --script script.txt
+node scripts/measure.mjs --log experiments.csv              # which changes really worked
+```
+
+Never suggest bought views, follow-for-follow or engagement bait. Judge numbers only against the user's own usual, after at least a week, and change one thing per video.
+
 ## 1. Find the style
 
 ```sh

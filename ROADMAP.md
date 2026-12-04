@@ -26,8 +26,8 @@ Legend: **Done**, **Partly**, **Not started**.
 | 12 | Finish | Done (2.24.0) | Colour guide and `grade.mjs` (check, scopes, sheet, balance, match, 13 looks, LUTs); VFX guide; captions and export guide, `captions.mjs` (6 styles, burn-in, SRT, check) and `export.mjs` (a file per platform, check); finish.mjs screen finishes | Caption styles as library entries with pictures; a VFX tool for code films (particles, weather) |
 | 13 | Package | Done (2.20.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
 | 14 | Publish | Mostly done (2.20.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
-| 15 | Promote | Partly | Publishing guide section | A promotion guide: repurposing, community, collaborations, comments |
-| 16 | Measure | Partly | Tables in lifecycle and publishing guides | A measure guide and a log template: what changed, what happened |
+| 15 | Promote | Done (2.31.0) | Promote guide, `promote.mjs` (dated plan, cut-down moments, post check) | A study of which promotion brought viewers who stayed |
+| 16 | Measure | Done (2.31.0) | Measure guide, `measure.mjs` (read an export, retention line, experiment log, project results), sample data | Facebook and TikTok export formats tested on real files |
 
 ## Across every stage
 
@@ -50,7 +50,7 @@ Legend: **Done**, **Partly**, **Not started**.
 7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template (done, 2.28.0).
 8. Done (2.29.0): make: shooting guide, AI video guide.
 9. Done (2.30.0): the guided project: `project.mjs` and the worked example.
-10. Promote and measure guides.
+10. Done (2.31.0): promote and measure guides.
 11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
 
 ## Next big steps (asked for on 2026-12-04)

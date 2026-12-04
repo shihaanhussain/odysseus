@@ -258,6 +258,8 @@ The packaging is the promise. It is written before or with the script, and check
 - Share where your viewer already is, in their words, not as an advert.
 - **No slop:** no bought views or comment spam. Platforms find out and push you down.
 
+Read `guides/promote.md`; `promote.mjs --plan` lays it out by date.
+
 ## Stage 16. Measure and learn
 
 **Job:** read the numbers and decide what to make next.
@@ -273,6 +275,8 @@ The packaging is the promise. It is written before or with the script, and check
 - **First video:** write down three numbers after 48 hours.
 - **Getting good:** compare each video with your last five.
 - **Pro:** change one thing per video and keep a log of what you changed and what happened.
+
+Read `guides/measure.md`; `measure.mjs --read` compares each video with your usual and names the part to fix.
 
 Then go back to stage 1 with what you learned.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.31.0 (2026-12-04)
+
+- New promote guide: what promotion can and can't do, the first hour, cut-downs from a long video with the related video link, posting natively per platform (Test & Compare, trial reels, collab posts), sharing in communities with the value in the post, comments, collaborations, the long tail, what never to do, three levels.
+- New measure guide: when to look, which number judges which part (reach, packaging, first second, story, promise), comparing with your own usual, reading the retention line, one change at a time, the log, what numbers can't tell you, the changed meaning of views, three levels.
+- New `promote.mjs`: `--plan` a dated promotion plan from the project's post date; `--cuts` the moments of a long script that work as short clips; `--check` flags engagement bait, generic asks, hashtag walls, link-only posts and hype words.
+- New `measure.mjs`: `--read` a YouTube Studio export against your median with the part to fix per video and one change for the next; `--retention` the opening drop, dips, rewatched parts and the ending, matched to script lines; `--log` says which changes are noise, hints or rules; `--project` reads results logged with `project.mjs`. Sample data in `examples/measure/`.
+- `project.mjs next` now points the promote and measure stages to the new tools.
+
 ## 2.30.0 (2026-12-04)
 
 - New `project.mjs`: `new` makes one folder per video (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script to fill in; `status` reads the files and runs the brief, fact and camera checks to show which of the 17 stages are done, started or to do; `next` names the next stage, its guide and the commands; `done` and `undo` mark stages a file can't prove; `log` keeps views, click-through and retention after posting.

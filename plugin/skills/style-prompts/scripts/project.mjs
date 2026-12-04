@@ -48,8 +48,8 @@ const STAGES = [
   ['finish', 'Finish', 'guides/colour.md, guides/captions.md', d => files(d, 'out', VIDEO).length ? ['done'] : ['todo'], d => [`${S('grade.mjs')} --check film.mp4`, `${S('export.mjs')} film.mp4 ${rel(path.join(d, 'out'))} --for ${proj(d).for}`]],
   ['package', 'Package', 'guides/publishing.md', d => files(d, 'out', /thumb|cover/i).length ? ['done'] : ['todo'], d => [`${S('thumb.mjs')} --pic frame.jpg --text "..." --look yellow-box ${rel(path.join(d, 'out', 'thumb'))}`, `${S('publish.mjs')} --plan --for ${proj(d).for}`]],
   ['publish', 'Publish', 'guides/publishing.md', () => ['manual'], d => [`${S('publish.mjs')} --plan --for ${proj(d).for}`, `then: ${S('project.mjs')} done publish ${rel(d)}`]],
-  ['promote', 'Promote', 'guides/publishing.md (Promote)', () => ['manual'], d => [`share it where your viewers are, answer comments in the first hour, then: ${S('project.mjs')} done promote ${rel(d)}`]],
-  ['measure', 'Measure and learn', 'guides/lifecycle.md (stage 16)', d => proj(d).results?.length ? ['done'] : ['manual'], d => [`${S('project.mjs')} log ${rel(d)} --views <n> --ctr <percent> --retention <percent> --note "what you learned"`]],
+  ['promote', 'Promote', 'guides/promote.md', () => ['manual'], d => [`${S('promote.mjs')} --plan ${rel(d)}`, `${S('promote.mjs')} --cuts ${rel(path.join(d, 'script.txt'))}   (long videos: the moments for cut-downs)`, `${S('project.mjs')} done promote ${rel(d)}`]],
+  ['measure', 'Measure and learn', 'guides/measure.md', d => proj(d).results?.length ? ['done'] : ['manual'], d => [`${S('project.mjs')} log ${rel(d)} --views <n> --ctr <percent> --retention <percent> --note "what you learned"`, `${S('measure.mjs')} --read <your Studio export>.csv   and   --retention <curve>.csv --script ${rel(path.join(d, 'script.txt'))}`]],
 ];
 const KEYS = STAGES.map(s => s[0]);
 const proj = d => ({ for: 'shorts', shape: '9:16', ...JSON.parse(read(d, 'project.json') || '{}') });
