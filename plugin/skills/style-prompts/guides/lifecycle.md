@@ -77,6 +77,8 @@ Read `guides/idea.md`. Tools: `node scripts/ideas.mjs --angles "topic"`, `--outl
 - **Pro:** go to first sources (the study, the archive, the person). Look for the detail nobody else used: the exact number, the odd object, the quote.
 - **No slop:** never let a chatbot be your only source. Made-up facts are the fastest way to lose trust. Check every name, date and number.
 
+Read `guides/research.md`. Tools: `node scripts/facts.mjs --sheet "topic" facts.md`, `--check facts.md`, and `--script script.txt --facts facts.md` once the script exists.
+
 **Hand on:** a fact sheet with sources and one surprise.
 
 ## Stage 3. Plan

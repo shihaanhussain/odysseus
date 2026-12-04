@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.27.0 (2026-12-04)
+
+- New research and fact-check guide: start with the question; the source ladder (primary, secondary, tertiary, leads); two independent sources and circular reporting; reading a study; numbers; quotes; pictures, footage, maps and licences; chatbots as leads only; the fact sheet; saying what is uncertain; citing on screen and in the description; corrections; legal basics; no slop; three levels.
+- New `facts.mjs`: `--sheet` writes a fact sheet (claims, sources, disputed claims, quotes, assets with licences); `--check` flags claims with no source or one, sources that copy each other, numbers with no primary source, chatbots, social posts, list sites and blogs used as proof, Wikipedia cited directly, "studies show" and round numbers; `--script` lists every number, year, name, quote and strong word in a script that is not on the sheet (it reads "2.3 million" and "2,300,000" as the same); `--cite` prints on-screen source lines and the description list.
+
 ## 2.26.0 (2026-12-04)
 
 - New idea guide: what a good idea is and the five questions (who, click, show, edge, promise); where ideas come from; finding outliers and reading them, with a worked example from 30 real Veritasium videos; 16 angles on any topic; sharpening; testing the packaging before making; scoring a list; series; short-form ideas; no slop; three levels.

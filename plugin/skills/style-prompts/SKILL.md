@@ -97,6 +97,16 @@ node scripts/ideas.mjs --score ideas.txt          # rank a list (lines: idea | c
 node scripts/ideas.mjs --series "topic"           # repeatable formats
 ```
 
+## Research and facts
+
+Any video with facts in it needs a fact sheet. Read `guides/research.md`: two independent sources for every number, date, name and quote, a primary source for numbers, chatbots only as leads, every citation opened:
+
+```sh
+node scripts/facts.mjs --sheet "topic" facts.md
+node scripts/facts.mjs --check facts.md
+node scripts/facts.mjs --script script.txt --facts facts.md   # anything in the script not on the sheet
+```
+
 ## Camera
 
 For shot sizes, angles, lenses, moves, rigs, focus, composition, coverage and vertical framing, read `guides/camera.md`. Every move needs a reason; the default is eye level, a normal lens, still:

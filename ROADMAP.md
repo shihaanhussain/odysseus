@@ -12,7 +12,7 @@ Legend: **Done**, **Partly**, **Not started**.
 |---|---|---|---|---|
 | 0 | What is it for | Partly | Lifecycle guide stage 0; the skill asks first | A real guided start: questions, a project folder, a brief file, a record of the answers |
 | 1 | Idea | Done (2.26.0) | Idea guide; `ideas.mjs` (angles, series, outliers from any video list, scoring a list) | A log that compares idea scores with real results (with the measure guide) |
-| 2 | Research | Partly | Lifecycle guide stage 2 | A research and fact-check guide: sources, a fact sheet template, citing on screen |
+| 2 | Research | Done (2.27.0) | Research and fact-check guide; `facts.mjs` (fact sheet, source check, script against the sheet, citations) | A source library kept across videos (with `project.mjs`) |
 | 3 | Plan | Partly | Lifecycle guide stage 3 | A brief template; a budget and credit planner; a schedule worked back from the post date |
 | 3b | Direction | Done (2.22.0) | Direction guide, 51 directors with pictures, `--director` in find.mjs and script.mjs, Direction stage in rank.mjs | More directors (ask the user); a worked example directed two ways |
 | 4 | Script | Done | Script guide, triple hook, 19 methods, dialogue, `script.mjs` | More worked examples per method; voice-over performance notes |
@@ -47,7 +47,7 @@ Legend: **Done**, **Partly**, **Not started**.
 4. Next: remake the Blender people pictures (lighting, camera, movement, shot plans, storyboards) with chat image makers, in batches.
 5. Done (2.24.0): colour, VFX, captions and export.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
-7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide, plan template.
+7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template.
 8. Make: shooting guide, AI video model guide.
 9. The guided project: `project.mjs` and the worked example.
 10. Promote and measure guides.
