@@ -14,7 +14,7 @@ export function findBrowser() {
 const HELP = 'It needs Chrome, Edge or Chromium. Set CHROME to its path, or run: npx playwright install chromium';
 // talks to the browser over a pipe, so it also works where the network is blocked
 async function start(exe, w, h, extra) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-'));
+  const dir = temp();
   const proc = spawn(exe, ['--headless=new', '--remote-debugging-pipe', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-dev-shm-usage', '--disable-accelerated-2d-canvas', ...(env.FILM_GPU === '1' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${w},${h}`, ...extra, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const [tx, rx] = [proc.stdio[3], proc.stdio[4]]; tx.on('error', () => { }); rx.on('error', () => { });
   const gone = new Promise(r => { proc.once('exit', r); proc.once('error', r) });
@@ -50,6 +50,8 @@ export async function open(url, w, h) {
 }
 export const sizes = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '4:3': [1440, 1080] };
 export function args(list) { const a = { _: [] }; for (let i = 0; i < list.length; i++) list[i].startsWith('--') ? a[list[i].slice(2)] = list[++i] : a._.push(list[i]); return a }
+// the system's temporary folder, or the current one where a sandbox blocks it
+export function temp() { for (const d of [os.tmpdir(), '.']) try { return path.resolve(fs.mkdtempSync(path.join(d, 'film-'))) } catch { } throw Error('This command may not write files. If commands run in a sandbox, allow this one to run outside it.') }
 // stops in plain words when a file is missing, or a tool is
 export function need(...files) { for (const f of files) if (f && !fs.existsSync(f)) throw Error('File not found: ' + path.resolve(f)) }
 for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, x => { console.error(x?.code === 'ENOENT' && /^spawn/.test(x.syscall || '') ? x.path + ' is not installed. Run doctor.mjs to see how to get it.' : x?.message || String(x)); process.exit(1) });

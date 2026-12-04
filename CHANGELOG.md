@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 2.10.1 (2026-12-03)
+
+- Works where a sandbox blocks the temporary folder, and says so when it cannot write at all.
+
 ## 2.10.0 (2026-12-03)
 
 - Runs in Codex as a plugin, in anything that reads `~/.agents/skills`, and as a zip to upload.
