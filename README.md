@@ -78,6 +78,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
 - **Style lists.** [Animation](https://shihaanhussain.github.io/style-bible/animation-styles/), [motion](https://shihaanhussain.github.io/style-bible/motion-styles/), [image](https://shihaanhussain.github.io/style-bible/image-styles/), [video editing](https://shihaanhussain.github.io/style-bible/editing-styles/), [explainer video](https://shihaanhussain.github.io/style-bible/explainer-video-styles/), [game art](https://shihaanhussain.github.io/style-bible/game-art-styles/) and [storytelling](https://shihaanhussain.github.io/style-bible/storytelling-styles/).
+- **No AI look.** Films leave out the default AI-video look (cream cards, italic accent words, spring pop-ins, a whoosh on every cut), use your fonts, colours and music, and land their big moves on your track's beats. See the [no-slop guide](https://shihaanhussain.github.io/style-bible/no-slop-guide/).
 - **Open data.** One line of JSON per style.
 
 ## Films made with it
@@ -143,6 +144,7 @@ node scripts/find.mjs --prompt warli --mix film-noir --subject "a street market"
 node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --seconds 30
 node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
 node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
+node scripts/beats.mjs song.mp3                 # tempo, bar lines and the strongest hits, to cut on
 ```
 
 ## Use the data

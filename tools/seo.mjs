@@ -29,7 +29,7 @@ export const pages = [
 // page, its own section, the field that tags styles of other sections for it. A tagged style keeps the page of its own section
 const TAGGED = { 'editing-styles': ['Video editing', 'editing'], 'camera-shots': ['Camera and shots', 'camera'], 'lighting-styles': ['Lighting', 'light'] };
 export const pageOf = o => { const L = pages.filter(p => p[3](o) && (!TAGGED[p[0]] || o.section === TAGGED[p[0]][0])); return L.find(p => p[0] !== 'motion-styles') || L[0] || pages.find(p => p[3](o)); };
-export const guides = [['lighting', 'A complete lighting guide: eight decisions, direction, ratios, colour temperature, tools, moods, consistency between shots, AI prompts and fixes.']];
+export const guides = [['lighting', 'A complete lighting guide: eight decisions, direction, ratios, colour temperature, tools, moods, consistency between shots, AI prompts and fixes.'], ['no-slop', 'How to keep AI-made films from looking like every other AI video: the default look to leave out, your own brand and music, real texture, and a check for every frame.']];
 const head = (t, d, url, base, extra = '') => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}">

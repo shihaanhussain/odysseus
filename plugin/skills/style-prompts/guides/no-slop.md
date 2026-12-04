@@ -1,0 +1,33 @@
+# No slop
+
+A film made with this skill must not look like every other AI-made video. Most of them look the same because someone asked for "an animation" and kept whatever came out first. The style's plan is the cure: it says how the style is really made. This guide lists what to leave out and what to bring in.
+
+## The default look: leave it out
+
+Unless the chosen style truly calls for it, none of these may appear:
+
+- **Backgrounds:** a cream or beige page, a faint grid, a near-black card on near-black, a soft radial glow behind the subject.
+- **Type:** a heavy sans headline with one word in italic serif, a word in a red or orange pill, a highlighter box swiping behind a keyword, captions that pop in one word at a time in the middle of the frame.
+- **Shapes:** rounded cards with soft drop shadows, phone or browser mockups, progress bars, tick lists, a counter that rolls up, a line chart that draws itself with a dot at its tip.
+- **Mascots and icons:** a pixel critter, a blob with dot eyes, emoji, stock icons, a glowing sphere of dots.
+- **Colour:** one orange or coral accent on cream or charcoal; purple to blue gradients; neon on black with no reason.
+- **Motion:** everything springing in with the same overshoot, the same stagger on every list, a slide plus fade on every cut, a flash or whoosh on every cut, a slow push-in on every shot, nothing ever leaving the frame.
+- **Sound:** a whoosh on every cut, a generic synth bed that never changes, hits that land on round seconds instead of on the music.
+
+## What to bring in
+
+1. **The user's own world.** Before building, ask once for brand files: fonts, colours, a logo, reference pictures or films they like, and past work. Use their fonts and colours, but in the style's materials (their red as ink, as thread, as neon tube). If they have none, take colours from the style's palette, never from the default look above.
+2. **The user's own music.** If they have a track, use it and do not make music. Run `node scripts/beats.mjs track.mp3`. Put cuts on bar lines and the biggest moves on the hits it prints, or on the times the user names ("title 1.85, map 6.40"). Mix: `ffmpeg -i track.mp3 -i sound.wav -filter_complex "[0][1]amix=inputs=2:normalize=0" mix.wav`, then finish with `--audio mix.wav`. Without a track, write a score in `music` that changes when the story turns.
+3. **Real texture.** Every mark should look made by something: a bristle brush, chalk, ink spreading in paper, a misregistered print plate, thread, clay with thumbprints. `kit.js` gives boil and grain. Paint with the examples' brushes (`inkwash.html`, `watercolor.html`, `crayon.html`) rather than flat fills. Open-source libraries such as p5.brush are fine when their licence allows it. Say which one you used.
+4. **One idea per shot.** Each shot needs one picture that explains the line better than words would: a metaphor, a cutaway, a map, an object. If a shot only shows the words being said, it is slop.
+5. **Varied rhythm.** Mix shot lengths, slow and fast moves, a held still, a cut on action, a match cut. Some things leave the frame. Not every cut needs a sound.
+
+## The check
+
+On the key frame (step 4) and on the picture sheet (step 6), ask each of these. Any "yes" means fix it before going on.
+
+- Could this frame come from any other AI explainer if you covered the words?
+- Does anything in it come from the default look list above?
+- Are the fonts and colours the user's or the style's, or are they just what came first?
+- Do the big moves land on the music, or on round seconds?
+- Would someone who makes this style by hand say the marks look right?

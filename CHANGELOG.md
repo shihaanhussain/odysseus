@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.0 (2026-12-04)
+
+- New no-slop guide, in the skill and on the site: the default AI-video look to leave out, the user's own fonts, colours and music, real texture, and a check on every key frame and picture sheet.
+- New `beats.mjs`: finds a song's tempo, bar lines and strongest hits, so cuts and big moves land on the music.
+- Films now ask once for brand files and a music track.
+
 ## 2.14.0 (2026-12-04)
 
 - Camera styles now play their own move when shown as a film: zoom out goes out, tilt up goes up, pan left goes left, orbits circle. Before, every camera style pushed in, so many looked reversed.

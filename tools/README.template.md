@@ -78,6 +78,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
 - **Style lists.** [Animation]({{BASE}}/animation-styles/), [motion]({{BASE}}/motion-styles/), [image]({{BASE}}/image-styles/), [video editing]({{BASE}}/editing-styles/), [explainer video]({{BASE}}/explainer-video-styles/), [game art]({{BASE}}/game-art-styles/) and [storytelling]({{BASE}}/storytelling-styles/).
+- **No AI look.** Films leave out the default AI-video look (cream cards, italic accent words, spring pop-ins, a whoosh on every cut), use your fonts, colours and music, and land their big moves on your track's beats. See the [no-slop guide]({{BASE}}/no-slop-guide/).
 - **Open data.** One line of JSON per style.
 
 ## Films made with it
@@ -119,6 +120,7 @@ node scripts/find.mjs --prompt warli --mix film-noir --subject "a street market"
 node scripts/find.mjs --video stick-figure --subject "why the sky is blue" --seconds 30
 node scripts/film.mjs cross-stitch my-film --still a.png,b.png   # any style: your pictures, built on screen the way that style is made
 node scripts/render.mjs my-film/film.html my-film/picture.mp4 --fps 24
+node scripts/beats.mjs song.mp3                 # tempo, bar lines and the strongest hits, to cut on
 ```
 
 ## Use the data

@@ -64,14 +64,17 @@ node scripts/find.mjs --video stick-figure --subject "why you cannot tickle your
 
 The plan says how that style is made, its signature move, the story shape with times, the rules of motion and the acceptance checks. Follow it, not a general idea of "animation".
 
-1. **Ask once**: length, shape (16:9 or 9:16), voice or music. Skip what the user already said. Default: 30 seconds, 16:9, sound effects and music, no voice.
+Read `guides/no-slop.md` before building. A film that looks like every other AI video has failed, however clean it is.
+
+1. **Ask once**: length, shape (16:9 or 9:16), voice or music, and their own material: fonts, colours, logo, reference films or pictures, past work, and a music track. Skip what the user already said. Default: 30 seconds, 16:9, sound effects and music, no voice, the style's own palette.
 2. **Story**: replace every beat with something true and specific. Check facts, names, dates and shapes. Show the shot list before building unless the user said to go ahead.
 3. **Way**, from the plan:
    - `Drawn in code` is free. Build it.
    - Any style, free: `node scripts/film.mjs <style> <folder> --still a.png,b.png` writes a finished `film.html` from pictures. The picture is built on screen the way that style is made (painted on, stitched, inked line then colour, printed plate by plate, tuned in from tape and so on), then the camera moves through it in depth. Without `--still` it uses the style's sample picture, which is only a look test. `--draw yes` starts a rough scene in code with the style's colours, for you to redraw. This moves pictures; it does not make a character walk or talk, so say so.
    - `A video model` can cost credits. Give the price and wait for a yes. The free way is layers of a still or drawing, moved in code at the style's own rate. Say plainly that the free version is simpler.
    - `Cut together` uses stills or footage the user may use.
-4. **Key frame**: finish one frame first. Compare it with the look. Fix it before animating.
+4. **Key frame**: finish one frame first. Compare it with the look and run the check in `guides/no-slop.md`. Fix it before animating.
+   With the user's track, run `node scripts/beats.mjs track.mp3` and set every cut and big move from its bars and hits, or from the times the user gave.
 5. **Build** `film.html` in the user's folder:
 
 ```html
@@ -85,7 +88,7 @@ window.film = { seconds: 30, draw(t) { K.begin(t, '#fff') /* the frame at time t
 
    Copy `scripts/kit.js` beside it. Every frame must depend only on `t`, with no Math.random or clock. Set `smooth: true` if the page holds its own drawings while the camera moves. Read the closest file in `examples/` first: `stickman.html` (poses, hands, speech), `silhouette.html` (hinged cutouts), `pixel.html` (low-resolution sprites), `blueprint.html` (self-drawing diagram, exact geometry), `woodblock.html` (print layers), `watercolor.html` (wet washes, kept whites, blooms), `inkwash.html` (bristle brush strokes), `chalkboard.html` (chalk grain, diagram lesson), `neon.html` (glowing tubes, reflections), `stainedglass.html` (lead and backlit glass), `crayon.html` (wax lines, scribble fills), `ascii.html` (character ramp on a terminal), `isometric.html` (isometric boxes, depth order), `clay.html` (clay lumps, thumbprints, replacement mouths), `puppet.html` (woven cloth, practical light, stop-motion jitter), `noir.html` (blind shadows, smoke, grain), `anime.html` (cel shading on twos, cuts).
    Do not stop at example quality: use the plan's own materials, layout and signature move. Never reuse an example's character or story.
-6. **Look before rendering**: `node scripts/render.mjs film.html sheet.jpg --still 1,4,8,12,18,25`. Open the sheet. Fix overlapping words, cut-off limbs, floating feet, empty frames and wrong facts.
+6. **Look before rendering**: `node scripts/render.mjs film.html sheet.jpg --still 1,4,8,12,18,25`. Open the sheet. Fix overlapping words, cut-off limbs, floating feet, empty frames, wrong facts and anything from the default look in `guides/no-slop.md`.
 7. **Render, sound, finish, review** with the plan's numbers:
 
 ```sh
