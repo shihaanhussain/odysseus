@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 2.11.0 (2026-12-03)
+
+- 86 more famous styles: painters, photographers, series, films, anime and games, each with a prompt and a film plan. Their pictures come later.
+- Famous names now lead to the new styles.
+
 ## 2.10.1 (2026-12-03)
 
 - Works where a sandbox blocks the temporary folder, and says so when it cannot write at all.
