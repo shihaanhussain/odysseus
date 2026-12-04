@@ -51,7 +51,8 @@ Legend: **Done**, **Partly**, **Not started**.
 8. Done (2.29.0): make: shooting guide, AI video guide.
 9. Done (2.30.0): the guided project: `project.mjs` and the worked example.
 10. Done (2.31.0): promote and measure guides.
-11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
+11. Done (2.32.0): audit of the thinner sections. Typography, logos and product films were less thin than they looked (many sat in Graphic design and Television); 54 styles fill the real gaps: 8 colour grades, 8 type, 8 transitions, 8 logos and branding, 8 hooks, 6 adverts, 8 character design. 40 have pictures made in code (`tools/audit-pics.mjs`).
+12. Next: pictures for the 6 advert and 8 character design styles from ChatGPT or Grok (they show "No picture yet" and borrow a related style's palette in `palettes.json` until then; delete those rows when the pictures arrive).
 
 ## Next big steps (asked for on 2026-12-04)
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.32.0 (2026-12-04)
+
+- Audit of the thin sections. Typography, logos and product films were spread over Graphic design and Television rather than missing; 54 new styles fill the real gaps:
+  - Colour grades (new group): two-strip Technicolor, sepia-toned print, green tint thriller, desaturated war, split-tone, faded matte, seventies warm, cold clinical.
+  - Type: outline echo, type on a path, handwritten write-on, giant cropped headline, text scramble decode, highlighter, masked line reveal, end credits roll.
+  - Transitions: cross-dissolve, dip to black, clock wipe, push slide, glitch, spin, luma fade, barn door wipe.
+  - Logos and branding (new group): line-draw and particle logo reveals, wordmark, emblem badge, letterform, negative-space logo, brand pattern system, brand guideline page. Every logo is invented.
+  - Hooks (new group): result-first, question, contrarian, stakes, mystery object, pattern interrupt, direct address, visual paradox.
+  - Adverts (new group): product turntable, testimonial, founder story, comparison, hands demo, lifestyle montage.
+  - Character design (new group): prop design, expression, line-up, shape language cast, silhouette test, costume callout, creature design, pose sheets.
+- 40 of them have pictures made in code from the library's own pictures (`tools/audit-pics.mjs` and `tools/audit-pics.html`): grades with ffmpeg, type, transitions, logos and hooks drawn on a canvas. The 14 advert and character design styles wait for ChatGPT or Grok pictures; their prompts and video plans work now.
+
 ## 2.31.0 (2026-12-04)
 
 - New promote guide: what promotion can and can't do, the first hour, cut-downs from a long video with the related video link, posting natively per platform (Test & Compare, trial reels, collab posts), sharing in communities with the value in the post, comments, collaborations, the long tail, what never to do, three levels.

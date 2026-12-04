@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>audit pictures</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Pictures for the 2.32.0 type, transition, logo and hook styles, drawn in code from the library's own pictures.
+// tools/audit-pics.mjs opens this page and calls film.draw(slug) for each one.
+const W = 1920, H = 1080, c = document.getElementById('c'), x = c.getContext('2d');
+const IMG = ['terrence-malick-magic-light', 'slow-cinema', 'food-documentary', 'perfume-commercial', 'italian-neorealism', 'korean-thriller', 'wong-kar-wai-step-print', 'new-hollywood', 'nordic-noir', 'travelogue', 'spaghetti-western', 'museum-object-film', 'macro'];
+const pic = {};
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { pic[k] = i; ok() }; i.onerror = () => no(Error('no picture ' + k)); i.src = '../docs/img/' + k + '.jpg' });
+const cover = (k, dx = 0, dy = 0, w = W, h = H) => { const i = pic[k], s = Math.max(w / i.width, h / i.height), iw = i.width * s, ih = i.height * s; x.drawImage(i, dx + (w - iw) / 2, dy + (h - ih) / 2, iw, ih) };
+const bg = col => { x.fillStyle = col; x.fillRect(0, 0, W, H) };
+const font = (px, fam, wt = '') => x.font = `${wt} ${px}px ${fam}`;
+const caption = (lines, y, size = 104, box = false) => {
+  font(size, '"Arial Black", Impact, sans-serif'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  lines.forEach((t, i) => { const yy = y + i * size * 1.12;
+    if (box) { const w = x.measureText(t).width + 60; x.fillStyle = '#ffd400'; x.fillRect(W / 2 - w / 2, yy - size * 0.62, w, size * 1.18); x.fillStyle = '#111'; x.fillText(t, W / 2, yy + 4) }
+    else { x.lineWidth = size * 0.16; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, W / 2, yy); x.fillStyle = '#fff'; x.fillText(t, W / 2, yy) } });
+};
+const shade = (a = .35) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); x.fillStyle = g; x.fillRect(0, 0, W, H) };
+
+const D = {
+  // ---------- type
+  'outline-echo-type'() {
+    bg('#14213d'); font(330, '"Arial Black"'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 8; i >= 1; i--) { x.strokeStyle = `rgba(252,163,17,${0.95 - i * 0.1})`; x.lineWidth = 5; x.strokeText('LOUDER', W / 2 - i * 26, H / 2 - i * 34) }
+    x.fillStyle = '#fca311'; x.fillText('LOUDER', W / 2, H / 2);
+  },
+  'type-on-path'() {
+    bg('#f3ead8'); const cx = W / 2, cy = H / 2 + 30, r = 330;
+    x.fillStyle = '#4b7f8c'; x.beginPath(); x.arc(cx, cy, 190, 0, 7); x.fill();
+    x.fillStyle = '#d9b26f'; [[-60, -50, 90, 60], [40, 30, 70, 90], [-110, 60, 60, 40]].forEach(([a, b, w, h]) => { x.beginPath(); x.ellipse(cx + a, cy + b, w, h, .4, 0, 7); x.fill() });
+    x.strokeStyle = 'rgba(40,40,40,.18)'; x.lineWidth = 2; x.setLineDash([6, 10]); x.beginPath(); x.arc(cx, cy, r - 18, 0, 7); x.stroke(); x.setLineDash([]);
+    const t = 'AROUND THE WORLD IN EIGHTY DAYS • AROUND THE WORLD IN EIGHTY DAYS • '; font(54, 'Georgia', 'bold'); x.fillStyle = '#7a2e1f'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let ang = -Math.PI / 2; const end = ang + Math.PI * 2 - 0.05; for (const ch of (t + t)) { const w = x.measureText(ch).width; ang += (w / 2) / r; x.save(); x.translate(cx + r * Math.cos(ang), cy + r * Math.sin(ang)); x.rotate(ang + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); ang += (w / 2 + 4) / r; if (ang > end) break }
+  },
+  'handwritten-write-on'() {
+    bg('#f6f0e1'); x.strokeStyle = 'rgba(70,110,160,.25)'; x.lineWidth = 2; for (let y = 140; y < H; y += 76) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke() }
+    x.strokeStyle = 'rgba(200,60,60,.35)'; x.beginPath(); x.moveTo(230, 0); x.lineTo(230, H); x.stroke();
+    font(230, '"Ink Free"', 'bold'); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; const t = 'see you soon', tw = x.measureText(t).width, sx = (W - tw) / 2, y = 620, done = 0.78;
+    x.save(); x.beginPath(); x.rect(0, 0, sx + tw * done, H); x.clip(); x.fillStyle = '#1d2f6f'; x.fillText(t, sx, y); x.restore();
+    const px = sx + tw * done; x.save(); x.translate(px + 10, y - 60); x.rotate(-0.75);
+    x.fillStyle = '#222'; x.fillRect(0, -16, 380, 32); x.fillStyle = '#b8862b'; x.fillRect(40, -17, 26, 34); x.fillStyle = '#c0c0c0'; x.beginPath(); x.moveTo(0, -16); x.lineTo(-60, 0); x.lineTo(0, 16); x.fill(); x.restore();
+  },
+  'giant-cropped-headline'() {
+    bg('#efe9df'); font(760, '"Arial Black"'); x.textBaseline = 'alphabetic'; x.textAlign = 'center'; x.fillStyle = '#e63c2a'; x.fillText('SUMMER', W / 2 + 40, 900);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 40; x.shadowOffsetY = 18; x.fillStyle = '#fff'; x.fillRect(700, 250, 560, 640); x.restore();
+    x.save(); x.beginPath(); x.rect(724, 274, 512, 520); x.clip(); cover('perfume-commercial', 724, 274, 512, 520); x.restore();
+    font(34, 'Bahnschrift', 'bold'); x.fillStyle = '#222'; x.textAlign = 'left'; x.fillText('ISSUE 07 — LONG DAYS', 726, 850);
+  },
+  'text-scramble-decode'() {
+    bg('#05080a'); font(60, 'Consolas'); x.textAlign = 'left'; x.textBaseline = 'middle'; const ch = '#$%&*+=?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789<>/';
+    for (let r = 0; r < 14; r++) { x.fillStyle = `rgba(80,255,170,${0.05 + rnd() * 0.08})`; let s = ''; for (let i = 0; i < 52; i++) s += ch[Math.floor(rnd() * ch.length)]; x.fillText(s, 40, 40 + r * 78) }
+    x.fillStyle = 'rgba(5,8,10,.85)'; x.fillRect(250, 400, 1420, 280);
+    const target = 'THE KEY IS UNDER IT', lock = [0, 1, 2, 4, 5, 6, 8, 9, 11, 12, 15]; font(120, 'Consolas', 'bold'); const cw = x.measureText('M').width, sx = W / 2 - cw * target.length / 2;
+    [...target].forEach((t, i) => { const ok = lock.includes(i) || t === ' '; x.fillStyle = ok ? '#e9fff4' : 'rgba(80,255,170,.45)'; x.fillText(ok ? t : ch[Math.floor(rnd() * ch.length)], sx + i * cw, 540) });
+    x.fillStyle = '#50ffaa'; x.fillRect(sx + target.length * cw + 8, 490, 18, 100);
+  },
+  'highlighter-type'() {
+    bg('#fbfaf6'); font(64, 'Georgia'); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    const L = ['The ships kept arriving, the cranes kept', 'turning, and nobody noticed that the', 'harbour was slowly filling with mud', 'until the largest ship could no longer dock.'];
+    const hy = 2, hs = 'harbour was slowly filling with mud'; font(64, 'Georgia'); const hw = x.measureText(hs).width;
+    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(255,236,0,.85)'; x.beginPath(); const y0 = 300 + hy * 120 - 58;
+    x.moveTo(300 - 14, y0 + 8); x.lineTo(300 + hw + 10, y0 - 2); x.lineTo(300 + hw + 22, y0 + 34); x.lineTo(300 + hw + 6, y0 + 74); x.lineTo(300 - 8, y0 + 80); x.closePath(); x.fill(); x.restore();
+    L.forEach((t, i) => { x.fillStyle = i === hy ? '#111' : '#9a9a9a'; x.fillText(t, 300, 300 + i * 120) });
+    font(30, 'Bahnschrift'); x.fillStyle = '#b0b0b0'; x.fillText('p. 112', 300, 880);
+  },
+  'masked-line-reveal'() {
+    bg('#123524'); font(150, 'Bahnschrift', 'bold'); x.fillStyle = '#f1efe6'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    const L = ['Slow down.', 'Look closer.', 'Begin again.']; L.forEach((t, i) => { const y = 380 + i * 190; x.save(); x.beginPath(); x.rect(0, y - 150, W, 190); x.clip(); x.fillText(t, 260, y + (i === 2 ? 95 : 0)); x.restore() });
+    x.fillStyle = '#c9a227'; x.fillRect(260, 870, 220, 8); font(30, 'Bahnschrift'); x.fillStyle = 'rgba(241,239,230,.6)'; x.fillText('A SHORT FILM', 260, 930);
+  },
+  'end-credits-roll'() {
+    bg('#000'); x.textBaseline = 'middle'; const roles = [['Directed by', 'Mara Ellison'], ['Written by', 'Tobi Arkwright'], ['', 'Ines Varga'], ['Director of Photography', 'Jun Okafor'], ['Editor', 'Lise Marchetti'], ['Music by', 'Pavel Ruiz-Holm'], ['Production Designer', 'Ada Kowalczyk'], ['Sound Designer', 'Femi Lindqvist'], ['Costume Designer', 'Noor Halvorsen'], ['Colourist', 'Ewan Tsai'], ['Gaffer', 'Rosa Delacroix-Mbeki'], ['Key Grip', 'Sam Oyelaran'], ['Script Supervisor', 'Hana Petrov'], ['Animation', 'Teo Barros']];
+    roles.forEach(([r, n], i) => { const y = 90 + i * 70; font(40, 'Georgia'); x.fillStyle = '#bdbdbd'; x.textAlign = 'right'; x.fillText(r, W / 2 - 40, y); x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(n, W / 2 + 40, y) });
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#000'); g.addColorStop(.12, 'rgba(0,0,0,0)'); g.addColorStop(.88, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  },
+  // ---------- transitions
+  'cross-dissolve'() { cover('terrence-malick-magic-light'); x.globalAlpha = .5; cover('slow-cinema'); x.globalAlpha = 1 },
+  'dip-to-black'() {
+    cover('nordic-noir'); x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, H);
+    const g = x.createRadialGradient(W * .3, H * .45, 40, W * .3, H * .45, 900); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.92)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  },
+  'clock-wipe'() {
+    cover('food-documentary'); const cx = W / 2, cy = H / 2, a0 = -Math.PI / 2, a1 = a0 + Math.PI * 1.2;
+    x.save(); x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 2400, a0, a1); x.closePath(); x.clip(); cover('perfume-commercial'); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 6; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + 2400 * Math.cos(a1), cy + 2400 * Math.sin(a1)); x.stroke();
+  },
+  'push-slide'() {
+    const s = W * .58; for (let i = 0; i < 6; i++) { x.globalAlpha = i ? .12 : 1; cover('italian-neorealism', -s - i * 14, 0); cover('terrence-malick-magic-light', W - s - i * 14, 0) } x.globalAlpha = 1;
+    cover('italian-neorealism', -s, 0); cover('terrence-malick-magic-light', W - s, 0);
+  },
+  'glitch-transition'() {
+    cover('korean-thriller'); const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d');
+    const draw = (k) => { const i = pic[k], s = Math.max(W / i.width, H / i.height); o.clearRect(0, 0, W, H); o.drawImage(i, (W - i.width * s) / 2, (H - i.height * s) / 2, i.width * s, i.height * s) };
+    let y = 0; while (y < H) { const h = 20 + rnd() * 110, k = rnd() < .55 ? 'wong-kar-wai-step-print' : 'korean-thriller', dx = (rnd() - .5) * 160; draw(k); x.drawImage(off, 0, y, W, h, dx, y, W, h); y += h }
+    x.globalCompositeOperation = 'screen'; x.globalAlpha = .35; x.fillStyle = '#f00'; x.drawImage(c, 18, 0); x.fillStyle = '#0ff'; x.drawImage(c, -18, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${rnd() * 255 | 0},${rnd() * 255 | 0},${rnd() * 255 | 0},.55)`; x.fillRect(rnd() * W, rnd() * H, 20 + rnd() * 80, 16 + rnd() * 30) }
+  },
+  'spin-transition'() {
+    cover('nordic-noir'); x.save(); x.translate(W / 2, H / 2); for (let i = 0; i < 24; i++) { x.save(); x.rotate((i - 12) * 0.035); x.globalAlpha = .08; x.translate(-W / 2, -H / 2); cover(i % 2 ? 'new-hollywood' : 'nordic-noir'); x.restore() } x.restore(); x.globalAlpha = 1;
+    const g = x.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 1100); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  },
+  'barn-door-wipe'() {
+    cover('travelogue'); const gap = 560; x.save(); x.beginPath(); x.rect(0, 0, W / 2 - gap / 2, H); x.clip(); cover('slow-cinema', -gap / 2, 0); x.restore();
+    x.save(); x.beginPath(); x.rect(W / 2 + gap / 2, 0, W, H); x.clip(); cover('slow-cinema', gap / 2, 0); x.restore();
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(W / 2 - gap / 2 - 10, 0, 10, H); x.fillRect(W / 2 + gap / 2, 0, 10, H);
+  },
+  // ---------- logos (all invented)
+  'line-draw-logo-reveal'() {
+    bg('#0f1724'); const p = new Path2D('M660 760 L860 420 L960 560 L1080 360 L1300 760 Z'); const sun = new Path2D(); sun.arc(1180, 330, 70, 0, 7);
+    x.lineWidth = 14; x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = '#f2c14e'; x.setLineDash([1500, 4000]); x.stroke(p); x.setLineDash([]); x.stroke(sun);
+    x.fillStyle = '#fff'; x.shadowColor = '#f2c14e'; x.shadowBlur = 40; x.beginPath(); x.arc(1291, 742, 14, 0, 7); x.fill(); x.shadowBlur = 0;
+    font(74, 'Bahnschrift', 'bold'); x.textAlign = 'center'; x.fillStyle = 'rgba(242,193,78,.35)'; x.fillText('HIGHRIDGE', W / 2, 880);
+  },
+  'particle-logo-reveal'() {
+    bg('#050507'); const bird = new Path2D('M560 640 C700 520 820 520 900 560 C960 420 1100 330 1340 330 C1220 400 1150 470 1120 560 C1240 560 1330 600 1380 660 C1250 640 1130 650 1040 700 C940 760 760 760 560 640 Z');
+    let n = 0; while (n < 5200) { const px = 540 + rnd() * 860, py = 310 + rnd() * 470; if (x.isPointInPath(bird, px, py)) { x.fillStyle = `rgba(${150 + rnd() * 105 | 0},${200 + rnd() * 55 | 0},255,${.5 + rnd() * .5})`; x.fillRect(px, py, 3, 3); n++ } }
+    for (let i = 0; i < 500; i++) { const t = rnd(), px = 1400 + t * 520 + (rnd() - .5) * 120, py = 200 + rnd() * 700; x.fillStyle = `rgba(180,220,255,${.6 * (1 - t)})`; x.fillRect(px, py, 2 + rnd() * 3, 2) }
+    x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(960, 560, 10, 960, 560, 520); g.addColorStop(0, 'rgba(90,150,255,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
+  },
+  'wordmark-logo'() {
+    bg('#f4efe6'); font(300, 'Georgia', 'bold'); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#1f3b2d';
+    const t = 'brındle'; const w = x.measureText(t).width; x.fillText(t, W / 2, 640); const iw = x.measureText('br').width, ii = x.measureText('ı').width;
+    x.fillStyle = '#e07a1f'; x.beginPath(); x.arc(W / 2 - w / 2 + iw + ii / 2, 400, 34, 0, 7); x.fill();
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.strokeStyle = '#e07a1f'; x.lineWidth = 8; x.beginPath(); x.moveTo(W / 2 - w / 2 + iw + ii / 2 + Math.cos(a) * 48, 400 + Math.sin(a) * 48); x.lineTo(W / 2 - w / 2 + iw + ii / 2 + Math.cos(a) * 66, 400 + Math.sin(a) * 66); x.stroke() }
+    font(36, 'Bahnschrift'); x.fillStyle = '#6c7a70'; x.fillText('BAKERY & FLOUR MILL', W / 2, 740);
+  },
+  'emblem-badge-logo'() {
+    bg('#e9e2d0'); const cx = W / 2, cy = H / 2; x.fillStyle = '#1d3557'; x.beginPath(); x.arc(cx, cy, 380, 0, 7); x.fill(); x.strokeStyle = '#e9e2d0'; x.lineWidth = 8; x.beginPath(); x.arc(cx, cy, 350, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, 240, 0, 7); x.stroke();
+    font(54, '"Arial Black"'); x.fillStyle = '#e9e2d0'; x.textAlign = 'center'; x.textBaseline = 'middle'; const t = 'HARBOR LANTERN COFFEE • EST. 1987 • '; let a = -Math.PI / 2 - 2.6;
+    for (const ch of t) { const w = x.measureText(ch).width; a += w / 2 / 295; x.save(); x.translate(cx + 295 * Math.cos(a), cy + 295 * Math.sin(a)); x.rotate(a + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a += (w / 2 + 3) / 295 }
+    x.fillStyle = '#e9e2d0'; x.beginPath(); x.moveTo(cx - 50, cy + 150); x.lineTo(cx - 30, cy - 80); x.lineTo(cx + 30, cy - 80); x.lineTo(cx + 50, cy + 150); x.fill(); x.fillStyle = '#f4a261'; x.fillRect(cx - 34, cy - 140, 68, 60); x.fillStyle = '#e9e2d0'; x.beginPath(); x.moveTo(cx - 46, cy - 140); x.lineTo(cx, cy - 190); x.lineTo(cx + 46, cy - 140); x.fill();
+    x.fillStyle = '#1d3557'; x.fillRect(cx - 40, cy - 10, 80, 18); x.fillRect(cx - 44, cy + 70, 88, 18);
+    x.fillStyle = '#e63946'; x.fillRect(cx - 300, cy + 300, 600, 110); font(60, '"Arial Black"'); x.fillStyle = '#fff'; x.fillText('ROASTERS', cx, cy + 357);
+  },
+  'letterform-logo'() {
+    bg('#f2f4f7'); x.fillStyle = '#5b3cc4'; x.fillRect(720, 260, 150, 560); x.beginPath(); x.moveTo(870, 540); x.lineTo(1160, 260); x.lineTo(1360, 260); x.lineTo(1020, 590); x.closePath(); x.fill();
+    x.fillStyle = '#ff6b6b'; x.beginPath(); x.moveTo(960, 530); x.lineTo(1080, 470); x.lineTo(1360, 820); x.lineTo(1160, 820); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(960, 530); x.lineTo(1080, 470); x.lineTo(1020, 590); x.closePath(); x.fill();
+    font(44, 'Bahnschrift', 'bold'); x.fillStyle = '#2b2b3a'; x.textAlign = 'center'; x.fillText('KESTREL LABS', W / 2 + 80, 920);
+  },
+  'negative-space-logo'() {
+    bg('#fff7ec'); const cx = W / 2, cy = 500; x.fillStyle = '#e4572e'; x.beginPath(); x.arc(cx, cy, 300, 0, 7); x.fill();
+    x.fillStyle = '#fff7ec'; x.beginPath(); x.moveTo(cx - 240, cy + 170); x.lineTo(cx - 90, cy - 120); x.lineTo(cx, cy + 40); x.lineTo(cx + 90, cy - 120); x.lineTo(cx + 240, cy + 170); x.lineTo(cx + 170, cy + 170); x.lineTo(cx + 90, cy + 10); x.lineTo(cx, cy + 180); x.lineTo(cx - 90, cy + 10); x.lineTo(cx - 170, cy + 170); x.closePath(); x.fill();
+    x.fillStyle = '#e4572e'; x.beginPath(); x.arc(cx + 150, cy - 150, 40, 0, 7); x.fillStyle = '#fff7ec'; x.fill();
+    font(64, '"Arial Black"'); x.fillStyle = '#3a2e2a'; x.textAlign = 'center'; x.fillText('MORAINE', cx, 900); font(30, 'Bahnschrift'); x.fillText('OUTDOOR SUPPLY', cx, 960);
+  },
+  'brand-pattern-system'() {
+    bg('#ede6da'); const C = ['#264653', '#2a9d8f', '#e9c46a', '#e76f51'];
+    const tile = (X, Y, w, h, s) => { x.save(); x.beginPath(); x.roundRect(X, Y, w, h, 18); x.clip(); x.fillStyle = C[0]; x.fillRect(X, Y, w, h); for (let j = 0; j * s < h + s; j++) for (let i = 0; i * s < w + s; i++) { const k = (i * 3 + j * 5) % 4, px = X + i * s, py = Y + j * s; x.fillStyle = C[k]; if (k % 2) { x.beginPath(); x.arc(px, py + s, s, -Math.PI / 2, 0); x.lineTo(px, py + s); x.fill() } else { x.beginPath(); x.arc(px + s / 2, py + s / 2, s * .38, 0, 7); x.fill() } } x.restore() };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 30; x.shadowOffsetY = 14; x.fillStyle = '#000'; [[140, 230, 560, 680], [800, 160, 420, 760], [1330, 300, 460, 300], [1330, 660, 460, 300]].forEach(r => { x.beginPath(); x.roundRect(...r, 18); x.fill() }); x.restore();
+    tile(140, 230, 560, 680, 90); tile(800, 160, 420, 760, 70); tile(1330, 300, 460, 300, 60);
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(1330, 660, 460, 300, 18); x.fill(); x.fillStyle = C[3]; x.beginPath(); x.arc(1420, 750, 40, 0, 7); x.fill(); font(42, '"Arial Black"'); x.fillStyle = C[0]; x.textAlign = 'left'; x.fillText('tessel', 1480, 765); font(26, 'Bahnschrift'); x.fillText('tessel.studio', 1380, 900);
+    x.strokeStyle = '#ede6da'; x.lineWidth = 10; x.beginPath(); x.arc(420, 230, 90, Math.PI, 0); x.stroke();
+  },
+  'brand-guideline-page'() {
+    bg('#ffffff'); x.strokeStyle = '#eee'; x.lineWidth = 1; for (let i = 0; i <= 12; i++) { x.beginPath(); x.moveTo(120 + i * 140, 60); x.lineTo(120 + i * 140, H - 60); x.stroke() }
+    font(28, 'Bahnschrift', 'bold'); x.fillStyle = '#999'; x.textAlign = 'left'; x.fillText('03 — LOGO, COLOUR, TYPE', 120, 110);
+    x.setLineDash([10, 8]); x.strokeStyle = '#4a7cff'; x.strokeRect(130, 170, 640, 400); x.setLineDash([]); x.fillStyle = '#123c69'; x.beginPath(); x.arc(330, 370, 90, 0, 7); x.fill(); x.fillStyle = '#ffb703'; x.beginPath(); x.arc(330, 370, 40, 0, 7); x.fill(); font(78, '"Arial Black"'); x.fillStyle = '#123c69'; x.fillText('orbit', 440, 398);
+    font(26, 'Bahnschrift'); x.fillStyle = '#4a7cff'; x.fillText('x', 140, 200); x.fillText('clear space = x', 130, 610);
+    [['#123c69', 'Deep Orbit', '#123C69'], ['#ffb703', 'Sunflare', '#FFB703'], ['#8ecae6', 'Sky', '#8ECAE6'], ['#f1f1f1', 'Cloud', '#F1F1F1']].forEach(([c0, n, h], i) => { const X = 900 + i * 230; x.fillStyle = c0; x.fillRect(X, 170, 200, 260); x.strokeStyle = '#ddd'; x.strokeRect(X, 170, 200, 260); font(30, 'Bahnschrift', 'bold'); x.fillStyle = '#222'; x.fillText(n, X, 475); font(26, 'Consolas'); x.fillStyle = '#777'; x.fillText(h, X, 515) });
+    font(220, 'Bahnschrift', 'bold'); x.fillStyle = '#123c69'; x.fillText('Aa', 900, 820); font(34, 'Bahnschrift'); x.fillStyle = '#333'; x.fillText('Headline — Bahnschrift Bold', 1180, 720); x.fillText('Body — Bahnschrift Regular', 1180, 780);
+    x.save(); x.translate(250, 860); x.scale(1.7, .7); x.fillStyle = '#123c69'; x.beginPath(); x.arc(0, 0, 60, 0, 7); x.fill(); x.restore(); x.strokeStyle = '#e63946'; x.lineWidth = 10; x.beginPath(); x.moveTo(130, 780); x.lineTo(370, 940); x.moveTo(370, 780); x.lineTo(130, 940); x.stroke();
+    font(28, 'Bahnschrift', 'bold'); x.fillStyle = '#e63946'; x.fillText("DON'T STRETCH", 140, 990); x.fillStyle = '#2a9d8f'; x.fillText('DO KEEP PROPORTION', 470, 990); x.fillStyle = '#123c69'; x.beginPath(); x.arc(600, 860, 70, 0, 7); x.fill();
+  },
+  // ---------- hooks (the first frame of a video)
+  'result-first-hook'() { cover('travelogue'); shade(.25); caption(['THIS TOOK 40 DAYS'], 170, 110, true); font(54, '"Arial Black"'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.strokeStyle = '#000'; x.lineWidth = 10; x.strokeText('here is every one of them', W / 2, 300); x.fillText('here is every one of them', W / 2, 300) },
+  'question-hook'() { cover('italian-neorealism'); shade(.3); caption(['Where did', 'everyone go?'], 160, 120) },
+  'contrarian-hook'() {
+    cover('spaghetti-western'); shade(.45); caption(['Deserts are hot.'], 170, 120); x.strokeStyle = '#ff2d2d'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(520, 172); x.lineTo(1400, 166); x.stroke();
+    caption(['Most of them are cold.'], 330, 84, true);
+  },
+  'stakes-hook'() {
+    cover('nordic-noir'); shade(.35); caption(['72 HOURS', 'UNTIL THE STORM'], 170, 120);
+    x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.roundRect(W / 2 - 230, 860, 460, 130, 20); x.fill(); font(96, 'Consolas', 'bold'); x.fillStyle = '#ff4d4d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('71:59:58', W / 2, 928);
+  },
+  'mystery-object-hook'() { cover('museum-object-film'); caption(['Nobody knows what this was for.'], 980, 84) },
+  'pattern-interrupt-hook'() { x.save(); x.translate(W, H); x.rotate(Math.PI); cover('slow-cinema'); x.restore(); caption(['Wait.'], 540, 200) },
+  'direct-address-hook'() { cover('food-documentary'); shade(.35); caption(["You do this", 'every morning.'], 170, 116) },
+  'visual-paradox-hook'() {
+    cover('macro'); const fx = 1010, fy = 640, s = 1; x.save(); x.translate(fx, fy); x.scale(2.4, 2.4); x.translate(-fx, -fy); x.fillStyle = '#0c0c0c';
+    x.beginPath(); x.arc(fx, fy - 118 * s, 15 * s, 0, 7); x.fill(); x.beginPath(); x.roundRect(fx - 15 * s, fy - 100 * s, 30 * s, 60 * s, 10); x.fill();
+    x.lineWidth = 9 * s; x.lineCap = 'round'; x.strokeStyle = '#0c0c0c'; x.beginPath(); x.moveTo(fx - 8, fy - 45); x.lineTo(fx - 14, fy); x.moveTo(fx + 8, fy - 45); x.lineTo(fx + 14, fy); x.moveTo(fx - 12, fy - 90); x.lineTo(fx - 34, fy - 52); x.moveTo(fx + 12, fy - 90); x.lineTo(fx + 30, fy - 120); x.stroke();
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(fx + 20, fy + 4, 34, 7, 0, 0, 7); x.fill(); x.restore();
+  },
+};
+window.film = { ready: Promise.all(IMG.map(load)), slugs: Object.keys(D), draw: slug => { seed = 7; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0; x.setLineDash([]); D[slug](); } };
+</script>
