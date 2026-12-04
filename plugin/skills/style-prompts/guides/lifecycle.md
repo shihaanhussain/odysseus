@@ -64,6 +64,8 @@ What wins instead:
 - **Pro:** look for outliers: videos with far more views than their channel usually gets. Ask why that one worked, then find your own angle on the same itch. Never copy the video itself.
 - **No slop:** if the idea could come from typing "video ideas about X" into a chatbot, sharpen it until it could only come from you.
 
+Read `guides/idea.md`. Tools: `node scripts/ideas.mjs --angles "topic"`, `--outliers videos.csv`, `--score ideas.txt`, `--series "topic"`.
+
 **Hand on:** one idea in one sentence, and the promise it makes.
 
 ## Stage 2. Research

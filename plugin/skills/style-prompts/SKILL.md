@@ -86,6 +86,17 @@ node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wa
 node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
+## Ideas
+
+When the user has a topic but no sharp idea, or a list of ideas to choose from, read `guides/idea.md`. Test every idea with the five questions (who, click, show, edge, promise) and write three titles before any script:
+
+```sh
+node scripts/ideas.mjs --angles "topic"           # 16 ways into a topic
+node scripts/ideas.mjs --outliers videos.csv      # what beat its channel's usual views, and what those videos share
+node scripts/ideas.mjs --score ideas.txt          # rank a list (lines: idea | click 4 | make 3 | edge 5)
+node scripts/ideas.mjs --series "topic"           # repeatable formats
+```
+
 ## Camera
 
 For shot sizes, angles, lenses, moves, rigs, focus, composition, coverage and vertical framing, read `guides/camera.md`. Every move needs a reason; the default is eye level, a normal lens, still:

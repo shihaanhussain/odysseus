@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.26.0 (2026-12-04)
+
+- New idea guide: what a good idea is and the five questions (who, click, show, edge, promise); where ideas come from; finding outliers and reading them, with a worked example from 30 real Veritasium videos; 16 angles on any topic; sharpening; testing the packaging before making; scoring a list; series; short-form ideas; no slop; three levels.
+- New `ideas.mjs`: `--angles` gives 16 ways into a topic with draft titles and hook stances; `--series` gives 12 repeatable formats; `--outliers` reads a CSV of titles and views (from YouTube Studio, vidIQ, NexLev or a spreadsheet), finds the videos that beat their own channel's median, and shows what they share against the rest; `--score` ranks an idea list from your own click, make and edge scores plus text signals (clear, gap, specific, stakes), marks chatbot phrases as slop and says what to sharpen.
+
 ## 2.25.0 (2026-12-04)
 
 - New camera guide: the six decisions for every shot; shot sizes, angles and lenses, each with a side-by-side sheet of the same character; moves and what each says; rigs; focus, shutter and frame rate; composition; coverage, the line and the 30 degree rule; vertical video; camera for AI video models, code films and phones; a camera card; no-slop rules; three levels.
