@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.1 (2026-12-04)
+
+- A risograph film made under the new rule: why your ears pop on a plane. Three inks, air drawn as halftone dots, cuts and the pop on the beat. 28 films.
+
 ## 2.16.0 (2026-12-04)
 
 - New guide, The whole road: every stage of making a video, from what it is for, the idea and research to publishing, promoting and reading the numbers. Each stage has a first-video, getting-good and pro level and a rule against slop.
@@ -13,7 +17,6 @@
 - New no-slop guide, in the skill and on the site: the default AI-video look to leave out, the user's own fonts, colours and music, real texture, and a check on every key frame and picture sheet.
 - New `beats.mjs`: finds a song's tempo, bar lines and strongest hits, so cuts and big moves land on the music.
 - Films now ask once for brand files and a music track.
-- A risograph film made under the new rule: why your ears pop on a plane. Three inks, air drawn as halftone dots, cuts and the pop on the beat. 28 films.
 
 ## 2.14.0 (2026-12-04)
 
