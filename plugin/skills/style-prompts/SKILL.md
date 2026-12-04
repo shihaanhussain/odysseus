@@ -72,7 +72,7 @@ window.film = { seconds: 30, draw(t) { K.begin(t, '#fff') /* the frame at time t
 </script>
 ```
 
-   Copy `scripts/kit.js` beside it. Every frame must depend only on `t`, with no Math.random or clock. Set `smooth: true` if the page holds its own drawings while the camera moves. Read the closest file in `examples/` first: `stickman.html` (poses, hands, speech), `silhouette.html` (hinged cutouts), `pixel.html` (low-resolution sprites), `blueprint.html` (self-drawing diagram, exact geometry), `woodblock.html` (print layers).
+   Copy `scripts/kit.js` beside it. Every frame must depend only on `t`, with no Math.random or clock. Set `smooth: true` if the page holds its own drawings while the camera moves. Read the closest file in `examples/` first: `stickman.html` (poses, hands, speech), `silhouette.html` (hinged cutouts), `pixel.html` (low-resolution sprites), `blueprint.html` (self-drawing diagram, exact geometry), `woodblock.html` (print layers), `watercolor.html` (wet washes, kept whites, blooms), `inkwash.html` (bristle brush strokes), `chalkboard.html` (chalk grain, diagram lesson), `neon.html` (glowing tubes, reflections), `stainedglass.html` (lead and backlit glass), `crayon.html` (wax lines, scribble fills), `ascii.html` (character ramp on a terminal), `isometric.html` (isometric boxes, depth order).
    Do not stop at example quality: use the plan's own materials, layout and signature move. Never reuse an example's character or story.
 6. **Look before rendering**: `node scripts/render.mjs film.html sheet.jpg --still 1,4,8,12,18,25`. Open the sheet. Fix overlapping words, cut-off limbs, floating feet, empty frames and wrong facts.
 7. **Render, sound, finish, review** with the plan's numbers:
