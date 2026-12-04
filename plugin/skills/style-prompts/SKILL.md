@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,730 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
+description: Makes pictures and videos in any of 4,781 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
 ---
 
 # Style Prompts
@@ -26,6 +26,19 @@ node scripts/rank.mjs --idea "the user's idea" --for shorts --goal explain --fac
 ```
 
 Goals: explain, story, teach, sell, entertain, review, news, vlog. Say plainly that the ranks are a start from rules; the user's taste decides. Never recommend an F choice. Push for one original choice: a niche angle, a style mix, real effort. Read the "Originality wins" part of `guides/lifecycle.md`.
+
+## Direction
+
+Direction comes before the script: the style decides how a video looks, the director decides what is shown, in what order, from where, for how long and how it sounds. Help the user write a one-sentence vision first (what it means, not the topic). Then offer directors: `rank.mjs` ranks all 51 for the idea, and
+
+```sh
+node scripts/find.mjs --director list
+node scripts/find.mjs --director nolan
+node scripts/find.mjs --video <style> --subject "..." --director nolan
+node scripts/script.mjs --director nolan --seconds 60
+```
+
+A director changes the story beats (Nolan: the effect first, timelines cross-cut, a hidden fact paid off at the end), adds camera, cut and sound rules, a direction line in the key still prompt, and checks. Use one director per video, two at most. Borrow the method, never their scenes, characters, music or titles. Read `guides/direction.md`.
 
 ## Script
 

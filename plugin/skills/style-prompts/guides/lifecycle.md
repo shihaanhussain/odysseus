@@ -84,6 +84,8 @@ What wins instead:
 Write a one-page plan:
 
 - the promise (stage 1), the length and shape (stage 0)
+- the vision in one sentence: what it means, not what it is about
+- the direction: who you direct like, if anyone, from `node scripts/find.mjs --director list` (see `guides/direction.md`); it sets the story order, camera, cuts and sound
 - the look: one style from this library, found with `node scripts/find.mjs`
 - the way: filmed, drawn in code, made with a video model, or cut from footage
 - the voice: your own, a voice tool, text only, or no words

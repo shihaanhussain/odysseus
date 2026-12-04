@@ -2,7 +2,8 @@
 // node find.mjs --list yes   or   --list Games             the sections, or one section's groups and styles
 // node find.mjs --like warli      close neighbours         node find.mjs --surprise 5   styles from different sections
 // node find.mjs --prompt <slug> --subject "..." [--shape 16:9] [--mix <slug>] [--short yes]
-// node find.mjs --video <slug> --subject "..." [--seconds 30] [--shape 16:9]
+// node find.mjs --video <slug> --subject "..." [--seconds 30] [--shape 16:9] [--director nolan]
+// node find.mjs --director list      node find.mjs --director nolan      directors who decide story, camera, cuts and sound
 import fs from 'fs';
 import { detail, video, mix } from './plan.js';
 import { search } from './search.js';
@@ -10,6 +11,16 @@ const SITE = 'https://shihaanhussain.github.io/style-bible/';
 const N = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const S = JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8'));
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
+const DIR = JSON.parse(fs.readFileSync(new URL('./directors.json', import.meta.url), 'utf8')).directors;
+const flat = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
+const findDir = q => { const f = flat(q).replace(/^directed like /, ''); return DIR.find(d => d.id === f.replace(/ /g, '-') || flat(d.name) === f) || DIR.find(d => flat(d.name).split(' ').includes(f) || flat(d.name).includes(f)) };
+const dq = opt('--director');
+let director = null;
+if (dq) {
+  if (dq === 'list' || dq === 'yes') { let g = ''; for (const d of DIR) { if (d.group !== g) console.log('\n' + (g = d.group)); console.log('  ' + d.id.padEnd(15) + d.name + ': ' + d.vision.split(/(?<=\.)\s/)[0]) } console.log('\nUse: node scripts/find.mjs --video <style> --subject "..." --director <id>'); process.exit(0) }
+  director = findDir(dq);
+  if (!director) { console.error('No director "' + dq + '". See: node scripts/find.mjs --director list'); process.exit(1) }
+}
 const limit = +(opt('--limit') || 8), vid = opt('--video'), slug = vid || opt('--prompt'), subject = opt('--subject'), seconds = +(opt('--seconds') || 30), shape = opt('--shape') || '16:9', short = opt('--short'), blend = opt('--mix'), section = opt('--section'), like = opt('--like'), surprise = opt('--surprise'), list = opt('--list');
 const line = o => `${o.slug} | ${o.name} | ${o.section}, ${o.group} | ${o.look} | ${SITE}styles/${o.slug}/`;
 const get = x => { const o = S.find(y => y.slug === x); if (o) return o; const near = search(S, x.replace(/-/g, ' '), N, 3).map(h => h.o.slug); console.error('No style with slug ' + x + '.' + (near.length ? ' Closest: ' + near.join(', ') : '')); process.exit(1) };
@@ -24,9 +35,16 @@ const mine = (o, s) => {
   const ctx = o.context ? ' (' + o.group + ')' : '';
   return cap + '. Visual style: ' + (bare ? '' : o.name + ', ') + t + ctx + '.' + (o.palette ? ' Palette: ' + o.palette + '.' : '') + (o.avoid ? ' Avoid: ' + o.avoid + '.' : '') + " Make the style's materials, marks and layout obvious. Keep the subject readable. 16:9, artwork edge to edge, invented people only, no watermark or frame, and do not write the style name.";
 };
-if (slug) {
+if (director && !slug) {
+  const D = director, L = (k, v) => console.log(k + ': ' + v);
+  console.log('# Directed like ' + D.name + '  (' + D.group + ')\n'); L('Vision', D.vision); console.log('\nStory beats:'); D.beats.forEach((b, i) => console.log('  ' + (i + 1) + '. ' + b)); console.log('');
+  for (const [k, v] of [['Story shape', D.story], ['Camera', D.camera], ['Light and colour', D.light], ['Editing', D.edit], ['Sound and music', D.sound], ['Words', D.words], ['People', D.actors], ['Signature moves', D.moves.join('; ')], ['For an explainer', D.explainer], ['For a Short', D.short], ['Avoid', D.avoid], ['Accept it only if', D.check.join('; ')]]) L(k, v);
+  const st = S.find(o => o.name === 'Directed like ' + D.name); if (st) console.log('\nPage: ' + SITE + 'styles/' + st.slug + '/');
+  console.log('\nUse it on any style: node scripts/find.mjs --video <style> --subject "..." --director ' + D.id);
+} else if (slug) {
   const o = get(slug);
-  if (vid) { if (!subject) { console.error('Add --subject "what the video is about".'); process.exit(1) } console.log(video(o, plans(), subject, { seconds, shape })) }
+  if (!director && o.section === 'Direction') director = DIR.find(d => 'Directed like ' + d.name === o.name) || null;
+  if (vid) { if (!subject) { console.error('Add --subject "what the video is about".'); process.exit(1) } console.log(video(o, plans(), subject, { seconds, shape, director })) }
   else if (short) console.log(subject ? mine(o, subject) : o.prompt);
   else { const u = subject || 'the user\'s subject', d = blend ? mix(o, get(blend), plans(), u, shape) : detail(o, plans(), u, shape); console.log(d.prompt + '\n\nNEGATIVE: ' + d.negative) }
 } else if (like) {

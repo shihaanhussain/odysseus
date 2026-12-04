@@ -1,7 +1,7 @@
 {
   "name": "style-prompts",
-  "version": "2.21.0",
-  "description": "Find any of 4,730 animation, motion and image styles and make a picture or a finished video in it.",
+  "version": "2.22.0",
+  "description": "Find any of 4,781 animation, motion and image styles and make a picture or a finished video in it.",
   "author": {
     "name": "Shihaan Hussain Irshad"
   },
@@ -12,7 +12,7 @@
   "interface": {
     "displayName": "Style Bible",
     "shortDescription": "Pictures and films in thousands of art styles",
-    "longDescription": "4,730 animation, motion and image styles, each with a detailed prompt, a negative prompt and a video plan. Makes short films in code, with sound.",
+    "longDescription": "4,781 animation, motion and image styles, each with a detailed prompt, a negative prompt and a video plan. Makes short films in code, with sound.",
     "developerName": "Shihaan Hussain Irshad",
     "category": "Creativity",
     "websiteURL": "https://shihaanhussain.github.io/style-bible/",

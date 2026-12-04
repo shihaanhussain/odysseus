@@ -28,6 +28,7 @@ const overrule = o => { const n = o.name.toLowerCase(), L = over.filter(v => v.s
 
 // group -> [recipe, structure]; the words rules below can change the recipe for one style
 const G = {
+  'Direction': ['cinema', 'story'],
   'Thumbnails and covers': ['poster', 'loop'],
   'Lighting': ['cinema', 'scene'],
   'Camera and shots': ['cinema', 'story'],

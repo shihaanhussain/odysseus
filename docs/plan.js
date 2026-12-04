@@ -56,9 +56,9 @@ function detail(o, P, subject, shape = '16:9') {
 }
 
 const SHARE = [0.12, 0.18, 0.25, 0.28, 0.17];
-function shots(o, P, seconds = 30) {
+function shots(o, P, seconds = 30, beats) {
   const p = parts(o, P), out = []; let t = 0;
-  p.beats.forEach((b, i) => {
+  (beats || p.beats).forEach((b, i) => {
     const len = seconds * SHARE[i], n = Math.max(1, Math.round(len / 5));
     for (let k = 0; k < n; k++) { const d = len / n; out.push({ beat: i + 1, n: out.length + 1, from: t, to: t + d, what: b + (n > 1 ? ' (part ' + (k + 1) + ' of ' + n + ')' : '') }); t += d }
   });
@@ -73,17 +73,36 @@ function clip(o, P) {
 }
 
 const mmss = t => { const s = Math.round(t * 10) / 10; return s.toFixed(1) + 's' };
-function video(o, P, subject, { seconds = 30, shape = '16:9' } = {}) {
-  const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds);
+// A director (scripts/directors.json) changes what is shown, in what order, from where, for how long and how it sounds.
+// The style still decides how every frame looks.
+function direction(D, { seconds = 30, shape = '16:9' } = {}) {
+  const vertical = shape === '9:16' || seconds <= 60;
+  return [
+    '## Directed like ' + D.name,
+    'The style decides how each frame looks. The director decides what is shown, in what order, from where, for how long and how it sounds. Follow both.',
+    'Vision: ' + dot(D.vision),
+    'Story shape: ' + dot(D.story) + ' The story beats below are this director\'s, not the style\'s.',
+    'Camera: ' + dot(D.camera), 'Light and colour: ' + dot(D.light), 'Editing: ' + dot(D.edit), 'Sound and music: ' + dot(D.sound), 'Words: ' + dot(D.words), 'People on screen: ' + dot(D.actors),
+    'Signature moves (use at least two): ' + D.moves.map(m => m.replace(/[.]$/, '')).join('; ') + '.',
+    (vertical ? 'For a Short: ' + dot(D.short) + ' For a longer version: ' + dot(D.explainer) : 'For an explainer: ' + dot(D.explainer) + ' For a Short: ' + dot(D.short)),
+    D.needs === 'footage' ? 'Needs: real filmed people and places. With pictures only, keep the structure and the sound and say plainly that it is a reconstruction.' : D.needs === 'archive' ? 'Needs: archive you have the rights to. Never make fake archive look real; label anything reconstructed.' : '',
+    'Avoid: ' + dot(D.avoid) + ' Direct in their spirit with your own subject, invented people and your own pictures and music.'
+  ].filter(Boolean).join('\n');
+}
+
+function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}) {
+  const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds, D && D.beats);
+  if (D) d.prompt = d.prompt.replace(/^(STYLE: .*)$/m, '$1\nDIRECTION (as far as the style allows): framed and lit as a ' + D.name + ' film would be: ' + dot(D.look) + ' ' + dot(D.light) + ' Invented people and an invented scene, never a frame from their films.');
   const way = { code: 'Drawn in code. No video model and no credits.', model: 'A video model animates one approved still per shot. This may cost credits: quote the price and wait for a yes. Free way: cut the still into layers and move them in code, see step 3.', edit: 'Cut together from stills, documents or footage the user may use. Animated in code where needed. No video model is required.' }[r.way];
   return [
-    '# ' + o.name + ': ' + subject,
+    '# ' + o.name + ': ' + subject + (D && !o.name.startsWith('Directed like') ? ', directed like ' + D.name : ''),
     'Recipe: ' + recipe + ' | ' + seconds + ' s, ' + shape + ', ' + r.fps + ' fps' + (r.hold > 1 ? ', drawings held ' + r.hold + ' frames' : '') + ' | finish: ' + r.finish,
     '', '## How it is made', way, dot(r.make), '',
     '## What makes it this style', dot(move) + (hand ? '' : ' Read the look again before drawing and add anything the style is known for that this line misses.'), 'Look: ' + dot(o.look),
+    ...(D ? ['', direction(D, { seconds, shape })] : []),
     '', '## Story', ...S.map(s => s.n + '. ' + mmss(s.from) + ' to ' + mmss(s.to) + '  ' + s.what),
     'Write one spoken line per shot (about ' + Math.round(seconds * 2.4) + ' words in total if there is a voice). Replace each beat with something true about the subject. Check facts, names, dates and shapes before drawing.',
-    '', '## Rules of motion', 'Moves: ' + dot(r.moves), 'Camera: ' + dot(r.camera), 'Cuts: ' + dot(r.cuts), 'Words on screen: ' + dot(r.type), 'Sound: ' + dot(r.sound), 'Keep out: ' + dot(r.avoid),
+    '', '## Rules of motion', 'Moves: ' + dot(r.moves), 'Camera: ' + dot(r.camera) + (D ? ' Directed: ' + dot(D.camera) : ''), 'Cuts: ' + dot(r.cuts) + (D ? ' Directed: ' + dot(D.edit) : ''), 'Words on screen: ' + dot(r.type), 'Sound: ' + dot(r.sound) + (D ? ' Directed: ' + dot(D.sound) : ''), 'Keep out: ' + dot(r.avoid),
     '', '## Key still prompt (make one, get it approved, then the rest)', d.prompt, 'NEGATIVE: ' + d.negative,
     '', '## Motion prompt for each clip (only when a video model is used)', clip(o, P), 'Use the approved still as the first frame. 4 to 6 seconds. One action per clip.',
     '', '## Steps',
@@ -95,6 +114,7 @@ function video(o, P, subject, { seconds = 30, shape = '16:9' } = {}) {
     '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav',
     '7. node scripts/review.mjs film.mp4   then look at the contact sheet.',
     '', '## Accept it only if', '- ' + dot(r.check), '- ' + up(move.split(/[;,]/)[0].trim()) + ' is visible.', '- ' + dot(up(img.medium)), '- A stranger could name the style from three random frames.', '- It makes sense muted, and every word stays up long enough to read twice.',
+    ...(D ? D.check.map(c => '- ' + dot(c) + ' (direction)') : []),
   ].join('\n');
 }
 

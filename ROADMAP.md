@@ -14,6 +14,7 @@ Legend: **Done**, **Partly**, **Not started**.
 | 1 | Idea | Partly | Lifecycle guide stage 1 | An idea guide: outlier hunting, idea scoring, angles, series ideas; a tool that scores a list of ideas |
 | 2 | Research | Partly | Lifecycle guide stage 2 | A research and fact-check guide: sources, a fact sheet template, citing on screen |
 | 3 | Plan | Partly | Lifecycle guide stage 3 | A brief template; a budget and credit planner; a schedule worked back from the post date |
+| 3b | Direction | Done (2.22.0) | Direction guide, 51 directors with pictures, `--director` in find.mjs and script.mjs, Direction stage in rank.mjs | More directors (ask the user); a worked example directed two ways |
 | 4 | Script | Done | Script guide, triple hook, 19 methods, dialogue, `script.mjs` | More worked examples per method; voice-over performance notes |
 | 5 | Storyboard | Done | Storyboard guide, `board.mjs` (shot list, boards, animatic) | Board pictures drawn in code for people with no image tool |
 | 6 | Look and style | Done | 4,730 styles with pictures, prompts, negatives, video plans; mixing; no-slop guide | Character design and consistency guide; colour grade and palette depth; typography |
@@ -42,13 +43,15 @@ Legend: **Done**, **Partly**, **Not started**.
 
 1. Done: publishing (2.18.0), thumbnail and cover styles with pictures and the per-platform studies (2.20.0).
 2. Done (2.21.0): the sound guide and `mix.mjs`; hooks and story checked against what top teachers say; `rank.mjs` (SS to F for the whole road); accents not always yellow; first style pictures made in ChatGPT instead of Blender.
-3. Post-production: colour, VFX and captions.
-4. Editing guide and more edit styles.
-5. Camera guide page, idea guide, research guide, plan template.
-6. Make: shooting guide, AI video model guide.
-7. The guided project: `project.mjs` and the worked example.
-8. Promote and measure guides.
-9. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
+3. Done (2.22.0): direction: the guide, 51 directors that steer story, camera, cuts and sound, ranked in `rank.mjs`.
+4. Next: remake the Blender people pictures (lighting, camera, movement, shot plans, storyboards) with chat image makers, in batches.
+5. Post-production: colour, VFX and captions.
+6. Editing guide and more edit styles.
+7. Camera guide page, idea guide, research guide, plan template.
+8. Make: shooting guide, AI video model guide.
+9. The guided project: `project.mjs` and the worked example.
+10. Promote and measure guides.
+11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
 
 ## Next big steps (asked for on 2026-12-04)
 

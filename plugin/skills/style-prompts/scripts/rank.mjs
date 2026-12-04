@@ -171,11 +171,27 @@ const TH = {
 };
 const thumbs = Object.entries(TH).map(([slug, [s, why]]) => item(S.find(o => o.slug === slug)?.name || slug, s, why, slug));
 
+// 9. direction: whose way of shaping story, camera, cuts and sound fits this idea (scripts/directors.json)
+const DIR = JSON.parse(fs.readFileSync(path.join(here, 'directors.json'), 'utf8')).directors;
+const tw = new Set(topic.split(' ').filter(w => w.length > 2));
+const directs = DIR.map(d => {
+  const notes = [d.vision.split(/(?<=\.)\s/)[0].replace(/\.$/, '')];
+  let s = 48 + (d.suits.goals.includes(goal) ? 20 : 0) + (d.suits.moods.includes(mood) ? 10 : 0);
+  const hit = d.suits.topics.split(' ').filter(w => tw.has(w) || [...tw].some(t => t.length > 4 && (t.startsWith(w) || w.startsWith(t))));
+  if (hit.length) { s += 14 + 5 * Math.min(2, hit.length - 1); notes.push('suits ' + hit.slice(0, 2).join(', ')); }
+  if (d.needs === 'footage' && !footage) { s -= 16; notes.push('needs real filmed people; faceless, keep only its structure'); }
+  if (d.needs === 'archive') { s -= 4; notes.push('needs archive you have rights to'); }
+  if (d.suits.goals.length === 1 && !d.suits.goals.includes(goal)) s -= 6;
+  if ((d.structure === 'tell-nonlinear-puzzle' || /hard/.test(d.needs || '')) && level === 'first') { s -= 6; notes.push('hard on a first video: two timelines, clearly labelled'); }
+  if (short && /long take|long holds|very long/i.test(d.edit + d.camera)) { s -= 6; notes.push('long takes are hard under a minute: use one'); }
+  return item('Directed like ' + d.name, s, notes.join('; '), d.id);
+});
+
 const rank = L => L.sort((x, y) => y.score - x.score);
 const out = {
   brief: { idea, platform: plat, shape, seconds: secs, goal, face, footage, budget, level, mood },
   stages: {
-    'Hook stance': rank(hooks), 'Story method': rank(methods), 'Visual style': rank(visuals), 'Camera and shots': rank(cams),
+    'Hook stance': rank(hooks), Direction: rank(directs), 'Story method': rank(methods), 'Visual style': rank(visuals), 'Camera and shots': rank(cams),
     Lighting: rank(lights), 'Editing style': rank(edits), Sound: rank(sound), [vertical ? 'Cover' : 'Thumbnail']: rank(thumbs)
   }
 };

@@ -2,6 +2,7 @@
 // Script beats and script check. See guides/script.md.
 //   node scripts/script.mjs --list
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
+//   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
 //   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +15,16 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (ar
 const has = k => argv.includes('--' + k);
 const pace = +opt('pace', 2.5);
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+if (has('director') && !has('method')) {
+  const DIR = JSON.parse(fs.readFileSync(path.join(here, 'directors.json'), 'utf8')).directors, q = String(opt('director')).toLowerCase();
+  const d = DIR.find(x => x.id === q) || DIR.find(x => x.name.toLowerCase().includes(q));
+  if (!d) { console.error('No director "' + q + '". See: node scripts/find.mjs --director list'); process.exit(1); }
+  const sh = [0.12, 0.18, 0.25, 0.28, 0.17];
+  M.methods['director-' + d.id] = { name: 'Directed like ' + d.name, beats: d.beats.map((b, i) => ['Beat ' + (i + 1), sh[i], b]) };
+  argv.push('--method', 'director-' + d.id);
+  console.log('Direction: ' + d.vision + '\nStory shape: ' + d.story + '\n');
+}
 
 if (has('list') || (!has('method') && !has('check'))) {
   console.log('Methods (use the id with --method):\n');

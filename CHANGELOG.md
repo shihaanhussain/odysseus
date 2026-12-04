@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.22.0 (2026-12-04)
+
+- New section, Direction: 51 directors with a picture each, in five groups (film structure and suspense, film mood and image, documentary, comedy TV and music video, animation), and a list page.
+- Every director is a full set of directing rules in `scripts/directors.json`: the vision, five story beats, camera, light, editing, sound, words, people, signature moves, how to use it in an explainer and a Short, what to avoid and checks.
+- `find.mjs --director <name>` adds a director to any style's video plan: the story beats become the director's (Nolan: the effect first, cross-cut timelines, a hidden fact paid off at the end), the camera, cut and sound rules gain the director's, the key still prompt gets a direction line, and the checks grow. `--director list` lists them; `--director nolan` alone shows one.
+- `script.mjs --director <name>` writes the beat sheet with the director's beats after the triple hook.
+- `rank.mjs` has a Direction stage: every director ranked SS to F for the idea, goal, mood, platform and whether you have footage.
+- New direction guide: what a director decides at each stage, the vision in one page, story order, camera, time, directing people and AI tools, how to borrow a method without copying, a checklist, no slop and three levels.
+- The director pictures are made with a chat image maker, as invented scenes, never frames from the films.
+
 ## 2.21.0 (2026-12-04)
 
 - New sound guide: recording and cleaning a voice, AI voices done honestly, dialogue, choosing and licensing music, effects, foley, ambience, the mix, loudness for every platform, listening three ways, no slop, three levels.
