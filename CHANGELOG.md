@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.1 (2026-12-04)
+
+- Tested in ChatGPT (Work mode): search, prompts and style mixes work. Its workspace has no working browser, so films come as film.html there.
+- A browser launcher that points at a browser that was never installed is now skipped, so doctor tells the truth.
+- With no browser, the skill now hands over film.html instead of redrawing the film in other code, which lost the style.
+
 ## 2.17.0 (2026-12-04)
 
 - New storyboard guide: the five kinds of board, splitting a script into shots, what each box holds, shot sizes, angles and moves with their styles, joining shots (the line, screen direction, eyelines, match cuts, coverage), drawing at three levels, boards made with an image model, the animatic, and a check.
