@@ -8,6 +8,16 @@ export function parts(o, P) {
   return { recipe, r: P.recipes[recipe], story, beats: P.structures[story].beats, move, hand: !!hand, own, not, grp: P.groups[o.section + '/' + o.group] || P.groups[o.group], img: P.images[recipe] };
 }
 
+// A still has no sound or time: those words are left out of picture prompts.
+const TIMED = /\b(songs?|music|musical|sound|sounds|audio|timeline|easing|transitions?|loop|loops|looping|loud|beats?|fps|frame rate|seconds?|voice ?over|narration|hiss|soundtrack|tempo|rhythm|muted|frames? of|playback|subtitles?)\b/i;
+const still = s => (s || '').split(/,\s*/).filter(x => !TIMED.test(x)).join(', ');
+// Near-duplicate negatives ("jump face", "jump face cliche", "cheap red eyes", "red eyes by default") count once.
+const MOD = /\b(fake|random|made-up|made up|cheap|generic|many|real|known|obvious|cliche|cliché|default|by default|unless the style asks|unless asked|all|too many|excessive|invented|stock)\b/g;
+const keyOf = x => x.replace(/-/g, ' ').replace(MOD, ' ').replace(/\billegible\b/g, 'unreadable').replace(/\b(\w{3,}?)(es|s)\b/g, '$1').replace(/\s+/g, ' ').trim();
+function cleanNeg(list) { const seen = new Map(); for (let x of list) { if (TIMED.test(x)) continue; x = x.replace(/^invented (logos?|brands?)$/, 'brand logos'); const k = keyOf(x) || x; if (!seen.has(k)) seen.set(k, x) } return [...seen.values()] }
+// A sentence said once is enough.
+function once(lines) { const seen = new Set(); return lines.map(l => { const i = l.indexOf(': '); if (i < 0) return l; const parts = l.slice(i + 2).split(/(?<=\.)\s+/).filter(p => { const k = p.toLowerCase().replace(/[^a-z ]/g, '').trim(); if (k.length < 18) return true; if (seen.has(k)) return false; seen.add(k); return true }); return parts.length ? l.slice(0, i + 2) + parts.join(' ') : '' }) }
+
 // Everything a picture needs: subject, look, medium, colour, light, frame, surface, and what to keep out.
 export function detail(o, P, subject, shape = '16:9') {
   const { img, grp, own, not, r, move, hand } = parts(o, P), sec = P.sections[o.section], look = o.look.replace(/[.]$/, '');
@@ -17,9 +27,9 @@ export function detail(o, P, subject, shape = '16:9') {
   const prompt = [
     'SUBJECT: ' + dot(up(subject)) + ' Show one clear moment of it: who or what, doing what, where, and at what time of day. The main subject is recognisable at thumbnail size.',
     'STYLE: ' + dot(name) + ' Filed under ' + o.section + ', ' + o.group + '. This is the rule every other line serves.',
-    own ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(own)) : '',
+    still(own) ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(still(own))) : '',
     o.scene ? 'LAYOUT IDEA, adapted to the subject: ' + dot(o.scene) : '',
-    'KEY MOMENT: choose the single instant that suggests this, frozen: ' + dot(move) + ' Show what just happened and what is about to happen.',
+    'KEY MOMENT: choose the single instant that suggests this, frozen: ' + dot(still(move) || move) + ' Show what just happened and what is about to happen.',
     'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
     'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
     'SHAPE LANGUAGE: ' + dot(up(sec.shape)),
@@ -38,10 +48,11 @@ export function detail(o, P, subject, shape = '16:9') {
     'MOOD: carried by light, spacing and gesture rather than by decoration; one clear feeling, readable without words.',
     'KEEP TRUE: correct objects, tools, anatomy, physics and number of things for the subject; left and right, inside and outside, near and far all make sense.',
     'FINISH: one finished piece with a single consistent style. Where a detail is uncertain, simplify it in the style instead of adding more.',
-    'CHECK BEFORE ACCEPTING: ' + dot(up(r.check)) + ' A stranger could name the style without being told.',
-  ].filter(Boolean).join('\n');
-  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))].join(', ');
-  return { prompt, negative };
+    'CHECK BEFORE ACCEPTING: ' + (TIMED.test(r.check) || /\b(cuts?|clip|whole film|every shot|shots?)\b/i.test(r.check) ? '' : dot(up(r.check)) + ' ') + 'A stranger could name the style without being told.',
+  ];
+  const promptText = once(prompt.filter(Boolean)).filter(Boolean).join('\n');
+  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))];
+  return { prompt: promptText, negative: cleanNeg(negative).join(', ') };
 }
 
 const SHARE = [0.12, 0.18, 0.25, 0.28, 0.17];

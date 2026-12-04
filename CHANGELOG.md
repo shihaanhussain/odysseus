@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.12.0 (2026-12-04)
+## 2.13.0 (2026-12-04)
 
 - Camera styles now play their own move when shown as a film: zoom out goes out, tilt up goes up, pan left goes left, orbits circle. Before, every camera style pushed in, so many looked reversed.
 - New section, Lighting: 297 face patterns, setups and ratios, contrast, tools, daylight, lamps, colour, shadows, air, stage and screen genres, product, moving, computer and story light. Every picture was lit with real light sources in 3D.
@@ -8,6 +8,17 @@
 - New lighting guide, in the skill and on the site.
 - 4,708 styles.
 
+
+## 2.12.1 (2026-12-04)
+
+- Claymation, puppet stop-motion, film noir and samurai anime films are back, now drawn in code with sound. 27 films, all code.
+
+## 2.12.0 (2026-12-04)
+
+- Cleaner detailed prompts for still pictures: no sound or timing words, no video checks, no sentence said twice, and no repeated or contradicting negatives. 2,142 of 4,411 prompts changed.
+- 8 more films drawn in code, with sound: watercolor, ink wash, chalkboard, neon sign, stained glass, crayon, ASCII art and isometric. 23 in all.
+- Atari blocks and Vector arcade films build up like a CRT screen being drawn, line by line. Their old build-up barely changed a black screen.
+- Every film on the site and in the README is now drawn in code. The four test clips made with a video model are gone.
 
 ## 2.11.0 (2026-12-03)
 
