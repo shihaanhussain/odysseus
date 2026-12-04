@@ -127,6 +127,16 @@ node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # plain sentence 
 node scripts/camera.mjs --check script.txt          # jump cuts, fighting moves, too much motion
 ```
 
+## Make: filming and video models
+
+For filmed parts read `guides/shooting.md` (gear by budget, settings, light and sound on set, b-roll, permission); for video-model shots read `guides/ai-video.md` (still first, then one move and one action; character cards; credits). Use a video model only for shots nothing cheaper can make:
+
+```sh
+node scripts/make.mjs --shoot script.txt --out shoot.md          # filming order by place and set-up
+node scripts/make.mjs --video script.txt --style <slug> --character card.txt --shape 9:16 --cost 140 --out prompts.md
+node scripts/make.mjs --lint "motion prompt"
+```
+
 ## Finish: colour, effects, captions, export
 
 Before export, read `guides/colour.md` (correct, then match, then the look), `guides/vfx.md` when a shot needs an effect, and `guides/captions.md` for words on screen and export:

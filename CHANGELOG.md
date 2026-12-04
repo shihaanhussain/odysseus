@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.29.0 (2026-12-04)
+
+- New shooting guide: gear in the order to buy it, camera settings, framing, light and sound on set, talking to camera, b-roll and the five-shot sequence, coverage and continuity, the shooting order, files, permission and safety, three levels.
+- New AI video guide: when to use a video model, still first then motion, writing the motion prompt, keeping characters consistent, what models do badly, credits, fixing and joining shots, sound, disclosure rules, no slop, three levels.
+- New `make.mjs`: `--video` writes a start-still prompt (style, framing without moves, the character card only where a person is in the shot, the light card) and a motion prompt (one camera sentence, the action, what stays) for every shot of a board script, with clips and credits; `--lint` checks a motion prompt for hype words, several moves or actions, negatives, text, moves models fake badly, crowds, detailed hands and named artists; `--shoot` groups shots by place and camera set-up, widest first, with lenses and checklists.
+- `camera.mjs --say` sentences no longer assume the subject is a person.
+
 ## 2.28.0 (2026-12-04)
 
 - New plan guide: the one-page brief; choosing the way of making per part (filmed, code, video model, footage, moving stills); the budget with tries and 20% for fixes; the schedule worked back from the post date; tests before making; risks and backups; files and folders; working with others; no slop; three levels.

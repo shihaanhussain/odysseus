@@ -20,7 +20,7 @@ Legend: **Done**, **Partly**, **Not started**.
 | 6 | Look and style | Done | 4,730 styles with pictures, prompts, negatives, video plans; mixing; no-slop guide | Character design and consistency guide; colour grade and palette depth; typography |
 | 7 | Camera | Done (2.25.0) | Camera guide with size, angle and lens sheets; `camera.mjs` (recipes, sentences for video models, board check); 204 camera styles with 3D pictures | Worked examples of one scene covered two ways |
 | 8 | Light | Done | 297 lighting styles, lighting guide with levels | Nothing big |
-| 9 | Make | Partly | Code films (28), film.mjs, render, finish; video plans per style | A shooting guide (phone, framing, sound on set); an AI video model guide (prompting, consistency, credits); a Blender path |
+| 9 | Make | Done (2.29.0) | Shooting guide; AI video guide; `make.mjs` (video prompts per shot with credits, prompt check, shooting order); code films (28), film.mjs, render, finish | Per-model notes as models change |
 | 10 | Edit | Done (2.23.0) | Editing guide, `edit.mjs` (26 kinds of video, cut lists, mockups drawn in code), 79 editing styles | More edit styles; an edit check that reads a finished video's shot lengths |
 | 11 | Sound | Done (2.21.0) | Sound guide, `mix.mjs` (clean, duck, loudness, check), `beats.mjs`, sound.mjs | Voice recording demo; a free effects library list |
 | 12 | Finish | Done (2.24.0) | Colour guide and `grade.mjs` (check, scopes, sheet, balance, match, 13 looks, LUTs); VFX guide; captions and export guide, `captions.mjs` (6 styles, burn-in, SRT, check) and `export.mjs` (a file per platform, check); finish.mjs screen finishes | Caption styles as library entries with pictures; a VFX tool for code films (particles, weather) |
@@ -48,7 +48,7 @@ Legend: **Done**, **Partly**, **Not started**.
 5. Done (2.24.0): colour, VFX, captions and export.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
 7. Camera guide (done, 2.25.0), idea guide (done, 2.26.0), research guide (done, 2.27.0), plan template (done, 2.28.0).
-8. Make: shooting guide, AI video model guide.
+8. Done (2.29.0): make: shooting guide, AI video guide.
 9. The guided project: `project.mjs` and the worked example.
 10. Promote and measure guides.
 11. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
