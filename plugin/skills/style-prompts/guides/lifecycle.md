@@ -141,7 +141,7 @@ Read `guides/storyboard.md`, then run `node scripts/board.mjs script.txt boards`
 
 **Job:** decide size, angle, lens and move for each shot.
 
-Use the camera styles in the library (for example `dolly-zoom`, `over-the-shoulder-shot`, `extreme-close-up`).
+Read `guides/camera.md`. Get a recipe with `node scripts/camera.mjs --pick <feeling or job>`, write a camera card per scene, and check the board script with `node scripts/camera.mjs --check script.txt`. Use the camera styles in the library (for example `dolly-zoom`, `over-the-shoulder-shot`, `extreme-close-up`).
 
 - **First video:** wide to set the place, close for feeling, one move at most per shot.
 - **Getting good:** each move has a reason: reveal, follow, press in on a thought.

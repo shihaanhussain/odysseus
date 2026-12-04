@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.25.0 (2026-12-04)
+
+- New camera guide: the six decisions for every shot; shot sizes, angles and lenses, each with a side-by-side sheet of the same character; moves and what each says; rigs; focus, shutter and frame rate; composition; coverage, the line and the 30 degree rule; vertical video; camera for AI video models, code films and phones; a camera card; no-slop rules; three levels.
+- New `camera.mjs`: `--pick` gives a camera recipe (size, angle, lens, move, rig, why, styles to read) for 14 feelings and 14 kinds of video; `--say` turns shorthand like "MCU, low, slow push in, 35mm" into a plain sentence for a video model; `--check` reads a board script and flags jump cuts, moves that fight across a cut, too much motion, repeated big moves, dutch angles, missing wides and close-ups; `--card` prints a camera card.
+- `tools/camera-pics.mjs` builds the sheets from the camera styles' own pictures.
+- The camera styles list now links to the camera guide.
+
 ## 2.24.1 (2026-12-04)
 
 - Pictures for the finish guides, all drawn in code: one shot in every colour look, a washed-out shot before and after `--balance`, the scopes with the skin line, and the six caption styles on a vertical and a wide frame. `tools/finish-pics.mjs` remakes them from a grading plate drawn with kit.js (`tools/finish-plate.html`).

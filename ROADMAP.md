@@ -18,12 +18,12 @@ Legend: **Done**, **Partly**, **Not started**.
 | 4 | Script | Done | Script guide, triple hook, 19 methods, dialogue, `script.mjs` | More worked examples per method; voice-over performance notes |
 | 5 | Storyboard | Done | Storyboard guide, `board.mjs` (shot list, boards, animatic) | Board pictures drawn in code for people with no image tool |
 | 6 | Look and style | Done | 4,730 styles with pictures, prompts, negatives, video plans; mixing; no-slop guide | Character design and consistency guide; colour grade and palette depth; typography |
-| 7 | Camera | Done | 204 camera styles with 3D pictures; previews play their own move | A camera guide page (the styles exist, the guide does not) |
+| 7 | Camera | Done (2.25.0) | Camera guide with size, angle and lens sheets; `camera.mjs` (recipes, sentences for video models, board check); 204 camera styles with 3D pictures | Worked examples of one scene covered two ways |
 | 8 | Light | Done | 297 lighting styles, lighting guide with levels | Nothing big |
 | 9 | Make | Partly | Code films (28), film.mjs, render, finish; video plans per style | A shooting guide (phone, framing, sound on set); an AI video model guide (prompting, consistency, credits); a Blender path |
 | 10 | Edit | Done (2.23.0) | Editing guide, `edit.mjs` (26 kinds of video, cut lists, mockups drawn in code), 79 editing styles | More edit styles; an edit check that reads a finished video's shot lengths |
 | 11 | Sound | Done (2.21.0) | Sound guide, `mix.mjs` (clean, duck, loudness, check), `beats.mjs`, sound.mjs | Voice recording demo; a free effects library list |
-| 12 | Finish | Done (2.24.0) | Colour guide and `grade.mjs` (check, scopes, sheet, balance, match, 13 looks, LUTs); VFX guide; captions and export guide, `captions.mjs` (6 styles, burn-in, SRT, check) and `export.mjs` (a file per platform, check); finish.mjs screen finishes | Caption styles as library entries with pictures; a VFX tool for code films (particles, weather); picture examples for the colour looks |
+| 12 | Finish | Done (2.24.0) | Colour guide and `grade.mjs` (check, scopes, sheet, balance, match, 13 looks, LUTs); VFX guide; captions and export guide, `captions.mjs` (6 styles, burn-in, SRT, check) and `export.mjs` (a file per platform, check); finish.mjs screen finishes | Caption styles as library entries with pictures; a VFX tool for code films (particles, weather) |
 | 13 | Package | Done (2.20.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
 | 14 | Publish | Mostly done (2.20.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
 | 15 | Promote | Partly | Publishing guide section | A promotion guide: repurposing, community, collaborations, comments |
@@ -47,7 +47,7 @@ Legend: **Done**, **Partly**, **Not started**.
 4. Next: remake the Blender people pictures (lighting, camera, movement, shot plans, storyboards) with chat image makers, in batches.
 5. Done (2.24.0): colour, VFX, captions and export.
 6. Done (2.23.0): the editing guide and edit recipes by kind of video, with code mockups.
-7. Camera guide page, idea guide, research guide, plan template.
+7. Camera guide (done, 2.25.0), idea guide, research guide, plan template.
 8. Make: shooting guide, AI video model guide.
 9. The guided project: `project.mjs` and the worked example.
 10. Promote and measure guides.

@@ -86,6 +86,16 @@ node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wa
 node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
+## Camera
+
+For shot sizes, angles, lenses, moves, rigs, focus, composition, coverage and vertical framing, read `guides/camera.md`. Every move needs a reason; the default is eye level, a normal lens, still:
+
+```sh
+node scripts/camera.mjs --pick interview            # recipe for a feeling or job (--pick list)
+node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # plain sentence for a video model
+node scripts/camera.mjs --check script.txt          # jump cuts, fighting moves, too much motion
+```
+
 ## Finish: colour, effects, captions, export
 
 Before export, read `guides/colour.md` (correct, then match, then the look), `guides/vfx.md` when a shot needs an effect, and `guides/captions.md` for words on screen and export:
