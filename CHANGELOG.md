@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.37.1 (2026-12-04)
+
+- Voice timing reads numbers the way whisper writes them ("a hundred and eight" is "108", "twelve" is "12"), finds a line by its second or third word when the first was heard differently, and walks each line's words so the next line is searched from where this one really ends. Tested on the 153 s Odyssey: 58 of 61 cuts and strikes within 0.2 s of the hand timing, and it fixed a cut on the bridges film that fell mid-line.
+
 ## 2.37.0 (2026-12-04)
 
 - `sheet.mjs --lines lines.txt --voice vo.mp3` times the whole sheet to a recorded voice: one shot per line, each cut just before its line, each strike on the stressed word (marked *like this*, or guessed). Word times from whisper.cpp or `--words words.json`. Tested on the 120 s bridges film: all 41 strikes land on their words.

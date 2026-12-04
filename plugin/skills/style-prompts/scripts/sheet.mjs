@@ -31,7 +31,7 @@ function words() {
   }
   const j = JSON.parse(fs.readFileSync(f, 'utf8'));
   const W = j.transcription ? j.transcription.map(t => ({ w: n(t.text), a: t.offsets.from / 1000, b: t.offsets.to / 1000 })) : (j.words || j).map(t => ({ w: n(t.word ?? t.w ?? t.text), a: +(t.start ?? t.a), b: +(t.end ?? t.b) }));
-  return W.filter(t => t.w);
+  return W.filter(t => t.w).map(t => ({ ...t, w: digits([t.w])[0] })); // "one" and "1" compare the same
 }
 
 // the stressed word when none is marked: a turn word (not, never, nobody, wrong), else a number, else the last word that matters
@@ -43,18 +43,37 @@ function stress(l) {
   return all.find(w => NEG.has(w)) || all.find(w => NUM.test(w)) || body[0].filter(w => !STOP.has(w)).pop() || all[0];
 }
 
+// whisper writes numbers as digits: turn "a hundred and eight" into "108" and "twelve" into "12" before matching
+const U = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), T = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+function digits(toks) {
+  const out = []; let v = null, i = 0;
+  const val = w => U.includes(w) ? U.indexOf(w) : T.includes(w) ? 20 + 10 * T.indexOf(w) : null;
+  for (; i < toks.length; i++) {
+    const w = toks[i], x = val(w), nx = toks[i + 1];
+    if (x !== null) v = (v || 0) + x;
+    else if (w === 'hundred' && (v !== null || out[out.length - 1] === 'a')) { if (v === null) { out.pop(); v = 1 } v *= 100 }
+    else if (w === 'and' && v !== null && val(nx) !== null) continue;
+    else { if (v !== null) out.push(String(v)), v = null; out.push(w) }
+  }
+  if (v !== null) out.push(String(v));
+  return out;
+}
+
 // one shot per voice line: cut 0.12 s before the line's first word, strike on its stressed word
 function voiced(W) {
   const L = fs.readFileSync(a.lines, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean), out = arc(o, P, L.length, D && D.beats);
   let p = 0; const start = [], key = [];
   L.forEach((l, i) => {
-    const toks = l.split(/\s+/).map(n).filter(Boolean), f = toks[0], ok = t => t.w === f || (t.w.length > 2 && f.startsWith(t.w)) || (f.length > 2 && t.w.startsWith(f));
-    let j = W.findIndex((t, k) => k >= p && k - p <= 8 && ok(t));
+    const toks = digits(l.split(/\s+/).map(n).filter(Boolean)), ok = f => t => t.w === f || (t.w.length > 2 && f.startsWith(t.w)) || (f.length > 2 && t.w.startsWith(f));
+    // the first word, else the second or third (whisper may write "a hundred" as "108"), stepping back to where the line starts
+    let j = -1; for (let q = 0; q < Math.min(3, toks.length) && j < 0; q++) { const m = W.findIndex((t, k) => k >= p + q && k - p <= 8 + q && ok(toks[q])(t)); if (m >= 0) j = Math.max(p, m - q) }
     if (j < 0) { j = Math.min(W.length - 1, p); console.error('line ' + (i + 1) + ' not matched to the voice; placed after line ' + i + ': ' + l) }
     start.push(W[j].a);
-    const mark = (l.match(/\*([^*]+)\*/) || [])[1], want = mark ? n(mark.split(/\s+/)[0]) : stress(l);
+    const mark = (l.match(/\*([^*]+)\*/) || [])[1], want = digits([mark ? n(mark.split(/\s+/)[0]) : stress(l)])[0];
     const hit = W.slice(j, j + toks.length + 2).find(t => t.w === want || t.w.startsWith(want) || (t.w.length > 3 && want.startsWith(t.w)));
-    key.push(hit ? hit.a : null); p = j + Math.max(1, toks.length - 2);
+    // walk the line's words through the voice so the next search starts where this line really ends ("108" is one word for four)
+    let k = j; for (const w of toks) { const m = W.slice(k, k + 3).findIndex(ok(w)); if (m >= 0) k += m + 1 }
+    key.push(hit ? hit.a : null); p = Math.max(j + 1, k - 1);
   });
   const total = W[W.length - 1].b + 1.6;
   out.forEach((s, i) => { s.from = i ? Math.max(0, start[i] - .12) : 0; s.to = i < L.length - 1 ? start[i + 1] - .12 : total; s.line = L[i].replace(/\*/g, ''); s.strike = key[i] ?? (s.from + s.to) / 2; s.words = W.filter(t => t.a >= s.from && t.a < s.to).map(t => [t.w, +t.a.toFixed(2)]) });
