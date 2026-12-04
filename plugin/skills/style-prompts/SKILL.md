@@ -17,6 +17,16 @@ Run the scripts from this skill's folder (the one with this file), and write the
 
 When someone wants a video and has not said much, first ask what it is for: who will watch, on which platform, what they should feel or do, how long, and what the user already has (face, voice, footage, brand, music). Then walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done.
 
+## Rank the whole road
+
+After step 0, rank the choices for every stage from SS (best fit) to F (avoid), and show the user the top of each list with its reason, so picking is easy:
+
+```sh
+node scripts/rank.mjs --idea "the user's idea" --for shorts --goal explain --face no --budget free --level first
+```
+
+Goals: explain, story, teach, sell, entertain, review, news, vlog. Say plainly that the ranks are a start from rules; the user's taste decides. Never recommend an F choice. Push for one original choice: a niche angle, a style mix, real effort. Read the "Originality wins" part of `guides/lifecycle.md`.
+
 ## Script
 
 Before any film with words, write the script with `guides/script.md`. Open with the triple hook, then pick a method:
@@ -39,6 +49,15 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 ```
 
 It writes `shots.md` (shot list, problems to fix, and a prompt per shot with `--style`), `boards.html` (printable) and `animatic.html`. Put pictures in `boards/pics` as shot01.png, shot02.png and run it again. Show the user the boards or the animatic and get a yes before making finished shots.
+
+## Sound
+
+For voice, music, effects or the mix, read `guides/sound.md`. Mix and check:
+
+```sh
+node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wav --for reels
+node scripts/mix.mjs --check film.mp4 --for youtube
+```
 
 ## Publish
 

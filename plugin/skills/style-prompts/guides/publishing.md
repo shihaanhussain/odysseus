@@ -56,6 +56,18 @@ Frame by frame, the losing version had a bright office, a calm face, title case 
 
 Why yellow: on a screen yellow is almost as bright as white (about 93 against white 100, red 21, blue 7), so a yellow box is the brightest patch and is read first, even before the face. Treat this as a rule of brightness, not magic: the test was not controlled, and channel size, expression and wording also differ. Use one accent colour only; if the room is yellow, the box must be another colour that is still the brightest patch.
 
+### Not everything is yellow
+
+The yellow box is one tested layout for one kind of video (a person giving advice). The rule underneath is **one bright accent that stands apart from the picture**. Other strong channels never use yellow:
+
+- **Picture only:** no words at all; a striking frame, one subject, strong light (documentaries, travel, art).
+- **Illustrated:** the video's own drawn style, a character and an object, no photo (animation and explainers).
+- **Map or diagram:** one place or one part circled, the rest quiet (history, geography, engineering).
+- **White type on black,** small and calm (essays, film channels).
+- **A colour that belongs to you:** the same accent on every video, so people know it is you before they read.
+
+`thumb.mjs` now picks the accent from the picture when you do not give one: the bright colour furthest from the picture's own colours (orange on a blue sea, cyan on green, lime on purple). Give your own with `--accent "#hex"`, or `--accent auto` to let it choose. Only the yellow-box look keeps yellow by default.
+
 Make it: `node scripts/thumb.mjs --pic face.jpg --text "I tried|living on|*\$1 A DAY*" --look yellow-box out`
 
 ### The looks in thumb.mjs

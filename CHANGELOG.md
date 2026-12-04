@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.21.0 (2026-12-04)
+
+- New sound guide: recording and cleaning a voice, AI voices done honestly, dialogue, choosing and licensing music, effects, foley, ambience, the mix, loudness for every platform, listening three ways, no slop, three levels.
+- New `mix.mjs`: cleans a voice, dips the music under it, adds effects and ambience, and sets the platform's loudness in two passes; `--check` measures a finished film (loudness, peaks, range, silence at the start, dead gaps).
+- New `rank.mjs`: one idea, platform and goal in; hook stances, story methods, visual styles, camera, light, edit styles, sound and thumbnails ranked from SS to F out, each with its reason. Slop and copies of famous channels' looks rank low.
+- The script guide has what top short-form teachers say about hooks and stories, checked: find the key picture first, four layers that say one thing, six stances for any idea, the order of the opening, villains, rehooks, one repeatable line, the attention ladder, and a table of what is proven and what is folklore.
+- Thumbnails are not always yellow: with no `--accent`, `thumb.mjs` picks the bright colour furthest from the picture. The publishing guide shows other looks top channels use.
+- The whole-road guide ranks every choice up front and explains why originality, the right niche and visible effort beat AI slop.
+- Six lighting portraits remade with a chat image maker instead of Blender figures: loop, butterfly, split, rim, underlight, golden hour backlight.
+
 ## 2.20.0 (2026-12-04)
 
 - New section, Thumbnails and covers: 14 styles with pictures (yellow box, big word, number, question band, quote card, clean picture, circle and arrow, map circle, series badge, versus, before and after, top hook cover, yellow box cover, reel grid covers), and a list page.

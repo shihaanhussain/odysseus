@@ -21,7 +21,7 @@ Legend: **Done**, **Partly**, **Not started**.
 | 8 | Light | Done | 297 lighting styles, lighting guide with levels | Nothing big |
 | 9 | Make | Partly | Code films (28), film.mjs, render, finish; video plans per style | A shooting guide (phone, framing, sound on set); an AI video model guide (prompting, consistency, credits); a Blender path |
 | 10 | Edit | Partly | 79 editing styles | An editing guide (rhythm, J and L cuts, pacing for each platform); more edit styles |
-| 11 | Sound | Partly | `beats.mjs`, sound.mjs, music in no-slop guide | A sound guide: voice recording and cleanup, dialogue, music choice and licensing, sound effects, the mix and loudness |
+| 11 | Sound | Done (2.21.0) | Sound guide, `mix.mjs` (clean, duck, loudness, check), `beats.mjs`, sound.mjs | Voice recording demo; a free effects library list |
 | 12 | Finish | Not started | finish.mjs grades per style | Colour grading guide, VFX guide, caption and subtitle styles, export settings per platform |
 | 13 | Package | Done (2.20.0) | Publishing guide, `thumb.mjs` (10 looks, badge, test sheet), `publish.mjs` checks, 14 thumbnail and cover styles with pictures, hooks per platform | Thumbnail A/B log template (in the measure guide) |
 | 14 | Publish | Mostly done (2.20.0) | Publishing guide checklists; studies of thumbnail and title changes that lifted views, breakout long videos, Shorts, Reels and TikToks | A Facebook-only study; best posting times per platform |
@@ -41,10 +41,17 @@ Legend: **Done**, **Partly**, **Not started**.
 ## Order of work
 
 1. Done: publishing (2.18.0), thumbnail and cover styles with pictures and the per-platform studies (2.20.0).
-3. Post-production: the sound guide (voice, dialogue, music, effects, mix), then colour, VFX and captions.
+2. Done (2.21.0): the sound guide and `mix.mjs`; hooks and story checked against what top teachers say; `rank.mjs` (SS to F for the whole road); accents not always yellow; first style pictures made in ChatGPT instead of Blender.
+3. Post-production: colour, VFX and captions.
 4. Editing guide and more edit styles.
 5. Camera guide page, idea guide, research guide, plan template.
 6. Make: shooting guide, AI video model guide.
 7. The guided project: `project.mjs` and the worked example.
 8. Promote and measure guides.
 9. Audit the thinner style sections: colour grades, typography, transitions, logos and branding, product and adverts, character design, hooks.
+
+## Next big steps (asked for on 2026-12-04)
+
+- **Pictures from chat image makers.** Blender pictures for people (lighting and camera) look the same after a while. Remake them in ChatGPT or Grok, in batches, after a look at the pilot (6 lighting portraits done in 2.21.0).
+- **A second brain.** The skill recommends for the whole pipeline once the maker says what they want (`rank.mjs` is the first part). Next: `project.mjs` keeps the brief, the picks and every stage's files, and learns from the maker's own numbers.
+- **An agentic operating system.** After the pipeline is complete: agents for each stage (research, script, board, make, edit, sound, package, publish, measure) that hand work to each other, with the maker approving at each gate.

@@ -50,6 +50,61 @@ Strong: "The Odyssey took ten years. The war before it took ten too. But the ten
 
 Never open with a greeting, your name, "in this video", or a long build-up. Say who you are later, if at all.
 
+### Find the key picture first
+
+Before writing a word of the hook, find the picture for the first three to five seconds. The hook is written to that picture, not the other way round. If you cannot show the idea (only abstract words like "the future of storytelling"), make a picture that shows it, or choose another idea. A hit and a flop by the same maker differed mostly here: "life-size floor plans" showed exactly what was said; "generative world models" showed rooms that did not match the words.
+
+### Four layers say one thing
+
+A hook has four layers, and they must agree:
+
+| Layer | What it is | Rule |
+|---|---|---|
+| Picture | The first frame and its motion | Enough motion to catch the eye, not so much it confuses |
+| Words on screen | Three to five big words | The spoken hook boiled down, placed on the thing they name |
+| Spoken | The first one to three sentences | Short, plain, staccato |
+| Sound | Music and effects | Fits the mood; one hit on the turn |
+
+People look, then hear, then look back to check. If the picture says one thing and the voice another, they get lost and leave.
+
+### Six stances for the same idea
+
+Any topic can open from any of these. Pick the one that gives the biggest contrast with the key picture:
+
+| Stance | The contrast | Example (a new backpack) |
+|---|---|---|
+| Future | Now versus what is coming | "This backpack changes how people travel." |
+| Test | I tried it, here is what happened | "I carried it 7,000 miles. It has three flaws." |
+| Lesson | Here is how to do it right | "Pack for a summer abroad like this." |
+| Stun | A picture or sound that stops the thumb, then any other stance | Fast match cuts of ten backpacks: "Which one is best?" |
+| Secret | You do not know this yet | "The company is not telling you about this flaw." |
+| Against | Everyone believes X, I say Y | "Everyone loves this bag. Daily, it is overrated." |
+
+### Order of the opening
+
+Lead with **what is happening and why it matters**, then **who and how we know**, then **where and when** as colour. "The future of film is changing. A studio head is worried. He said it on stage last week." Not "Last week, at a conference, ..."
+
+### Common ground
+
+Start where the viewer already is: their pain or the benefit ("If you want better sleep..."), or wrap the strange thing in something they know (a famous place, film or object as a comparison). New words with no anchor make people feel lost, and they leave.
+
+### Curiosity, not bait
+
+A good hook opens a gap the video really closes, early. Bait is a promise the video does not keep. Viewers leave, and platforms measure whether people were satisfied, not only whether they clicked. The test: would the viewer say "that was worth it" at the end?
+
+### What is proven, and what is folklore
+
+| Claim you will hear | What is true |
+|---|---|
+| "Curiosity is a gap between what you know and want to know" | Yes, a well-tested idea in psychology since 1994. Curious brains also remember more |
+| "Pictures are 100 times stronger than words" | The number is invented. Pictures are understood before speech, so lead with them |
+| "Attention spans are now shorter than a goldfish's" | A myth from a marketing report. People switch screens more often; they can still watch an hour if it is good |
+| "The classic story arc is dead online" | Too strong. The opening must be strong; the middle can still be a classic shape |
+| "Half your viewers leave in 30 seconds" | Often true on YouTube, but read your own retention graph |
+| "Each step releases more dopamine" | A teaching picture. Anticipation and reward are real; the exact ladder is not measured |
+
+Use the rules; do not repeat the folklore to your audience.
+
 ## Step 2. Pick a shape
 
 Choose one method for the body. Run `--method <id>` to get its beats and word counts for your length.
@@ -88,6 +143,18 @@ Old stories climb slowly to one climax. Short videos cannot wait. Start at 70 ou
 4. **Rehook:** answer part of it and open the next question straight away.
 
 Put the biggest change of picture, camera or sound on each headfake. Several loops make the video; the last one closes with the payoff.
+
+### Five things every story needs online
+
+1. **A villain.** Not always a person: a rule, a myth, the sea, the old way. Hero against nothing is dull.
+2. **Someone to root for.** Make the viewer see themselves in the hero or the cause.
+3. **Rehooks.** Close one question and open the next before the energy drops.
+4. **One line people can repeat.** The whole story in a sentence a viewer could tell a friend. Say a hard point twice: once plainly, once as to a child.
+5. **Pictures for every point.** If you have to describe a picture in words, show it instead.
+
+### The attention ladder
+
+Check every video climbs these steps: **catch** the eye (colour, motion, light, in your own look, not the same as everyone), **ask** a question in the viewer's head, let them **guess** (and headfake), **answer** with something they did not expect, then earn **liking** (a real person, a voice, taste) and **trust** (useful again and again). Faceless channels find the last two hard: give them a recognisable voice, style and point of view.
 
 ### But and therefore
 

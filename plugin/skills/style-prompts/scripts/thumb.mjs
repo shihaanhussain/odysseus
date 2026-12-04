@@ -23,7 +23,24 @@ if (!LOOKS.includes(look)) { console.error(`No look "${look}". Looks: ${LOOKS.jo
 for (const f of [a.pic, a.pic2, a.font]) if (f && !fs.existsSync(f)) { console.error('File not found: ' + f); process.exit(1); }
 if ((look === 'versus' || look === 'before-after') && !a.pic2) { console.error(look + ' needs --pic2'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
-const accent = a.accent || (look === 'circle' ? '#FF2A2A' : '#FFD400');
+// The accent is the one colour that must be the brightest, most different patch. Yellow is only one answer:
+// with no --accent (or --accent auto) it is picked from the picture, as the bright colour furthest from the picture's own colours.
+function autoAccent(file) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'scale=8:8', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
+  if (r.status || !r.stdout?.length) return '#FFD400';
+  const px = []; for (let i = 0; i + 2 < r.stdout.length; i += 3) px.push([r.stdout[i], r.stdout[i + 1], r.stdout[i + 2]]);
+  const hue = ([R, G, B]) => { const mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn; if (!d) return [0, 0]; const h = mx === R ? ((G - B) / d) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4; return [(h * 60 + 360) % 360, d / 255]; };
+  const H = px.map(hue);
+  const CHOICES = { '#FFD400': 51, '#00E5FF': 187, '#B6FF00': 77, '#FF7A00': 29, '#FF3D8B': 335, '#FFFFFF': -1 };
+  let best = '#FFD400', score = -1;
+  for (const [c, h] of Object.entries(CHOICES)) {
+    // distance from every coloured pixel's hue, weighted by how coloured it is; white wins only on very colourful pictures
+    const d = h < 0 ? 40 + 60 * (H.reduce((s, [, sat]) => s + sat, 0) / H.length) : H.reduce((s, [ph, sat]) => s + Math.min(Math.abs(ph - h), 360 - Math.abs(ph - h)) * (0.3 + sat), 0) / H.length;
+    if (d > score) { score = d; best = c; }
+  }
+  return best;
+}
+const accent = a.accent && a.accent !== 'auto' ? a.accent : look === 'yellow-box' && !a.accent ? '#FFD400' : look === 'circle' && !a.accent ? '#FF2A2A' : autoAccent(a.pic);
 const url = f => pathToFileURL(path.resolve(f)).href;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const lines = (a.text || '').split('|').map(s => s.trim()).filter(Boolean);

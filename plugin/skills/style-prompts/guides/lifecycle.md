@@ -33,6 +33,28 @@ Answer five questions in one line each:
 
 **Hand on:** the five answers.
 
+### Rank every choice before you start
+
+With the five answers, get a ranked list for the whole road, from SS (best fit) to F (avoid): hook stance, story method, visual style, camera, light, editing, sound and thumbnail or cover.
+
+```sh
+node scripts/rank.mjs --idea "why ships vanish in the Bermuda Triangle" --for shorts --goal explain --face no --budget free
+```
+
+Read the reason on each line. The ranks come from rules and the style data, so they are a start, not a verdict. F means it reads as slop or fights the brief; one original choice that no list expected beats ten safe ones.
+
+### Originality wins
+
+When makers ask strangers to judge a faceless channel, the answers repeat: too crowded, generic AI pictures, a flat AI voice, nothing that could only come from this maker. YouTube stopped paying for mass-made, template and near-identical videos in July 2025 ("inauthentic content"). AI is allowed; AI as the whole process is not what people watch.
+
+What wins instead:
+
+1. **The right niche:** a small group of people with a real itch, not "everyone".
+2. **An angle only you have:** your test, your trip, your trade, your opinion with proof.
+3. **Visible effort:** research, a real voice, a look you built, shots you planned.
+4. **Something new:** a format, a style or a mix of styles the niche has not seen. Use `node scripts/find.mjs --surprise 5` and the style mixer to find one.
+5. **AI as a tool inside your process:** for boards, tests and parts, checked and changed by you.
+
 ## Stage 1. Idea
 
 **Job:** find one idea worth the viewer's time.
@@ -171,6 +193,8 @@ Use the editing styles (list page Video editing).
 - **Sound effects:** a sound for what we see, not for every cut.
 - **Mix:** voice on top. Music under the voice by about 15 to 20 dB. Aim for about -14 LUFS for most online platforms.
 - **No slop:** the same synth bed from start to end. Let the music change when the story turns.
+
+Read `guides/sound.md`. Mix and check with `node scripts/mix.mjs`.
 
 **Hand on:** a mixed track.
 
