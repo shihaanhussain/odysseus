@@ -4,7 +4,7 @@
 
 <h1 align="center">Style Bible</h1>
 
-<p align="center"><b>4,708 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>4,716 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><b>Open the gallery</b></a> ·
@@ -15,8 +15,8 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/style-bible/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-4%2C708-111" alt="4,708 styles">
-  <img src="https://img.shields.io/badge/pictures-4%2C708-111" alt="4,708 pictures">
+  <img src="https://img.shields.io/badge/styles-4%2C716-111" alt="4,716 styles">
+  <img src="https://img.shields.io/badge/pictures-4%2C716-111" alt="4,716 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
@@ -73,7 +73,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 
 ## What you get
 
-- **4,708 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
+- **4,716 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
 - **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
@@ -96,7 +96,7 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 <tr><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/style-bible/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 4,708](https://shihaanhussain.github.io/style-bible/)
+[See all 4,716](https://shihaanhussain.github.io/style-bible/)
 
 ## Sections
 
@@ -107,15 +107,15 @@ The source of each film is in [`examples`](plugin/skills/style-prompts/examples)
 | Camera and shots | 204 |
 | Lighting | 297 |
 | Animation | 538 |
-| Film and documentary | 189 |
-| Painting and illustration | 340 |
+| Film and documentary | 191 |
+| Painting and illustration | 345 |
 | History and world art | 342 |
 | Architecture and interiors | 205 |
 | Fashion and subcultures | 78 |
 | Traditional crafts | 222 |
 | Print and graphic design | 123 |
 | Data, maps and diagrams | 144 |
-| Photography | 134 |
+| Photography | 135 |
 | Games | 169 |
 | 3D and miniature | 73 |
 | Light, motion and effects | 118 |

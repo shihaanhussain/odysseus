@@ -1,13 +1,17 @@
 # Changelog
 
-## 2.13.0 (2026-12-04)
+## 2.14.0 (2026-12-04)
 
 - Camera styles now play their own move when shown as a film: zoom out goes out, tilt up goes up, pan left goes left, orbits circle. Before, every camera style pushed in, so many looked reversed.
 - New section, Lighting: 297 face patterns, setups and ratios, contrast, tools, daylight, lamps, colour, shadows, air, stage and screen genres, product, moving, computer and story light. Every picture was lit with real light sources in 3D.
 - New list page, Lighting styles and setups: 366 styles with the existing ones.
 - New lighting guide, in the skill and on the site.
-- 4,708 styles.
+- 4,716 styles.
 
+## 2.13.0 (2026-12-04)
+
+- 8 more famous styles, each with its own picture: Annie Leibovitz painted portraits, Orozco fire murals, Tamayo earth figures, Hirst spots and specimens, Koons mirror sculptures, Winslow Homer sea watercolours, a glowing alien jungle epic and a summer shark thriller. 4,419 styles.
+- Raphael, Millais, Waterhouse, Apex and Alien now find the styles that already cover them.
 
 ## 2.12.1 (2026-12-04)
 
