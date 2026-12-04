@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 2.12.1 (2026-12-04)
+
+- Claymation, puppet stop-motion, film noir and samurai anime films are back, now drawn in code with sound. 27 films, all code.
+
 ## 2.12.0 (2026-12-04)
 
 - Cleaner detailed prompts for still pictures: no sound or timing words, no video checks, no sentence said twice, and no repeated or contradicting negatives. 2,142 of 4,411 prompts changed.
