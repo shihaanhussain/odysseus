@@ -6,6 +6,10 @@
 - New `board.mjs`: turns a script into a timed shot list, printable boards and an animatic that plays each shot with its camera move, words and on-screen text, and renders to MP4. It flags shots with no picture, too many words for their time, jump cuts and every shot pushing in. With `--style` it writes a picture prompt for every shot.
 - The lifecycle and the skill now go script, then boards, then building.
 
+## 2.16.1 (2026-12-04)
+
+- A risograph film made under the new rule: why your ears pop on a plane. Three inks, air drawn as halftone dots, cuts and the pop on the beat. 28 films.
+
 ## 2.16.0 (2026-12-04)
 
 - New guide, The whole road: every stage of making a video, from what it is for, the idea and research to publishing, promoting and reading the numbers. Each stage has a first-video, getting-good and pro level and a rule against slop.
