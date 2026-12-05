@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.38.0 (2026-12-04)
+
+- The launch film is the hero of the README and the homepage: 32 seconds, vertical, made with the skill from library pictures, films drawn in code, a Fish voice and music written in code. docs/films/launch.mp4 (5 MB, plays with sound), launch.gif preview and launch.jpg poster. The old six-picture film stays one link away.
+
 ## 2.37.1 (2026-12-04)
 
 - Voice timing reads numbers the way whisper writes them ("a hundred and eight" is "108", "twelve" is "12"), finds a line by its second or third word when the first was heard differently, and walks each line's words so the next line is searched from where this one really ends. Tested on the 153 s Odyssey: 58 of 61 cuts and strikes within 0.2 s of the hand timing, and it fixed a cut on the bridges film that fell mid-line.
