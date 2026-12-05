@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.0 (2026-12-05)
+
+- Directors now shape still pictures, not only video plans. `find.mjs --prompt <style> --director <id>` (and every `directed-like-…` style on its own) adds the director's framing, format and lens (Nolan: IMAX and 65 mm, people small against real structures, 2.20 to 1.43 aspect), their light, and a one-frame clue of their story shape (Nolan: three timelines meeting). The viewpoint follows the director, and copies of their famous shots are excluded.
+
 ## 3.3.0 (2026-12-05)
 
 - Director colour palettes: all 51 directors (Nolan, Villeneuve, Fincher, Wes Anderson, Wong Kar-wai and the rest) have six colours, saturation, contrast, black level and a line on the light, in `directors.json`.

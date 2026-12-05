@@ -82,10 +82,12 @@ Direction comes before the script: the style decides how a video looks, the dire
 node scripts/find.mjs --director list
 node scripts/find.mjs --director nolan
 node scripts/find.mjs --video <style> --subject "..." --director nolan
+node scripts/find.mjs --prompt <style> --subject "..." --director nolan   # a still framed, lit and shot as Nolan would
+node scripts/grade.mjs film.mp4 out.mp4 --look nolan --strength 0.7    # footage in the director's palette
 node scripts/script.mjs --director nolan --seconds 60
 ```
 
-A director changes the story beats (Nolan: the effect first, timelines cross-cut, a hidden fact paid off at the end), adds camera, cut and sound rules, a direction line in the key still prompt, and checks. Use one director per video, two at most. Borrow the method, never their scenes, characters, music or titles. Read `guides/direction.md`.
+A director changes the story beats (Nolan: the effect first, timelines cross-cut, a hidden fact paid off at the end), adds camera, cut and sound rules, the director's format, lens, light and a one-frame story clue in every still prompt, a colour palette and grade, and checks. Use one director per video, two at most. Borrow the method, never their scenes, characters, music or titles. Read `guides/direction.md`.
 
 ## Script
 

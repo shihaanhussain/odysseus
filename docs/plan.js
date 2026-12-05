@@ -19,7 +19,7 @@ function cleanNeg(list) { const seen = new Map(); for (let x of list) { if (TIME
 function once(lines) { const seen = new Set(); return lines.map(l => { const i = l.indexOf(': '); if (i < 0) return l; const parts = l.slice(i + 2).split(/(?<=\.)\s+/).filter(p => { const k = p.toLowerCase().replace(/[^a-z ]/g, '').trim(); if (k.length < 18) return true; if (seen.has(k)) return false; seen.add(k); return true }); return parts.length ? l.slice(0, i + 2) + parts.join(' ') : '' }) }
 
 // Everything a picture needs: subject, look, medium, colour, light, frame, surface, and what to keep out.
-function detail(o, P, subject, shape = '16:9') {
+function detail(o, P, subject, shape = '16:9', D = null) {
   const { img, grp, own, not, r, move, hand } = parts(o, P), sec = P.sections[o.section], look = o.look.replace(/[.]$/, '');
   const name = look.toLowerCase().startsWith(o.name.toLowerCase()) ? look : o.name + ': ' + look;
   const view = { '16:9': 'wide frame, read left to right', '9:16': 'tall frame, subject in the middle third, top and bottom kept calm', '1:1': 'square frame, subject centred or on one diagonal' }[shape] || shape;
@@ -30,13 +30,16 @@ function detail(o, P, subject, shape = '16:9') {
     still(own) ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(still(own))) : '',
     o.scene ? 'LAYOUT IDEA, adapted to the subject: ' + dot(o.scene) : '',
     'KEY MOMENT: choose the single instant that suggests this, frozen: ' + dot(still(move) || move) + ' Show what just happened and what is about to happen.',
+    // A director (scripts/directors.json) decides framing, lens, format, light and what the frame reveals; the style still decides how it is drawn.
+    D ? 'DIRECTED LIKE ' + D.name.toUpperCase() + ': ' + dot(D.camera) + (D.crew ? ' Format and lens: ' + dot(D.crew.camera.methods) : '') : '',
+    D ? 'STORY IN ONE FRAME: ' + dot(D.moves[0]) + ' Make it a visible clue in this single picture' + (o.section === 'Direction' ? '.' : ', adapted to the subject, as in: ' + dot(D.picture)) : '',
     'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
     'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
     'SHAPE LANGUAGE: ' + dot(up(sec.shape)),
     'LINE AND EDGES (as far as this style has them): ' + dot(up(sec.line)),
     'PALETTE: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(grp.palette)) + ' ' + dot(up(sec.colour)),
-    'LIGHT AND TONE: ' + dot(up(img.light)) + ' One light logic for the whole picture, and a clear light, middle and dark.',
-    'VIEWPOINT: ' + dot(up(sec.camera)),
+    'LIGHT AND TONE: ' + (D ? dot(D.light) + ' ' : '') + dot(up(img.light)) + ' One light logic for the whole picture, and a clear light, middle and dark.',
+    'VIEWPOINT: ' + (D ? 'as ' + D.name + ' frames it (above).' : dot(up(sec.camera))),
     'COMPOSITION: ' + dot(up(img.frame)) + ' ' + up(view) + ', ' + shape + ', artwork edge to edge, nothing important touching the border, one focal point with the strongest contrast.',
     'DEPTH: foreground, subject and background are separated by scale, overlap and value, only as far as this style allows depth.',
     'SURFACE: ' + dot(up(img.surface)) + ' ' + dot(up(sec.material)),
@@ -51,7 +54,7 @@ function detail(o, P, subject, shape = '16:9') {
     'CHECK BEFORE ACCEPTING: ' + (TIMED.test(r.check) || /\b(cuts?|clip|whole film|every shot|shots?)\b/i.test(r.check) ? '' : dot(up(r.check)) + ' ') + 'A stranger could name the style without being told.',
   ];
   const promptText = once(prompt.filter(Boolean)).filter(Boolean).join('\n');
-  const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))];
+  const negative = [...new Set([not, D && "copies of the director's famous shots, sets or characters", o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))];
   return { prompt: promptText, negative: cleanNeg(negative).filter(n => !wants(o.look + ', ' + (own || ''), n)).join(', ') };
 }
 

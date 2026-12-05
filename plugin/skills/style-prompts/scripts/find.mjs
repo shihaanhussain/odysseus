@@ -48,7 +48,7 @@ if (director && !slug) {
   if (!director && o.section === 'Direction') director = DIR.find(d => 'Directed like ' + d.name === o.name) || null;
   if (vid) { if (!subject) { console.error('Add --subject "what the video is about".'); process.exit(1) } console.log(video(o, plans(), subject, { seconds, shape, director })) }
   else if (short) console.log(subject ? mine(o, subject) : o.prompt);
-  else { const u = subject || 'the user\'s subject', d = blend ? mix(o, get(blend), plans(), u, shape) : detail(o, plans(), u, shape); console.log(d.prompt + '\n\nNEGATIVE: ' + d.negative) }
+  else { const u = subject || 'the user\'s subject', d = blend ? mix(o, get(blend), plans(), u, shape) : detail(o, plans(), u, shape, director); console.log(d.prompt + '\n\nNEGATIVE: ' + d.negative) }
 } else if (like) {
   const o = get(like), near = S.filter(x => x !== o && x.section === o.section && x.group === o.group), far = search(S, o.look, N, 30).map(h => h.o).filter(x => x !== o && !near.includes(x));
   [...near.slice(0, Math.ceil(limit / 2)), ...far].slice(0, limit).forEach(x => console.log(line(x)));
