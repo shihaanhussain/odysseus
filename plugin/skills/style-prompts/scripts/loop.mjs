@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// The content loop: make a video, post it, read its numbers, change one thing, make the next, until a formula wins.
+// One folder per channel holds every video, the formula (what is proven, tested, ruled out) and the script rules
+// learned from retention. See guides/loop.md.
+//   node scripts/loop.mjs channel <dir> --name "Strange History" --for shorts [--seconds 30] [--hook "question,shock number"] [--look "risograph,film-noir"] [--thumb ...] [--title ...]
+//   node scripts/loop.mjs next <channel> --title "The molasses flood"   the next video, with the one thing it tests already picked
+//   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300]
+//   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
+//   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
+//   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
+//   node scripts/loop.mjs due <channel or folder of channels> [--json]      check-ins due (2, 7 and 28 days after posting)
+//   node scripts/loop.mjs formula <channel>                 rebuild and print formula.md
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const argv = process.argv.slice(2), o = {}, pos = [];
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+const [cmd, ...rest] = pos, str = k => (o[k] && o[k] !== true ? String(o[k]) : '');
+const J = f => JSON.parse(fs.readFileSync(f, 'utf8')), W = (f, x) => fs.writeFileSync(f, JSON.stringify(x, null, 2) + '\n');
+const today = () => str('date') || new Date().toISOString().slice(0, 10), days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const band = n => !n ? '' : n <= 30 ? 'up to 30 s' : n <= 60 ? '31-60 s' : n <= 180 ? '1-3 min' : n <= 600 ? '3-10 min' : 'over 10 min';
+const SECS = { 'up to 30 s': 30, '31-60 s': 50, '1-3 min': 120, '3-10 min': 480, 'over 10 min': 900 };
+const SHORT = p => /short|reel|tiktok|facebook|square|feed/.test(p), list = s => s ? s.split(',').map(x => x.trim()).filter(Boolean) : [];
+const run = (n, args) => spawnSync(process.execPath, [path.join(here, n), ...args], { encoding: 'utf8' });
+const die = m => { console.error(m); process.exit(1); };
+const CHECKINS = [['48h', 2], ['7d', 7], ['28d', 28]];
+
+// ---- folders
+const chan = d => { d = path.resolve(d || '.'); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(d, 'channel.json'))) return d; d = path.dirname(d); } die('No channel.json here or above. Start one: node scripts/loop.mjs channel <dir> --name "..." --for shorts'); };
+const vid = d => { d = path.resolve(d || '.'); if (!fs.existsSync(path.join(d, 'project.json'))) die(`No project.json in ${d}`); return d; };
+const videos = c => { const v = path.join(c, 'videos'); return fs.existsSync(v) ? fs.readdirSync(v).sort().map(f => path.join(v, f)).filter(f => fs.existsSync(path.join(f, 'project.json'))) : []; };
+const picks = d => { const p = J(path.join(d, 'project.json')); return { length: band(p.seconds), ...(p.picks || {}) }; };
+
+// ---- the score of one video: its main numbers against the channel's usual (1 = usual)
+const metricsFor = ch => ch.metrics || (SHORT(ch.for) ? ['retention', 'stayed'] : ['ctr', 'retention']);
+const resultOf = d => { const r = J(path.join(d, 'project.json')).results || []; return r.find(x => x.at === '7d') || r.find(x => x.at === '28d') || r[r.length - 1] || null; };
+function scores(c, ch) {
+  const vs = videos(c).map(d => ({ d, name: path.basename(d), picks: picks(d), r: resultOf(d), exp: J(path.join(d, 'project.json')).experiment })), usual = {};
+  for (const m of [...metricsFor(ch), 'views']) { const xs = vs.map(v => v.r?.[m]).filter(x => typeof x === 'number' && x > 0); if (xs.length) usual[m] = med(xs); }
+  for (const v of vs) { const ms = metricsFor(ch).filter(m => typeof v.r?.[m] === 'number' && v.r[m] > 0 && usual[m]); v.score = ms.length ? Math.exp(ms.reduce((s, m) => s + Math.log(v.r[m] / usual[m]), 0) / ms.length) : null; }
+  return { vs, usual };
+}
+
+// ---- the formula. Each pick's own effect is separated from the others' (an additive model on log scores, fitted by
+// backfitting), so a hook that wins does not make the look tested beside it look good. A value is proven when 3+ videos
+// with it each beat the best other option, by 10% or more at the median; ruled out when it trails the best by 10%.
+function formula(c) {
+  const ch = J(path.join(c, 'channel.json')), { vs, usual } = scores(c, ch), scored = vs.filter(v => v.score !== null), dims = {}, E = {}, T = ch.test;
+  for (const dim of T) E[dim] = {};
+  const y = scored.map(v => Math.log(v.score)), eff = (v, dim) => E[dim][v.picks[dim]] || 0; let mu = 0;
+  for (let it = 0; it < 50; it++) {
+    for (const dim of T) {
+      const sum = {}, n = {}; scored.forEach((v, i) => { const k = v.picks[dim]; if (!k) return; const r = y[i] - mu - T.filter(x => x !== dim).reduce((s, x) => s + eff(v, x), 0); sum[k] = (sum[k] || 0) + r; n[k] = (n[k] || 0) + 1; });
+      for (const k in sum) E[dim][k] = sum[k] / n[k];
+      const ks = Object.keys(E[dim]), w = ks.reduce((s, k) => s + (n[k] || 0), 0); if (w) { const m = ks.reduce((s, k) => s + E[dim][k] * (n[k] || 0), 0) / w; for (const k of ks) E[dim][k] -= m; }
+    }
+    mu = scored.length ? y.reduce((s, yi, i) => s + yi - T.reduce((t, x) => t + eff(scored[i], x), 0), 0) / scored.length : 0;
+  }
+  for (const dim of T) {
+    const vals = [...new Set([...(ch.options[dim] || []), ...vs.map(v => v.picks[dim]).filter(Boolean)])], tried = vals.filter(val => E[dim][val] !== undefined);
+    dims[dim] = vals.map(val => {
+      const mine = scored.map((v, i) => [v, i]).filter(([v]) => v.picks[dim] === val), n = mine.length, others = tried.filter(x => x !== val), ref = others.length ? Math.max(...others.map(x => E[dim][x])) : null;
+      const adv = ref === null ? [] : mine.map(([v, i]) => y[i] - mu - T.filter(x => x !== dim).reduce((s, x) => s + eff(v, x), 0) - ref), m = adv.length ? med(adv) : 0;
+      const state = n >= 3 && ref !== null && adv.every(a => a > 0) && m >= Math.log(1.1) ? 'proven' : n >= 3 && ref !== null && (E[dim][val] - ref) <= -Math.log(1.1) ? 'ruled out' : n ? 'testing' : 'untested';
+      return { val, n, lift: ref === null ? 0 : +(Math.exp((E[dim][val] ?? 0) - ref) - 1).toFixed(2), state, tried: vs.filter(v => v.picks[dim] === val).length, effect: E[dim][val] };
+    });
+  }
+  const best = Object.fromEntries(T.map(dim => { const a = dims[dim], p = a.find(x => x.state === 'proven'), t = a.filter(x => x.n && x.state !== 'ruled out').sort((x, y) => y.effect - x.effect)[0]; return [dim, (p || t || a.find(x => x.state !== 'ruled out') || a[0] || {}).val]; }));
+  const locked = ch.test.every(dim => dims[dim].some(x => x.state === 'proven'));
+  return { ch, vs, scored, usual, dims, best, locked };
+}
+function plan(F) { // the next video: a baseline first, then one change at a time, and every fourth video repeats the best
+  const k = F.vs.length, base = { ...F.best };
+  if (F.scored.length < 3) return { kind: 'baseline', why: `${F.scored.length} of 3 videos have results: keep everything the same until the channel has a usual to compare with`, picks: base };
+  if (k % 4 === 3 || F.locked && k % 4 !== 0) return { kind: 'repeat', why: F.locked ? 'every part of the formula is proven: repeat it, and test one thing every fourth video so it does not go stale' : 'every fourth video repeats the best picks, to check they still win', picks: base };
+  const open = F.ch.test.filter(dim => !F.dims[dim].some(x => x.state === 'proven')).map(dim => ({ dim, alts: F.dims[dim].filter(x => x.val !== base[dim] && x.state !== 'ruled out') })).filter(x => x.alts.length);
+  const pool = open.length ? open : F.ch.test.map(dim => ({ dim, alts: F.dims[dim].filter(x => x.val !== base[dim] && x.state !== 'ruled out') })).filter(x => x.alts.length);
+  if (!pool.length) return { kind: 'repeat', why: 'no untried options left: add some to channel.json options', picks: base };
+  pool.sort((a, b) => Math.min(...a.alts.map(x => x.tried)) - Math.min(...b.alts.map(x => x.tried)) || F.ch.test.indexOf(a.dim) - F.ch.test.indexOf(b.dim));
+  const { dim, alts } = pool[0], to = alts.sort((a, b) => a.tried - b.tried)[0].val;
+  return { kind: 'test', dim, from: base[dim], to, why: `${dim} is not proven yet; "${to}" has been tried least`, picks: { ...base, [dim]: to } };
+}
+const pct = x => (x > 0 ? '+' : '') + Math.round(x * 100) + '%';
+function writeFormula(c) {
+  const F = formula(c), P = plan(F), ch = F.ch, L = [];
+  L.push(`# Formula: ${ch.name}`, '', `${ch.for}, ${F.vs.length} videos, ${F.scored.length} with results. Scored on ${metricsFor(ch).join(' and ')} against the channel's usual (${Object.entries(F.usual).map(([k, v]) => `${k} ${+v.toFixed(1)}`).join(', ') || 'none yet'}). Updated ${today()} by loop.mjs; edit channel.json, not this file.`, '');
+  L.push(F.locked ? '**A winning formula is in place:** every part below is proven. Keep making it; every fourth video tests one change so it does not go stale.' : `**No winning formula yet.** ${F.scored.length < 10 ? `Expect 10 to 20 videos with results before the picks settle.` : 'Keep testing the parts that are not proven.'}`, '');
+  const row = (s, f) => { const xs = ch.test.flatMap(dim => F.dims[dim].filter(f).map(x => `- ${dim}: **${x.val}** (${x.n} video${x.n === 1 ? '' : 's'}${x.n ? ', ' + pct(x.lift) + ' against the best other ' + dim : ''})`)); L.push(`## ${s}`, '', ...(xs.length ? xs : ['- none yet']), ''); };
+  row('Proven: keep', x => x.state === 'proven'); row('Testing', x => x.state === 'testing'); row('Ruled out: stop', x => x.state === 'ruled out'); row('Not tried yet', x => x.state === 'untested');
+  L.push('## The best picks now', '', ...ch.test.map(dim => `- ${dim}: ${F.best[dim] || '-'}`), '');
+  L.push('## Script rules (from retention)', '', ...((ch.rules || []).length ? ch.rules.map(r => `- ${r.say} (from ${r.from}, ${r.date})`) : ['- none yet: run loop.mjs retention <video> curve.csv after each video']), '');
+  L.push('## Next video', '', P.kind === 'test' ? `Test **${P.dim}**: "${P.from}" becomes "${P.to}". Everything else stays the same. ${P.why}.` : `${P.kind === 'baseline' ? 'Baseline' : 'Repeat'}: ${P.why}.`, '', `Picks: ${Object.entries(P.picks).map(([k, v]) => `${k} ${v}`).join(', ')}`, '', 'Start it: `node scripts/loop.mjs next ' + path.basename(c) + ' --title "..."`', '');
+  L.push('## Every video so far', '', '| Video | Changed | Score | Numbers |', '|---|---|---|---|', ...F.vs.map(v => `| ${v.name} | ${v.exp?.kind === 'test' ? `${v.exp.dim}: ${v.exp.to}` : v.exp?.kind || '-'} | ${v.score === null ? 'waiting' : pct(v.score - 1)} | ${v.r ? Object.entries(v.r).filter(([k]) => !['date', 'note'].includes(k)).map(([k, x]) => `${k} ${x}`).join(', ') : '-'} |`), '');
+  fs.writeFileSync(path.join(c, 'formula.md'), L.join('\n'));
+  return { F, P };
+}
+
+// ---- the script: blocks with a start time and the spoken words
+function script(d) {
+  const f = path.join(d, 'script.txt'), p = J(path.join(d, 'project.json')); if (!fs.existsSync(f)) return [];
+  const B = []; for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\]/); if (m) B.push({ t: +m[1] * 60 + +m[2], say: '' }); else if (B.length && /^HEAR:/i.test(line)) B[B.length - 1].say += line.replace(/^HEAR:\s*/i, '') + ' '; }
+  B.forEach((b, i) => { b.end = B[i + 1]?.t ?? p.seconds; b.say = b.say.trim(); b.words = b.say ? b.say.split(/\s+/).length : 0; }); return B;
+}
+const lineAt = (B, t) => B.find(b => t >= b.t && t < b.end) || B[B.length - 1];
+function addRule(c, r) { const p = path.join(c, 'channel.json'), ch = J(p); ch.rules = (ch.rules || []).filter(x => x.type !== r.type); ch.rules.push(r); W(p, ch); }
+
+// ---- commands
+if (cmd === 'channel') {
+  const d = path.resolve(rest[0] || die('loop.mjs channel <dir> --name "..." --for shorts')); const plat = (str('for') || 'shorts').toLowerCase(), short = SHORT(plat);
+  if (fs.existsSync(path.join(d, 'channel.json'))) die(`${d} already has a channel.json`);
+  fs.mkdirSync(path.join(d, 'videos'), { recursive: true });
+  const ch = { name: str('name') || path.basename(d), for: plat, seconds: +(str('seconds') || (short ? 30 : 600)), created: today(), test: ['hook', 'length', 'look', 'thumb', 'title'],
+    options: { hook: list(str('hook')).length ? list(str('hook')) : ['question', 'shock number', 'contrarian', 'cold open in the middle of the action', 'direct promise'],
+      length: list(str('length')).length ? list(str('length')) : short ? ['up to 30 s', '31-60 s'] : ['3-10 min', 'over 10 min'],
+      look: list(str('look')), thumb: list(str('thumb')).length ? list(str('thumb')) : ['yellow-box', 'big-word', 'number'], title: list(str('title')).length ? list(str('title')) : ['how', 'why', 'number', 'story'] },
+    metrics: short ? ['retention', 'stayed'] : ['ctr', 'retention'], rules: [] };
+  if (!ch.options.look.length) ch.test = ch.test.filter(x => x !== 'look');
+  W(path.join(d, 'channel.json'), ch); writeFormula(d);
+  console.log(`Made ${d}\n  channel.json  the options to test (edit them: your own hooks, looks, thumbnail styles, title types)\n  formula.md    proven, testing, ruled out, script rules, next video\n  videos/       one project folder per video\n\nNext: node scripts/loop.mjs next "${d}" --title "your first video"`); process.exit(0);
+}
+if (cmd === 'next') {
+  const c = chan(rest[0]), { F, P } = writeFormula(c), ch = F.ch, title = `${String(F.vs.length + 1).padStart(3, '0')} ${str('title') || 'video'}`; // numbered, so folders sort in order
+  const secs = SECS[P.picks.length] && band(ch.seconds) !== P.picks.length ? SECS[P.picks.length] : ch.seconds;
+  const r = run('project.mjs', ['new', title, '--for', ch.for, '--seconds', String(secs), '--in', path.join(c, 'videos'), ...['who', 'where', 'after', 'have', 'want', 'post', 'level'].flatMap(k => str(k) ? ['--' + k, str(k)] : [])]);
+  if (r.status) die(r.stderr || r.stdout); const d = (r.stdout.match(/^Made (.+)$/m) || [])[1].trim(), p = J(path.join(d, 'project.json'));
+  p.picks = Object.fromEntries(Object.entries(P.picks).filter(([k, v]) => v && k !== 'length')); p.picks.length = band(secs); p.planned = { ...p.picks }; p.experiment = { kind: P.kind, ...(P.kind === 'test' ? { dim: P.dim, from: P.from, to: P.to } : {}), why: P.why }; p.channel = path.relative(d, c);
+  W(path.join(d, 'project.json'), p);
+  const rules = (ch.rules || []).map(x => '- ' + x.say).join('\n') || '- none yet';
+  fs.appendFileSync(path.join(d, 'brief.md'), `\n## This video in the loop\n\n**Experiment:** ${P.kind === 'test' ? `${P.dim} "${P.to}" instead of "${P.from}". Change nothing else.` : P.kind + ': ' + P.why}\n\n**Picks:** ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\n**Script rules from earlier videos:**\n${rules}\n`);
+  console.log(`Made ${d}\n\n${P.kind === 'test' ? `This video tests ${P.dim}: "${P.from}" becomes "${P.to}". Everything else stays as the formula says.` : `${P.kind}: ${P.why}.`}\nPicks: ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\nMake it stage by stage: node scripts/project.mjs next "${d}"\nCheck the script against the rules: node scripts/loop.mjs check "${d}"\nWhen it is ready: node scripts/loop.mjs publish "${d}"`); process.exit(0);
+}
+if (cmd === 'result') {
+  const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');
+  const r = { date: today(), ...(at ? { at } : {}) }; for (const k of ['views', 'retention', 'stayed', 'ctr', 'likes', 'comments', 'shares', 'subs', 'watch']) if (str(k)) r[k] = +str(k).replace(/[,%]/g, '');
+  if (str('note')) r.note = str('note'); if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
+  p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
+  console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
+    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`); }
+  process.exit(0);
+}
+if (cmd === 'retention') {
+  const d = vid(rest[0]), f = rest[1] || die('loop.mjs retention <video> curve.csv'), p = J(path.join(d, 'project.json')), sec = +(str('seconds') || p.seconds), short = SHORT(p.for || '');
+  const pts = fs.readFileSync(f, 'utf8').split(/\r?\n/).map(l => l.split(/[,;\t]/).map(x => parseFloat(x))).filter(r => r.length >= 2 && r.every(x => !isNaN(x)));
+  if (pts.length < 5) die('Need a curve: one row per point, position and audience left (percent).');
+  const asPct = /%|percent|position/i.test(fs.readFileSync(f, 'utf8').split(/\r?\n/)[0]) || pts[pts.length - 1][0] === 100, T = pts.map(([x, y]) => ({ t: asPct ? x / 100 * sec : x, y }));
+  const B = script(d), at = s => { const i = T.findIndex(q => q.t >= s); return i < 0 ? T[T.length - 1].y : T[i].y; }, out = [], c = p.channel ? path.resolve(d, p.channel) : null;
+  const hookT = short ? 3 : 30, open = 100 - at(hookT), first = B[0];
+  out.push(`Opening: ${Math.round(open)} points gone by ${hookT} s${first ? ` (first line ${first.end - first.t} s, ${first.words} words: "${first.say.slice(0, 70)}")` : ''}.`);
+  if (open > (short ? 30 : 25) && first) { const r = { type: 'hook', max: Math.max(1.5, (first.end - first.t) - 1), say: `The first line ends by ${Math.max(1.5, (first.end - first.t) - 1)} s and names the topic: ${Math.round(open)} points left in the first ${hookT} s when it ran ${first.end - first.t} s`, from: path.basename(d), date: today() }; out.push('Rule: ' + r.say); c && addRule(c, r); }
+  const seg = []; for (let i = 1; i < T.length; i++) if (T[i].t > hookT) seg.push({ t: T[i - 1].t, drop: (T[i - 1].y - T[i].y) / Math.max(.001, T[i].t - T[i - 1].t) });
+  const avg = seg.length ? seg.reduce((s, x) => s + Math.max(0, x.drop), 0) / seg.length : 0, dips = seg.filter(x => x.drop > avg * 2 && x.drop > 0).sort((a, b) => b.drop - a.drop).slice(0, 3);
+  for (const x of dips) { const b = lineAt(B, x.t); out.push(`Dip at ${x.t.toFixed(1)} s: ${(x.drop / Math.max(avg, .001)).toFixed(1)} times the usual drop${b ? `, on "${b.say.slice(0, 70)}" (${b.words} words in ${(b.end - b.t).toFixed(1)} s)` : ''}.`); }
+  const wordy = dips.map(x => lineAt(B, x.t)).filter(b => b && b.words >= 10);
+  if (wordy.length && c) { const m = Math.max(6, Math.min(...wordy.map(b => b.words)) - 2), r = { type: 'words', max: m, say: `No spoken line over ${m} words: viewers left on lines of ${wordy.map(b => b.words).join(' and ')} words`, from: path.basename(d), date: today() }; out.push('Rule: ' + r.say); addRule(c, r); }
+  const tail = at(sec * .85) - T[T.length - 1].y; out.push(`The end: ${Math.round(tail)} points left in the last 15%.`);
+  if (tail >= 8 && B.length && c) { const last = B[B.length - 1], hold = Math.max(1, Math.round((last.end - last.t) - last.words / 2.6)), r = { type: 'end', max: 2, say: `End within 2 s of the last word: ${Math.round(tail)} points left in the last 15% when the picture held ${hold} s after it`, from: path.basename(d), date: today() }; out.push('Rule: ' + r.say); addRule(c, r); }
+  console.log(out.join('\n')); if (c) { writeFormula(c); console.log('\nRules saved in channel.json and formula.md. The next scripts are checked against them: loop.mjs check <video>'); }
+  process.exit(0);
+}
+if (cmd === 'check') {
+  const d = vid(rest[0]), p = J(path.join(d, 'project.json')), c = p.channel ? path.resolve(d, p.channel) : null, ch = c ? J(path.join(c, 'channel.json')) : { rules: [] }, B = script(d), bad = [], ok = [];
+  if (!B.length) die('No timed blocks in script.txt yet ([0:00] SEE: ... HEAR: ...).');
+  for (const r of ch.rules || []) {
+    if (r.type === 'hook') (B[0].end - B[0].t <= r.max ? ok : bad).push(`hook: first line ${B[0].end - B[0].t} s (rule: by ${r.max} s)`);
+    if (r.type === 'words') { const long = B.filter(b => b.words > r.max); (long.length ? bad : ok).push(long.length ? `words: ${long.map(b => `"${b.say.slice(0, 40)}..." ${b.words}`).join('; ')} (rule: ${r.max} at most)` : `words: every line ${r.max} words or fewer`); }
+    if (r.type === 'end') { const l = B[B.length - 1], hold = (l.end - l.t) - l.words / 2.6; (hold <= r.max ? ok : bad).push(`end: about ${hold.toFixed(1)} s after the last word (rule: ${r.max} s at most)`); }
+  }
+  if (p.planned) { const want = p.planned, have = picks(d);
+    for (const [k, v] of Object.entries(want)) if (v && have[k] && have[k] !== v) bad.push(`pick ${k} is "${have[k]}" but the plan says "${v}": change one thing per video`); }
+  console.log([...ok.map(x => 'ok    ' + x), ...bad.map(x => 'FIX   ' + x)].join('\n') || 'No rules yet: they come from loop.mjs retention after the first videos.');
+  process.exit(bad.length ? 2 : 0);
+}
+if (cmd === 'publish') {
+  const d = vid(rest[0]), p = J(path.join(d, 'project.json')), out = path.join(d, 'out'), fl = fs.existsSync(out) ? fs.readdirSync(out) : [], miss = [], ok = [];
+  const video = fl.find(f => /\.(mp4|mov|webm)$/i.test(f)), thumb = fl.find(f => /thumb|cover/i.test(f)), pkg = fl.includes('package.txt');
+  (video ? ok : miss).push(video ? 'video: out/' + video : 'video: export it into out/ (export.mjs)'); (thumb ? ok : miss).push(thumb ? 'cover: out/' + thumb : 'cover: thumb.mjs into out/');
+  if (!pkg) miss.push('package: out/package.txt with TITLE, DESCRIPTION, CAPTION, TAGS, HASHTAGS'); else { const r = run('publish.mjs', ['--check', path.join(out, 'package.txt'), '--for', p.for]); (r.status ? miss : ok).push(r.status ? 'package: ' + r.stdout.trim().split('\n').filter(l => l.startsWith('!')).join('; ') : 'package passes publish.mjs --check'); }
+  const ck = run('loop.mjs', ['check', d]); (ck.status === 2 ? miss : ok).push(ck.status === 2 ? 'script rules: ' + ck.stdout.split('\n').filter(l => l.startsWith('FIX')).map(l => l.slice(6)).join('; ') : 'script rules pass');
+  console.log([...ok.map(x => 'ok    ' + x), ...miss.map(x => 'FIX   ' + x)].join('\n'));
+  if (!o.approve) { console.log(miss.length ? '\nFix these, then run publish again.' : `\nReady. Nothing has been posted. Post it yourself (or schedule it), then record it:\n  node scripts/loop.mjs publish "${d}" --approve --date YYYY-MM-DD`); process.exit(miss.length ? 2 : 0); }
+  if (miss.length && !o.force) die('\nNot marked as posted: fix the items above, or add --force if you posted it anyway.');
+  p.posted = today(); p.done = { ...(p.done || {}), publish: p.posted }; W(path.join(d, 'project.json'), p);
+  console.log(`\nMarked as posted on ${p.posted}. Check-ins: ${CHECKINS.map(([k, n]) => `${k} on ${new Date(Date.parse(p.posted) + n * 864e5).toISOString().slice(0, 10)}`).join(', ')}.\nloop.mjs due lists them when they come round; log each with loop.mjs result --at 48h|7d|28d.`); process.exit(0);
+}
+if (cmd === 'due') {
+  const root = path.resolve(rest[0] || '.'), chans = fs.existsSync(path.join(root, 'channel.json')) ? [root] : fs.readdirSync(root).map(f => path.join(root, f)).filter(f => fs.existsSync(path.join(f, 'channel.json'))), due = [];
+  for (const c of chans) for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); if (!p.posted) continue; for (const [k, n] of CHECKINS) if (days(p.posted, today()) >= n && !(p.results || []).some(r => r.at === k)) due.push({ channel: J(path.join(c, 'channel.json')).name, video: d, title: p.title, for: p.for, posted: p.posted, at: k }); }
+  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} --views <n> --retention <percent> --stayed <percent>`).join('\n') : 'Nothing due.');
+  process.exit(0);
+}
+if (cmd === 'formula') { const c = chan(rest[0]); writeFormula(c); console.log(fs.readFileSync(path.join(c, 'formula.md'), 'utf8')); process.exit(0); }
+console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).slice(0, 13).map(l => l.slice(3)).join('\n'));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.40.0 (2026-12-05)
+
+- The content loop (guides/loop.md, scripts/loop.mjs): one folder per channel with a formula file that says what is proven, testing and ruled out. `next` makes each video with one test already picked (a baseline of three, then one change per video, every fourth video repeating the best). Each pick is scored on its own with an additive model, so a winning hook does not make the look tested beside it look good. `retention` turns drop-offs into script rules that `check` enforces; `publish` is a gate (the maker posts, never the skill); `due` and `result` collect the numbers at 2, 7 and 28 days. Tested on a simulated channel of 24 videos: it found the planted winners and ruled out the losers.
+
 ## 2.39.0 (2026-12-05)
 
 - The guided start: `project.mjs ask` gives the five questions to ask before anything is made, and `project.mjs new ... --who --where --after --have` writes the answers into brief.md and project.json, so stage 0 is done and saved before stage 1.

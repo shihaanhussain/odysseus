@@ -36,6 +36,7 @@ Legend: **Done**, **Partly**, **Not started**.
 | Three levels | Done in lifecycle, script, storyboard, publishing, lighting | No-slop guide |
 | No-slop rules | Done in every guide so far | Add to each new guide |
 | A worked example | Done (2.39.0) | `examples/project-molasses/`: a 30-second Short taken through all 17 stages |
+| The content loop | Done (2.40.0) | `loop.mjs`: channel formula, one test per video, publish gate, 2/7/28-day results, script rules from retention. Needs real videos: 10 to 20 per channel before a part is proven |
 | The guided skill | Done (2.30.0) | `project.mjs`: new, status (17 stages read from the files), next, done, undo, log |
 | Learning | Ongoing | Research outliers for each stage before writing its guide; keep sources |
 

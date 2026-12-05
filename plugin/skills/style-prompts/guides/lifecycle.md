@@ -300,3 +300,7 @@ In Claude Code the plugin ships one subagent per stage, named after the stage, t
 ## The short version
 
 Purpose, idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Then again, better.
+
+## The loop
+
+Stage 16 feeds stage 1 of the next video. For a channel, run the stages inside the content loop (`guides/loop.md`, `scripts/loop.mjs`): each video tests one change, the numbers come in at 2, 7 and 28 days, and the formula keeps what wins.

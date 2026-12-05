@@ -33,6 +33,8 @@ node scripts/agents.mjs run <folder>       # one agent per stage; the maker appr
 
 `new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a worked example taken through all seventeen stages, from the five questions to a logged result: show it to beginners.
 
+**The content loop** (read `guides/loop.md`): for a channel, not a single video, use `scripts/loop.mjs`. `channel` makes the channel folder and its formula, `next` makes each video with one test already picked, `publish` is the gate before posting (the maker posts, never the skill), `due` and `result` collect the 2, 7 and 28 day numbers, and `retention` turns drop-offs into script rules that `check` enforces. Repeat until `formula.md` says a winning formula is in place.
+
 The second brain: record picks with `project.mjs pick` and results with `project.mjs log` on every video, and `project.mjs learn` turns them into hints and rules from the maker's own numbers; `new` and `next` show them where they matter. To run the stages as agents (one per stage, the maker approving each gate), use `agents.mjs` and read "Run it with agents" in `guides/lifecycle.md`.
 
 ## Rank the whole road
