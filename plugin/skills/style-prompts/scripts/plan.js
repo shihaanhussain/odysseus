@@ -52,7 +52,16 @@ export function detail(o, P, subject, shape = '16:9') {
   ];
   const promptText = once(prompt.filter(Boolean)).filter(Boolean).join('\n');
   const negative = [...new Set([not, o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))];
-  return { prompt: promptText, negative: cleanNeg(negative).join(', ') };
+  return { prompt: promptText, negative: cleanNeg(negative).filter(n => !wants(o.look + ', ' + (own || ''), n)).join(', ') };
+}
+
+// A shared negative is dropped when the style's own line asks for that very thing ("floating objects" for Magritte).
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function wants(look, n) {
+  if (n.length < 5 || n.split(' ').length > 3) return false;
+  const re = new RegExp('(^|.{0,9})\\b' + reEsc(n.toLowerCase()) + '\\b(-free)?', 'g');
+  for (const m of look.toLowerCase().matchAll(re)) if (!m[2] && !/\b(no|not|without|never)\s*$/.test(m[1])) return true;
+  return false;
 }
 
 const SHARE = [0.12, 0.18, 0.25, 0.28, 0.17];

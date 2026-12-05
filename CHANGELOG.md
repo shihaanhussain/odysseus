@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.2 (2026-12-05)
+
+- Prompt audit of all 4,839 styles. A shared NEGATIVE item is now dropped when the style itself asks for it (floating objects for Magritte, symmetry for the Wes Anderson puppet look, low resolution for PSX horror, plastic skin for early-2000s CG).
+- Realism and filler words ("hyper-detailed", "highly detailed", "breathtaking", "beautiful") replaced in 8 drawn styles: they pull a drawn look toward a photo. Photographic styles keep "photoreal".
+
 ## 3.1.1 (2026-12-05)
 
 - `guides/characters.md`: redrawing a photo in a drawn style (style picture as IMAGE 1, photo as IMAGE 2), the realism words to swap out, and the failure to look for.
