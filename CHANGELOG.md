@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.0
+
+- `advise.mjs`: reads a script or a finished video and says what story style it uses now (hook type, story shape, how often it turns, a loop-back ending) and which fits the niche and platform better (triple hook, modern loops, a method matched to the niche); counts words a second and names information overload or dead air with the exact cut; gives the best thumbnail or cover for that platform. Story advice is shown, not applied, on a channel locked to a reference.
+- `ways.mjs`: what the maker has (connected tools, Remotion, Blender, browser, ffmpeg, computer voices) and the routes compared in plain words: needs, what happens, speed, cost. `--say` makes a free computer voice on Windows, Mac or Linux.
+- SKILL.md: few questions, all at once. Scripts end with one STILL OPEN list to ask together.
+
 ## 3.7.0
 
 - A link in, the same format out: `brain.mjs study <link>` downloads the video, its thumbnail and its numbers, finds every cut and every camera move (soft cuts between similar 3D shots too), transcribes every word with its time, and measures words a minute, the hook, loudness and palette. `study.md` holds the numbers, the script back, shot by shot, and a full breakdown for the Scout (hook, story beats, words, voice, sound, visuals, camera, effects, text, thumbnail, why it works). `strip.jpg` shows a frame every half second.
