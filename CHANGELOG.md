@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.0 (2026-12-05)
+
+- 1,534 thin styles rewritten. Their look said little more than the name ("voidcore", "Russian revival: pattern"), so the picture leaned on the model knowing the word. Each now has 20 to 40 words of medium, marks, materials, named colours, light, framing and the one detail that proves it. Mostly Internet, Memes, Architecture, Fashion, Crafts, Horror, Explainer, Light, Photography and 3D.
+- Every rewrite was checked for length, filler and realism words, and invented people only; meme and brand styles describe original lookalikes.
+
 ## 3.1.2 (2026-12-05)
 
 - Prompt audit of all 4,839 styles. A shared NEGATIVE item is now dropped when the style itself asks for it (floating objects for Magritte, symmetry for the Wes Anderson puppet look, low resolution for PSX horror, plastic skin for early-2000s CG).
