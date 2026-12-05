@@ -53,7 +53,25 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.style-bible', 'x.js')
   run('agent brief', /Your job/, S('agents.mjs'), 'brief', 'purpose', d);
   refuse('agent cannot run ahead of the maker', /not approved/, S('agents.mjs'), 'brief', 'script', d);
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
-  run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d); }
+  run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
+  // 3.0.0: the intake, and the four stages most makers skip
+  run('intake questions with links', /better than the rest[\s\S]*Not sure\? https:/, S('project.mjs'), 'questions');
+  run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01');
+  const it = path.join(v, '2027-02-01-intake-test');
+  run('stage 0 done from the answers', / 0 {2}done {5}What is it for[\s\S]*of 21 stages/, S('project.mjs'), 'status', it);
+  fs.writeFileSync(path.join(it, 'rights.md'), '| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| song.mp3 | music | a video | no copyright intended | - | - |\n| pic.jpg | image | Commons | CC BY-NC 4.0 | link | x |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
+  refuse('rights check catches a bad licence and NC with money', /not a permission[\s\S]*forbids commercial use/, S('rights.mjs'), '--check', path.join(it, 'rights.md'), '--money', 'yes');
+  run('rights labels per platform', /paid promotion/i, S('rights.mjs'), '--disclose', '--for', 'tiktok');
+  fs.writeFileSync(path.join(it, 'script.txt'), '[0:00] SEE: a tyre\nHEAR: Your tyres are lying.\n[0:05] SEE: a gauge\nHEAR: The gauge reads cold.\n');
+  run('screening sheet', /wrote/, S('screen.mjs'), '--sheet', path.join(it, 'screening.md'), '--script', path.join(it, 'script.txt'));
+  fs.writeFileSync(path.join(it, 'screening.md'), fs.readFileSync(path.join(it, 'screening.md'), 'utf8').replace('|---|---|---|---|---|---|', '|---|---|---|---|---|---|\n| A | 0:05 | | tyres | gauge | yes |\n| B | 6 | | tyres lie | tyres | yes |\n| C | | | cold tyres | cold | no |'));
+  refuse('screening finds where two viewers drifted', /2 viewers drifted at 0:05: "The gauge reads cold\."/, S('screen.mjs'), '--read', path.join(it, 'screening.md'), '--script', path.join(it, 'script.txt'));
+  run('promote plan never posts the main platform twice', /Also on: Instagram Reels\.\n/, S('promote.mjs'), '--plan', it, '--for', 'shorts', '--post', '2027-01-15', '--also', 'shorts,reels');
+  run('money: how far from the programme', /NOT YET[\s\S]*ad share: 200 more subscribers/, S('money.mjs'), '--check', '--subs', '800', '--hours', '4500');
+  run('money: sponsor price', /\$80 to \$400/, S('money.mjs'), '--sponsor', '--views', '8000');
+  run('archive pack', /wrote .*archive\.json/, S('archive.mjs'), '--pack', it);
+  run('archive keeps a part with its folder', /kept Tyre as sound/, S('archive.mjs'), '--keep', path.join(it, 'script.txt'), '--as', 'sound', '--name', 'Tyre', it);
+  run('archive next videos', /Part 2/, S('archive.mjs'), '--next', it); }
 refuse('unknown style is refused in plain words', /Find a style|no style/i, S('film.mjs'), 'not-a-style', 'x');
 refuse('unknown style prompt is refused', /./, S('find.mjs'), '--prompt', 'not-a-style', '--subject', 'x');
 refuse('missing picture is refused in plain words', /not found|no file|cannot find/i, S('film.mjs'), 'warli', 'y', '--still', 'gone.png');

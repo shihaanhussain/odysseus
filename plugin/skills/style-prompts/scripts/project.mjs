@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// One folder per video, the 17 stages tracked, and the next step with its command. See guides/lifecycle.md.
+// One folder per video, the 21 stages tracked, and the next step with its command. See guides/lifecycle.md.
+//   node scripts/project.mjs questions [--json]       the questions to ask before anything is made, with a link to read when the maker is not sure
 //   node scripts/project.mjs new "The molasses flood" [--for shorts] [--seconds 60] [--post 2026-12-20] [--level first|good|pro] [--in <parent folder>]
-//   node scripts/project.mjs ask [--level first|good|pro]   the five questions of the guided start (stage 0)
-//   new also takes the answers: --who "..." --where "..." --after "..." --have "..." [--want "..."]
+//        [--who "..."] [--will "..."] [--have "..."] [--edge "..."] [--budget "..."] [--director nolan] [--earns yes]   the answers go into brief.md and project.json
+//   node scripts/project.mjs ask                     the same questions (the name 2.39.0 used); --after and --where also work
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder]    mark a stage done by hand (stages with no file to read: light, publish, promote, measure)
 //   node scripts/project.mjs undo <stage> [folder]
-//   node scripts/project.mjs log [folder] --views 12000 --ctr 6.1 --retention 54 [--note "..."]   record results (stage 16)
+//   node scripts/project.mjs log [folder] --views 12000 --ctr 6.1 --retention 54 [--earned 42] [--note "..."]   record results (measure, money)
 //   node scripts/project.mjs pick <what> <value> [folder]   remember a choice: look, director, hook, thumb, music, voice, title (any word)
 //   node scripts/project.mjs stage <stage> [folder]   one stage as JSON (used by agents.mjs)
 //   node scripts/project.mjs files [folder]           every stage's files in this video's folder
 //   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
-// Stage names: purpose idea research plan script board look camera light make edit sound finish package publish promote measure
+// Stage names: purpose idea research plan rights script board look camera light make edit sound finish screen package publish promote measure money archive
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -43,6 +44,7 @@ const STAGES = [
   ['idea', 'Idea', 'guides/idea.md', d => { const b = read(d, 'brief.md'), n = ['The idea in one sentence', 'The promise', 'Three titles'].filter(k => field(b, k)).length; const il = body(d, 'ideas.txt').length; return n === 3 ? ['done'] : n || il > 1 ? ['started', `${n} of 3 idea lines in brief.md`] : ['todo']; }, d => [`${S('ideas.mjs')} --angles "${JSON.parse(read(d, 'project.json') || '{}').title || 'topic'}"`, `${S('ideas.mjs')} --score ${rel(path.join(d, 'ideas.txt'))}`]],
   ['research', 'Research', 'guides/research.md', d => { if (!exists(d, 'facts.md')) return ['todo']; const r = run('facts.mjs', ['--check', path.join(d, 'facts.md')]); return r.status === 0 ? ['done'] : r.status === 2 ? ['started', (r.stdout.match(/^\d+ claims, \d+ with no problems/m) || ['claims need sources'])[0]] : ['todo', 'no claims in facts.md yet']; }, d => [`${S('facts.mjs')} --check ${rel(path.join(d, 'facts.md'))}`]],
   ['plan', 'Plan', 'guides/plan.md', d => { const r = run('brief.mjs', ['--check', path.join(d, 'brief.md')]); const br = read(d, 'brief.md'), b = exists(d, 'budget.txt'), pf = ['Way of making', 'Budget', 'Test first', 'Backup', 'Post date'].filter(k => field(br, k)).length; return r.status === 0 && b ? ['done'] : r.status === 0 ? ['started', 'budget.txt missing'] : pf ? ['started', (r.stdout.match(/^\d+ of \d+ lines answered/m) || [''])[0] + '; brief.mjs --check lists what is left'] : ['todo']; }, d => [`${S('brief.mjs')} --check ${rel(path.join(d, 'brief.md'))}`, `${S('brief.mjs')} --budget ${rel(path.join(d, 'budget.txt'))}`, scheduleCmd(d)]],
+  ['rights', 'Rights and safety', 'guides/rights.md', d => { if (!exists(d, 'rights.md')) return ['todo']; const c = run('rights.mjs', ['--check', path.join(d, 'rights.md'), '--money', proj(d).money ? 'yes' : 'no']), s = run('rights.mjs', ['--scan', d]); return c.status === 0 && s.status === 0 ? ['done'] : ['started', c.status ? (c.stdout.match(/^\d+ assets, \d+ problems/m) || ['problems'])[0] : (s.stdout.match(/^\d+ of \d+ files are not on the rights sheet/m) || ['files missing'])[0]]; }, d => [`${S('rights.mjs')} --sheet ${rel(path.join(d, 'rights.md'))}`, `${S('rights.mjs')} --scan ${rel(d)}`, `${S('rights.mjs')} --check ${rel(path.join(d, 'rights.md'))}`, `${S('rights.mjs')} --disclose --for ${proj(d).for}`]],
   ['script', 'Script', 'guides/script.md', d => { const t = body(d, 'script.txt'); if (t.length < 3) return ['todo']; if (exists(d, 'facts.md')) { const r = run('facts.mjs', ['--script', path.join(d, 'script.txt'), '--facts', path.join(d, 'facts.md')]); if (r.status === 2) return ['started', (r.stdout.match(/^\d+ things in the script are not on the fact sheet/m) || ['facts to check'])[0]]; } return ['done']; }, d => [`${S('script.mjs')} --help`, `${S('facts.mjs')} --script ${rel(path.join(d, 'script.txt'))} --facts ${rel(path.join(d, 'facts.md'))}`]],
   ['board', 'Storyboard', 'guides/storyboard.md', d => exists(d, 'board/shots.md') ? ['done'] : ['todo'], d => [`${S('board.mjs')} ${rel(path.join(d, 'script.txt'))} ${rel(path.join(d, 'board'))} --shape ${proj(d).shape}`]],
   ['look', 'Look', 'guides/no-slop.md and find.mjs', d => { const v = field(read(d, 'brief.md'), 'Look'); if (!v) return ['todo']; const slug = (v.match(/[a-z0-9]+(?:-[a-z0-9]+)+|[a-z0-9]{4,}/) || [''])[0]; const ok = JSON.parse(fs.readFileSync(path.join(root, 'styles.json'), 'utf8')).some(x => x.slug === slug); return ok ? ['done'] : ['started', `"${v.slice(0, 40)}" has no style slug from the library`]; }, () => [`${S('find.mjs')} "words for the look"`, `${S('rank.mjs')} --idea "the idea" --for shorts --goal explain`]],
@@ -52,10 +54,13 @@ const STAGES = [
   ['edit', 'Edit', 'guides/editing.md', d => files(d, 'edit', /./).length ? ['started', 'mark done when the picture is locked'] : ['todo'], () => [`${S('edit.mjs')} --list`]],
   ['sound', 'Sound', 'guides/sound.md', d => files(d, 'sound', AUDIO).length ? ['started', 'mark done when the mix passes mix.mjs --check'] : ['todo'], d => [`${S('mix.mjs')} --voice voice.wav --music music.mp3 ${rel(path.join(d, 'sound', 'mix.wav'))} --for ${proj(d).for}`]],
   ['finish', 'Finish', 'guides/colour.md, guides/captions.md', d => files(d, 'out', VIDEO).length ? ['done'] : ['todo'], d => [`${S('grade.mjs')} --check film.mp4`, `${S('export.mjs')} film.mp4 ${rel(path.join(d, 'out'))} --for ${proj(d).for}`]],
+  ['screen', 'Test screening', 'guides/screening.md', d => { if (!exists(d, 'screening.md')) return ['todo']; const r = run('screen.mjs', ['--read', path.join(d, 'screening.md'), '--script', path.join(d, 'script.txt')]), dec = (read(d, 'screening.md').split('## Decided')[1] || '').split(/\n## /)[0].replace(/<!--[\s\S]*?-->/g, '').trim(); return r.status === 0 || (r.status === 2 && dec && !/only \d viewer/.test(r.stdout)) ? ['done'] : ['started', (r.stdout.match(/^\d+ viewers?/m) || ['no viewers'])[0] + (r.status === 2 ? '; fix or note under Decided' : '')]; }, d => [`${S('screen.mjs')} --sheet ${rel(path.join(d, 'screening.md'))} --seconds ${proj(d).seconds || 60} --script ${rel(path.join(d, 'script.txt'))}`, `${S('screen.mjs')} --read ${rel(path.join(d, 'screening.md'))} --script ${rel(path.join(d, 'script.txt'))}`]],
   ['package', 'Package', 'guides/publishing.md', d => files(d, 'out', /thumb|cover/i).length ? ['done'] : ['todo'], d => [`${S('thumb.mjs')} --pic frame.jpg --text "..." --look yellow-box ${rel(path.join(d, 'out', 'thumb'))}`, `${S('publish.mjs')} --plan --for ${proj(d).for}`]],
   ['publish', 'Publish', 'guides/publishing.md', () => ['manual'], d => [`${S('publish.mjs')} --plan --for ${proj(d).for}`, `then: ${S('project.mjs')} done publish ${rel(d)}`]],
   ['promote', 'Promote', 'guides/promote.md', () => ['manual'], d => [`${S('promote.mjs')} --plan ${rel(d)}`, `${S('promote.mjs')} --cuts ${rel(path.join(d, 'script.txt'))}   (long videos: the moments for cut-downs)`, `${S('project.mjs')} done promote ${rel(d)}`]],
   ['measure', 'Measure and learn', 'guides/measure.md', d => proj(d).results?.length ? ['done'] : ['manual'], d => [`${S('project.mjs')} log ${rel(d)} --views <n> --ctr <percent> --retention <percent> --note "what you learned"`, `${S('measure.mjs')} --read <your Studio export>.csv   and   --retention <curve>.csv --script ${rel(path.join(d, 'script.txt'))}`]],
+  ['money', 'Make money', 'guides/money.md', d => { const m = read(d, 'money.md'), st = field(m, 'Streams'), earned = (proj(d).results || []).some(r => r.earned !== undefined) || field(m, 'Earned after a month'); return st && earned ? ['done'] : st ? ['started', 'log what it earned: project.mjs log --earned'] : ['manual']; }, d => [`${S('money.mjs')} --plan --level ${proj(d).level || 'first'}`, `${S('money.mjs')} --check --for ${proj(d).for} --subs <n> --hours <n> --shorts-views <n>`, `${S('money.mjs')} --sponsor --views <median views>`, `fill ${rel(path.join(d, 'money.md'))}, then after a month: ${S('project.mjs')} log ${rel(d)} --earned <amount>`]],
+  ['archive', 'Archive and reuse', 'guides/archive.md', d => exists(d, 'archive.json') ? ['done'] : ['todo'], d => [`${S('archive.mjs')} --pack ${rel(d)}`, `${S('archive.mjs')} --keep <file> --as character|music|sound|template|look ${rel(d)}`, `${S('archive.mjs')} --next ${rel(d)}`]],
 ];
 const KEYS = STAGES.map(s => s[0]);
 const proj = d => ({ for: 'shorts', shape: '9:16', ...JSON.parse(read(d, 'project.json') || '{}') });
@@ -77,9 +82,9 @@ function states(d) {
 }
 
 // ---- the second brain: picks + results across all the maker's videos
-const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
+const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], rights: ['rights.md'], screen: ['screening.md'], money: ['money.md', 'project.json'], archive: ['archive.json'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
 const PICK_STAGE = { look: 'look', director: 'plan', hook: 'script', title: 'package', thumb: 'package', music: 'sound', voice: 'sound', length: 'plan', for: 'purpose' };
-const METRICS = ['views', 'ctr', 'retention'];
+const METRICS = ['views', 'ctr', 'retention', 'earned'];
 const band = n => !n ? '' : n <= 30 ? 'up to 30 s' : n <= 60 ? '31-60 s' : n <= 180 ? '1-3 min' : n <= 600 ? '3-10 min' : 'over 10 min';
 const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 function picksOf(d) {
@@ -118,20 +123,28 @@ function brainFor(d, stage) {
   return L.length ? `\nYour own numbers (${b.withResults} videos with results):\n${L.slice(0, 5).map(l => '  - ' + say(l)).join('\n')}\n` : '';
 }
 
-// ---- the guided start: the five questions asked before anything is made (stage 0)
-const ASK = [['who', 'Who'], ['where', 'Where'], ['after', 'After watching they will'], ['length', 'Length and shape'], ['have', 'What we already have']];
+// ---- questions: asked before anything is made. Each has a link to read when the maker is not sure.
+const SITE = 'https://shihaanhussain.github.io/style-bible', GH = 'https://github.com/shihaanhussain/style-bible';
+const web = g => (g.match(/guides\/([a-z-]+)\.md/g) || []).map(x => `${SITE}/${x.slice(7, -3)}-guide/`).join(' ');
 const QUESTIONS = [
-  ['who', 'Who is it for? One kind of person, not "everyone".', 'people who just bought their first car', 'Name the one viewer you would be happy to lose everyone else for.'],
-  ['where', 'Where will it go first?', 'YouTube Shorts, Reels, TikTok, YouTube long, Facebook, a site, a client', 'Pick one platform to make it for; the others get a cut-down.'],
-  ['after', 'After watching, what will they do or feel? One thing.', 'follow for the next one, share it with a friend, buy, learn how to X', 'Write the comment you hope to read under it.'],
-  ['length', 'How long, and which shape?', '30 seconds 9:16, 8 minutes 16:9', 'Length comes from the promise: as short as the story allows.'],
-  ['have', 'What do you already have?', 'face, voice, footage, a brand, music, a budget, hours a week', 'Say what you will not do too: no face, no paid tools, one weekend.'],
+  { key: 'title', q: 'What is the video about, in one line?', options: ['A topic I have', 'An idea I want help finding', 'A product or service', 'A story'], unsure: `${SITE}/idea-guide/`, flag: 'the title' },
+  { key: 'who', q: 'Who is it for? One kind of person, not "everyone".', options: ['Beginners in the topic', 'Fans who know it well', 'Kids or students', 'Buyers or clients'], unsure: `${SITE}/lifecycle-guide/`, flag: '--who' },
+  { key: 'for', q: 'Where will they watch it?', options: ['YouTube long', 'YouTube Shorts', 'TikTok', 'Instagram Reels', 'Facebook', 'A client or website'], unsure: `${SITE}/publishing-guide/`, flag: '--for' },
+  { key: 'will', q: 'What should they feel or do at the end?', options: ['Learn one thing', 'Laugh', 'Feel something', 'Follow for more', 'Buy or book', 'Share it'], unsure: `${SITE}/lifecycle-guide/`, flag: '--will' },
+  { key: 'seconds', q: 'How long?', options: ['15-30 s', '31-60 s', '1-3 min', '8-20 min'], unsure: `${SITE}/lifecycle-guide/`, flag: '--seconds' },
+  { key: 'have', q: 'What do you already have?', options: ['My face on camera', 'My own voice', 'Footage or photos', 'A brand, colours, music', 'Nothing yet'], multi: true, unsure: `${SITE}/plan-guide/`, flag: '--have' },
+  { key: 'edge', q: 'What should make it better than the rest of the videos on this topic?', options: ['An angle only I have (my test, trade, trip, opinion)', 'A look nobody in the niche uses', 'Deeper research and proof', 'Directed like a film (a director\'s method)', 'You decide, show me ranked choices'], unsure: `${SITE}/direction-guide/`, flag: '--edge' },
+  { key: 'director', q: 'Direct it in the way of a director?', options: ['Show me the ranked directors', 'Pick one for me', 'No director'], unsure: `${SITE}/direction-guide/`, flag: '--director' },
+  { key: 'budget', q: 'Budget for paid tools and credits?', options: ['Free only', 'A little (credits I already have)', 'A real budget'], unsure: `${SITE}/plan-guide/`, flag: '--budget' },
+  { key: 'earns', q: 'Will this video earn money (ads, sponsor, client)?', options: ['Yes', 'Not yet', 'No'], unsure: `${SITE}/money-guide/`, flag: '--earns' },
+  { key: 'level', q: 'How much have you made before?', options: ['First video', 'Getting good', 'Pro'], unsure: `${SITE}/lifecycle-guide/`, flag: '--level first|good|pro' },
+  { key: 'post', q: 'When should it go out?', options: ['This week', 'In two weeks', 'A date I will give', 'No date'], unsure: `${SITE}/plan-guide/`, flag: '--post YYYY-MM-DD' },
 ];
-if (cmd === 'ask') {
-  const lvl = String(o.level || 'first');
-  console.log('Ask these five before making anything (stage 0, guides/lifecycle.md). One at a time, in plain words; wait for each answer.\n');
-  QUESTIONS.forEach(([k, q, eg, pro], i) => console.log(`${i + 1}. ${q}\n   e.g. ${eg}${lvl !== 'first' ? '\n   ' + pro : ''}`));
-  console.log(`\nThen also ask their level (first video, getting good, pro) and the post date, and make the folder with the answers:\n\n${S('project.mjs')} new "title" --for shorts --seconds 30 --post 2027-01-15 --level first \\\n  --who "..." --where "..." --after "..." --have "..."  [--want "..."]\n\nThe answers go into brief.md and project.json, so stage 0 is done before stage 1 starts.`);
+if (cmd === 'questions' || cmd === 'ask') {
+  if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/style-prompts/examples' } }, null, 1)); process.exit(0); }
+  console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
+  QUESTIONS.forEach((x, i) => console.log(`${String(i + 1).padStart(2)}. ${x.q}\n    ${x.options.join(' / ')}\n    Not sure? ${x.unsure}\n`));
+  console.log(`Still unsure what to make? Browse the styles at ${SITE}/ , the whole road at ${SITE}/lifecycle-guide/ , worked examples at ${GH}/tree/main/plugin/skills/style-prompts/examples\n\nThen record the answers:\n  ${S('project.mjs')} new "<title>" --for shorts --seconds 45 --who "..." --will "..." --have "..." --edge "..." --budget free --earns no --level first --post YYYY-MM-DD`);
   process.exit(0);
 }
 
@@ -148,12 +161,19 @@ if (cmd === 'new') {
   const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: o.post && o.post !== true ? String(o.post) : '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), done: {}, results: [] };
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   run('brief.mjs', ['--brief', path.join(d, 'brief.md')]);
-  let brief = read(d, 'brief.md').replace('# Brief: ______', `# Brief: ${title}`);
-  const answers = {};
-  for (const [flag, label] of ASK) { const v = flag === 'length' ? `${p.seconds} seconds, ${p.shape}` : (o[flag] && o[flag] !== true ? String(o[flag]) : ''); if (!v) continue; answers[label] = v; brief = brief.replace(`**${label}:** `, () => `**${label}:** ${v}`).replace(`**${label}:**\n`, () => `**${label}:** ${v}\n`); }
-  if (o.who && o.where && o.after) brief = brief.replace('This is for ______ who want ______; after watching they will ______.', () => `This is for ${o.who}${o.want && o.want !== true ? ' who want ' + o.want : ''}; after watching they will ${o.after}.`);
-  fs.writeFileSync(path.join(d, 'brief.md'), brief);
-  if (Object.keys(answers).length) { p.answers = { ...answers, asked: new Date().toISOString().slice(0, 10) }; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n'); }
+  // the intake answers (project.mjs questions) go straight into the brief, so stage 0 is never asked twice
+  const ans = k => { const v = o[k] ?? (k === 'will' ? o.after : undefined); return v && v !== true ? String(v).trim() : ''; }; // --after: the 2.39.0 name for --will
+  const put = (t, k, v) => v ? t.replace(new RegExp(`(\\*\\*${k}:\\*\\*)[^\\n]*`), `$1 ${v}`) : t;
+  let bt = read(d, 'brief.md').replace('# Brief: ______', `# Brief: ${title}`);
+  if (ans('who') || ans('will')) bt = bt.replace(/This is for ______ who want ______; after watching they will ______\./, `This is for ${ans('who') || '______'}${ans('want') ? ' who want ' + ans('want') : ''}; after watching they will ${ans('will') || '______'}.`);
+  for (const [k, v] of [['Who', ans('who')], ['Where', ans('where') || plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')], ['Budget', ans('budget')], ['Post date', p.post], ['Direction', ans('director')], ['The vision', ans('edge')]]) bt = put(bt, k, v);
+  fs.writeFileSync(path.join(d, 'brief.md'), bt);
+  p.answers = Object.fromEntries([['Who', ans('who')], ['Where', ans('where') || plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')]].filter(([, v]) => v)); p.answers.asked = new Date().toISOString().slice(0, 10);
+  if (ans('edge')) p.edge = ans('edge');
+  if (ans('earns')) p.money = /^(y|yes|true)/i.test(ans('earns'));
+  if (ans('director')) p.picks = { ...(p.picks || {}), director: ans('director') };
+  fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  fs.writeFileSync(path.join(d, 'money.md'), `# Money: ${title}\n\nSee guides/money.md and money.mjs --plan.\n\n**Streams:** \n<!-- ad share, affiliate links, sponsor, own product, client work, none yet -->\n\n**Labels set:** \n<!-- paid promotion box, affiliate links marked, said in the video -->\n\n**Earned after a month:** \n<!-- also: project.mjs log --earned <amount> -->\n`);
   run('facts.mjs', ['--sheet', title, path.join(d, 'facts.md')]);
   fs.writeFileSync(path.join(d, 'budget.txt'), run('brief.mjs', ['--budget', 'new']).stdout);
   fs.writeFileSync(path.join(d, 'ideas.txt'), `# One idea per line. Score each 1-5:  idea | click 4 | make 3 | edge 5\n${title}\n`);
@@ -211,7 +231,7 @@ if (cmd === 'learn') {
 if (cmd === 'log') {
   const d = find(rest[0]), p = JSON.parse(read(d, 'project.json'));
   const r = { date: new Date().toISOString().slice(0, 10) };
-  for (const k of ['views', 'ctr', 'retention', 'likes', 'comments', 'shares', 'subs', 'watch']) if (o[k] !== undefined && o[k] !== true) r[k] = +String(o[k]).replace(/[,%]/g, '');
+  for (const k of ['views', 'ctr', 'retention', 'likes', 'comments', 'shares', 'subs', 'watch', 'earned']) if (o[k] !== undefined && o[k] !== true) r[k] = +String(o[k]).replace(/[,%]/g, '');
   if (o.note && o.note !== true) r.note = String(o.note);
   if (Object.keys(r).length < 2) { console.error('Add numbers, e.g. --views 12000 --ctr 6.1 --retention 54 --note "the hook worked"'); process.exit(1); }
   p.results = [...(p.results || []), r];
@@ -226,7 +246,7 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   if (cmd === 'next') {
     if (!next) { console.log(`Every stage is done for "${p.title}". Log the results again after a week and a month, then start the next video.`); process.exit(0); }
     const i = st.indexOf(next);
-    console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n${brainFor(d, next.k)}\nThen: ${S('project.mjs')} status ${rel(d)}`);
+    console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}${web(next.guide) ? `  (online: ${web(next.guide)})` : ''}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n${brainFor(d, next.k)}\nThen: ${S('project.mjs')} status ${rel(d)}`);
     process.exit(0);
   }
   const mark = { done: 'done   ', started: 'started', todo: 'to do  ' };
@@ -238,4 +258,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: ask, new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);

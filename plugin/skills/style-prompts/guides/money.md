@@ -1,0 +1,76 @@
+# Make money guide
+
+Most makers earn from five places: the platform's ad share, sponsors, affiliate links, their own product, and work for clients that their videos win them. The ad share is the one everyone talks about and usually the smallest. This guide covers when each one starts paying, how to price a sponsor, what kills earnings, and how to plan money for a channel from the first video, at three levels.
+
+```sh
+node scripts/money.mjs --check --for youtube --subs 800 --hours 2500 --shorts-views 1200000   # how far from each platform's programme
+node scripts/money.mjs --estimate --views 50000 --niche education --for youtube               # a rough range for ad money, never a promise
+node scripts/money.mjs --sponsor --views 8000 --for youtube                                   # a price range for one sponsor spot
+node scripts/money.mjs --plan --level first                                                   # what to set up now, and what can wait
+```
+
+The numbers in this guide and in `money.mjs` are ranges creators reported up to late 2026. Platforms change their programmes every year: check the platform's own page before you plan around one.
+
+## The five money streams
+
+| Stream | Starts working | What it needs |
+|---|---|---|
+| **Ad share** | After the platform's programme accepts you | Watch time or views over the threshold, original videos, advertiser-friendly topics |
+| **Affiliate links** | From the first video | Videos that review, teach or compare things people buy; honest picks; "affiliate link" said |
+| **Sponsors** | From a few thousand steady views per video in a clear niche | A viewer a brand wants, a media kit, a price, the paid-promotion label |
+| **Your own product** | Once viewers ask for more of what you teach | Templates, courses, presets, prints, a paid community; the video is the free part |
+| **Client work** | From the first good video | Your videos are your portfolio: link them, say what you make, name your price |
+
+A small channel with a clear niche often earns more from one product or one client than from a year of ad share.
+
+## Platform programmes (check before relying on them)
+
+- **YouTube Partner Program:** a first tier opens memberships, Super Thanks and shopping at 500 subscribers, 3 public uploads in 90 days and either 3,000 watch hours in a year or 3 million Shorts views in 90 days. Ad share opens at 1,000 subscribers and either 4,000 watch hours in 12 months or 10 million Shorts views in 90 days. Makers keep 55% of long-video ad money and 45% of their Shorts share.
+- **TikTok Creator Rewards:** 18 or older, 10,000 followers, 100,000 views in the last 30 days, and pays only for original videos over one minute.
+- **Facebook:** the content monetisation programme is by eligibility in the Professional dashboard; the rules and invites change often.
+- **Instagram:** no general ad share; bonuses are by invite, plus gifts and subscriptions.
+
+All of them refuse reposted, mass-made and near-identical content. YouTube calls it "inauthentic content" and stopped paying for it in July 2025.
+
+## Ad money in numbers
+
+RPM is what you earn per 1,000 views after the platform's cut. It depends mostly on who watches and what advertisers pay to reach them:
+
+| Niche | Long video RPM, rough |
+|---|---|
+| Finance, business, software | $8 to $20 |
+| Tech, education, health | $4 to $10 |
+| History, science, explainers | $3 to $8 |
+| Entertainment, vlogs | $1 to $4 |
+| Gaming, kids | $0.5 to $3 |
+
+Shorts pay far less: commonly $0.03 to $0.10 per 1,000 views. Viewers in the US, UK, Canada and Australia pay more; videos over 8 minutes can carry mid-roll ads. Your own RPM in YouTube Studio replaces this table after your first month.
+
+## Pricing a sponsor
+
+The common way: a price per 1,000 expected views of that video, usually $10 to $50 per 1,000 for a 60 to 90 second spot in a long video, less for Shorts and a mention, more for a whole video about the product or a rich niche. Expected views = your median views over the last 10 videos, not your best one.
+
+- Charge extra for: the brand using your clip in its own ads (usage rights, priced per month), exclusivity (no rival brands for N weeks), a whole dedicated video, scripts they must approve.
+- Put in writing: what you deliver, when, how many revisions, what the brand may do with it, when you get paid, and that you keep editorial control and will label it as paid.
+- Say no to products you would not use. One bad sponsor costs more trust than its fee.
+
+## What kills earnings
+
+- Topics advertisers avoid (graphic violence, strong swearing early, adult themes) get limited ads: the yellow icon in YouTube Studio. You can still post them; plan the money from other streams.
+- Reused clips and AI slop: refused by every programme.
+- Claimed music: the claimant takes the ad money (`guides/rights.md`).
+- Buying views or followers: removed from the programme.
+
+## Three levels
+
+- **First video:** don't plan around ad money. Add one honest affiliate link if you show a tool, and put "I make videos like this for ..." in your profile.
+- **Getting good:** a one-page media kit (who watches, median views, three best videos, prices), one affiliate programme that fits, and a list of brands your viewers already use.
+- **Pro:** a sponsor calendar planned with the content calendar, your own product made from your most-asked question, rates raised with your median views, and the money logged per video with `project.mjs log --earned` so `project.mjs learn` can show which kinds of video pay.
+
+## No slop
+
+- Engagement bait to pass a threshold faster ("comment 1 if ...") gets videos pushed down.
+- A sponsor read that pretends not to be one breaks the law and the viewer's trust.
+- A channel built only for ad money in the highest-RPM niche, with nothing to say, is exactly what the programmes now refuse.
+
+**Hand on:** `money.md`: the streams this video uses (programme, links, sponsor, product, client), the labels set, and what it earned, logged after a month.

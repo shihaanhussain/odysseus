@@ -1,0 +1,104 @@
+{
+ "title": "Style Bible launch",
+ "packed": "2026-12-05",
+ "picks": {
+  "hook": "contrarian-snapback",
+  "voice": "fish-storyteller",
+  "music": "synth-bed",
+  "look": "kinetic-type"
+ },
+ "results": [],
+ "total_bytes": 119316,
+ "files": [
+  {
+   "file": "beats.md",
+   "bytes": 767,
+   "sha256": "e9acaf2ab1aefdad"
+  },
+  {
+   "file": "board/shots.md",
+   "bytes": 1278,
+   "sha256": "f13310e999cf74d1"
+  },
+  {
+   "file": "board/TIMELINE.md",
+   "bytes": 9094,
+   "sha256": "02a8958faea9ffc1"
+  },
+  {
+   "file": "brief.md",
+   "bytes": 3361,
+   "sha256": "48b9c2696d1005c5"
+  },
+  {
+   "file": "budget.txt",
+   "bytes": 295,
+   "sha256": "ae9d64f8c11e18bc"
+  },
+  {
+   "file": "facts.md",
+   "bytes": 2646,
+   "sha256": "60ef01c55adf6f28"
+  },
+  {
+   "file": "flood.txt",
+   "bytes": 884,
+   "sha256": "789fc413f1797836"
+  },
+  {
+   "file": "ideas.txt",
+   "bytes": 345,
+   "sha256": "dcb463f258109d2e"
+  },
+  {
+   "file": "lights.md",
+   "bytes": 804,
+   "sha256": "3245658872673fee"
+  },
+  {
+   "file": "money.md",
+   "bytes": 548,
+   "sha256": "8e79cfd4e38ec8dc"
+  },
+  {
+   "file": "out/cover.jpg",
+   "bytes": 83751,
+   "sha256": "88b34b09b374f456"
+  },
+  {
+   "file": "out/README.txt",
+   "bytes": 115,
+   "sha256": "51f79297f14e8715"
+  },
+  {
+   "file": "project.json",
+   "bytes": 806,
+   "sha256": "3f3dfa7002222e00"
+  },
+  {
+   "file": "README.md",
+   "bytes": 3091,
+   "sha256": "e0a23ce2ffc49ef0"
+  },
+  {
+   "file": "rights.md",
+   "bytes": 1604,
+   "sha256": "773f43e0d61c65f4"
+  },
+  {
+   "file": "screening.md",
+   "bytes": 1409,
+   "sha256": "5c2fef1cf1b6675e"
+  },
+  {
+   "file": "script.txt",
+   "bytes": 2047,
+   "sha256": "a7e484ec9c06de2b"
+  },
+  {
+   "file": "sound/synth.mjs",
+   "bytes": 6471,
+   "sha256": "11acebcf503d98ce"
+  }
+ ]
+}

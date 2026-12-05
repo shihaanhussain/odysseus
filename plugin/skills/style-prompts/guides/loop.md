@@ -1,6 +1,6 @@
 # The content loop
 
-One video teaches you almost nothing. A channel that changes one thing per video, reads the numbers and keeps what wins finds its formula. This guide turns the 17 stages into a loop that never ends: make, post, measure, learn, make the next one better. `scripts/loop.mjs` keeps the books, so the maker only makes and approves.
+One video teaches you almost nothing. A channel that changes one thing per video, reads the numbers and keeps what wins finds its formula. This guide turns the 21 stages into a loop that never ends: make, post, measure, learn, make the next one better. `scripts/loop.mjs` keeps the books, so the maker only makes and approves.
 
 ```sh
 node scripts/loop.mjs channel channels/strange-history --name "Strange History" --for shorts --look "risograph,film-noir"
@@ -19,7 +19,7 @@ node scripts/loop.mjs formula channels/strange-history                          
 
 1. **Channel.** One folder per channel: `channel.json` (what to test and the options for each), `formula.md` (what is proven, what is being tested, what is ruled out, the script rules and the next video) and `videos/` (one project per video, numbered).
 2. **Next.** `loop.mjs next` reads the formula and makes the next project with its picks already set and its experiment written into the brief: what changes, from what, to what, and why. Everything else stays the same.
-3. **Make.** The 17 stages as usual (`guides/lifecycle.md`, `project.mjs`, or `agents.mjs` with a gate at every stage). `loop.mjs check` holds the script to the rules the channel has learned.
+3. **Make.** The 21 stages as usual (`guides/lifecycle.md`, `project.mjs`, or `agents.mjs` with a gate at every stage). `loop.mjs check` holds the script to the rules the channel has learned.
 4. **Publish gate.** `loop.mjs publish` checks the export, the cover, the package and the script rules. Nothing is posted by the skill. The maker posts or schedules it, then records it with `--approve`.
 5. **Measure.** At 2, 7 and 28 days, `loop.mjs due` lists the numbers to collect. Log them with `loop.mjs result --at 48h|7d|28d`. The 7-day numbers are the ones compared; 48 hours is too early to judge and 28 days is for long-tail videos.
 6. **Learn.** Every result rebuilds `formula.md`. Every retention curve adds rules for the next script.

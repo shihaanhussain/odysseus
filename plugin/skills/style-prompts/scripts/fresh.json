@@ -8,6 +8,8 @@
     { "what": "Title, caption and hashtag limits and habits", "where": "scripts/publish.mjs, guides/publishing.md", "checked": "2026-12-05", "days": 90, "recheck": "platform help pages and what is working now in your niche" },
     { "what": "What gets views now (hooks, thumbnails, packaging studies)", "where": "guides/publishing.md, guides/script.md", "checked": "2026-12-05", "days": 90, "recheck": "outlier videos in your niche from the last 30 days (ideas.mjs --outliers)" },
     { "what": "Free sound effect libraries and their licences", "where": "guides/sound.md (Free effects before paid ones)", "checked": "2026-12-05", "days": 180, "recheck": "each library's licence page" },
-    { "what": "AI disclosure rules", "where": "guides/ai-video.md (Rules)", "checked": "2026-12-05", "days": 90, "recheck": "each platform's synthetic or AI content policy" }
+    { "what": "AI disclosure and paid-promotion labels", "where": "guides/ai-video.md (Rules), guides/rights.md, scripts/rights.mjs (--disclose)", "checked": "2026-12-05", "days": 90, "recheck": "each platform's synthetic or AI content policy" },
+    { "what": "Money programmes, RPM ranges and sponsor rates", "where": "guides/money.md, scripts/money.mjs", "checked": "2026-12-05", "days": 90, "recheck": "each platform's monetisation help page (YouTube Partner Program, TikTok Creator Rewards, Meta Professional dashboard); creators' published RPM reports" },
+    { "what": "Analytics export columns", "where": "scripts/measure.mjs (--read)", "checked": "2026-12-05", "days": 180, "recheck": "export a CSV from YouTube Studio, TikTok and Facebook and run measure.mjs --read on it" }
   ]
 }

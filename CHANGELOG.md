@@ -1,9 +1,28 @@
 # Changelog
 
-## 2.40.0 (2026-12-05)
+## 3.1.0 (2026-12-05)
 
 - The content loop (guides/loop.md, scripts/loop.mjs): one folder per channel with a formula file that says what is proven, testing and ruled out. `next` makes each video with one test already picked (a baseline of three, then one change per video, every fourth video repeating the best). Each pick is scored on its own with an additive model, so a winning hook does not make the look tested beside it look good. `retention` turns drop-offs into script rules that `check` enforces; `publish` is a gate (the maker posts, never the skill); `due` and `result` collect the numbers at 2, 7 and 28 days. Tested on a simulated channel of 24 videos: it found the planted winners and ruled out the losers.
 
+## 3.0.2 (2026-12-05)
+
+- promote.mjs --plan no longer lists the main platform again as a second post when `--also` includes it (for example `--for shorts --also shorts,reels,tiktok`).
+
+## 3.0.1 (2026-12-05)
+
+- screen.mjs --read no longer counts a numbered viewer row that nobody filled in as a viewer, so a sheet printed with rows 1 to 5 reads correctly with only 3 filled.
+
+## 3.0.0 (2026-12-05)
+
+The skill is complete: 21 stages from the first thought to the money a video earns and the next video it leads to.
+
+- **Always asks first.** `project.mjs questions` (and `--json` for question tools) lists the intake: what it is about, who for, where, what they should feel or do, length, what you have, what will make it better than the rest, direction, budget, whether it earns, level and post date. Every question has a link to read when the maker is not sure. `project.mjs new --who --will --have --edge --budget --director --earns` writes the answers into the brief, so stage 0 is done from them. SKILL.md and the producer agent now ask before anything is made; `project.mjs next` gives each guide's page online.
+- **Four new stages, each with a guide, a tool, three levels and no-slop rules:** rights and safety (`rights.mjs`: a sheet per asset, the licence ladder, consent, AI and paid-promotion labels per platform), test screening (`screen.mjs`: where two or more fresh viewers drifted or got lost, with the script line at that second), make money (`money.mjs`: programme thresholds, rough RPM by niche, sponsor prices, a plan per level; `project.mjs log --earned` so the second brain can learn which videos pay) and archive and reuse (`archive.mjs`: pack with checksums, a library of reusable parts that keep their licences, the next videos).
+- 21 agents, one per stage, with the rights clearer, test screener, business manager and archivist.
+- `examples/project-launch/`: the real launch film taken through all 21 stages, every check passing; screening and the numbers are left open until it is posted.
+- `LIVING.md`: the parts that go out of date by themselves (video models, platform labels, money programmes, platform studies, export formats), each with the date it was last checked, and the release rules: new styles and checked living parts need no new version.
+- Merged with 2.39.0: `project.mjs ask` and `--after`/`--where` keep working (same questions as `questions`), the molasses example now also passes the four new stages (21 of 21), and the money programmes, rights labels and analytics exports joined `scripts/fresh.json`, so `doctor.mjs` says when they are due.
+- ROADMAP rewritten: the 21 stages with their guide, tools and agent, and a wish list of nice-to-haves.
 ## 2.39.0 (2026-12-05)
 
 - The guided start: `project.mjs ask` gives the five questions to ask before anything is made, and `project.mjs new ... --who --where --after --have` writes the answers into brief.md and project.json, so stage 0 is done and saved before stage 1.

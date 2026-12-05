@@ -1,16 +1,18 @@
 # The whole road
 
-Every video goes through the same stages, from a thought in your head to numbers that tell you what to make next. This page is the map. Each stage has one job, one thing you hand to the next stage, three levels (first video, getting good, pro) and one rule against slop.
+Every video goes through the same 21 stages, from a thought in your head to the money it earns and the next video it leads to. This page is the map. Each stage has one job, one thing you hand to the next stage, three levels (first video, getting good, pro) and one rule against slop.
 
 Do the stages in order the first time. Later you will loop back: the numbers at the end send you to the idea at the start.
 
 Names in `code` are styles in this library. Guides named here are in `guides/`.
 
-To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a finished example of stages 0 to 7.
+To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a first video taken through stages 0 to 7; `examples/project-launch/` is the real launch film taken through all 21 stages.
 
 ## Stage 0. What is it for?
 
 **Job:** know why the video exists before anything else.
+
+**Always asked first.** Before any style, script or picture, the skill asks the questions in `project.mjs questions`, all at once, with options and "you decide": what it is about, who it is for, where they watch, what they should feel or do, how long, what you already have, what will make it better than the rest, direction, budget, whether it earns money, your level and the post date. Nothing is made before the answers, because they decide everything after. Anyone who is not sure gets a link to read first: the style gallery (https://shihaanhussain.github.io/style-bible/), this guide online (https://shihaanhussain.github.io/style-bible/lifecycle-guide/) and the worked examples on GitHub. `project.mjs new` writes the answers into the brief.
 
 Answer five questions in one line each:
 
@@ -107,6 +109,22 @@ Write a one-page plan:
 Read `guides/plan.md`. Tools: `node scripts/brief.mjs --brief brief.md`, `--check brief.md`, `--budget budget.txt --have <credits>`, `--schedule --post <date> --for <platform> --seconds <n> --way <code|ai|film|footage|mixed>`.
 
 **Hand on:** the plan page.
+
+## Stage 3c. Rights and safety
+
+**Job:** make sure everything in the video is yours or has permission, and that nothing in it gets it struck.
+
+- One row per asset in `rights.md`: what it is, where it came from, the licence, proof, and the credit line.
+- Consent from every recognisable person and every cloned voice or face.
+- The AI label and the paid-promotion label decided now, set at upload.
+- **First video:** only your own work, YouTube Audio Library music and CC0 pictures.
+- **Getting good:** the licence ladder by heart, releases from everyone you film.
+- **Pro:** licences filed with the project, contracts that say who owns what.
+- **No slop:** "no copyright intended" is not a permission; reposted clips with a voice on top are reused content.
+
+Read `guides/rights.md`; `rights.mjs --sheet`, `--scan`, `--check` and `--disclose --for <platform>`. Check it again the day before posting.
+
+**Hand on:** `rights.md` that passes.
 
 ## Stage 4. Script
 
@@ -224,6 +242,21 @@ Read `guides/colour.md`, `guides/vfx.md` and `guides/captions.md`. Tools: `grade
 
 **Hand on:** the final file for each platform.
 
+## Stage 12b. Test screening
+
+**Job:** watch 3 to 5 fresh viewers watch the finished cut, before anyone else does.
+
+- On a phone, saying nothing first. Note the second each one looks away; ask what it was about, where they got bored or lost, and whether they would send it to someone.
+- Two or more drifting at the same moment is a real problem; one is taste.
+- **First video:** two people, fix the worst moment.
+- **Getting good:** 3 to 5 people from your niche, one re-cut.
+- **Pro:** every video, and the drift points compared with the retention line after posting.
+- **No slop:** "did you like it?" gets politeness. Ask where they drifted.
+
+Read `guides/screening.md`; `screen.mjs --sheet` and `screen.mjs --read`.
+
+**Hand on:** `screening.md` with real viewers, and the changes made.
+
 ## Stage 13. Package
 
 **Job:** the title, thumbnail or cover, description, tags and the first line.
@@ -280,14 +313,41 @@ Read `guides/measure.md`; `measure.mjs --read` compares each video with your usu
 
 **The second brain.** Keep every video in its own folder next to the others, record your choices with `project.mjs pick look film-noir` (also hook, thumb, music, voice, director, title) and log the numbers with `project.mjs log`. Then `project.mjs learn` compares every pick with your usual views, click-through and retention across all your videos and saves `brain.json`: under 3 videos a pick is a hint, 3 or more all the same way and over 10% is a rule (keep it or stop it), anything else is mixed. `project.mjs new` lists what worked and what did worse before you start, and `project.mjs next` shows the lessons for the stage you are on.
 
-Then go back to stage 1 with what you learned.
+## Stage 17. Make money
+
+**Job:** decide how this video earns, and log what it did.
+
+- Five streams: the platform's ad share, affiliate links, sponsors, your own product, client work. Ad share is usually the smallest.
+- **First video:** no plan around ad money; one honest affiliate link if you show a tool.
+- **Getting good:** a media kit, a sponsor price from your median views, how far the programme is.
+- **Pro:** a sponsor calendar, your own product, earnings per video so the second brain shows which kinds pay.
+- **No slop:** sponsor reads that hide they are paid, and channels made only for high ad rates with nothing to say.
+
+Read `guides/money.md`; `money.mjs --check`, `--estimate`, `--sponsor`, `--plan`. Log it with `project.mjs log --earned`.
+
+**Hand on:** `money.md` and the earnings logged after a month.
+
+## Stage 18. Archive and reuse
+
+**Job:** keep what the next video needs, back it up, and pick what to make next.
+
+- Pack the project (files, checksums, picks, results, licences), keep reusable parts in a library, back up three copies.
+- Turn the video into the next ones: part 2, the opposite, the same format on a new topic, a series, other shapes and languages.
+- **First video:** copy the folder to a second drive and write one thing you would change.
+- **Getting good:** a library with your character, sounds and thumbnail template.
+- **Pro:** every project packed, a series planned from the numbers.
+- **No slop:** reuse parts, never whole videos with a new title.
+
+Read `guides/archive.md`; `archive.mjs --pack`, `--keep`, `--library`, `--next`.
+
+**Hand on:** `archive.json`, the backups, and the next idea in `ideas.txt`. Then go back to stage 1 with what you learned.
 
 ## Run it with agents
 
-Each stage can be done by its own agent: a producer, ideas, researcher, planner, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, packager, publisher, promoter and analyst. Each one reads the project folder, does only its stage, hands in its files and stops at a gate. Nothing moves on until the maker says yes.
+Each stage can be done by its own agent: a producer, ideas, researcher, planner, rights clearer, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, test screener, packager, publisher, promoter, analyst, business manager and archivist. Each one reads the project folder, does only its stage, hands in its files and stops at a gate. Nothing moves on until the maker says yes.
 
 ```sh
-node scripts/agents.mjs list                      # the 17 agents, what each hands in and what the maker approves
+node scripts/agents.mjs list                      # the 21 agents, what each hands in and what the maker approves
 node scripts/agents.mjs run <folder>              # which agent works next, or which gate waits for you
 node scripts/agents.mjs brief script <folder>     # the full task for the writer: brief, picks, your own lessons, tools, rules
 node scripts/agents.mjs gate script <folder>      # what was handed in and whether the check passes
@@ -299,8 +359,8 @@ In Claude Code the plugin ships one subagent per stage, named after the stage, t
 
 ## The short version
 
-Purpose, idea, research, plan, script, boards, look, camera, light, make, edit, sound, finish, package, publish, promote, measure. Then again, better.
+Purpose, idea, research, plan, rights, script, boards, look, camera, light, make, edit, sound, finish, screening, package, publish, promote, measure, money, archive. Then again, better.
 
 ## The loop
 
-Stage 16 feeds stage 1 of the next video. For a channel, run the stages inside the content loop (`guides/loop.md`, `scripts/loop.mjs`): each video tests one change, the numbers come in at 2, 7 and 28 days, and the formula keeps what wins.
+The last stage feeds the first stage of the next video. For a channel, run the stages inside the content loop (`guides/loop.md`, `scripts/loop.mjs`): each video tests one change, the numbers come in at 2, 7 and 28 days, and the formula keeps what wins.
