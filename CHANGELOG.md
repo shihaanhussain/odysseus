@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.2 (2026-12-05)
+
+- promote.mjs --plan no longer lists the main platform again as a second post when `--also` includes it (for example `--for shorts --also shorts,reels,tiktok`).
+
 ## 3.0.1 (2026-12-05)
 
 - screen.mjs --read no longer counts a numbered viewer row that nobody filled in as a viewer, so a sheet printed with rows 1 to 5 reads correctly with only 3 filled.

@@ -66,6 +66,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.style-bible', 'x.js')
   run('screening sheet', /wrote/, S('screen.mjs'), '--sheet', path.join(it, 'screening.md'), '--script', path.join(it, 'script.txt'));
   fs.writeFileSync(path.join(it, 'screening.md'), fs.readFileSync(path.join(it, 'screening.md'), 'utf8').replace('|---|---|---|---|---|---|', '|---|---|---|---|---|---|\n| A | 0:05 | | tyres | gauge | yes |\n| B | 6 | | tyres lie | tyres | yes |\n| C | | | cold tyres | cold | no |'));
   refuse('screening finds where two viewers drifted', /2 viewers drifted at 0:05: "The gauge reads cold\."/, S('screen.mjs'), '--read', path.join(it, 'screening.md'), '--script', path.join(it, 'script.txt'));
+  run('promote plan never posts the main platform twice', /Also on: Instagram Reels\.\n/, S('promote.mjs'), '--plan', it, '--for', 'shorts', '--post', '2027-01-15', '--also', 'shorts,reels');
   run('money: how far from the programme', /NOT YET[\s\S]*ad share: 200 more subscribers/, S('money.mjs'), '--check', '--subs', '800', '--hours', '4500');
   run('money: sponsor price', /\$80 to \$400/, S('money.mjs'), '--sponsor', '--views', '8000');
   run('archive pack', /wrote .*archive\.json/, S('archive.mjs'), '--pack', it);

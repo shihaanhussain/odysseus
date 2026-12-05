@@ -24,7 +24,7 @@ if (o.plan) {
   const post = String(o.post && o.post !== true ? o.post : p.post || new Date().toISOString().slice(0, 10));
   if (!/^\d{4}-\d\d-\d\d$/.test(post)) { console.error('Give --post as YYYY-MM-DD'); process.exit(1); }
   const long = main === 'youtube';
-  const also = String(o.also && o.also !== true ? o.also : long ? 'shorts,reels,tiktok' : ['shorts', 'reels', 'tiktok'].filter(x => x !== main).join(',')).split(',').map(s => s.trim()).filter(Boolean);
+  const also = String(o.also && o.also !== true ? o.also : long ? 'shorts,reels,tiktok' : ['shorts', 'reels', 'tiktok'].filter(x => x !== main).join(',')).split(',').map(s => s.trim()).filter(Boolean).filter(a => a !== main); // the main platform is never a second post
   const N = { youtube: 'YouTube', shorts: 'YouTube Shorts', reels: 'Instagram Reels', tiktok: 'TikTok', facebook: 'Facebook Reels' };
   const rows = [];
   const add = (n, what) => rows.push([n, what]);
