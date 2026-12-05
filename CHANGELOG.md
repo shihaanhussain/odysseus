@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.2
+
+- Tested 10 rewritten styles old against new on GPT Image 2.6: the new looks win on 6, tie on 3 and lost on snow-globe.
+- Snow globe no longer forces a house and trees into the globe, so the subject stays inside. Russian Revival no longer turns every building into a church.
+- Director picture prompts never name the director or crew any more (image tools refused them). They describe the framing, format, light and story clue instead, and mark the director's example picture as an example to adapt.
+
 ## 3.4.1
 
 - Internet and culture styles no longer frame every picture as a phone or webcam screen. They draw a screen only when the format is a screenshot, and never write interface text or prompt words into the picture.

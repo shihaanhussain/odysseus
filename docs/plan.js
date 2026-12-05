@@ -27,11 +27,11 @@ function detail(o, P, subject, shape = '16:9', D = null) {
   const prompt = [
     'SUBJECT: ' + dot(up(subject)) + ' Show one clear moment of it: who or what, doing what, where, and at what time of day. The main subject is recognisable at thumbnail size.',
     'STYLE: ' + dot(name) + ' Filed under ' + o.section + ', ' + o.group + '. This is the rule every other line serves.',
-    still(own) ? 'WHAT MAKES IT THIS STYLE: ' + dot(up(still(own))) : '',
+    still(own) ? 'WHAT MAKES IT THIS STYLE' + (o.section === 'Direction' ? ' (one example; keep the subject above and borrow only its approach)' : '') + ': ' + dot(up(still(own))) : '',
     o.scene ? 'LAYOUT IDEA, adapted to the subject: ' + dot(o.scene) : '',
     'KEY MOMENT: choose the single instant that suggests this, frozen: ' + dot(still(move) || move) + ' Show what just happened and what is about to happen.',
     // A director (scripts/directors.json) decides framing, lens, format, light and what the frame reveals; the style still decides how it is drawn.
-    D ? 'DIRECTED LIKE ' + D.name.toUpperCase() + ': ' + dot(D.camera) + (D.crew ? ' Format and lens: ' + dot(D.crew.camera.methods) : '') : '',
+    D ? 'DIRECTION: ' + dot(D.camera) + (D.crew ? ' Format and lens: ' + dot(D.crew.camera.methods) : '') : '',
     D ? 'STORY IN ONE FRAME: ' + dot(D.moves[0]) + ' Make it a visible clue in this single picture' + (o.section === 'Direction' ? '.' : ', adapted to the subject, as in: ' + dot(D.picture)) : '',
     'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
     'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
@@ -39,7 +39,7 @@ function detail(o, P, subject, shape = '16:9', D = null) {
     'LINE AND EDGES (as far as this style has them): ' + dot(up(sec.line)),
     'PALETTE: ' + (o.palette ? dot(up(o.palette)) + ' ' : '') + dot(up(grp.palette)) + ' ' + dot(up(sec.colour)),
     'LIGHT AND TONE: ' + (D ? dot(D.light) + ' ' : '') + dot(up(img.light)) + ' One light logic for the whole picture, and a clear light, middle and dark.',
-    'VIEWPOINT: ' + (D ? 'as ' + D.name + ' frames it (above).' : dot(up(sec.camera))),
+    'VIEWPOINT: ' + (D ? 'as the DIRECTION line frames it.' : dot(up(sec.camera))),
     'COMPOSITION: ' + dot(up(img.frame)) + ' ' + up(view) + ', ' + shape + ', artwork edge to edge, nothing important touching the border, one focal point with the strongest contrast.',
     'DEPTH: foreground, subject and background are separated by scale, overlap and value, only as far as this style allows depth.',
     'SURFACE: ' + dot(up(img.surface)) + ' ' + dot(up(sec.material)),
@@ -53,7 +53,11 @@ function detail(o, P, subject, shape = '16:9', D = null) {
     'FINISH: one finished piece with a single consistent style. Where a detail is uncertain, simplify it in the style instead of adding more.',
     'CHECK BEFORE ACCEPTING: ' + (TIMED.test(r.check) || /\b(cuts?|clip|whole film|every shot|shots?)\b/i.test(r.check) ? '' : dot(up(r.check)) + ' ') + 'A stranger could name the style without being told.',
   ];
-  const promptText = once(prompt.filter(Boolean)).filter(Boolean).join('\n');
+  // Image tools refuse prompts that name a real director, so a still prompt describes the manner, never the person.
+  const who = D ? D.name : o.section === 'Direction' ? o.name.replace(/^Directed like /, '') : null;
+  let promptText = once(prompt.filter(Boolean)).filter(Boolean).join('\n');
+  if (who) promptText = promptText.replace(new RegExp('directed like ' + reEsc(who), 'gi'), "In one film director's manner")
+    .replace(new RegExp('\\b(' + reEsc(who) + '|' + reEsc(who.split(' ').pop()) + ")('s)?\\b", 'gi'), (m, n, s) => 'the director' + (s || ''));
   const negative = [...new Set([not, D && "copies of the director's famous shots, sets or characters", o.avoid && o.avoid.replace(/[.]$/, ''), grp.negative, img.negative, r.avoid, sec.negative, 'mixed styles, generic AI illustration look, style applied as a filter or texture overlay, plastic skin, extra or fused fingers, broken anatomy, warped perspective, floating objects, muddy colour, noisy clutter, empty filler background, garbled text, watermark, signature, frame border, style name as text, real person, trademarked character or logo, copy of an existing artwork, extra limbs, missing limbs, crossed eyes, asymmetrical pupils, broken hands, object passing through object, wrong scale, inconsistent light direction, double horizon, duplicate subject, cropped subject, low resolution, blur, compression artefacts'].filter(Boolean).join(', ').split(/,\s*/).map(x => x.trim().replace(/[.]$/, '').toLowerCase()).filter(Boolean))];
   return { prompt: promptText, negative: cleanNeg(negative).filter(n => !wants(o.look + ', ' + (own || ''), n)).join(', ') };
 }
@@ -219,7 +223,7 @@ function direction(D, { seconds = 30, shape = '16:9' } = {}) {
 
 function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}) {
   const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds, D && D.beats), X = sheet(o, P, S, D); X.pace = pace(X);
-  if (D) d.prompt = d.prompt.replace(/^(STYLE: .*)$/m, '$1\nDIRECTION (as far as the style allows): framed and lit as a ' + D.name + ' film would be: ' + dot(D.look) + ' ' + dot(D.light) + ' Invented people and an invented scene, never a frame from their films.');
+  if (D) d.prompt = d.prompt.replace(/^(STYLE: .*)$/m, '$1\nDIRECTION (as far as the style allows): framed and lit in this director\'s manner: ' + dot(D.look) + ' ' + dot(D.light) + ' Invented people and an invented scene, never a frame from their films.');
   const way = { code: 'Drawn in code. No video model and no credits.', model: 'A video model animates one approved still per shot. This may cost credits: quote the price and wait for a yes. Free way: cut the still into layers and move them in code, see step 3.', edit: 'Cut together from stills, documents or footage the user may use. Animated in code where needed. No video model is required.' }[r.way];
   return [
     '# ' + o.name + ': ' + subject + (D && !o.name.startsWith('Directed like') ? ', directed like ' + D.name : ''),
