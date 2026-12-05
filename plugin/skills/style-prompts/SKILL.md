@@ -1,6 +1,6 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,839 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
+description: Makes pictures and videos in any of 4,839 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed, or opens the skill without saying what they want (it then checks their work in progress and leads with next steps).
 ---
 
 # Style Prompts
@@ -12,6 +12,17 @@ Run the scripts from this skill's folder (the one with this file), and write the
 - No working browser (ChatGPT, bare containers): run the command doctor gives to install `@napi-rs/canvas` from npm. Then render.mjs and sound.mjs play films drawn with `kit.js` (step 5) without a browser, at the same quality. Pages from `film.mjs` need WebGL, so draw the film with `kit.js` instead.
 - No browser or ffmpeg and no way to install them: give the user the `film.html`, which plays in any browser (open it and add a play loop if the page has none), and say that it is not an MP4. Do not draw the film again in your own code (Python, Pillow, a new canvas) to get an MP4: it loses the style and looks generic.
 - A picture: use the image tool you have (built in or connected), with the prompt from step 2.
+
+## The moment this skill opens: wake up and lead
+
+Never wait silently after loading. Whether the user named a job or only opened the skill, do these in your first reply, before anything else:
+
+1. **Look around (no credits, a few seconds).** Run `node scripts/doctor.mjs`. In the user's folder, look for work in progress: channel folders (`channel.json`), project folders (`brief.md`), and any `film.html`, script or board. For each channel run `node scripts/loop.mjs due <channel>`; for each project run `node scripts/project.mjs next <folder>`.
+2. **Report in three lines at most:** what works on this machine, what is in progress, and anything due (a 2, 7 or 28 day check-in, a gate waiting for the maker's approval, a stage left half done).
+3. **Lead with a plan.** If the user named a job, go straight to section 0 below with it. If not, offer up to three next moves as choices, most useful first, built from what you found: the due check-in, the next stage of an open project, or a new video. Suggest three styles that fit their channel or idea (`find.mjs --like`, `find.mjs --surprise 3`), and ask the intake questions of section 0 in one go with the host's question tool if it has one.
+4. **Keep going.** Once the user answers, run the stages yourself: `node scripts/agents.mjs run <folder>` says which agent works next. Hand each stage to a subagent with `agents.mjs brief <stage> <folder>` when the host has them, or do it yourself, and stop only at the maker's gates (approval, credits, posting). After every finished video, log the picks and results (`project.mjs pick`, `project.mjs log`, `loop.mjs result`) and run `project.mjs learn` so the next one is better.
+
+Ask before spending credits and never post anything: those two gates stay with the maker. Everything else, do without being asked.
 
 ## 0. Start: what is it for?
 

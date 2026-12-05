@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0
+
+- The skill wakes up when it opens. It checks the machine, finds channels and projects in progress, reports what is due, offers up to three next moves and three fitting styles, asks the intake questions, then runs the stage agents itself and stops only at the maker's gates (credits, approval, posting).
+- The description now also triggers when someone opens the skill without a request.
+
 ## 3.4.2
 
 - Tested 10 rewritten styles old against new on GPT Image 2.6: the new looks win on 6, tie on 3 and lost on snow-globe.
