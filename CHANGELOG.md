@@ -4,7 +4,7 @@
 
 - Tested 10 rewritten styles old against new on GPT Image 2.6: the new looks win on 6, tie on 3 and lost on snow-globe.
 - Snow globe no longer forces a house and trees into the globe, so the subject stays inside. Russian Revival no longer turns every building into a church.
-- Director picture prompts never name the director or crew any more (image tools refused them). They describe the framing, format, light and story clue instead, and mark the director's example picture as an example to adapt.
+- Director picture prompts never name the director or crew any more (image tools refused them). They describe the framing, format, light and story clue instead, and mark the director's example picture as an example to adapt. Their negatives drop items that name the director's films, famous shots or likeness (also refused); the general 'copy of an existing artwork' and 'real person' stay.
 
 ## 3.4.1
 
