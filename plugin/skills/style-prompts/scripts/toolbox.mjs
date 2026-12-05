@@ -2,6 +2,8 @@
 // The toolbox: every skill installed on this machine, sorted into film departments, so one front door picks the right
 // one for each job instead of the maker remembering hundreds. No credits, nothing posted. Results live in the brain.
 //   node scripts/toolbox.mjs scan                       read every installed skill (run again after installing more)
+//   node scripts/toolbox.mjs refresh                    scan, say what is new or updated, which facts are due, and where to look for new free tools
+//   node scripts/toolbox.mjs how <skill>                how to use one: its steps and commands, in its own words
 //   node scripts/toolbox.mjs list [department]          what you have, by department
 //   node scripts/toolbox.mjs overlap                    departments where several skills do the same job, and which to keep using
 //   node scripts/toolbox.mjs pick "<the job, a creator, a link's words>"
@@ -73,7 +75,12 @@ export function readSkill(file) {
     about = about.replace(/^["']|["']$/g, '');
   }
   if (!about) about = (t.replace(/^---[\s\S]*?---/, '').match(/^[^#\s].{20,}$/m) || [''])[0];
-  return { name, about: about.replace(/\s+/g, ' ').slice(0, 600), path: file };
+  const st = fs.statSync(file), body = t.replace(/^---[\s\S]*?---/, '');
+  // how to use it, in its own words: its step headings and the first commands it tells you to run
+  const heads = [...body.matchAll(/^#{2,3} +(.+)$/gm)].map(x => x[1].trim()).filter(h => h.length < 60).slice(0, 8);
+  const cmds = [...new Set([...body.matchAll(/^\s*(?:\$ )?((?:node|python3?|py|npx|npm|bash|uv|pip|ffmpeg|hyperframes|blender|remotion)\b[^\n`]{3,140})$/gm), ...body.matchAll(/`((?:node|python3?|npx|\/[a-z][\w-]+)\b[^`]{0,120})`/g)].map(x => x[1].trim()))].slice(0, 6);
+  const how = (heads.length ? 'Steps: ' + heads.join('; ') + '. ' : '') + (cmds.length ? 'Run: ' + cmds.join(' | ') : '');
+  return { name, about: about.replace(/\s+/g, ' ').slice(0, 600), path: file, ver: Math.round(st.mtimeMs) + ':' + st.size, how };
 }
 export function scanSkills() {
   const found = new Map();
@@ -115,16 +122,37 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (cmd === 'test') { selfTest(); process.exit(0) }
   const B = await import('./brain-store.js'), d = await B.open();
   const load = () => d.prepare('SELECT * FROM tools').all().map(t => ({ ...t, depts: JSON.parse(t.depts) }));
-  const save = list => { d.exec('DELETE FROM tools'); const ins = d.prepare('INSERT INTO tools(name, path, about, depts, at) VALUES (?,?,?,?,?)'); for (const t of list) ins.run(t.name, t.path, t.about, JSON.stringify(t.depts), Date.now()); return list };
-  const fresh = () => { const t = load(); return t.length && Date.now() - Math.max(...t.map(x => x.at)) < 86400000 ? t : save(scanSkills()) };
+  for (const c of ['ver', 'how']) try { d.exec(`ALTER TABLE tools ADD COLUMN ${c} TEXT`) } catch { }   // brains made before 3.9.0
+  const save = list => { d.exec('DELETE FROM tools'); const ins = d.prepare('INSERT INTO tools(name, path, about, depts, at, ver, how) VALUES (?,?,?,?,?,?,?)'); for (const t of list) ins.run(t.name, t.path, t.about, JSON.stringify(t.depts), Date.now(), t.ver || null, t.how || null); return list };
+  // what changed since the last scan: new skills, updated ones (their SKILL.md changed), removed ones; remembered in the brain
+  const rescan = () => { const before = new Map(load().map(t => [t.name, t])), now = save(scanSkills()), had = before.size > 0;
+    const added = had ? now.filter(t => !before.has(t.name)) : [], changed = now.filter(t => before.get(t.name)?.ver && before.get(t.name).ver !== t.ver), gone = [...before.keys()].filter(n => !now.some(t => t.name === n));
+    for (const t of added) B.remember(d, 'fact', `New skill installed: ${t.name} (${t.depts[0] || 'not video'}). ${t.how || t.about}`.slice(0, 600), { about: 'skill:' + t.name, source: 'toolbox' });
+    for (const t of changed) B.remember(d, 'fact', `Skill updated: ${t.name}. Read it again before using it. ${t.how || ''}`.slice(0, 600), { about: 'skill:' + t.name, source: 'toolbox' });
+    return { now, added, changed, gone } };
+  const fresh = () => { const t = load(); return t.length && Date.now() - Math.max(...t.map(x => x.at)) < 86400000 ? t : rescan().now };
   const taste = Object.fromEntries(B.taste(d).map(t => [t.key, t.score])), score = n => taste['skill:' + n] || 0;
   const line = t => `  ${t.name}${score(t.name) > 0 ? ' (you liked its work)' : score(t.name) < 0 ? ' (you turned its work down)' : ''}: ${t.about.slice(0, 150)}`;
 
-  if (cmd === 'scan') {
-    const t = save(scanSkills()), none = t.filter(x => !x.depts.length);
+  if (cmd === 'scan' || cmd === 'refresh') {
+    const { now: t, added, changed, gone } = rescan(), none = t.filter(x => !x.depts.length);
+    if (added.length) console.log('New since the last scan:\n' + added.map(x => `  ${x.name} (${x.depts[0] || 'not video'}): ${(x.how || x.about).slice(0, 200)}`).join('\n'));
+    if (changed.length) console.log('Updated since the last scan (read again before using):\n' + changed.map(x => '  ' + x.name).join('\n'));
+    if (gone.length) console.log('Removed: ' + gone.join(', '));
     console.log(`${t.length} skills found and sorted into departments.` + (none.length ? ` ${none.length} are not about video (coding, docs, business): kept, but never suggested for video work.` : ''));
     for (const dep of Object.keys(DEPTS)) { const n = t.filter(x => x.depts[0] === dep).length; if (n) console.log(`  ${dep.padEnd(11)} ${n}`) }
-    console.log('Next: node scripts/toolbox.mjs overlap');
+    if (cmd === 'refresh') {
+      try { const F = JSON.parse(fs.readFileSync(path.join(here, 'fresh.json'), 'utf8')), due = F.items.filter(i => (Date.now() - Date.parse(i.checked)) / 864e5 > i.days);
+        console.log(due.length ? '\nFacts in this skill due for a check (search, update the guide, then the date in scripts/fresh.json):\n' + due.map(i => `  ${i.what} (${i.where}): ${i.recheck}`).join('\n') : '\nEvery fast-changing fact is within its check date.') } catch { }
+      const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
+      console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
+      for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
+      console.log('Install nothing until tip says it is new and one small test passes.');
+    } else console.log('Next: node scripts/toolbox.mjs overlap');
+  } else if (cmd === 'how') {
+    const n = a[1], t = fresh().find(x => x.name === n || x.name.split(':').pop() === n);
+    if (!t) { console.error('No skill named ' + n + '. See: toolbox.mjs list'); process.exit(1) }
+    console.log(`${t.name} (${t.depts.join(', ') || 'not video'})\n${t.about}\n\n${t.how || 'No steps or commands found: read it.'}\n\nRead in full: ${t.path}`);
   } else if (cmd === 'list') {
     const t = fresh(), only = a[1];
     for (const dep of only ? [only] : Object.keys(DEPTS)) { const x = t.filter(s => s.depts[0] === dep); if (x.length) console.log(`\n${dep} (${x.length})\n` + x.map(line).join('\n')) }

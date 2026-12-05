@@ -28,7 +28,7 @@ function whisper() {
 }
 
 // every number a copy has to hit, plus the shots, the words and where everything was saved
-export function measure(video, out, { threshold = 0.3, frames = true } = {}) {
+export function measure(video, out, { threshold = 0.3, frames = true, grids = false } = {}) {
   fs.mkdirSync(out, { recursive: true });
   const pj = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate:format=duration', '-of', 'json', video]).stdout || '{}');
   const seconds = +(pj.format || {}).duration; if (!seconds) throw new Error('ffprobe could not read ' + video);
@@ -72,6 +72,17 @@ export function measure(video, out, { threshold = 0.3, frames = true } = {}) {
     }
   }
   for (const s of shots) s.said = words.filter(w => w.a >= s.start && w.a < s.end).map(w => w.w).join(' ');
+
+  // frame by frame: brightness, colour and change of every frame, the edits they show, the sound hits, the words on screen
+  const F = frameStats(video), ev = editEvents(F, cuts), snd = hasAudio ? soundHits(video, words, cuts) : { hits: [], bed: null };
+  const ocr = frames && ok('tesseract');
+  for (const s of shots) {
+    const in_ = F.filter(f => f.t >= s.start && f.t < s.end), avg = k => in_.length ? Math.round(in_.reduce((a, f) => a + f[k], 0) / in_.length * 10) / 10 : null;
+    s.bright = avg('y'); s.sat = avg('sat'); s.motion = in_.length ? +(in_.reduce((a, f) => a + f.s, 0) / in_.length).toFixed(3) : null;
+    s.hits = snd.hits.filter(h => h.t >= s.start && h.t < s.end).length;
+    s.text = ocr && s.frame ? run('tesseract', [s.frame, '-', '--psm', '6']).stdout.split('\n').map(x => x.trim()).filter(x => /[a-z]{2}/i.test(x)).join(' / ').slice(0, 80) : '';
+  }
+  if (frames && grids) frameGrids(video, out, seconds, fps);
   const lines = [];   // the script back, one line per sentence or pause
   for (const w of words) { const L = lines.at(-1); if (!L || /[.?!]$/.test(L.text) || w.a - L.end > 0.6) lines.push({ t: w.a, text: w.w, end: w.b }); else { L.text += ' ' + w.w; L.end = w.b } }
   const spec = {
@@ -82,8 +93,67 @@ export function measure(video, out, { threshold = 0.3, frames = true } = {}) {
     words: transcribed ? words.length : null, wpm: transcribed ? Math.round(words.length / seconds * 60) : null,
     hook_words_3s: transcribed ? words.filter(w => w.a < 3).length : null, hook: transcribed ? words.filter(w => w.a < 3).map(w => w.w).join(' ') : null,
     first_cut: shots[1] ? shots[1].start : null,
+    flashes: ev.flashes.length, dips: ev.dips.length, fast_moves: ev.whips.length,
+    hits: snd.hits.length, hits_per_min: +(snd.hits.length / seconds * 60).toFixed(1), hits_on_cuts: snd.hits.filter(h => h.onCut).length, bed_db: snd.bed,
   };
-  return { spec, shots, lines };
+  const events = [...cuts.map(t => [t, 'cut']), ...moves.map(t => [t, 'camera move']), ...ev.whips.map(w => [w.t, `fast move or whip (${w.len} frames)`]),
+    ...ev.flashes.map(t => [t, 'flash']), ...ev.dips.map(x => [x.t, 'dip to ' + x.to]), ...snd.hits.map(h => [h.t, `sound hit ${h.db} dB${h.onCut ? ', on the cut' : ''}`]),
+    ...lines.map(l => [l.t, `says: "${l.text}"`])].sort((p, q) => p[0] - q[0]).map(([t, what]) => ({ t: +t.toFixed(2), what }));
+  return { spec, shots, lines, events };
+}
+const ok = c => !run(c, ['--version']).error;
+
+// every frame: brightness (YAVG), colour strength (SATAVG) and change from the frame before (scene score)
+export function frameStats(video) {
+  const txt = ff(['-i', video, '-vf', "scale=160:-2,signalstats,select='gte(scene,0)',metadata=print", '-an', '-f', 'null', '-']).stderr.toString();
+  const F = []; let cur = null;
+  for (const line of txt.split(/\r?\n/)) {
+    let m;
+    if ((m = line.match(/pts_time:([\d.]+)/))) F.push(cur = { t: +m[1], y: 0, sat: 0, s: 0 });
+    else if (cur && (m = line.match(/lavfi\.(signalstats\.YAVG|signalstats\.SATAVG|scene_score)=([\d.]+)/))) cur[m[1] === 'scene_score' ? 's' : m[1].endsWith('YAVG') ? 'y' : 'sat'] = +m[2];
+  }
+  return F;
+}
+// edits the frames show: flashes (a frame or three much brighter), dips to black or white, fast moves and whips (3+ frames of big change, not a cut)
+export function editEvents(F, cuts) {
+  const flashes = [], dips = [], whips = [];
+  F.forEach((f, i) => {
+    const around = [...F.slice(Math.max(0, i - 6), Math.max(0, i - 2)), ...F.slice(i + 3, i + 7)].map(x => x.y).sort((a, b) => a - b), med = around[around.length >> 1];
+    if (med != null && f.y - med > 45 && (!flashes.length || f.t - flashes.at(-1) > 0.3)) flashes.push(f.t);
+    const dark = f.y <= 20, light = f.y >= 230, prev = F[i - 1];
+    if ((dark || light) && !(prev && ((dark && prev.y <= 20) || (light && prev.y >= 230)))) dips.push({ t: f.t, to: dark ? 'black' : 'white' });
+  });
+  for (let i = 0; i < F.length;) {
+    let j = i; while (j < F.length && F[j].s >= 0.035) j++;
+    if (j - i >= 3 && !cuts.some(c => c > F[i].t - 0.3 && c < F[j - 1].t + 0.3)) whips.push({ t: F[i].t, len: j - i });
+    i = Math.max(j, i + 1);
+  }
+  return { flashes, dips, whips };
+}
+// sound hits: the loudness of every 50 ms; a jump of 9 dB or more that is not a word starting is an effect or an accent
+export function soundHits(video, words, cuts) {
+  const txt = ff(['-i', video, '-vn', '-af', 'aresample=16000,asetnsamples=n=800:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level', '-f', 'null', '-']).stderr.toString();
+  const R = []; let t = null;
+  for (const line of txt.split(/\r?\n/)) { let m; if ((m = line.match(/pts_time:([\d.]+)/))) t = +m[1]; else if (t != null && (m = line.match(/RMS_level=(-?[\d.]+|-inf)/))) R.push({ t, db: m[1] === '-inf' ? -120 : +m[1] }) }
+  const hits = [];
+  R.forEach((r, i) => {
+    const before = Math.min(...R.slice(Math.max(0, i - 4), i).map(x => x.db));
+    if (i < 4 || r.db < -32 || r.db - before < 9 || r.db < (R[i + 1]?.db ?? -120) - 1) return;
+    if (words.some(w => Math.abs(w.a - r.t) < 0.12)) return;   // the voice starting a word
+    if (r.db - before < 14 && words.some(w => r.t > w.a && r.t < w.b)) return;   // a stressed syllable, not an effect
+    if (hits.length && r.t - hits.at(-1).t < 0.25) return;
+    hits.push({ t: r.t, db: Math.round(r.db), onCut: cuts.some(c => Math.abs(c - r.t) < 0.15) });
+  });
+  const gaps = R.filter(r => !words.some(w => r.t >= w.a - 0.1 && r.t <= w.b + 0.1)).map(r => r.db).sort((a, b) => a - b);
+  const bed = words.length && gaps.length > 10 ? Math.round(gaps[gaps.length >> 1]) : null;   // what plays between the words: music or room, in dB
+  return { hits, bed };
+}
+// a grid of every frame with its time (every 2nd, 3rd... frame past 1800 frames), 48 to a page: frames/grid-001.jpg
+export function frameGrids(video, out, seconds, fps) {
+  const dir = path.join(out, 'frames'); fs.mkdirSync(dir, { recursive: true });
+  const step = Math.max(1, Math.ceil(seconds * (fps || 30) / 1800)), sel = step > 1 ? `select='not(mod(n\\,${step}))',` : '';
+  ff(['-y', '-loglevel', 'error', '-i', video, '-vf', `${sel}scale=180:-2,drawtext=text='%{pts\\:hms}':x=2:y=2:fontsize=12:fontcolor=yellow:box=1:boxcolor=black,tile=8x6`, '-q:v', '5', path.join(dir, 'grid-%03d.jpg')]);
+  return { dir, step, pages: fs.readdirSync(dir).filter(f => f.startsWith('grid-')).length };
 }
 // A cut is a frame whose change score spikes above its neighbours. A fixed threshold misses cuts between shots that share
 // a look (3D cartoons, one palette): there a cut scores 0.1 while a hard cut between different looks scores 0.4 or more.
@@ -127,6 +197,8 @@ export function compare(ref, mine) {
     ['words in the first 3 s', ref.hook_words_3s, mine.hook_words_3s, ref.hook_words_3s == null || mine.hook_words_3s == null ? null : mine.hook_words_3s >= ref.hook_words_3s * 0.7],
     ['loudness (LUFS)', ref.lufs, mine.lufs, ref.lufs == null || mine.lufs == null ? null : Math.abs(ref.lufs - mine.lufs) <= 2],
     ['music under the voice', ref.music_heard, mine.music_heard, ref.transcribed && mine.transcribed ? ref.music_heard === mine.music_heard : null],
+    ['sound hits a minute', ref.hits_per_min, mine.hits_per_min, ref.hits_per_min == null || mine.hits_per_min == null ? null : Math.abs(mine.hits_per_min - ref.hits_per_min) <= Math.max(3, ref.hits_per_min * 0.35)],
+    ['flashes and dips', ref.flashes == null ? null : ref.flashes + ref.dips, mine.flashes == null ? null : mine.flashes + mine.dips, ref.flashes == null || mine.flashes == null ? null : Math.abs(ref.flashes + ref.dips - mine.flashes - mine.dips) <= Math.max(2, (ref.flashes + ref.dips) * 0.5)],
     ['palette distance (0 = same)', 0, pal, pal == null ? null : pal <= 60],
   ];
   return { rows, pass: rows.every(r => r[3] !== false) };

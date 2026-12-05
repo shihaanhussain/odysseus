@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The ways to make this video with what you have: a connected tool, or locally with Remotion, Blender or the
 // built-in browser kit, plus the voice options. Says what each needs, what happens, how fast, what it costs.
-//   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"]
+//   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"] [--job voice]
 //   node scripts/ways.mjs --say script.txt vo.wav       free computer voice (Windows, Mac or Linux)
 // --connected: the agent passes the names of the connectors it can see in its own tool list.
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const ok = (c, a = ['--version']) => { const r = run(c, a); return !r.error && r
 const win = process.platform === 'win32', mac = process.platform === 'darwin';
 
 // what connected tools are good for, by name
-const KNOWN = [
+export const KNOWN = [
   [/higgsfield/i, 'video', 'AI video and images from many models (credits)'],
   [/magnific|freepik/i, 'video', 'AI images and video, upscaling (credits)'],
   [/kling|runway|luma|pika|veo|sora|seedance|vidiq|grok/i, 'video', 'AI video clips (credits)'],
@@ -53,7 +53,24 @@ export function say(textFile, out) {
   return o;
 }
 
-function report({ look = 'any', connected = '' }) {
+// every job in a video: the free way (open source, run in code by the assistant) and the paid way (a connected tool)
+// shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
+export const JOBS = [
+  ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB)', 'Fish Audio, ElevenLabs, HeyGen'],
+  ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
+  ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
+  ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],
+  ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, or your own photos', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
+  ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
+  ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],
+  ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js', 'Canva, an AI video tool'],
+  ['3D scenes and characters', 'Blender (free), three.js in the browser (film.mjs, zach-d-films)', 'an AI video tool, 3D model generators'],
+  ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
+  ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
+  ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
+];
+
+function report({ look = 'any', connected = '', job = '' }) {
   const tools = connected.split(',').map(s => s.trim()).filter(Boolean).map(n => { const k = KNOWN.find(([re]) => re.test(n)); return { name: n, kind: k?.[1] || 'other', what: k?.[2] || 'see its own tools' } });
   const vid = tools.filter(t => t.kind === 'video'), vo = tools.filter(t => t.kind === 'voice');
   const B = blender(), R = remotion(), br = !!findBrowser(), ff = ok('ffmpeg', ['-version']), voices = computerVoices();
@@ -87,6 +104,9 @@ function report({ look = 'any', connected = '' }) {
   out.push(vo.length ? `- Connected: ${vo.map(t => t.name).join(' or ')}: natural, costs credits.` : '- Connect a voice tool (Fish Audio, ElevenLabs) for a natural voice; costs credits.');
   out.push(voices.length ? `- Free and offline: the computer voice (${voices.slice(0, 3).join(', ')}). Sounds robotic; fine for a draft or timing. \`node scripts/ways.mjs --say script.txt vo.wav\`` : `- Free and offline: ${win ? 'Windows has System.Speech built in' : mac ? 'the Mac say command' : 'espeak-ng (apt-get install espeak-ng)'}; not found working here.`);
   out.push('- Your own voice: record on a phone in a quiet room. Free, and people trust it most.');
+  const J = JOBS.filter(([n]) => !job || n.includes(job.toLowerCase()));
+  out.push('', 'EVERY JOB: FREE IN CODE, OR PAID THROUGH A CONNECTED TOOL', ...J.map(([n, free, paid]) => { const have = tools.filter(t => paid.toLowerCase().includes(t.name.toLowerCase().split(' ')[0])).map(t => t.name); return `- ${n}: free: ${free}. Paid: ${have.length ? have.join(', ') + ' (connected)' : paid}.` }),
+    'Free ways cost only tokens and your computer\'s time; the assistant installs and runs them. Paid ways cost credits: quote first.');
   const real = ways.filter(w => w.fit >= 2);
   out.push('', real.length > 1 ? `STILL OPEN (one question): which way, ${ways.map((w, i) => String.fromCharCode(65 + i)).join(', ')}? And which voice?` : `Going with ${ways[0].name} unless the user says otherwise.`);
   return out.join('\n');

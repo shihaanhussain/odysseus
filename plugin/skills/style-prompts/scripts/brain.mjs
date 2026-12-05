@@ -8,6 +8,8 @@
 //   node scripts/brain.mjs study <video file or link> [--title "..."] [--threshold 0.3] [--out <folder>]
 //        downloads a link with its thumbnail and stats, cuts at every shot, transcribes every word with its time, measures pace,
 //        loudness and palette, and writes study.md: the numbers, the script back, shot by shot, and the breakdown to fill
+//   node scripts/brain.mjs analyze <video file or link>    the same as study: every frame, edit, sound hit and word
+//   node scripts/brain.mjs reverse <study id> [--connected "names"]   roadmap.md: what is needed, how to make it exactly, how to make it yours
 //   node scripts/brain.mjs spec <study id>                 the measured numbers
 //   node scripts/brain.mjs compare <study id> <your video> the same measures on your video, side by side; exit 2 if any misses
 //   node scripts/brain.mjs adopt <study id> <channel folder>   lock the format for every future video of that channel
@@ -53,7 +55,7 @@ if (cmd === 'status' || !cmd) {
   const about = opt('--about'), source = opt('--source'), type = a[1], text = a.slice(2).join(' ');
   if (!type || !text) fail('Use: brain.mjs note <type> "text" [--about slug]');
   say('Remembered #' + B.remember(d, type, text, { about, source }));
-} else if (cmd === 'study') {
+} else if (cmd === 'study' || cmd === 'analyze') {
   const v = a[1]; if (!v || !(/^https?:\/\//.test(v) || fs.existsSync(v))) fail('Give a video file or a link.');
   study(v);
 } else if (cmd === 'spec') {
@@ -84,6 +86,12 @@ if (cmd === 'status' || !cmd) {
 } else if (cmd === 'crew') {
   const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('No study #' + a[1]);
   crew(s);
+} else if (cmd === 'reverse') {
+  const connected = opt('--connected') || '', s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('Use: brain.mjs reverse <study id> [--connected "names"]');
+  const { KNOWN } = await import('./ways.mjs'), f = path.join(s.folder, 'roadmap.md');
+  fs.writeFileSync(f, roadmap(s, connected.split(',').map(x => x.trim()).filter(Boolean).map(nm => ({ nm, kind: (KNOWN.find(([re]) => re.test(nm)) || [])[1] }))));
+  B.remember(d, 'study', `Roadmap written for study #${s.id}`, { source: 'reverse' });
+  say(fs.readFileSync(f, 'utf8'), '', 'Saved: ' + f);
 } else if (cmd === 'shot') {
   const r = d.prepare('UPDATE shots SET note = ? WHERE study = ? AND n = ?').run(a.slice(3).join(' '), +a[1], +a[2]);
   say(r.changes ? 'Noted shot ' + a[2] : 'No shot ' + a[2] + ' in study #' + a[1]);
@@ -141,7 +149,7 @@ function study(src) {
   try {
     if (/^https?:\/\//.test(src)) ({ video, thumb, info } = S.fetchLink(src, out));
     else video = path.resolve(src);
-    var { spec, shots, lines } = S.measure(video, out, { threshold: th });
+    var { spec, shots, lines, events } = S.measure(video, out, { threshold: th, grids: true });
   } catch (e) { d.prepare('DELETE FROM studies WHERE id = ?').run(id); fail(e.message) }
   const title = named || info.title || path.basename(video).replace(/\.[^.]+$/, '');
   d.prepare('UPDATE studies SET title = ?, folder = ?, seconds = ?, shots = ?, cuts_per_min = ?, avg_shot = ?, palette = ?, notes = ? WHERE id = ?')
@@ -161,8 +169,13 @@ function study(src) {
     `- Sound: ${spec.audio ? `loudness ${k(spec.lufs, ' LUFS')}, ${spec.pauses} pauses, music ${spec.transcribed ? (spec.music_heard ? 'heard' : 'not heard by the transcriber (listen to be sure)') : 'not checked'}` : 'no audio track'}.`,
     `- Palette (dark to light, shot averages): ${spec.palette.join(' ')}`, '',
     '## The script back, with times', '', ...(lines.length ? lines.map(l => `- ${l.t.toFixed(1)} s: ${l.text}`) : ['(no words transcribed)']), '',
-    '## Shot by shot (frames: shot-NNN.jpg, all of them on sheet.jpg; strip.jpg has a frame every half second with its time)', '', '| Shot | Start | End | Colour | Said | What it shows and does |', '|---|---|---|---|---|---|',
-    ...shots.map(s => `| ${s.n} | ${s.start} | ${s.end} | ${s.colour} | ${(s.said || '').replace(/\|/g, '/')} | |`), '',
+    `- Edits seen in the frames: ${spec.fast_moves} fast moves or whips, ${spec.flashes} flashes, ${spec.dips} dips to black or white.`,
+    `- Sound effects and accents: ${spec.hits} hits (${spec.hits_per_min} a minute), ${spec.hits_on_cuts} of them on a cut.${spec.bed_db != null ? ` Between the words the sound sits at about ${spec.bed_db} dB (${spec.bed_db > -45 ? 'a bed of music or room plays under the voice' : 'near silence: no bed'}).` : ''}`, '',
+    '## Shot by shot (frames: shot-NNN.jpg, all of them on sheet.jpg; strip.jpg has a frame every half second with its time)', '', 'Bright: 16 dark to 235 light. Colour: 0 grey upward. Motion: average change frame to frame (0.01 still, 0.05 moving fast).', '',
+    '| Shot | Start | End | Colour | Bright | Colour strength | Motion | Hits | Text on screen | Said | What it shows and does |', '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...shots.map(s => `| ${s.n} | ${s.start} | ${s.end} | ${s.colour} | ${s.bright ?? ''} | ${s.sat ?? ''} | ${s.motion ?? ''} | ${s.hits || ''} | ${(s.text || '').replace(/\|/g, '/')} | ${(s.said || '').replace(/\|/g, '/')} | |`), '',
+    '## Frame by frame (every edit, sound hit and line in time order; every frame is in frames/grid-NNN.jpg with its time)', '',
+    ...events.map(e => `- ${e.t.toFixed(2)} s: ${e.what}`), '',
     '## Breakdown (the Scout fills every heading; each claim points at a time, a shot or a number above)', '',
     '### Hook (0 to 3 s): the first picture, the first words, why a thumb stops', '',
     '### Story technique: the shape (question, stakes, turns, payoff), each beat with its time, and the rehooks', '',
@@ -185,12 +198,60 @@ function crew(s) {
   const n = JSON.parse(s.notes || '{}'), spec = n.spec || {};
   say(`# Study #${s.id}: ${s.title}`, `${s.shots} shots, ${s.cuts_per_min} cuts a minute, average shot ${s.avg_shot} s${spec.wpm ? ', ' + spec.wpm + ' words a minute' : ''}. Folder ${s.folder}`, '',
     'Five agents, in order. Hand each to a subagent when the host has them, or do it yourself. The maker approves at the end of 2 and 5.', '',
-    `1. SCOUT (study every layer). Read ${path.join(s.folder || '', 'study.md')}, open sheet.jpg, the shot frames${n.thumb ? ' and the thumbnail' : ''}. Then watch and listen to the video with the host's video tools (TikTok, Instagram or YouTube watch-and-ask, or open the file) for what files cannot show: the music, the effects, the tone of voice, the captions in motion, and read the top comments. Fill every heading under "Breakdown" in study.md, each claim tied to a time, a shot or a number. Note each shot too: node scripts/brain.mjs shot ${s.id} <n> "...". Quote what you see and hear; mark anything unsure as unsure.`,
+    `1. SCOUT (study every layer, frame by frame). Read ${path.join(s.folder || '', 'study.md')}, open sheet.jpg, the shot frames${n.thumb ? ' and the thumbnail' : ''}, and every page of frames/grid-NNN.jpg in order (every frame with its time): name each transition, zoom, shake, overlay, caption change and graphic at its exact time, and check each sound hit in "Frame by frame" against what happens on screen at that moment. Then watch and listen to the video with the host's video tools (TikTok, Instagram or YouTube watch-and-ask, or open the file) for what files cannot show: the music, the effects, the tone of voice, the captions in motion, and read the top comments. Fill every heading under "Breakdown" in study.md, each claim tied to a time, a shot or a number. Note each shot too: node scripts/brain.mjs shot ${s.id} <n> "...". Quote what you see and hear; mark anything unsure as unsure.`,
     `   Then split it by department, the way a crew works, each head getting only their part: look (art director), camera (cinematographer), light (gaffer), edit (editor), sound (sound designer), finish (finisher), captions, thumbnail. node scripts/agents.mjs brief <stage> <folder> gives each department its full brief.`,
     `2. MATCHER (find the tool, then the look). First: node scripts/toolbox.mjs pick "<the creator, the format, the medium>". A skill made for exactly this format is the Builder's tool, ahead of any library style. Library styles (node scripts/find.mjs "<medium, mood>") only fill what that skill lacks. Save: node scripts/brain.mjs match ${s.id} <skill or slug> --borrow "<what to copy>". Show the maker the breakdown, the tool and the plan, and wait for a yes.`,
     '3. BUILDER (make it exactly like this). When the maker asked for this format, every measured number, the story shape, the layers, the caption style and the pacing are copied; only the subject, the invented people and the words are theirs. Never the footage, music, characters or text. Use the matched skill (or openmotion-recreate, reanimate, shot-director, or this skill\'s video steps), with study.md as its brief and the shot table as the shot list.',
     `4. CRITIC (a different agent from the Builder). node scripts/brain.mjs compare ${s.id} <their video> must PASS; then compare the two contact sheets shot by shot and the thumbnail with the reference. Send the Builder concrete fixes. After two rejected rounds, stop and ask the maker.`,
     `5. ARCHIVIST. If the maker wants this format from now on: node scripts/brain.mjs adopt ${s.id} <channel folder>. Propose one lesson: node scripts/brain.mjs lesson "..." --source "study ${s.id}". Record the verdict: node scripts/brain.mjs note loved|rejected "..." --about <skill or slug>, and node scripts/toolbox.mjs used <skill> loved|rejected.`);
+}
+
+// what is needed, how to make it exactly, and what to change so it becomes the maker's own
+function roadmap(s, tools) {
+  const n = JSON.parse(s.notes || '{}'), x = n.spec || {}, info = n.info || {};
+  const paid = k => tools.filter(t => t.kind === k).map(t => t.nm).join(' or ') || null;
+  const v = paid('video'), vo = paid('voice'), k = (y, u = '') => y == null ? 'not measured' : y + u;
+  const md = fs.existsSync(path.join(s.folder, 'study.md')) ? fs.readFileSync(path.join(s.folder, 'study.md'), 'utf8') : '';
+  const part = h => { const m = md.match(new RegExp('### ' + h + '[^\\n]*\\n([\\s\\S]*?)(?=\\n### |\\n## |$)')); return m && m[1].trim() ? m[1].trim().split('\n')[0].replace(/^- /, '').slice(0, 160) : null };
+  const filled = !!part('Hook');
+  // the accent nobody else in the frame uses: the complement of their strongest colour
+  const hex = (x.palette || []).map(h => [h, parseInt(h.slice(1), 16)]).map(([h, c]) => [h, c >> 16, c >> 8 & 255, c & 255]);
+  const sat = hex.sort((p, q) => (Math.max(q[1], q[2], q[3]) - Math.min(q[1], q[2], q[3])) - (Math.max(p[1], p[2], p[3]) - Math.min(p[1], p[2], p[3])))[0];
+  // opposite hue, made bold (90% colour, mid light): an accent, not another grey
+  const hue = sat ? (() => { const [r, g, b] = sat.slice(1).map(c => c / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), c = M - m; return c === 0 ? 0 : M === r ? 60 * (((g - b) / c) % 6) : M === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4) })() : 230;
+  const h2 = ((hue + 180) % 360 + 360) % 360, f = k => { const q = (k + h2 / 30) % 12; return 0.55 - 0.9 * 0.45 * Math.max(-1, Math.min(q - 3, 9 - q, 1)) };
+  const accent = '#' + [0, 8, 4].map(k => Math.round(f(k) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const L = [`# Roadmap: "${s.title}" exactly, then your own`, '', `From study #${s.id}${info.by ? ' (by ' + info.by + ')' : ''}. Every target below was measured; \`node scripts/brain.mjs compare ${s.id} <your video>\` checks them.${filled ? '' : ' The Scout has not filled the breakdown yet (brain.mjs crew ' + s.id + '): the story, voice and effects rows get sharper once it has.'}`, '',
+    '## What you need', '', '| Ingredient | Target (measured) | Free way, in code | Paid way, connected |', '|---|---|---|---|',
+    `| Script | ${k(x.words)} words, ${k(x.wpm)} a minute, ${k(x.hook_words_3s)} words in the first 3 s${part('Story technique') ? '; shape: ' + part('Story technique') : ''} | \`script.mjs --method modern-arc --seconds ${Math.round(x.seconds || 60)}\`, then \`advise.mjs\` | none needed |`,
+    `| Voice | ${k(x.wpm)} words a minute, ${x.pauses} pauses, ${k(x.lufs, ' LUFS')}${part('Voice') ? '; ' + part('Voice') : ''} | your own recording, or the computer voice for drafts (\`ways.mjs --say\`) | ${vo || 'a voice tool (Fish Audio, ElevenLabs)'} |`,
+    `| Pictures | ${x.shots} shots, ${x.avg_shot} s each on average, ${x.width}x${x.height}, palette ${(x.palette || []).join(' ')}${part('Visual world') ? '; ' + part('Visual world') : ''} | the skill matched to it${s.matches ? ' (' + s.matches + ')' : ''}, or the browser kit, Remotion or Blender (\`ways.mjs\`) | ${v || 'an AI video tool (Higgsfield, Magnific, Kling)'} |`,
+    `| Camera and edit | ${x.cuts_per_min} cuts and ${x.moves_per_min} camera moves a minute, first cut at ${k(x.first_cut, ' s')}, ${k(x.fast_moves)} whips, ${k(x.flashes)} flashes, ${k(x.dips)} dips | in the same code as the pictures, timed to the cut list in study.md | the video tool's camera prompts |`,
+    `| Sound effects | ${k(x.hits)} hits (${k(x.hits_per_min)} a minute), ${k(x.hits_on_cuts)} on cuts${part('Music and sound') ? '; ' + part('Music and sound') : ''} | free libraries in guides/sound.md, or \`sound.mjs\`, placed at the times in "Frame by frame" | ${paid('voice') && /eleven/i.test(paid('voice')) ? paid('voice') + ' sound effects' : 'an effects generator'} |`,
+    `| Music | ${x.music_heard ? 'heard under the voice' : 'none heard'}${x.bed_db != null ? ', bed at about ' + x.bed_db + ' dB' : ''} | ${x.music_heard ? 'a free library track at the same tempo and mood' : 'nothing: leave it out, as they do'} | a music generator |`,
+    `| Captions and text | ${part('Text on screen') || 'see the "Text on screen" column in study.md'} | whisper.cpp word times, drawn in code | none needed |`,
+    `| Thumbnail or cover | ${part('Thumbnail and title') || 'the reference thumbnail beside study.md'} | \`thumb.mjs\` from your best frame, \`advise.mjs\` for the platform | an image tool |`, '',
+    `Cost: the free way is your computer's time (minutes for code-drawn, hours for Blender). The paid way is credits for each of ${x.shots} clips and each redo: quote before spending.`, '',
+    '## How to make it, in order', '',
+    `1. Pick the subject and write the script to the targets above. Check it: \`node scripts/advise.mjs script.txt --niche "..." --platform ...\` and \`node scripts/script.mjs --check script.txt --seconds ${Math.round(x.seconds || 60)}\`.`,
+    `2. Record or generate the voice at ${k(x.wpm)} words a minute (slow or speed it with ffmpeg atempo to land the length at ${x.seconds} s). Get word times with whisper.cpp.`,
+    `3. Plan ${x.shots} shots on the voice: the first cut at ${k(x.first_cut, ' s')}, then a framing change about every ${x.framing_per_min ? (60 / x.framing_per_min).toFixed(1) : '?'} s, mostly ${x.moves_per_min > x.cuts_per_min ? 'camera moves' : 'cuts'}. Use the shot table in study.md as the shot list and the reference frames in frames/ as the look.`,
+    '4. Make one key frame and compare it with the reference sheet before animating anything (and before any credits).',
+    `5. Build every shot${s.matches ? ' with ' + s.matches : ''}; put each whip, flash and dip at its time from "Frame by frame".`,
+    `6. Sound: the voice, ${k(x.hits)} effect hits at their times${x.music_heard ? ', the music bed' : ', no music'}; mix to ${k(x.lufs, ' LUFS')}.`,
+    `7. Captions as the reference does them, the thumbnail or cover with thumb.mjs.`,
+    `8. Check: \`node scripts/brain.mjs compare ${s.id} <your video>\` must pass, then the two contact sheets side by side. Only then show it.`, '',
+    '## Make it your own (keep the numbers, change the voice)', '',
+    'Keep exactly: the length, the pace, the shot rhythm, the story shape, the caption size and position, the loudness. Those are why it works. Change these, so it reads as yours and not a copy:', '',
+    `- **Your character.** One invented recurring person with one trait people remember (an outfit in your accent colour, a gesture). Never theirs.`,
+    `- **Your accent colour.** Their strongest colour is ${sat ? sat[0] : 'unmeasured'}; yours is its opposite, about ${accent}, on the key word of every caption, the proof graphics and the thumbnail.`,
+    x.music_heard ? '- **Your sound.** A short music motif of your own at the same tempo, the same in every video.' : '- **Your sound.** They use no music; add one signature sound (1 s, the same every video) on the payoff or reveal, and keep everything else dry like theirs.',
+    `- **Your proof device.** They prove claims with ${part('Effects and transitions') ? 'their own graphics' : 'on-screen graphics'}; draw yours in one consistent style (one kind of label, line or box), the same in every video.`,
+    `- **Your opening and ending.** Keep ${k(x.hook_words_3s)} words in the first 3 s, but your own opening pattern; end with a line that loops back to the first, so it replays.`,
+    '- **Your voice.** The same pace, your own persona: dry, warm or deadpan, and the same every time. Your own recording beats any generated voice for trust.',
+    '- **Your lane.** Their format on topics they do not cover: run `advise.mjs --niche "<your niche>"` and look at outliers in it.',
+    '', 'Never copy their footage, characters, voice, music, words, captions text or branding.'];
+  return L.join('\n') + '\n';
 }
 
 async function selfTest() {

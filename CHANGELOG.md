@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.0
+
+- Frame by frame: `brain.mjs analyze` (or `study`) now measures every frame (brightness, colour, motion), finds whips, flashes and dips, every sound effect hit (and which land on cuts), the music bed between words, and on-screen text (with tesseract). study.md gains a "Frame by frame" timeline of every edit, hit and line; `frames/grid-NNN.jpg` holds every frame with its time. `compare` also checks sound hits a minute and flashes and dips.
+- `brain.mjs reverse <id>`: roadmap.md, what you need (each ingredient, its measured target, the free way in code, the paid way, the cost), how to make it in order, and how to make it your own while the numbers stay.
+- `toolbox.mjs refresh` and `how`: notices new and updated skills, remembers how to use each, lists facts due for a check and where to search for new free tools.
+- `ways.mjs`: every job (voice, captions, effects, music, pictures, cutouts, upscaling, motion graphics, 3D, footage, finishing, thumbnail) with its free open-source way and its paid connected way.
+
 ## 3.8.0
 
 - `advise.mjs`: reads a script or a finished video and says what story style it uses now (hook type, story shape, how often it turns, a loop-back ending) and which fits the niche and platform better (triple hook, modern loops, a method matched to the niche); counts words a second and names information overload or dead air with the exact cut; gives the best thumbnail or cover for that platform. Story advice is shown, not applied, on a channel locked to a reference.
