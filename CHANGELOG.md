@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.1
+
+- Opening routine, after a cold-start test: it looks in the working folder and skips the skill's own examples and copies, reads each channel.json and formula.md, picks styles that fit the channel (only one random wildcard, labelled), and asks the intake questions in rounds when the question tool takes fewer at a time.
+
 ## 3.5.0
 
 - The skill wakes up when it opens. It checks the machine, finds channels and projects in progress, reports what is due, offers up to three next moves and three fitting styles, asks the intake questions, then runs the stage agents itself and stops only at the maker's gates (credits, approval, posting).
