@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1 (2026-12-05)
+
+- `guides/characters.md`: redrawing a photo in a drawn style (style picture as IMAGE 1, photo as IMAGE 2), the realism words to swap out, and the failure to look for.
+- `painted-ink-graphic-novel-portrait`: its Never list now names near-photo rendering, hair drawn as fibres, skin pores, missing ink outlines and an orange wash.
+
 ## 3.1.0 (2026-12-05)
 
 - The content loop (guides/loop.md, scripts/loop.mjs): one folder per channel with a formula file that says what is proven, testing and ruled out. `next` makes each video with one test already picked (a baseline of three, then one change per video, every fourth video repeating the best). Each pick is scored on its own with an additive model, so a winning hook does not make the look tested beside it look good. `retention` turns drop-offs into script rules that `check` enforces; `publish` is a gate (the maker posts, never the skill); `due` and `result` collect the numbers at 2, 7 and 28 days. Tested on a simulated channel of 24 videos: it found the planted winners and ruled out the losers.

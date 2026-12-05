@@ -48,6 +48,22 @@ One function draws the character from its card: the same proportions, colours an
 - **Check against the bible every time.** Lay the new picture next to `face-close.jpg`: jaw, nose, eyes, hairline, the one detail. If two of those differ, it is a different person.
 - **One or two people per picture.** Each extra person raises the chance that faces mix.
 
+### A photo redrawn in a style (image to image)
+To turn a photo of a person into a drawn style, give the model two pictures: **IMAGE 1, a finished picture in the style** (for the hand-inked look, a portrait like `painted-ink-graphic-novel-portrait`), and **IMAGE 2, the photo**. Say plainly that the photo decides who it is, the build, pose, expression, clothes and framing, and IMAGE 1 decides only the ink and colour. In tools with a style slot, IMAGE 1 goes there. Add a sharp face crop of the same person as IMAGE 3 when the face drifts. Keep the photo's own shape, then check the result against the photo at full size: marks, scars, glasses and the hairline in the right places.
+
+Realism words pull a drawn style back to a photo. In a redraw prompt, swap them:
+
+| Instead of | Write |
+|---|---|
+| ultra-realistic, cinematic realism | anatomically precise 2D drawing, graphic novel look |
+| detailed skin pores | skin marks drawn one by one |
+| realistic hair strands | fine tapered ink strokes for hair |
+| realistic textures, realistic shading | drawn material detail, painterly cel shading with clear shadow shapes |
+| dramatic firelight | restrained warm colour accents |
+| 8K hyper-detailed, masterpiece digital painting | precise hand-inked illustration |
+
+The failure to look for: a near-photo concept painting with hair and beard drawn as fibres, pores on the skin, no clear ink outline and a heavy orange wash. If you see it, remove every realism word and redo it from IMAGE 1.
+
 ### Video models
 - **Still first, with the face in it.** Approve a start still that already has the right face; then animate it with one move and one action (`guides/ai-video.md`). Text-to-video invents a new person each clip.
 - **Chain clips by the last frame.** The last frame of an approved clip is the start still of the next one in the same scene.
