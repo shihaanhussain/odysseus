@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1 (2026-12-05)
+
+- screen.mjs --read no longer counts a numbered viewer row that nobody filled in as a viewer, so a sheet printed with rows 1 to 5 reads correctly with only 3 filled.
+
 ## 3.0.0 (2026-12-05)
 
 The skill is complete: 21 stages from the first thought to the money a video earns and the next video it leads to.

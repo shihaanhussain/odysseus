@@ -50,7 +50,7 @@ ${marks ? `\n## The script by time\n\n| At | Line |\n|---|---|\n${marks}\n` : ''
 } else if (o.read) {
   if (!fs.existsSync(o.read)) { console.error(`No ${o.read}. Start one: screen.mjs --sheet ${o.read}`); process.exit(1); }
   const t = fs.readFileSync(o.read, 'utf8'), i = t.indexOf('| Viewer'), block = i < 0 ? '' : t.slice(i).split(/\n## /)[0];
-  const V = block.split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l)).slice(1).map(l => l.split('|').slice(1, -1).map(c => c.trim())).filter(r => r[0]);
+  const V = block.split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l)).slice(1).map(l => l.split('|').slice(1, -1).map(c => c.trim())).filter(r => r[0] && r.slice(1).some(c => c)); // a numbered row nobody filled in is not a viewer
   const L = lines(o.script), fix = [];
   console.log(`${V.length} viewer${V.length === 1 ? '' : 's'}`);
   if (V.length < 3) fix.push(`only ${V.length} viewer${V.length === 1 ? '' : 's'}: show it to at least 3 before trusting a pattern`);
