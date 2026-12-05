@@ -7,10 +7,14 @@
 import fs from 'fs';
 import { detail, video, mix } from './plan.js';
 import { search } from './search.js';
+import { withBrain, exists } from './brain-store.js';
 const SITE = 'https://shihaanhussain.github.io/style-bible/';
 const N = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
-const S = JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8'));
-const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
+const readPlans = () => JSON.parse(fs.readFileSync(new URL('../plans.json', import.meta.url), 'utf8'));
+// styles the maker approved in the brain (scripts/brain.mjs) join the library here
+const BR = exists() ? await withBrain(JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8')), readPlans()) : null;
+const S = BR ? BR.S : JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8'));
+const a =process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
 const DIR = JSON.parse(fs.readFileSync(new URL('./directors.json', import.meta.url), 'utf8')).directors;
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
 const findDir = q => { const f = flat(q).replace(/^directed like /, ''); return DIR.find(d => d.id === f.replace(/ /g, '-') || flat(d.name) === f) || DIR.find(d => flat(d.name).split(' ').includes(f) || flat(d.name).includes(f)) };
@@ -25,7 +29,7 @@ const limit = +(opt('--limit') || 8), vid = opt('--video'), slug = vid || opt('-
 const line = o => `${o.slug} | ${o.name} | ${o.section}, ${o.group} | ${o.look} | ${SITE}styles/${o.slug}/`;
 const get = x => { const o = S.find(y => y.slug === x); if (o) return o; const near = search(S, x.replace(/-/g, ' '), N, 3).map(h => h.o.slug); console.error('No style with slug ' + x + '.' + (near.length ? ' Closest: ' + near.join(', ') : '')); process.exit(1) };
 const inSection = o => !section || o.section.toLowerCase().includes(section.toLowerCase());
-const plans = () => JSON.parse(fs.readFileSync(new URL('../plans.json', import.meta.url), 'utf8'));
+const plans = () => BR ? BR.P : readPlans();
 // same wording as mine() in docs/lib.js
 const mine = (o, s) => {
   const t = o.look.replace(/\.$/, ''), cap = s[0].toUpperCase() + s.slice(1);

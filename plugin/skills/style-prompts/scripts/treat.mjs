@@ -2,9 +2,9 @@
 // The whole film as that director and their crew would make it: vision, structure, a numbered shot list with every
 // department's rule applied to each shot (camera, light, design, music, cut), the frame-by-frame action sheet and the checks.
 // Methods only: never a director's or crew member's scenes, images, music or titles.
-import fs from 'fs'; import { args } from './browser.mjs'; import { shots, sheet, sheetText, pace } from './plan.js';
+import fs from 'fs'; import { args } from './browser.mjs'; import { shots, sheet, sheetText, pace } from './plan.js'; import { withBrain } from './brain-store.js';
 const a = args(process.argv.slice(2)), read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
-const DIR = read('./directors.json').directors, S = read('../styles.json'), P = read('../plans.json');
+const DIR = read('./directors.json').directors, { S, P } = await withBrain(read('../styles.json'), read('../plans.json'));
 const flat = x => String(x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
 const D = a.director && (DIR.find(d => d.id === flat(a.director).replace(/ /g, '-')) || DIR.find(d => flat(d.name).includes(flat(a.director))));
 if (!D || !a.idea) { console.error('node treat.mjs --director <id> --idea "..." [--seconds 120] [--style <slug>]\nDirectors: ' + DIR.map(d => d.id).join(' ')); process.exit(1) }

@@ -64,7 +64,7 @@ if (o.lint) {
 // ---- prompts for video models
 if (o.video) {
   if (!o.style) { console.error('Add --style <slug> (find one with node scripts/find.mjs "words")'); process.exit(1); }
-  const S = JSON.parse(fs.readFileSync(path.join(here, '..', 'styles.json'), 'utf8'));
+  const { S } = await (await import('./brain-store.js')).withBrain(JSON.parse(fs.readFileSync(path.join(here, '..', 'styles.json'), 'utf8')));
   if (!S.some(x => x.slug === o.style)) { console.error(`No style "${o.style}". Find one with node scripts/find.mjs`); process.exit(1); }
   const shots = readScript(o.video), shape = o.shape || '16:9', clip = +(o.clip || 5), cost = +(o.cost || 0), tries = +(o.tries || 3);
   const card = o.character && fs.existsSync(o.character) ? fs.readFileSync(o.character, 'utf8').replace(/\s+/g, ' ').trim() : (o.character && o.character !== true ? String(o.character) : '');

@@ -6,10 +6,10 @@
 //   or [{word, start, end}]) or are made from --voice with whisper.cpp (WHISPER_CLI or HYPERFRAMES_WHISPER_PATH, model in WHISPER_MODEL).
 // node sheet.mjs sheet.json [--json sheet.json]
 //   after you change shot times, roles, intensity or strike in a saved sheet, this rebuilds every key to fit, then checks the pace
-import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { args } from './browser.mjs'; import { shots, arc, sheet, sheetText, pace } from './plan.js';
+import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { args } from './browser.mjs'; import { shots, arc, sheet, sheetText, pace } from './plan.js'; import { withBrain } from './brain-store.js';
 const a = args(process.argv.slice(2)), x = a._[0], read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 if (!x) { console.error('node sheet.mjs <style> --subject "..." [--seconds 120] [--director <id>] [--json sheet.json]\n   or   node sheet.mjs <style> --lines lines.txt --voice vo.mp3 --json sheet.json\n   or   node sheet.mjs sheet.json'); process.exit(1) }
-const S = read('../styles.json'), P = read('../plans.json'), DIR = read('./directors.json').directors, old = x.endsWith('.json') ? JSON.parse(fs.readFileSync(x, 'utf8')) : null;
+const { S, P } = await withBrain(read('../styles.json'), read('../plans.json')), DIR = read('./directors.json').directors, old = x.endsWith('.json') ? JSON.parse(fs.readFileSync(x, 'utf8')) : null;
 const o = S.find(s => s.slug === (old ? old.style : x));
 if (!o) { console.error('No style ' + (old ? old.style : x) + '. Find one: node scripts/find.mjs "words"'); process.exit(1) }
 const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim(), dq = a.director || old?.director;

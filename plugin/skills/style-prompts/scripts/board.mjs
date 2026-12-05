@@ -95,7 +95,7 @@ shots.forEach((s, i) => { const f = pic(i); s.pic = f ? rel(f) : ''; });
 
 // ---- prompts for an image model
 if (o.style) {
-  const S = JSON.parse(fs.readFileSync(path.join(here, '..', 'styles.json'), 'utf8'));
+  const { S } = await (await import('./brain-store.js')).withBrain(JSON.parse(fs.readFileSync(path.join(here, '..', 'styles.json'), 'utf8')));
   const has = Array.isArray(S) ? S.some(x => x.slug === o.style) : !!S[o.style];
   if (!has) { console.error(`No style "${o.style}". Find one with node scripts/find.mjs`); process.exit(1); }
   shots.forEach((s, i) => {

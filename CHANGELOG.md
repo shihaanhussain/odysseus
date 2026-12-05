@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.6.0
+
+- The brain (`scripts/brain.mjs`, `scripts/brain-store.js`): one SQLite file per maker (`~/.style-bible`, or `STYLE_BRAIN`) that lasts across chats and updates. Typed memory with word search, taste that fades over 30 days, lessons the maker approves, a log of every job.
+- Frame-by-frame study: `brain.mjs study <video>` cuts at every shot change and keeps one frame per shot, its colour, the palette, the pace and a contact sheet. `brain.mjs crew <id>` runs five agents (Scout, Matcher, Builder, Critic, Archivist) and routes the rebuild to openmotion-recreate, reanimate, shot-director or the video steps.
+- It builds itself: `propose-style` adds a new style or improves one; once the maker approves it, find, prompts, video plans, sheets, treatments, boards and make all use it. `suggest` lists what to build or fix next.
+- Anyone can say "I want this": a study is split by department (look, camera, light, edit, sound, finish) for the stage agents, and the maker is never asked a specialist's question, only shown results to approve.
+- SKILL.md: the skill reads the brain first when it opens, and has a section for "study this / reverse engineer this / build one like this".
+
 ## 3.5.1
 
 - Opening routine, after a cold-start test: it looks in the working folder and skips the skill's own examples and copies, reads each channel.json and formula.md, picks styles that fit the channel (only one random wildcard, labelled), and asks the intake questions in rounds when the question tool takes fewer at a time.
