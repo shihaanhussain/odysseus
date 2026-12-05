@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { directorChain } from './director-look.mjs';
 
 const argv = process.argv.slice(2), a = { _: [] };
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? a[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true : a._.push(argv[i]);
@@ -34,9 +35,14 @@ export const LOOKS = {
   'teal-orange': ['colorbalance=rs=-0.08:bs=0.08:rh=0.06:bh=-0.08,eq=saturation=1.1', 'blockbuster default: use only when the story truly is a blockbuster (see no-slop)']
 };
 
+// Director looks (--look nolan): each director's palette in directors.json turned into a grade.
+const DIRS = JSON.parse(fs.readFileSync(new URL('./directors.json', import.meta.url), 'utf8')).directors;
+for (const d of DIRS) if (d.palette) LOOKS[d.id] = [directorChain(d.palette), d.name + ': ' + d.palette.words];
+if (a.director) a.look = a.director;
+
 if (a.looks) {
   for (const [k, [, why]] of Object.entries(LOOKS)) console.log(k.padEnd(12), why);
-  console.log('\nUse --look <name> --strength 0.4..1 after correcting. --lut file.cube takes any LUT.');
+  console.log('\nUse --look <name> --strength 0.4..1 after correcting (a director id works too: --look nolan). --lut file.cube takes any LUT.');
   process.exit(0);
 }
 

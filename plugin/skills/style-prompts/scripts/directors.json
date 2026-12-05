@@ -67,6 +67,20 @@
      "who": "Nathan Crowley",
      "methods": "real locations and full-size practical builds over computer graphics; concrete, steel, glass and machinery; muted greys and blues; enormous scale against one small human"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1B2229",
+     "#3A4752",
+     "#6B7884",
+     "#A9B3BA",
+     "#D9DDDF",
+     "#B88A5A"
+    ],
+    "saturation": 0.85,
+    "contrast": 1.12,
+    "lift": 0.01,
+    "words": "cool steel greys and blues, natural hard daylight, clean deep blacks, true skin, one warm practical light"
    }
   },
   {
@@ -134,6 +148,20 @@
      "who": "Donald Graham Burt",
      "methods": "real, believable spaces, muted and tidy; offices, apartments and city streets in desaturated greens and browns"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0E1410",
+     "#2E3A2C",
+     "#5C6B4E",
+     "#A39E6E",
+     "#D8CFA0",
+     "#3D5E6B"
+    ],
+    "saturation": 0.75,
+    "contrast": 1.15,
+    "lift": 0,
+    "words": "sickly green-yellow mids, crushed shadows, sodium and fluorescent light, almost no saturated colour"
    }
   },
   {
@@ -201,6 +229,20 @@
      "who": "David Wasco",
      "methods": "period-perfect diners, cars and signage in saturated reds and yellows; lived-in, specific places"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1A1310",
+     "#7A2A1C",
+     "#C8452B",
+     "#E2A23B",
+     "#F2DDB0",
+     "#2F5D7C"
+    ],
+    "saturation": 1.15,
+    "contrast": 1.1,
+    "lift": 0.01,
+    "words": "warm saturated 1970s film, blood red and mustard yellow, rich blacks, hot daylight"
    }
   },
   {
@@ -267,6 +309,20 @@
      "who": "Yoshirō Muraki",
      "methods": "full-size period sets and villages, mud, timber and rain; huge crowds staged in depth"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0B0B0B",
+     "#3B3B3B",
+     "#7A7A7A",
+     "#BDBDBD",
+     "#F0F0F0",
+     "#B22222"
+    ],
+    "saturation": 0.25,
+    "contrast": 1.25,
+    "lift": 0,
+    "words": "hard black and white with deep blacks and bright skies; in colour, bold flat banner colours and blood red"
    }
   },
   {
@@ -333,6 +389,20 @@
      "who": "Robert F. Boyle; also Henry Bumstead",
      "methods": "storyboarded studio sets and painted backdrops; famous places as stages for suspense"
     }
+   },
+   "palette": {
+    "colours": [
+     "#14161C",
+     "#2E5E4E",
+     "#8C2F2F",
+     "#C9A66B",
+     "#EDE3CF",
+     "#3C5A8C"
+    ],
+    "saturation": 1.1,
+    "contrast": 1.08,
+    "lift": 0.01,
+    "words": "Technicolor saturation, haunted green and deep red, polished studio light"
    }
   },
   {
@@ -400,6 +470,20 @@
      "who": "Lee Ha-jun",
      "methods": "full built houses and sets with levels: stairs, windows, basements; clean minimal wealth against cramped clutter"
     }
+   },
+   "palette": {
+    "colours": [
+     "#16191A",
+     "#3E4A3C",
+     "#7D7F65",
+     "#B8B49A",
+     "#E5E1D2",
+     "#8E3B2E"
+    ],
+    "saturation": 0.85,
+    "contrast": 1.05,
+    "lift": 0.01,
+    "words": "muted greens and browns, cool flat daylight, class split by light: bright upstairs, damp dim below"
    }
   },
   {
@@ -466,6 +550,20 @@
      "who": "no regular one: Jess Gonchor, Sarah Greenwood",
      "methods": "specific, personal places; for heightened films, full painted sets"
     }
+   },
+   "palette": {
+    "colours": [
+     "#2A2324",
+     "#C46B6F",
+     "#E8A9A0",
+     "#F2D3A8",
+     "#F7EFE4",
+     "#6E8FB0"
+    ],
+    "saturation": 1,
+    "contrast": 1,
+    "lift": 0.04,
+    "words": "warm soft pastels, rose and cream, lifted blacks, a cool blue for memory"
    }
   },
   {
@@ -532,6 +630,20 @@
      "who": "no regular one: varies",
      "methods": "real locations: glass houses, airports, freeways, banks; steel and blue"
     }
+   },
+   "palette": {
+    "colours": [
+     "#070C12",
+     "#13324A",
+     "#2F6E8A",
+     "#8FB6C4",
+     "#E9F1F2",
+     "#E08A2E"
+    ],
+    "saturation": 0.9,
+    "contrast": 1.12,
+    "lift": 0,
+    "words": "digital night blue-green, city haze, sodium orange streetlight, glass and steel reflections"
    }
   },
   {
@@ -598,6 +710,20 @@
      "who": "Sam Lisenco",
      "methods": "real cluttered city interiors, shops and apartments; cheap neon, glass cases"
     }
+   },
+   "palette": {
+    "colours": [
+     "#120E14",
+     "#4B2B47",
+     "#C2416B",
+     "#E59A3A",
+     "#F2E2C4",
+     "#2F6F7A"
+    ],
+    "saturation": 1.15,
+    "contrast": 1.05,
+    "lift": 0.03,
+    "words": "dirty neon magenta and sodium orange, grainy, sweaty skin, crowded night"
    }
   },
   {
@@ -664,6 +790,20 @@
      "who": "no regular one: David Wasco, Florencia Martin",
      "methods": "clubs, rehearsal rooms and studio backlots; colour blocks per scene"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0F1630",
+     "#2445A8",
+     "#7C3FA0",
+     "#F2C230",
+     "#F6E7C8",
+     "#C2382E"
+    ],
+    "saturation": 1.2,
+    "contrast": 1.08,
+    "lift": 0.01,
+    "words": "saturated primaries, deep blue night with yellow and purple, amber stage light"
    }
   },
   {
@@ -729,6 +869,20 @@
      "who": "no regular one: varies",
      "methods": "pubs, boxing gyms, country houses; tweed, leather and brick"
     }
+   },
+   "palette": {
+    "colours": [
+     "#16120E",
+     "#4A3B2C",
+     "#7D6A52",
+     "#B4A07E",
+     "#E0D3B8",
+     "#5F6E70"
+    ],
+    "saturation": 0.6,
+    "contrast": 1.2,
+    "lift": 0,
+    "words": "bleached brown and sepia, low saturation, hard contrast, grimy London light"
    }
   },
   {
@@ -794,6 +948,20 @@
      "who": "Carlo Simi",
      "methods": "dusty frontier towns and stations, weathered wood and leather"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1C120A",
+     "#6B3B1C",
+     "#B66A2E",
+     "#E0A35C",
+     "#F5E2B8",
+     "#4D6E8A"
+    ],
+    "saturation": 1.05,
+    "contrast": 1.2,
+    "lift": 0,
+    "words": "hot desert ochre and dust, burnt skin, hard sun, deep black shadow under hats"
    }
   },
   {
@@ -859,6 +1027,20 @@
      "who": "Philip Messina",
      "methods": "clean real locations; casinos, offices, hospitals"
     }
+   },
+   "palette": {
+    "colours": [
+     "#141210",
+     "#5E4A1E",
+     "#C8A030",
+     "#E8D88A",
+     "#DDE6EA",
+     "#3A5F8C"
+    ],
+    "saturation": 0.9,
+    "contrast": 1.1,
+    "lift": 0.01,
+    "words": "one strong tint per storyline: tobacco yellow heat or cold clean blue, available light"
    }
   },
   {
@@ -926,6 +1108,20 @@
      "who": "Patrice Vermette",
      "methods": "brutalist monoliths, sand, concrete and stone; vast empty spaces at giant scale"
     }
+   },
+   "palette": {
+    "colours": [
+     "#141414",
+     "#4A4038",
+     "#8C7A66",
+     "#C9B79C",
+     "#E6DCCB",
+     "#D9782D"
+    ],
+    "saturation": 0.6,
+    "contrast": 1.05,
+    "lift": 0.03,
+    "words": "near-monochrome haze, sand, ash and stone, soft diffused light, one burnt orange accent"
    }
   },
   {
@@ -992,6 +1188,20 @@
      "who": "Ken Adam on two films",
      "methods": "geometric, symmetrical sets; vast rooms; cold white and red"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0D0D0F",
+     "#5A1A1A",
+     "#B8282A",
+     "#D9D4C7",
+     "#F4F2EC",
+     "#2F5C8A"
+    ],
+    "saturation": 1,
+    "contrast": 1.12,
+    "lift": 0,
+    "words": "clinical whites and greys, bold red, cold symmetrical light from the set itself"
    }
   },
   {
@@ -1060,6 +1270,20 @@
      "who": "Adam Stockhausen",
      "methods": "miniatures and full-size sets as cross-sections; pastel palettes; hand-made signage"
     }
+   },
+   "palette": {
+    "colours": [
+     "#4A2F3A",
+     "#D46A7E",
+     "#F2A7B5",
+     "#F4D27A",
+     "#F8EEDC",
+     "#7FB5B5"
+    ],
+    "saturation": 1.1,
+    "contrast": 1,
+    "lift": 0.05,
+    "words": "pastel pink, mustard and mint, flat even light, every frame one controlled palette"
    }
   },
   {
@@ -1127,6 +1351,20 @@
      "who": "Rick Carter",
      "methods": "real places dressed for wonder or danger; scale from a child's eye"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0F1622",
+     "#2C4A6E",
+     "#8A9BB0",
+     "#E8B36A",
+     "#FBEBD0",
+     "#B5452E"
+    ],
+    "saturation": 1,
+    "contrast": 1.08,
+    "lift": 0.01,
+    "words": "warm backlight and shafts through haze, blue night, glowing faces looking up"
    }
   },
   {
@@ -1193,6 +1431,20 @@
      "who": "Dante Ferretti",
      "methods": "period cities rebuilt in detail; clubs, casinos, streets"
     }
+   },
+   "palette": {
+    "colours": [
+     "#140C0A",
+     "#5C1A14",
+     "#A8322A",
+     "#D9A55A",
+     "#F1E1C4",
+     "#2E4A5E"
+    ],
+    "saturation": 1.1,
+    "contrast": 1.12,
+    "lift": 0,
+    "words": "rich saturated reds and gold, smoky bars, warm tungsten and neon, deep blacks"
    }
   },
   {
@@ -1260,6 +1512,20 @@
      "who": "Marcus Rowland",
      "methods": "ordinary pubs, flats and streets made graphic; bold colour"
     }
+   },
+   "palette": {
+    "colours": [
+     "#111111",
+     "#C2232B",
+     "#F2C12E",
+     "#2F6FB5",
+     "#F5F2EA",
+     "#3CA05A"
+    ],
+    "saturation": 1.2,
+    "contrast": 1.1,
+    "lift": 0,
+    "words": "bold pop primaries, clean comic-book colour, bright hard light"
    }
   },
   {
@@ -1326,6 +1592,20 @@
      "who": "Jack Fisk",
      "methods": "real built houses and farms in real landscapes"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1B1F14",
+     "#4F5A2E",
+     "#9C9A5A",
+     "#E2B868",
+     "#F7E8C6",
+     "#7FA6C8"
+    ],
+    "saturation": 1,
+    "contrast": 1,
+    "lift": 0.02,
+    "words": "golden hour natural light, grass, sky and skin, sun flaring through leaves"
    }
   },
   {
@@ -1392,6 +1672,20 @@
      "who": "William Chang Suk-ping",
      "methods": "narrow stairs, wallpapers and patterned dresses; red, green and amber"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0C1410",
+     "#1F5E3A",
+     "#C42A2F",
+     "#E3A23A",
+     "#F0E0B0",
+     "#2C3E7A"
+    ],
+    "saturation": 1.25,
+    "contrast": 1.1,
+    "lift": 0.01,
+    "words": "saturated neon green and red, smeared night light, warm lamps, rain on glass"
    }
   },
   {
@@ -1458,6 +1752,20 @@
      "who": "no regular one: Jack Fisk, Mark Tildesley and others",
      "methods": "period places built in full; oil fields, dressmaking houses, Valley streets"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1A140F",
+     "#5A3E24",
+     "#A8743C",
+     "#D9B27A",
+     "#F2E4C8",
+     "#3F5A6B"
+    ],
+    "saturation": 0.95,
+    "contrast": 1.05,
+    "lift": 0.03,
+    "words": "warm 1970s film amber and brown, soft grain, natural window light"
    }
   },
   {
@@ -1523,6 +1831,20 @@
      "who": "Ruth De Jong (later films)",
      "methods": "everyday homes and ranches with one thing wrong; red as the warning colour"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0A0C10",
+     "#22303D",
+     "#5E6E7A",
+     "#C9CFD2",
+     "#F2F2EE",
+     "#B3202A"
+    ],
+    "saturation": 0.9,
+    "contrast": 1.15,
+    "lift": 0,
+    "words": "cool clean shadows, bright suburban daylight that feels wrong, one red accent"
    }
   },
   {
@@ -1588,6 +1910,20 @@
      "who": "no regular one: Patricia Norris, Jack Fisk",
      "methods": "curtains, wood panelling and diners; ordinary rooms made strange"
     }
+   },
+   "palette": {
+    "colours": [
+     "#060608",
+     "#3A0A10",
+     "#9E1B2A",
+     "#2A3E8C",
+     "#E8D9B8",
+     "#C9A030"
+    ],
+    "saturation": 1.1,
+    "contrast": 1.2,
+    "lift": 0,
+    "words": "deep black and velvet red, electric blue, warm lamp pools in darkness"
    }
   },
   {
@@ -1655,6 +1991,20 @@
      "who": "no regular one: varies",
      "methods": "stylised period rooms or sterile modern houses; rich fabrics or bare walls"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1C1E20",
+     "#4E5458",
+     "#8D9296",
+     "#C7CACB",
+     "#ECEBE6",
+     "#8A6E4E"
+    ],
+    "saturation": 0.7,
+    "contrast": 1,
+    "lift": 0.03,
+    "words": "cold flat natural light, grey and beige, wide distorted rooms, no glamour"
    }
   },
   {
@@ -1721,6 +2071,20 @@
      "who": "no regular one: varies",
      "methods": "gothic interiors, clockwork, insects and creatures made by hand"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0B1416",
+     "#1F4A50",
+     "#3F8A86",
+     "#D08A2E",
+     "#F0D6A0",
+     "#8E1E1E"
+    ],
+    "saturation": 1.1,
+    "contrast": 1.1,
+    "lift": 0.01,
+    "words": "gothic teal and cyan against amber candlelight, blood red, ornate shadow"
    }
   },
   {
@@ -1786,6 +2150,20 @@
      "who": "no regular one: varies",
      "methods": "ruined rooms, flooded floors, bare woodland"
     }
+   },
+   "palette": {
+    "colours": [
+     "#14160F",
+     "#3C4230",
+     "#6E7458",
+     "#A8A88A",
+     "#DAD6C4",
+     "#7A5A3A"
+    ],
+    "saturation": 0.55,
+    "contrast": 1.05,
+    "lift": 0.02,
+    "words": "desaturated moss green and sepia, wet light, some scenes drained to near monochrome"
    }
   },
   {
@@ -1850,6 +2228,20 @@
      "who": "no regular one: varies",
      "methods": "claustrophobic apartments and rooms"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0E0E10",
+     "#3A3C40",
+     "#6E7074",
+     "#B0B2B4",
+     "#E8E8E6",
+     "#9E2A2A"
+    ],
+    "saturation": 0.55,
+    "contrast": 1.18,
+    "lift": 0,
+    "words": "cold desaturated greys, hard grain, harsh close light, a sudden red"
    }
   },
   {
@@ -1914,6 +2306,20 @@
      "who": "no regular one: Anne Ross, K. K. Barrett",
      "methods": "hotel rooms, palaces and suburbs; pastel and gold"
     }
+   },
+   "palette": {
+    "colours": [
+     "#3A3236",
+     "#B98C93",
+     "#E5C1C3",
+     "#F2E0C9",
+     "#FAF4EE",
+     "#8FA9B8"
+    ],
+    "saturation": 0.9,
+    "contrast": 0.95,
+    "lift": 0.06,
+    "words": "soft dreamy pastels, blush pink and cream, hazy window light, lifted blacks"
    }
   },
   {
@@ -1977,6 +2383,20 @@
      "who": "no regular one: real locations",
      "methods": "real cafés, flats and streets; primary-colour accents"
     }
+   },
+   "palette": {
+    "colours": [
+     "#141414",
+     "#C21E2A",
+     "#1F4FA8",
+     "#F2D23A",
+     "#F7F4EC",
+     "#2E8A4E"
+    ],
+    "saturation": 1.25,
+    "contrast": 1.05,
+    "lift": 0,
+    "words": "flat primary red, blue and yellow, white walls, bright even light"
    }
   },
   {
@@ -2040,6 +2460,20 @@
      "who": "Wynn Thomas",
      "methods": "neighbourhood blocks as a stage; murals and brownstones"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1A0E08",
+     "#8A2A10",
+     "#E0501E",
+     "#F2B030",
+     "#F7E6C0",
+     "#2E5E8A"
+    ],
+    "saturation": 1.2,
+    "contrast": 1.08,
+    "lift": 0.01,
+    "words": "hot saturated reds and oranges, summer heat, bold painted walls"
    }
   },
   {
@@ -2109,6 +2543,20 @@
      "who": "no regular one: real locations",
      "methods": "real places chosen for colour and symmetry"
     }
+   },
+   "palette": {
+    "colours": [
+     "#2E3A3E",
+     "#7FB0B8",
+     "#E8B8A0",
+     "#F2DCA8",
+     "#FAF3E6",
+     "#D07A6A"
+    ],
+    "saturation": 1,
+    "contrast": 0.98,
+    "lift": 0.05,
+    "words": "soft sun-bleached pastels, aqua, peach and cream, gentle Florida daylight"
    }
   },
   {
@@ -2176,6 +2624,20 @@
      "who": "no regular one: reenactment sets",
      "methods": "stylised reenactment props on black"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0C0C0E",
+     "#2C2E32",
+     "#6A6C70",
+     "#B8B0A4",
+     "#EDE8E0",
+     "#8A3A2A"
+    ],
+    "saturation": 0.9,
+    "contrast": 1.1,
+    "lift": 0,
+    "words": "clean neutral interview light, dark plain background, sharp true skin"
    }
   },
   {
@@ -2242,6 +2704,20 @@
      "who": "no regular one: real locations",
      "methods": "real jungles, ice, caves and volcanoes"
     }
+   },
+   "palette": {
+    "colours": [
+     "#141812",
+     "#3E4A38",
+     "#7E8670",
+     "#BFC0AE",
+     "#ECEADF",
+     "#4A6A8A"
+    ],
+    "saturation": 0.9,
+    "contrast": 1.05,
+    "lift": 0.01,
+    "words": "raw natural documentary colour, jungle greens, ice and ash, no polish"
    }
   },
   {
@@ -2309,6 +2785,20 @@
      "who": "no regular one: archive",
      "methods": "photographs, letters and objects"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1E160E",
+     "#5A4430",
+     "#9A7E5E",
+     "#CDB898",
+     "#F0E6D2",
+     "#6A5038"
+    ],
+    "saturation": 0.45,
+    "contrast": 1.05,
+    "lift": 0.03,
+    "words": "sepia archival photographs, warm brown paper, soft vignette"
    }
   },
   {
@@ -2375,6 +2865,20 @@
      "who": "no regular one: archive",
      "methods": "archive only"
     }
+   },
+   "palette": {
+    "colours": [
+     "#101214",
+     "#3A4A5A",
+     "#8A6E4A",
+     "#C2B49A",
+     "#E8E2D4",
+     "#B8342A"
+    ],
+    "saturation": 0.8,
+    "contrast": 1,
+    "lift": 0.05,
+    "words": "faded archive video and film, washed teal and brown, sudden saturated red"
    }
   },
   {
@@ -2442,6 +2946,20 @@
      "who": "no regular one: real locations",
      "methods": "real towns, offices and lobbies"
     }
+   },
+   "palette": {
+    "colours": [
+     "#16181A",
+     "#3A4A5E",
+     "#8A8E90",
+     "#C8C4B8",
+     "#F0EEE8",
+     "#C23A2E"
+    ],
+    "saturation": 1,
+    "contrast": 1.02,
+    "lift": 0.01,
+    "words": "plain television video colour, flat daylight, American red and blue"
    }
   },
   {
@@ -2509,6 +3027,20 @@
      "who": "no regular one: real locations",
      "methods": "real homes and institutions"
     }
+   },
+   "palette": {
+    "colours": [
+     "#181A1A",
+     "#4A5254",
+     "#8E9494",
+     "#CACAC4",
+     "#F0EEE8",
+     "#5E7A5A"
+    ],
+    "saturation": 0.95,
+    "contrast": 1.02,
+    "lift": 0.01,
+    "words": "natural handheld documentary colour, ordinary rooms, available light"
    }
   },
   {
@@ -2572,6 +3104,20 @@
      "who": "no regular one: real institutions",
      "methods": "real hospitals, schools, offices"
     }
+   },
+   "palette": {
+    "colours": [
+     "#121212",
+     "#444444",
+     "#7E7E7E",
+     "#B8B8B8",
+     "#ECECEC",
+     "#8A7A5A"
+    ],
+    "saturation": 0.85,
+    "contrast": 1.02,
+    "lift": 0.01,
+    "words": "plain observational colour, institutional fluorescent and daylight, no grade"
    }
   },
   {
@@ -2639,6 +3185,20 @@
      "who": "no regular one: real locations",
      "methods": "beaches, markets and everyday rooms"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1A2430",
+     "#2E6FB0",
+     "#E0C13A",
+     "#E8E2D4",
+     "#F7F3EA",
+     "#C2402E"
+    ],
+    "saturation": 1.1,
+    "contrast": 1,
+    "lift": 0.02,
+    "words": "bright Mediterranean blue and yellow, whitewashed walls, sunny and playful"
    }
   },
   {
@@ -2704,6 +3264,20 @@
      "who": "no regular one: archive",
      "methods": "archive only"
     }
+   },
+   "palette": {
+    "colours": [
+     "#14161A",
+     "#3E4E62",
+     "#8A7E6A",
+     "#C4B8A0",
+     "#ECE6DA",
+     "#B03A2E"
+    ],
+    "saturation": 0.85,
+    "contrast": 1,
+    "lift": 0.03,
+    "words": "mixed archive television and film colour, faded and warm, era by era"
    }
   },
   {
@@ -2770,6 +3344,20 @@
      "who": "no regular one: real locations",
      "methods": "cities, deserts, factories"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0A1020",
+     "#1F3A6E",
+     "#5A7EB0",
+     "#D8A050",
+     "#F2E6CE",
+     "#B04A2A"
+    ],
+    "saturation": 1.05,
+    "contrast": 1.08,
+    "lift": 0.01,
+    "words": "deep blue city dusk against amber desert and streaking lights"
    }
   },
   {
@@ -2837,6 +3425,20 @@
      "who": "no regular one: real streets",
      "methods": "real streets and shops"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1A1C1E",
+     "#4E5660",
+     "#8E8A80",
+     "#C8C0AE",
+     "#EEEBE4",
+     "#C8902E"
+    ],
+    "saturation": 1,
+    "contrast": 1,
+    "lift": 0.01,
+    "words": "plain everyday camcorder colour, grey city, sodium street light"
    }
   },
   {
@@ -2904,6 +3506,20 @@
      "who": "no regular one: varies",
      "methods": "full-size replicas of real places"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1E2024",
+     "#5A6670",
+     "#A8B0B4",
+     "#E0DCD0",
+     "#F7F6F2",
+     "#3F7AB0"
+    ],
+    "saturation": 0.95,
+    "contrast": 1,
+    "lift": 0.02,
+    "words": "flat bright reality-TV light, beige offices, corporate blue"
    }
   },
   {
@@ -2967,6 +3583,20 @@
      "who": "no regular one: real locations",
      "methods": "real hotels, halls and shows"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1C1814",
+     "#5A4E40",
+     "#9A8C76",
+     "#D0C4AA",
+     "#F2ECDE",
+     "#5A7A8A"
+    ],
+    "saturation": 0.95,
+    "contrast": 1,
+    "lift": 0.02,
+    "words": "plain warm documentary colour, small-town interiors, unglamorous light"
    }
   },
   {
@@ -3033,6 +3663,20 @@
      "who": "no regular one: varies",
      "methods": "cardboard, forced perspective and hand-made effects"
     }
+   },
+   "palette": {
+    "colours": [
+     "#2A2018",
+     "#8A5A30",
+     "#D8A060",
+     "#7AB0C8",
+     "#F4E8D0",
+     "#D0483A"
+    ],
+    "saturation": 1.1,
+    "contrast": 1,
+    "lift": 0.03,
+    "words": "handmade cardboard and felt colours, warm craft browns with sky blue and red"
    }
   },
   {
@@ -3097,6 +3741,20 @@
      "who": "no regular one: varies",
      "methods": "real Atlanta locations made strange"
     }
+   },
+   "palette": {
+    "colours": [
+     "#08090C",
+     "#1E2630",
+     "#4E5A62",
+     "#A09886",
+     "#E2DCCC",
+     "#8A2A24"
+    ],
+    "saturation": 0.75,
+    "contrast": 1.15,
+    "lift": 0,
+    "words": "dark muted night, cold shadow, dim practical light, eerie calm"
    }
   },
   {
@@ -3163,6 +3821,20 @@
      "who": "Kazuo Oga and Yōji Takeshige (art direction)",
      "methods": "lush, painted nature and detailed old buildings"
     }
+   },
+   "palette": {
+    "colours": [
+     "#1E3A2A",
+     "#4E8A4A",
+     "#9CC46A",
+     "#7EB6E0",
+     "#F4EED8",
+     "#D0603A"
+    ],
+    "saturation": 1.1,
+    "contrast": 1,
+    "lift": 0.02,
+    "words": "lush painted greens, clear blue sky, warm sunlight, soft watercolour air"
    }
   },
   {
@@ -3226,6 +3898,20 @@
      "who": "Nobutaka Ike (art direction)",
      "methods": "realistic city backgrounds that bend"
     }
+   },
+   "palette": {
+    "colours": [
+     "#141020",
+     "#4A2A6E",
+     "#C23A7A",
+     "#3AA0B0",
+     "#F0E4D0",
+     "#E0A030"
+    ],
+    "saturation": 1.15,
+    "contrast": 1.05,
+    "lift": 0.01,
+    "words": "saturated surreal magenta and teal, dream colours bleeding into the real"
    }
   },
   {
@@ -3290,6 +3976,20 @@
      "who": "Takumi Tanji (art direction)",
      "methods": "detailed real Tokyo streets and rural towns"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0E1A3A",
+     "#2A5AB0",
+     "#7EC0F0",
+     "#F2A05A",
+     "#FFF2DC",
+     "#E0507A"
+    ],
+    "saturation": 1.25,
+    "contrast": 1.02,
+    "lift": 0.02,
+    "words": "vivid blue sky and orange sunset, glowing clouds, lens light on everything"
    }
   },
   {
@@ -3356,6 +4056,20 @@
      "who": "Scott Wills (art direction)",
      "methods": "graphic painted backgrounds with no outlines"
     }
+   },
+   "palette": {
+    "colours": [
+     "#0A0A0A",
+     "#6E1A14",
+     "#C2321E",
+     "#E0A040",
+     "#F2E8D2",
+     "#2E4A6E"
+    ],
+    "saturation": 1.15,
+    "contrast": 1.15,
+    "lift": 0,
+    "words": "bold flat graphic colour, black and red, hard silhouette light"
    }
   }
  ],

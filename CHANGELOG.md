@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0 (2026-12-05)
+
+- Director colour palettes: all 51 directors (Nolan, Villeneuve, Fincher, Wes Anderson, Wong Kar-wai and the rest) have six colours, saturation, contrast, black level and a line on the light, in `directors.json`.
+- The palette shows as swatches on each director's style page and goes into its image prompt.
+- `grade.mjs --look <director>` (or `--director <id>`) grades footage in that director's palette; `--looks` lists them. `guides/colour.md` has a before-and-after of one frame in eight director looks.
+
 ## 3.2.0 (2026-12-05)
 
 - 1,534 thin styles rewritten. Their look said little more than the name ("voidcore", "Russian revival: pattern"), so the picture leaned on the model knowing the word. Each now has 20 to 40 words of medium, marks, materials, named colours, light, framing and the one detail that proves it. Mostly Internet, Memes, Architecture, Fashion, Crafts, Horror, Explainer, Light, Photography and 3D.

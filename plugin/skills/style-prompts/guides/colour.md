@@ -86,6 +86,20 @@ Every look on the same shot (strength 0.85), and a washed-out shot before and af
 - **Contrast follows tension.** Flatter and softer for calm, harder for danger.
 - **Skin stays human** in almost every look. Push the background and the shadows, not the faces, unless the style itself is unreal.
 
+### Director looks
+
+Each of the 51 directors in the library has a palette: six colours from shadow to highlight plus their accent, how saturated and how hard the image is, and one line on the light (`scripts/directors.json`, `palette`). The same palette is on each `directed-like-…` style page as swatches, and it goes into that style's image prompt. `grade.mjs` turns it into a grade:
+
+```sh
+node scripts/grade.mjs --looks                                        # the 13 looks, then every director
+node scripts/grade.mjs film.mp4 out.mp4 --balance --look villeneuve --strength 0.7
+node scripts/grade.mjs film.mp4 out.mp4 --director nolan               # the same as --look nolan
+```
+
+![One frame ungraded and in the looks of eight directors, each with its palette](finish/directors.jpg)
+
+The grade leans the shadows, mids and highlights toward the palette and sets saturation, contrast and the black level. It can only push the colour you shot: Villeneuve's haze and Leone's sun come from the light, the place and the time of day first. Plan the light with the palette (`guides/lighting.md`), then grade at 0.5 to 0.8. These are grades in the spirit of each director's public work, not copies of any film's colour.
+
 ### Code-made and drawn films
 
 A code film's colour comes from its palette (`palettes.json`, the style's colours) and its finish (`finishes.json`: grain, print, film, VHS and so on, added by `finish.mjs`). Grade inside the drawing: choose the palette per scene, not one filter at the end. Use `grade.mjs --check` anyway, to catch scenes that are much brighter or darker than the rest.

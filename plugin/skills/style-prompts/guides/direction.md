@@ -152,6 +152,8 @@ The style keeps the look of every frame. The director changes the story beats, a
 
 A director never works alone. Their look comes as much from their regular cinematographer, composer, editor and production designer. Every director in `scripts/directors.json` has a `crew` block: who those people are (taken from published film credits), and the methods each is known for: format and lens, aspect ratio, light, contrast and colour, camera movement, face framing, grain; instruments, pulse and silence; cutting rhythm; places, sets, materials, palette and scale. Where a director has no single regular collaborator, it says so instead of inventing one.
 
+Every director also has a colour `palette`: six colours, saturation, contrast and the light in one line. It shows as swatches on the director's style page, goes into the image prompt, and grades footage with `grade.mjs --look <id>` (see `guides/colour.md`, "Director looks").
+
 ```sh
 node scripts/treat.mjs --director nolan --idea "why the town clock stopped" --seconds 120
 ```
