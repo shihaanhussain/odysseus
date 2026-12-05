@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1
+
+- Internet and culture styles no longer frame every picture as a phone or webcam screen. They draw a screen only when the format is a screenshot, and never write interface text or prompt words into the picture.
+
 ## 3.4.0 (2026-12-05)
 
 - Directors now shape still pictures, not only video plans. `find.mjs --prompt <style> --director <id>` (and every `directed-like-…` style on its own) adds the director's framing, format and lens (Nolan: IMAX and 65 mm, people small against real structures, 2.20 to 1.43 aspect), their light, and a one-frame clue of their story shape (Nolan: three timelines meeting). The viewpoint follows the director, and copies of their famous shots are excluded.
