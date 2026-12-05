@@ -1,13 +1,13 @@
 ---
 name: style-prompts
-description: Makes pictures and videos in any of 4,835 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
+description: Makes pictures and videos in any of 4,839 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games such as Roblox, Minecraft, GTA and Cyberpunk, storytelling, 3D, effects, internet aesthetics, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed.
 ---
 
 # Style Prompts
 
 Run the scripts from this skill's folder (the one with this file), and write the user's files in the user's folder, not here. Search, prompts and plans need Node 18 or newer and no internet. Films also need ffmpeg and Chrome, Edge or Chromium. It works in any assistant that can run commands.
 
-- `node scripts/doctor.mjs` says what works on this machine. Run it once before the first film.
+- `node scripts/doctor.mjs` says what works on this machine, and which fast-changing facts (models, platform limits, loudness, safe areas) are past their check date in `scripts/fresh.json`. Run it once before the first film. Before choosing a video or image model, read `guides/models.md`.
 - If commands run in a sandbox and the browser does not start, ask to run that command outside it. Do not give up on the film.
 - No working browser (ChatGPT, bare containers): run the command doctor gives to install `@napi-rs/canvas` from npm. Then render.mjs and sound.mjs play films drawn with `kit.js` (step 5) without a browser, at the same quality. Pages from `film.mjs` need WebGL, so draw the film with `kit.js` instead.
 - No browser or ffmpeg and no way to install them: give the user the `film.html`, which plays in any browser (open it and add a play loop if the page has none), and say that it is not an MP4. Do not draw the film again in your own code (Python, Pillow, a new canvas) to get an MP4: it loses the style and looks generic.
@@ -43,7 +43,7 @@ node scripts/project.mjs learn --in <folder of videos>  # the second brain: whic
 node scripts/agents.mjs run <folder>       # one agent per stage; the maker approves every gate
 ```
 
-`new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a first video taken through the first eight stages, every check passing: show it to beginners. `examples/project-launch/` is the real launch film taken through all 21 stages: show it to anyone who wants to see the whole road.
+`new` makes the folder (board, assets, make, edit, sound, out) with a brief, fact sheet, budget, ideas list and board script ready to fill in. `status` runs the checks (`brief.mjs`, `facts.mjs`, `camera.mjs`) to decide what is done. `examples/project-molasses/` is a first video taken from the questions to a logged result, every check passing (numbers invented and labelled): show it to beginners. `examples/project-launch/` is the real launch film taken through all 21 stages: show it to anyone who wants to see the whole road.
 
 The second brain: record picks with `project.mjs pick` and results with `project.mjs log` on every video, and `project.mjs learn` turns them into hints and rules from the maker's own numbers; `new` and `next` show them where they matter. To run the stages as agents (one per stage, the maker approving each gate), use `agents.mjs` and read "Run it with agents" in `guides/lifecycle.md`.
 
@@ -174,7 +174,7 @@ node scripts/camera.mjs --check script.txt          # jump cuts, fighting moves,
 
 ## Make: filming and video models
 
-For filmed parts read `guides/shooting.md` (gear by budget, settings, light and sound on set, b-roll, permission); for video-model shots read `guides/ai-video.md` (still first, then one move and one action; character cards; credits). Use a video model only for shots nothing cheaper can make:
+For filmed parts read `guides/shooting.md` (gear by budget, settings, light and sound on set, b-roll, permission); for video-model shots read `guides/ai-video.md` (still first, then one move and one action; character cards; credits). For any recurring person or creature read `guides/characters.md` first: design, the character bible, and keeping the face the same in every shot. Use a video model only for shots nothing cheaper can make:
 
 ```sh
 node scripts/make.mjs --shoot script.txt --out shoot.md          # filming order by place and set-up

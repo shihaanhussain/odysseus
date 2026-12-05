@@ -22,4 +22,4 @@ One line per style or recipe in `data/video/`: `explainers.txt` and `overrides.t
 - Be kind to other people here.
 
 ## Versions
-Most changes need no new version: styles, pictures and the living parts in `LIVING.md` are plain commits. A new version is only for a fix (patch), a new tool or guide (minor), or a change that breaks old projects (major). The rules are in `LIVING.md`.
+Most changes need no new version: new styles and pictures are plain commits. A new version is for a fix or the monthly refresh of `scripts/fresh.json` (patch), a new tool or guide (minor), or a change that breaks old projects (major). The rules are in `LIVING.md`.

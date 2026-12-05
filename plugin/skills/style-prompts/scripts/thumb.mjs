@@ -118,7 +118,7 @@ function page(kind, W, H) {
   }
   // a small series or length badge, top right, out of the time stamp's corner
   if (a.badge) { body += `<div class="badge">${esc(a.badge)}</div>`; css += `.badge{position:absolute;right:${v ? 6 : 3}%;top:${v ? 12 : 5}%;background:${accent};color:#111;font-size:${m * .06}px;padding:.08em .35em;border-radius:.2em;box-shadow:0 ${m * .006}px ${m * .02}px rgba(0,0,0,.5)}`; }
-  const bg = look === 'versus' || look === 'before-after' ? '' : `<img class="bg" src="${url(a.pic)}" style="object-position:${fx}% ${fy}%;${move}">`;
+  const bg = look === 'versus' || look === 'before-after' ? '' : (move ? `<img class="bg" src="${url(a.pic)}" style="object-position:${fx}% ${fy}%;filter:blur(${(m * .03).toFixed(0)}px) brightness(.55);transform:scale(1.15)">` : '') + `<img class="bg" src="${url(a.pic)}" style="object-position:${fx}% ${fy}%;${move}">`;  // the shifted picture leaves a strip: fill it with a blurred copy, never bare black
   return `<!DOCTYPE html><meta charset="utf-8"><style>
 ${a.font ? `@font-face{font-family:Brand;src:url("${url(a.font)}")}` : ''}
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#111}

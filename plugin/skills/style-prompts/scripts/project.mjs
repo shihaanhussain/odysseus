@@ -2,7 +2,8 @@
 // One folder per video, the 21 stages tracked, and the next step with its command. See guides/lifecycle.md.
 //   node scripts/project.mjs questions [--json]       the questions to ask before anything is made, with a link to read when the maker is not sure
 //   node scripts/project.mjs new "The molasses flood" [--for shorts] [--seconds 60] [--post 2026-12-20] [--level first|good|pro] [--in <parent folder>]
-//        [--who "..."] [--will "..."] [--have "..."] [--edge "..."] [--budget "..."] [--director nolan]   the answers go into brief.md and project.json
+//        [--who "..."] [--will "..."] [--have "..."] [--edge "..."] [--budget "..."] [--director nolan] [--earns yes]   the answers go into brief.md and project.json
+//   node scripts/project.mjs ask                     the same questions (the name 2.39.0 used); --after and --where also work
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder]    mark a stage done by hand (stages with no file to read: light, publish, promote, measure)
@@ -139,7 +140,7 @@ const QUESTIONS = [
   { key: 'level', q: 'How much have you made before?', options: ['First video', 'Getting good', 'Pro'], unsure: `${SITE}/lifecycle-guide/`, flag: '--level first|good|pro' },
   { key: 'post', q: 'When should it go out?', options: ['This week', 'In two weeks', 'A date I will give', 'No date'], unsure: `${SITE}/plan-guide/`, flag: '--post YYYY-MM-DD' },
 ];
-if (cmd === 'questions') {
+if (cmd === 'questions' || cmd === 'ask') {
   if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/style-prompts/examples' } }, null, 1)); process.exit(0); }
   console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
   QUESTIONS.forEach((x, i) => console.log(`${String(i + 1).padStart(2)}. ${x.q}\n    ${x.options.join(' / ')}\n    Not sure? ${x.unsure}\n`));
@@ -161,12 +162,13 @@ if (cmd === 'new') {
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   run('brief.mjs', ['--brief', path.join(d, 'brief.md')]);
   // the intake answers (project.mjs questions) go straight into the brief, so stage 0 is never asked twice
-  const ans = k => o[k] && o[k] !== true ? String(o[k]).trim() : '';
+  const ans = k => { const v = o[k] ?? (k === 'will' ? o.after : undefined); return v && v !== true ? String(v).trim() : ''; }; // --after: the 2.39.0 name for --will
   const put = (t, k, v) => v ? t.replace(new RegExp(`(\\*\\*${k}:\\*\\*)[^\\n]*`), `$1 ${v}`) : t;
   let bt = read(d, 'brief.md').replace('# Brief: ______', `# Brief: ${title}`);
   if (ans('who') || ans('will')) bt = bt.replace(/This is for ______ who want ______; after watching they will ______\./, `This is for ${ans('who') || '______'}${ans('want') ? ' who want ' + ans('want') : ''}; after watching they will ${ans('will') || '______'}.`);
-  for (const [k, v] of [['Who', ans('who')], ['Where', plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')], ['Budget', ans('budget')], ['Post date', p.post], ['Direction', ans('director')], ['The vision', ans('edge')]]) bt = put(bt, k, v);
+  for (const [k, v] of [['Who', ans('who')], ['Where', ans('where') || plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')], ['Budget', ans('budget')], ['Post date', p.post], ['Direction', ans('director')], ['The vision', ans('edge')]]) bt = put(bt, k, v);
   fs.writeFileSync(path.join(d, 'brief.md'), bt);
+  p.answers = Object.fromEntries([['Who', ans('who')], ['Where', ans('where') || plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')]].filter(([, v]) => v)); p.answers.asked = new Date().toISOString().slice(0, 10);
   if (ans('edge')) p.edge = ans('edge');
   if (ans('earns')) p.money = /^(y|yes|true)/i.test(ans('earns'));
   if (ans('director')) p.picks = { ...(p.picks || {}), director: ans('director') };
@@ -256,4 +258,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: questions, new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);

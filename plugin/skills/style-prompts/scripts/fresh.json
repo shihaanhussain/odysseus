@@ -1,0 +1,15 @@
+{
+  "about": "The facts in this skill that go out of date. Everything else (story, camera, light, editing, sound craft) changes slowly. Refresh these once a month in one release, so the rest of the skill does not need updating. node scripts/doctor.mjs warns when one is older than its days.",
+  "items": [
+    { "what": "Video and image model notes", "where": "guides/models.md", "checked": "2026-12-05", "days": 30, "recheck": "each tool's own model list and price page; one pilot clip per tool" },
+    { "what": "Platform sizes, longest length and bitrates", "where": "scripts/export.mjs (SPECS)", "checked": "2026-12-05", "days": 90, "recheck": "the upload help pages of YouTube, Instagram, TikTok and Facebook" },
+    { "what": "Loudness targets", "where": "guides/sound.md (Loudness per platform), scripts/mix.mjs", "checked": "2026-12-05", "days": 180, "recheck": "platform upload help; measure a few top videos with mix.mjs --check" },
+    { "what": "Safe areas for words on vertical video", "where": "guides/captions.md (Where captions go), scripts/publish.mjs", "checked": "2026-12-05", "days": 90, "recheck": "screenshots of each app's player with its buttons on" },
+    { "what": "Title, caption and hashtag limits and habits", "where": "scripts/publish.mjs, guides/publishing.md", "checked": "2026-12-05", "days": 90, "recheck": "platform help pages and what is working now in your niche" },
+    { "what": "What gets views now (hooks, thumbnails, packaging studies)", "where": "guides/publishing.md, guides/script.md", "checked": "2026-12-05", "days": 90, "recheck": "outlier videos in your niche from the last 30 days (ideas.mjs --outliers)" },
+    { "what": "Free sound effect libraries and their licences", "where": "guides/sound.md (Free effects before paid ones)", "checked": "2026-12-05", "days": 180, "recheck": "each library's licence page" },
+    { "what": "AI disclosure and paid-promotion labels", "where": "guides/ai-video.md (Rules), guides/rights.md, scripts/rights.mjs (--disclose)", "checked": "2026-12-05", "days": 90, "recheck": "each platform's synthetic or AI content policy" },
+    { "what": "Money programmes, RPM ranges and sponsor rates", "where": "guides/money.md, scripts/money.mjs", "checked": "2026-12-05", "days": 90, "recheck": "each platform's monetisation help page (YouTube Partner Program, TikTok Creator Rewards, Meta Professional dashboard); creators' published RPM reports" },
+    { "what": "Analytics export columns", "where": "scripts/measure.mjs (--read)", "checked": "2026-12-05", "days": 180, "recheck": "export a CSV from YouTube Studio, TikTok and Facebook and run measure.mjs --read on it" }
+  ]
+}

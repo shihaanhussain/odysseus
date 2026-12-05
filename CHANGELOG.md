@@ -9,7 +9,17 @@ The skill is complete: 21 stages from the first thought to the money a video ear
 - 21 agents, one per stage, with the rights clearer, test screener, business manager and archivist.
 - `examples/project-launch/`: the real launch film taken through all 21 stages, every check passing; screening and the numbers are left open until it is posted.
 - `LIVING.md`: the parts that go out of date by themselves (video models, platform labels, money programmes, platform studies, export formats), each with the date it was last checked, and the release rules: new styles and checked living parts need no new version.
+- Merged with 2.39.0: `project.mjs ask` and `--after`/`--where` keep working (same questions as `questions`), the molasses example now also passes the four new stages (21 of 21), and the money programmes, rights labels and analytics exports joined `scripts/fresh.json`, so `doctor.mjs` says when they are due.
 - ROADMAP rewritten: the 21 stages with their guide, tools and agent, and a wish list of nice-to-haves.
+## 2.39.0 (2026-12-05)
+
+- The guided start: `project.mjs ask` gives the five questions to ask before anything is made, and `project.mjs new ... --who --where --after --have` writes the answers into brief.md and project.json, so stage 0 is done and saved before stage 1.
+- The worked example now runs through all 17 stages: a light card, the film drawn in code, an edit plan, a mixed sound track, captions that pass the check, a Shorts preview, a cover, a package that passes `publish.mjs --check`, a promotion plan and a logged result (invented numbers, labelled as such).
+- Character guide (guides/characters.md): designing a character, the character bible, and keeping a face the same in code films, image models, video models and on camera, with a frame check.
+- Four caption styles join the library with pictures made by captions.mjs: documentary box, bold short-form, label bar and quiet lowercase (Video editing, Captions).
+- Free sound effects list in the sound guide, with the licence to check for each.
+- Less updating: everything that goes out of date fast (model notes, platform limits, loudness, safe areas, disclosure rules) is listed with a check date in scripts/fresh.json, and doctor.mjs says which ones are due. guides/models.md holds notes from real use on the current video and image models, refreshed monthly.
+- thumb.mjs: the yellow-box cover no longer leaves a bare black strip where the picture is shifted; a blurred copy fills it.
 
 ## 2.38.0 (2026-12-04)
 

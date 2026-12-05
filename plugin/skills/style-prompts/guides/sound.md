@@ -109,6 +109,24 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - Change it when the place changes; it tells the viewer you moved before the picture does.
 - Room tone fills every gap in the voice track, so the silence never sounds like a dropout.
 
+### Free effects before paid ones
+
+Look here before you generate or buy a sound. Licences change and differ from file to file: read the licence on the page of each sound you use, and write it in `facts.md` beside the file name.
+
+| Where | What it is good for | The licence to check |
+|---|---|---|
+| `scripts/sound.mjs` (this skill) | Pops, whooshes, hits, thuds, wind, scratches and a made score, drawn in code from the film's own cue list | Yours: made on your computer |
+| Your own recording | Foley, rooms, streets, weather: the most real and the most yours | Yours. Ask before recording people |
+| Freesound (freesound.org) | The biggest free library: almost any real-world sound, recorded by its users | Per file: CC0 (no credit), CC BY (credit the maker) or CC BY-NC (not for monetised videos) |
+| Pixabay sound effects | Clean everyday effects and short ambiences | Pixabay's own content licence; read it for each use |
+| Mixkit sound effects | Short game, interface and transition sounds | Mixkit's free licence |
+| YouTube Audio Library | Effects and music cleared for YouTube videos | Some tracks need a credit line; meant for YouTube |
+| Sonniss GDC bundles | Large professional packs released free each year | Royalty-free for commercial use; read the pack's licence |
+| Kenney audio packs | Interface, impact and game sounds | CC0 |
+| BBC Sound Effects archive | Decades of real recordings: places, machines, history | Personal, educational and research use only, unless you buy a licence: not for a monetised channel |
+
+Generate an effect only when none of these has it, and price it first (a single generated effect can cost as much as a whole minute of voice). Most stories need a few exact sounds, such as a tank groaning or rivets popping, and many quiet common ones that are free.
+
 ## 5. The mix and loudness
 
 ### Levels

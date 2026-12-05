@@ -1,0 +1,34 @@
+# Model notes
+
+**Checked: 2026-12-05. Refresh every 30 days.** Video and image models change every few weeks: new versions, new limits, new prices. Everything that goes out of date fast lives in this file and in `scripts/fresh.json`, so the other guides can stay the same. `node scripts/doctor.mjs` says when this file is older than 30 days.
+
+How to use it: pick the way of making from `guides/plan.md` first, then come here to choose a tool. Never trust a price written here; open the tool's own price page and run its estimate before spending (see `guides/ai-video.md`, "Credits").
+
+## What held true in real use
+
+These are notes from making real videos, not from the makers' own claims. Each says what the tool was used for and what went wrong.
+
+| Tool (kind) | Used for | Good at | Watch for |
+|---|---|---|---|
+| Grok Imagine (video, image to video, extend) | 6 second 720p clips from an approved still; timelapses with a fixed camera made longer with Extend | Fast, cheap with a subscription, holds a fixed camera well | Faces drift toward a generic model face, glasses and other details drop out: check every frame against the face close-up (`guides/characters.md`) |
+| Seedance 2 and its mini version (video) | Short image-to-video shots in 9:16 | Clean motion, follows a simple action | Costs a lot per clip at higher resolution: estimate first |
+| Wan 3 (video) | Image-to-video when the others drift or refuse | Good value at 720p | The premium tier costs much more for small gains: test the normal one first |
+| Kling (video) | Short clips at 720p | Physical motion, cloth and water | Prices differ between the maker's own app and other apps that resell it: compare |
+| Google Flow with Veo (video) | Image to video from a start still that already shows the face | Kept a face closer to the still than the others in our tests | A monthly credit cap: plan the shots before you start |
+| GPT Image 2 (stills, in chat apps and through APIs) | Editorial stock-style photos, boards, start stills, style pictures | Real skin, real light, readable layout, follows long prompts | Refuses some prompts that mix young people with horror or crime; avoid outfits and scenes that look like a famous film or show |
+| Grok and ChatGPT image makers in chat (stills) | Storyboard mock-ups and style tests | Free within a subscription you may already pay for | One picture at a time; download and rename each one (`shot01.png`) |
+
+## Before you pick a model, every time
+
+1. **Make the still first** and approve it (`guides/ai-video.md`). The still decides the face, the light and the framing; the model only moves it.
+2. **Run one pilot clip** of the hardest shot before a batch.
+3. **Estimate the whole batch** with the tool's own calculator, times the tries you expect (`brief.mjs --budget`).
+4. **Write down what happened** in the project's `budget.txt` (tries and cost per shot), so the next video's budget is real.
+
+## Refreshing this file
+
+Once a month, or when a tool changes:
+
+- Re-run the pilot shot from `examples/project-molasses/script.txt` (shot 03) on each tool you use and compare.
+- Update the table: drop tools you stopped using, add one line per new tool, from real use only.
+- Change the date at the top and in `scripts/fresh.json`.

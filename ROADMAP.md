@@ -2,7 +2,7 @@
 
 The goal: the one guide for making any video, end to end, from the first thought to publishing, earning and the next video. A beginner can follow it, and an advanced maker still learns from it. Every stage has rules against AI slop. When the skill loads, it asks what the video is for (`project.mjs questions`), gives links to anyone unsure, then walks the person through every stage at their level.
 
-**3.0.0 (2026-12-05): complete.** Every stage passes the four tests: a guide, a tool where a tool helps, three levels (first video, getting good, pro) and its own no-slop rules. The parts that describe the outside world are kept current in `LIVING.md`, which also has the release rules.
+**3.0.0 (2026-12-05): complete.** Every stage passes the four tests: a guide, a tool where a tool helps, three levels (first video, getting good, pro) and its own no-slop rules. The parts that describe the outside world are listed with check dates in `scripts/fresh.json` (`doctor.mjs` says which are due); `LIVING.md` has the release rules.
 
 ## The 21 stages
 
@@ -16,10 +16,10 @@ The goal: the one guide for making any video, end to end, from the first thought
 | 3c | Rights and safety | rights | `rights.mjs` | rights clearer |
 | 4 | Script | script | `script.mjs`, `sheet.mjs` | writer |
 | 5 | Storyboard | storyboard | `board.mjs` | board artist |
-| 6 | Look | no-slop, the library | `find.mjs` | art director |
+| 6 | Look | no-slop, characters, the library | `find.mjs` | art director |
 | 7 | Camera | camera | `camera.mjs` | cinematographer |
 | 8 | Light | lighting | light cards | gaffer |
-| 9 | Make | shooting, ai-video | `make.mjs`, `film.mjs`, `render.mjs` | maker |
+| 9 | Make | shooting, ai-video, models | `make.mjs`, `film.mjs`, `render.mjs` | maker |
 | 10 | Edit | editing | `edit.mjs`, `pace.mjs` | editor |
 | 11 | Sound | sound | `mix.mjs`, `beats.mjs`, `sound.mjs` | sound designer |
 | 12 | Finish | colour, vfx, captions | `grade.mjs`, `captions.mjs`, `export.mjs`, `finish.mjs` | finisher |
@@ -31,7 +31,7 @@ The goal: the one guide for making any video, end to end, from the first thought
 | 17 | Make money | money | `money.mjs` | business manager |
 | 18 | Archive and reuse | archive | `archive.mjs` | archivist |
 
-Worked examples: `examples/project-molasses/` (a first video, stages 0 to 7) and `examples/project-launch/` (the real launch film, all 21 stages; screening and the numbers are filled in after it is posted).
+Worked examples: `examples/project-molasses/` (a first video, all 21 stages, example numbers labelled) and `examples/project-launch/` (the real launch film, all 21 stages; screening and the numbers are filled in after it is posted).
 
 ## Wish list
 
@@ -39,8 +39,8 @@ Nice to have, not needed for the skill to be complete. Open an issue to ask for 
 
 - More directors, edit styles and worked examples per script method.
 - A worked example of one scene covered two ways (camera, direction).
-- Caption styles as library entries with pictures; a VFX tool for code films (particles, weather).
-- A free sound effects library list; a voice recording demo.
+- More caption styles with pictures; a VFX tool for code films (particles, weather).
+- A voice recording demo.
 - An edit check that reads a finished video's shot lengths.
 - A Facebook-only publishing study; best posting times per platform.
 - TikTok and Facebook exports tested on real files in `measure.mjs`.
