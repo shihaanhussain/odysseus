@@ -20,3 +20,6 @@ One line per style or recipe in `data/video/`: `explainers.txt` and `overrides.t
 - Pictures show invented people and characters, with no logos.
 - Treat traditional and Indigenous styles with respect, and name where they come from.
 - Be kind to other people here.
+
+## Versions
+Most changes need no new version: styles, pictures and the living parts in `LIVING.md` are plain commits. A new version is only for a fix (patch), a new tool or guide (minor), or a change that breaks old projects (major). The rules are in `LIVING.md`.

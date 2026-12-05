@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The agentic operating system: one agent per stage, each hands its work to the next, and the maker approves at every gate.
 // See guides/lifecycle.md ("Run it with agents").
-//   node scripts/agents.mjs list                         the 17 agents, what each reads, does and hands on
+//   node scripts/agents.mjs list                         the 21 agents, what each reads, does and hands on
 //   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
 //   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
@@ -21,10 +21,11 @@ const S = n => `node ${path.join('scripts', n)}`;
 
 // [stage, agent name, role, what it must hand in, what the maker approves]
 const AGENTS = [
-  ['purpose', 'producer', 'Find out what the video is for. Ask the maker; never guess who it is for.', 'brief.md: who, where, what they will do after, length and shape, what we already have', 'the audience and the goal are right'],
+  ['purpose', 'producer', 'Ask the maker every question from project.mjs questions, all at once, with the options and "you decide"; give the link to anyone unsure. Never guess who it is for or what makes it better than the rest.', 'brief.md: who, where, what they will do after, length and shape, what we already have', 'the audience and the goal are right'],
   ['idea', 'ideas', 'Find the angle with the best click, make and edge scores, using the maker\'s own lessons first.', 'ideas.txt scored, and in brief.md the idea in one sentence, the promise and three titles', 'the idea and the promise'],
   ['research', 'researcher', 'Find a source for every claim. A claim without a source is cut, not softened.', 'facts.md where facts.mjs --check passes', 'the facts and their sources'],
   ['plan', 'planner', 'Pick the way of making, the budget, the test and the backup, and date every stage back from the post date.', 'brief.md plan lines (brief.mjs --check passes) and budget.txt', 'the money, the time and the way of making'],
+  ['rights', 'rights clearer', 'List every asset with its licence and proof, get consent for every person and voice, and set the AI and paid-promotion labels. Anything without a permission you can prove is replaced, not risked.', 'rights.md where rights.mjs --check and --scan pass', 'what is used and on what licence'],
   ['script', 'writer', 'Write the script on the retention arc: triple hook in the first 4 s, a rehook every 10-15 s, payoff and tease. Every line labelled.', 'script.txt with SEE / HEAR blocks; facts.mjs --script finds nothing unsourced', 'the words, read aloud'],
   ['board', 'board artist', 'Turn the script into a shot list, boards and an animatic; one moment per shot, locked to a word of the voice.', 'board/shots.md and the board pictures', 'the shots and their order'],
   ['look', 'art director', 'Pick one style from the library that fits the idea, and check it against guides/no-slop.md.', 'the Look line in brief.md with a library slug (project.mjs pick look <slug>)', 'the look'],
@@ -34,10 +35,13 @@ const AGENTS = [
   ['edit', 'editor', 'Cut to the arc: no dead stretch over 4 s (pace.mjs), cuts on action, the picture locked.', 'the cut in edit/', 'the locked picture'],
   ['sound', 'sound designer', 'Voice, music and a Foley sound for every move; mix to the platform loudness.', 'sound/mix.wav that passes mix.mjs --check', 'the mix'],
   ['finish', 'finisher', 'Grade, captions and the export for the platform.', 'the export in out/ (grade.mjs --check, export.mjs)', 'the finished film'],
+  ['screen', 'test screener', 'Write the screening sheet and tell the maker how to run it with 3 to 5 fresh viewers; then read it and name the moments two or more viewers lost. Never invent viewers.', 'screening.md with real viewers, read by screen.mjs --read, and the changes decided', 'what to change before publishing'],
   ['package', 'packager', 'Thumbnail and title that keep the promise, tested at phone size.', 'thumbnail and cover in out/, the final title in brief.md', 'title and thumbnail'],
   ['publish', 'publisher', 'Post at the planned time with the description, tags, captions file and chapters.', 'the post plan from publish.mjs --plan, the link in project.json notes', 'pressing publish (the maker does it)'],
   ['promote', 'promoter', 'Run the first hour and the cut-downs from promote.mjs; no engagement bait.', 'the dated promotion plan done', 'what is posted where'],
   ['measure', 'analyst', 'Log the numbers after a day, a week and a month, and say one change for the next video.', 'results in project.json (project.mjs log) and a line from project.mjs learn', 'the lesson to keep'],
+  ['money', 'business manager', 'Say which money streams fit this video and this channel now (money.mjs), price any sponsor from median views, set the labels, and log what it earned after a month.', 'money.md filled and project.mjs log --earned', 'how this video earns, and the price of any deal'],
+  ['archive', 'archivist', 'Pack the project with checksums, keep reusable parts in the library with their licences, list heavy files for the maker to back up or delete, and write the next idea.', 'archive.json, library entries, and the next idea in ideas.txt', 'what is kept, and what is made next'],
 ];
 const KEYS = AGENTS.map(a => a[0]);
 const agentOf = k => { const a = AGENTS.find(x => x[0] === k); if (!a) { console.error('Stages: ' + KEYS.join(' ')); process.exit(1); } return a; };
@@ -84,6 +88,7 @@ if (cmd === 'brief') {
   L.push('', '## Hand in', out, `Files for this stage: ${s.stage.files.join(', ')}`, '', '## Rules',
     '- Work only in the project folder. Do not touch other stages\' files except to read them.',
     '- Ask the maker when only they can know (taste, money, facts about them). Do not invent.',
+    '- When the maker is unsure, give the link to this stage guide online (https://shihaanhussain.github.io/style-bible/<guide>-guide/) and the worked examples, then ask again.',
     '- No generic AI look: check guides/no-slop.md before handing in anything visual.',
     '- Spend no credits or money without the maker\'s yes on the amount.',
     `- When done, stop. Say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,

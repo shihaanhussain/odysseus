@@ -16,8 +16,8 @@ A 30-second Short (9:16), made with `scripts/project.mjs` and taken through the 
 ## Try it
 
 ```sh
-node scripts/project.mjs status examples/project-molasses    # 8 of 17 stages done, next: Light
-node scripts/project.mjs next examples/project-molasses      # what to do for the light stage, with the commands
+node scripts/project.mjs status examples/project-molasses    # 8 of 21 stages done, next: Rights and safety
+node scripts/project.mjs next examples/project-molasses      # what to do for the rights stage, with the commands
 node scripts/facts.mjs --check examples/project-molasses/facts.md
 node scripts/facts.mjs --script examples/project-molasses/script.txt --facts examples/project-molasses/facts.md
 node scripts/brief.mjs --check examples/project-molasses/brief.md

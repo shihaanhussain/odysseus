@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0 (2026-12-05)
+
+The skill is complete: 21 stages from the first thought to the money a video earns and the next video it leads to.
+
+- **Always asks first.** `project.mjs questions` (and `--json` for question tools) lists the intake: what it is about, who for, where, what they should feel or do, length, what you have, what will make it better than the rest, direction, budget, whether it earns, level and post date. Every question has a link to read when the maker is not sure. `project.mjs new --who --will --have --edge --budget --director --earns` writes the answers into the brief, so stage 0 is done from them. SKILL.md and the producer agent now ask before anything is made; `project.mjs next` gives each guide's page online.
+- **Four new stages, each with a guide, a tool, three levels and no-slop rules:** rights and safety (`rights.mjs`: a sheet per asset, the licence ladder, consent, AI and paid-promotion labels per platform), test screening (`screen.mjs`: where two or more fresh viewers drifted or got lost, with the script line at that second), make money (`money.mjs`: programme thresholds, rough RPM by niche, sponsor prices, a plan per level; `project.mjs log --earned` so the second brain can learn which videos pay) and archive and reuse (`archive.mjs`: pack with checksums, a library of reusable parts that keep their licences, the next videos).
+- 21 agents, one per stage, with the rights clearer, test screener, business manager and archivist.
+- `examples/project-launch/`: the real launch film taken through all 21 stages, every check passing; screening and the numbers are left open until it is posted.
+- `LIVING.md`: the parts that go out of date by themselves (video models, platform labels, money programmes, platform studies, export formats), each with the date it was last checked, and the release rules: new styles and checked living parts need no new version.
+- ROADMAP rewritten: the 21 stages with their guide, tools and agent, and a wish list of nice-to-haves.
+
 ## 2.38.0 (2026-12-04)
 
 - The launch film is the hero of the README and the homepage: 32 seconds, vertical, made with the skill from library pictures, films drawn in code, a Fish voice and music written in code. docs/films/launch.mp4 (5 MB, plays with sound), launch.gif preview and launch.jpg poster. The old six-picture film stays one link away.
