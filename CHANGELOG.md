@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.7.0
+
+- A link in, the same format out: `brain.mjs study <link>` downloads the video, its thumbnail and its numbers, finds every cut and every camera move (soft cuts between similar 3D shots too), transcribes every word with its time, and measures words a minute, the hook, loudness and palette. `study.md` holds the numbers, the script back, shot by shot, and a full breakdown for the Scout (hook, story beats, words, voice, sound, visuals, camera, effects, text, thumbnail, why it works). `strip.jpg` shows a frame every half second.
+- `brain.mjs compare <study> <video>` measures the maker's video the same way and passes only if every number matches; `adopt <study> <channel>` locks that format for every later video of the channel.
+- The toolbox (`scripts/toolbox.mjs`): every installed skill sorted by department, the one made for a creator or format picked first (zach-d-films for a Zack D Films link), one skill per department, overlaps, what a professional decides that a beginner would not ask, and a check for creators' tips (already installed, already taught, new, or hype).
+- Results teach the brain: `loop.mjs result` makes every pick of a video win or lose a vote against the channel's usual; `brain.mjs goal` and `suggest` show the goal, what works, what does not and what to do next.
+
 ## 3.6.0
 
 - The brain (`scripts/brain.mjs`, `scripts/brain-store.js`): one SQLite file per maker (`~/.style-bible`, or `STYLE_BRAIN`) that lasts across chats and updates. Typed memory with word search, taste that fades over 30 days, lessons the maker approves, a log of every job.

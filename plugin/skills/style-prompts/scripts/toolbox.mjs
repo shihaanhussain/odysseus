@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+// The toolbox: every skill installed on this machine, sorted into film departments, so one front door picks the right
+// one for each job instead of the maker remembering hundreds. No credits, nothing posted. Results live in the brain.
+//   node scripts/toolbox.mjs scan                       read every installed skill (run again after installing more)
+//   node scripts/toolbox.mjs list [department]          what you have, by department
+//   node scripts/toolbox.mjs overlap                    departments where several skills do the same job, and which to keep using
+//   node scripts/toolbox.mjs pick "<the job, a creator, a link's words>"
+//        a skill made for that exact creator or format comes first; then one skill per department, best first
+//   node scripts/toolbox.mjs layers "<the job>"         what a professional decides in each department that a beginner would not know to ask, and the free command that shows it
+//   node scripts/toolbox.mjs used <skill> loved|rejected ["why"]     teaches the picker which skills give work you like
+//   node scripts/toolbox.mjs tip <link or text> [--claim "what it says to use or do"]
+//        a tip from a creator: is it already installed, already in the guides, new (a lesson to approve) or hype
+//   node scripts/toolbox.mjs test
+// Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const GUIDES = path.join(here, '..', 'guides');
+
+// department: words that place a skill there, what a pro decides there, the free command or guide that shows it
+export const DEPTS = {
+  idea: { w: 'idea ideas niche outlier outliers topic trend trending viral title titles angle series', pro: 'Pros score an idea on click, make and edge before writing a word; most videos fail at the idea, not the edit.', show: 'node scripts/ideas.mjs --angles "<topic>"', guide: 'idea.md' },
+  research: { w: 'research facts fact source sources citation verify deep-research', pro: 'Every claim has a source; a claim without one is cut, not softened.', show: 'node scripts/facts.mjs --check facts.md', guide: 'research.md' },
+  script: { w: 'script scripts hook hooks story storytelling narration narrator writing write copy words voiceover arc', pro: 'The words are counted: a hook in the first seconds, something new every 10-15 seconds, and only as many words as each beat can hold.', show: 'node scripts/script.mjs --method modern-arc --seconds 60', guide: 'script.md' },
+  storyboard: { w: 'storyboard board boards shot-list shotlist frames keyframe keyframes', pro: 'Every shot is drawn before anything is made, so problems cost a sketch, not a render.', show: 'node scripts/board.mjs (see guides/storyboard.md)', guide: 'storyboard.md' },
+  direction: { w: 'direct director directing direction directed cinematic shot-director film films treatment', pro: 'Direction gives each shot one job tied to a word of the voice; the same subject with and without it looks like two different channels.', show: 'node scripts/find.mjs --video <style> --subject "..."   then the same with --director <id>', guide: 'direction.md' },
+  look: { w: 'style styles look looks aesthetic art illustration illustrated design painting painted cartoon anime collage paper minimal graphics', pro: 'One look, held in every shot: medium, line, palette and light all from the same rule.', show: 'node scripts/find.mjs "<mood, medium, era>"', guide: 'no-slop.md' },
+  camera: { w: 'camera lens framing angle angles shot shots composition', pro: 'Each shot size, angle, lens and move is chosen for a feeling, not for variety.', show: 'node scripts/camera.mjs --pick list', guide: 'camera.md' },
+  light: { w: 'light lighting relight', pro: 'One light logic per scene: where the key is, how hard, and how dark the shadows go.', show: 'guides/lighting.md', guide: 'lighting.md' },
+  make: { w: 'video generate generation model models animate animation animated 3d blender three.js render motion manim remotion hyperframes character characters avatar', pro: 'The way of making is picked by budget and look: code is free and exact, a video model costs credits and drifts.', show: 'guides/ai-video.md and guides/models.md', guide: 'ai-video.md' },
+  edit: { w: 'edit editing editor cut cuts cutting pacing pace b-roll broll timeline silences silence mistakes clips', pro: 'The cut follows the voice: cuts land on stressed words, dead air goes, and the pace changes on purpose.', show: 'node scripts/edit.mjs --for shorts --goal explain', guide: 'editing.md' },
+  sound: { w: 'sound audio music voice voices sfx effects mix mixing speech tts loudness', pro: 'The mix is measured: voice on top, music ducked under it, effects on the hits, loudness to the platform.', show: 'node scripts/mix.mjs --check film.mp4', guide: 'sound.md' },
+  captions: { w: 'caption captions subtitle subtitles subs kinetic typography text', pro: 'Captions are read, not decoration: words a second, line length and safe areas are checked.', show: 'node scripts/captions.mjs --demo demo.jpg', guide: 'captions.md' },
+  finish: { w: 'colour color grade grading lut vfx effect effects finish upscale', pro: 'The grade and effects serve the look; a filter on top is the tell of an amateur.', show: 'guides/colour.md', guide: 'colour.md' },
+  thumbnail: { w: 'thumbnail thumbnails packaging package banner', pro: 'Title and thumbnail are one promise, readable at phone size, made before the video.', show: 'node scripts/thumb.mjs --pic frame.jpg --text "..." --look yellow-box <folder>', guide: 'publishing.md' },
+  publish: { w: 'publish upload post posting schedule seo youtube tiktok instagram reels shorts', pro: 'Each platform gets its own shape, length, title and upload check.', show: 'node scripts/publish.mjs --plan', guide: 'publishing.md' },
+  measure: { w: 'analytics retention measure metrics performance growth promote promotion audience', pro: 'Every video is a test: one change at a time, read at 2, 7 and 28 days.', show: 'guides/measure.md', guide: 'measure.md' },
+};
+const CORE = ['idea', 'script', 'direction', 'look', 'make', 'edit', 'sound', 'captions', 'thumbnail'];   // a whole video touches these
+const words = s => (String(s).toLowerCase().match(/[a-z0-9][a-z0-9.+-]*/g) || []).map(w => w.replace(/[.]+$/, ''));
+const STOP = new Set('the and for with this that from into your you use when what how make makes made any all its are can one or a an of to in on it is as by be at'.split(' '));
+
+function deptsOf(text) {
+  const w = new Set(words(text)), out = [];
+  for (const [d, x] of Object.entries(DEPTS)) { const n = x.w.split(' ').filter(k => w.has(k)).length; if (n) out.push([d, n]) }
+  return out.sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+
+// ---- find installed skills
+function roots() {
+  const r = [path.join(os.homedir(), '.claude', 'skills'), path.join(os.homedir(), '.agents', 'skills'), path.join(os.homedir(), '.codex', 'skills')];
+  for (let d = process.cwd(); ; d = path.dirname(d)) { r.push(path.join(d, '.claude', 'skills')); if (path.dirname(d) === d) break }
+  const plug = path.join(os.homedir(), '.claude', 'plugins', 'cache');
+  if (fs.existsSync(plug)) (function walk(d, depth) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) {
+      const p = path.join(d, e.name); if (e.name === 'skills') r.push(p); else if (depth < 5 && e.name !== 'node_modules') walk(p, depth + 1);
+    }
+  })(plug, 0);
+  for (const p of (process.env.TOOLBOX_PATHS || '').split(path.delimiter)) if (p) r.push(p);
+  return [...new Set(r)].filter(p => fs.existsSync(p));
+}
+export function readSkill(file) {
+  const t = fs.readFileSync(file, 'utf8'), fm = (t.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+  const name = ((fm.match(/^name:\s*["']?(.+?)["']?\s*$/m) || [])[1] || path.basename(path.dirname(file))).trim();
+  let about = '';
+  const m = fm.match(/^description:[ \t]*(.*)$/m);
+  if (m) {
+    about = m[1].trim();
+    if (!about || /^[>|][-+]?$/.test(about)) { const rest = fm.slice(fm.indexOf(m[0]) + m[0].length).split(/\r?\n/); about = rest.filter((l, i) => /^\s+\S/.test(l) && rest.slice(0, i).every(x => /^\s+\S/.test(x) || !x.trim())).join(' ').trim() }
+    about = about.replace(/^["']|["']$/g, '');
+  }
+  if (!about) about = (t.replace(/^---[\s\S]*?---/, '').match(/^[^#\s].{20,}$/m) || [''])[0];
+  return { name, about: about.replace(/\s+/g, ' ').slice(0, 600), path: file };
+}
+export function scanSkills() {
+  const found = new Map();
+  for (const r of roots()) for (const e of fs.readdirSync(r, { withFileTypes: true })) {
+    const f = path.join(r, e.name, 'SKILL.md');
+    if (!e.isDirectory() || !fs.existsSync(f)) continue;
+    const s = readSkill(f), old = found.get(s.name);
+    if (!old || fs.statSync(f).mtimeMs > fs.statSync(old.path).mtimeMs) found.set(s.name, s);   // keep the newest copy of each name
+  }
+  return [...found.values()].map(s => ({ ...s, depts: deptsOf(s.name.replace(/[-_:]/g, ' ') + ' ' + s.about).slice(0, 3) }));
+}
+
+// ---- pick: the skill made for this exact thing first, then one per department
+export function rank(tools, job, score = () => 0) {
+  const q = words(job).filter(w => w.length > 2 && !STOP.has(w)), qs = new Set(q), flatName = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const jobFlat = q.join('');
+  const generic = new Set(Object.values(DEPTS).flatMap(x => x.w.split(' ')).concat('animate', 'video', 'short', 'shorts', 'design', 'graph', 'brand', 'slides', 'effects'));
+  const exact = tools.filter(t => { const n = flatName(t.name.split(':').pop()); return n.length > 3 && !generic.has(n) && (jobFlat.includes(n) || q.some(w => w.length > 3 && n.includes(w) && w.length >= n.length * 0.5)) });
+  const hit = t => words(t.name + ' ' + t.about).filter(w => qs.has(w)).length;
+  const want = [...new Set([...deptsOf(job), ...(/\b(video|short|shorts|reel|reels|film|explainer|tiktok|youtube|channel)\b/i.test(job) ? CORE : [])])];
+  const per = want.map(d => ({ dept: d, tools: tools.filter(t => t.depts.includes(d)).map(t => ({ t, s: score(t.name) * 3 + hit(t) + (t.depts[0] === d ? 1 : 0) })).sort((a, b) => b.s - a.s).map(x => x.t) })).filter(x => x.tools.length);
+  return { exact, per };
+}
+
+// ---- tip: already have it, already know it, new, or hype
+export function judgeTip(claim, tools, guideText) {
+  const q = [...new Set(words(claim).filter(w => w.length > 3 && !STOP.has(w)))];
+  const have = rank(tools, claim).exact;
+  const similar = tools.map(t => ({ t, n: words(t.name + ' ' + t.about).filter(w => q.includes(w)).length })).filter(x => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, 4).map(x => x.t);
+  const known = Object.entries(guideText).map(([g, txt]) => ({ g, n: q.filter(w => txt.includes(w)).length })).filter(x => x.n >= Math.max(3, q.length * 0.4)).sort((a, b) => b.n - a.n).slice(0, 3).map(x => x.g);
+  const hype = /(guarantee|guaranteed|go viral|million views|secret|nobody (is )?talking|hack|in seconds|10x|100x|link in bio|course|dm me|free money)/i.test(claim);
+  return { have, similar, known, hype, depts: deptsOf(claim) };
+}
+
+// ---- command line
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
+  const cmd = a[0];
+  if (cmd === 'test') { selfTest(); process.exit(0) }
+  const B = await import('./brain-store.js'), d = await B.open();
+  const load = () => d.prepare('SELECT * FROM tools').all().map(t => ({ ...t, depts: JSON.parse(t.depts) }));
+  const save = list => { d.exec('DELETE FROM tools'); const ins = d.prepare('INSERT INTO tools(name, path, about, depts, at) VALUES (?,?,?,?,?)'); for (const t of list) ins.run(t.name, t.path, t.about, JSON.stringify(t.depts), Date.now()); return list };
+  const fresh = () => { const t = load(); return t.length && Date.now() - Math.max(...t.map(x => x.at)) < 86400000 ? t : save(scanSkills()) };
+  const taste = Object.fromEntries(B.taste(d).map(t => [t.key, t.score])), score = n => taste['skill:' + n] || 0;
+  const line = t => `  ${t.name}${score(t.name) > 0 ? ' (you liked its work)' : score(t.name) < 0 ? ' (you turned its work down)' : ''}: ${t.about.slice(0, 150)}`;
+
+  if (cmd === 'scan') {
+    const t = save(scanSkills()), none = t.filter(x => !x.depts.length);
+    console.log(`${t.length} skills found and sorted into departments.` + (none.length ? ` ${none.length} are not about video (coding, docs, business): kept, but never suggested for video work.` : ''));
+    for (const dep of Object.keys(DEPTS)) { const n = t.filter(x => x.depts[0] === dep).length; if (n) console.log(`  ${dep.padEnd(11)} ${n}`) }
+    console.log('Next: node scripts/toolbox.mjs overlap');
+  } else if (cmd === 'list') {
+    const t = fresh(), only = a[1];
+    for (const dep of only ? [only] : Object.keys(DEPTS)) { const x = t.filter(s => s.depts[0] === dep); if (x.length) console.log(`\n${dep} (${x.length})\n` + x.map(line).join('\n')) }
+  } else if (cmd === 'overlap') {
+    const t = fresh();
+    for (const dep of Object.keys(DEPTS)) {
+      const x = t.filter(s => s.depts[0] === dep).sort((p, q) => score(q.name) - score(p.name)); if (x.length < 3) continue;
+      console.log(`\n${dep}: ${x.length} skills do this job. ${score(x[0].name) > 0 ? 'Keep using ' + x[0].name + ', it made work you liked.' : 'None proven yet: try the one pick names, then tell the toolbox (used <skill> loved|rejected).'}`);
+      console.log(x.slice(0, 8).map(s => '  ' + s.name).join('\n') + (x.length > 8 ? `\n  ... and ${x.length - 8} more (list ${dep})` : ''));
+    }
+  } else if (cmd === 'pick' || cmd === 'layers') {
+    const job = a.slice(1).join(' '); if (!job) { console.error('Say the job in a few words, e.g. pick "zack d films style short about volcanoes"'); process.exit(1) }
+    const { exact, per } = rank(fresh(), job, score);
+    if (cmd === 'pick') {
+      if (exact.length) console.log('Made for exactly this (use it first, before any library style):\n' + exact.map(line).join('\n'));
+      console.log('\nOne skill per department, best first:');
+      for (const p of per) console.log(`  ${p.dept.padEnd(11)} ${p.tools[0].name}${p.tools.length > 1 ? '   (also: ' + p.tools.slice(1, 3).map(t => t.name).join(', ') + ')' : ''}`);
+    }
+    console.log('\nWhat a professional decides that you would not know to ask:');
+    for (const p of per.length ? per : CORE.map(dept => ({ dept }))) { const x = DEPTS[p.dept]; console.log(`  ${p.dept}: ${x.pro}\n      see it: ${x.show}`) }
+    B.log(d, cmd, job, exact.map(t => t.name).join(',') || null);
+  } else if (cmd === 'used') {
+    const [, name, verdict] = a; if (!name || !/^(loved|rejected)$/.test(verdict || '')) { console.error('Use: toolbox.mjs used <skill> loved|rejected ["why"]'); process.exit(1) }
+    B.remember(d, verdict, a.slice(3).join(' ') || `${verdict} the work of ${name}`, { about: 'skill:' + name, source: 'toolbox' }); console.log('Noted. pick will ' + (verdict === 'loved' ? 'prefer' : 'avoid') + ' ' + name + '.');
+  } else if (cmd === 'tip') {
+    const claim = opt('--claim'), src = a.slice(1).join(' ');
+    if (!src && !claim) { console.error('Use: toolbox.mjs tip <link or text> [--claim "..."]'); process.exit(1) }
+    if (/^https?:\/\//.test(src) && !claim) {
+      console.log(`First watch it. Use the video tools the host has (TikTok, Instagram or YouTube watch-and-ask, or a transcript), and ask: "What exactly does it tell me to install, use or do, and what result does it show?" Then run:\n  node scripts/toolbox.mjs tip ${src} --claim "<that answer>"`); process.exit(0);
+    }
+    const guideText = Object.fromEntries(fs.readdirSync(GUIDES).filter(f => f.endsWith('.md')).map(f => [f, fs.readFileSync(path.join(GUIDES, f), 'utf8').toLowerCase()]));
+    const r = judgeTip(claim || src, fresh(), guideText);
+    B.remember(d, 'tip', (claim || src).slice(0, 400), { source: src || null });
+    if (r.have.length) console.log('You already have this installed: ' + r.have.map(t => t.name).join(', ') + '. Use it; install nothing.');
+    else if (r.similar.length) console.log('Not installed by that name, but these already do it:\n' + r.similar.map(line).join('\n') + '\nTry them first; install the new one only if they fail at this exact job.');
+    if (r.known.length) console.log('The skill already teaches this: guides/' + r.known.join(', guides/') + '.');
+    if (r.hype) console.log('Hype warning: it promises results (views, virality, speed) or sells something. Believe it only after one small test of your own.');
+    if (!r.have.length && !r.similar.length && !r.known.length) console.log('New to you. If it holds up in one small test, keep it as a lesson:\n  node scripts/brain.mjs lesson "<the practice in one line>" --source "' + (src || 'tip').slice(0, 80) + '"');
+    if (r.depts.length) console.log('Department: ' + r.depts.slice(0, 2).join(', ') + '. See: node scripts/toolbox.mjs layers "' + r.depts[0] + '"');
+  } else { console.error('Unknown command. See the top of scripts/toolbox.mjs.'); process.exit(1) }
+}
+
+function selfTest() {
+  const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exit(1) } };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'toolbox-')), mk = (n, fm) => { fs.mkdirSync(path.join(tmp, n)); fs.writeFileSync(path.join(tmp, n, 'SKILL.md'), '---\n' + fm + '\n---\n# x\n') };
+  mk('zach-d-films', 'name: zach-d-films\ndescription: Makes a 3D cartoon what if explainer short in the style of Zack D. Films videos, captions timed to the voiceover.');
+  mk('cut', 'name: herk-cut-silences\ndescription: >\n  Removes silences and dead air from a recording.\n  Produces an edit list.');
+  mk('pdf', 'name: pdf\ndescription: Read and fill PDF forms.');
+  process.env.TOOLBOX_PATHS = tmp;
+  const T = scanSkills().filter(t => t.path.startsWith(tmp));
+  ok(T.length === 3, 'scan finds skills');
+  ok(T.find(t => t.name === 'herk-cut-silences').about.startsWith('Removes silences'), 'folded descriptions are read');
+  ok(T.find(t => t.name === 'herk-cut-silences').depts[0] === 'edit', 'sorted into departments');
+  ok(!T.find(t => t.name === 'pdf').depts.length, 'non-video skills stay out');
+  const r = rank(T, 'mimic this zack d films short about volcanoes');
+  ok(r.exact[0] && r.exact[0].name === 'zach-d-films', 'a skill made for the creator comes first');
+  ok(r.per.some(p => p.dept === 'edit' && p.tools[0].name === 'herk-cut-silences'), 'one skill per department');
+  const j = judgeTip('Install this repo to remove silences and dead air from your recording, guaranteed to go viral', T, { 'editing.md': 'silences dead air recording remove cut' });
+  ok(j.similar[0].name === 'herk-cut-silences' && j.hype && j.known[0] === 'editing.md', 'tips are checked against what is installed and known');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('toolbox self-test: ok');
+}

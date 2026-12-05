@@ -140,7 +140,9 @@ if (cmd === 'result') {
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
-    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`); }
+    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
+    // the brain hears every result, so what wins on one channel steers the next suggestion everywhere
+    if (v && v.score != null) { const B = await import('./brain-store.js'); if (B.sqliteOk()) B.learnResult(await B.open(), { title: p.title || path.basename(d), channel: F.ch.name, at, score: v.score, picks: p.picks || {}, result: r }); } }
   process.exit(0);
 }
 if (cmd === 'retention') {

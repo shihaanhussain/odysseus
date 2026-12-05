@@ -5,6 +5,7 @@
 //   lessons  practices the Archivist proposes; only the maker approves them, and only approved ones steer work
 //   studies  reference videos taken apart: shots, pace, colour, matching styles, what to borrow
 //   styles   styles the brain proposes (new, or an improvement of one); active ones join the library
+//   tools    every skill installed on this machine, sorted by department (scripts/toolbox.mjs)
 //   runs     every job, its input and outcome, so the brain can see what repeats
 import fs from 'fs';
 import os from 'os';
@@ -31,6 +32,7 @@ export async function open() {
       avg_shot REAL, palette TEXT, matches TEXT, borrow TEXT, notes TEXT, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS shots(study INTEGER NOT NULL, n INTEGER NOT NULL, start REAL, end REAL, colour TEXT, frame TEXT, note TEXT, PRIMARY KEY(study, n));
     CREATE TABLE IF NOT EXISTS styles(slug TEXT PRIMARY KEY, like TEXT, fields TEXT NOT NULL, why TEXT, status TEXT NOT NULL DEFAULT 'proposed', at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS tools(name TEXT PRIMARY KEY, path TEXT, about TEXT, depts TEXT, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, input TEXT, outcome TEXT, at INTEGER NOT NULL);`);
   return db;
 }
@@ -75,6 +77,15 @@ export function proposeStyle(d, slug, like, fields, why) {
     .run(slug, like || null, JSON.stringify(fields), why || null, Date.now());
 }
 export const brainStyles = (d, status) => d.prepare('SELECT * FROM styles' + (status ? ' WHERE status = ?' : '')).all(...(status ? [status] : [])).map(r => ({ ...r, fields: JSON.parse(r.fields) }));
+
+// a published video's numbers against its channel's usual (score 1 = usual): every pick it made wins or loses a vote
+export function learnResult(d, { title, channel, at, score, picks, result }) {
+  const verdict = score >= 1.3 ? 'won' : score <= 0.75 ? 'lost' : 'usual';
+  remember(d, 'result', `${title} (${channel}, ${at || 'result'}): ${Math.round((score - 1) * 100)}% against the channel usual, ${verdict}. ${Object.entries(result).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`, { source: channel });
+  if (verdict !== 'usual') for (const [k, v] of Object.entries(picks)) if (v) vote(d, `pick:${k}:${v}`, verdict === 'won');
+  return verdict;
+}
+export const sqliteOk = () => +process.versions.node.split('.')[0] > 22 || (+process.versions.node.split('.')[0] === 22 && +process.versions.node.split('.')[1] >= 5);
 
 export function log(d, kind, input, outcome) { d.prepare('INSERT INTO runs(kind, input, outcome, at) VALUES (?,?,?,?)').run(kind, input || null, outcome || null, Date.now()) }
 
