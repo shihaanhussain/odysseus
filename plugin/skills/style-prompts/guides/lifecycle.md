@@ -179,7 +179,7 @@ Filmed: shoot the widest shot first, record clean sound, keep a slate or clap at
 - **Pro:** a check sheet after each scene, compared with the key frame.
 - **No slop:** look at every frame before you accept it. Extra fingers, melting text and swimming faces are not "fine at phone size".
 
-Read `guides/shooting.md` for filmed shots and `guides/ai-video.md` for video-model shots. Tools: `node scripts/make.mjs --shoot script.txt`, `--video script.txt --style <slug>`, `--lint "prompt"`.
+Read `guides/shooting.md` for filmed shots, `guides/ai-video.md` for video-model shots and `guides/characters.md` for any person who appears in more than one shot. Tools: `node scripts/make.mjs --shoot script.txt`, `--video script.txt --style <slug>`, `--lint "prompt"`.
 
 **Hand on:** all shots, named by scene and shot number.
 

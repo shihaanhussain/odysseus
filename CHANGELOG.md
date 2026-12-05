@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.39.0 (2026-12-05)
+
+- The guided start: `project.mjs ask` gives the five questions to ask before anything is made, and `project.mjs new ... --who --where --after --have` writes the answers into brief.md and project.json, so stage 0 is done and saved before stage 1.
+- The worked example now runs through all 17 stages: a light card, the film drawn in code, an edit plan, a mixed sound track, captions that pass the check, a Shorts preview, a cover, a package that passes `publish.mjs --check`, a promotion plan and a logged result (invented numbers, labelled as such).
+- Character guide (guides/characters.md): designing a character, the character bible, and keeping a face the same in code films, image models, video models and on camera, with a frame check.
+- Four caption styles join the library with pictures made by captions.mjs: documentary box, bold short-form, label bar and quiet lowercase (Video editing, Captions).
+- Free sound effects list in the sound guide, with the licence to check for each.
+- Less updating: everything that goes out of date fast (model notes, platform limits, loudness, safe areas, disclosure rules) is listed with a check date in scripts/fresh.json, and doctor.mjs says which ones are due. guides/models.md holds notes from real use on the current video and image models, refreshed monthly.
+- thumb.mjs: the yellow-box cover no longer leaves a bare black strip where the picture is shifted; a blurred copy fills it.
+
 ## 2.38.0 (2026-12-04)
 
 - The launch film is the hero of the README and the homepage: 32 seconds, vertical, made with the skill from library pictures, films drawn in code, a Fish voice and music written in code. docs/films/launch.mp4 (5 MB, plays with sound), launch.gif preview and launch.jpg poster. The old six-picture film stays one link away.

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // One folder per video, the 17 stages tracked, and the next step with its command. See guides/lifecycle.md.
 //   node scripts/project.mjs new "The molasses flood" [--for shorts] [--seconds 60] [--post 2026-12-20] [--level first|good|pro] [--in <parent folder>]
+//   node scripts/project.mjs ask [--level first|good|pro]   the five questions of the guided start (stage 0)
+//   new also takes the answers: --who "..." --where "..." --after "..." --have "..." [--want "..."]
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder]    mark a stage done by hand (stages with no file to read: light, publish, promote, measure)
@@ -116,6 +118,23 @@ function brainFor(d, stage) {
   return L.length ? `\nYour own numbers (${b.withResults} videos with results):\n${L.slice(0, 5).map(l => '  - ' + say(l)).join('\n')}\n` : '';
 }
 
+// ---- the guided start: the five questions asked before anything is made (stage 0)
+const ASK = [['who', 'Who'], ['where', 'Where'], ['after', 'After watching they will'], ['length', 'Length and shape'], ['have', 'What we already have']];
+const QUESTIONS = [
+  ['who', 'Who is it for? One kind of person, not "everyone".', 'people who just bought their first car', 'Name the one viewer you would be happy to lose everyone else for.'],
+  ['where', 'Where will it go first?', 'YouTube Shorts, Reels, TikTok, YouTube long, Facebook, a site, a client', 'Pick one platform to make it for; the others get a cut-down.'],
+  ['after', 'After watching, what will they do or feel? One thing.', 'follow for the next one, share it with a friend, buy, learn how to X', 'Write the comment you hope to read under it.'],
+  ['length', 'How long, and which shape?', '30 seconds 9:16, 8 minutes 16:9', 'Length comes from the promise: as short as the story allows.'],
+  ['have', 'What do you already have?', 'face, voice, footage, a brand, music, a budget, hours a week', 'Say what you will not do too: no face, no paid tools, one weekend.'],
+];
+if (cmd === 'ask') {
+  const lvl = String(o.level || 'first');
+  console.log('Ask these five before making anything (stage 0, guides/lifecycle.md). One at a time, in plain words; wait for each answer.\n');
+  QUESTIONS.forEach(([k, q, eg, pro], i) => console.log(`${i + 1}. ${q}\n   e.g. ${eg}${lvl !== 'first' ? '\n   ' + pro : ''}`));
+  console.log(`\nThen also ask their level (first video, getting good, pro) and the post date, and make the folder with the answers:\n\n${S('project.mjs')} new "title" --for shorts --seconds 30 --post 2027-01-15 --level first \\\n  --who "..." --where "..." --after "..." --have "..."  [--want "..."]\n\nThe answers go into brief.md and project.json, so stage 0 is done before stage 1 starts.`);
+  process.exit(0);
+}
+
 // ---- new
 if (cmd === 'new') {
   const title = rest.join(' ').trim();
@@ -129,7 +148,12 @@ if (cmd === 'new') {
   const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: o.post && o.post !== true ? String(o.post) : '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), done: {}, results: [] };
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   run('brief.mjs', ['--brief', path.join(d, 'brief.md')]);
-  fs.writeFileSync(path.join(d, 'brief.md'), read(d, 'brief.md').replace('# Brief: ______', `# Brief: ${title}`));
+  let brief = read(d, 'brief.md').replace('# Brief: ______', `# Brief: ${title}`);
+  const answers = {};
+  for (const [flag, label] of ASK) { const v = flag === 'length' ? `${p.seconds} seconds, ${p.shape}` : (o[flag] && o[flag] !== true ? String(o[flag]) : ''); if (!v) continue; answers[label] = v; brief = brief.replace(`**${label}:** `, () => `**${label}:** ${v}`).replace(`**${label}:**\n`, () => `**${label}:** ${v}\n`); }
+  if (o.who && o.where && o.after) brief = brief.replace('This is for ______ who want ______; after watching they will ______.', () => `This is for ${o.who}${o.want && o.want !== true ? ' who want ' + o.want : ''}; after watching they will ${o.after}.`);
+  fs.writeFileSync(path.join(d, 'brief.md'), brief);
+  if (Object.keys(answers).length) { p.answers = { ...answers, asked: new Date().toISOString().slice(0, 10) }; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n'); }
   run('facts.mjs', ['--sheet', title, path.join(d, 'facts.md')]);
   fs.writeFileSync(path.join(d, 'budget.txt'), run('brief.mjs', ['--budget', 'new']).stdout);
   fs.writeFileSync(path.join(d, 'ideas.txt'), `# One idea per line. Score each 1-5:  idea | click 4 | make 3 | edge 5\n${title}\n`);
@@ -214,4 +238,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: ask, new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);

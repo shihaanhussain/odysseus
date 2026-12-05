@@ -40,6 +40,8 @@ Make the subtitle file for every video, even when you burn captions in. `caption
 | `boxed` | Hooks and key lines: dark words on an accent bar | Every line of a video |
 | `quiet` | Calm vlogs, personal and aesthetic films: small, lowercase, low | Anything watched on a busy feed |
 
+Each style is also in the library with a picture, so it can be found and ranked like any other look: `subtitles` (film), `documentary-box-captions` (doc), `bold-short-form-captions` (bold), `kinetic-caption-karaoke` (karaoke), `label-bar-captions` (boxed) and `quiet-lowercase-captions` (quiet). Try `node scripts/find.mjs captions`.
+
 Pick by the kind of video (see `guides/editing.md`) and the style of the film, not by what is trending. A cartoon story with karaoke captions, or a podcast clip with film subtitles, both look wrong. Use the brand's font and colour with `--font` and `--accent`. `--demo` shows every style on a real frame of your video before you choose:
 
 ![The six caption styles on a vertical frame, in the safe band above the bottom third](finish/captions-vertical.jpg)

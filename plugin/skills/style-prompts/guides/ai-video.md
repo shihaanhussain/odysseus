@@ -1,6 +1,6 @@
 # AI video guide
 
-Video models can make shots nobody could film: the past, the impossible, places you can't reach. Used carelessly they make the same glossy, floaty, forgettable video everyone else makes, cost a lot of credits, and drift faces from shot to shot. This guide covers when to use them, the still-first workflow, prompts, keeping characters consistent, what models do badly, credits, fixing shots, joining them, sound, and the rules, at three levels. Read `guides/no-slop.md` alongside it.
+Video models can make shots nobody could film: the past, the impossible, places you can't reach. Used carelessly they make the same glossy, floaty, forgettable video everyone else makes, cost a lot of credits, and drift faces from shot to shot. This guide covers when to use them, the still-first workflow, prompts, keeping characters consistent, what models do badly, credits, fixing shots, joining them, sound, and the rules, at three levels. Read `guides/no-slop.md` alongside it, `guides/models.md` for notes on the current tools (refreshed monthly), and `guides/characters.md` for keeping people the same.
 
 ```sh
 node scripts/make.mjs --video script.txt --style <slug> --character card.txt --light "..." --shape 9:16 --cost 140 --tries 3 --out prompts.md
