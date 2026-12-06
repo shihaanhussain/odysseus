@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.2
+
+- Keeps the loop going: when the skill opens it now checks for posted videos owed their 2, 7 or 28 day numbers (`loop.mjs due`) and asks for those first, before starting anything new.
+
 ## 3.10.1
 
 - Approvals in plain English. Every place the skill waits for the maker now starts with "YOUR OK NEEDED", asks one question in everyday words, says what is held back until you answer, and gives a "Yes" and a "No" line. Covers the stage gates (`agents.mjs gate`), the key-frame and 6-second preview gates, new lessons waiting in `brain.mjs status`, and the "still needs your OK" line in `compare`.
