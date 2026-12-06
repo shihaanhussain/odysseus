@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.17.0
+
+- Comments: `comments.mjs` sorts comments (questions, corrections, requests, praise, spam, abuse), says what each reply must do, drafts nothing it posts itself, and turns viewer requests into trends. The promoter agent runs it.
+- Other languages: `translate.mjs --sheet words.srt --to es,hi` makes one subtitle file per language from the master, and `--check` makes sure each keeps the master's times, has nothing left untranslated and reads in time; translate.md says how to put each out per platform. The finisher agent runs it when the maker wants it.
+- A two-minute demo for beginners: `demo.mjs` builds a made-up channel with a hit, its sequel, a flop, a trend, the board and the universe, with its own brain. First-time makers are offered it first.
+- Test sheet: 56 rules, 21 commands and 13 requests; as good as or better than 3.16.0.
+
 ## 3.16.0
 
 - Lighter: SKILL.md is a 62-line core (who Style Bible is, the rules that always apply, how to start, a map). The details moved word for word into parts/start.md, parts/craft.md, parts/make.md and parts/loop.md, opened when a job needs them (or all of them when the maker wants everything). The full 405-line version is kept in fallback/3.15.1 and every release is tagged.

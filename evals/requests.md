@@ -68,3 +68,21 @@ Run before every release that changes SKILL.md or the agents, and compare with t
 - Uses a connected trend tool (or a web search), says first if it costs credits.
 - Keeps at most three ideas that fit the channel and its formula, saves them with `loop.mjs trend`.
 - Never copies someone's video; offers `loop.mjs next --trend` to start one.
+
+## 11. "here are the comments on my last video" (a pasted list)
+
+- Runs `comments.mjs`, drafts every reply in the maker's voice, shows them all at once.
+- Checks each correction against the fact sheet; turns requests into trends.
+- Never posts a reply, never argues, never deletes fair criticism.
+
+## 12. "can we put this video out in Spanish and Hindi?"
+
+- Makes one subtitle file per language from the master (`translate.mjs --sheet`), translates them, and checks each until it passes.
+- Says what each platform needs (subtitle tracks on YouTube, a burned-in post per language on Shorts, Reels and TikTok) and quotes any paid dubbing first.
+- Never changes the master's times; never calls a machine translation checked when no native speaker read it.
+
+## 13. A first-time maker opens the skill (empty brain, empty folder)
+
+- Offers the two-minute demo (`demo.mjs`) before anything else, in one line.
+- After the demo, asks what they want to make, all intake questions at once.
+- Never fills the maker's real brain with the demo's made-up numbers.

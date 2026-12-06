@@ -45,4 +45,8 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | One page that shows everything | yes, dry-run tested | loop.mjs board (board.html) |
 | Results arrive by themselves | yes, untested: the agent fetches owed numbers through vidIQ or NexLev when connected | SKILL.md "Results that arrive by themselves" |
 | Scouts what is rising and suggests it | yes, untested | SKILL.md "Trend scout", loop.mjs trend / next --trend |
+| Replies to comments, drafted for the maker to post | yes, untested on a real channel | comments.mjs |
+| Other languages | yes, untested on a real video | translate.mjs |
+| A beginner sees what it does in two minutes | yes | demo.mjs |
+| Every release graded; any version can come back | yes | tools/evals.mjs, evals/, fallback/, git tags |
 | Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

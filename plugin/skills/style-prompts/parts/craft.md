@@ -125,6 +125,7 @@ node scripts/captions.mjs --demo demo.jpg --pic frame.jpg --shape 9:16
 node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video graded.mp4
 node scripts/export.mjs graded.mp4 out --for youtube,shorts,reels,tiktok,facebook --subs words.srt
 node scripts/export.mjs --check out/reels.mp4 --for reels
+node scripts/translate.mjs --sheet words.srt --to es,hi     # other languages: one subtitle file each, then --check <file> --from words.srt (reading speed, nothing left untranslated); translate.md says how to put each out
 ```
 
 Choose the look from the script's feeling and the caption style from the kind of video, never by default. Get word timings with `whisper-cli -ml 1` and fix every name and number before burning captions in. Look at the `--check` lists and at the cropped vertical exports before handing anything over.
@@ -152,6 +153,9 @@ node scripts/promote.mjs --check post.txt                   # spam, engagement b
 node scripts/measure.mjs --read "Table data.csv"            # each video against the user's usual; the part to fix next
 node scripts/measure.mjs --retention curve.csv --seconds 600 --script script.txt
 node scripts/measure.mjs --log experiments.csv              # which changes really worked
+node scripts/comments.mjs comments.txt --channel <channel>   # sort comments (questions, corrections, requests, praise, spam, abuse), what each reply must do; requests become trends
 ```
+
+Draft every reply in the maker's own voice and show them all at once; never post a reply yourself. Check every correction against the fact sheet before answering it.
 
 Never suggest bought views, follow-for-follow or engagement bait. Judge numbers only against the user's own usual, after at least a week, and change one thing per video.
