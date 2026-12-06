@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.12.0
+
+- The box-office call. Every logged result now ends with what happens to the idea next: SEQUEL (or a universe when two on one idea win), KEEP, REPACKAGE (people stayed but few came: new title, thumbnail, first 3 s), RETELL (people came but left: new script, pace or style), REBOOT, or SCRAP and start a new idea. On opening, the skill leads with that call before new work. `loop.mjs test` checks it.
+- VISION.md: the maker's own notes on what Style Bible is for (an agentic OS for anything, not only videos) and where each wish stands.
+
 ## 3.11.0
 
 - The brain fills itself. Every stage OK and every "redo" from `agents.mjs gate` is saved to the brain, and the words of a redo ("too slow, boring") become checks for every later build. When the same pick (a hook, a look, a length) beats or trails the channel usual on two videos, a lesson is proposed for the maker to approve; a rejected lesson is never proposed again. Not yet run on a real channel.

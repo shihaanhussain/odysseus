@@ -10,6 +10,7 @@
 //   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
 //   node scripts/loop.mjs due <channel or folder of channels> [--json]      check-ins due (2, 7 and 28 days after posting)
 //   node scripts/loop.mjs formula <channel>                 rebuild and print formula.md
+//   node scripts/loop.mjs test                              self-test of the after-release call (sequel, keep, repackage, retell, reboot, scrap)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -37,6 +38,18 @@ const picks = d => { const p = J(path.join(d, 'project.json')); return { length:
 
 // ---- the score of one video: its main numbers against the channel's usual (1 = usual)
 const metricsFor = ch => ch.metrics || (SHORT(ch.for) ? ['retention', 'stayed'] : ['ctr', 'retention']);
+// ---- what happens to the idea after release: the box-office call. reach = views against the usual, hold = how long people stayed against the usual
+export function fate(r, usual, metrics) {
+  const ratio = m => typeof r?.[m] === 'number' && r[m] > 0 && usual[m] ? r[m] / usual[m] : null;
+  const ms = metrics.map(ratio).filter(x => x !== null); if (!ms.length) return null;
+  const s = Math.exp(ms.reduce((a, x) => a + Math.log(x), 0) / ms.length), reach = ratio('views') ?? ratio('ctr') ?? s, hold = ratio('retention') ?? ratio('stayed') ?? s;
+  if (s >= 1.5) return ['sequel', 'A hit. Make the sequel or a series on the same idea while it is warm; when two on one idea win, build a universe (spin-offs, the same characters, a fixed format).'];
+  if (s <= 0.6 && reach < 0.8 && hold < 0.8) return ['scrap', 'Dead: few came and few stayed. Do not fix it. Scrap the idea and start a new one (ideas.mjs --score).'];
+  if (hold >= 1 && reach < 0.8) return ['repackage', 'People who came stayed, but few came. Keep the film, remake the package: new title, thumbnail and first 3 seconds, then post it again.'];
+  if (reach >= 1 && hold < 0.8) return ['retell', 'The idea pulls people in, the telling loses them. Retell it: tighter script, faster pace, or another style (find.mjs).'];
+  if (s >= 1) return ['keep', 'Above the usual. Keep the formula and make the next one.'];
+  return ['reboot', 'Below the usual but not dead. Reboot it: same idea, a new angle, hook or style, and test that one change.'];
+}
 const resultOf = d => { const r = J(path.join(d, 'project.json')).results || []; return r.find(x => x.at === '7d') || r.find(x => x.at === '28d') || r[r.length - 1] || null; };
 function scores(c, ch) {
   const vs = videos(c).map(d => ({ d, name: path.basename(d), picks: picks(d), r: resultOf(d), exp: J(path.join(d, 'project.json')).experiment })), usual = {};
@@ -109,6 +122,13 @@ const lineAt = (B, t) => B.find(b => t >= b.t && t < b.end) || B[B.length - 1];
 function addRule(c, r) { const p = path.join(c, 'channel.json'), ch = J(p); ch.rules = (ch.rules || []).filter(x => x.type !== r.type); ch.rules.push(r); W(p, ch); }
 
 // ---- commands
+if (cmd === 'test') {
+  const u = { views: 1000, retention: 50 }, m = ['views', 'retention'], k = x => fate(x, u, m)?.[0], ok = (c, t) => { if (!c) die('FAIL ' + t) };
+  ok(k({ views: 3000, retention: 80 }) === 'sequel', 'a big hit gets a sequel'); ok(k({ views: 300, retention: 20 }) === 'scrap', 'a flop is scrapped');
+  ok(k({ views: 500, retention: 70 }) === 'repackage', 'kept but not found: new package'); ok(k({ views: 1500, retention: 30 }) === 'retell', 'found but lost: retell');
+  ok(k({ views: 1100, retention: 55 }) === 'keep', 'above usual: keep'); ok(k({ views: 850, retention: 42 }) === 'reboot', 'a little below: reboot'); ok(fate({}, u, m) === null, 'no numbers, no call');
+  console.log('loop self-test: ok'); process.exit(0);
+}
 if (cmd === 'channel') {
   const d = path.resolve(rest[0] || die('loop.mjs channel <dir> --name "..." --for shorts')); const plat = (str('for') || 'shorts').toLowerCase(), short = SHORT(plat);
   if (fs.existsSync(path.join(d, 'channel.json'))) die(`${d} already has a channel.json`);
@@ -140,7 +160,9 @@ if (cmd === 'result') {
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
-    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
+    const fz = v?.score == null ? null : fate(r, F.usual, metricsFor(F.ch));
+    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.${fz ? `
+WHAT NEXT FOR THIS IDEA: ${fz[0].toUpperCase()}. ${fz[1]}${at === '28d' ? '' : ' (early call; the 28-day numbers decide)'}` : ''}\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
     // the brain hears every result, so what wins on one channel steers the next suggestion everywhere
     if (v && v.score != null) { const B = await import('./brain-store.js'); if (B.sqliteOk()) B.learnResult(await B.open(), { title: p.title || path.basename(d), channel: F.ch.name, at, score: v.score, picks: p.picks || {}, result: r }); } }
   process.exit(0);
