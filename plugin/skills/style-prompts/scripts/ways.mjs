@@ -70,6 +70,15 @@ export const JOBS = [
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
 ];
 
+// how close each route can get to a look, said plainly. A route that cannot reach the look fails however good the numbers are.
+export const REACH = {
+  tool: { '2d': ['medium', 'drawn styles drift between clips; lines and colours wobble'], '3d': ['high', 'cartoon 3D is what these models do best'], real: ['high', 'the only route to near-real people, skin and metal'] },
+  remotion: { '2d': ['high', 'flat drawings, text, maps and stills moved exactly'], '3d': ['low', 'no 3D characters; only pre-rendered clips cut together'], real: ['low', 'edits real footage or AI clips, cannot make them'] },
+  blender: { '2d': ['medium', 'grease pencil or inked toon shading, slow to set up'], '3d': ['high', 'real models, light and camera'], real: ['medium', 'near-real only with good models and textures and hours of rendering'] },
+  kit: { '2d': ['high', 'what the kit was made for'], '3d': ['medium', 'simple procedural shapes in three.js: reads as a toy next to a polished 3D look'], real: ['low', 'cannot draw near-real people; it will look cheap next to the reference'] },
+};
+export const reach = (route, look) => REACH[route]?.[look] ? `Reaches a ${look} look: ${REACH[route][look][0].toUpperCase()} (${REACH[route][look][1]}).` : null;
+
 function report({ look = 'any', connected = '', job = '' }) {
   const tools = connected.split(',').map(s => s.trim()).filter(Boolean).map(n => { const k = KNOWN.find(([re]) => re.test(n)); return { name: n, kind: k?.[1] || 'other', what: k?.[2] || 'see its own tools' } });
   const vid = tools.filter(t => t.kind === 'video'), vo = tools.filter(t => t.kind === 'voice');
@@ -78,7 +87,7 @@ function report({ look = 'any', connected = '', job = '' }) {
     `- Connected: ${tools.length ? tools.map(t => `${t.name} (${t.what})`).join(', ') : 'none'}`,
     `- On this computer: ${[br && 'a browser', ff && 'ffmpeg', R && 'Remotion (' + R + ')', B && 'Blender', voices.length && voices.length + ' computer voice' + (voices.length > 1 ? 's' : '')].filter(Boolean).join(', ') || 'nothing yet (run doctor.mjs)'}`, '', 'WAYS TO MAKE IT'];
   const ways = [];
-  const add = (id, name, fit, lines) => ways.push({ id, name, fit, lines });
+  const add = (id, name, fit, lines) => ways.push({ id, name, fit: fit + ({ high: 0.5, medium: 0.2 }[REACH[id]?.[look]?.[0]] || 0), lines: reach(id, look) ? [reach(id, look), ...lines] : lines });
   add('tool', vid.length ? `Connected tool: ${vid.map(t => t.name).join(' or ')}` : 'A connected AI tool (Higgsfield, Magnific, Kling and others)', look === 'real' ? 3 : look === 'any' ? 1 : 0, [
     vid.length ? 'Needs: nothing more; quote the credits and get a yes before each batch.' : 'Needs: connect one in Claude (Settings > Connectors), then come back. Nothing to install.',
     'Happens: you approve a still per shot, the tool animates each one into a clip, the clips are cut to the voice.',

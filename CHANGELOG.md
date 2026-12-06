@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.10.0
+
+- Energy, not just structure: `compare` now checks picture motion, something new every 10 s, the longest stretch where nothing happens, effect hits and how much the voice rises and falls. A build can no longer pass every number and still be slow and boring. References studied earlier are re-measured on their next compare.
+- Sound hits fixed: an effect must be loud and broadband (voice has little above 4 kHz). A voice-only short went from 58 false hits a minute to 0; the Zack goalie reference reads 7.
+- Gates the maker passes before the full build: `brain.mjs look <id> keyframe.png` (one frame beside the reference frame, before any animation or credits) and `brain.mjs preview <id> draft.mp4` (the hook and the busiest 3 s, with sound, before the full render). `compare` says which gates are still open.
+- `brain.mjs verdict "too slow, boring, ugly model"`: the maker's words become checks every later compare runs (slow, boring, flat voice, no effects, too fast, ugly), stricter than the reference in the direction of the complaint.
+- How close each route gets to the look: `ways.mjs --look` and `brain.mjs reverse --look 2d|3d|real` rate the AI tool, Blender, the browser kit and Remotion (high, medium, low) and rank by it.
+- The roadmap and crew now score the idea first (`ideas.mjs --score`), fix pace in the script instead of slowing the voice, and never skip the sound pass.
+
 ## 3.9.0
 
 - Frame by frame: `brain.mjs analyze` (or `study`) now measures every frame (brightness, colour, motion), finds whips, flashes and dips, every sound effect hit (and which land on cuts), the music bed between words, and on-screen text (with tesseract). study.md gains a "Frame by frame" timeline of every edit, hit and line; `frames/grid-NNN.jpg` holds every frame with its time. `compare` also checks sound hits a minute and flashes and dips.

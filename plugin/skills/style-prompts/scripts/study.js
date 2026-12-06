@@ -95,6 +95,7 @@ export function measure(video, out, { threshold = 0.3, frames = true, grids = fa
     first_cut: shots[1] ? shots[1].start : null,
     flashes: ev.flashes.length, dips: ev.dips.length, fast_moves: ev.whips.length,
     hits: snd.hits.length, hits_per_min: +(snd.hits.length / seconds * 60).toFixed(1), hits_on_cuts: snd.hits.filter(h => h.onCut).length, bed_db: snd.bed,
+    ...energy(F, [...cuts, ...moves, ...ev.whips.map(w => w.t), ...ev.flashes, ...ev.dips.map(x => x.t), ...snd.hits.map(h => h.t)], seconds), voice_range_db: snd.voiceRange ?? null,
   };
   const events = [...cuts.map(t => [t, 'cut']), ...moves.map(t => [t, 'camera move']), ...ev.whips.map(w => [w.t, `fast move or whip (${w.len} frames)`]),
     ...ev.flashes.map(t => [t, 'flash']), ...ev.dips.map(x => [x.t, 'dip to ' + x.to]), ...snd.hits.map(h => [h.t, `sound hit ${h.db} dB${h.onCut ? ', on the cut' : ''}`]),
@@ -102,6 +103,13 @@ export function measure(video, out, { threshold = 0.3, frames = true, grids = fa
   return { spec, shots, lines, events };
 }
 const ok = c => !run(c, ['--version']).error;
+
+// energy, not structure: how much the picture moves, how often something new happens, and the longest stretch where nothing does
+export function energy(F, news, seconds) {
+  const motion = F.length ? +(F.reduce((a, f) => a + Math.min(f.s, 0.3), 0) / F.length).toFixed(4) : null;   // cuts capped so they do not count as motion
+  const t = [0, ...news.filter(x => x > 0 && x < seconds).sort((a, b) => a - b), seconds];
+  return { motion, new_per_10s: +((t.length - 2) / seconds * 10).toFixed(1), longest_still: +Math.max(...t.slice(1).map((x, i) => x - t[i])).toFixed(2) };
+}
 
 // every frame: brightness (YAVG), colour strength (SATAVG) and change from the frame before (scene score)
 export function frameStats(video) {
@@ -132,13 +140,20 @@ export function editEvents(F, cuts) {
 }
 // sound hits: the loudness of every 50 ms; a jump of 9 dB or more that is not a word starting is an effect or an accent
 export function soundHits(video, words, cuts) {
-  const txt = ff(['-i', video, '-vn', '-af', 'aresample=16000,asetnsamples=n=800:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level', '-f', 'null', '-']).stderr.toString();
-  const R = []; let t = null;
-  for (const line of txt.split(/\r?\n/)) { let m; if ((m = line.match(/pts_time:([\d.]+)/))) t = +m[1]; else if (t != null && (m = line.match(/RMS_level=(-?[\d.]+|-inf)/))) R.push({ t, db: m[1] === '-inf' ? -120 : +m[1] }) }
+  const levels = pre => {
+    const txt = ff(['-i', video, '-vn', '-af', `aresample=16000,${pre}asetnsamples=n=800:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level`, '-f', 'null', '-']).stderr.toString();
+    const R = []; let t = null;
+    for (const line of txt.split(/\r?\n/)) { let m; if ((m = line.match(/pts_time:([\d.]+)/))) t = +m[1]; else if (t != null && (m = line.match(/RMS_level=(-?[\d.]+|-inf)/))) R.push({ t, db: m[1] === '-inf' ? -120 : +m[1] }) }
+    return R;
+  };
+  // voice has little above 4 kHz; whooshes, impacts and risers are broadband. Measured: voice peaks sit 29-46 dB down there, effects 1-15 dB.
+  const R = levels(''), H = levels('highpass=f=4000,highpass=f=4000,');
   const hits = [];
   R.forEach((r, i) => {
-    const before = Math.min(...R.slice(Math.max(0, i - 4), i).map(x => x.db));
-    if (i < 4 || r.db < -32 || r.db - before < 9 || r.db < (R[i + 1]?.db ?? -120) - 1) return;
+    const before = Math.min(...R.slice(Math.max(0, i - 4), i).map(x => x.db)), h = H[i]?.db ?? -120, hBefore = Math.min(...H.slice(Math.max(0, i - 4), i).map(x => x.db));
+    if (i < 4 || r.db < -22 || r.db - before < 9 || r.db < (R[i + 1]?.db ?? -120) - 1) return;
+    if (h - r.db < -15 || h - hBefore < 12) return;   // not broadband: a voice onset (quiet broadband blips under -22 dB are breaths and s sounds)
+    // shortcut: thresholds tuned on two videos (Zack goalie 7 hits, a voice-only short 0); retune if a music-heavy reference reads wrong
     if (words.some(w => Math.abs(w.a - r.t) < 0.12)) return;   // the voice starting a word
     if (r.db - before < 14 && words.some(w => r.t > w.a && r.t < w.b)) return;   // a stressed syllable, not an effect
     if (hits.length && r.t - hits.at(-1).t < 0.25) return;
@@ -146,7 +161,10 @@ export function soundHits(video, words, cuts) {
   });
   const gaps = R.filter(r => !words.some(w => r.t >= w.a - 0.1 && r.t <= w.b + 0.1)).map(r => r.db).sort((a, b) => a - b);
   const bed = words.length && gaps.length > 10 ? Math.round(gaps[gaps.length >> 1]) : null;   // what plays between the words: music or room, in dB
-  return { hits, bed };
+  // how much the voice rises and falls: loud-to-quiet spread (90th minus 10th percentile, dB) inside the words. Flat, slowed reads score low.
+  const said = R.filter(r => words.some(w => r.t >= w.a && r.t <= w.b) && r.db > -50).map(r => r.db).sort((a, b) => a - b);
+  const voiceRange = said.length > 20 ? Math.round(said[Math.floor(said.length * 0.9)] - said[Math.floor(said.length * 0.1)]) : null;
+  return { hits, bed, voiceRange };
 }
 // a grid of every frame with its time (every 2nd, 3rd... frame past 1800 frames), 48 to a page: frames/grid-001.jpg
 export function frameGrids(video, out, seconds, fps) {
@@ -199,7 +217,29 @@ export function compare(ref, mine) {
     ['music under the voice', ref.music_heard, mine.music_heard, ref.transcribed && mine.transcribed ? ref.music_heard === mine.music_heard : null],
     ['sound hits a minute', ref.hits_per_min, mine.hits_per_min, ref.hits_per_min == null || mine.hits_per_min == null ? null : Math.abs(mine.hits_per_min - ref.hits_per_min) <= Math.max(3, ref.hits_per_min * 0.35)],
     ['flashes and dips', ref.flashes == null ? null : ref.flashes + ref.dips, mine.flashes == null ? null : mine.flashes + mine.dips, ref.flashes == null || mine.flashes == null ? null : Math.abs(ref.flashes + ref.dips - mine.flashes - mine.dips) <= Math.max(2, (ref.flashes + ref.dips) * 0.5)],
+    ['picture motion (average change a frame)', ref.motion, mine.motion, ref.motion == null || mine.motion == null ? null : mine.motion >= ref.motion * 0.85],
+    ['something new every 10 s (cut, move, whip, flash, hit)', ref.new_per_10s, mine.new_per_10s, ref.new_per_10s == null || mine.new_per_10s == null ? null : mine.new_per_10s >= ref.new_per_10s * 0.85],
+    ['longest stretch with nothing new (s)', ref.longest_still, mine.longest_still, ref.longest_still == null || mine.longest_still == null ? null : mine.longest_still <= ref.longest_still * 1.3 + 0.5],
+    ['voice rise and fall (dB)', ref.voice_range_db, mine.voice_range_db, ref.voice_range_db == null || mine.voice_range_db == null ? null : mine.voice_range_db >= ref.voice_range_db - 3],
     ['palette distance (0 = same)', 0, pal, pal == null ? null : pal <= 60],
   ];
   return { rows, pass: rows.every(r => r[3] !== false) };
+}
+
+// the maker's own verdict words, turned into checks that fail the next build: "too slow, boring, ugly model" becomes numbers.
+// Each check is stricter than compare's tolerance, in the direction the maker complained about.
+export const VERDICTS = [
+  [/slow|drag|long-winded|sleepy/i, 'slow', [['words a minute', 'wpm', (r, m) => m >= r * 0.97], ['something new every 10 s', 'new_per_10s', (r, m) => m >= r], ['longest stretch with nothing new (s)', 'longest_still', (r, m) => m <= r]]],
+  [/boring|dull|flat energy|nothing happens|static/i, 'boring', [['picture motion', 'motion', (r, m) => m >= r], ['something new every 10 s', 'new_per_10s', (r, m) => m >= r], ['sound hits a minute', 'hits_per_min', (r, m) => m >= r * 0.8]]],
+  [/monotone|robotic|flat voice|lifeless/i, 'flat voice', [['voice rise and fall (dB)', 'voice_range_db', (r, m) => m >= r]]],
+  [/no sound|no sfx|no effects|silent|quiet/i, 'no effects', [['sound hits a minute', 'hits_per_min', (r, m) => m >= r * 0.8]]],
+  [/too fast|rushed|too many words|overload/i, 'too fast', [['words a minute', 'wpm', (r, m) => m <= r * 1.05]]],
+  [/ugly|cheap|look|model|uncanny|amateur/i, 'ugly', [['look approved by the maker (brain.mjs look)', 'look_ok', (r, m) => m === true]]],
+];
+export function verdictKeys(text) { return VERDICTS.filter(([re]) => re.test(text)).map(v => v[1]) }
+export function verdictRows(ref, mine, keys) {
+  const rows = [];
+  for (const [, key, checks] of VERDICTS) if (keys.includes(key)) for (const [label, k, ok] of checks)
+    rows.push([`your verdict "${key}": ${label}`, ref[k] ?? (k === 'look_ok' ? 'yes' : null), mine[k], k === 'look_ok' ? mine[k] === true : ref[k] == null || mine[k] == null ? null : ok(ref[k], mine[k])]);
+  return rows;
 }
