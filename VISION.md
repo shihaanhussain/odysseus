@@ -39,5 +39,10 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | The call starts the follow-up project, carrying the idea, promise, look and characters | yes, dry-run tested | loop.mjs next --from |
 | Learns which picks win and proposes lessons | yes, untested on a real channel | brain-store.js learnResult |
 | Winning formula locks in | yes, untested on a real channel | loop.mjs formula |
-| Anything, not only videos (ads, campaigns, films, series) | partly: the road and the loop fit any project; the styles and scripts are video-first | guides/lifecycle.md |
+| Anything, not only videos (ads, campaigns, films, series) | yes, untested on a real project: each kind has its own numbers, tests and stage notes | guides/kits.md, loop.mjs channel --kind |
+| Build a universe when an idea keeps winning | yes, dry-run tested | loop.mjs universe |
+| Money: what each project cost and earned; a project that pays is never scrapped | yes, dry-run tested | loop.mjs money, result --spent --earned |
+| One page that shows everything | yes, dry-run tested | loop.mjs board (board.html) |
+| Results arrive by themselves | yes, untested: the agent fetches owed numbers through vidIQ or NexLev when connected | SKILL.md "Results that arrive by themselves" |
+| Scouts what is rising and suggests it | yes, untested | SKILL.md "Trend scout", loop.mjs trend / next --trend |
 | Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

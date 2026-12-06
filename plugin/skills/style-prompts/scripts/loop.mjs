@@ -2,16 +2,21 @@
 // The content loop: make a video, post it, read its numbers, change one thing, make the next, until a formula wins.
 // One folder per channel holds every video, the formula (what is proven, tested, ruled out) and the script rules
 // learned from retention. See guides/loop.md.
-//   node scripts/loop.mjs channel <dir> --name "Strange History" --for shorts [--seconds 30] [--hook "question,shock number"] [--look "risograph,film-noir"] [--thumb ...] [--title ...]
+//   node scripts/loop.mjs channel <dir> --name "Strange History" --for shorts [--kind video|ad|campaign|film|series] [--seconds 30] [--hook "question,shock number"] [--look "risograph,film-noir"] [--thumb ...] [--title ...]
 //   node scripts/loop.mjs next <channel> --title "The molasses flood"   the next video, with the one thing it tests already picked
+//   node scripts/loop.mjs next <channel> --trend 1                      the next one from a saved trend (see trend)
 //   node scripts/loop.mjs next <channel> --from <video> [--as sequel|keep|repackage|retell|reboot]   the follow-up the after-release call asked for (default: that call)
-//   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300]
+//   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300] [--conv 2.1] [--spent 40] [--earned 120]
 //   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
 //   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
 //   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
 //   node scripts/loop.mjs due <channel or folder of channels> [--json]      check-ins due (2, 7 and 28 days after posting)
 //   node scripts/loop.mjs formula <channel>                 rebuild and print formula.md
-//   node scripts/loop.mjs test                              self-test of the after-release call (sequel, keep, repackage, retell, reboot, scrap)
+//   node scripts/loop.mjs money <channel>                   what each one cost and earned, profit and return
+//   node scripts/loop.mjs trend <channel> [--idea "..." --source vidiq --why "..."]   save a trend, or list the fresh ones
+//   node scripts/loop.mjs universe <channel>                universe.md: every idea family (original, sequels, retellings), its hits, characters and world
+//   node scripts/loop.mjs board <channel or folder of channels>   board.html: one page with every channel, score, call, money, due check-in and trend
+//   node scripts/loop.mjs test                           self-test of the after-release call (sequel, keep, repackage, retell, reboot, scrap)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -47,11 +52,29 @@ const FOLLOW = {
   retell: { keep: false, suffix: ' (retold)', why: 'the idea pulled people in, the telling lost them', brief: 'Same idea and promise. Rewrite the script tighter, pace it faster, or move it to another style (find.mjs). Keep the facts.' },
   reboot: { keep: false, suffix: ' (reboot)', why: 'below the usual but not dead: a new angle', brief: 'Same subject, a new angle and hook. Start the script fresh; carry over only the characters and facts that still fit.' },
 };
+// ---- what a project is: each kind scores on its own numbers and tests its own parts (guides/kits.md)
+const OFFERS = ['discount', 'free trial', 'bundle', 'guarantee', 'limited time'];
+const KINDS = {
+  video: { hit: '' },
+  ad: { metrics: ['ctr', 'conv'], test: ['hook', 'offer', 'look', 'length', 'thumb'], offer: OFFERS, hit: 'For an ad: scale it (more budget) and make variants of the winning hook and offer.' },
+  campaign: { metrics: ['ctr', 'conv'], test: ['hook', 'offer', 'look', 'title'], offer: OFFERS, hit: 'For a campaign: run the next wave on the same idea, in new places.' },
+  film: { metrics: ['views', 'watch'], test: ['hook', 'look', 'length', 'thumb', 'title'], hit: 'For a film: a sequel, or grow it into a series or a universe (loop.mjs universe).' },
+  series: { metrics: ['retention', 'views'], test: ['hook', 'look', 'length', 'thumb', 'title'], hit: 'For a series: renew it for the next season, and spin off the favourite characters.' },
+};
+const moneyOf = d => { const R = J(path.join(d, 'project.json')).results || [], mx = k => Math.max(0, ...R.map(r => +r[k] || 0)); return { spent: mx('spent'), earned: mx('earned') }; }; // totals so far, so the biggest logged is the latest
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const chansIn = root => fs.existsSync(path.join(root, 'channel.json')) ? [root] : fs.readdirSync(root).map(f => path.join(root, f)).filter(f => fs.existsSync(path.join(f, 'channel.json')));
+const dueOf = (c, d) => { const p = J(path.join(d, 'project.json')); return !p.posted ? [] : CHECKINS.filter(([k, n]) => days(p.posted, today()) >= n && !(p.results || []).some(r => r.at === k)).map(([k]) => k); };
+const fresh = ch => (ch.trends || []).filter(t => !t.used && days(t.date, today()) <= 14);
 // ---- what happens to the idea after release: the box-office call. reach = views against the usual, hold = how long people stayed against the usual
-export function fate(r, usual, metrics) {
+export function fate(r, usual, metrics, money) {
+  const c = fate0(r, usual, metrics); // something that pays for itself is never scrapped
+  return c?.[0] === 'scrap' && money && money.earned > money.spent ? ['reboot', 'Below the usual, but it earns more than it costs. Keep it running and reboot the idea: a new angle, hook or offer, and test that one change.'] : c;
+}
+function fate0(r, usual, metrics) {
   const ratio = m => typeof r?.[m] === 'number' && r[m] > 0 && usual[m] ? r[m] / usual[m] : null;
   const ms = metrics.map(ratio).filter(x => x !== null); if (!ms.length) return null;
-  const s = Math.exp(ms.reduce((a, x) => a + Math.log(x), 0) / ms.length), reach = ratio('views') ?? ratio('ctr') ?? s, hold = ratio('retention') ?? ratio('stayed') ?? s;
+  const s = Math.exp(ms.reduce((a, x) => a + Math.log(x), 0) / ms.length), reach = ratio('views') ?? ratio('ctr') ?? s, hold = ratio('retention') ?? ratio('stayed') ?? ratio('conv') ?? ratio('watch') ?? s;
   if (s >= 1.5) return ['sequel', 'A hit. Make the sequel or a series on the same idea while it is warm; when two on one idea win, build a universe (spin-offs, the same characters, a fixed format).'];
   if (s <= 0.6 && reach < 0.8 && hold < 0.8) return ['scrap', 'Dead: few came and few stayed. Do not fix it. Scrap the idea and start a new one (ideas.mjs --score).'];
   if (hold >= 1 && reach < 0.8) return ['repackage', 'People who came stayed, but few came. Keep the film, remake the package: new title, thumbnail and first 3 seconds, then post it again.'];
@@ -136,10 +159,14 @@ if (cmd === 'test') {
   ok(k({ views: 3000, retention: 80 }) === 'sequel', 'a big hit gets a sequel'); ok(k({ views: 300, retention: 20 }) === 'scrap', 'a flop is scrapped');
   ok(k({ views: 500, retention: 70 }) === 'repackage', 'kept but not found: new package'); ok(k({ views: 1500, retention: 30 }) === 'retell', 'found but lost: retell');
   ok(k({ views: 1100, retention: 55 }) === 'keep', 'above usual: keep'); ok(k({ views: 850, retention: 42 }) === 'reboot', 'a little below: reboot'); ok(fate({}, u, m) === null, 'no numbers, no call');
+  const a = x => fate(x, { ctr: 1, conv: 2 }, KINDS.ad.metrics)?.[0];
+  ok(a({ ctr: 2, conv: 4 }) === 'sequel', 'an ad that clicks and sells is scaled'); ok(a({ ctr: 0.5, conv: 3 }) === 'repackage', 'an ad that sells but few click: new package');
+  ok(fate({ ctr: 0.3, conv: 0.5 }, { ctr: 1, conv: 2 }, KINDS.ad.metrics, { spent: 10, earned: 30 })?.[0] === 'reboot', 'what pays for itself is not scrapped');
+  ok(esc('<a "b">') === '&lt;a &quot;b&quot;&gt;', 'the board escapes text');
   console.log('loop self-test: ok'); process.exit(0);
 }
 if (cmd === 'channel') {
-  const d = path.resolve(rest[0] || die('loop.mjs channel <dir> --name "..." --for shorts')); const plat = (str('for') || 'shorts').toLowerCase(), short = SHORT(plat);
+  const d = path.resolve(rest[0] || die('loop.mjs channel <dir> --name "..." --for shorts')); const plat = (str('for') || 'shorts').toLowerCase(), short = SHORT(plat), kind = str('kind') || 'video', K = KINDS[kind] || die('--kind must be one of: ' + Object.keys(KINDS).join(', '));
   if (fs.existsSync(path.join(d, 'channel.json'))) die(`${d} already has a channel.json`);
   fs.mkdirSync(path.join(d, 'videos'), { recursive: true });
   const ch = { name: str('name') || path.basename(d), for: plat, seconds: +(str('seconds') || (short ? 30 : 600)), created: today(), test: ['hook', 'length', 'look', 'thumb', 'title'],
@@ -147,6 +174,7 @@ if (cmd === 'channel') {
       length: list(str('length')).length ? list(str('length')) : short ? ['up to 30 s', '31-60 s'] : ['3-10 min', 'over 10 min'],
       look: list(str('look')), thumb: list(str('thumb')).length ? list(str('thumb')) : ['yellow-box', 'big-word', 'number'], title: list(str('title')).length ? list(str('title')) : ['how', 'why', 'number', 'story'] },
     metrics: short ? ['retention', 'stayed'] : ['ctr', 'retention'], rules: [] };
+  if (kind !== 'video') Object.assign(ch, { kind, metrics: K.metrics, test: K.test }), K.offer && (ch.options.offer = list(str('offer')).length ? list(str('offer')) : K.offer);
   if (!ch.options.look.length) ch.test = ch.test.filter(x => x !== 'look');
   W(path.join(d, 'channel.json'), ch); writeFormula(d);
   console.log(`Made ${d}\n  channel.json  the options to test (edit them: your own hooks, looks, thumbnail styles, title types)\n  formula.md    proven, testing, ruled out, script rules, next video\n  videos/       one project folder per video\n\nNext: node scripts/loop.mjs next "${d}" --title "your first video"`); process.exit(0);
@@ -155,11 +183,13 @@ if (cmd === 'next') {
   const c = chan(rest[0]), { F, P: P0 } = writeFormula(c), ch = F.ch;
   // --from <video> [--as sequel|retell|reboot|repackage|keep]: the after-release call starts the follow-up project
   const from = str('from') ? vid(str('from')) : null, fp = from ? J(path.join(from, 'project.json')) : null, fv = from && F.vs.find(x => x.d === from);
-  const call = str('as') || (fv && fv.r ? (fate(fv.r, F.usual, metricsFor(ch)) || [])[0] : '') || (from ? 'reboot' : '');
+  const call = str('as') || (fv && fv.r ? (fate(fv.r, F.usual, metricsFor(ch), moneyOf(from)) || [])[0] : '') || (from ? 'reboot' : '');
   if (call === 'scrap') die('This idea was scrapped: it gets no follow-up. Start a new idea: node scripts/ideas.mjs --score');
   if (from && !FOLLOW[call]) die('--as must be one of: ' + Object.keys(FOLLOW).join(', '));
   const old = fp ? (fp.title || '').replace(/^\d+\s+/, '') : '', P = from && FOLLOW[call].keep ? { kind: call, picks: { ...P0.picks, ...(fp.picks || {}) }, why: FOLLOW[call].why } : from ? { ...P0, picks: { ...P0.picks, ...(fp.picks || {}), ...(P0.kind === 'test' ? { [P0.dim]: P0.to } : {}) } } : P0;
-  const title = `${String(F.vs.length + 1).padStart(3, '0')} ${str('title') || (from ? old + FOLLOW[call].suffix : 'video')}`; // numbered, so folders sort in order
+  const tr = str('trend') ? fresh(ch)[+str('trend') - 1] || die('No fresh trend ' + str('trend') + ': loop.mjs trend ' + path.basename(c) + ' lists them') : null;
+  const title = `${String(F.vs.length + 1).padStart(3, '0')} ${str('title') || tr?.idea || (from ? old + FOLLOW[call].suffix : 'video')}`; // numbered, so folders sort in order
+  if (tr) { tr.used = today(); W(path.join(c, 'channel.json'), ch); }
   const secs = SECS[P.picks.length] && band(ch.seconds) !== P.picks.length ? SECS[P.picks.length] : ch.seconds;
   const r = run('project.mjs', ['new', title, '--for', ch.for, '--seconds', String(secs), '--in', path.join(c, 'videos'), ...['who', 'where', 'after', 'have', 'want', 'post', 'level'].flatMap(k => str(k) ? ['--' + k, str(k)] : [])]);
   if (r.status) die(r.stderr || r.stdout); const d = (r.stdout.match(/^Made (.+)$/m) || [])[1].trim(), p = J(path.join(d, 'project.json'));
@@ -178,14 +208,14 @@ if (cmd === 'next') {
 }
 if (cmd === 'result') {
   const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');
-  const r = { date: today(), ...(at ? { at } : {}) }; for (const k of ['views', 'retention', 'stayed', 'ctr', 'likes', 'comments', 'shares', 'subs', 'watch']) if (str(k)) r[k] = +str(k).replace(/[,%]/g, '');
+  const r = { date: today(), ...(at ? { at } : {}) }; for (const k of ['views', 'retention', 'stayed', 'ctr', 'likes', 'comments', 'shares', 'subs', 'watch', 'conv', 'spent', 'earned']) if (str(k)) r[k] = +str(k).replace(/[,%$£€]/g, '');
   if (str('note')) r.note = str('note'); if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
-    const fz = v?.score == null ? null : fate(r, F.usual, metricsFor(F.ch));
+    const fz = v?.score == null ? null : fate(r, F.usual, metricsFor(F.ch), moneyOf(d));
     console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.${fz ? `
-WHAT NEXT FOR THIS IDEA: ${fz[0].toUpperCase()}. ${fz[1]}${at === '28d' ? '' : ' (early call; the 28-day numbers decide)'}` : ''}\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
+WHAT NEXT FOR THIS IDEA: ${fz[0].toUpperCase()}. ${fz[1]}${fz[0] === 'sequel' && KINDS[F.ch.kind]?.hit ? ' ' + KINDS[F.ch.kind].hit : ''}${at === '28d' ? '' : ' (early call; the 28-day numbers decide)'}` : ''}${(() => { const m = moneyOf(d); return m.spent || m.earned ? `\nMoney so far: spent ${m.spent}, earned ${m.earned}${m.spent ? `, ${(m.earned / m.spent).toFixed(1)} back for every 1 spent${m.earned < m.spent && at !== '48h' ? ': losing money, cut its budget or fix the offer' : ''}` : ''}.` : ''; })()}\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
     // the brain hears every result, so what wins on one channel steers the next suggestion everywhere
     if (v && v.score != null) { const B = await import('./brain-store.js'); if (B.sqliteOk()) B.learnResult(await B.open(), { title: p.title || path.basename(d), channel: F.ch.name, at, score: v.score, picks: p.picks || {}, result: r }); } }
   process.exit(0);
@@ -231,14 +261,53 @@ if (cmd === 'publish') {
   console.log([...ok.map(x => 'ok    ' + x), ...miss.map(x => 'FIX   ' + x)].join('\n'));
   if (!o.approve) { console.log(miss.length ? '\nFix these, then run publish again.' : `\nReady. Nothing has been posted. Post it yourself (or schedule it), then record it:\n  node scripts/loop.mjs publish "${d}" --approve --date YYYY-MM-DD`); process.exit(miss.length ? 2 : 0); }
   if (miss.length && !o.force) die('\nNot marked as posted: fix the items above, or add --force if you posted it anyway.');
-  p.posted = today(); p.done = { ...(p.done || {}), publish: p.posted }; W(path.join(d, 'project.json'), p);
+  p.posted = today(); if (str('url')) p.url = str('url'); p.done = { ...(p.done || {}), publish: p.posted }; W(path.join(d, 'project.json'), p);
   console.log(`\nMarked as posted on ${p.posted}. Check-ins: ${CHECKINS.map(([k, n]) => `${k} on ${new Date(Date.parse(p.posted) + n * 864e5).toISOString().slice(0, 10)}`).join(', ')}.\nloop.mjs due lists them when they come round; log each with loop.mjs result --at 48h|7d|28d.`); process.exit(0);
 }
 if (cmd === 'due') {
-  const root = path.resolve(rest[0] || '.'), chans = fs.existsSync(path.join(root, 'channel.json')) ? [root] : fs.readdirSync(root).map(f => path.join(root, f)).filter(f => fs.existsSync(path.join(f, 'channel.json'))), due = [];
-  for (const c of chans) for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); if (!p.posted) continue; for (const [k, n] of CHECKINS) if (days(p.posted, today()) >= n && !(p.results || []).some(r => r.at === k)) due.push({ channel: J(path.join(c, 'channel.json')).name, video: d, title: p.title, for: p.for, posted: p.posted, at: k }); }
-  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} --views <n> --retention <percent> --stayed <percent>`).join('\n') : 'Nothing due.');
+  const root = path.resolve(rest[0] || '.'), chans = chansIn(root), due = [];
+  for (const c of chans) for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); for (const k of dueOf(c, d)) due.push({ channel: J(path.join(c, 'channel.json')).name, video: d, title: p.title, for: p.for, posted: p.posted, at: k, ...(p.url ? { url: p.url } : {}) }); }
+  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}${x.url ? ', ' + x.url : ''}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} --views <n> --retention <percent> --stayed <percent>`).join('\n') : 'Nothing due.');
   process.exit(0);
 }
 if (cmd === 'formula') { const c = chan(rest[0]); writeFormula(c); console.log(fs.readFileSync(path.join(c, 'formula.md'), 'utf8')); process.exit(0); }
-console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).slice(0, 13).map(l => l.slice(3)).join('\n'));
+if (cmd === 'money') {
+  const c = chan(rest[0]), rows = videos(c).map(d => ({ t: J(path.join(d, 'project.json')).title || path.basename(d), ...moneyOf(d) })).filter(r => r.spent || r.earned);
+  if (!rows.length) die('No money logged yet: loop.mjs result <video> --spent 40 --earned 120 (totals so far; any day)');
+  const S = rows.reduce((a, r) => ({ spent: a.spent + r.spent, earned: a.earned + r.earned }), { spent: 0, earned: 0 }), best = [...rows].sort((a, b) => (b.earned - b.spent) - (a.earned - a.spent))[0];
+  console.log(rows.map(r => `${r.t}: spent ${r.spent}, earned ${r.earned}, ${r.earned - r.spent >= 0 ? 'profit' : 'loss'} ${Math.abs(r.earned - r.spent)}`).join('\n') + `\n\nTotal: spent ${S.spent}, earned ${S.earned}, ${S.earned >= S.spent ? 'profit' : 'loss'} ${Math.abs(S.earned - S.spent)}${S.spent ? `, ${(S.earned / S.spent).toFixed(1)} back for every 1 spent` : ''}.\nBest earner: ${best.t}.`); process.exit(0);
+}
+if (cmd === 'trend') {
+  const c = chan(rest[0]), p = path.join(c, 'channel.json'), ch = J(p);
+  if (str('idea')) { ch.trends = [{ idea: str('idea'), source: str('source') || 'by hand', why: str('why'), date: today() }, ...(ch.trends || [])].slice(0, 40); W(p, ch); console.log(`Saved trend: ${str('idea')}`); }
+  const F = fresh(ch); console.log(F.length ? 'Fresh trends (14 days or newer, not used yet):\n' + F.map((t, i) => `${i + 1}. ${t.idea} (${t.source}, ${t.date})${t.why ? ': ' + t.why : ''}`).join('\n') + `\n\nMake one: node scripts/loop.mjs next ${path.basename(c)} --trend <number>` : 'No fresh trends. Scout some (SKILL.md, "Trend scout") and save each with --idea.'); process.exit(0);
+}
+if (cmd === 'universe') {
+  const c = chan(rest[0]), { F } = writeFormula(c), fam = new Map();
+  const rootOf = d => { for (let i = 0; i < 50; i++) { const f = J(path.join(d, 'project.json')).from; if (!f) return d; const n = path.resolve(d, f.video); if (!fs.existsSync(path.join(n, 'project.json'))) return d; d = n; } return d; };
+  for (const v of F.vs) { const r = rootOf(v.d); fam.set(r, [...(fam.get(r) || []), v]); }
+  const read = (vs, f) => { for (const v of [...vs].reverse()) if (fs.existsSync(path.join(v.d, f))) return fs.readFileSync(path.join(v.d, f), 'utf8').replace(/^#.*\n/, '').trim(); return ''; }; // the newest copy carries every change
+  const fams = [...fam.entries()].map(([r, vs]) => ({ r, vs, hits: vs.filter(v => v.score >= 1.5).length })).sort((a, b) => b.hits - a.hits || b.vs.length - a.vs.length);
+  const L = [`# Universe: ${F.ch.name}`, '', `Every idea family on this channel: the original and every sequel, retelling, reboot and repackage made from it. Updated ${today()} by loop.mjs universe; edit characters.md and world.md in the newest project, not this file.`, ''];
+  for (const f of fams) {
+    const first = J(path.join(f.r, 'project.json')).title || path.basename(f.r);
+    L.push(`## ${first}`, '', `${f.vs.length} project${f.vs.length === 1 ? '' : 's'}, ${f.hits} hit${f.hits === 1 ? '' : 's'}. ${f.hits >= 2 ? '**Ready for a universe:** a fixed format, spin-offs for the favourite characters, one world bible (below) every new story obeys.' : f.hits ? 'One hit: make the sequel before building a universe.' : 'No hit yet.'}`, '');
+    L.push(...f.vs.map(v => { const p = J(path.join(v.d, 'project.json')); return `- ${p.title || v.name}${p.from ? ` (${p.from.call} of "${p.from.title}")` : ' (original)'}: ${v.score == null ? 'waiting for numbers' : pct(v.score - 1) + ' against the usual'}`; }), '');
+    for (const [h, f2] of [['Characters', 'characters.md'], ['World', 'world.md']]) { const t = read(f.vs, f2); if (t) L.push(`### ${h}`, '', t, ''); }
+  }
+  fs.writeFileSync(path.join(c, 'universe.md'), L.join('\n'));
+  console.log(`Wrote ${path.join(c, 'universe.md')}: ${fams.length} idea famil${fams.length === 1 ? 'y' : 'ies'}${fams[0]?.hits >= 2 ? `; "${J(path.join(fams[0].r, 'project.json')).title}" is ready for a universe` : ''}.`); process.exit(0);
+}
+if (cmd === 'board') {
+  const root = path.resolve(rest[0] || '.'), chans = chansIn(root); if (!chans.length) die('No channels here: loop.mjs channel <dir> --name "..." starts one.');
+  const H = chans.map(c => {
+    const F = formula(c), ch = F.ch, money = F.vs.map(v => moneyOf(v.d)), S = money.reduce((a, m) => ({ spent: a.spent + m.spent, earned: a.earned + m.earned }), { spent: 0, earned: 0 });
+    const rows = F.vs.map((v, i) => { const p = J(path.join(v.d, 'project.json')), fz = v.r && v.score != null ? fate(v.r, F.usual, metricsFor(ch), money[i]) : null, due = dueOf(c, v.d);
+      return `<tr><td>${esc(p.title || v.name)}</td><td>${esc(p.posted || 'not posted')}</td><td>${v.score == null ? '-' : esc(pct(v.score - 1))}</td><td>${fz ? `<b>${esc(fz[0].toUpperCase())}</b>` : '-'}</td><td>${money[i].spent || money[i].earned ? esc(money[i].earned - money[i].spent) : '-'}</td><td class="due">${esc(due.join(', '))}</td></tr>`; }).join('');
+    const tr = fresh(ch).map(t => `<li>${esc(t.idea)} <small>(${esc(t.source)}, ${esc(t.date)})</small></li>`).join('');
+    return `<section><h2>${esc(ch.name)} <small>${esc(ch.kind || 'video')}, ${esc(ch.for)}</small></h2><p>${F.locked ? 'A winning formula is in place.' : `No winning formula yet: ${F.scored.length} of ${F.vs.length} with results.`} Best picks: ${esc(ch.test.map(k => `${k} ${F.best[k] || '-'}`).join(', '))}.${S.spent || S.earned ? ` Money: spent ${S.spent}, earned ${S.earned}.` : ''}</p><table><tr><th>Project</th><th>Posted</th><th>Score</th><th>What next</th><th>Profit</th><th>Numbers owed</th></tr>${rows || '<tr><td colspan="6">Nothing made yet.</td></tr>'}</table>${tr ? `<h3>Fresh trends</h3><ul>${tr}</ul>` : ''}</section>`; }).join('');
+  const f = path.join(root, 'board.html');
+  fs.writeFileSync(f, `<!DOCTYPE html><meta charset="utf-8"><title>Style Bible board</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:2em auto;padding:0 1em;color:#222}h1{color:#C9300F}small{color:#777;font-weight:normal}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.35em .6em;border-bottom:1px solid #ddd}th{background:#f4f1ec}.due{color:#C9300F;font-weight:bold}section{margin-bottom:2.5em}</style><h1>Style Bible board</h1><p>Updated ${esc(today())}. Run <code>loop.mjs board</code> again to refresh.</p>${H}`);
+  console.log(`Wrote ${f}: ${chans.length} channel${chans.length === 1 ? '' : 's'}. Open it in a browser.`); process.exit(0);
+}
+console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//   node')).map(l => l.slice(3)).join('\n'));

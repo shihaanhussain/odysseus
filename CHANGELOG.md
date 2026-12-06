@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.15.0
+
+- Kits for ads, campaigns, films and series (`loop.mjs channel --kind`, guides/kits.md): each kind is scored on its own numbers (an ad on clicks and sales, a film on views and watch hours), tests its own parts (an ad tests its offer) and says what a hit means (scale an ad, renew a series).
+- Money tracker: `--spent` and `--earned` with any result, `loop.mjs money` for profit per project. Something that earns more than it costs is never scrapped.
+- Universe bible: `loop.mjs universe` writes universe.md with every idea family, its hits, characters and world, and says when an idea is ready for a universe.
+- One dashboard: `loop.mjs board` writes board.html with every channel, score, call, profit, numbers owed and fresh trends.
+- Results that arrive by themselves: `publish --url` records the link; on open the agent fetches owed numbers through vidIQ or NexLev when connected and only asks for what they cannot give.
+- Trend scout: weekly, the agent looks for what is rising on the channel's topic and saves up to three ideas (`loop.mjs trend`); `next --trend` starts one.
+
 ## 3.14.0
 
 - 23 talking-head effects (Video editing / Talking-head effects, slots 4785-4807): clone row, head stack, calendar dial, predictive keyboard, orbit ring, code silhouette, blade slice, live cursor, letter dive, sticker cutout, frame break, impact shake, punch-in cut, magnifier loupe, cube spin, ink bleed reveal, scribble annotations, progress bar, search bar typing, camera flash freeze, neon body outline, follow button pop, VHS rewind. Each has its look, signature move, picture detail and what to avoid. Pictures drawn in code with one invented speaker. 4,862 styles.
