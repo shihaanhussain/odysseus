@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.15.2
+
+- Test sheets that grade every release (`node tools/evals.mjs`): 50 rules the agent must still be able to read (18 of them in SKILL.md itself), 16 commands the agents run, and ten real requests with what a good reply does (evals/requests.md). The baseline is saved; a release that scores worse is not shipped.
+- SKILL.md now opens with what Style Bible is: the agentic OS for production.
+- Fallbacks: every release is tagged, and fallback/ keeps a plain copy of SKILL.md before each big change.
+
 ## 3.15.1
 
 - When a tool is missing: every agent offers to find a free or cheaper tool on the internet (deep research or web search), or to do the job locally in code (the skill scripts, ffmpeg, Remotion, three.js, Blender), and says what the free way loses. Never stops, never fakes it.

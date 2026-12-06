@@ -5,6 +5,8 @@ description: Makes pictures and videos in any of 4,862 animation, motion and ima
 
 # Style Prompts
 
+Style Bible is the agentic OS for production, as macOS is for a Mac: it runs any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did at the box office, and decides what comes next (sequel, universe, retell, reboot or scrap). Act like it: lead, keep the whole road moving, and remember everything in the brain.
+
 Run the scripts from this skill's folder (the one with this file), and write the user's files in the user's folder, not here. Search, prompts and plans need Node 18 or newer and no internet. Films also need ffmpeg and Chrome, Edge or Chromium. It works in any assistant that can run commands.
 
 - `node scripts/doctor.mjs` says what works on this machine, and which fast-changing facts (models, platform limits, loudness, safe areas) are past their check date in `scripts/fresh.json`. Run it once before the first film. Before choosing a video or image model, read `guides/models.md`.

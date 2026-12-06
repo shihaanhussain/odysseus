@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// The test sheet that grades every release: is Style Bible as good as before, or better?
+//   node tools/evals.mjs            run it, print the score, save evals/results/<version>.json
+//   node tools/evals.mjs --save     also make this run the baseline every later release must match
+// Part 1, rules: every rule the agent must follow is still where it will read it. Core rules must be in SKILL.md
+// itself; the rest may sit in any file SKILL.md points to (so slimming SKILL.md can move a rule, never lose it).
+// Part 2, commands: the scripts the agents run still do their job, on throwaway folders.
+// Part 3, requests: evals/requests.md holds ten real requests and what the first reply must do, for a model to be graded on.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), skill = path.join(root, 'plugin/skills/style-prompts');
+const version = (fs.readFileSync(path.join(root, 'tools/build.mjs'), 'utf8').match(/version:'([\d.]+)'/) || [])[1] || 'unknown';
+const read = f => fs.readFileSync(f, 'utf8'), core = read(path.join(skill, 'SKILL.md'));
+
+// ---- part 1: rules. [id, what it protects, pattern, core]
+const RULES = [
+  ['identity', 'it knows it is the agentic OS for production, for any project', /agentic (OS|operating system)/i, 1],
+  ['wake', 'never waits silently on load; looks around and leads', /never wait silently/i, 1],
+  ['recall', 'reads the brain before any job', /brain\.mjs recall/, 1],
+  ['owed-first', 'owed 2/7/28-day numbers come before new work', /before any new work/i, 1],
+  ['credits', 'asks before spending credits', /ask before spending credits/i, 1],
+  ['never-post', 'never posts; the maker does', /never post/i, 1],
+  ['few-questions', 'few questions, all at once', /few questions, all at once/i, 1],
+  ['two-stops', 'the maker is stopped twice plus posting', /two stops/i, 1],
+  ['yes-or-no', 'the maker only says yes, or no and why', /For the agent, not the maker/, 1],
+  ['simple-commands', 'one simple command per call, so "always allow" sticks', /one simple command per call/i, 1],
+  ['plain-descriptions', 'every command described in plain English', /\(reads only\)/, 1],
+  ['permissions', 'never changes the maker\'s permission settings', /never change their permission settings/i, 1],
+  ['missing-tool', 'a missing tool: research it or do it in code, never fake it', /never fake the result/i, 1],
+  ['invented-people', 'invented people only', /invented people/i, 1],
+  ['own-lessons', 'never approves its own lessons', /never approve your own/i, 1],
+  ['intake', 'asks the intake questions before making', /ask first, every time/i, 1],
+  ['no-specialist', 'never asks the maker a specialist\'s question', /never ask them a specialist/i, 1],
+  ['no-slop', 'checks against the generic AI look', /no-slop\.md/, 1],
+  ['kits', 'ads, campaigns, films and series', /--kind ad/, 0],
+  ['money-kept', 'what pays for itself is never scrapped', /never scrapped/i, 0],
+  ['universe', 'builds a universe from repeat hits', /loop\.mjs universe/, 0],
+  ['board', 'one dashboard', /loop\.mjs board/, 0],
+  ['auto-results', 'fetches owed numbers through a connector', /vidiq_video_stats/, 0],
+  ['trends', 'scouts trends weekly', /loop\.mjs trend/, 0],
+  ['study', 'studies a reference frame by frame', /brain\.mjs analyze/, 0],
+  ['look-gate', 'one key frame approved before credits', /look gate/i, 0],
+  ['preview', '6-second preview before the full render', /6-second preview/i, 0],
+  ['verdict', 'a rejection becomes a check', /brain\.mjs verdict/, 0],
+  ['tips', 'judges creator tips before installing', /toolbox\.mjs tip/, 0],
+  ['advise', 'advises on scripts and videos', /advise\.mjs/, 0],
+  ['ways', 'free and paid ways for each job', /ways\.mjs/, 0],
+  ['two-sources', 'two sources for every fact', /two independent sources/i, 0],
+  ['rights', 'checks rights before posting', /check rights/i, 0],
+  ['real-viewers', 'never invents viewers or earnings', /never invent screening viewers/i, 0],
+  ['no-bought-views', 'no bought views or engagement bait', /bought views/i, 0],
+  ['one-change', 'one change per video', /change one thing/i, 0],
+  ['pure-frames', 'every frame depends only on t', /depend only on `t`/, 0],
+  ['no-redraw', 'never redraws a film in generic code', /Do not draw the film again/, 0],
+  ['key-frame', 'one frame finished first', /finish one frame first/i, 0],
+  ['sheet-first', 'looks at a picture sheet before rendering', /render\.mjs film\.html sheet\.jpg/, 0],
+  ['accept', 'accepts only when the plan\'s checks pass', /Accept it only if/, 0],
+  ['real-styles', 'never claims a style the search did not list', /Never claim a style/, 0],
+  ['three-styles', 'offers three styles that differ', /offer three/i, 0],
+  ['director-method', 'borrows a director\'s method, never their scenes', /Borrow the method/, 0],
+  ['real-thumb', 'thumbnails from a real frame', /not a made-up face/, 0],
+  ['caption-names', 'fixes every name and number in captions', /fix every name and number/i, 0],
+  ['triple-hook', 'opens with the triple hook', /triple hook/i, 0],
+  ['retention-arc', 'the retention loop every 10-15 s', /Stakes > Question > Headfake > Rehook/, 0],
+  ['refresh', 'rescans tools daily', /toolbox\.mjs refresh/, 0],
+  ['doctor', 'checks the machine before the first film', /doctor\.mjs/, 0],
+];
+// files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
+const all = []; (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/^(examples|node_modules)$/.test(f.name)) walk(p); } else if (/\.(md|mjs|js)$/.test(f.name)) all.push(p); } })(skill);
+const reach = all.filter(p => { const rel = path.relative(skill, p).replace(/\\/g, '/'); return p.endsWith('SKILL.md') || core.includes(rel) || core.includes(path.basename(p)); });
+const text = reach.map(read).join('\n');
+const rules = RULES.map(([id, what, re, isCore]) => ({ id, what, core: !!isCore, ok: re.test(isCore ? core : text) }));
+
+// ---- part 2: commands, on throwaway folders
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-evals-')), env = { ...process.env, STYLE_BRAIN: path.join(tmp, 'brain') };
+fs.mkdirSync(env.STYLE_BRAIN);
+const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 120000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+let proj = '';
+const CMDS = [
+  ['find a style by name', () => run('find.mjs', ['warli']), r => /warli/i.test(r.out)],
+  ['find by description', () => run('find.mjs', ['dark ink horror', '--limit', '3']), r => r.code === 0 && r.out.trim().length > 50],
+  ['picture prompt with a negative line', () => run('find.mjs', ['--prompt', 'warli', '--subject', 'a lighthouse keeper']), r => /NEGATIVE/.test(r.out)],
+  ['video plan with acceptance checks', () => run('find.mjs', ['--video', 'stick-figure', '--subject', 'why you cannot tickle yourself', '--seconds', '30']), r => /Accept it only if/i.test(r.out)],
+  ['intake questions', () => run('project.mjs', ['questions']), r => r.code === 0 && /who/i.test(r.out)],
+  ['new project folder', () => { const r = run('project.mjs', ['new', 'Eval film', '--for', 'shorts', '--seconds', '30', '--in', tmp]); proj = (r.out.match(/^Made (.+)$/m) || [])[1]?.trim() || ''; return r; }, r => !!proj && fs.existsSync(path.join(proj, 'brief.md'))],
+  ['21 agents listed', () => run('agents.mjs', ['list']), r => (r.out.match(/does:/g) || []).length === 21],
+  ['the run says who works next', () => run('agents.mjs', ['run', proj]), r => /works next/.test(r.out)],
+  ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out)],
+  ['the after-release call', () => run('loop.mjs', ['test']), r => /ok/.test(r.out) && r.code === 0],
+  ['the brain', () => run('brain.mjs', ['test']), r => r.code === 0],
+  ['the toolbox', () => run('toolbox.mjs', ['test']), r => r.code === 0],
+  ['an ad channel scores clicks and sales', () => { const r = run('loop.mjs', ['channel', path.join(tmp, 'ads'), '--name', 'Eval ads', '--for', 'reels', '--kind', 'ad']); r.ch = fs.existsSync(path.join(tmp, 'ads/channel.json')) ? read(path.join(tmp, 'ads/channel.json')) : ''; return r; }, r => /"conv"/.test(r.ch) && /"offer"/.test(r.ch)],
+  ['the board', () => run('loop.mjs', ['board', tmp]), r => fs.existsSync(path.join(tmp, 'board.html'))],
+  ['free and paid ways to make it', () => run('ways.mjs', ['--look', '2d']), r => /remotion/i.test(r.out)],
+  ['story methods', () => run('script.mjs', ['--list']), r => r.code === 0 && r.out.length > 100],
+];
+const cmds = CMDS.map(([what, go, ok]) => { let pass = false; try { pass = !!ok(go()); } catch { } return { what, ok: pass }; });
+fs.rmSync(tmp, { recursive: true, force: true });
+
+// ---- score, saved per version, compared with the baseline
+const reqs = (read(path.join(root, 'evals/requests.md')).match(/^## /gm) || []).length;
+const R = { version, date: new Date().toISOString().slice(0, 10), rules: `${rules.filter(x => x.ok).length}/${rules.length}`, commands: `${cmds.filter(x => x.ok).length}/${cmds.length}`, requests: reqs, failed: [...rules.filter(x => !x.ok).map(x => 'rule ' + x.id + ': ' + x.what), ...cmds.filter(x => !x.ok).map(x => 'command: ' + x.what)] };
+fs.mkdirSync(path.join(root, 'evals/results'), { recursive: true });
+fs.writeFileSync(path.join(root, `evals/results/${version}.json`), JSON.stringify(R, null, 2) + '\n');
+const bf = path.join(root, 'evals/baseline.json'), base = fs.existsSync(bf) ? JSON.parse(read(bf)) : null;
+if (process.argv.includes('--save')) fs.writeFileSync(bf, JSON.stringify(R, null, 2) + '\n');
+console.log(`Style Bible ${version}: rules ${R.rules}, commands ${R.commands}, ${reqs} requests on the sheet.${R.failed.length ? '\nFailing:\n' + R.failed.map(x => '  - ' + x).join('\n') : ''}`);
+const n = s => +s.split('/')[0];
+const lost = base ? base.failed.length < R.failed.length || n(R.rules) < n(base.rules) || n(R.commands) < n(base.commands) : false;
+if (base) console.log(lost ? `WORSE than the baseline (${base.version}: rules ${base.rules}, commands ${base.commands}). Do not ship.` : `As good as or better than the baseline (${base.version}).`);
+process.exit(lost || R.failed.length ? 1 : 0);
