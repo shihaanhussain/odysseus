@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.1
+
+- Approvals in plain English. Every place the skill waits for the maker now starts with "YOUR OK NEEDED", asks one question in everyday words, says what is held back until you answer, and gives a "Yes" and a "No" line. Covers the stage gates (`agents.mjs gate`), the key-frame and 6-second preview gates, new lessons waiting in `brain.mjs status`, and the "still needs your OK" line in `compare`.
+
 ## 3.10.0
 
 - Energy, not just structure: `compare` now checks picture motion, something new every 10 s, the longest stretch where nothing happens, effect hits and how much the voice rises and falls. A build can no longer pass every number and still be slow and boring. References studied earlier are re-measured on their next compare.

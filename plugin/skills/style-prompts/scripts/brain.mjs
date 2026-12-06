@@ -40,9 +40,11 @@ const say = (...l) => console.log(l.join('\n'));
 if (cmd === 'status' || !cmd) {
   const n = t => d.prepare('SELECT COUNT(*) c FROM ' + t).get().c, wait = B.lessons(d, 'proposed').length + B.brainStyles(d, 'proposed').length;
   say('Brain: ' + B.DB_FILE, `${n('memory')} memories, ${n('studies')} studies, ${B.lessons(d).length} approved lessons, ${B.brainStyles(d, 'active').length} brain styles in the library.`,
-    wait ? `${wait} waiting for the maker's yes: node scripts/brain.mjs status --waiting` : 'Nothing waiting for approval.');
+    wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
   if (a.includes('--waiting') || wait) {
-    for (const l of B.lessons(d, 'proposed')) say(`  lesson ${l.id}: ${l.text}`);
+    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}"
+    Yes, follow it from now on: node scripts/brain.mjs approve lesson ${l.id}
+    No, drop it:               node scripts/brain.mjs reject lesson ${l.id}`);
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
 } else if (cmd === 'recall') {
@@ -79,12 +81,12 @@ if (cmd === 'status' || !cmd) {
   const keys = [...new Set(d.prepare("SELECT text FROM memory WHERE type = 'rule'").all().map(x => x.text))];
   mine.spec.look_ok = gate('look').startsWith('ok');
   const vr = S.verdictRows(ref, mine.spec, keys); r.rows.push(...vr); r.pass = r.rows.every(x => x[3] !== false);
-  const gates = [gate('look').startsWith('ok') ? null : 'the look gate (brain.mjs look ' + s.id + ' <key frame>)', gate('preview').startsWith('ok') ? null : 'the 6-second preview (brain.mjs preview ' + s.id + ' <video>)'].filter(Boolean);
+  const gates = [gate('look').startsWith('ok') ? null : 'one key frame next to the reference (brain.mjs look ' + s.id + ' <key frame>)', gate('preview').startsWith('ok') ? null : 'a 6-second preview with sound (brain.mjs preview ' + s.id + ' <video>)'].filter(Boolean);
   say(`# ${path.basename(v)} against study #${s.id} (${s.title})`, '', '| Measure | Reference | Yours | Match |', '|---|---|---|---|',
     ...r.rows.map(([k, x, y, ok]) => `| ${k} | ${x ?? '-'} | ${y ?? '-'} | ${ok == null ? 'not measured' : ok ? 'yes' : 'NO'} |`), '',
     r.pass ? 'PASS on every measured number. Now compare the two contact sheets shot by shot: ' + path.join(s.folder, 'sheet.jpg') + ' and ' + path.join(tmp, 'sheet.jpg')
       : 'FAIL: fix every NO before showing the maker. Your contact sheet: ' + path.join(tmp, 'sheet.jpg'),
-    gates.length ? 'NOT APPROVED YET by the maker: ' + gates.join(' and ') + '. Numbers passing is not enough: a build can hit every number and still look wrong or feel slow.' : 'Look and preview approved by the maker.');
+    gates.length ? 'STILL NEEDS YOUR OK: ' + gates.join(' and ') + '. Passing numbers alone do not prove it looks or feels right.' : 'You approved the look and the preview.');
   B.remember(d, 'check', `${path.basename(v)} vs study #${s.id}: ${r.pass ? 'pass' : 'fail on ' + r.rows.filter(x => x[3] === false).map(x => x[0]).join(', ')}`, { source: 'compare' });
   process.exitCode = r.pass ? 0 : 2;
 } else if (cmd === 'adopt') {
@@ -113,15 +115,15 @@ if (cmd === 'status' || !cmd) {
     const why = a.slice(3).join(' ');
     B.remember(d, 'gate', `${a[2]}${why ? ': ' + why : ''}`, { about: cmd + ':' + s.id, source: 'maker' });
     if (a[2] === 'no' && why) { const k = S.verdictKeys(why); for (const x of k) B.remember(d, 'rule', x, { source: 'verdict: ' + why }); if (k.length) say('Your words became checks for every next build: ' + k.join(', ') + '.'); }
-    say(`${cmd} for study #${s.id}: ${a[2] === 'ok' ? 'approved. Go on.' : 'rejected. Fix it and show it again before building further.'}`);
+    say(`${cmd === 'look' ? 'Key frame' : 'Preview'}: ${a[2] === 'ok' ? 'you said yes. The build goes on.' : 'you said no. It gets fixed and shown to you again before anything else is built.'}`);
   } else {
     const f = a[2]; if (!f || !fs.existsSync(f)) fail(`Use: brain.mjs ${cmd} ${s.id} <${cmd === 'look' ? 'key frame image' : 'your video'}>`);
     const out = path.join(path.dirname(path.resolve(f)), cmd === 'look' ? 'look-gate.jpg' : 'preview-6s.mp4');
     if (cmd === 'look') {
       const ref = fs.readdirSync(s.folder).filter(x => /^shot-\d+\.jpg$/.test(x)).sort()[+(opt('--shot') || 1) - 1] || 'sheet.jpg';
       ff(['-y', '-loglevel', 'error', '-i', path.join(s.folder, ref), '-i', f, '-filter_complex', '[0]scale=-2:960[a];[1]scale=-2:960[b];[a][b]hstack', '-q:v', '3', out]);
-      say(`Side by side: ${out} (left: the reference ${ref}, right: yours).`, 'Show it to the maker before animating or spending credits. Ask one thing: does it look like the reference? Then:',
-        `  node scripts/brain.mjs look ${s.id} ok     or     node scripts/brain.mjs look ${s.id} no "what is wrong (ugly model, too dark...)"`);
+      say(`Side by side: ${out} (left: the reference ${ref}, right: yours).`, 'YOUR OK NEEDED: does the right picture look like the left one? Nothing is animated and no credits are spent until you answer.',
+        `  Yes: node scripts/brain.mjs look ${s.id} ok`, `  No:  node scripts/brain.mjs look ${s.id} no "what is wrong, in your words (ugly model, too dark...)"`);
     } else {
       // the hook (first 3 s) and the busiest 3 s after it, with sound: enough to feel the pace and the look
       const m = S.measure(path.resolve(f), fs.mkdtempSync(path.join((await import('os')).tmpdir(), 'preview-')), { frames: false }), T = m.spec.seconds;
@@ -129,8 +131,8 @@ if (cmd === 'status' || !cmd) {
       let best = Math.min(3, Math.max(0, T - 3)), most = -1;
       for (let t = 3; t + 3 <= T; t += 0.5) { const c = busy.filter(e => e.t >= t && e.t < t + 3).length; if (c > most) { most = c; best = t } }
       ff(['-y', '-loglevel', 'error', '-i', f, '-filter_complex', `[0:v]trim=0:3,setpts=PTS-STARTPTS[v0];[0:a]atrim=0:3,asetpts=PTS-STARTPTS[a0];[0:v]trim=${best}:${best + 3},setpts=PTS-STARTPTS[v1];[0:a]atrim=${best}:${best + 3},asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]`, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '20', '-c:a', 'aac', out]);
-      say(`Preview: ${out} (0-3 s, the hook, then ${best}-${best + 3} s, the busiest stretch).`, 'Show it to the maker before the full render. Ask: does it feel like the reference? Then:',
-        `  node scripts/brain.mjs preview ${s.id} ok     or     node scripts/brain.mjs preview ${s.id} no "too slow, boring..."`);
+      say(`Preview: ${out} (0-3 s, the hook, then ${best}-${best + 3} s, the busiest stretch).`, 'YOUR OK NEEDED: watch these 6 seconds with sound. Do they feel like the reference? The full video is not rendered until you answer.',
+        `  Yes: node scripts/brain.mjs preview ${s.id} ok`, `  No:  node scripts/brain.mjs preview ${s.id} no "what feels wrong, in your words (too slow, boring...)"`);
     }
   }
 } else if (cmd === 'verdict') {
@@ -148,7 +150,7 @@ if (cmd === 'status' || !cmd) {
   B.remember(d, 'study', `Study #${a[1]} matches ${a[2]}` + (borrow ? '; borrow ' + borrow : ''), { source: 'study ' + a[1] });
   say('Saved. Build it with: node scripts/brain.mjs crew ' + a[1]);
 } else if (cmd === 'lesson') {
-  const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Proposed. The maker approves with: node scripts/brain.mjs approve lesson <id>  (see status)');
+  const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');
 } else if (cmd === 'approve' || cmd === 'reject') {
   const st = cmd === 'approve' ? (a[1] === 'style' ? 'active' : 'approved') : 'rejected';
   const r = a[1] === 'style' ? d.prepare('UPDATE styles SET status = ? WHERE slug = ?').run(st, a[2]) : d.prepare('UPDATE lessons SET status = ? WHERE id = ?').run(st, +a[2]);

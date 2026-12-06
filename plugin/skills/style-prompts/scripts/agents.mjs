@@ -111,7 +111,7 @@ if (cmd === 'gate') {
   }
   save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; });
   const have = proj(['files', d]).split(/\r?\n/).find(l => l.startsWith(k.padEnd(9))) || '';
-  console.log(`Gate ${s.stage.index} ${k}: the ${name} hands in ${out}.\n\nFiles: ${have.slice(10).trim() || 'none'}\nCheck: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}\n\nThe maker approves ${ok}?\n  yes: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve\n  no:  ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --redo "what to change"`);
+  console.log(`YOUR OK NEEDED (step ${s.stage.index}, ${k}): ${ok}?\n\nWhat the ${name} made: ${out}\nFiles: ${have.slice(10).trim() || 'none'}\nAutomatic check: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}\n\nNothing moves on until you answer. You can change your mind later.\n  Yes, go on:  ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve\n  No, redo it: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --redo "what to change"`);
   process.exit(0);
 }
 
