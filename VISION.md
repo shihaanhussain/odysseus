@@ -31,12 +31,13 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 |---|---|---|
 | Wakes up on load, looks around, leads with next moves | yes | SKILL.md "The moment this skill opens" |
 | Asks for owed results first, before new work | yes | loop.mjs due, SKILL.md step 3 |
-| Idea to release, one agent per stage, the maker approves or sends back | yes | agents.mjs (21 stages) |
-| Approvals in plain English, few prompts | yes | agents.mjs, brain.mjs, guides/permissions.md |
+| Idea to release, one agent per stage; the maker is asked twice plus posting, and can send any part back | yes | agents.mjs (21 stages, 2 stops) |
+| Approvals in plain English: the maker only says yes, or no and why | yes | agents.mjs, brain.mjs, guides/permissions.md |
 | Remembers every OK, redo, love and rejection | yes | brain.mjs, agents.mjs gate |
 | Results at 2, 7 and 28 days, scored against the usual | yes | loop.mjs result |
 | Box-office call: sequel / universe, keep, repackage, retell, reboot, scrap | yes, untested on a real channel | loop.mjs fate (printed with every result) |
+| The call starts the follow-up project, carrying the idea, promise, look and characters | yes, dry-run tested | loop.mjs next --from |
 | Learns which picks win and proposes lessons | yes, untested on a real channel | brain-store.js learnResult |
 | Winning formula locks in | yes, untested on a real channel | loop.mjs formula |
 | Anything, not only videos (ads, campaigns, films, series) | partly: the road and the loop fit any project; the styles and scripts are video-first | guides/lifecycle.md |
-| Proven end to end on real work | not yet | first real channel |
+| Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

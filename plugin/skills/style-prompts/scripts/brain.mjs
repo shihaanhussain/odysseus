@@ -42,9 +42,8 @@ if (cmd === 'status' || !cmd) {
   say('Brain: ' + B.DB_FILE, `${n('memory')} memories, ${n('studies')} studies, ${B.lessons(d).length} approved lessons, ${B.brainStyles(d, 'active').length} brain styles in the library.`,
     wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
   if (a.includes('--waiting') || wait) {
-    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}"
-    Yes, follow it from now on: node scripts/brain.mjs approve lesson ${l.id}
-    No, drop it:               node scripts/brain.mjs reject lesson ${l.id}`);
+    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}" Reply yes to follow it from now on, or no to drop it.
+    (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id}; no = node scripts/brain.mjs reject lesson ${l.id})`);
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
 } else if (cmd === 'recall') {
@@ -123,7 +122,8 @@ if (cmd === 'status' || !cmd) {
       const ref = fs.readdirSync(s.folder).filter(x => /^shot-\d+\.jpg$/.test(x)).sort()[+(opt('--shot') || 1) - 1] || 'sheet.jpg';
       ff(['-y', '-loglevel', 'error', '-i', path.join(s.folder, ref), '-i', f, '-filter_complex', '[0]scale=-2:960[a];[1]scale=-2:960[b];[a][b]hstack', '-q:v', '3', out]);
       say(`Side by side: ${out} (left: the reference ${ref}, right: yours).`, 'YOUR OK NEEDED: does the right picture look like the left one? Nothing is animated and no credits are spent until you answer.',
-        `  Yes: node scripts/brain.mjs look ${s.id} ok`, `  No:  node scripts/brain.mjs look ${s.id} no "what is wrong, in your words (ugly model, too dark...)"`);
+        'Reply yes, or no and say what is wrong in your own words (ugly model, too dark...).', '',
+        `(For the agent, not the maker: yes = node scripts/brain.mjs look ${s.id} ok; no = node scripts/brain.mjs look ${s.id} no "their words")`);
     } else {
       // the hook (first 3 s) and the busiest 3 s after it, with sound: enough to feel the pace and the look
       const m = S.measure(path.resolve(f), fs.mkdtempSync(path.join((await import('os')).tmpdir(), 'preview-')), { frames: false }), T = m.spec.seconds;
@@ -132,7 +132,8 @@ if (cmd === 'status' || !cmd) {
       for (let t = 3; t + 3 <= T; t += 0.5) { const c = busy.filter(e => e.t >= t && e.t < t + 3).length; if (c > most) { most = c; best = t } }
       ff(['-y', '-loglevel', 'error', '-i', f, '-filter_complex', `[0:v]trim=0:3,setpts=PTS-STARTPTS[v0];[0:a]atrim=0:3,asetpts=PTS-STARTPTS[a0];[0:v]trim=${best}:${best + 3},setpts=PTS-STARTPTS[v1];[0:a]atrim=${best}:${best + 3},asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]`, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '20', '-c:a', 'aac', out]);
       say(`Preview: ${out} (0-3 s, the hook, then ${best}-${best + 3} s, the busiest stretch).`, 'YOUR OK NEEDED: watch these 6 seconds with sound. Do they feel like the reference? The full video is not rendered until you answer.',
-        `  Yes: node scripts/brain.mjs preview ${s.id} ok`, `  No:  node scripts/brain.mjs preview ${s.id} no "what feels wrong, in your words (too slow, boring...)"`);
+        'Reply yes, or no and say what feels wrong in your own words (too slow, boring...).', '',
+        `(For the agent, not the maker: yes = node scripts/brain.mjs preview ${s.id} ok; no = node scripts/brain.mjs preview ${s.id} no "their words")`);
     }
   }
 } else if (cmd === 'verdict') {

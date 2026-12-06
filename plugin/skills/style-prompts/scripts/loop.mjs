@@ -4,6 +4,7 @@
 // learned from retention. See guides/loop.md.
 //   node scripts/loop.mjs channel <dir> --name "Strange History" --for shorts [--seconds 30] [--hook "question,shock number"] [--look "risograph,film-noir"] [--thumb ...] [--title ...]
 //   node scripts/loop.mjs next <channel> --title "The molasses flood"   the next video, with the one thing it tests already picked
+//   node scripts/loop.mjs next <channel> --from <video> [--as sequel|keep|repackage|retell|reboot]   the follow-up the after-release call asked for (default: that call)
 //   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300]
 //   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
 //   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
@@ -38,6 +39,14 @@ const picks = d => { const p = J(path.join(d, 'project.json')); return { length:
 
 // ---- the score of one video: its main numbers against the channel's usual (1 = usual)
 const metricsFor = ch => ch.metrics || (SHORT(ch.for) ? ['retention', 'stayed'] : ['ctr', 'retention']);
+// ---- what a follow-up keeps and changes, per call
+const FOLLOW = {
+  sequel: { keep: true, suffix: ' 2', why: 'a sequel to a hit: same characters, look and hook type, the story goes on', brief: 'Continue it. Same characters, world, look and hook type; a new chapter that pays off what the first one set up. Do not change what won.' },
+  keep: { keep: true, suffix: ' (next)', why: 'the formula works: same picks, new subject', brief: 'Same picks as the last one, a new subject in the same world.' },
+  repackage: { keep: true, suffix: ' (repackaged)', why: 'the film held people but few came: only the package changes', brief: 'Reuse the edit. Change only the title, the thumbnail and the first 3 seconds, then post again.' },
+  retell: { keep: false, suffix: ' (retold)', why: 'the idea pulled people in, the telling lost them', brief: 'Same idea and promise. Rewrite the script tighter, pace it faster, or move it to another style (find.mjs). Keep the facts.' },
+  reboot: { keep: false, suffix: ' (reboot)', why: 'below the usual but not dead: a new angle', brief: 'Same subject, a new angle and hook. Start the script fresh; carry over only the characters and facts that still fit.' },
+};
 // ---- what happens to the idea after release: the box-office call. reach = views against the usual, hold = how long people stayed against the usual
 export function fate(r, usual, metrics) {
   const ratio = m => typeof r?.[m] === 'number' && r[m] > 0 && usual[m] ? r[m] / usual[m] : null;
@@ -143,15 +152,29 @@ if (cmd === 'channel') {
   console.log(`Made ${d}\n  channel.json  the options to test (edit them: your own hooks, looks, thumbnail styles, title types)\n  formula.md    proven, testing, ruled out, script rules, next video\n  videos/       one project folder per video\n\nNext: node scripts/loop.mjs next "${d}" --title "your first video"`); process.exit(0);
 }
 if (cmd === 'next') {
-  const c = chan(rest[0]), { F, P } = writeFormula(c), ch = F.ch, title = `${String(F.vs.length + 1).padStart(3, '0')} ${str('title') || 'video'}`; // numbered, so folders sort in order
+  const c = chan(rest[0]), { F, P: P0 } = writeFormula(c), ch = F.ch;
+  // --from <video> [--as sequel|retell|reboot|repackage|keep]: the after-release call starts the follow-up project
+  const from = str('from') ? vid(str('from')) : null, fp = from ? J(path.join(from, 'project.json')) : null, fv = from && F.vs.find(x => x.d === from);
+  const call = str('as') || (fv && fv.r ? (fate(fv.r, F.usual, metricsFor(ch)) || [])[0] : '') || (from ? 'reboot' : '');
+  if (call === 'scrap') die('This idea was scrapped: it gets no follow-up. Start a new idea: node scripts/ideas.mjs --score');
+  if (from && !FOLLOW[call]) die('--as must be one of: ' + Object.keys(FOLLOW).join(', '));
+  const old = fp ? (fp.title || '').replace(/^\d+\s+/, '') : '', P = from && FOLLOW[call].keep ? { kind: call, picks: { ...P0.picks, ...(fp.picks || {}) }, why: FOLLOW[call].why } : from ? { ...P0, picks: { ...P0.picks, ...(fp.picks || {}), ...(P0.kind === 'test' ? { [P0.dim]: P0.to } : {}) } } : P0;
+  const title = `${String(F.vs.length + 1).padStart(3, '0')} ${str('title') || (from ? old + FOLLOW[call].suffix : 'video')}`; // numbered, so folders sort in order
   const secs = SECS[P.picks.length] && band(ch.seconds) !== P.picks.length ? SECS[P.picks.length] : ch.seconds;
   const r = run('project.mjs', ['new', title, '--for', ch.for, '--seconds', String(secs), '--in', path.join(c, 'videos'), ...['who', 'where', 'after', 'have', 'want', 'post', 'level'].flatMap(k => str(k) ? ['--' + k, str(k)] : [])]);
   if (r.status) die(r.stderr || r.stdout); const d = (r.stdout.match(/^Made (.+)$/m) || [])[1].trim(), p = J(path.join(d, 'project.json'));
   p.picks = Object.fromEntries(Object.entries(P.picks).filter(([k, v]) => v && k !== 'length')); p.picks.length = band(secs); p.planned = { ...p.picks }; p.experiment = { kind: P.kind, ...(P.kind === 'test' ? { dim: P.dim, from: P.from, to: P.to } : {}), why: P.why }; p.channel = path.relative(d, c);
+  if (from) p.from = { video: path.relative(d, from), call, title: old };
   W(path.join(d, 'project.json'), p);
+  if (from) {
+    const ob = fs.existsSync(path.join(from, 'brief.md')) ? fs.readFileSync(path.join(from, 'brief.md'), 'utf8') : '', fld = k => { const L = ob.split(/\r?\n/), clean = x => (x || '').replace(/<!--[\s\S]*?-->/g, '').trim(); let v = ''; L.forEach((l, n) => { const m = l.match(new RegExp('^[-*\\s]*\\**' + k + '\\**:?\\**[ \\t]*(.*)$', 'i')); if (m) { const x = clean(m[1]) || clean(L[n + 1]).replace(/^#.*/, ''); if (x) v = x; } }); return v; };
+    for (const f of ['characters.md', 'world.md', 'lights.md']) if (fs.existsSync(path.join(from, f))) fs.copyFileSync(path.join(from, f), path.join(d, f));
+    const hits = (fp.from?.call === 'sequel' && fv?.score >= 1.5) ? '\n**Two hits on one idea:** plan the universe now (spin-offs, the same characters, a fixed format) in world.md.' : '';
+    fs.appendFileSync(path.join(d, 'brief.md'), `\n## Follow-up of "${old}" (${call.toUpperCase()})\n\n**What to do:** ${FOLLOW[call].brief}\n\n**The old idea:** ${fld('The idea in one sentence') || old}\n\n**The old promise:** ${fld('The promise') || 'see the old brief'}\n\n**Look:** ${fld('Look') || 'same as before'}\n\n**Carried over:** ${['characters.md', 'world.md', 'lights.md'].filter(f => fs.existsSync(path.join(d, f))).join(', ') || 'nothing on file yet'}; the old folder is ${from}${hits}\n`);
+  }
   const rules = (ch.rules || []).map(x => '- ' + x.say).join('\n') || '- none yet';
   fs.appendFileSync(path.join(d, 'brief.md'), `\n## This video in the loop\n\n**Experiment:** ${P.kind === 'test' ? `${P.dim} "${P.to}" instead of "${P.from}". Change nothing else.` : P.kind + ': ' + P.why}\n\n**Picks:** ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\n**Script rules from earlier videos:**\n${rules}\n`);
-  console.log(`Made ${d}\n\n${P.kind === 'test' ? `This video tests ${P.dim}: "${P.from}" becomes "${P.to}". Everything else stays as the formula says.` : `${P.kind}: ${P.why}.`}\nPicks: ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\nMake it stage by stage: node scripts/project.mjs next "${d}"\nCheck the script against the rules: node scripts/loop.mjs check "${d}"\nWhen it is ready: node scripts/loop.mjs publish "${d}"`); process.exit(0);
+  console.log(`Made ${d}${from ? `\n\n${call.toUpperCase()} of "${old}": ${FOLLOW[call].why}.` : ''}\n\n${P.kind === 'test' ? `This video tests ${P.dim}: "${P.from}" becomes "${P.to}". Everything else stays as the formula says.` : `${P.kind}: ${P.why}.`}\nPicks: ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\nMake it stage by stage: node scripts/project.mjs next "${d}"\nCheck the script against the rules: node scripts/loop.mjs check "${d}"\nWhen it is ready: node scripts/loop.mjs publish "${d}"`); process.exit(0);
 }
 if (cmd === 'result') {
   const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');

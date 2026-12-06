@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.13.0
+
+- The call starts the next project: `loop.mjs next <channel> --from <video>` makes the sequel, retelling, reboot, repackage or keep that the after-release call asked for (or `--as` another), carrying over the old idea, promise, look, picks and characters.md / world.md, with the one thing to change in the brief. A scrapped idea gets no follow-up.
+- Two stops, not twenty: `agents.mjs` asks the maker only before anything is made or paid for (after light), before it goes out (after package), and at posting. Every other stage is approved by its own check and shown at the next stop. A "no" reopens that part and everything after it.
+- The maker only says yes, or no and why: the commands moved to a "(For the agent, not the maker:" line the agent runs and never shows.
+- Dry-run tested end to end on a throwaway channel: idea, both stops, post, 28-day numbers, SEQUEL, follow-up made.
+
 ## 3.12.0
 
 - The box-office call. Every logged result now ends with what happens to the idea next: SEQUEL (or a universe when two on one idea win), KEEP, REPACKAGE (people stayed but few came: new title, thumbnail, first 3 s), RETELL (people came but left: new script, pace or style), REBOOT, or SCRAP and start a new idea. On opening, the skill leads with that call before new work. `loop.mjs test` checks it.

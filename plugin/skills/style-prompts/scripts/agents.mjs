@@ -52,6 +52,15 @@ const AGENTS = [
   ['archive', 'archivist', 'Pack the project with checksums, keep reusable parts in the library with their licences, list heavy files for the maker to back up or delete, and write the next idea.', 'archive.json, library entries, and the next idea in ideas.txt', 'what is kept, and what is made next'],
 ];
 const KEYS = AGENTS.map(a => a[0]);
+// the maker is asked only at these: every other stage is approved by its own check and reviewed together at the next stop
+const STOPS = {
+  light: ['Stop 1 of 2, before anything is made or any money is spent', 'Is this the video you want made: the idea, the facts, the money, the script, the shots, the look (one key frame) and the light?'],
+  package: ['Stop 2 of 2, before it goes out', 'Is the finished video right: the film, the sound, what test viewers said, the title and the thumbnail? New lessons waiting are listed too.'],
+  publish: ['Posting', 'Post it? You press publish yourself; nothing goes public without you.'],
+};
+const stopAt = k => KEYS.slice(KEYS.indexOf(k)).find(x => STOPS[x]), stopName = k => stopAt(k) ? STOPS[stopAt(k)][0] : 'the results check-in';
+const since = k => { const i = KEYS.indexOf(k), prev = KEYS.slice(0, i).reverse().find(x => STOPS[x]); return KEYS.slice(prev ? KEYS.indexOf(prev) + 1 : 0, i + 1); };
+const today = () => new Date().toISOString().slice(0, 10);
 const agentOf = k => { const a = AGENTS.find(x => x[0] === k); if (!a) { console.error('Stages: ' + KEYS.join(' ')); process.exit(1); } return a; };
 const proj = (args) => { const r = spawnSync(process.execPath, [path.join(here, 'project.mjs'), ...args], { encoding: 'utf8' }); if (r.status) { process.stderr.write(r.stderr || r.stdout); process.exit(r.status); } return r.stdout; };
 const stage = (k, dir) => JSON.parse(proj(['stage', k, ...(dir ? [dir] : [])]));
@@ -59,7 +68,7 @@ const pjFile = d => path.join(d, 'project.json');
 const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')); f(p); fs.writeFileSync(pjFile(d), JSON.stringify(p, null, 2) + '\n'); };
 
 if (cmd === 'list' || !cmd) {
-  console.log('One agent per stage. Each reads the project folder, does its stage, hands in files and stops at a gate the maker approves.\n');
+  console.log('One agent per stage. Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
   AGENTS.forEach(([k, name, role, out, ok], i) => console.log(`${String(i).padStart(2)} ${k.padEnd(9)} ${name}\n     does: ${role}\n     hands in: ${out}\n     maker approves: ${ok}\n`));
   console.log(`Start: ${S('agents.mjs')} run <folder>`);
   process.exit(0);
@@ -70,8 +79,9 @@ if (cmd === 'run') {
   for (const k of KEYS) {
     if (appr[k]) continue;
     const s = stage(k, dir), [, name] = agentOf(k);
+    if ((s.stage.state === 'done' || (p.handedIn || {})[k]) && !STOPS[k]) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); continue; }
     if (s.stage.state === 'done' || (p.handedIn || {})[k]) {
-      console.log(`Gate ${s.stage.index} ${k}: the ${name} has handed in. The maker checks it now:\n  ${S('agents.mjs')} gate ${k} ${dir || ''}\nthen --approve, or --redo "what to change".`);
+      console.log(`${STOPS[k][0]}: the maker reviews it now.\n  ${S('agents.mjs')} gate ${k} ${dir || ''}`);
     } else {
       console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code: the style-${k} agent), or follow it yourself.`);
     }
@@ -99,8 +109,8 @@ if (cmd === 'brief') {
     '- When the maker is unsure, give the link to this stage guide online (https://shihaanhussain.github.io/style-bible/<guide>-guide/) and the worked examples, then ask again.',
     '- No generic AI look: check guides/no-slop.md before handing in anything visual.',
     '- Spend no credits or money without the maker\'s yes on the amount.',
-    `- When done, stop. Say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,
-    `- The maker approves: ${ok}. Nothing moves to the next agent before that.`);
+    `- When done, say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,
+    STOPS[k] ? `- This is "${STOPS[k][0]}": the maker reviews everything since the last stop. Show them the gate's message in plain words and wait for their yes.` : `- The maker does not stop here: the gate approves it when its check passes, and the maker reviews it at "${stopName(k)}". Go straight on to the next agent.`);
   console.log(L.join('\n'));
   process.exit(0);
 }
@@ -108,20 +118,28 @@ if (cmd === 'brief') {
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
   if (o.approve) {
-    save(d, p => { p.approved = { ...(p.approved || {}), [k]: new Date().toISOString().slice(0, 10) }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; });
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     const nx = KEYS[KEYS.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
     console.log(`${k} approved.${nx ? ` Next agent: ${S('agents.mjs')} brief ${nx} ${rest[1] || ''}` : ' Every gate is done.'}`); process.exit(0);
   }
   if (o.redo) {
     if (o.redo === true) { console.error('Say what to change: --redo "the hook is too slow"'); process.exit(1); }
-    save(d, p => { p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; if (p.approved) delete p.approved[k]; if (p.done) delete p.done[k]; if (p.handedIn) delete p.handedIn[k]; });
+    // a redo reopens that stage and every stage after it, so nothing built on the old version slips through
+    save(d, p => { p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of KEYS.slice(KEYS.indexOf(k))) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
-  save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; });
-  const have = proj(['files', d]).split(/\r?\n/).find(l => l.startsWith(k.padEnd(9))) || '';
-  console.log(`YOUR OK NEEDED (step ${s.stage.index}, ${k}): ${ok}?\n\nWhat the ${name} made: ${out}\nFiles: ${have.slice(10).trim() || 'none'}\nAutomatic check: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}\n\nNothing moves on until you answer. You can change your mind later.\n  Yes, go on:  ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve\n  No, redo it: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --redo "what to change"`);
+  save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; });
+  if (!STOPS[k]) {
+    // not a stop: approved by its own check; the maker sees it at the next stop
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.auto = { ...(p.auto || {}), [k]: true }; });
+    const nx = KEYS[KEYS.indexOf(k) + 1];
+    console.log(`Handed in: ${k} (${out}). Automatic check: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}. The maker reviews it at "${stopName(k)}".${nx ? `\nNext agent: ${S('agents.mjs')} brief ${nx} ${rest[1] || ''}` : ''}`); process.exit(0);
+  }
+  const files = proj(['files', d]).split(/\r?\n/), parts = since(k).map(x => { const [, nm, , o2] = agentOf(x), st = stage(x, rest[1]).stage, f2 = (files.find(l => l.startsWith(x.padEnd(9))) || '').slice(10).trim(); return `- ${x} (${nm}): ${o2}${f2 ? '\n    files: ' + f2 : ''}\n    automatic check: ${st.state}${st.note ? ' (' + st.note + ')' : ''}`; });
+  let waiting = ''; if (k === 'package') try { const B = await import('./brain-store.js'); if (B.sqliteOk()) { const L = B.lessons(await B.open(), 'proposed'); if (L.length) waiting = '\n\nNew lessons waiting (yes or no to each):\n' + L.map(l => `- "${l.text}"`).join('\n'); } } catch {}
+  console.log(`YOUR OK NEEDED: ${STOPS[k][0]}.\n${STOPS[k][1]}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
   process.exit(0);
 }
 
