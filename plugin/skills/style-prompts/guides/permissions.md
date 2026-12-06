@@ -4,9 +4,10 @@ A full video runs hundreds of small steps: measuring, rendering, mixing, saving.
 
 ## What the agent does to keep prompts down
 
-- One shell call per job, not one per file: chain the steps of a stage in one command.
-- Run the skill's own scripts (they do many steps inside one command) instead of many small commands.
+- One simple command per call, always starting the same way (`node`, `ffmpeg`, `ffprobe`). "Always allow" then has a chance to cover later commands that start that way (the app decides; when it offers only the exact text, the settings lines below are the real fix). A command with `cd`, `;`, `&&` or a pipe is approved only for that exact text, so the maker is asked again next time.
+- Multi-step work goes inside this skill's scripts, so it is one command.
 - In a browser, put a whole sequence (open, click, type, download) in one batch call.
+- The line the maker reads under each prompt is one plain sentence: what it does, to what, and "(reads only)", "(changes files)" or "(uploads)". For example "Put the Alia and Scytale pictures side by side to compare them (makes one new picture)", never the command itself.
 - Never ask the maker about a step that only reads or only writes inside the project folder; take the default and say so in one line.
 
 ## What the maker can do once (their choice, never the agent's)

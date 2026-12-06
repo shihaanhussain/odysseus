@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.4
+
+- "Always allow" now sticks: one simple command per call starting with node, ffmpeg or ffprobe, no cd or chains (a chained command was approved only for its exact text, so the maker was asked again every time). Every prompt line is a plain English sentence saying what it does and whether it only reads, changes files or uploads.
+
 ## 3.10.3
 
 - Fewer "allow?" prompts: the agent chains each stage into one command and batches browser steps, and before the first video tells the maker once, in plain words, how to allow the safe kinds themselves (new guides/permissions.md). The agent never changes permission settings itself.
