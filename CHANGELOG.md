@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.11.0
+
+- The brain fills itself. Every stage OK and every "redo" from `agents.mjs gate` is saved to the brain, and the words of a redo ("too slow, boring") become checks for every later build. When the same pick (a hook, a look, a length) beats or trails the channel usual on two videos, a lesson is proposed for the maker to approve; a rejected lesson is never proposed again. Not yet run on a real channel.
+
 ## 3.10.4
 
 - "Always allow" now sticks: one simple command per call starting with node, ffmpeg or ffprobe, no cd or chains (a chained command was approved only for its exact text, so the maker was asked again every time). Every prompt line is a plain English sentence saying what it does and whether it only reads, changes files or uploads.

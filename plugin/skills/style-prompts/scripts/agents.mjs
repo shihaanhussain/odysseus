@@ -18,6 +18,14 @@ const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, ...rest] = pos;
 const S = n => `node ${path.join('scripts', n)}`;
+// every OK and redo also goes into the brain, so the next video starts knowing it; a missing or old brain never blocks a gate
+async function mind(type, text, why) {
+  try {
+    const B = await import('./brain-store.js'); if (!B.sqliteOk()) return;
+    const d = await B.open(); B.remember(d, type, text, { source: 'agents.mjs gate' });
+    if (why) { const { verdictKeys } = await import('./study.js'); for (const x of verdictKeys(why)) B.remember(d, 'rule', x, { source: 'redo: ' + why }); }
+  } catch (e) { console.error('(brain not updated: ' + e.message + ')'); }
+}
 
 // [stage, agent name, role, what it must hand in, what the maker approves]
 const AGENTS = [
@@ -102,11 +110,13 @@ if (cmd === 'gate') {
   if (o.approve) {
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: new Date().toISOString().slice(0, 10) }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; });
     const nx = KEYS[KEYS.indexOf(k) + 1];
+    await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
     console.log(`${k} approved.${nx ? ` Next agent: ${S('agents.mjs')} brief ${nx} ${rest[1] || ''}` : ' Every gate is done.'}`); process.exit(0);
   }
   if (o.redo) {
     if (o.redo === true) { console.error('Say what to change: --redo "the hook is too slow"'); process.exit(1); }
     save(d, p => { p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; if (p.approved) delete p.approved[k]; if (p.done) delete p.done[k]; if (p.handedIn) delete p.handedIn[k]; });
+    await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
   save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; });

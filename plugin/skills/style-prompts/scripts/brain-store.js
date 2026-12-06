@@ -82,7 +82,13 @@ export const brainStyles = (d, status) => d.prepare('SELECT * FROM styles' + (st
 export function learnResult(d, { title, channel, at, score, picks, result }) {
   const verdict = score >= 1.3 ? 'won' : score <= 0.75 ? 'lost' : 'usual';
   remember(d, 'result', `${title} (${channel}, ${at || 'result'}): ${Math.round((score - 1) * 100)}% against the channel usual, ${verdict}. ${Object.entries(result).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`, { source: channel });
-  if (verdict !== 'usual') for (const [k, v] of Object.entries(picks)) if (v) vote(d, `pick:${k}:${v}`, verdict === 'won');
+  if (verdict !== 'usual') for (const [k, v] of Object.entries(picks)) if (v) {
+    vote(d, `pick:${k}:${v}`, verdict === 'won');
+    // two clear results the same way (votes fade with time, so > 1.5) turn into a lesson the maker approves or rejects (rejected ones are never proposed again)
+    const t = d.prepare('SELECT yes, no FROM taste WHERE key = ?').get(`pick:${k}:${v}`);
+    if (t.yes - t.no > 1.5) propose(d, `Keep the ${k} "${v}": videos with it beat the channel usual.`, 'results');
+    if (t.no - t.yes > 1.5) propose(d, `Avoid the ${k} "${v}": videos with it did worse than the channel usual.`, 'results');
+  }
   return verdict;
 }
 export const sqliteOk = () => +process.versions.node.split('.')[0] > 22 || (+process.versions.node.split('.')[0] === 22 && +process.versions.node.split('.')[1] >= 5);

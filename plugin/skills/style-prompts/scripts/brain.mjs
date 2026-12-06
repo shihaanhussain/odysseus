@@ -325,6 +325,10 @@ async function selfTest() {
   const { S, P } = await B.withBrain(S0, P0); ok(S.length === 2 && S[1].look === 'test look' && P.styles['brain-test-style'][4] === 'test look' && P.styles['brain-test-style'][5] === 'not', 'active styles join with a plan of their own');
   ok(B.learnResult(d, { title: 'v1', channel: 'c', at: '7d', score: 1.8, picks: { hook: 'question', look: 'tintype' }, result: { views: 9000 } }) === 'won' && B.taste(d).some(t => t.key === 'pick:hook:question' && t.score > 0), 'results vote on the picks');
   ok(B.learnResult(d, { title: 'v2', channel: 'c', score: 0.5, picks: { hook: 'shock' }, result: {} }) === 'lost' && B.taste(d).some(t => t.key === 'pick:hook:shock' && t.score < 0), 'losing picks lose');
+  B.learnResult(d, { title: 'v3', channel: 'c', score: 1.6, picks: { hook: 'question' }, result: {} });
+  ok(B.lessons(d, 'proposed').some(l => l.text.startsWith('Keep the hook "question"')), 'two wins propose a lesson');
+  B.learnResult(d, { title: 'v4', channel: 'c', score: 1.6, picks: { hook: 'question' }, result: {} });
+  ok(B.lessons(d, 'proposed').filter(l => l.text.startsWith('Keep the hook')).length === 1, 'the same lesson is not proposed twice');
   const St = await import('./study.js');
   const ref = { seconds: 44, aspect: 0.563, avg_shot: 3.7, cuts_per_min: 15, moves_per_min: 19, framing_per_min: 34, first_cut: 1.6, wpm: 166, hook_words_3s: 8, lufs: -14, music_heard: false, transcribed: true, palette: ['#3D444C', '#8C98A5'] };
   ok(St.compare(ref, { ...ref, wpm: 170, palette: ['#3E454D', '#8A97A4'] }).pass, 'a close copy passes');
