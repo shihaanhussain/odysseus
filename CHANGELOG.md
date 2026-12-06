@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.0
+
+- 23 talking-head effects (Video editing / Talking-head effects, slots 4785-4807): clone row, head stack, calendar dial, predictive keyboard, orbit ring, code silhouette, blade slice, live cursor, letter dive, sticker cutout, frame break, impact shake, punch-in cut, magnifier loupe, cube spin, ink bleed reveal, scribble annotations, progress bar, search bar typing, camera flash freeze, neon body outline, follow button pop, VHS rewind. Each has its look, signature move, picture detail and what to avoid. Pictures drawn in code with one invented speaker. 4,862 styles.
+
 ## 3.13.0
 
 - The call starts the next project: `loop.mjs next <channel> --from <video>` makes the sequel, retelling, reboot, repackage or keep that the after-release call asked for (or `--as` another), carrying over the old idea, promise, look, picks and characters.md / world.md, with the one thing to change in the brief. A scrapped idea gets no follow-up.
