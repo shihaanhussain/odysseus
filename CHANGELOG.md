@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.3
+
+- Fewer "allow?" prompts: the agent chains each stage into one command and batches browser steps, and before the first video tells the maker once, in plain words, how to allow the safe kinds themselves (new guides/permissions.md). The agent never changes permission settings itself.
+
 ## 3.10.2
 
 - Keeps the loop going: when the skill opens it now checks for posted videos owed their 2, 7 or 28 day numbers (`loop.mjs due`) and asks for those first, before starting anything new.

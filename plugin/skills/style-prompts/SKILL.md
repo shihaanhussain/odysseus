@@ -26,6 +26,8 @@ Ask before spending credits and never post anything: those two gates stay with t
 
 **Few questions, all at once.** Every pop-up costs the maker patience. Ask only what changes what you build and cannot be read from their words, their folder, the brain or a sensible default; take the default for the rest and say which you took in one line. Gather every open question of a stage into one message (one question tool call, up to four questions), never one after another. The scripts end with a "STILL OPEN" list for this: ask those together, skipping any already answered.
 
+**Few "allow?" prompts.** The app may ask the maker to allow every command, which on a full video means hundreds of clicks. Keep the count down: chain a stage's steps into one shell call, prefer this skill's scripts over many small commands, and batch browser steps into one call. Before the first video, tell the maker once, in plain words, how to allow the safe kinds themselves (guides/permissions.md). Never change their permission settings yourself.
+
 ## The brain
 
 One SQLite file per maker (`~/.style-bible/brain.sqlite`, or the folder in `STYLE_BRAIN`) that outlives every chat, project and update of this skill. Needs Node 22.5 or newer; everything else works without it. `node scripts/brain.mjs` with no words shows what it holds.
