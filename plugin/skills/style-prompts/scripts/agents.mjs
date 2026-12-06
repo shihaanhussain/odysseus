@@ -109,6 +109,7 @@ if (cmd === 'brief') {
     '- When the maker is unsure, give the link to this stage guide online (https://shihaanhussain.github.io/style-bible/<guide>-guide/) and the worked examples, then ask again.',
     '- No generic AI look: check guides/no-slop.md before handing in anything visual.',
     '- Spend no credits or money without the maker\'s yes on the amount.',
+    '- A tool this stage needs is not connected (stats, pictures, video, voice, research): never stop or fake it. Offer the maker two ways in one question: look it up on the internet (deep research or web search) for a free or cheaper tool, or do it locally in code with this skill\'s scripts, ffmpeg, Remotion, three.js or the browser kit, or Blender for 3D (ways.mjs lists them). Say plainly what the free way loses.',
     `- When done, say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,
     STOPS[k] ? `- This is "${STOPS[k][0]}": the maker reviews everything since the last stop. Show them the gate's message in plain words and wait for their yes.` : `- The maker does not stop here: the gate approves it when its check passes, and the maker reviews it at "${stopName(k)}". Go straight on to the next agent.`);
   console.log(L.join('\n'));

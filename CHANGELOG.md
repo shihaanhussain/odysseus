@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.15.1
+
+- When a tool is missing: every agent offers to find a free or cheaper tool on the internet (deep research or web search), or to do the job locally in code (the skill scripts, ffmpeg, Remotion, three.js, Blender), and says what the free way loses. Never stops, never fakes it.
+
 ## 3.15.0
 
 - Kits for ads, campaigns, films and series (`loop.mjs channel --kind`, guides/kits.md): each kind is scored on its own numbers (an ad on clicks and sales, a film on views and watch hours), tests its own parts (an ad tests its offer) and says what a hit means (scale an ad, renew a series).

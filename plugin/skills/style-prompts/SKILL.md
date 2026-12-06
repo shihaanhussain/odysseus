@@ -30,6 +30,10 @@ Ask before spending credits and never post anything: those two gates stay with t
 
 **Few "allow?" prompts, in plain English.** The app may ask the maker to allow every command, which on a full video means hundreds of clicks. "Always allow" only sticks to a command that starts the same way every time, so: run one simple command per call, starting with `node`, `ffmpeg` or `ffprobe`, with no `cd`, no `;` or `&&` chains and no pipes (a chained command is approved only for that exact text, never again). Put multi-step work inside this skill's scripts, and batch browser steps into one call. Every command's description is one plain sentence a non-coder gets: what it does and to what, then "(reads only)", "(changes files)" or "(uploads)"; never paste command text, paths or flags into it. Before the first video, tell the maker once, in plain words, how to allow the safe kinds themselves (guides/permissions.md). Never change their permission settings yourself.
 
+## When a tool is missing
+
+Every agent may need a tool the maker does not have: a stats service (vidIQ, NexLev), an image or video model, a voice, a research tool. Never stop and never fake the result. Offer two ways in one question, with the cost and what each loses: (1) look it up on the internet, with deep research or a web search when the host has it, for a free or cheaper tool that does the job (judge each find with `toolbox.mjs tip`); (2) do it locally in code: this skill's own scripts and browser kit, ffmpeg, Remotion (2D motion), three.js (3D in the browser) or Blender (3D, slowest, needs Blender). `ways.mjs` lists both routes per job. Numbers no tool can fetch, ask the maker for.
+
 ## Ads, campaigns, films, series: the kits
 
 A folder started with `loop.mjs channel <dir> --kind ad|campaign|film|series` is scored on that kind's own numbers (an ad on clicks and sales, a film on views and watch hours) and tests that kind's own parts (an ad tests its offer). Read guides/kits.md before Stage 0 of any of them: it says what each stage means for that kind and what a hit means (scale an ad, renew a series).
