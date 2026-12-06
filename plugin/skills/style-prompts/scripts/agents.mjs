@@ -2,6 +2,7 @@
 // The agentic operating system: one agent per stage, each hands its work to the next, and the maker approves at every gate.
 // See guides/lifecycle.md ("Run it with agents").
 //   node scripts/agents.mjs list                         the 21 agents, what each reads, does and hands on
+//   node scripts/agents.mjs go [folder] [--every]        the whole road in one command: every checked stage moves on, one line each; stops for the next agent, the maker's two OKs and posting (--every: the maker OKs every stage)
 //   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
 //   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
@@ -70,18 +71,24 @@ const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')
 if (cmd === 'list' || !cmd) {
   console.log('One agent per stage. Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
   AGENTS.forEach(([k, name, role, out, ok], i) => console.log(`${String(i).padStart(2)} ${k.padEnd(9)} ${name}\n     does: ${role}\n     hands in: ${out}\n     maker approves: ${ok}\n`));
-  console.log(`Start: ${S('agents.mjs')} run <folder>`);
+  console.log(`Start: ${S('agents.mjs')} go <folder>   (add --every to OK every stage yourself)`);
   process.exit(0);
 }
 
-if (cmd === 'run') {
-  const dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {};
+if (cmd === 'run' || cmd === 'go') {
+  // go: the whole road in one command, one plain line per stage, stopping only where the maker or an agent is needed; --every stops at every stage
+  const go = cmd === 'go', every = go && o.every, dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {};
   for (const k of KEYS) {
-    if (appr[k]) continue;
-    const s = stage(k, dir), [, name] = agentOf(k);
-    if ((s.stage.state === 'done' || (p.handedIn || {})[k]) && !STOPS[k]) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); continue; }
-    if (s.stage.state === 'done' || (p.handedIn || {})[k]) {
+    const [, name] = agentOf(k);
+    if (appr[k]) { if (go) console.log(`done  ${k} (${name}): approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`); continue; }
+    const s = stage(k, dir), handed = s.stage.state === 'done' || (p.handedIn || {})[k];
+    if (handed && s.stage.state !== 'done' && !STOPS[k]) { console.log(`\nstop  ${k} (${name}): handed in, but its check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}).\n(For the agent, not the maker: fix it and hand it in again with ${S('agents.mjs')} gate ${k} ${dir || ''}; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${dir || ''}.)`); process.exit(2); }
+    if (handed && !STOPS[k] && !every) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); if (go) console.log(`done  ${k} (${name}): handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`); continue; }
+    if (handed && go) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', k, ...(dir ? [dir] : []), ...(every ? ['--every'] : [])], { encoding: 'utf8' }); process.stdout.write('\n' + r.stdout + r.stderr); process.exit(r.status || 0); }
+    if (handed) {
       console.log(`${STOPS[k][0]}: the maker reviews it now.\n  ${S('agents.mjs')} gate ${k} ${dir || ''}`);
+    } else if (go) {
+      console.log(`\nnext  ${k} (${name}) works now.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again.)`);
     } else {
       console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code: the style-${k} agent), or follow it yourself.`);
     }
@@ -131,16 +138,19 @@ if (cmd === 'gate') {
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
+  // a stage that fails its own check is not handed in: nothing built on it slips through to the next stop
+  if (!STOPS[k] && s.stage.state !== 'done') { console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
   save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; });
-  if (!STOPS[k]) {
+  if (!STOPS[k] && !o.every) {
     // not a stop: approved by its own check; the maker sees it at the next stop
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.auto = { ...(p.auto || {}), [k]: true }; });
     const nx = KEYS[KEYS.indexOf(k) + 1];
     console.log(`Handed in: ${k} (${out}). Automatic check: ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}. The maker reviews it at "${stopName(k)}".${nx ? `\nNext agent: ${S('agents.mjs')} brief ${nx} ${rest[1] || ''}` : ''}`); process.exit(0);
   }
-  const files = proj(['files', d]).split(/\r?\n/), parts = since(k).map(x => { const [, nm, , o2] = agentOf(x), st = stage(x, rest[1]).stage, f2 = (files.find(l => l.startsWith(x.padEnd(9))) || '').slice(10).trim(); return `- ${x} (${nm}): ${o2}${f2 ? '\n    files: ' + f2 : ''}\n    automatic check: ${st.state}${st.note ? ' (' + st.note + ')' : ''}`; });
+  const SK = STOPS[k] || [`Your OK on the ${k} stage`, `Is this right: ${ok}?`]; // --every: a stop at every stage
+  const files = proj(['files', d]).split(/\r?\n/), parts = (STOPS[k] ? since(k) : [k]).map(x => { const [, nm, , o2] = agentOf(x), st = stage(x, rest[1]).stage, f2 = (files.find(l => l.startsWith(x.padEnd(9))) || '').slice(10).trim(); return `- ${x} (${nm}): ${o2}${f2 ? '\n    files: ' + f2 : ''}\n    automatic check: ${st.state}${st.note ? ' (' + st.note + ')' : ''}`; });
   let waiting = ''; if (k === 'package') try { const B = await import('./brain-store.js'); if (B.sqliteOk()) { const L = B.lessons(await B.open(), 'proposed'); if (L.length) waiting = '\n\nNew lessons waiting (yes or no to each):\n' + L.map(l => `- "${l.text}"`).join('\n'); } } catch {}
-  console.log(`YOUR OK NEEDED: ${STOPS[k][0]}.\n${STOPS[k][1]}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
+  console.log(`YOUR OK NEEDED: ${SK[0]}.\n${SK[1]}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
   process.exit(0);
 }
 
@@ -152,4 +162,4 @@ if (cmd === 'write') {
   console.log(`Wrote ${AGENTS.length} agents to ${dir}`); process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: list, run, brief, gate, write`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, write`); process.exit(1);

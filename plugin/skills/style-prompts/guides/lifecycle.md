@@ -348,6 +348,7 @@ Each stage can be done by its own agent: a producer, ideas, researcher, planner,
 
 ```sh
 node scripts/agents.mjs list                      # the 21 agents, what each hands in and what the maker approves
+node scripts/agents.mjs go <folder>               # the whole road in one command, one line per stage (--every: you OK every stage)
 node scripts/agents.mjs run <folder>              # which agent works next, or which gate waits for you
 node scripts/agents.mjs brief script <folder>     # the full task for the writer: brief, picks, your own lessons, tools, rules
 node scripts/agents.mjs gate script <folder>      # what was handed in and whether the check passes

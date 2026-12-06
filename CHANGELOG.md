@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.16.0
+
+- Lighter: SKILL.md is a 62-line core (who Style Bible is, the rules that always apply, how to start, a map). The details moved word for word into parts/start.md, parts/craft.md, parts/make.md and parts/loop.md, opened when a job needs them (or all of them when the maker wants everything). The full 405-line version is kept in fallback/3.15.1 and every release is tagged.
+- One command for the whole road: `agents.mjs go <folder>` moves every checked stage on with one plain line each and stops only for the next agent, the maker's two OKs and posting. `--every` lets a maker OK every single stage.
+- Stricter hand-in: a stage that fails its own check is not handed in, so nothing unfinished slips through to a stop.
+- Test sheet: 53 rules and 18 commands, all passing; as good as or better than the 3.15.2 baseline.
+
 ## 3.15.2
 
 - Test sheets that grade every release (`node tools/evals.mjs`): 50 rules the agent must still be able to read (18 of them in SKILL.md itself), 16 commands the agents run, and ten real requests with what a good reply does (evals/requests.md). The baseline is saved; a release that scores worse is not shipped.
