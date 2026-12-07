@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.37.0
+
+- **Blender shots get a Check line:** every brief ends with one fact anyone can confirm by pausing on a named frame, and the test stills include the opening, closing and check frames, iterated at quarter size with the same timing.
+- **Small story shots** (guides/blender.md): a product doing one thing, a miniature gag (pattern, pause, payoff), mechanisms driven by geometry, numbers shown as counted objects (missing is never zero), hidden cuts, match cuts checked by a half-opacity overlay, scale reveals and parallax cards.
+- **A whole Short in Blender:** one .blend, one camera per shot switched by markers, 1080x1920 not 4K, EEVEE for flat looks, Standard view and sRGB-to-linear colours, toon shading and ink outlines, pixel textures set to Closest.
+
 ## 3.36.1
 
 - README: OpenCode install steps (clone into `~/.config/opencode/skills`, then `agents.mjs write --opencode`), and what depends on the model.

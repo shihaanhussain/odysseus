@@ -3,7 +3,7 @@
 Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.**
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -42,7 +42,10 @@ Lighting: key, rim, fill, practicals, haze
 Finish: grade, bloom, grain, vignette
 Assets: the maker's models and pictures, and what each is for
 Output: the project folder and what is delivered
+Check: one fact anyone can confirm by pausing on a named frame
 ```
+
+**The Check line** is the shot's own test, written before building: a frame number and something countable or visible there ("at frame 72 only the teal seat is still down", "halfway through, part of the word is still covered", "the dot on the small wheel is back at the top"). If a viewer pausing on that frame cannot see it, the shot has not landed, however good it looks.
 
 A shot that matches no style still has one of eight structures; borrow the nearest style's layout and pitfalls:
 
@@ -165,6 +168,39 @@ The eye follows about four moving things; past that, motion becomes texture. Fig
 - **Maps and terrain:** real shapes only, from a map or elevation data the maker supplies or a cited source; never a coastline from memory. A route is a curve on the surface drawn on, constant width on screen, its leading end a little ahead of frame centre. Terrain needs large, medium and fine detail, materials by height and slope, and distance haze, or it reads as a tabletop.
 - **Data:** geometry computed from the numbers, baseline at zero; print each value beside its measured height. Long lens, near square-on, one accent, labels on the data, every number the maker's own.
 
+## Small story shots
+
+Six seconds can hold a whole story when one thing breaks a pattern. Four kinds work well, and each has its own way of going wrong:
+
+- **A product doing one thing:** a lid that hovers, aligns and drops the last bit in four frames; a dial clicking through marked stops; foam that dents and slowly recovers. One action, a close lens (85 mm or longer), the product still and the light showing the change (a raking light turns a dent into a moving crescent). Model it yourself and keep it unbranded.
+- **A miniature gag:** a pattern, a pause, a payoff. Fourteen seats fold up and one waits; a short queue stands still while the long one clears; a clock scoots out of reach. Hold the odd one out long enough to read on a phone (about two seconds) before it pays off, and keep the camera fixed or barely moving so the eye finds it.
+- **How something moves:** drive the motion from the geometry, never by eye, so contact holds on every frame. A rolling thing turns by distance over radius (in radians); a belt pulley half the size turns twice as often; a follower on an off-centre wheel rides on the wheel's edge; hinged parts are parented to the hinge before them. Use a square-on or orthographic camera so the mechanism reads, and painted dots or marks to make turning visible.
+- **Numbers you can see:** count real objects instead of drawing a chart: 3 lit windows of 20, two rows of trays with the same total, six cubes in a six-cell crate and two left over. The numbers on screen and the objects must agree, so count them in code. A missing value is shown as missing (a dash, no column), never as zero.
+
+**Transitions inside one shot:**
+- **Hidden cut:** something near the lens (a mug, a door, a passing shadow) fills every edge of the frame for at least one frame; swap the set behind it, keeping the lens and the move.
+- **Match cut:** two sets framed so a shape (a cup rim, a wheel, the moon) has the same screen centre and size on both sides of the cut. Check it by laying the last frame before the cut over the first frame after it at half opacity: one outline is right, a double outline shows the jump.
+
+```sh
+ffmpeg -i before.png -i after.png -filter_complex "[1]format=rgba,colorchannelmixer=aa=0.5[b];[0][b]overlay" cutcheck.png
+```
+
+- **Scale reveal:** start at the subject's own height so the set reads full size, then pull back to show it as a model, with one everyday object (a pencil, a mug) entering only after the reveal.
+- **Reflection or parallax:** start on a reflection or a flat-looking layered card, then tilt or slide just far enough to show what is real; flat layers at three depths shift by different amounts, and the move can return exactly to its start.
+
+## A whole Short in Blender
+
+A narrated Short of many cuts is still one `.blend`:
+
+- Each set is a collection; each character is a collection that is duplicated (linked duplicates for repeats).
+- **One camera per shot**, switched by timeline markers bound to cameras, so a single render holds every cut: `m = scene.timeline_markers.new("s03", frame=212); m.camera = cam03`. Shot frames come from the voice's word timings (frame = time x 30), cutting where the idea changes.
+- Something moves in every frame: a push of 5 to 15 percent, a breath, a blink. Draft-check four to six key frames before the full render.
+- **Size and engine:** a Short is 1080x1920, not 4K (4K quadruples the time and nobody sees it on a phone). Flat, toon and blocky looks render in EEVEE (about 0.3 to 1.5 s a frame, so a minute renders in under an hour); lit 3D looks in Cycles at 32 to 64 samples with the denoiser, about 4 s a frame at most.
+- **Flat colour looks** use the Standard view transform, not AgX, or the colours wash out. A hex colour is sRGB; convert it before typing it into Base Color: each channel c = ((h/255 + 0.055) / 1.055) ^ 2.4 (below 0.04045, h/255 / 12.92).
+- **Toon shading:** Principled into Shader to RGB, into a constant Color Ramp of three or four steps (the darkest never black), into Emission. Ink outline: a Solidify modifier with negative thickness, flipped normals and a dark outline material with backface culling.
+- **Pixel and voxel worlds:** make 16x16 textures in code with your own palette and set the Image Texture node to Closest, so the pixels stay sharp; never a game's textures or skins.
+- Voice, captions, mix and checks run through this skill as for any film (`say.mjs`, `sound.mjs`, `mix.mjs`, `qc.mjs`); watch the whole cut on a contact sheet (`sheet.mjs`) for props sinking into floors, a camera inside a head, a frame where nothing moves and captions over faces.
+
 ## Blender 5 traps
 
 - From 5.0 an action has no `fcurves`; they live in a channelbag for the action's slot (`bpy_extras.anim_utils.action_get_channelbag_for_slot(action, slot)`). `keyframe_insert` works everywhere.
@@ -174,7 +210,7 @@ The eye follows about four moving things; past that, motion becomes texture. Fig
 
 ## Test still, then render
 
-1. Render one 4K still at the hero moment (one per state for a shot with a big change). Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
+1. Render one 4K still at the hero moment (one per state for a shot with a big change), plus the opening frame, the closing frame and the frame the Check line names. While building, iterate at a quarter of the size with the same frame numbers, so the timing never changes. Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
 2. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
 3. Show the still. No full render until the maker approves it.
 4. **Time one frame at final settings** and keep the whole render under three hours: 90 frames at most 120 s a frame, 120 at 90 s, 150 at 72 s, 180 at 60 s, 240 at 45 s. Over budget: lower samples (noise threshold 0.03 to 0.05 with the denoiser), fewer bounces, thinner or smaller volumes, hide what the camera never sees, persistent data on; lower the resolution last and only with a yes. Tell the maker the estimate.
@@ -208,4 +244,4 @@ The eye follows about four moving things; past that, motion becomes texture. Fig
 
 Heavy grain; a dial behind glass rendered dark; a hand-built animal that looked childish; a 3D demo on black; a flat glow halo; a page flipped with objects on it; interface laid on as a flat overlay; a diagonal wireframe on a face; stiff walking figures (let them stand and look around); invisible beams; a callout that drifted off the edge mid-orbit; handwriting in a typed font; mist so thick the horizon vanished; a planet cut off at the frame edge; the blank back of a turning card; a planned light burst missing from the render; a render that ran far past budget. Each has its fix above.
 
-Credit: the method, house rules and fixes here are rewritten in our own words from the finn-x-blender-mcp skill.
+Credit: the method, house rules and fixes here are rewritten in our own words from the finn-x-blender-mcp skill; the Check line, small story shots and the match-cut overlay from The Blender Shot Book; the whole-Short build from the fuckscales Blender skill and its 4K Shot Recipe Library.
