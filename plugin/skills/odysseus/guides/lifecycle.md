@@ -353,10 +353,10 @@ Read `guides/archive.md`; `archive.mjs --pack`, `--keep`, `--library`, `--next`.
 Each project runs only the stages it needs: `node scripts/project.mjs road <folder>` adds the five film-set stages (finance, crew, locations, schedule, deliver; `guides/production.md`) when the project films real people or places, and skips a stage that does not fit with the reason. The maker sees the road at Stop 1.
 
 
-Each stage can be done by its own agent: a producer, ideas, researcher, planner, rights clearer, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, test screener, packager, publisher, promoter, analyst, business manager and archivist. Each one reads the project folder, does only its stage, hands in its files and stops at a gate. Nothing moves on until the maker says yes.
+Each stage can be done by its own agent: a producer, ideas, researcher, planner, rights clearer, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, test screener, packager, publisher, promoter, analyst, business manager and archivist. The five film-set stages have their own agents too (line producer, casting director, location manager, 1st assistant director, distribution manager): 26 in all. Each one reads the project folder, does only its stage, hands in its files at its gate and stops. A stage whose check passes is approved by that check; the maker says yes only at the two stops (after light, after package) and at posting, and sees everything since the last stop there (`--every` to approve every stage yourself).
 
 ```sh
-node scripts/agents.mjs list                      # the 21 agents, what each hands in and what the maker approves
+node scripts/agents.mjs list                      # the 26 agents (21 core, 5 film-set), what each hands in and what the maker approves
 node scripts/agents.mjs go <folder>               # the whole road in one command, one line per stage (--every: you OK every stage)
 node scripts/agents.mjs run <folder>              # which agent works next, or which gate waits for you
 node scripts/agents.mjs brief script <folder>     # the full task for the writer: brief, picks, your own lessons, tools, rules

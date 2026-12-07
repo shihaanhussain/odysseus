@@ -19,7 +19,7 @@ node scripts/project.mjs road <project> --back screen                      # und
 - **Outside money, insurance or paid people:** add `finance`.
 - **Cinemas, festivals, buyers or press:** add `deliver`.
 
-Skip a core stage only when it truly does not fit, and write the maker's reason. The maker's two stops and posting (purpose, light, package, publish) are never skipped. The maker sees the whole road at Stop 1 and can add or drop any stage.
+Skip a core stage only when it truly does not fit, and write the maker's reason. The intake (purpose), the maker's two stops (light, package) and posting (publish) are never skipped. The maker sees the whole road at Stop 1 and can add or drop any stage.
 
 ## The five film-set stages
 

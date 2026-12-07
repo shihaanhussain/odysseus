@@ -166,6 +166,7 @@ const CMDS = [
   ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out) && /spend\.mjs/.test(r.out) && /watch\.mjs/.test(r.out)],
   ['go runs the road and stops at the next agent', () => run('agents.mjs', ['go', proj]), r => /next  purpose/.test(r.out)],
   ['an unfinished stage is not handed in', () => run('agents.mjs', ['gate', 'idea', proj]), r => r.code === 2 && /Not handed in/.test(r.out)],
+  ['a script with a [YOU: ...] open is not handed in', () => { const f = path.join(proj, 'script.txt'), old = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, old + '[0:00] SEE: a hand\nHEAR: You cannot tickle yourself.\n[0:04] SEE: the brain\nHEAR: [YOU: what would you say to a friend here?]\n'); const r = run('agents.mjs', ['gate', 'script', proj]); fs.writeFileSync(f, old); return r; }, r => r.code === 2 && /\[YOU: \.\.\.\] still open/.test(r.out)],
   ['a second chat cannot take a stage in progress', () => { run('agents.mjs', ['brief', 'purpose', proj]); const r = spawnSync(process.execPath, [path.join(skill, 'scripts/agents.mjs'), 'brief', 'purpose', proj], { encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: 'another-chat' }, cwd: skill }); return { code: r.status, out: r.stderr }; }, r => r.code === 2 && /Another chat/.test(r.out)],
   ['the tool advisor ranks what fixes a problem', () => run('advise.mjs', ['test']), r => r.code === 0],
   ['seven intake questions', () => run('project.mjs', ['questions', '--json']), r => JSON.parse(r.out).questions.length === 7],
