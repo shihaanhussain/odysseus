@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.35.0
+
+- **UGC ads** in guides/kits.md: the AI presenter's bible, the set, the product named as in the script, the script shape, making it at 9:16, and the checks (face, hands, readable label, AI label, never posed as a real customer review).
+- **Face lock, full body, sheet** in guides/characters.md: the order for a near-real character, the face checklist down to the glasses frame, and texture words against the waxy AI face.
+- **Locations decide the light:** no sunbeams in a reference, nothing stray in frame, rooms at a three-quarter angle, one set per story day.
+- **A labelled shot sheet** in guides/ai-video.md: scene, character, action, camera, timing and negative for every clip, kept as shots.json.
+
 ## 3.34.0
 
 - **GSAP and Theatre.js guides** in guides/tools/ (seek the timeline from `t`; render from the saved keyframes with the studio left out), in the engines tables and the tool advisor.

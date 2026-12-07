@@ -28,6 +28,17 @@ Log money with any result: `--spent` and `--earned` are totals so far. Something
 - **Stage 13 (package):** the cover, the headline, the button text, and every size the platform needs (9:16, 1:1, 16:9).
 - **Stage 14 (publish):** the maker launches it in their ad account; nothing is posted or paid for by the agent. Log `--spent` and `--earned` at each check-in.
 
+## UGC ad (an AI creator holding the product)
+
+A UGC ad looks like a person filmed on a phone talking about a product. Style: `ugc-ad`. With an AI presenter:
+
+1. **The presenter's bible first**: face lock, full body, sheet (`guides/characters.md`). Build it once; reuse it in every ad for that brand.
+2. **The set:** a real-looking room or street, three-quarter angle, no sunbeams, nothing stray in frame.
+3. **The product picture**, saved under the exact name the script uses, so every tool and every line points at the same thing.
+4. **The script:** a hook in the first second, a problem, the product in use, one call to action, in the presenter's own casual words; every claim true and provable.
+5. **Make it** in the maker's UGC or video tool (sheet as the start frame, product as a second reference, 9:16), quoting the credits first; or film a real person.
+6. **Check every clip** against the sheet (face, glasses, hands holding the product, the label readable) and label it as AI where the platform asks. Never present an AI presenter as a real customer's review.
+
 ## Campaign
 
 A campaign is a set of pieces on one idea, run over weeks.

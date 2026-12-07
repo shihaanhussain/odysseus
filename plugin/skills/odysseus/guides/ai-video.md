@@ -53,6 +53,19 @@ Keep the style, the face, the clothes and the light of the start frame.
 
 `make.mjs --lint` flags hype words, more than one camera move, several actions in sequence, negatives, requests for text or logos, moves models fake badly, crowds, detailed hand work and named artists.
 
+### A labelled shot sheet for every clip
+
+Turn the idea into labelled parts before writing the prompt, so none is forgotten and each clip of a set is written the same way. Keep it as `shots.json` (or a table) in the project:
+
+- **scene:** the set (from `assets/sets/`), the time of day, the light.
+- **character:** the card from the bible, pasted word for word, and the reference sheet as an image.
+- **action:** one action, and what is in hand (a product named exactly as in the script).
+- **camera:** the shot size and one move, or locked off.
+- **timing:** the length, and on which second the action lands.
+- **negative:** what must not appear; it goes in the tool's negative field, not in the motion prompt.
+
+Then write each motion prompt from its fields, in plain words (`make.mjs --lint` checks it).
+
 ## Keeping characters consistent
 
 Faces and clothes drifting between shots is the biggest problem with video models.

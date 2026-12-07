@@ -40,6 +40,18 @@ Make it once and save it in the project folder (`assets/characters/<name>/`). Ev
 A good card: *"Mara, 58, broad and short, weathered brown skin, square jaw, grey hair in a low knot, round steel glasses, navy wool coat over an orange knitted jumper, black rubber boots."*
 A weak card: *"an old woman with a kind face in warm clothes"*. Every word is a blank the model fills differently each time.
 
+**For a near-real person (an AI creator, a UGC presenter), build the bible in three pictures, in this order:**
+
+1. **Face lock.** Describe more than feels needed: age, bone structure and face shape, skin tone and texture (pores, freckles, stubble, a small mark), eye colour and shape, brow shape, hair colour, length, texture and parting, and glasses down to the frame shape, colour and thickness. Add the maker's reference photos if the character is based on someone who agreed to it. Make one close-up: head to upper chest, square to the camera, plain background, soft even light. Approve it before anything else. Texture words (pores, fine lines, a little asymmetry) keep the face from the smooth, waxy look that gives AI away.
+2. **Full body from the face lock.** Give the approved close-up as the reference and ask for the same face, then add height, build, proportions, the outfit down to the shoes, and a natural stance. Same light and background as the face lock, so the two read as one photo shoot.
+3. **The sheet.** Front, back (head visible), side profile and the face close-ups on one sheet. It is the reference for every later picture and clip, in every campaign.
+
+**Locations decide the light on the face.** A bad set makes a good character look wrong:
+- No dramatic sunbeams, light rays or blown-out windows: once in a reference, the model repeats them in every shot.
+- Check the set picture for stray people, signs and objects. Whatever is in it ends up in the video.
+- Shoot rooms at a three-quarter angle with two walls in view. Head-on flattens the space and hides half of it.
+- Keep one set per story day, like the outfit, and save it beside the character as `assets/sets/<name>.jpg`.
+
 ## 3. Keeping it the same, by way of making
 
 ### Drawn in code (free, exact)
