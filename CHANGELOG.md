@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.20.1
+
+- The tool advisor also suggests the seven free open-source Craft apps (FilmCraft, EffectCraft, PhotoCraft, VectorCraft, LightCraft, DesignCraft, PdfCraft) as stand-ins for the Adobe apps, marked to try on a copy first.
+
 ## 3.20.0
 
 - The tool advisor: `advise.mjs <project>` matches how the maker wants to work (paid AI, online tools, open source or a mix) to the tools that kind of film needs, says which are already installed, and ranks the missing ones by what they fix (render queue, background removal, upscaler, word aligner, shot checker, face check, lip sync, depth, voice clean-up, stem split, project backup). `--problem` finds the tool for a problem that keeps coming back. It installs nothing.
