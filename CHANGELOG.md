@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.24.3
+
+- The voice is the maker's choice: their own recording or any voice tool they have, such as ElevenLabs or Fish. Only with none does the skill use the computer's own voice.
+
 ## 3.24.2
 
 - No voice tool and no recording: the skill now makes the voice with the computer's own voice (`ways.mjs --say`: Windows' built-in speech, Mac say, or espeak-ng on Linux) instead of stopping to ask. It says the voice is robotic and that a natural one needs a voice tool or Kokoro/Piper. New eval rule: computer-voice.
