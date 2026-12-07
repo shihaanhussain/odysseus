@@ -35,6 +35,10 @@ No model writes an enjoyable script on its own: it writes a clean, forgettable a
 
 A maker with no material yet still gets a draft, marked as a draft, full of `[YOU: ...]` questions instead of invented colour. A handwritten script from the maker skips step 1 and 2: the model only checks, times and labels it, and suggests cuts.
 
+### Voice DNA
+
+Before writing for a channel, read the maker's last five videos (transcripts) or, with no channel yet, one paragraph they write the way they talk. Write `voice.md`: eight rules they can edit (how they open, their average sentence length, words they repeat, how they joke, how they explain, how they close, what they never say, how they address the viewer). Every script is checked against those rules before it is shown, and a line that breaks one is rewritten.
+
 ## Step 1. The opening: triple hook
 
 Every video opens with three moves, before any method:

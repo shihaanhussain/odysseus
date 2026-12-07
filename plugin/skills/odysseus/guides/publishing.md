@@ -160,6 +160,10 @@ Formats that broke out again and again: a map that moves, a 3D cutaway of an obj
 | Challenge | I only ate food from 1850 for a day |
 | Truth | Goldfish do not have a 3 second memory |
 
+### Packaging lab
+
+For each idea: five titles from the formulas the niche teardown found (never a copied title), each under 60 characters, scored 1 to 5 on curiosity, clarity and honesty; keep the best three. Then two thumbnail concepts: what is on screen, how many words, where the face looks, which one colour pops. Title and thumbnail tell one story together and never repeat each other.
+
 ### No slop in titles
 
 - No "Unlock the secrets of", "You won't believe", "The ultimate guide to", "Everything you need to know", "Game-changer".

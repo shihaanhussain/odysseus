@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.41.0
+
+- **Niche teardown** (guides/idea.md): from the videos blowing up in a niche to the maker's scripts, like a forensic analyst first and a writer second. A wrong number is worse than a missing one: every claim DATA or GUESS, "not available" instead of a guess, and every plan ends with WHY THIS COULD FAIL.
+- `niche.mjs`: `rank` (outlier score against each channel's last 10 videos, views per day, scale left out, channels near the maker's size first, a warning under 6 outliers), `teardown` (one file per video), `patterns` (PATTERN in 4 or more, SIGNAL in 2 or 3, noise once), `gaps` (questions asked many times and answered by none) and `audit` (the claim table).
+- Voice DNA (eight rules from the maker's last five videos) in guides/script.md, and the packaging lab (five titles scored on curiosity, clarity and honesty, two thumbnail concepts) in guides/publishing.md; the ideas, writer and packager agents use them.
+
 ## 3.40.1
 
 - **Across the board:** 16 agents' briefs (idea, research, script, crew, board, look, locations, camera, light, make, edit, sound, finish, screen, package, publish) now carry their own gate whenever a picture or clip comes from an AI model, and do not hand in until it passes.

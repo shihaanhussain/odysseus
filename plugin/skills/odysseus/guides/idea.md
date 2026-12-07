@@ -11,7 +11,7 @@ node scripts/ideas.mjs --score ideas.txt --for shorts    # rank your list: clear
 ```
 
 <!-- contents -->
-**Contents:** What a good idea is · Where ideas come from · Outliers · Proven formats · Their own words · Angles: many ways into one topic · Sharpen the idea · Test before you make · Scoring a list · Series · Short-form ideas · No slop in ideas · Check before you move on · Levels
+**Contents:** What a good idea is · Where ideas come from · Outliers · Proven formats · Niche teardown: from what is blowing up to the maker's scripts · Their own words · Angles: many ways into one topic · Sharpen the idea · Test before you make · Scoring a list · Series · Short-form ideas · No slop in ideas · Check before you move on · Levels
 <!-- /contents -->
 
 ## What a good idea is
@@ -67,6 +67,23 @@ An outlier is one video that beat its channel. A **proven format** is a whole pa
 **Event waves.** Before a big release (a game, a film, a phone, a sports final), new pages appear around it and many grow in weeks. The formats that repeat: everything to know before it comes out, what the new one can do that the old one could not, how big it is (maps or objects compared), the history of how it was made, an hour-by-hour first day, the last day with the old one, fan-made extras (a radio station, a loading screen, a poster), and "what if" shorts set in its world. Start before the date, use only footage and names you have the rights to (`guides/rights.md`), and expect the wave to fade within weeks of release.
 
 (The ideas in this section are credited in `CREDITS.md`.)
+
+## Niche teardown: from what is blowing up to the maker's scripts
+
+When the maker wants to know what works in their niche and wants scripts built on it, work like a forensic analyst first and a writer second: trust data, doubt every result, never trust a fluke. **A wrong number is worse than a missing one**: write "not available" and move on, and mark every claim DATA (from a tool, with its date) or GUESS.
+
+1. **Ask first** (the intake already covers it): the niche in one line, their channel link or "none yet", Shorts, long or both, who the viewer is and what they want, and the goal in 30 days (views, subscribers or sales).
+2. **Search like a viewer.** Eight phrases a viewer would type (questions, "how to", "vs", mistakes, results). For each, the top videos of the last 30 days and of all time, from the stats tool the maker has (vidIQ, YouTube search, a spreadsheet): about 40 videos with title, channel, views, likes, comments, published date, length, link and the channel's middle views over its last 10 videos. Save as `videos.csv`.
+3. **Rank the outliers:** `niche.mjs rank videos.csv --mine <their subscribers> --out outliers.txt`. OUTLIER SCORE = views / the channel's middle views over its last 10 videos; views per day so old videos do not win by age; a big number from a big channel is scale, not an outlier; channels near the maker's size win ties. Fewer than 6 real outliers: say so and do not stretch the conclusions.
+4. **Tear down the top 10:** `niche.mjs teardown <folder>` writes one file per video. Fill each from the page, transcript and comments: the exact title and its trigger, tags, thumbnail, the first 30 seconds word for word and the hook type, the beats with timestamps, length, where the payoff lands, how often a new idea starts, sound, the top 20 comments grouped, and two sentences on why it worked, from this data only.
+5. **Patterns:** `niche.mjs patterns <folder>`. What repeats in 4 or more of 10 is a PATTERN, 2 or 3 a SIGNAL, once is noise. For each pattern: the count, one exact example and the rule to copy (title formula, hook type, structure, length).
+6. **Gaps:** `niche.mjs gaps comments.txt --answered titles.txt`. Questions asked many times and answered by none of the videos: demand with no supply, the best topics, with the number of comments behind each.
+7. **The maker's voice** (`guides/script.md`, "Voice DNA") before a word is written.
+8. **Packaging lab, retention map, scripts:** titles and thumbnails as in `guides/publishing.md` ("Packaging lab"); scripts from the maker's raw material on the retention arc, a new idea at least every 45 to 60 seconds in long videos and no stretch over 90 seconds without one. Copy the mechanic, never the content: no reused sentences, examples or titles.
+9. **Audit before showing:** a table `claim | source | DATA or GUESS | passed` checked with `niche.mjs audit claims.md`; a hook not from the data, a copied sentence, an unsourced number, a title over 60 characters or a line that breaks the voice rules fails and is rewritten.
+10. **The plan:** which video goes first and why, what each links to, the one number per video that decides after 7 days whether to make more (click rate, average view duration, new subscribers), and two Short cut-downs per long video (the line to start on, the line to stop on, the on-screen hook). End with **WHY THIS COULD FAIL**: each risk in one line, with its fix.
+
+Every file starts with its date and the source of its data. Nothing is posted, uploaded, changed or deleted without the maker's yes.
 
 ## Their own words
 
