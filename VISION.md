@@ -51,6 +51,7 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | Credits never go over the maker's cap | yes | spend.mjs |
 | A crash or restart loses nothing (renders resume, brain backed up daily, full drive refused) | yes | render.mjs --parts, brain-store.js, watch.mjs |
 | Two chats never work the same stage | yes, Claude Code only | agents.mjs |
+| Suggests the tools a pipeline is missing, before they are missed | yes, list kept by hand | advise.mjs |
 | Errors in plain English | yes | oops.js |
 | Every release graded; any version can come back | yes | tools/evals.mjs, evals/, fallback/, git tags |
 | Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

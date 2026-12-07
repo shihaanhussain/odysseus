@@ -51,6 +51,8 @@ Ask before spending credits and never post anything: those two gates stay with t
 
 Every agent may need a tool the maker does not have: a stats service (vidIQ, NexLev), an image or video model, a voice, a research tool. Never stop and never fake the result. Offer two ways in one question, with the cost and what each loses: (1) look it up on the internet, with deep research or a web search when the host has it, for a free or cheaper tool that does the job (judge each find with `toolbox.mjs tip`); (2) do it locally in code: this skill's own scripts and browser kit, ffmpeg, Remotion (2D motion), three.js (3D in the browser) or Blender (3D, slowest, needs Blender). `ways.mjs` lists both routes per job. Numbers no tool can fetch, ask the maker for.
 
+**Suggest the tools before they are missed.** After the intake, and whenever a problem comes back a second time (fringes, stalls, misheard names, face drift, noise), run `node scripts/advise.mjs <project> [--pipeline blender|code|ai|talk] [--problem "<the problem>"]`. It matches the maker's answer on how to make it (paid AI, online, open source or a mix) to the tools this kind of film needs, says which are already here, and ranks the missing ones by what they fix. Show the list in plain words and ask once; install nothing without a yes, only from the official link, and test anything that changes the picture on one shot first.
+
 ## The map: open the part the job needs
 
 | The job | Open |

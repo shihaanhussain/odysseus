@@ -127,25 +127,21 @@ function brainFor(d, stage) {
 // ---- questions: asked before anything is made. Each has a link to read when the maker is not sure.
 const SITE = 'https://shihaanhussain.github.io/style-bible', GH = 'https://github.com/shihaanhussain/style-bible';
 const web = g => (g.match(/guides\/([a-z-]+)\.md/g) || []).map(x => `${SITE}/${x.slice(7, -3)}-guide/`).join(' ');
+// seven short questions, each one line with options, that still cover everything: two answers share a question where they belong together
 const QUESTIONS = [
-  { key: 'title', q: 'What is the video about, in one line?', options: ['A topic I have', 'An idea I want help finding', 'A product or service', 'A story'], unsure: `${SITE}/idea-guide/`, flag: 'the title' },
-  { key: 'who', q: 'Who is it for? One kind of person, not "everyone".', options: ['Beginners in the topic', 'Fans who know it well', 'Kids or students', 'Buyers or clients'], unsure: `${SITE}/lifecycle-guide/`, flag: '--who' },
-  { key: 'for', q: 'Where will they watch it?', options: ['YouTube long', 'YouTube Shorts', 'TikTok', 'Instagram Reels', 'Facebook', 'A client or website'], unsure: `${SITE}/publishing-guide/`, flag: '--for' },
-  { key: 'will', q: 'What should they feel or do at the end?', options: ['Learn one thing', 'Laugh', 'Feel something', 'Follow for more', 'Buy or book', 'Share it'], unsure: `${SITE}/lifecycle-guide/`, flag: '--will' },
-  { key: 'seconds', q: 'How long?', options: ['15-30 s', '31-60 s', '1-3 min', '8-20 min'], unsure: `${SITE}/lifecycle-guide/`, flag: '--seconds' },
-  { key: 'have', q: 'What do you already have?', options: ['My face on camera', 'My own voice', 'Footage or photos', 'A brand, colours, music', 'Nothing yet'], multi: true, unsure: `${SITE}/plan-guide/`, flag: '--have' },
-  { key: 'edge', q: 'What should make it better than the rest of the videos on this topic?', options: ['An angle only I have (my test, trade, trip, opinion)', 'A look nobody in the niche uses', 'Deeper research and proof', 'Directed like a film (a director\'s method)', 'You decide, show me ranked choices'], unsure: `${SITE}/direction-guide/`, flag: '--edge' },
-  { key: 'director', q: 'Direct it in the way of a director?', options: ['Show me the ranked directors', 'Pick one for me', 'No director'], unsure: `${SITE}/direction-guide/`, flag: '--director' },
-  { key: 'budget', q: 'Budget for paid tools and credits?', options: ['Free only', 'A little (credits I already have)', 'A real budget'], unsure: `${SITE}/plan-guide/`, flag: '--budget' },
-  { key: 'earns', q: 'Will this video earn money (ads, sponsor, client)?', options: ['Yes', 'Not yet', 'No'], unsure: `${SITE}/money-guide/`, flag: '--earns' },
-  { key: 'level', q: 'How much have you made before?', options: ['First video', 'Getting good', 'Pro'], unsure: `${SITE}/lifecycle-guide/`, flag: '--level first|good|pro' },
-  { key: 'post', q: 'When should it go out?', options: ['This week', 'In two weeks', 'A date I will give', 'No date'], unsure: `${SITE}/plan-guide/`, flag: '--post YYYY-MM-DD' },
+  { key: 'title', q: 'What is it about, in one line?', options: ['A topic I have', 'Help me find an idea', 'A product or service', 'A story'], unsure: `${SITE}/idea-guide/`, flag: 'the title' },
+  { key: 'who', q: 'Who is it for, and what should they feel or do at the end?', options: ['Beginners, learn one thing', 'Fans, feel something', 'Kids or students', 'Buyers, buy or book', 'Anyone, laugh and share', 'Followers, follow for more'], unsure: `${SITE}/lifecycle-guide/`, flag: '--who --will' },
+  { key: 'for', q: 'Where, how long, and by when?', options: ['Shorts, Reels or TikTok, under 1 min', 'Facebook or Instagram, 1-3 min', 'YouTube, 8-20 min', 'A client or website', 'Post this week, a date, or no date'], unsure: `${SITE}/publishing-guide/`, flag: '--for --seconds --post' },
+  { key: 'have', q: 'What do you already have?', options: ['My face or voice', 'Footage or photos', 'A brand, colours, music', 'Nothing yet'], multi: true, unsure: `${SITE}/plan-guide/`, flag: '--have' },
+  { key: 'edge', q: 'What should make it better than the rest on this topic?', options: ['An angle only I have', 'A look nobody in the niche uses', 'Deeper research and proof', 'Directed like a film (show me directors)', 'You decide'], unsure: `${SITE}/direction-guide/`, flag: '--edge --director' },
+  { key: 'make', q: 'How should it be made, and what can it spend?', options: ['Free, open source on my computer', 'Online tools, free tiers', 'Paid AI, credits I have', 'A real budget, best tools', 'You decide'], unsure: `${SITE}/plan-guide/`, flag: '--make open|online|paid|mix --budget' },
+  { key: 'level', q: 'Your first video, and will it earn money?', options: ['First video, no money yet', 'First video, it must earn', 'I post often, it earns', 'Pro or client work'], unsure: `${SITE}/money-guide/`, flag: '--level first|good|pro --earns' },
 ];
 if (cmd === 'questions' || cmd === 'ask') {
   if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/style-prompts/examples' } }, null, 1)); process.exit(0); }
   console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
   QUESTIONS.forEach((x, i) => console.log(`${String(i + 1).padStart(2)}. ${x.q}\n    ${x.options.join(' / ')}\n    Not sure? ${x.unsure}\n`));
-  console.log(`Still unsure what to make? Browse the styles at ${SITE}/ , the whole road at ${SITE}/lifecycle-guide/ , worked examples at ${GH}/tree/main/plugin/skills/style-prompts/examples\n\nThen record the answers:\n  ${S('project.mjs')} new "<title>" --for shorts --seconds 45 --who "..." --will "..." --have "..." --edge "..." --budget free --earns no --level first --post YYYY-MM-DD`);
+  console.log(`Still unsure what to make? Browse the styles at ${SITE}/ , the whole road at ${SITE}/lifecycle-guide/ , worked examples at ${GH}/tree/main/plugin/skills/style-prompts/examples\n\nThen record the answers:\n  ${S('project.mjs')} new "<title>" --for shorts --seconds 45 --who "..." --will "..." --have "..." --edge "..." --make open --budget free --earns no --level first --post YYYY-MM-DD`);
   process.exit(0);
 }
 
@@ -171,6 +167,7 @@ if (cmd === 'new') {
   fs.writeFileSync(path.join(d, 'brief.md'), bt);
   p.answers = Object.fromEntries([['Who', ans('who')], ['Where', ans('where') || plat], ['After watching they will', ans('will')], ['Length and shape', `${p.seconds} seconds, ${p.shape}`], ['What we already have', ans('have')]].filter(([, v]) => v)); p.answers.asked = new Date().toISOString().slice(0, 10);
   if (ans('edge')) p.edge = ans('edge');
+  if (ans('make')) p.make = ans('make'); // advise.mjs reads it: which tools to suggest
   if (ans('earns')) p.money = /^(y|yes|true)/i.test(ans('earns'));
   if (ans('director')) p.picks = { ...(p.picks || {}), director: ans('director') };
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');

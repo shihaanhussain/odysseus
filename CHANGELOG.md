@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.20.0
+
+- The tool advisor: `advise.mjs <project>` matches how the maker wants to work (paid AI, online tools, open source or a mix) to the tools that kind of film needs, says which are already installed, and ranks the missing ones by what they fix (render queue, background removal, upscaler, word aligner, shot checker, face check, lip sync, depth, voice clean-up, stem split, project backup). `--problem` finds the tool for a problem that keeps coming back. It installs nothing.
+- A shorter intake: seven one-line questions instead of twelve, covering the same answers, plus how it should be made.
+- Test sheet: 66 rules, 28 commands.
+
 ## 3.19.1
 
 - Every agent brief now carries the credit-cap check and the watchdog rule, so a subagent that reads only its brief follows them too.

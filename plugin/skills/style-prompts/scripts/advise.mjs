@@ -1,152 +1,76 @@
 #!/usr/bin/env node
-// What your video does now, and what would work better for your niche and platform. See guides/script.md.
-//   node scripts/advise.mjs script.txt --niche "history explainers" --platform shorts [--seconds 60]
-//   node scripts/advise.mjs video.mp4  --niche "true crime" --platform tiktok      (words read with whisper.cpp)
-//   node scripts/advise.mjs --test
-// Three parts: the story style it uses now and the one that fits better, how many words a second (overload
-// or dead air), and the thumbnail or cover that works best on that platform. Ends with the few questions
-// still open, all in one go.
+// The tool advisor: which tools this kind of film needs, which are already here, and which missing one would help most,
+// matched to how the maker wants to work (paid AI, online tools, open source on their machine, or a mix).
+//   node scripts/advise.mjs [project] [--pipeline blender|code|ai|talk] [--make open|online|paid|mix] [--connected "fish audio, higgsfield"]
+//   node scripts/advise.mjs --problem "fringes keep showing in the audit"     the tool that fixes a problem that keeps coming back
+//   node scripts/advise.mjs test
+// It only suggests. Nothing is installed without the maker's yes, and only from the official link it gives.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { args } from './browser.mjs';
+import { spawnSync } from 'node:child_process';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const M = JSON.parse(fs.readFileSync(path.join(here, 'methods.json'), 'utf8'));
-const VERTICAL = /short|reel|tiktok|vertical|facebook/i;
-const PLATFORM = { shorts: 'YouTube Shorts', youtube: 'YouTube long', long: 'YouTube long', reels: 'Instagram Reels', instagram: 'Instagram Reels', tiktok: 'TikTok', facebook: 'Facebook Reels' };
-const platformName = p => PLATFORM[String(p || '').toLowerCase().replace(/s$/, '') + 's'] || PLATFORM[String(p || '').toLowerCase()] || null;
-const STOP = new Set('the a an and or of to in on is it that this for with as at by be are was were you your i he she they we his her their its from but not so if then than just all can what how why when who which do does did have has had there here about into out up over more most very'.split(' '));
-const content = s => s.toLowerCase().match(/[a-z0-9']+/g)?.filter(w => !STOP.has(w) && w.length > 2).map(w => w.replace(/(ing|ed|es|s)$/, '')) || [];
-const sentencesOf = text => text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [];
+// [id, name, kind, pipelines, commands that prove it is installed, what it fixes, what it gains, official link, problems it answers, test on one shot first]
+// kind: open = free, runs on the machine; online = a website or connector, free tier; paid = credits or a subscription
+export const TOOLS = [
+  ['git', 'Git', 'open', 'all', ['git'], 'versions of scripts, scenes and looks kept as _bak copies, so nobody knows which made which film', 'every change saved and undoable; an approved look comes back exactly', 'https://git-scm.com/downloads', /bak|version|lost|which (file|script)|undo|restore/i, 0],
+  ['ffmpeg', 'ffmpeg', 'open', 'all', ['ffmpeg'], 'no way to join, encode, level sound or check a film', 'every render, mix and check in this skill', 'https://ffmpeg.org/download.html', /encode|join|loud|mp4/i, 0],
+  ['blender', 'Blender', 'open', 'blender', ['blender'], 'no 3D world, props or cast', '3D sets and characters rendered in any look', 'https://www.blender.org/download/', /3d|scene|set/i, 0],
+  ['flamenco', 'Flamenco (Blender\'s render manager)', 'open', 'blender', ['flamenco-manager', 'flamenco-worker'], 'home-made retry loops, programs left running after a stop, two renders fighting over one graphics card', 'a real render queue: one job after another, resumes after a crash, progress on a web page. Check that it supports the Blender version first', 'https://flamenco.blender.org/download/', /queue|gpu|graphics card|two renders|orphan|left running|retry|stall/i, 0],
+  ['rembg', 'BiRefNet background removal (through rembg)', 'open', 'blender,ai,talk', ['rembg'], 'cutouts keyed out of a colour and patched by hand; fringes in audits', 'clean edges on hair, capes and cloth straight away, the same from film to film', 'https://github.com/danielgatis/rembg', /fringe|halo|magenta|green ?screen|key(ing)?|cutout|edge|background/i, 1],
+  ['realesrgan', 'Real-ESRGAN (upscaler, anime model)', 'open', 'blender,code,ai', ['realesrgan-ncnn-vulkan'], 'renders that take hours', 'render smaller and upscale, often much faster; only if a test shows lines and texture look the same', 'https://github.com/xinntao/Real-ESRGAN/releases', /slow|hours|render time|upscal|resolution/i, 1],
+  ['mfa', 'Montreal Forced Aligner', 'open', 'all', ['mfa'], 'speech-to-text mishears names; caption timings fixed by hand', 'the script\'s exact words lined up with the voice: names spelled right, strike words on time. A heavier install', 'https://montreal-forced-aligner.readthedocs.io/en/latest/installation.html', /mishear|misspel|names? wrong|caption|timing|whisper|subtitle/i, 1],
+  ['whisper', 'Whisper (whisper.cpp or faster-whisper)', 'open', 'all', ['whisper-cli', 'whisper', 'whisperx'], 'captions typed by hand; no word timings', 'word timings for captions and cuts, free and offline', 'https://github.com/ggml-org/whisper.cpp', /transcri|caption|word tim/i, 0],
+  ['scenedetect', 'PySceneDetect', 'open', 'all', ['scenedetect'], 'the shot audit is done by reading contact sheets', 'flags shots held too long, black or frozen frames and the cut count before anyone looks', 'https://www.scenedetect.com/download/', /audit|static|held|frozen|black frame|cut count|pace/i, 0],
+  ['facecheck', 'A face match check (InsightFace or DeepFace)', 'open', 'ai,blender', [], 'a character\'s face drifts between shots and is caught only by eye', 'every frame scored against the reference face; drift flagged before the maker sees it', 'https://github.com/deepinsight/insightface', /face (drift|change)|wrong face|looks different|consisten/i, 0],
+  ['rhubarb', 'Rhubarb Lip Sync', 'open', 'blender,code', ['rhubarb'], 'mouths that flap or stay still while a cartoon character talks', 'mouth shapes timed to the voice, for drawn or 3D characters', 'https://github.com/DanielSWolf/rhubarb-lip-sync/releases', /lip ?sync|mouth|talking character/i, 0],
+  ['depth', 'Depth Anything (depth from a still)', 'open', 'code,ai', [], 'flat stills that only zoom', 'real parallax camera moves through a single picture, free', 'https://github.com/DepthAnything/Depth-Anything-V2', /flat|parallax|2\.5d|still (moves|zoom)/i, 1],
+  ['deepfilter', 'DeepFilterNet (voice clean-up)', 'open', 'all', ['deepFilter', 'deep-filter'], 'room noise, hum or echo in a recorded voice', 'a clean voice from a phone or room recording', 'https://github.com/Rikorose/DeepFilterNet', /noise|hum|echo|hiss|room sound|bad mic/i, 1],
+  ['demucs', 'Demucs (split music and voice)', 'open', 'all', ['demucs'], 'music and voice baked into one track, so the voice cannot be lifted or the music ducked', 'separate voice, music and effects stems from any mix', 'https://github.com/adefossez/demucs', /stem|separate|music under|duck|baked/i, 0],
+  ['rclone', 'rclone (project backup to a second drive or cloud)', 'open', 'all', ['rclone'], 'every project lives on one drive: a dead disk loses every film and its sources', 'project folders copied to a second drive or cloud on a schedule', 'https://rclone.org/downloads/', /backup|lost (files|project)|disk (died|failed)|second drive/i, 0],
+  ['voice-online', 'An online voice (ElevenLabs or Fish Audio)', 'paid', 'all', [], 'a flat computer voice', 'a natural narrator or a cloned voice; quote the price first', 'https://elevenlabs.io or https://fish.audio', /voice|narrat|robotic/i, 0],
+  ['video-ai', 'An AI video model (Kling, Seedance, Veo through a connector)', 'paid', 'ai', [], 'shots that code or Blender cannot make (real-looking people, liquids, crowds)', 'moving shots from a still; quote the price first and get one still approved before animating', 'the connector the maker already uses', /realistic|real-looking|crowd|liquid|ai video/i, 1],
+  ['canva', 'Canva (thumbnails and covers)', 'online', 'all', [], 'thumbnails made from scratch every time', 'quick thumbnail and cover layouts on the free tier', 'https://www.canva.com', /thumbnail|cover/i, 0],
+];
+const WIN = process.platform === 'win32';
+// programs often installed off the PATH, in their usual folders
+const PLACES = { blender: ['C:/Program Files/Blender Foundation', '/Applications/Blender.app', '/snap/bin/blender'] };
+const found = c => spawnSync(WIN ? 'where' : 'which', [c], { stdio: 'ignore' }).status === 0 || (PLACES[c] || []).some(p => fs.existsSync(p));
+// shortcut: open tools with no command (Python libraries) cannot be detected; they are listed as "ask the maker", upgrade with a python import check
+const allowed = { open: ['open'], online: ['open', 'online'], paid: ['open', 'paid'], mix: ['open', 'online', 'paid'] };
 
-// ---------- 1. the story style it uses now ----------
-const SNAP = /\b(but|except|actually|turns out|the (strange|weird|crazy) part|here'?s the (thing|catch)|wrong|not what|instead)\b/i;
-const TURN = /\b(but|however|until|so|meaning|because|which means|that'?s why|now|then|except|instead)\b/i;
-export function readStory(lines, seconds) {
-  const S = lines.map(l => l.text), first = S[0] || '', last = S.at(-1) || '';
-  const hook = {};
-  const lean = S.slice(1, 3).some(s => /\d|you|never|every|most|only|biggest|worst/i.test(s));
-  hook.triple = SNAP.test(S.slice(1, 4).join(' ')) && lean;
-  hook.question = /\?\s*$/.test(first);
-  hook.premise = !hook.question && !/^(today|in this video|hey|hi|welcome)/i.test(first);
-  hook.slow = /^(today|in this video|hey|hi|welcome|so,)/i.test(first);
-  hook.long = first.split(/\s+/).length > 14;
-  const turns = lines.filter(l => TURN.test(l.text) || /\?/.test(l.text)).map(l => l.t);
-  const gaps = turns.slice(1).map((t, i) => t - turns[i]).sort((a, b) => a - b);
-  const gap = gaps.length ? gaps[gaps.length >> 1] : seconds;
-  const a = new Set(content(first)), b = content(last);
-  const loopBack = b.length > 0 && b.filter(w => a.has(w)).length / Math.min(a.size || 1, b.length) >= 0.3;
-  const all = S.join(' ');
-  const shape = /\b(number (one|two|\d)|first,|second,|third,|finally)\b/i.test(all) ? 'countdown'
-    : /\b(you might think|people think|most people (think|believe)|myth)\b/i.test(all) ? 'myth-fact'
-    : (all.match(/\b(but|therefore|so)\b/gi) || []).length >= Math.max(3, S.length / 3) ? 'but-therefore'
-    : gap <= 15 ? 'modern-arc' : 'simple';
-  const hookName = hook.triple ? 'triple hook' : hook.question ? 'question hook' : hook.slow ? 'slow opener (a greeting before the idea)' : 'premise hook (the idea shown at once)';
-  return { hook: hookName, triple: hook.triple, slowHook: hook.slow, longHook: hook.long, shape, turnGap: +gap.toFixed(1), loopBack };
+// [tools here, tools missing ranked], from what the maker wants, the pipeline and any problem that keeps coming back
+export function advise({ pipeline = 'all', make = 'mix', problem = '', has = found, connected = '' } = {}) {
+  const kinds = allowed[make] || allowed.mix, conn = connected.toLowerCase();
+  const fits = TOOLS.filter(t => (t[3] === 'all' || pipeline === 'all' || t[3].split(',').includes(pipeline)) && (kinds.includes(t[2]) || (problem && t[8].test(problem) && t[2] === 'open')));
+  const here = t => t[4].length ? t[4].some(has) : conn && t[1].toLowerCase().split(/[ ,()]+/).some(w => w.length > 3 && conn.includes(w));
+  const score = t => (problem && t[8].test(problem) ? 100 : 0) + (t[3] === 'all' ? 0 : 5) + (t[2] === 'open' ? 2 : 0) - t[9];
+  return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a))];
 }
 
-// ---------- what fits the niche and platform ----------
-export function bestFor(niche, platform, seconds) {
-  const want = new Set(content(niche)); // niche only: platform words match every short-form method
-  const scored = Object.entries(M.methods).map(([id, m]) => [id, content(m.for + ' ' + m.name).filter(w => want.has(w)).length]).sort((x, y) => y[1] - x[1]);
-  const vertical = VERTICAL.test(platform || '') || (seconds && seconds <= 90);
-  const top = scored[0][1] ? scored[0][0] : null, strong = scored[0][1] >= 2;
-  // short vertical video needs loops unless the niche has its own clear shape
-  const pick = strong || !vertical ? top || 'explainer-curve' : 'modern-arc';
-  const also = pick === 'modern-arc' ? (top !== 'modern-arc' ? top : null) : vertical && seconds >= 20 ? 'modern-arc' : null;
-  return { pick, also, hook: seconds >= 20 || !seconds, loopBack: vertical };
+const argv = process.argv.slice(2), o = {}, pos = [];
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+const str = k => (o[k] && o[k] !== true ? String(o[k]) : '');
+
+if (pos[0] === 'test') {
+  const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } }, none = () => false;
+  const [, m1] = advise({ pipeline: 'blender', problem: 'fringes keep showing in the audit', has: none });
+  ok(m1[0][0] === 'rembg', 'a fringe problem puts background removal first');
+  const [, m2] = advise({ make: 'open', has: none }); ok(m2.every(t => t[2] === 'open'), 'open source only offers no paid tools');
+  const [h3, m3] = advise({ has: c => c === 'git' }); ok(h3.some(t => t[0] === 'git') && !m3.some(t => t[0] === 'git'), 'an installed tool is not suggested');
+  const [h4] = advise({ connected: 'Fish Audio', has: none }); ok(h4.some(t => t[0] === 'voice-online'), 'a connected tool counts as here');
+  ok(!advise({ pipeline: 'code', has: none })[1].some(t => t[0] === 'flamenco'), 'a code film is not offered a Blender queue');
+  console.log('advise self-test: ok'); process.exit(0);
 }
 
-// ---------- 2. words a second ----------
-export function density(words, seconds, platform, method) {
-  const vertical = VERTICAL.test(platform || '') || seconds <= 90;
-  const calm = /kishotenketsu|essay|story-circle|sparkline/.test(method || '');
-  let [lo, hi] = vertical ? [2.2, 2.8] : [2.0, 2.6];
-  if (calm) hi -= 0.3, lo -= 0.2;
-  const wps = words / Math.max(1, seconds);
-  const verdict = wps > hi ? 'too many' : wps < lo ? 'too few' : 'right';
-  const fix = verdict === 'too many' ? Math.round(words - hi * seconds) : verdict === 'too few' ? Math.round(lo * seconds - words) : 0;
-  return { wps: +wps.toFixed(2), lo, hi, verdict, fix, longer: verdict === 'too many' ? Math.round(words / hi - seconds) : 0 };
-}
-const factsPer10 = (text, seconds) => (text.match(/\b(\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|hundred|thousand|million|billion)\b|(?<![.!?]\s)\b[A-Z][a-z]{2,}/g) || []).length / Math.max(1, seconds) * 10;
-
-// ---------- 3. thumbnail per platform (from guides/publishing.md) ----------
-function platformRows() {
-  const g = fs.readFileSync(path.join(here, '..', 'guides', 'publishing.md'), 'utf8');
-  const rows = {}; for (const m of g.matchAll(/^\| (YouTube long|YouTube Shorts|Instagram Reels|TikTok|Facebook Reels) \| ([^|]+) \| ([^|]+) \|$/gm)) rows[m[1]] = { frame: m[2].trim(), words: m[3].trim() };
-  return rows;
-}
-const THUMB = {
-  'YouTube long': 'A custom 1280x720 thumbnail does the selling: one subject, one feeling on a big face, 3 or 4 words that add to the title, big contrast, readable at stamp size. `thumb.mjs --for youtube`.',
-  'YouTube Shorts': 'The feed plays the video, so the first frame is the thumbnail: open on the clearest picture of the topic, no title card. The title does the selling. Pick a cover frame in the app for the channel grid.',
-  'Instagram Reels': 'Make a real cover: face and words inside the middle 3:4, because the profile grid crops the 9:16 cover. Same look across a series. `thumb.mjs --for vertical --look top-hook`.',
-  TikTok: 'A cover with text clear of the right-hand buttons and the bottom caption; the first frame must stop the thumb on its own.',
-  'Facebook Reels': 'Like Reels, a little slower; a face on the cover helps, and say who it is for.',
-};
-
-function report({ lines, words, seconds, niche, platform, locked }) {
-  const out = [], ask = [];
-  const P = platformName(platform);
-  const now = readStory(lines, seconds), best = bestFor(niche || '', platform || '', seconds);
-  out.push('STORY', `- Now: ${now.hook}, then ${M.methods[now.shape]?.name || now.shape} (a turn about every ${now.turnGap} s)${now.loopBack ? ', and the ending loops back to the start' : ''}.`);
-  const tips = [];
-  if (best.hook && !now.triple) tips.push(`open with the triple hook (Context, Lean, Snapback)${now.slowHook ? ': the first line is slow, so the swipe comes before the idea' : ''}`);
-  if (best.pick !== now.shape && !(best.pick === 'simple' && now.shape !== 'simple')) tips.push(`for ${niche || 'this niche'}${P ? ' on ' + P : ''} use ${M.methods[best.pick].name} (${M.methods[best.pick].for})`);
-  if (best.also && best.also !== now.shape) tips.push(`or ${M.methods[best.also].name}${best.also === 'modern-arc' ? ', which holds every second on vertical video' : ' (' + M.methods[best.also].for + ')'}`);
-  if (now.longHook) tips.push('keep the first sentence under 14 words');
-  if (now.turnGap > 15) tips.push(`turns come every ${now.turnGap} s; add a rehook every 10 to 15 s`);
-  if (best.loopBack && !now.loopBack) tips.push('end with a loop back: the last line echoes the first, so the video replays');
-  out.push(tips.length ? `- Better: ${tips.join('; ')}.` : '- It already fits. Keep it.');
-  if (locked) out.push(`- Locked to reference study #${locked}: this is advice only. Change the story style only if you unlock the reference.`);
-  if (!niche) ask.push('What is the niche (for example "history explainers", "true crime", "DIY")?');
-
-  const d = density(words, seconds, platform, best.pick), f = factsPer10(lines.map(l => l.text).join(' '), seconds);
-  out.push('', 'WORDS', `- ${words} words in ${Math.round(seconds)} s = ${d.wps} a second (target ${d.lo} to ${d.hi}${P ? ' for ' + P : ''}). ${f.toFixed(1)} facts or names every 10 s.`);
-  if (d.verdict === 'too many' || f > 3) out.push(`- Information overload: slow down. Cut about ${Math.max(d.fix, 0)} words${d.longer > 0 ? ' or make it ' + d.longer + ' s longer' : ''}, one idea per sentence, and let the picture carry the facts you cut.`);
-  else if (d.verdict === 'too few') out.push(`- Too few words: about ${d.fix} more, or cut the dead stretches, so nothing sits still.`);
-  else out.push('- The pace is right.');
-
-  out.push('', 'THUMBNAIL OR COVER');
-  const rows = platformRows();
-  for (const name of P ? [P] : Object.keys(THUMB)) out.push(`- ${name}: ${THUMB[name]}${rows[name] ? ' First frame: ' + rows[name].frame + '. First words: ' + rows[name].words + '.' : ''}`);
-  if (!P) ask.push('Where will it go first: YouTube long, Shorts, Reels, TikTok or Facebook?');
-  ask.push('What is the one thing a viewer must see on the thumbnail or first frame (a face, an object, a place)?', 'Which 3 or 4 words add to the title without repeating it?');
-  out.push('', 'STILL OPEN (ask these together, once; skip any the user already answered):', ...ask.map((q, i) => `${i + 1}. ${q}`));
-  return out.join('\n');
-}
-
-function lockedStudy() { try { return JSON.parse(fs.readFileSync('channel.json', 'utf8')).reference?.study || null } catch { return null } }
-
-function selfTest() {
-  const L = t => t.map((text, i) => ({ t: i * 3, text }));
-  const s = readStory(L(['Today we look at Troy.', 'It was a city.', 'It had walls.', 'The end.']), 12);
-  console.assert(s.slowHook && !s.triple, 'slow hook');
-  const t = readStory(L(['This horse ended a ten year war.', 'Every soldier inside risked his life.', 'But the horse was not the trick.', 'So the horse ended the war.']), 12);
-  console.assert(t.triple && t.loopBack, 'triple hook and loop back', t);
-  console.assert(density(200, 60, 'shorts').verdict === 'too many' && density(100, 60, 'shorts').verdict === 'too few' && density(150, 60, 'shorts').verdict === 'right', 'density');
-  console.assert(bestFor('true crime mystery', 'tiktok', 60).pick === 'mystery', 'niche pick');
-  console.assert(Object.keys(platformRows()).length === 5, 'publishing table');
-  console.log('advise.mjs self-test passed');
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const a = args(process.argv.slice(2));
-  if ('test' in a) { selfTest(); process.exit(0) }
-  const f = a._[0];
-  if (!f) { console.error('node scripts/advise.mjs script.txt|video.mp4 --niche "..." --platform shorts [--seconds 60]'); process.exit(1) }
-  let lines, words, seconds;
-  if (/\.(mp4|mov|webm|mkv|m4v)$/i.test(f)) {
-    const { measure } = await import('./study.js');
-    const r = measure(f, fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP || '/tmp'), 'advise-')), { frames: false });
-    if (!r.spec.transcribed) { console.error('No words heard: whisper.cpp is needed for a video (see doctor.mjs), or give the script as text.'); process.exit(1) }
-    lines = r.lines; words = r.spec.words; seconds = r.spec.seconds;
-  } else {
-    const text = fs.readFileSync(f, 'utf8').replace(/^\s*\[[^\]]*\]\s*/gm, '').replace(/^SEE:.*$/gim, '').replace(/^HEAR:\s*/gim, '');
-    const S = sentencesOf(text); words = text.split(/\s+/).filter(w => /[a-z0-9]/i.test(w)).length;
-    seconds = +(a.seconds || words / 2.5);
-    let t = 0; lines = S.map(s => { const l = { t, text: s }; t += s.split(/\s+/).length / (words / seconds); return l });
-  }
-  console.log(report({ lines, words, seconds, niche: a.niche, platform: a.platform, locked: lockedStudy() }));
-}
+let make = str('make'), pipeline = str('pipeline') || 'all';
+if (pos[0] && fs.existsSync(path.join(pos[0], 'project.json'))) { const p = JSON.parse(fs.readFileSync(path.join(pos[0], 'project.json'), 'utf8')); make = make || p.make || ''; pipeline = str('pipeline') || p.pipeline || pipeline; }
+const word = (make.toLowerCase().match(/open|online|paid|mix/) || [])[0] || (/ai/i.test(make) ? 'paid' : '');
+if (!word) console.log('How the maker wants to work is not known yet. Ask in the intake (paid AI, online tools, open source on their machine, or a mix); showing everything for now.\n');
+const [here, missing] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
+const kindName = { open: 'open source, free', online: 'online, free tier', paid: 'paid' };
+console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
+if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }
+console.log(`\nMissing, most help first${str('problem') ? ` for "${str('problem')}"` : ''}:`);
+missing.slice(0, 6).forEach((t, i) => console.log(`${i + 1}. ${t[1]} (${kindName[t[2]]})\n   fixes: ${t[5]}\n   gain: ${t[6]}\n   get it: ${t[7]}${!t[4].length && t[2] === 'open' ? '\n   (a library, so this check cannot see it: ask the maker if it is already installed)' : ''}${t[9] ? '\n   test it on one shot before using it in a real video' : ''}`));
+console.log('\nShow the maker this list in plain words, ranked, and ask once which to add. Install nothing without their yes, only from the link given; a paid tool gets its price quoted first.');
