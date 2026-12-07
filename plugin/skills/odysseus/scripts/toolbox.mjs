@@ -54,8 +54,8 @@ function deptsOf(text) {
 
 // ---- find installed skills
 function roots() {
-  const r = [path.join(os.homedir(), '.claude', 'skills'), path.join(os.homedir(), '.agents', 'skills'), path.join(os.homedir(), '.codex', 'skills')];
-  for (let d = process.cwd(); ; d = path.dirname(d)) { r.push(path.join(d, '.claude', 'skills')); if (path.dirname(d) === d) break }
+  const r = [path.join(os.homedir(), '.claude', 'skills'), path.join(os.homedir(), '.agents', 'skills'), path.join(os.homedir(), '.codex', 'skills'), path.join(os.homedir(), '.config', 'opencode', 'skills')];
+  for (let d = process.cwd(); ; d = path.dirname(d)) { r.push(path.join(d, '.claude', 'skills'), path.join(d, '.opencode', 'skills'), path.join(d, '.agents', 'skills')); if (path.dirname(d) === d) break }
   const plug = path.join(os.homedir(), '.claude', 'plugins', 'cache');
   if (fs.existsSync(plug)) (function walk(d, depth) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) {

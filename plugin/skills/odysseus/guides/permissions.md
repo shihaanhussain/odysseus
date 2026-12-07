@@ -35,6 +35,8 @@ Lines for `.claude/settings.json` in the maker's video folder (only that folder)
 
 Say plainly what this allows: the agent can then run Node scripts and ffmpeg and change files in that folder without asking. Node can run any code, so only add it in a folder the maker trusts. Spending credits, posting and sending messages still ask every time.
 
+In OpenCode the same kinds are allowed in its own permission settings (`opencode.json`, see https://opencode.ai/docs/permissions): shell commands starting with `node`, `ffmpeg` and `ffprobe`, and edits in that folder. The same rule holds: the maker adds them, never the agent.
+
 In a browser extension, "always allow on this site" for the one image or video site the maker uses removes most browser prompts.
 
 The agent never adds these rules itself: the maker types or pastes them.

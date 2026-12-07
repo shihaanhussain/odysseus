@@ -9,9 +9,11 @@
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
+//   node scripts/agents.mjs write --opencode [dir]       the same agents as OpenCode subagents (default ~/.config/opencode/agents)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -102,7 +104,7 @@ if (cmd === 'run' || cmd === 'go') {
       if (busy(p, k)) console.log('\nwait  ' + busy(p, k));
       console.log(`\nnext  ${k} (${name}) works now.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again.)`);
     } else {
-      console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code: the style-${k} agent), or follow it yourself.`);
+      console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code or OpenCode: the style-${k} agent), or follow it yourself.`);
     }
     process.exit(0);
   }
@@ -177,11 +179,11 @@ if (cmd === 'gate') {
 }
 
 if (cmd === 'write') {
-  const dir = path.resolve(rest[0] || 'agents'); fs.mkdirSync(dir, { recursive: true });
+  const oc = !!o.opencode, dir = path.resolve(rest[0] || (typeof o.opencode === 'string' ? o.opencode : '') || (oc ? path.join(os.homedir(), '.config', 'opencode', 'agents') : 'agents')); fs.mkdirSync(dir, { recursive: true });
   for (const [k, name, role, out, ok] of AGENTS) {
-    fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (stage ${k}). Use when an Odysseus project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and stops at the maker's gate.\n---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/). From there run: \`node scripts/agents.mjs brief ${k} <project folder>\`. That brief is your task: follow it exactly.\n2. Hand in: ${out}.\n3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run \`node scripts/agents.mjs gate ${k} <project folder>\`. The maker approves ${ok}; you never approve your own work or start the next stage.\n`);
+    fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (stage ${k}). Use when an Odysseus project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and stops at the maker's gate.\n${oc ? 'mode: subagent\n' : ''}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/). From there run: \`node scripts/agents.mjs brief ${k} <project folder>\`. That brief is your task: follow it exactly.\n2. Hand in: ${out}.\n3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run \`node scripts/agents.mjs gate ${k} <project folder>\`. The maker approves ${ok}; you never approve your own work or start the next stage.\n`);
   }
-  console.log(`Wrote ${AGENTS.length} agents to ${dir}`); process.exit(0);
+  console.log(`Wrote ${AGENTS.length} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}`); process.exit(0);
 }
 
 console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, write`); process.exit(1);

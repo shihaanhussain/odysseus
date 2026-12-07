@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.36.0
+
+- **OpenCode support.** Install steps in the README; `agents.mjs write --opencode` writes the stage agents as OpenCode subagents (`mode: subagent`, in `~/.config/opencode/agents` by default); the skills scan also looks in OpenCode's folders (`~/.config/opencode/skills`, `.opencode/skills`, `.agents/skills`); the permissions guide says where OpenCode keeps its allow rules; the next-agent hint names OpenCode.
+
 ## 3.35.3
 
 - **UGC ads: an AI presenter shows, it does not testify.** No invented personal use, results, reviews, prices or scarcity; real quotes only when supplied and shown as quotes. The script step no longer asks for "what the product did".
