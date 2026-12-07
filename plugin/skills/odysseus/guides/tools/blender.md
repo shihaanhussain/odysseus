@@ -4,7 +4,7 @@
 
 **Licence and install.** Free and open source (GPL), any use: https://www.blender.org/download/. About 400 MB; a graphics card helps a lot.
 
-**How Claude drives it.** A Blender connector (MCP) runs Python inside the open Blender; without one, Claude writes a script the maker pastes into the Scripting tab, or runs `blender -b file.blend --python build.py` from the command line.
+**How Claude drives it.** A Blender connector (MCP) runs Python inside the open Blender: the community Blender MCP add-on (https://github.com/ahujasid/mcp-for-blender, open source, GPL) or another connector the maker has; without one, Claude writes a script the maker pastes into the Scripting tab, or runs `blender -b file.blend --python build.py` from the command line.
 
 ## Method
 

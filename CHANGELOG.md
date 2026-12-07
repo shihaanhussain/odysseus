@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.33.0
+
+- **Seven new tool guides** in guides/tools/: Rough.js (hand-drawn lines, with the fixed seed that stops boiling), Lottie (After Effects animations played frame-exact from `t`), line-art-animation (ink figures that walk and react), Sakuga VFX (anime effects on app controls), OpenScreen (polished screen demos), video-use and Scarlet (agent editors for raw footage). Each has when to use it, licence and install, how Claude drives it, the method, pitfalls and the styles it makes best.
+- guides/engines.md lists them in its tables, and adds "Connectors and helper skills around the film": Blender MCP, Playwright, chrome-devtools-mcp, MarkItDown, Figma Context MCP, the web-design skills, and the memory and coding skills, each with what it helps and what it is not for.
+- The tool advisor offers all of them, plus the Blender MCP add-on and MarkItDown, when a problem calls for one.
+
 ## 3.32.0
 
 - **Proven formats** (guides/idea.md): judge a page by its worst video, not its biggest hit. New `ideas.mjs --formats videos.csv` marks young pages where every video passed a floor as steady and pages with a few hits among flops as a lottery to skip.

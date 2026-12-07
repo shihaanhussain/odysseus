@@ -9,8 +9,8 @@ Licences and prices change; these were checked on the date in `scripts/fresh.jso
 Each has when to use it and not, the licence and install, how Claude drives it, the method step by step, the pitfalls, and the styles it makes best. Read the one for the tool the maker picked before the first step.
 
 - 3D: `guides/tools/blender.md` (and `guides/blender.md` for one filmed shot), `guides/tools/unreal.md`, `guides/tools/godot.md`, `guides/tools/bevy.md`, `guides/tools/threejs.md` (the built-in route: HTML canvas, JavaScript, a headless browser, ffmpeg), `guides/tools/unity.md`
-- 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`
-- Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`
+- 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`, `guides/tools/rough.md`, `guides/tools/lottie.md`, `guides/tools/line-art-animation.md`, `guides/tools/sakuga-vfx.md`
+- Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`, `guides/tools/video-use.md`, `guides/tools/scarlet.md`, `guides/tools/openscreen.md`
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`
 
 ## 3D: worlds, characters, cameras
@@ -39,6 +39,10 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **Krita** | Open source (GPL) | Painted frames, backgrounds and hand-drawn animation |
 | **Pencil2D** | Open source (GPL) | Simple hand-drawn 2D animation for beginners |
 | **Blender Grease Pencil** | Open source (GPL) | Drawn 2D inside 3D space: a 2D look with a real camera |
+| **Rough.js** | Open source (MIT) | Any line, box, chart or map drawn as if by hand, inside the built-in kit |
+| **Lottie (lottie-web)** | Open source (MIT); each animation has its own licence | Ready-made After Effects vector animations played frame-exact in a code film |
+| **line-art-animation** | Open source (MIT), a Claude plugin | Ink-on-paper figures that walk, ride and react, scenes from day to night, in SVG |
+| **Sakuga VFX** | Open source (MIT) | App screens whose buttons and toggles react like anime: smoke, impact bursts, lettering |
 
 ## Editing, compositing, finishing
 
@@ -48,6 +52,9 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **DaVinci Resolve (free)** | Free, not open source | A hand edit, colour grade and sound mix at a professional level |
 | **Kdenlive**, **Shotcut** | Open source (GPL) | A lighter free editor for a hand pass |
 | **Natron** | Open source (GPL) | Node compositing: keying, tracking, layering effects |
+| **video-use** | Open source (MIT); its speech-to-text uses a paid ElevenLabs key | A folder of raw takes cut in the chat: filler, dead air, grade, captions, overlays, a self-check |
+| **Scarlet** | Open source (MIT), desktop app | The same cut in an app the maker watches, using their own Claude plan; good for long recordings |
+| **OpenScreen** | Open source (MIT), desktop app with a command line | Screen recordings made into polished demos: cursor zoom, click effects, webcam bubble, captions |
 
 ## Characters, motion and capture
 
@@ -57,6 +64,21 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **Mixamo** | Free, not open source | Auto-rigging and stock body motions for 3D characters |
 | **MetaHuman** | Free with Unreal | Near-real faces and bodies inside Unreal |
 | **Rhubarb Lip Sync** | Open source | Mouth shapes timed to a voice, for drawn or 3D characters |
+
+## Connectors and helper skills around the film
+
+Not film tools, but they help a stage. Offer one only when that stage needs it; most makers need none of them.
+
+| Tool | Licence | Helps with | Not for |
+|---|---|---|---|
+| **Blender MCP** (ahujasid/mcp-for-blender) | Open source (GPL), community add-on | Claude building and changing scenes in the open Blender (`guides/tools/blender.md`) | Anything outside Blender |
+| **Playwright** | Open source (Apache) | The headless browser this skill can render with; also reading sites for research | It is already the fallback in `render.mjs` |
+| **chrome-devtools-mcp** | Open source (Apache) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
+| **MarkItDown** | Open source (MIT) | Research: PDFs, Word, slides and spreadsheets turned into clean text for the fact sheet | Pictures and films |
+| **Figma Context MCP** | Open source (MIT) | Reading a maker's Figma frames for thumbnails, brand kits or UI shown in a film | Animation |
+| **Taste Skill**, **UI UX Pro Max**, **Impeccable**, **Magic MCP** | Open source | Websites and app screens: a landing page, a link-in-bio page, a fictional app's screens to record | Films: those follow `guides/no-slop.md` and the style's plan |
+| **claude-mem**, **graphify**, **codegraph**, **repomix** | Open source | Memory and maps of code projects | Films: Odysseus keeps its own memory in the brain (`brain.mjs`) |
+| **superpowers**, **Anthropic Skills**, **agent-skills**, **agentic-awesome-skills** | Open source (Anthropic Skills: check each skill's licence) | Coding method and general skills | Choosing among installed skills: use `toolbox.mjs` (`parts/loop.md`, "Too many skills") |
 
 ## How to offer them
 
