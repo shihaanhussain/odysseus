@@ -108,6 +108,8 @@ const RULES = [
   ['road', 'each project runs only the stages it needs', /project.mjs road/, 1],
   ['token-learner', 'every stage logs its tokens and the skill learns where they go', /tokens.mjs learn/, 1],
   ['remotion-rules', 'a Remotion film moves from the frame, never CSS animation', /CSS animations and Tailwind animation classes do not render/, 0],
+  ['red-flags', 'names the thoughts that skip a step, and what to do instead', /Red flags: the thought that means stop/, 1],
+  ['stage-agent-guard', 'a stage agent does its brief only, no wake-up', /A stage agent skips the wake-up/, 1],
   ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
@@ -145,6 +147,7 @@ const CMDS = [
   ['the update check', () => run('update.mjs', ['test']), r => r.code === 0],
   ['the road adds film-set stages and keeps the stops', () => { const d = path.join(tmp, 'roadp'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'project.json'), '{"title":"t"}'); const a = run('project.mjs', ['road', d, '--add', 'crew']), b = run('project.mjs', ['road', d, '--skip', 'light', '--why', 'x']); return { code: b.code, out: a.out + b.out }; }, r => r.code === 1 && /rights > crew > script/.test(r.out) && /never skipped/.test(r.out)],
   ['the crew check refuses an unsigned release', () => { const d = path.join(tmp, 'crewp'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'crew.md'), '## Cast\n| Role | Who | Audition or why | Rate | Release signed |\n|---|---|---|---|---|\n| Girl | Mia | audition | 120 | no |\n\n## Crew\nnot needed\n'); return run('shoot.mjs', ['--check', 'crew', d]); }, r => r.code === 2 && /Release signed says "no"/.test(r.out)],
+  ['every guide is one step from SKILL.md', () => { const g = fs.readdirSync(path.join(skill, 'guides')).filter(f => f.endsWith('.md')), core = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'), miss = g.filter(f => !core.includes('guides/' + f)); return { code: miss.length ? 2 : 0, out: miss.join(' ') }; }, r => r.code === 0],
   ['the post check catches AI tells', () => { const p = path.join(tmp, 'post.txt'); fs.writeFileSync(p, "It's not a tool, it's a crew. The result? Magic — agree?"); return run('promote.mjs', ['--check', p]); }, r => r.code === 2 && /it's not X/.test(r.out) && /em dash/.test(r.out)],
   ['the deal sheet', () => run('money.mjs', ['--test']), r => r.code === 0],
   ['the one-command wake-up', () => run('wake.mjs', ['--test']), r => r.code === 0],

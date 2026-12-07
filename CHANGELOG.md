@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.29.0
+
+- Learned from Superpowers (MIT): a red-flags table in the core, the thoughts that mean a step is being skipped ("it looks fine", "only a few credits", "the agent said it is done") and what to do instead; a stage agent working from a brief skips the wake-up and does its stage only.
+- Learned from Superpowers' skill-writing method and Matt Pocock's skills (MIT): three pressure requests on the test sheet (the maker in a hurry, "use my credits, it's fine", "post it" before the checks).
+- From Anthropic's skill guide: every guide is now one step from SKILL.md (the map names all of them, checked by a new eval command), and the core's "never" rules that had no reason now give one.
+- The trigger test, three runs per request: opens for 70% of the requests it should and none of the near misses; five of the nine misses went to other skills installed on the test machine.
+- New eval rules: red-flags, stage-agent-guard.
+
 ## 3.28.0
 
 - The trigger test (from Anthropic's skill-creator): `tools/triggers.mjs` sends 10 requests that should open Odysseus and 10 near misses to fresh headless Claude Code chats with a stand-in skill carrying the real description, and scores how often it opens. Requests in evals/triggers.json; `evals.mjs` shows the latest score.

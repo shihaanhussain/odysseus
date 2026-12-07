@@ -1,13 +1,14 @@
 {
   "version": "3.28.0",
   "date": "2026-12-07",
-  "runs": 2,
-  "opensWhenItShould": 0.75,
+  "runs": 3,
+  "opensWhenItShould": 0.7,
   "opensWhenItShouldNot": 0,
   "misses": [
-    "make a 30 second stick figure video about why you cannot tickle yourself (0/2; opened stick-figure, a skill installed on this machine)",
-    "which art styles would suit a sad bedtime story? (1/2; answered without it)",
-    "make an ad for my candle shop (0/2; answered without it: read as ad copy)"
+    "make a 30 second stick figure video about why you cannot tickle yourself (0/3; opened stick-figure, another skill installed on the test machine)",
+    "turn this into a finished short video: the boston molasses flood (1/3; opened cartoon-3d-short, another skill installed on the test machine)",
+    "make an ad for my candle shop (0/3; answered without it)",
+    "mix film noir with claymation for a 20 second clip about a lost umbrella (2/3; answered without it)"
   ],
   "falseOpens": []
 }
