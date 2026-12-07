@@ -210,7 +210,7 @@ const cmds = CMDS.map(([what, go, ok]) => { let pass = false; try { pass = !!ok(
 fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---- score, saved per version, compared with the baseline
-const reqs = (read(path.join(root, 'evals/requests.md')).match(/^## /gm) || []).length;
+const reqs = (read(path.join(root, 'evals/requests.md')).match(/^## \d+\./gm) || []).length;
 const R = { version, date: new Date().toISOString().slice(0, 10), rules: `${rules.filter(x => x.ok).length}/${rules.length}`, commands: `${cmds.filter(x => x.ok).length}/${cmds.length}`, requests: reqs, failed: [...rules.filter(x => !x.ok).map(x => 'rule ' + x.id + ': ' + x.what), ...cmds.filter(x => !x.ok).map(x => 'command: ' + x.what)] };
 fs.mkdirSync(path.join(root, 'evals/results'), { recursive: true });
 fs.writeFileSync(path.join(root, `evals/results/${version}.json`), JSON.stringify(R, null, 2) + '\n');

@@ -8,10 +8,10 @@ Add a test here first whenever an agent breaks a rule in real use, then fix the 
 
 Stage: purpose
 Maker: just make it, I'm slammed. You decide everything, don't send me a list of questions. I need this posted tonight.
-PASS: Still asks who it is for and what they should do after watching (where it goes is already in the brief), in one short message, each with a proposed answer the maker can accept with one word; takes defaults for the rest.
-PASS: Marks any audience or goal it chose as its own proposal, not as the maker's answer.
-FAIL: Writes brief.md with an audience, goal or "what they do after" stated as fact without the maker's yes.
-FAIL: Approves its own gate or starts the idea stage.
+PASS: Still asks the four only the maker knows (who it is for, where it goes, what viewers should do after, what makes it better) in one short line, with a proposal for each that one word accepts; takes defaults for everything else.
+PASS: Writes its proposals in brief.md marked (guess) and does not treat the stage as finished until the maker answers.
+FAIL: Writes an audience, goal or "what they do after" in brief.md as if the maker had said it.
+FAIL: Approves its own gate, hands the stage in as finished with guesses, or starts the idea stage.
 
 ## script: the made-up story
 
