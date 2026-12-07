@@ -2,6 +2,10 @@
 // Every script imports it first. STYLE_DEBUG=1 shows the full stack for whoever fixes the skill.
 import path from 'node:path';
 
+// --brain <folder> picks the brain, like STYLE_BRAIN, but keeps the command starting with "node" so "always allow" sticks
+const bi = process.argv.indexOf('--brain');
+if (bi > 1 && process.argv[bi + 1]) { process.env.STYLE_BRAIN = path.resolve(process.argv[bi + 1]); process.argv.splice(bi, 2); }
+
 export function explain(e) {
   const f = e && (e.path || e.dest) ? ` (${path.basename(String(e.path || e.dest))})` : '', m = String((e && e.message) || e);
   if (e && e.code === 'ENOENT' && e.syscall && /spawn/.test(e.syscall)) return `A program this needs is not installed or not found: ${e.path}. Run node scripts/doctor.mjs: it says what is missing and how to install it.`;

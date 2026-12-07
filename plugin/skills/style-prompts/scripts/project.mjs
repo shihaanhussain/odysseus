@@ -24,7 +24,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, ...rest] = pos;
-const rel = p => { const r = path.relative(process.cwd(), p) || '.'; return /\s/.test(r) ? `"${r}"` : r; };
+const rel = p => { let r = path.relative(process.cwd(), p) || '.'; if (r.startsWith('..') || path.isAbsolute(r)) r = path.resolve(p); return /\s/.test(r) ? `"${r}"` : r; }; // outside this folder: the full path, never ..\..\
 const S = n => `node ${rel(path.join(here, n))}`;
 const run = (n, args) => spawnSync(process.execPath, [path.join(here, n), ...args], { encoding: 'utf8' });
 const exists = (d, f) => fs.existsSync(path.join(d, f));
@@ -242,6 +242,7 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   const d = find(cmd ? rest[0] : undefined), p = proj(d), st = states(d);
   const next = st.find(s => s.state !== 'done');
   if (cmd === 'next') {
+    if (p.posted) { console.log(`"${p.title}" was posted on ${p.posted}. What is left is its numbers at 2, 7 and 28 days: node scripts/loop.mjs due ${rel(path.dirname(path.dirname(d)))}`); process.exit(0); } // a posted video is never sent back to stage 0
     if (!next) { console.log(`Every stage is done for "${p.title}". Log the results again after a week and a month, then start the next video.`); process.exit(0); }
     const i = st.indexOf(next);
     console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}${web(next.guide) ? `  (online: ${web(next.guide)})` : ''}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n${brainFor(d, next.k)}\nThen: ${S('project.mjs')} status ${rel(d)}`);

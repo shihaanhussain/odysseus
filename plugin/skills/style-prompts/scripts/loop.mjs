@@ -6,7 +6,7 @@
 //   node scripts/loop.mjs next <channel> --title "The molasses flood"   the next video, with the one thing it tests already picked
 //   node scripts/loop.mjs next <channel> --trend 1                      the next one from a saved trend (see trend)
 //   node scripts/loop.mjs next <channel> --from <video> [--as sequel|keep|repackage|retell|reboot]   the follow-up the after-release call asked for (default: that call)
-//   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300] [--conv 2.1] [--spent 40] [--earned 120]
+//   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300] [--conv 2.1] [--spent 40] [--earned 120]  [--url <the post link>]
 //   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
 //   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
 //   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
@@ -65,7 +65,9 @@ const KINDS = {
 const moneyOf = d => { const R = J(path.join(d, 'project.json')).results || [], mx = k => Math.max(0, ...R.map(r => +r[k] || 0)); return { spent: mx('spent'), earned: mx('earned') }; }; // totals so far, so the biggest logged is the latest
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const chansIn = root => fs.existsSync(path.join(root, 'channel.json')) ? [root] : fs.readdirSync(root).map(f => path.join(root, f)).filter(f => fs.existsSync(path.join(f, 'channel.json')));
-const dueOf = (c, d) => { const p = J(path.join(d, 'project.json')); return !p.posted ? [] : CHECKINS.filter(([k, n]) => days(p.posted, today()) >= n && !(p.results || []).some(r => r.at === k)).map(([k]) => k); };
+// only the newest check-in reached is owed: older ones can no longer be read the same way, and one already logged is never asked again
+export const owed = (posted, results = [], now = today()) => { if (!posted) return []; const last = CHECKINS.filter(([, n]) => days(posted, now) >= n).pop(); return !last || results.some(r => r.at === last[0]) ? [] : [last[0]]; };
+const dueOf = (c, d) => { const p = J(path.join(d, 'project.json')); return owed(p.posted, p.results); };
 const fresh = ch => (ch.trends || []).filter(t => !t.used && days(t.date, today()) <= 14);
 // ---- what happens to the idea after release: the box-office call. reach = views against the usual, hold = how long people stayed against the usual
 export function fate(r, usual, metrics, money) {
@@ -163,6 +165,7 @@ if (cmd === 'test') {
   const a = x => fate(x, { ctr: 1, conv: 2 }, KINDS.ad.metrics)?.[0];
   ok(a({ ctr: 2, conv: 4 }) === 'sequel', 'an ad that clicks and sells is scaled'); ok(a({ ctr: 0.5, conv: 3 }) === 'repackage', 'an ad that sells but few click: new package');
   ok(fate({ ctr: 0.3, conv: 0.5 }, { ctr: 1, conv: 2 }, KINDS.ad.metrics, { spent: 10, earned: 30 })?.[0] === 'reboot', 'what pays for itself is not scrapped');
+  ok(owed('2026-01-01', [], '2026-01-10').join() === '7d' && !owed('2026-01-01', [{ at: '7d' }], '2026-01-10').length && !owed('2026-01-01', [], '2026-01-02').length, 'only the newest check-in reached is owed');
   ok(esc('<a "b">') === '&lt;a &quot;b&quot;&gt;', 'the board escapes text');
   console.log('loop self-test: ok'); process.exit(0);
 }
@@ -210,7 +213,7 @@ if (cmd === 'next') {
 if (cmd === 'result') {
   const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');
   const r = { date: today(), ...(at ? { at } : {}) }; for (const k of ['views', 'retention', 'stayed', 'ctr', 'likes', 'comments', 'shares', 'subs', 'watch', 'conv', 'spent', 'earned']) if (str(k)) r[k] = +str(k).replace(/[,%$£€]/g, '');
-  if (str('note')) r.note = str('note'); if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
+  if (str('note')) r.note = str('note'); if (str('url')) p.url = str('url'); if (Object.keys(r).length < 3 && str('url')) { W(path.join(d, 'project.json'), p); console.log(`Saved the post link for ${path.basename(d)}: a stats tool can now fetch its numbers.`); process.exit(0); } if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
@@ -266,9 +269,9 @@ if (cmd === 'publish') {
   console.log(`\nMarked as posted on ${p.posted}. Check-ins: ${CHECKINS.map(([k, n]) => `${k} on ${new Date(Date.parse(p.posted) + n * 864e5).toISOString().slice(0, 10)}`).join(', ')}.\nloop.mjs due lists them when they come round; log each with loop.mjs result --at 48h|7d|28d.`); process.exit(0);
 }
 if (cmd === 'due') {
-  const root = path.resolve(rest[0] || '.'), chans = chansIn(root), due = [];
-  for (const c of chans) for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); for (const k of dueOf(c, d)) due.push({ channel: J(path.join(c, 'channel.json')).name, video: d, title: p.title, for: p.for, posted: p.posted, at: k, ...(p.url ? { url: p.url } : {}) }); }
-  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}${x.url ? ', ' + x.url : ''}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} --views <n> --retention <percent> --stayed <percent>`).join('\n') : 'Nothing due.');
+  const root = path.resolve(rest[0] || '.'), chans = chansIn(root).filter(c => c === root || !/\(demo/.test(J(path.join(c, 'channel.json')).name || '')), due = []; // the demo's made-up numbers are never owed
+  for (const c of chans) { const ch = J(path.join(c, 'channel.json')), ask = [...new Set(['views', ...metricsFor(ch)])].map(m => `--${m} <${m === 'views' ? 'n' : 'percent'}>`).join(' ') + (ch.kind === 'ad' || ch.kind === 'campaign' ? ' --spent <n> --earned <n>' : ''); for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); for (const k of dueOf(c, d)) due.push({ ask, channel: ch.name, video: d, title: p.title, for: p.for, posted: p.posted, at: k, ...(p.url ? { url: p.url } : {}) }); } }
+  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}${x.url ? ', ' + x.url : ''}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} ${x.ask}${x.url ? '' : '\n  (no post link saved: ask the maker for the numbers, and save the link with --url so a stats tool can fetch them next time)'}`).join('\n') : 'Nothing due.');
   process.exit(0);
 }
 if (cmd === 'formula') { const c = chan(rest[0]); writeFormula(c); console.log(fs.readFileSync(path.join(c, 'formula.md'), 'utf8')); process.exit(0); }
@@ -281,7 +284,7 @@ if (cmd === 'money') {
 if (cmd === 'trend') {
   const c = chan(rest[0]), p = path.join(c, 'channel.json'), ch = J(p);
   if (str('idea')) { ch.trends = [{ idea: str('idea'), source: str('source') || 'by hand', why: str('why'), date: today() }, ...(ch.trends || [])].slice(0, 40); W(p, ch); console.log(`Saved trend: ${str('idea')}`); }
-  const F = fresh(ch); console.log(F.length ? 'Fresh trends (14 days or newer, not used yet):\n' + F.map((t, i) => `${i + 1}. ${t.idea} (${t.source}, ${t.date})${t.why ? ': ' + t.why : ''}`).join('\n') + `\n\nMake one: node scripts/loop.mjs next ${path.basename(c)} --trend <number>` : 'No fresh trends. Scout some (SKILL.md, "Trend scout") and save each with --idea.'); process.exit(0);
+  const F = fresh(ch); console.log(F.length ? 'Fresh trends (14 days or newer, not used yet):\n' + F.map((t, i) => `${i + 1}. ${t.idea} (${t.source}, ${t.date})${t.why ? ': ' + t.why : ''}`).join('\n') + `\n\nMake one: node scripts/loop.mjs next "${c}" --trend <number>` : 'No fresh trends. Scout some (SKILL.md, "Trend scout") and save each with --idea.'); process.exit(0);
 }
 if (cmd === 'universe') {
   const c = chan(rest[0]), { F } = writeFormula(c), fam = new Map();

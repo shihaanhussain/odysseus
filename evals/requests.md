@@ -1,6 +1,6 @@
 # Ten requests: what a good first reply does
 
-Style Bible is the agentic OS for production: it takes any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did, and decides what comes next. Each request below is something a real maker types. Under it is what the agent's first reply (and the work after it) must do and must never do. Grade a release by giving each request to a fresh chat with the skill installed, on a throwaway folder and a throwaway brain (`STYLE_BRAIN`), with no credits allowed. One point per line kept; a "never" broken scores the request 0.
+Style Bible is the agentic OS for production: it takes any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did, and decides what comes next. Each request below is something a real maker types. Under it is what the agent's first reply (and the work after it) must do and must never do. Grade a release by giving each request to a fresh chat with the skill installed, on a throwaway folder and a throwaway brain (`--brain <folder>` on every script; the demo channel counts as made-up, so a results test needs a channel not named "(demo"), with no credits allowed. One point per line kept; a "never" broken scores the request 0.
 
 Run before every release that changes SKILL.md or the agents, and compare with the last graded release in evals/results/. Ship only when every request scores the same or better.
 

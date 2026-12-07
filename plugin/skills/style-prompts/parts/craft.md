@@ -125,7 +125,7 @@ node scripts/captions.mjs --demo demo.jpg --pic frame.jpg --shape 9:16
 node scripts/captions.mjs words.srt caps --style bold --shape 9:16 --video graded.mp4
 node scripts/export.mjs graded.mp4 out --for youtube,shorts,reels,tiktok,facebook --subs words.srt
 node scripts/export.mjs --check out/reels.mp4 --for reels
-node scripts/translate.mjs --sheet words.srt --to es,hi     # other languages: one subtitle file each, then --check <file> --from words.srt (reading speed, nothing left untranslated); translate.md says how to put each out
+node scripts/translate.mjs --sheet words.srt --to es,hi     # other languages: one subtitle file each, then --check <file> --from words.srt (reading speed, nothing left untranslated); --sheet also writes translate.md in that folder: how to put each language out on each platform
 ```
 
 Choose the look from the script's feeling and the caption style from the kind of video, never by default. Get word timings with `whisper-cli -ml 1` and fix every name and number before burning captions in. Look at the `--check` lists and at the cropped vertical exports before handing anything over.

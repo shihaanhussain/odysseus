@@ -14,6 +14,7 @@ const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const MARK = '[TRANSLATE] ';
 // languages read in characters, not words, get shorter lines and fewer characters a second
+const SEG = new Intl.Segmenter(undefined, { granularity: 'grapheme' }), chars = t => [...SEG.segment(t)].length; // letters as a reader sees them: Hindi vowel signs are not counted twice
 const WIDE = /^(zh|ja|ko)/, limits = lang => WIDE.test(lang || '') ? { line: 16, cps: 9 } : { line: 42, cps: 17 };
 const NAMES = { es: 'Spanish', pt: 'Portuguese', hi: 'Hindi', ar: 'Arabic', fr: 'French', de: 'German', id: 'Indonesian', ja: 'Japanese', ko: 'Korean', zh: 'Chinese', ru: 'Russian', it: 'Italian', tr: 'Turkish', ur: 'Urdu', bn: 'Bengali', ta: 'Tamil', ms: 'Malay', vi: 'Vietnamese', th: 'Thai', pl: 'Polish', nl: 'Dutch' };
 
@@ -35,8 +36,8 @@ export function check(cues, master, lang) {
     if (c.lines.some(l => l.startsWith(MARK.trim()))) bad.push(`cue ${n}: not translated yet`);
     else if (m && txt === m.lines.join(' ') && txt.split(/\s+/).length > 2) bad.push(`cue ${n}: same as the master ("${txt.slice(0, 40)}"); translate it, or leave it only if it is a name`);
     if (c.lines.length > 2) bad.push(`cue ${n}: ${c.lines.length} lines; two at most`);
-    const long = c.lines.find(l => [...l].length > L.line); if (long) bad.push(`cue ${n}: a line of ${[...long].length} characters; ${L.line} at most`);
-    const cps = [...txt.replace(/\s/g, '')].length / Math.max(dur, 0.1); if (dur > 0 && cps > L.cps) bad.push(`cue ${n}: ${cps.toFixed(0)} characters a second, too fast to read (${L.cps} at most): shorten the words, never the time`);
+    const long = c.lines.find(l => chars(l) > L.line); if (long) bad.push(`cue ${n}: a line of ${chars(long)} characters; ${L.line} at most`);
+    const cps = chars(txt.replace(/\s/g, '')) / Math.max(dur, 0.1); if (dur > 0 && cps > L.cps) bad.push(`cue ${n}: ${cps.toFixed(0)} characters a second, too fast to read (${L.cps} at most): shorten the words, never the time`);
   });
   return bad;
 }
@@ -49,7 +50,7 @@ if (pos[0] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };
   ok(dubFit(parse('1\n00:00:00,000 --> 00:00:01,000\nuna frase con demasiadas palabras para decirla en un segundo\n'), 'es').length === 1 && !dubFit(parse('1\n00:00:00,000 --> 00:00:02,000\nHola a todos\n'), 'es').length, 'a dub line that cannot be said in time is flagged');
   const m = parse('1\n00:00:00,000 --> 00:00:02,000\nThe flood came at noon.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n');
-  ok(m.length === 2 && m[1].start === 2, 'parse');
+  ok(m.length === 2 && m[1].start === 2, 'parse'); ok(chars('शीरे की टंकी') < [...'शीरे की टंकी'].length, 'Hindi letters are counted as a reader sees them');
   ok(check(parse('1\n00:00:00,000 --> 00:00:02,000\nLa inundación llegó a mediodía.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n'), m, 'es').length === 0, 'a good translation passes (names may stay)');
   ok(check(parse('1\n00:00:00,000 --> 00:00:02,000\n[TRANSLATE] The flood came at noon.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n'), m, 'es').some(x => /not translated/.test(x)), 'an untranslated line fails');
   ok(check(parse('1\n00:00:00,000 --> 00:00:00,500\nUna frase demasiado larga para leerla en medio segundo.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n'), m, 'es').some(x => /characters a second/.test(x)), 'too fast fails');
@@ -73,7 +74,8 @@ if (o.sheet) {
   console.log(`Wrote ${made.join(', ')} and translate.md.\nTranslate every [TRANSLATE] line (keep the times), then check each: node scripts/translate.mjs --check ${made[0]} --from ${src}`); process.exit(0);
 }
 if (o.check) {
-  const f = String(o.check), cues = parse(fs.readFileSync(f, 'utf8')), master = o.from && o.from !== true ? parse(fs.readFileSync(String(o.from), 'utf8')) : null, bad = check(cues, master, langOf(f));
+  const f = String(o.check), cues = parse(fs.readFileSync(f, 'utf8')), master = o.from && o.from !== true ? parse(fs.readFileSync(String(o.from), 'utf8')) : null, bad = check(cues, master, langOf(f)), mbad = master ? check(master, null, 'en').filter(x => /characters/.test(x)) : [];
+  if (mbad.length) console.log(mbad.map(x => `NOTE  the master's ${x} (fix the master first, then make the sheets again)`).join('\n'));
   console.log(bad.length ? bad.map(x => 'FIX   ' + x).join('\n') : `ok    ${cues.length} cues, all translated, readable in time${master ? ', on the master\'s times' : ''}`); process.exit(bad.length ? 2 : 0);
 }
 if (o.dub) {

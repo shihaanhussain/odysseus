@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.22.0
+
+From the 13 test requests run in fresh chats (evals/results/3.21.0-requests.md: 7 passed, 6 partly, none broke a "never"):
+- One command wakes the skill up: `wake.mjs <folder>` runs the brain, doctor, update check, leftover programs, the daily skills scan, and the due check-ins and next steps for every channel and project, so the maker allows one command instead of eight.
+- `--brain <folder>` on any script picks a brain without the STYLE_BRAIN prefix, so "always allow" still sticks.
+- Routes by job: an ad starts an ad folder and is scored on clicks and sales, a series starts with its bible, and results, comments and translations skip the full intake.
+- The demo is the only question for a first-time maker with no job; with a job it is one line at the end.
+- Questions in a plain message all go in one go; only a question tool with a smaller limit is asked in rounds. First replies stay near 200 words.
+- Check-ins: only the newest one reached is owed, the demo's made-up channel is never owed, the due line asks for each channel's own numbers, and a missing post link is asked for (`loop.mjs result --url`).
+- `project.mjs next` no longer sends a posted video back to stage 0, and prints full paths instead of .....
+- `loop.mjs trend` prints the full channel path.
+- `comments.mjs` finds corrections without "actually" ("you said 1920") and a new criticism kind, and counts "more like this" as a request.
+- `translate.mjs` counts Hindi and other joined letters as a reader sees them, and notes when the master's own lines are too long.
+- A blocked or private link: ask for the file, or watch it with a connected tool; free stats are named (YouTube Studio, the apps' insights).
+
 ## 3.21.0
 
 All ten gaps from the studio audit (evals/studio-audit-2026-12-06.md):

@@ -56,6 +56,7 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | Names said right; notes closed; deals written down | yes | say.mjs, notes.mjs, money.mjs --deal |
 | Finish by hand in an editor app; dub into other languages | yes, EDL cuts only | handoff.mjs, translate.mjs --dub |
 | Projects backed up off the drive; the skill updates itself cleanly | yes | archive.mjs --backup, update.mjs |
+| The first reply needs one "allow", and every kind of job has its own short route | yes | wake.mjs, --brain, SKILL.md "Routes by job" |
 | Every stage checked against a studio, every release | yes | evals/studio-checklist.md |
 | Errors in plain English | yes | oops.js |
 | Every release graded; any version can come back | yes | tools/evals.mjs, evals/, fallback/, git tags |
