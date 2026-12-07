@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.29.2
+
+- The description now names video and picture ads for any shop, product or brand, so a request like "make an ad for my candle shop" opens Odysseus instead of getting plain ad copy. Trigger test, 3 runs: opens when it should 83% (was 70%), near misses 0% (unchanged).
+
 ## 3.29.1
 
 - Learned from the reanimate skill: copying a video now loops compare and fix for two to five rounds, then reports the number that still fails, never lowering a threshold. One moving element to copy exactly (a title animation, a sting, a transition) goes to reanimate when it is installed. New eval rule: motion-clone.
