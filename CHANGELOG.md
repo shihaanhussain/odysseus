@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.26.0
+
+- The road: each project runs only the stages it needs. `project.mjs road` adds film-set stages or skips a stage that does not fit, with the reason; the agents follow it and the maker sees it at Stop 1. A video made on a computer runs the 21 core stages as before.
+- Five film-set stages and agents, off until a project needs them: finance (money in, tax incentives, insurance, payroll), crew (casting with releases, crew with deal memos), locations (scouting, permits, gear, sets), schedule (shooting days, make-up, rehearsal, call sheets) and deliver (cinema package, festivals, press kit). New `shoot.mjs`: sheets and checks for each, `--callsheet`, `--offload` (cards copied to two drives and checked) and `--dcp` (a master checked against a 2K cinema package). New guide: guides/production.md.
+- Reshoots: anything the cut cannot fix goes in reshoots.md and back to make.
+- The token learner: every stage logs the tokens it used, read from the chat's own log (`tokens.mjs`); `tokens.mjs learn` shows where the maker's tokens go across videos and how to cut them, and every new video starts with that advice. A new rule in the core: few tokens, same quality.
+- New eval rules: road, token-learner, token-diet; new command tests for the road, the crew check, the token learner and the new-video token advice.
+
 ## 3.25.0
 
 - Distribution plan: `guides/promote.md` now plans where every version of a video goes (owned, rented and borrowed channels, a version table, one owned channel, ready before launch). `promote.mjs --plan` adds day -7 (the plan) and a day-0 send to owned channels.

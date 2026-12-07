@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// One folder per video, the 21 stages tracked, and the next step with its command. See guides/lifecycle.md.
+// One folder per video, its stages tracked (21 core, plus film-set stages when it needs them), and the next step with its command. See guides/lifecycle.md.
 //   node scripts/project.mjs questions [--json]       the questions to ask before anything is made, with a link to read when the maker is not sure
 //   node scripts/project.mjs new "The molasses flood" [--for shorts] [--seconds 60] [--post 2026-12-20] [--level first|good|pro] [--in <parent folder>]
 //        [--who "..."] [--will "..."] [--have "..."] [--edge "..."] [--budget "..."] [--director nolan] [--earns yes]   the answers go into brief.md and project.json
 //   node scripts/project.mjs ask                     the same questions (the name 2.39.0 used); --after and --where also work
+//   node scripts/project.mjs road [folder] [--add crew,locations] [--skip screen --why "..."] [--back <stages>]   which stages this project needs
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder]    mark a stage done by hand (stages with no file to read: light, publish, promote, measure)
@@ -13,9 +14,10 @@
 //   node scripts/project.mjs stage <stage> [folder]   one stage as JSON (used by agents.mjs)
 //   node scripts/project.mjs files [folder]           every stage's files in this video's folder
 //   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
-// Stage names: purpose idea research plan rights script board look camera light make edit sound finish screen package publish promote measure money archive
+// Stage names: purpose idea research plan (finance) rights (crew) script board look (locations) camera (schedule) light make edit sound finish screen package (deliver) publish promote measure money archive; in brackets: off until road --add
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -45,11 +47,15 @@ const STAGES = [
   ['idea', 'Idea', 'guides/idea.md', d => { const b = read(d, 'brief.md'), n = ['The idea in one sentence', 'The promise', 'Three titles'].filter(k => field(b, k)).length; const il = body(d, 'ideas.txt').length; return n === 3 ? ['done'] : n || il > 1 ? ['started', `${n} of 3 idea lines in brief.md`] : ['todo']; }, d => [`${S('ideas.mjs')} --angles "${JSON.parse(read(d, 'project.json') || '{}').title || 'topic'}"`, `${S('ideas.mjs')} --score ${rel(path.join(d, 'ideas.txt'))}`]],
   ['research', 'Research', 'guides/research.md', d => { if (!exists(d, 'facts.md')) return ['todo']; const r = run('facts.mjs', ['--check', path.join(d, 'facts.md')]); return r.status === 0 ? ['done'] : r.status === 2 ? ['started', (r.stdout.match(/^\d+ claims, \d+ with no problems/m) || ['claims need sources'])[0]] : ['todo', 'no claims in facts.md yet']; }, d => [`${S('facts.mjs')} --check ${rel(path.join(d, 'facts.md'))}`]],
   ['plan', 'Plan', 'guides/plan.md', d => { const r = run('brief.mjs', ['--check', path.join(d, 'brief.md')]); const br = read(d, 'brief.md'), b = exists(d, 'budget.txt'), pf = ['Way of making', 'Budget', 'Test first', 'Backup', 'Post date'].filter(k => field(br, k)).length; return r.status === 0 && b ? ['done'] : r.status === 0 ? ['started', 'budget.txt missing'] : pf ? ['started', (r.stdout.match(/^\d+ of \d+ lines answered/m) || [''])[0] + '; brief.mjs --check lists what is left'] : ['todo']; }, d => [`${S('brief.mjs')} --check ${rel(path.join(d, 'brief.md'))}`, `${S('brief.mjs')} --budget ${rel(path.join(d, 'budget.txt'))}`, scheduleCmd(d)]],
+  ['finance', 'Money for the film', 'guides/production.md', d => { if (!exists(d, 'finance.md')) return ['todo']; const r = run('shoot.mjs', ['--check', 'finance', d]); return r.status === 0 ? ['done'] : ['started', (r.stdout.match(/^\d+ problems in .+$/m) || ['sheet to fill'])[0]]; }, d => [`${S('shoot.mjs')} --sheet finance ${rel(d)}`, `${S('shoot.mjs')} --check finance ${rel(d)}`]],
   ['rights', 'Rights and safety', 'guides/rights.md', d => { if (!exists(d, 'rights.md')) return ['todo']; const c = run('rights.mjs', ['--check', path.join(d, 'rights.md'), '--money', proj(d).money ? 'yes' : 'no']), s = run('rights.mjs', ['--scan', d]); return c.status === 0 && s.status === 0 ? ['done'] : ['started', c.status ? (c.stdout.match(/^\d+ assets, \d+ problems/m) || ['problems'])[0] : (s.stdout.match(/^\d+ of \d+ files are not on the rights sheet/m) || ['files missing'])[0]]; }, d => [`${S('rights.mjs')} --sheet ${rel(path.join(d, 'rights.md'))}`, `${S('rights.mjs')} --scan ${rel(d)}`, `${S('rights.mjs')} --check ${rel(path.join(d, 'rights.md'))}`, `${S('rights.mjs')} --disclose --for ${proj(d).for}`]],
+  ['crew', 'Cast and crew', 'guides/production.md', d => { if (!exists(d, 'crew.md')) return ['todo']; const r = run('shoot.mjs', ['--check', 'crew', d]); return r.status === 0 ? ['done'] : ['started', (r.stdout.match(/^\d+ problems in .+$/m) || ['sheet to fill'])[0]]; }, d => [`${S('shoot.mjs')} --sheet crew ${rel(d)}`, `${S('shoot.mjs')} --check crew ${rel(d)}`]],
   ['script', 'Script', 'guides/script.md', d => { const t = body(d, 'script.txt'); if (t.length < 3) return ['todo']; if (exists(d, 'facts.md')) { const r = run('facts.mjs', ['--script', path.join(d, 'script.txt'), '--facts', path.join(d, 'facts.md')]); if (r.status === 2) return ['started', (r.stdout.match(/^\d+ things in the script are not on the fact sheet/m) || ['facts to check'])[0]]; } if (run('say.mjs', [d]).status === 2) return ['started', 'names without how to say them: say.mjs']; return ['done']; }, d => [`${S('script.mjs')} --help`, `${S('facts.mjs')} --script ${rel(path.join(d, 'script.txt'))} --facts ${rel(path.join(d, 'facts.md'))}`, `${S('say.mjs')} ${rel(d)}  (every name with how to say it, in say.md)`]],
   ['board', 'Storyboard', 'guides/storyboard.md', d => exists(d, 'board/shots.md') ? ['done'] : ['todo'], d => [`${S('board.mjs')} ${rel(path.join(d, 'script.txt'))} ${rel(path.join(d, 'board'))} --shape ${proj(d).shape}`]],
   ['look', 'Look', 'guides/no-slop.md and find.mjs', d => { const v = field(read(d, 'brief.md'), 'Look'); if (!v) return ['todo']; const slug = (v.match(/[a-z0-9]+(?:-[a-z0-9]+)+|[a-z0-9]{4,}/) || [''])[0]; const ok = JSON.parse(fs.readFileSync(path.join(root, 'styles.json'), 'utf8')).some(x => x.slug === slug); return ok ? ['done'] : ['started', `"${v.slice(0, 40)}" has no style slug from the library`]; }, () => [`${S('find.mjs')} "words for the look"`, `${S('rank.mjs')} --idea "the idea" --for shorts --goal explain`]],
+  ['locations', 'Locations, gear and sets', 'guides/production.md', d => { if (!exists(d, 'locations.md')) return ['todo']; const r = run('shoot.mjs', ['--check', 'locations', d]); return r.status === 0 ? ['done'] : ['started', (r.stdout.match(/^\d+ problems in .+$/m) || ['sheet to fill'])[0]]; }, d => [`${S('shoot.mjs')} --sheet locations ${rel(d)}`, `${S('shoot.mjs')} --check locations ${rel(d)}`]],
   ['camera', 'Camera', 'guides/camera.md', d => { if (!body(d, 'script.txt').some(l => /SHOT:/i.test(l))) return ['todo', 'add SHOT: lines to script.txt']; const r = run('camera.mjs', ['--check', path.join(d, 'script.txt')]); return r.status === 0 ? ['done'] : ['started', 'camera checks to read']; }, d => [`${S('camera.mjs')} --check ${rel(path.join(d, 'script.txt'))}`]],
+  ['schedule', 'Shooting schedule', 'guides/production.md', d => { if (!exists(d, 'schedule.md')) return ['todo']; const r = run('shoot.mjs', ['--check', 'schedule', d]); return r.status === 0 ? ['done'] : ['started', (r.stdout.match(/^\d+ problems in .+$/m) || ['sheet to fill'])[0]]; }, d => [`${S('shoot.mjs')} --sheet schedule ${rel(d)}`, `${S('shoot.mjs')} --check schedule ${rel(d)}`, `${S('shoot.mjs')} --callsheet ${rel(d)} --day 1`]],
   ['light', 'Light', 'guides/lighting.md', () => ['manual'], d => [`write a light card per scene (guides/lighting.md), then: ${S('project.mjs')} done light ${rel(d)}`]],
   ['make', 'Make', 'guides/shooting.md, guides/ai-video.md', d => { const n = files(d, 'make', MEDIA).length; return n ? ['started', `${n} files in make/; mark done when every shot exists`] : ['todo']; }, d => [`${S('make.mjs')} --shoot ${rel(path.join(d, 'script.txt'))} --out ${rel(path.join(d, 'shoot.md'))}`, `${S('make.mjs')} --video ${rel(path.join(d, 'script.txt'))} --style <slug> --shape ${proj(d).shape} --out ${rel(path.join(d, 'prompts.md'))}`]],
   ['edit', 'Edit', 'guides/editing.md', d => files(d, 'edit', /./).length ? ['started', 'mark done when the picture is locked'] : ['todo'], d => [`${S('edit.mjs')} --list`, `${S('notes.mjs')} ${rel(d)}  (open review notes: fix each before the stop)`, `${S('handoff.mjs')} ${rel(d)}  (the cut for Resolve, Premiere or FilmCraft)`]],
@@ -57,6 +63,7 @@ const STAGES = [
   ['finish', 'Finish', 'guides/colour.md, guides/captions.md', d => !files(d, 'out', VIDEO).length ? ['todo'] : /RESULT: PASS/.test(read(d, 'out/qc.txt')) ? ['done'] : ['started', 'run qc.mjs: flashing, colour-blind sheet and captions must pass'], d => [`${S('grade.mjs')} --check film.mp4`, `${S('qc.mjs')} film.mp4 --project ${rel(d)} --ass captions.ass --thumb thumb.jpg`, `${S('export.mjs')} film.mp4 ${rel(path.join(d, 'out'))} --for ${proj(d).for}`]],
   ['screen', 'Test screening', 'guides/screening.md', d => { if (!exists(d, 'screening.md')) return ['todo']; const r = run('screen.mjs', ['--read', path.join(d, 'screening.md'), '--script', path.join(d, 'script.txt')]), dec = (read(d, 'screening.md').split('## Decided')[1] || '').split(/\n## /)[0].replace(/<!--[\s\S]*?-->/g, '').trim(); return r.status === 0 || (r.status === 2 && dec && !/only \d viewer/.test(r.stdout)) ? ['done'] : ['started', (r.stdout.match(/^\d+ viewers?/m) || ['no viewers'])[0] + (r.status === 2 ? '; fix or note under Decided' : '')]; }, d => [`${S('screen.mjs')} --sheet ${rel(path.join(d, 'screening.md'))} --seconds ${proj(d).seconds || 60} --script ${rel(path.join(d, 'script.txt'))}`, `${S('screen.mjs')} --read ${rel(path.join(d, 'screening.md'))} --script ${rel(path.join(d, 'script.txt'))}`]],
   ['package', 'Package', 'guides/publishing.md', d => files(d, 'out', /thumb|cover/i).length ? ['done'] : ['todo'], d => [`${S('thumb.mjs')} --pic frame.jpg --text "..." --look yellow-box ${rel(path.join(d, 'out', 'thumb'))}`, `${S('publish.mjs')} --plan --for ${proj(d).for}`]],
+  ['deliver', 'Delivery and press', 'guides/production.md', d => { if (!exists(d, 'deliver.md')) return ['todo']; const r = run('shoot.mjs', ['--check', 'deliver', d]); return r.status === 0 ? ['done'] : ['started', (r.stdout.match(/^\d+ problems in .+$/m) || ['sheet to fill'])[0]]; }, d => [`${S('shoot.mjs')} --sheet deliver ${rel(d)}`, `${S('shoot.mjs')} --check deliver ${rel(d)}`, `${S('shoot.mjs')} --dcp <master.mp4>  (only for cinemas and festivals)`]],
   ['publish', 'Publish', 'guides/publishing.md', () => ['manual'], d => [`${S('publish.mjs')} --plan --for ${proj(d).for}`, `then: ${S('project.mjs')} done publish ${rel(d)}`]],
   ['promote', 'Promote', 'guides/promote.md', () => ['manual'], d => [`${S('promote.mjs')} --plan ${rel(d)}`, `${S('promote.mjs')} --cuts ${rel(path.join(d, 'script.txt'))}   (long videos: the moments for cut-downs)`, `${S('project.mjs')} done promote ${rel(d)}`]],
   ['measure', 'Measure and learn', 'guides/measure.md', d => proj(d).results?.length ? ['done'] : ['manual'], d => [`${S('project.mjs')} log ${rel(d)} --views <n> --ctr <percent> --retention <percent> --note "what you learned"`, `${S('measure.mjs')} --read <your Studio export>.csv   and   --retention <curve>.csv --script ${rel(path.join(d, 'script.txt'))}`]],
@@ -64,6 +71,9 @@ const STAGES = [
   ['archive', 'Archive and reuse', 'guides/archive.md', d => !exists(d, 'archive.json') ? ['todo'] : (proj(d).backups || []).length ? ['done'] : ['started', 'back it up off this drive: archive.mjs --backup'], d => [`${S('archive.mjs')} --pack ${rel(d)}`, `${S('archive.mjs')} --backup ${rel(d)} --to <second drive or rclone remote>`, `${S('archive.mjs')} --keep <file> --as character|music|sound|template|look ${rel(d)}`, `${S('archive.mjs')} --next ${rel(d)}`]],
 ];
 const KEYS = STAGES.map(s => s[0]);
+// the road: not every project needs every stage. Film-set stages are off until a project needs them; a stage that does not fit is skipped with a reason. The stops and posting are never skipped.
+const EXTRA = ['finance', 'crew', 'locations', 'schedule', 'deliver'], KEEP = ['purpose', 'light', 'package', 'publish'];
+const road = d => { const p = proj(d), add = p.extras || [], skip = Object.keys(p.skip || {}); return KEYS.filter(k => (!EXTRA.includes(k) || add.includes(k)) && !skip.includes(k)); };
 const proj = d => ({ for: 'shorts', shape: '9:16', ...JSON.parse(read(d, 'project.json') || '{}') });
 function scheduleCmd(d) { const p = proj(d); return `${S('brief.mjs')} --schedule --post ${p.post || 'YYYY-MM-DD'} --for ${p.for} --seconds ${p.seconds || 60} --level ${p.level || 'first'}`; }
 
@@ -74,7 +84,8 @@ function find(dir) {
 }
 function states(d) {
   const p = proj(d), marks = p.done || {};
-  return STAGES.map(([k, title, guide, check, cmds]) => {
+  const on = road(d);
+  return STAGES.filter(([k]) => on.includes(k)).map(([k, title, guide, check, cmds]) => {
     let [state, note] = check(d);
     if (marks[k]) { state = 'done'; note = 'marked by hand'; }
     if (state === 'manual') state = 'todo';
@@ -83,7 +94,7 @@ function states(d) {
 }
 
 // ---- the second brain: picks + results across all the maker's videos
-const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], rights: ['rights.md'], screen: ['screening.md'], money: ['money.md', 'project.json'], archive: ['archive.json'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
+const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], rights: ['rights.md'], screen: ['screening.md'], money: ['money.md', 'project.json'], archive: ['archive.json'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], finance: ['finance.md'], crew: ['crew.md'], locations: ['locations.md'], schedule: ['schedule.md', 'callsheets/'], deliver: ['deliver.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
 const PICK_STAGE = { look: 'look', director: 'plan', hook: 'script', title: 'package', thumb: 'package', music: 'sound', voice: 'sound', length: 'plan', for: 'purpose' };
 const METRICS = ['views', 'ctr', 'retention', 'earned'];
 const band = n => !n ? '' : n <= 30 ? 'up to 30 s' : n <= 60 ? '31-60 s' : n <= 180 ? '1-3 min' : n <= 600 ? '3-10 min' : 'over 10 min';
@@ -178,8 +189,20 @@ if (cmd === 'new') {
   fs.writeFileSync(path.join(d, 'script.txt'), `# One shot per block. See guides/script.md and guides/storyboard.md.\n# [0:00] SEE: what we see  SHOT: MS, eye level, still  AT: place  WHO: person\n# HEAR: the words\n`);
   fs.writeFileSync(path.join(d, 'README.md'), `# ${title}\n\n${p.for}, ${p.shape}, about ${p.seconds} seconds${p.post ? ', post ' + p.post : ''}.\n\nWhere things are: brief.md (the plan page), ideas.txt, facts.md (sources), budget.txt, script.txt (the board script), board/ (shot list, boards, animatic), assets/ (pictures, footage, music: licences in facts.md), make/ (shots, named shot01_v01), edit/, sound/, out/ (exports, thumbnails, captions).\n\nWhat to do next: ${S('project.mjs')} next ${rel(d)}\n`);
   const b = learn(path.dirname(d)), keep = b.lessons.filter(l => l.lift > 0).slice(0, 5), avoid = b.lessons.filter(l => l.lift < 0).slice(0, 3);
-  console.log(`Made ${d}${b.withResults ? `\n\nFrom your ${b.withResults} earlier videos with results:${keep.length ? '\n  worked: ' + keep.map(say).join('\n          ') : ''}${avoid.length ? '\n  did worse: ' + avoid.map(say).join('\n             ') : ''}${!keep.length && !avoid.length ? ' nothing stands out yet. Record your picks (project.mjs pick look <slug>) so the next videos can be compared.' : ''}` : ''}\n\nNext: ${S('project.mjs')} next ${rel(d)}`);
+  console.log(`Made ${d}${b.withResults ? `\n\nFrom your ${b.withResults} earlier videos with results:${keep.length ? '\n  worked: ' + keep.map(say).join('\n          ') : ''}${avoid.length ? '\n  did worse: ' + avoid.map(say).join('\n             ') : ''}${!keep.length && !avoid.length ? ' nothing stands out yet. Record your picks (project.mjs pick look <slug>) so the next videos can be compared.' : ''}` : ''}\n\n${tokenTips(p, d)}\n\nNext: ${S('project.mjs')} next ${rel(d)}`);
   process.exit(0);
+}
+
+// ---- token tips: what this video will cost in tokens and how to keep it down, said once when the project starts
+function tokenTips(p, d) {
+  const homes = [path.join(os.homedir(), '.claude', 'skills'), path.join(process.cwd(), '.claude', 'skills'), path.join(root, '..')];
+  const has = n => homes.some(h => fs.existsSync(path.join(h, n, 'SKILL.md')));
+  const diet = ['rainman', 'caveman'].find(has), big = (p.seconds || 60) > 180, T = [];
+  T.push(big ? 'this is a long video: run each stage in its own chat (agents.mjs brief <stage> carries what it needs), so no chat grows huge' : 'a short video fits in one chat; open a new chat if this one gets long, and carry on with agents.mjs go');
+  T.push(diet ? `${diet} is installed: say "${diet}" to answer and read with fewer tokens (checks and stops stay)` : 'a token-saving skill such as rainman or caveman cuts what the chat says and reads');
+  T.push('films drawn in code cost no tokens to render; the tokens go on writing the film and reading check results');
+  const mine = run('tokens.mjs', ['tips', d]).stdout.trim();
+  return (mine ? mine + '\n' : '') + 'Save tokens (if needed): ' + T.join('; ') + '.';
 }
 
 // ---- done / undo
@@ -201,8 +224,8 @@ if (cmd === 'pick') {
 }
 if (cmd === 'stage') {
   const k = rest[0]; if (!KEYS.includes(k)) { console.error('Stages: ' + KEYS.join(' ')); process.exit(1); }
-  const d = find(rest[1]), st = states(d).find(x => x.k === k), b = learn(path.dirname(d));
-  console.log(JSON.stringify({ folder: d, project: proj(d), picks: picksOf(d), brief: Object.fromEntries(['Who', 'Where', 'After watching they will', 'Length and shape', 'The idea in one sentence', 'The promise', 'Look'].map(f => [f, field(read(d, 'brief.md'), f)]).filter(([, v]) => v)), stage: { ...st, index: KEYS.indexOf(k), files: STAGE_FILES[k] }, lessons: b.lessons.filter(l => l.stage === k).map(say) }, null, 2));
+  const d = find(rest[1]), st = states(d).find(x => x.k === k) || { k, state: 'off', note: 'not on this project\'s road', cmds: [], guide: '' }, b = learn(path.dirname(d));
+  console.log(JSON.stringify({ folder: d, project: proj(d), picks: picksOf(d), brief: Object.fromEntries(['Who', 'Where', 'After watching they will', 'Length and shape', 'The idea in one sentence', 'The promise', 'Look'].map(f => [f, field(read(d, 'brief.md'), f)]).filter(([, v]) => v)), road: road(d), skipped: proj(d).skip || {}, stage: { ...st, index: KEYS.indexOf(k), files: STAGE_FILES[k] }, lessons: b.lessons.filter(l => l.stage === k).map(say) }, null, 2));
   process.exit(0);
 }
 if (cmd === 'files') {
@@ -237,6 +260,29 @@ if (cmd === 'log') {
   console.log(`Logged ${JSON.stringify(r)}. ${p.results.length} result${p.results.length > 1 ? 's' : ''} for this video.`); process.exit(0);
 }
 
+// ---- road: which stages this project needs
+if (cmd === 'road') {
+  const d = find(rest[0]), p = JSON.parse(read(d, 'project.json')), list = v => v && v !== true ? String(v).split(',').map(x => x.trim()).filter(Boolean) : [];
+  const why = o.why && o.why !== true ? String(o.why) : '', bad = [...list(o.add), ...list(o.skip), ...list(o.back)].filter(k => !KEYS.includes(k));
+  if (bad.length) { console.error(`Not a stage: ${bad.join(', ')}. Stages: ${KEYS.join(' ')}`); process.exit(1); }
+  if (list(o.skip).some(k => KEEP.includes(k))) { console.error(`${KEEP.join(', ')} are never skipped: they are the maker's stops and posting.`); process.exit(1); }
+  if (list(o.skip).length && !why) { console.error('Say why, in the maker\'s words: --why "faceless video, no actors"'); process.exit(1); }
+  p.extras = [...new Set([...(p.extras || []), ...list(o.add).filter(k => EXTRA.includes(k))])].filter(k => !list(o.back).includes(k));
+  p.skip = { ...(p.skip || {}) }; for (const k of list(o.skip)) p.skip[k] = why; for (const k of list(o.back)) delete p.skip[k];
+  if (o.add || o.skip || o.back) fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  // a hint only: the agent decides from what the maker said; the maker sees the road at Stop 1
+  const said = [read(d, 'brief.md'), JSON.stringify(p.answers || {}), p.title, p.edge || ''].join(' ').toLowerCase(), hint = [];
+  if (/actor|cast|crew|on set|location|film(ing)? (it|real|people)|shoot(ing)? (day|real)|short film|feature|interview(s|ing)? people/.test(said)) hint.push('crew, locations, schedule: real people are filmed');
+  if (/investor|grant|loan|financ|tax|insur|payroll/.test(said)) hint.push('finance: outside money, insurance or pay');
+  if (/festival|cinema|theat|distribut|press|buyer|premiere/.test(said)) hint.push('deliver: cinemas, festivals or press');
+  console.log(`Road for "${p.title}": ${road(d).join(' > ')}`);
+  const sk = Object.entries(p.skip || {}); if (sk.length) console.log('Skipped: ' + sk.map(([k, w]) => `${k} (${w})`).join('; '));
+  const off = EXTRA.filter(k => !(p.extras || []).includes(k)); if (off.length) console.log(`Off (film-set stages): ${off.join(', ')}`);
+  if (hint.length && !(o.add || o.skip || o.back)) console.log('The brief mentions: ' + hint.join('; ') + `.\nAdd what fits: ${S('project.mjs')} road ${rel(d)} --add crew,locations,schedule`);
+  console.log(`Change it: --add <stages> (film-set stages), --skip <stages> --why "reason", --back <stages> (undo either). The maker sees this road at Stop 1.`);
+  process.exit(0);
+}
+
 // ---- status / next
 if (cmd === 'status' || cmd === 'next' || !cmd) {
   const d = find(cmd ? rest[0] : undefined), p = proj(d), st = states(d);
@@ -257,4 +303,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, road, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);

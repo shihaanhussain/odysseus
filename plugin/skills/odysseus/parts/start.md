@@ -19,7 +19,7 @@ Seven short questions, one line each, so nobody is bored: what it is about; who 
 
 For a single picture or prompt (not a video), ask only what is missing: the subject, where it will be used (shape), and the look if they have one in mind.
 
-Then record the answers with `project.mjs new` (below) and walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, rights, script, boards, look, camera, light, make, edit, sound, finish, test screening, package, publish, promote, measure, money, archive. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done.
+Then record the answers with `project.mjs new` (below) and walk them through `guides/lifecycle.md` stage by stage: idea, research, plan, rights, script, boards, look, camera, light, make, edit, sound, finish, test screening, package, publish, promote, measure, money, archive. Match the depth to them: a beginner gets the "first video" line of each stage, others the "getting good" or "pro" line. Skip stages they have already done. Not every project needs every stage: choose the road with `project.mjs road <folder>` (`guides/production.md`). A video made on a computer runs the core stages; film-set stages (finance, crew, locations, schedule, deliver) are added only when real people or places are filmed, outside money comes in, or it goes to cinemas, festivals or press.
 
 Keep each video in a project folder so nothing is lost between stages:
 

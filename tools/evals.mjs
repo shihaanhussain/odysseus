@@ -105,6 +105,9 @@ const RULES = [
   ['own-words', 'titles and hooks in the words viewers use', /Their own words/, 0],
   ['marketing-context', 'reads a shared marketing file before asking', /product-marketing.md/, 0],
   ['pillars', 'a channel rests on three to five pillars', /three to five pillars/, 0],
+  ['road', 'each project runs only the stages it needs', /project.mjs road/, 1],
+  ['token-learner', 'every stage logs its tokens and the skill learns where they go', /tokens.mjs learn/, 1],
+  ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
 const all = []; (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/^(examples|node_modules)$/.test(f.name)) walk(p); } else if (/\.(md|mjs|js)$/.test(f.name)) all.push(p); } })(skill);
@@ -124,7 +127,9 @@ const CMDS = [
   ['video plan with acceptance checks', () => run('find.mjs', ['--video', 'stick-figure', '--subject', 'why you cannot tickle yourself', '--seconds', '30']), r => /Accept it only if/i.test(r.out)],
   ['intake questions', () => run('project.mjs', ['questions']), r => r.code === 0 && /who/i.test(r.out)],
   ['new project folder', () => { const r = run('project.mjs', ['new', 'Eval film', '--for', 'shorts', '--seconds', '30', '--in', tmp]); proj = (r.out.match(/^Made (.+)$/m) || [])[1]?.trim() || ''; return r; }, r => !!proj && fs.existsSync(path.join(proj, 'brief.md'))],
-  ['21 agents listed', () => run('agents.mjs', ['list']), r => (r.out.match(/does:/g) || []).length === 21],
+  ['21 core agents and 5 film-set agents listed', () => run('agents.mjs', ['list']), r => (r.out.match(/does:/g) || []).length === 26 && (r.out.match(/film-set stage: only when/g) || []).length === 5],
+  ['the token learner counts each reply once and finds the heavy stage', () => run('tokens.mjs', ['--test']), r => r.code === 0],
+  ['a new video says how to save tokens', () => { const d = path.join(tmp, 'tokp'); fs.rmSync(d, { recursive: true, force: true }); return run('project.mjs', ['new', 'A long one', '--in', d, '--for', 'youtube', '--seconds', '900']); }, r => r.code === 0 && /Save tokens/.test(r.out) && /own chat/.test(r.out)],
   ['the run says who works next', () => run('agents.mjs', ['run', proj]), r => /works next/.test(r.out)],
   ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out) && /spend\.mjs/.test(r.out) && /watch\.mjs/.test(r.out)],
   ['go runs the road and stops at the next agent', () => run('agents.mjs', ['go', proj]), r => /next  purpose/.test(r.out)],
@@ -137,6 +142,8 @@ const CMDS = [
   ['timed review notes', () => run('notes.mjs', ['test']), r => r.code === 0],
   ['the editor hand-off', () => run('handoff.mjs', ['test']), r => r.code === 0],
   ['the update check', () => run('update.mjs', ['test']), r => r.code === 0],
+  ['the road adds film-set stages and keeps the stops', () => { const d = path.join(tmp, 'roadp'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'project.json'), '{"title":"t"}'); const a = run('project.mjs', ['road', d, '--add', 'crew']), b = run('project.mjs', ['road', d, '--skip', 'light', '--why', 'x']); return { code: b.code, out: a.out + b.out }; }, r => r.code === 1 && /rights > crew > script/.test(r.out) && /never skipped/.test(r.out)],
+  ['the crew check refuses an unsigned release', () => { const d = path.join(tmp, 'crewp'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'crew.md'), '## Cast\n| Role | Who | Audition or why | Rate | Release signed |\n|---|---|---|---|---|\n| Girl | Mia | audition | 120 | no |\n\n## Crew\nnot needed\n'); return run('shoot.mjs', ['--check', 'crew', d]); }, r => r.code === 2 && /Release signed says "no"/.test(r.out)],
   ['the post check catches AI tells', () => { const p = path.join(tmp, 'post.txt'); fs.writeFileSync(p, "It's not a tool, it's a crew. The result? Magic — agree?"); return run('promote.mjs', ['--check', p]); }, r => r.code === 2 && /it's not X/.test(r.out) && /em dash/.test(r.out)],
   ['the deal sheet', () => run('money.mjs', ['--test']), r => r.code === 0],
   ['the one-command wake-up', () => run('wake.mjs', ['--test']), r => r.code === 0],

@@ -346,6 +346,9 @@ Read `guides/archive.md`; `archive.mjs --pack`, `--keep`, `--library`, `--next`.
 
 ## Run it with agents
 
+Each project runs only the stages it needs: `node scripts/project.mjs road <folder>` adds the five film-set stages (finance, crew, locations, schedule, deliver; `guides/production.md`) when the project films real people or places, and skips a stage that does not fit with the reason. The maker sees the road at Stop 1.
+
+
 Each stage can be done by its own agent: a producer, ideas, researcher, planner, rights clearer, writer, board artist, art director, cinematographer, gaffer, maker, editor, sound designer, finisher, test screener, packager, publisher, promoter, analyst, business manager and archivist. Each one reads the project folder, does only its stage, hands in its files and stops at a gate. Nothing moves on until the maker says yes.
 
 ```sh
