@@ -65,7 +65,7 @@ node scripts/mix.mjs --check film.mp4 --for youtube
 
 ## Ideas
 
-When the user has a topic but no sharp idea, or a list of ideas to choose from, read `guides/idea.md`. Test every idea with the five questions (who, click, show, edge, promise) and write three titles before any script:
+When the user has a topic but no sharp idea, or a list of ideas to choose from, read `guides/idea.md`. Write titles and hooks in their own words: phrases copied word for word from comments, forums and reviews, saved with their source in `words.md` (`guides/idea.md`, "Their own words"). Test every idea with the five questions (who, click, show, edge, promise) and write three titles before any script:
 
 ```sh
 node scripts/ideas.mjs --angles "topic"           # 16 ways into a topic
@@ -143,6 +143,8 @@ node scripts/publish.mjs --check package.txt
 Use a real frame of the video or the user's own photo for `--pic`, not a made-up face. Look at `out/check.jpg` (the thumbnail at the size people see it, and in grey) before giving it to the user. Use their font and colour with `--font` and `--accent`. To show the user the choices, list the thumbnail and cover styles with `node scripts/find.mjs thumbnail --section "Thumbnails and covers"`; each has a picture on the site. For Reels and TikTok, the first frame is the cover: use `--look top-hook`.
 
 ## Promote and measure
+
+**Distribution plan: where every version goes.** With the brief, before anything is made, write one line per version: where it goes, whether that channel is owned (a list, a site, a community), rented (a platform) or borrowed (a collaboration, press, a festival), when, and what it points to (`guides/promote.md`). Every version points to one owned channel.
 
 After posting, read `guides/promote.md` (the first hour, cut-downs, native posts, communities, collaborations) and `guides/measure.md` (which number judges which part, the retention line, one change at a time):
 

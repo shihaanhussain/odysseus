@@ -282,9 +282,11 @@ The packaging is the promise. It is written before or with the script, and check
 
 **Hand on:** the live links.
 
-## Stage 15. Promote
+## Stage 15. Promote and distribute
 
-**Job:** help the right people find it.
+**Job:** help the right people find it, on every channel it was planned for.
+
+- **Distribution plan:** where every version goes, owned (your list, site, community), rented (the platforms) or borrowed (collaborations, press, festivals), and what each points to. Written with the brief, because it changes what you make.
 
 - Answer the first comments in the first hour.
 - Cut a short from the long video, or a long from a series of shorts.

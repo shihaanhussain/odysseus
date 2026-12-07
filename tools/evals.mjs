@@ -101,6 +101,10 @@ const RULES = [
   ['disk', 'refuses to start on a full drive', /5 GB free/, 1],
   ['lock', 'one chat per stage', /another chat has it/, 1],
   ['backup', 'the brain is backed up daily', /backups/, 1],
+  ['distribution', 'a distribution plan: owned, rented and borrowed', /Distribution plan: where every version goes/, 0],
+  ['own-words', 'titles and hooks in the words viewers use', /Their own words/, 0],
+  ['marketing-context', 'reads a shared marketing file before asking', /product-marketing.md/, 0],
+  ['pillars', 'a channel rests on three to five pillars', /three to five pillars/, 0],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
 const all = []; (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/^(examples|node_modules)$/.test(f.name)) walk(p); } else if (/\.(md|mjs|js)$/.test(f.name)) all.push(p); } })(skill);
@@ -133,6 +137,7 @@ const CMDS = [
   ['timed review notes', () => run('notes.mjs', ['test']), r => r.code === 0],
   ['the editor hand-off', () => run('handoff.mjs', ['test']), r => r.code === 0],
   ['the update check', () => run('update.mjs', ['test']), r => r.code === 0],
+  ['the post check catches AI tells', () => { const p = path.join(tmp, 'post.txt'); fs.writeFileSync(p, "It's not a tool, it's a crew. The result? Magic — agree?"); return run('promote.mjs', ['--check', p]); }, r => r.code === 2 && /it's not X/.test(r.out) && /em dash/.test(r.out)],
   ['the deal sheet', () => run('money.mjs', ['--test']), r => r.code === 0],
   ['the one-command wake-up', () => run('wake.mjs', ['--test']), r => r.code === 0],
   ['a 2D film starts with what works here, not an install', () => run('ways.mjs', ['--look', '2d', '--connected', '']), r => r.code === 0 && (/^A. Built in: the browser kit/m.test(r.out) || /^A. Local: Remotion[sS]*?already installed/m.test(r.out))],

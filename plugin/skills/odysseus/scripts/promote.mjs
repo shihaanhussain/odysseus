@@ -29,10 +29,12 @@ if (o.plan) {
   const N = { youtube: 'YouTube', shorts: 'YouTube Shorts', reels: 'Instagram Reels', tiktok: 'TikTok', facebook: 'Facebook Reels' };
   const rows = [];
   const add = (n, what) => rows.push([n, what]);
+  add(-7, 'Distribution plan: one line per version (where, owned, rented or borrowed, when, what it points to); guides/promote.md. Every version points to one owned channel (a newsletter, a site, a community).');
   add(-2, `Write the pinned comment (a question, a correction or part 2) and the share posts (${S} --check post.txt).`);
   if (long) add(-1, `Pick the cut-downs: ${S} --cuts script.txt --n 3. Make each one stand alone: its own first second, its own ending.`);
   add(0, `Post on ${N[main] || main} when your viewers are online. Pin the comment. Stay for the first hour and answer every real comment.`);
   if (long) add(0, 'YouTube: set the end screen and one card to the next video; start Test & Compare with up to 3 titles or thumbnails (one change at a time).');
+  add(0, 'Owned: send it to your own list or community the same day (a still, three lines, the link).');
   add(0, 'Share once where your viewer already talks (a forum, a group, a newsletter), with something useful in the post itself, not just the link.');
   also.forEach((a, i) => {
     const n = long ? 1 + i * 2 : 1 + i;
@@ -132,8 +134,17 @@ if (o.check) {
     [/\b(please )?(like,? (and |& )?subscribe|smash (that|the) like|hit the bell)\b/, 'a generic like-and-subscribe ask; one specific reason to follow works better'],
     [/\b(you won'?t believe|mind[- ]?blowing|insane|shocking|must watch|game[- ]changer|delve|unlock|journey|tapestry)\b/, 'slop or hype words'],
     [/\b(link in bio)\b.*\b(link in bio)\b/s, '"link in bio" twice'],
+    // AI tells, after the copywriting and social skills of Corey Haines' marketingskills (MIT)
+    [/\b(it'?s|this is|that'?s) not (just )?[^.!?\n,]{1,40}[,.;] (it'?s|this is|but)\b|\bnot just\b[^.!?\n]{1,40}\bbut\b/, 'an AI tell ("it\'s not X, it\'s Y"): say Y directly, with the reason'],
+    [/\bthe (result|best part|catch|secret|kicker|twist|answer)(\?|:)/, 'an AI tell (a self-answered question or colon reveal): just say it'],
+    [/\b(say goodbye to|unlock the power|take (it|your \w+) to the next level|here'?s the thing|reimagined|in today'?s fast[- ]paced|whether you'?re)\b/, 'an AI stock phrase: replace it with the fact it stands for'],
+    [/(^|\n)\s*(agree|thoughts)\?\s*($|\n)|\b(let that sink in|read that again)\b/, 'engagement bait ("Agree?", "Let that sink in"): end on the point or a real question'],
   ];
-  for (const [re, why] of RULES) { const m = low.match(re); if (m) warn.push(`"${m[0]}": ${why}.`); }
+  for (const [re, why] of RULES) { const m = low.match(re); if (m) warn.push(`"${m[0].trim()}": ${why}.`); }
+  if (/\u2014/.test(s)) warn.push('An em dash: AI-written posts are full of them. Use a full stop or a comma.');
+  const lines = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length >= 6 && lines.every(l => l.split(/\s+/).length <= 10 && !/[.!?].+[.!?]/.test(l))) warn.push('One short sentence per line for the whole post reads as a bot. Write paragraphs and break lines where a person would pause.');
+  if (lines.filter(l => /^\p{Extended_Pictographic}/u.test(l)).length >= 3) warn.push('Emoji as bullets: an AI tell. Use plain lines or a real list.');
   const tags = s.match(/#[\p{L}\p{N}_]+/gu) || [];
   if (tags.length > 5) warn.push(`${tags.length} hashtags. Three to five exact ones do better; Instagram allows five.`);
   const links = s.match(/https?:\/\/\S+/g) || [];

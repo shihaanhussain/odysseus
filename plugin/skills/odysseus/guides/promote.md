@@ -1,12 +1,41 @@
 # Promote guide
 
-A posted video is found in two ways. The platform tests it on a few viewers and shows it to more if they watch, and people pass it on. Promotion helps both: it gets the first viewers to be the right ones, and it gives people a reason to share. It is not advertising, and it can't save a video nobody wants to watch. This guide covers the first hour, cut-downs, posting natively on other platforms, sharing in communities, comments, collaborations, the long tail, and what never to do, at three levels.
+A posted video is found in two ways. The platform tests it on a few viewers and shows it to more if they watch, and people pass it on. Promotion helps both: it gets the first viewers to be the right ones, and it gives people a reason to share. It is not advertising, and it can't save a video nobody wants to watch. This guide covers the distribution plan (where every version goes), the first hour, cut-downs, posting natively on other platforms, sharing in communities, comments, collaborations, the long tail, and what never to do, at three levels.
 
 ```sh
 node scripts/promote.mjs --plan project-folder              # a dated plan from two days before posting to two months after
 node scripts/promote.mjs --cuts script.txt --n 3 --seconds 30   # the moments of a long video that work as short clips
 node scripts/promote.mjs --check post.txt                   # spam and slop in a share post, caption or pinned comment
 ```
+
+## Distribution plan: where every version goes
+
+Production makes the film; distribution decides who ever sees it. Write the plan with the brief, before the film is made, because it changes what you make: a 9:16 cut, a 30-second teaser, a still for the newsletter, a clean version with no burned-in captions for a broadcaster.
+
+**Three kinds of channel** (the owned, rented and borrowed split from Corey Haines' marketingskills, MIT):
+
+| Kind | What it is | Use it for |
+|---|---|---|
+| **Owned** | Yours: a newsletter or email list, a website, a Discord or community, your own playlist page | The viewers you keep. No algorithm between you and them. Every other channel should send people here |
+| **Rented** | Platforms: YouTube, TikTok, Instagram, Facebook, Reddit, X | Reach. Pick one or two where your viewer already is; the rules and the reach can change overnight |
+| **Borrowed** | Someone else's audience: a collaboration, a guest part, a newsletter feature, a podcast, a festival, a press piece | Being noticed by people who have never heard of you, with someone they trust vouching |
+
+Fill one line per version in the brief's distribution plan:
+
+| Version | Where | Kind | When | Points to |
+|---|---|---|---|---|
+| e.g. the 8-minute film | YouTube | rented | day 0 | the newsletter |
+| the 30 s cut-down | Shorts, Reels | rented | days 1 to 5 | the long film |
+| a still and three lines | newsletter | owned | day 0 | the long film |
+| a guest part | a partner's channel | borrowed | week 3 | your channel |
+
+- **Every version points somewhere.** A rented post with no next step is reach you can't keep.
+- **One owned channel, started early.** Even 50 people on a list who open every email beat 5,000 followers the feed no longer shows you to.
+- **Ready before you launch.** A launch (a new channel, a series, a product, a tool) goes out when the first piece is simple (one clear thing), lovable (people would choose to watch it, not just put up with it) and complete (no "part 1 of something unfinished"). Polishing past that is hiding; adding "one more thing" is the same.
+
+**Films, ads and series go further** (`guides/kits.md`): festivals (premiere status matters: many want the first screening, so plan the order before posting anywhere), streaming and broadcast sales or licensing (a clean version, a captions file, a music cue sheet and the rights sheet, `rights.md`), an ad's paid placements (`guides/kits.md`), and a series' release rhythm (same day, same hour).
+
+`promote.mjs --plan` adds the owned and borrowed steps to the calendar.
 
 ## What promotion can and can't do
 
@@ -103,6 +132,7 @@ Most good videos keep finding viewers for months, mostly through search, suggest
 - No hashtag walls.
 - No generic AI-written captions and replies: they read as a bot.
 - No posting the same cut on every platform the same day with the same words.
+- **No AI tells in posts, captions and replies** (`promote.mjs --check` flags them): "It's not X, it's Y" and "not just X, but Y"; "The result?" or "The best part:" reveals; stock phrases ("say goodbye to", "unlock the power of", "take it to the next level", "here's the thing", "X, reimagined"); em dashes; "Agree?", "Thoughts?", "Let that sink in"; one short sentence per line for a whole post; emoji as bullets. Say the fact plainly, with the number or the story.
 
 ## Check after the first week
 

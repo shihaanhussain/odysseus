@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.25.0
+
+- Distribution plan: `guides/promote.md` now plans where every version of a video goes (owned, rented and borrowed channels, a version table, one owned channel, ready before launch). `promote.mjs --plan` adds day -7 (the plan) and a day-0 send to owned channels.
+- AI tells in posts: `promote.mjs --check` also flags "it's not X, it's Y", "not just... but", self-answered reveals, stock phrases, engagement bait, em dashes, broetry and emoji bullets.
+- Their own words: titles and hooks use the phrases viewers really use, saved with sources in words.md (`guides/idea.md`).
+- Shared marketing file: the skill reads a product-marketing or brand file the maker already keeps (`.agents/product-marketing.md` and similar) before asking.
+- Pillars: a channel plans three to five content pillars with shares (`guides/loop.md`).
+- Ideas adapted from Corey Haines' marketingskills (MIT). New eval rules: distribution, own-words, marketing-context, pillars; new command test: the post check catches AI tells.
+
 ## 3.24.3
 
 - The voice is the maker's choice: their own recording or any voice tool they have, such as ElevenLabs or Fish. Only with none does the skill use the computer's own voice.

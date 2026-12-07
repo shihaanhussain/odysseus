@@ -69,6 +69,10 @@ The loop is file-based so it works anywhere. To fill the numbers in without typi
 - **A daily scheduled task** that does exactly that, so 2-, 7- and 28-day numbers are logged on time. When nothing is due it stops at once.
 - **No connectors:** YouTube Studio's export (`measure.mjs --read`) and each app's insights screen. Facebook has no export that works well yet: type the numbers in.
 
+## Pillars
+
+A channel rests on three to five pillars: the kinds of video it makes again and again (for example: odd history explained 50%, myths tested 30%, behind the making 20%). Write them in `formula.md` with a share each. A pillar earns its place with a perspective only you have, questions the viewer keeps asking, past results, and something you can make every week. When the numbers show one pillar winning, move the shares, one change at a time. (The pillars idea is from Corey Haines' marketingskills, MIT.)
+
 ## How many videos
 
 Expect 10 to 20 videos with 7-day results before a part is proven. Fewer videos means each decision is closer to luck. Post on a steady schedule: a loop with one video a month learns in a year what one video a day learns in a month.

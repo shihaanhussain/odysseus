@@ -46,6 +46,16 @@ An outlier is a video that got far more views than its channel's usual video. It
 
 **Example (Veritasium, 30 videos, December 2026).** At 1.5 times the median, the six outliers had no questions and no numbers in their titles, while a third of the other videos had each. They were bold statements of something hard to believe ("The Closest Thing We Have to Alien Technology", 6.9 times; "There Is Something Faster Than Light", 1.7 times) or a personal first-hand promise ("I finally saw quantum physics with my own eyes", 2.3 times). For that audience, a confident impossible statement beat a question. Six outliers is a hint, not a rule; check it on your own niche.
 
+## Their own words
+
+Titles, hooks and first lines land when they use the words your viewer already uses, not the words you would use to describe it.
+
+1. **Read where they talk without a filter:** comments under the top videos in your niche, the subreddits and forums they use, one- to three-star reviews of the thing you are explaining, the "people also ask" questions.
+2. **Copy phrases word for word** into `words.md` in the project, each with where and when you found it. Mark how often a phrase comes back and how strongly it is said.
+3. **Use the most repeated phrase** in a title, the hook or the first line, and the words they avoid nowhere. Never invent a quote and never put a real person's words on screen without the source in `facts.md`.
+
+(After the customer-research and product-marketing skills of Corey Haines' marketingskills, MIT.)
+
 ## Angles: many ways into one topic
 
 A topic is not an idea. "Octopuses" is a topic; "why octopuses die right after they have babies" is an idea. `--angles` gives 16 ways in:
