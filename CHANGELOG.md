@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.36.1
+
+- README: OpenCode install steps (clone into `~/.config/opencode/skills`, then `agents.mjs write --opencode`), and what depends on the model.
+
 ## 3.36.0
 
 - **OpenCode support.** Install steps in the README; `agents.mjs write --opencode` writes the stage agents as OpenCode subagents (`mode: subagent`, in `~/.config/opencode/agents` by default); the skills scan also looks in OpenCode's folders (`~/.config/opencode/skills`, `.opencode/skills`, `.agents/skills`); the permissions guide says where OpenCode keeps its allow rules; the next-agent hint names OpenCode.

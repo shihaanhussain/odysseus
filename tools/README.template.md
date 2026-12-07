@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="{{BASE}}/"><b>Open the gallery</b></a> ·
-  <a href="#start-in-one-minute">Skill for Claude, Codex and more</a> ·
+  <a href="#start-in-one-minute">Skill for Claude, Codex, OpenCode and more</a> ·
   <a href="data/styles.json">Data</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -46,7 +46,16 @@ codex plugin marketplace add {{OWNER}}/{{REPO}}@skill
 codex plugin add odysseus@odysseus
 ```
 
-**In Cursor, or anything else that reads `~/.agents/skills`** (Codex does too):
+**In OpenCode:**
+
+```sh
+git clone --depth 1 -b agents https://github.com/{{OWNER}}/{{REPO}} ~/.config/opencode/skills/odysseus
+node ~/.config/opencode/skills/odysseus/scripts/agents.mjs write --opencode
+```
+
+The second line adds the stage agents (21, plus 5 for film shoots) as OpenCode subagents in `~/.config/opencode/agents`. OpenCode also finds the skill in `~/.claude/skills` and `~/.agents/skills`, so one copy can serve Claude Code, Codex and OpenCode. It runs with any model OpenCode supports. The scripts behave the same with every model; following the long road, writing film code and checking frames by eye (this needs a model that sees images) go better with bigger models.
+
+**In Cursor, or anything else that reads `~/.agents/skills`** (Codex and OpenCode do too):
 
 ```sh
 git clone --depth 1 -b agents https://github.com/{{OWNER}}/{{REPO}} ~/.agents/skills/odysseus
