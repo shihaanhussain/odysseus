@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.22.2
+
+From re-running results and series on 3.22.1 (both 2 of 3, up from 1 and 2):
+- loop.mjs result gives an early call from views alone (it printed none before).
+- A route that makes a folder (ad, series, trend channel) makes it in the first reply with defaults; platform and length are changed in channel.json after the answers.
+- wake.mjs makes a new brain folder itself.
+
 ## 3.22.1
 
 From re-running the six partly passed requests on 3.22.0 (evals/results/3.22.0-retest.md: ad, comments, missing tools and first-time maker now pass; series 2/3, results 1/3):

@@ -219,8 +219,8 @@ if (cmd === 'result') {
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
-    const fz = v?.score == null ? null : fate(r, F.usual, metricsFor(F.ch), moneyOf(d));
-    console.log(`Score: ${v?.score == null ? 'waiting for the main numbers (' + metricsFor(F.ch).join(', ') + ')' : pct(v.score - 1) + ' against the channel usual'}.${fz ? `
+    const fz = fate(r, F.usual, metricsFor(F.ch), moneyOf(d)); // views alone still get a first call on reach
+    console.log(`Score: ${v?.score == null ? (fz && r.views && F.usual.views ? `views only so far, ${pct(r.views / F.usual.views - 1)} against the channel's usual views; still waiting for ` : 'waiting for the main numbers (') + metricsFor(F.ch).join(', ') + (fz && r.views && F.usual.views ? '' : ')') : pct(v.score - 1) + ' against the channel usual'}.${fz ? `
 WHAT NEXT FOR THIS IDEA: ${fz[0].toUpperCase()}. ${fz[1]}${fz[0] === 'sequel' && KINDS[F.ch.kind]?.hit ? ' ' + KINDS[F.ch.kind].hit : ''}${at === '28d' ? '' : ' (early call; the 28-day numbers decide)'}` : ''}${(() => { const m = moneyOf(d); return m.spent || m.earned ? `\nMoney so far: spent ${m.spent}, earned ${m.earned}${m.spent ? `, ${(m.earned / m.spent).toFixed(1)} back for every 1 spent${m.earned < m.spent && at !== '48h' ? ': losing money, cut its budget or fix the offer' : ''}` : ''}.` : ''; })()}\nformula.md updated. Next video: ${P.kind === 'test' ? `test ${P.dim} "${P.to}"` : P.kind}.${F.locked ? ' A winning formula is in place.' : ''}`);
     // the brain hears every result, so what wins on one channel steers the next suggestion everywhere
     if (v && v.score != null) { const B = await import('./brain-store.js'); if (B.sqliteOk()) B.learnResult(await B.open(), { title: p.title || path.basename(d), channel: F.ch.name, at, score: v.score, picks: p.picks || {}, result: r }); } }

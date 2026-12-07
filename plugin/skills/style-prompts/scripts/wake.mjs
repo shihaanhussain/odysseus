@@ -32,6 +32,7 @@ if (process.argv[2] === '--test') {
   console.log('wake self-test: ok'); process.exit(0);
 }
 
+fs.mkdirSync(BRAIN, { recursive: true }); // a new test brain needs no mkdir from the agent
 console.log(`Folder: ${root}\nBrain: ${BRAIN}\n`);
 run('Brain: lessons to follow', 'brain.mjs', 'recall');
 run('Brain: waiting for the maker', 'brain.mjs', 'status');
