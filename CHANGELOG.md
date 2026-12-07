@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.23.0
+
+The skill is now called style-bible everywhere: the folder (plugin/skills/style-bible), the skill and plugin name, the ChatGPT upload (style-bible.zip) and every guide and link. Old notes and fallbacks keep the old name as written.
+- Plugin users: reinstall once with claude plugin install style-bible@style-bible (or codex plugin add style-bible@style-bible) and remove style-prompts.
+- A copy from 3.21.0 to 3.22.3 cannot update itself across the rename (it looks for the old folder and stops with nothing changed): copy the new folder over once. From 3.23.0 update.mjs finds either name.
+
 ## 3.22.3
 
 - `ways.mjs` no longer puts Remotion first for a 2D film when it is not installed: the built-in browser kit, which works with nothing installed, scores as high for 2D, and a way that already works on this machine wins a tie.

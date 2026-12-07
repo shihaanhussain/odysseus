@@ -1,4 +1,4 @@
 * text=auto eol=lf
 *.jpg binary
 docs/** linguist-generated
-plugin/skills/style-prompts/styles.json linguist-generated
+plugin/skills/style-bible/styles.json linguist-generated

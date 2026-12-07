@@ -1,7 +1,7 @@
 // Makes the pictures in the colour and captions guides, all in code: a grading plate drawn with kit.js (finish-plate.html),
 // graded with every look of grade.mjs, its scopes, and every caption style of captions.mjs. Run: node tools/finish-pics.mjs
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), S = path.join(root, 'plugin/skills/style-prompts/scripts'), out = path.join(root, 'docs/img/finish');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), S = path.join(root, 'plugin/skills/style-bible/scripts'), out = path.join(root, 'docs/img/finish');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'finpics-')), T = f => path.join(tmp, f);
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { encoding: 'utf8', cwd: root }); if (r.status) { console.error(cmd, args.join(' '), '\n', r.stderr || r.stdout); process.exit(1) } return r.stdout };
 const font = fs.existsSync('C:/Windows/Fonts/arialbd.ttf') ? "fontfile='C\\:/Windows/Fonts/arialbd.ttf':" : '';

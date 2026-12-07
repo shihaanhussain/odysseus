@@ -112,7 +112,7 @@ if (cmd === 'brief') {
   save(s.folder, q => { q.working = { stage: k, since: Date.now(), by: me }; });
   const L = [];
   L.push(`# Agent ${i}: ${name} (${k})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
-  L.push('## Your job', role, '', `Read first: ${s.stage.guide} (in the style-prompts skill folder).`);
+  L.push('## Your job', role, '', `Read first: ${s.stage.guide} (in the style-bible skill folder).`);
   if (Object.keys(s.brief).length) L.push('', '## The brief so far', ...Object.entries(s.brief).map(([a, b]) => `- ${a}: ${b}`));
   if (Object.keys(s.picks).length) L.push('', '## The maker\'s picks', ...Object.entries(s.picks).map(([a, b]) => `- ${a}: ${b}`));
   if (s.lessons.length) L.push('', '## What the maker\'s own numbers say (follow rules, test hints)', ...s.lessons.map(x => '- ' + x));
@@ -169,7 +169,7 @@ if (cmd === 'gate') {
 if (cmd === 'write') {
   const dir = path.resolve(rest[0] || 'agents'); fs.mkdirSync(dir, { recursive: true });
   for (const [k, name, role, out, ok] of AGENTS) {
-    fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Style Bible video pipeline (stage ${k}). Use when a Style Bible project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and stops at the maker's gate.\n---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the style-prompts skill folder (it has SKILL.md and scripts/). From there run: \`node scripts/agents.mjs brief ${k} <project folder>\`. That brief is your task: follow it exactly.\n2. Hand in: ${out}.\n3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run \`node scripts/agents.mjs gate ${k} <project folder>\`. The maker approves ${ok}; you never approve your own work or start the next stage.\n`);
+    fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Style Bible video pipeline (stage ${k}). Use when a Style Bible project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and stops at the maker's gate.\n---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the style-bible skill folder (it has SKILL.md and scripts/). From there run: \`node scripts/agents.mjs brief ${k} <project folder>\`. That brief is your task: follow it exactly.\n2. Hand in: ${out}.\n3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run \`node scripts/agents.mjs gate ${k} <project folder>\`. The maker approves ${ok}; you never approve your own work or start the next stage.\n`);
   }
   console.log(`Wrote ${AGENTS.length} agents to ${dir}`); process.exit(0);
 }

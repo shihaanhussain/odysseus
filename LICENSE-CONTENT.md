@@ -1,6 +1,6 @@
 # Text, prompts and pictures: CC BY 4.0
 
-The style descriptions, prompts, data (`data/styles.json`, `docs/data.js`, `plugin/skills/style-prompts/styles.json`), Markdown files and pictures (`docs/img/`, `docs/sprites/`) are licensed under the [Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/legalcode).
+The style descriptions, prompts, data (`data/styles.json`, `docs/data.js`, `plugin/skills/style-bible/styles.json`), Markdown files and pictures (`docs/img/`, `docs/sprites/`) are licensed under the [Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/legalcode).
 
 You may share and adapt them, including commercially, if you credit "Style Bible" with a link to this repository and say what you changed.
 

@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "style-prompts",
+      "name": "style-bible",
       "source": "./plugin",
       "description": "Find any of 4,862 animation, motion and image styles and make a picture or a finished video in it."
     }

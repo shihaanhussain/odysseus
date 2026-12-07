@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), skill = path.join(root, 'plugin/skills/style-prompts');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), skill = path.join(root, 'plugin/skills/style-bible');
 const version = (fs.readFileSync(path.join(root, 'tools/build.mjs'), 'utf8').match(/version:'([\d.]+)'/) || [])[1] || 'unknown';
 const read = f => fs.readFileSync(f, 'utf8'), core = read(path.join(skill, 'SKILL.md'));
 

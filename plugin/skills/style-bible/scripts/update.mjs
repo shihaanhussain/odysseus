@@ -30,7 +30,7 @@ if (!process.argv.includes('--yes')) { console.log(`Style Bible ${top} is out (t
 if (!fs.existsSync(path.join(SKILL, 'SKILL.md'))) { console.error(`${SKILL} does not look like the Style Bible folder; nothing changed.`); process.exit(1); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-update-'));
 const c = spawnSync('git', ['-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1', '--branch', 'v' + top, REPO, tmp], { stdio: 'inherit' });
-const src = path.join(tmp, 'plugin', 'skills', 'style-prompts');
+const src = ['style-bible', 'style-prompts'].map(n => path.join(tmp, 'plugin', 'skills', n)).find(d => fs.existsSync(path.join(d, 'SKILL.md'))) || path.join(tmp, 'plugin', 'skills', 'style-bible'); // the folder was style-prompts before 3.23.0
 if (c.status || !fs.existsSync(path.join(src, 'SKILL.md'))) { fs.rmSync(tmp, { recursive: true, force: true }); console.error('The download failed; nothing changed.'); process.exit(1); }
 // copy the new version over, then remove what it no longer has (only inside this skill folder)
 const list = d => fs.readdirSync(d, { recursive: true }).map(String).filter(f => fs.statSync(path.join(d, f)).isFile());

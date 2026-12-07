@@ -138,10 +138,10 @@ const QUESTIONS = [
   { key: 'level', q: 'Your first video, and will it earn money?', options: ['First video, no money yet', 'First video, it must earn', 'I post often, it earns', 'Pro or client work'], unsure: `${SITE}/money-guide/`, flag: '--level first|good|pro --earns' },
 ];
 if (cmd === 'questions' || cmd === 'ask') {
-  if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/style-prompts/examples' } }, null, 1)); process.exit(0); }
+  if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/style-bible/examples' } }, null, 1)); process.exit(0); }
   console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
   QUESTIONS.forEach((x, i) => console.log(`${String(i + 1).padStart(2)}. ${x.q}\n    ${x.options.join(' / ')}\n    Not sure? ${x.unsure}\n`));
-  console.log(`Still unsure what to make? Browse the styles at ${SITE}/ , the whole road at ${SITE}/lifecycle-guide/ , worked examples at ${GH}/tree/main/plugin/skills/style-prompts/examples\n\nThen record the answers:\n  ${S('project.mjs')} new "<title>" --for shorts --seconds 45 --who "..." --will "..." --have "..." --edge "..." --make open --budget free --earns no --level first --post YYYY-MM-DD`);
+  console.log(`Still unsure what to make? Browse the styles at ${SITE}/ , the whole road at ${SITE}/lifecycle-guide/ , worked examples at ${GH}/tree/main/plugin/skills/style-bible/examples\n\nThen record the answers:\n  ${S('project.mjs')} new "<title>" --for shorts --seconds 45 --who "..." --will "..." --have "..." --edge "..." --make open --budget free --earns no --level first --post YYYY-MM-DD`);
   process.exit(0);
 }
 

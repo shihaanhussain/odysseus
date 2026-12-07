@@ -2,4 +2,4 @@ interface:
   display_name: "Style Bible"
   short_description: "Pictures and films in thousands of art styles"
   brand_color: "#C9300F"
-  default_prompt: "Use $style-prompts to make a 30 second stick figure video about why you cannot tickle yourself."
+  default_prompt: "Use $style-bible to make a 30 second stick figure video about why you cannot tickle yourself."

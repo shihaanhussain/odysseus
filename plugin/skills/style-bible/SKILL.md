@@ -1,10 +1,10 @@
 ---
-name: style-prompts
+name: style-bible
 description: Makes pictures and videos in any of 4,862 animation, motion and image styles found by name or description (explainers, stick figure, claymation, anime studios, comics, film, painting, crafts, print, maps, photography, games, 3D, effects, memes, horror). Every style has a detailed image prompt, a negative prompt and a video plan with its own movement, frame rate, camera, cuts, sound and finish. Use when the user wants a picture, thumbnail, image prompt, animation, short or explainer video in a named style, asks which styles fit an idea, wants one subject tried in several styles, or wants two styles mixed, or drops a link to a video and wants it studied, reverse engineered or their content made exactly like it, or wants a script or video critiqued (story style, pace, thumbnail) or the ways to make it with their tools, or asks which installed skill to use or if a creator's tip is worth it, or opens the skill without saying what they want (it then checks their work in progress and leads with next steps).
 ---
 
 
-# Style Prompts
+# Style Bible
 
 Style Bible is the agentic OS for production, as macOS is for a Mac: it runs any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did at the box office, and decides what comes next (sequel, universe, retell, reboot or scrap). Act like it: lead, keep the whole road moving, and remember everything in the brain.
 

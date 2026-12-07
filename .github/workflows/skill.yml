@@ -21,8 +21,8 @@ jobs:
           B=$(git rev-parse HEAD)
           W=$(mktemp -d)
           cp -r plugin .claude-plugin LICENSE LICENSE-CONTENT.md CREDITS.md "$W"
-          (cd plugin/skills && zip -qr "$W/style-prompts.zip" style-prompts)
-          A=$(mktemp -d); cp -r plugin/skills/style-prompts/. LICENSE LICENSE-CONTENT.md CREDITS.md "$A"
+          (cd plugin/skills && zip -qr "$W/style-bible.zip" style-bible)
+          A=$(mktemp -d); cp -r plugin/skills/style-bible/. LICENSE LICENSE-CONTENT.md CREDITS.md "$A"
           cd "$A" && git init -q -b agents && git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Skill from $B"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" agents
