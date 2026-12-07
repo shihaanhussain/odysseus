@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.24.2
+
+- No voice tool and no recording: the skill now makes the voice with the computer's own voice (`ways.mjs --say`: Windows' built-in speech, Mac say, or espeak-ng on Linux) instead of stopping to ask. It says the voice is robotic and that a natural one needs a voice tool or Kokoro/Piper. New eval rule: computer-voice.
+
 ## 3.24.1
 
 The launch film is remade as the Odysseus launch film (35 s, docs/films/launch.mp4). The voice, pictures and sound up to 0:22 are the same; from there it says "21 agents, one per stage, from the first idea to the money it makes. And nothing moves until you say yes. Free. Open source. One of a kind. Odysseus." in the same Fish voice. The agents shot lists all 21 agents, and the wordmark reads ODYSSEUS. The worked example (examples/project-launch) has the new script, beats, shot sheet, timeline, fact sheet and cover.

@@ -94,6 +94,7 @@ const RULES = [
   ['series-route', 'a series starts with its bible', /--kind series.*series bible first/, 1],
   ['no-first-searches', 'no web searches in the first reply', /never in this first reply/, 1],
   ['free-stats', 'free stats are named', /YouTube Studio/, 1],
+  ['computer-voice', 'no voice tool: the computer voice, without asking', /ways.mjs --say/, 1],
   ['spend-cap', 'checks the credit cap before every paid call', /spend\.mjs <project> --check/, 1],
   ['resume', 'long renders carry on after a restart', /--parts <folder>/, 1],
   ['blender-resume', 'Blender restarts skip done frames', /use_placeholder/, 1],
