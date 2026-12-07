@@ -1,12 +1,12 @@
 {
-  "name": "style-bible",
+  "name": "odysseus",
   "description": "4,862 animation, motion and image styles with a detailed prompt and a video plan for each.",
   "owner": {
     "name": "Shihaan Hussain Irshad"
   },
   "plugins": [
     {
-      "name": "style-bible",
+      "name": "odysseus",
       "source": "./plugin",
       "description": "Find any of 4,862 animation, motion and image styles and make a picture or a finished video in it."
     }

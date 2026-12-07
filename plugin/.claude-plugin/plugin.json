@@ -1,9 +1,9 @@
 {
-  "name": "style-bible",
-  "version": "3.23.0",
+  "name": "odysseus",
+  "version": "3.24.0",
   "description": "Find any of 4,862 animation, motion and image styles and make a picture or a finished video in it.",
   "author": {
     "name": "Shihaan Hussain Irshad"
   },
-  "repository": "https://github.com/shihaanhussain/style-bible"
+  "repository": "https://github.com/shihaanhussain/odysseus"
 }

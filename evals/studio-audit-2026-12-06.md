@@ -1,4 +1,4 @@
-# Studio audit, 2026-12-06 (Style Bible 3.20.1)
+# Studio audit, 2026-12-06 (Odysseus 3.20.1)
 
 Each of the 21 stages was compared with what a professional studio does there: the tool, what goes wrong, and what checks it. The evidence is searches of the guides and scripts. This audit only reads; nothing was changed.
 

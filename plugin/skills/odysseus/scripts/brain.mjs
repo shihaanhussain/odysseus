@@ -1,0 +1,345 @@
+#!/usr/bin/env node
+// The brain: memory that lasts, taste that learns, reference videos studied frame by frame, and a library that grows.
+// See "The brain" in SKILL.md. Everything is local (one SQLite file, see brain-store.js); nothing here spends credits or posts.
+//   node scripts/brain.mjs status                          what the brain holds, what waits for the maker
+//   node scripts/brain.mjs recall [words]                  read this first on every job: memory, approved lessons, taste
+//   node scripts/brain.mjs note <type> "text" [--about <slug|pick>] [--source x]
+//        types: loved, rejected (both vote on taste), lesson-seen, fact, decision, gap (a style the user wanted and the library lacks)
+//   node scripts/brain.mjs study <video file or link> [--title "..."] [--threshold 0.3] [--out <folder>]
+//        downloads a link with its thumbnail and stats, cuts at every shot, transcribes every word with its time, measures pace,
+//        loudness and palette, and writes study.md: the numbers, the script back, shot by shot, and the breakdown to fill
+//   node scripts/brain.mjs analyze <video file or link>    the same as study: every frame, edit, sound hit and word
+//   node scripts/brain.mjs reverse <study id> [--connected "names"]   roadmap.md: what is needed, how to make it exactly, how to make it yours
+//   node scripts/brain.mjs spec <study id>                 the measured numbers
+//   node scripts/brain.mjs compare <study id> <your video> the same measures on your video, side by side; exit 2 if any misses
+//   node scripts/brain.mjs adopt <study id> <channel folder>   lock the format for every future video of that channel
+//   node scripts/brain.mjs crew <study id>                 the five agents that turn a study into a rebuild, and what each does
+//   node scripts/brain.mjs shot <study id> <n> "what the shot does"     the Scout's notes, one per shot
+//   node scripts/brain.mjs match <study id> <slug,slug> [--borrow "what to take from it"]
+//   node scripts/brain.mjs look <study> <keyframe.png> | ok | no "why"   the look gate: key frame beside the reference, the maker decides
+//   node scripts/brain.mjs preview <study> <draft.mp4> | ok | no "why"  the 6-second gate: hook + busiest 3 s with sound, before the full render
+//   node scripts/brain.mjs verdict "too slow, boring, ugly model"       the maker's words become checks every next compare runs
+//   node scripts/brain.mjs lesson "practice" [--source x]  the Archivist proposes; the maker approves or rejects
+//   node scripts/brain.mjs approve lesson|style <id|slug>   node scripts/brain.mjs reject lesson|style <id|slug>
+//   node scripts/brain.mjs propose-style <slug> --like <slug> --look "..." [--name ..] [--section ..] [--group ..]
+//        [--own "one example picture"] [--move "the key moment"] [--avoid ..] [--not ..] [--why ..]   (the rest of the plan comes from --like)
+//   node scripts/brain.mjs goal ["the goal" --by <date>]   what all the work aims at (results come in from loop.mjs result)
+//   node scripts/brain.mjs suggest                         the goal, the latest results, what is working and what is not, what to build or fix next
+//   node scripts/brain.mjs export                          active brain styles, to merge into the library for everyone
+//   node scripts/brain.mjs test                            self-check in a throwaway brain
+import './oops.js'; // plain-English errors
+import fs from 'fs';
+import path from 'path';
+import { spawnSync } from 'child_process';
+
+const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
+if (a[0] === 'test') { await selfTest(); process.exit(0) }
+const B = await import('./brain-store.js'), S = await import('./study.js');
+const cmd = a[0], d = await B.open(), when = t => new Date(t).toISOString().slice(0, 10);
+const say = (...l) => console.log(l.join('\n'));
+
+if (cmd === 'status' || !cmd) {
+  const n = t => d.prepare('SELECT COUNT(*) c FROM ' + t).get().c, wait = B.lessons(d, 'proposed').length + B.brainStyles(d, 'proposed').length;
+  say('Brain: ' + B.DB_FILE, `${n('memory')} memories, ${n('studies')} studies, ${B.lessons(d).length} approved lessons, ${B.brainStyles(d, 'active').length} brain styles in the library.`,
+    wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
+  if (a.includes('--waiting') || wait) {
+    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}" Reply yes to follow it from now on, or no to drop it.
+    (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id}; no = node scripts/brain.mjs reject lesson ${l.id})`);
+    for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
+  }
+} else if (cmd === 'recall') {
+  const q = a.slice(1).join(' '), mem = B.recall(d, q), L = B.lessons(d), T = B.taste(d);
+  say('# What the brain knows' + (q ? ' about: ' + q : ''));
+  if (L.length) say('\nApproved lessons (follow them):', ...L.slice(0, 15).map(l => '  - ' + l.text));
+  if (T.length) say('\nTaste (decays over 30 days):', '  loved: ' + (T.filter(t => t.score > 0).slice(0, 8).map(t => t.key).join(', ') || 'nothing yet'), '  rejected: ' + (T.filter(t => t.score < 0).slice(-8).map(t => t.key).join(', ') || 'nothing yet'));
+  if (mem.length) say('\nMemory:', ...mem.map(m => `  ${when(m.at)} ${m.type}${m.about ? ' [' + m.about + ']' : ''}: ${m.text}`));
+  const st = d.prepare('SELECT id, title, matches, borrow FROM studies ORDER BY at DESC LIMIT 5').all();
+  if (st.length) say('\nRecent studies:', ...st.map(s => `  #${s.id} ${s.title}${s.matches ? ' -> ' + s.matches : ''}${s.borrow ? '; borrow: ' + s.borrow : ''}`));
+  if (!L.length && !T.length && !mem.length) say('Empty so far. It fills as you work: note loves and rejections, study references, approve lessons.');
+} else if (cmd === 'note') {
+  const about = opt('--about'), source = opt('--source'), type = a[1], text = a.slice(2).join(' ');
+  if (!type || !text) fail('Use: brain.mjs note <type> "text" [--about slug]');
+  say('Remembered #' + B.remember(d, type, text, { about, source }));
+} else if (cmd === 'study' || cmd === 'analyze') {
+  const v = a[1]; if (!v || !(/^https?:\/\//.test(v) || fs.existsSync(v))) fail('Give a video file or a link.');
+  study(v);
+} else if (cmd === 'spec') {
+  const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('No study #' + a[1]);
+  console.log(JSON.stringify(JSON.parse(s.notes || '{}'), null, 2));
+} else if (cmd === 'compare') {
+  const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]), v = a[2];
+  if (!s || !v || !fs.existsSync(v)) fail('Use: brain.mjs compare <study id> <your video>');
+  const N = JSON.parse(s.notes || '{}'); let ref = N.spec; if (!ref) fail('Study #' + s.id + ' was made before 3.7.0; study the reference again.');
+  const tmp = fs.mkdtempSync(path.join((await import('os')).tmpdir(), 'compare-'));
+  if (ref.longest_still === undefined && N.video && fs.existsSync(N.video)) {   // studied before 3.10.0: measure the reference's energy and sound hits again
+    ref = N.spec = S.measure(N.video, fs.mkdtempSync(path.join(tmp, 'ref-')), { frames: false }).spec;
+    d.prepare('UPDATE studies SET notes = ? WHERE id = ?').run(JSON.stringify(N), s.id); say('(Study #' + s.id + ' re-measured for energy and sound hits.)');
+  }
+  const mine = S.measure(path.resolve(v), tmp, { frames: true }), r = S.compare(ref, mine.spec);
+  // the maker's past verdicts become checks; the look and the 6-second preview are gates the maker passes, not numbers
+  const gate = kind => d.prepare("SELECT text FROM memory WHERE type = 'gate' AND about = ? ORDER BY at DESC, id DESC LIMIT 1").get(kind + ':' + s.id)?.text || '';
+  const keys = [...new Set(d.prepare("SELECT text FROM memory WHERE type = 'rule'").all().map(x => x.text))];
+  mine.spec.look_ok = gate('look').startsWith('ok');
+  const vr = S.verdictRows(ref, mine.spec, keys); r.rows.push(...vr); r.pass = r.rows.every(x => x[3] !== false);
+  const gates = [gate('look').startsWith('ok') ? null : 'one key frame next to the reference (brain.mjs look ' + s.id + ' <key frame>)', gate('preview').startsWith('ok') ? null : 'a 6-second preview with sound (brain.mjs preview ' + s.id + ' <video>)'].filter(Boolean);
+  say(`# ${path.basename(v)} against study #${s.id} (${s.title})`, '', '| Measure | Reference | Yours | Match |', '|---|---|---|---|',
+    ...r.rows.map(([k, x, y, ok]) => `| ${k} | ${x ?? '-'} | ${y ?? '-'} | ${ok == null ? 'not measured' : ok ? 'yes' : 'NO'} |`), '',
+    r.pass ? 'PASS on every measured number. Now compare the two contact sheets shot by shot: ' + path.join(s.folder, 'sheet.jpg') + ' and ' + path.join(tmp, 'sheet.jpg')
+      : 'FAIL: fix every NO before showing the maker. Your contact sheet: ' + path.join(tmp, 'sheet.jpg'),
+    gates.length ? 'STILL NEEDS YOUR OK: ' + gates.join(' and ') + '. Passing numbers alone do not prove it looks or feels right.' : 'You approved the look and the preview.');
+  B.remember(d, 'check', `${path.basename(v)} vs study #${s.id}: ${r.pass ? 'pass' : 'fail on ' + r.rows.filter(x => x[3] === false).map(x => x[0]).join(', ')}`, { source: 'compare' });
+  process.exitCode = r.pass ? 0 : 2;
+} else if (cmd === 'adopt') {
+  const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]), dir = a[2];
+  if (!s || !dir || !fs.existsSync(dir)) fail('Use: brain.mjs adopt <study id> <channel folder>');
+  const n = JSON.parse(s.notes || '{}'), ref = n.spec || {};
+  fs.copyFileSync(path.join(s.folder, 'study.md'), path.join(dir, 'reference.md'));
+  const rule = `\n## Reference format (locked from study #${s.id}: ${s.title})\nEvery video follows reference.md: ${ref.seconds} s, ${ref.width}x${ref.height}, ${ref.avg_shot} s a shot, ${ref.cuts_per_min} cuts a minute${ref.wpm ? ', ' + ref.wpm + ' words a minute, ' + ref.hook_words_3s + ' words in the first 3 s' : ''}${ref.lufs != null ? ', ' + ref.lufs + ' LUFS' : ''}, palette ${(ref.palette || []).join(' ')}.\nOnly the subject and the invented characters change. A video is not shown to the maker until: node scripts/brain.mjs compare ${s.id} <video> passes.\n`;
+  fs.appendFileSync(path.join(dir, 'formula.md'), rule);
+  const cj = path.join(dir, 'channel.json'); if (fs.existsSync(cj)) { const j = JSON.parse(fs.readFileSync(cj, 'utf8')); j.reference = { study: s.id, title: s.title, source: s.source }; fs.writeFileSync(cj, JSON.stringify(j, null, 2) + '\n') }
+  B.remember(d, 'decision', `Channel ${path.basename(path.resolve(dir))} locked to the format of study #${s.id} (${s.title}).`, { source: 'adopt' });
+  say(`Locked. ${dir}/reference.md and formula.md now hold the format; every new video there must pass compare ${s.id}.`);
+} else if (cmd === 'crew') {
+  const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('No study #' + a[1]);
+  crew(s);
+} else if (cmd === 'reverse') {
+  const connected = opt('--connected') || '', look = opt('--look'), s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('Use: brain.mjs reverse <study id> [--connected "names"]');
+  const { KNOWN, reach } = await import('./ways.mjs'), f = path.join(s.folder, 'roadmap.md');
+  fs.writeFileSync(f, roadmap(s, connected.split(',').map(x => x.trim()).filter(Boolean).map(nm => ({ nm, kind: (KNOWN.find(([re]) => re.test(nm)) || [])[1] })), look, reach));
+  B.remember(d, 'study', `Roadmap written for study #${s.id}`, { source: 'reverse' });
+  say(fs.readFileSync(f, 'utf8'), '', 'Saved: ' + f);
+} else if (cmd === 'look' || cmd === 'preview') {
+  // gates the maker passes before the full build: the key frame next to the reference frame, then 6 seconds with sound
+  const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail(`Use: brain.mjs ${cmd} <study id> <file> | ok | no "why"`);
+  if (a[2] === 'ok' || a[2] === 'no') {
+    const why = a.slice(3).join(' ');
+    B.remember(d, 'gate', `${a[2]}${why ? ': ' + why : ''}`, { about: cmd + ':' + s.id, source: 'maker' });
+    if (a[2] === 'no' && why) { const k = S.verdictKeys(why); for (const x of k) B.remember(d, 'rule', x, { source: 'verdict: ' + why }); if (k.length) say('Your words became checks for every next build: ' + k.join(', ') + '.'); }
+    say(`${cmd === 'look' ? 'Key frame' : 'Preview'}: ${a[2] === 'ok' ? 'you said yes. The build goes on.' : 'you said no. It gets fixed and shown to you again before anything else is built.'}`);
+  } else {
+    const f = a[2]; if (!f || !fs.existsSync(f)) fail(`Use: brain.mjs ${cmd} ${s.id} <${cmd === 'look' ? 'key frame image' : 'your video'}>`);
+    const out = path.join(path.dirname(path.resolve(f)), cmd === 'look' ? 'look-gate.jpg' : 'preview-6s.mp4');
+    if (cmd === 'look') {
+      const ref = fs.readdirSync(s.folder).filter(x => /^shot-\d+\.jpg$/.test(x)).sort()[+(opt('--shot') || 1) - 1] || 'sheet.jpg';
+      ff(['-y', '-loglevel', 'error', '-i', path.join(s.folder, ref), '-i', f, '-filter_complex', '[0]scale=-2:960[a];[1]scale=-2:960[b];[a][b]hstack', '-q:v', '3', out]);
+      say(`Side by side: ${out} (left: the reference ${ref}, right: yours).`, 'YOUR OK NEEDED: does the right picture look like the left one? Nothing is animated and no credits are spent until you answer.',
+        'Reply yes, or no and say what is wrong in your own words (ugly model, too dark...).', '',
+        `(For the agent, not the maker: yes = node scripts/brain.mjs look ${s.id} ok; no = node scripts/brain.mjs look ${s.id} no "their words")`);
+    } else {
+      // the hook (first 3 s) and the busiest 3 s after it, with sound: enough to feel the pace and the look
+      const m = S.measure(path.resolve(f), fs.mkdtempSync(path.join((await import('os')).tmpdir(), 'preview-')), { frames: false }), T = m.spec.seconds;
+      const busy = m.events.filter(e => e.t >= 3 && !e.what.startsWith('says'));
+      let best = Math.min(3, Math.max(0, T - 3)), most = -1;
+      for (let t = 3; t + 3 <= T; t += 0.5) { const c = busy.filter(e => e.t >= t && e.t < t + 3).length; if (c > most) { most = c; best = t } }
+      ff(['-y', '-loglevel', 'error', '-i', f, '-filter_complex', `[0:v]trim=0:3,setpts=PTS-STARTPTS[v0];[0:a]atrim=0:3,asetpts=PTS-STARTPTS[a0];[0:v]trim=${best}:${best + 3},setpts=PTS-STARTPTS[v1];[0:a]atrim=${best}:${best + 3},asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]`, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '20', '-c:a', 'aac', out]);
+      say(`Preview: ${out} (0-3 s, the hook, then ${best}-${best + 3} s, the busiest stretch).`, 'YOUR OK NEEDED: watch these 6 seconds with sound. Do they feel like the reference? The full video is not rendered until you answer.',
+        'Reply yes, or no and say what feels wrong in your own words (too slow, boring...).', '',
+        `(For the agent, not the maker: yes = node scripts/brain.mjs preview ${s.id} ok; no = node scripts/brain.mjs preview ${s.id} no "their words")`);
+    }
+  }
+} else if (cmd === 'verdict') {
+  // the maker's words on a finished video become checks every next compare runs
+  const text = a.slice(1).join(' '), k = S.verdictKeys(text); if (!text) fail('Use: brain.mjs verdict "too slow, boring, ugly model"');
+  B.remember(d, 'rejected', text, { about: opt('--about'), source: 'verdict' });
+  for (const x of k) B.remember(d, 'rule', x, { source: 'verdict: ' + text });
+  say(k.length ? `Every next compare also checks: ${k.join(', ')} (stricter than the reference tolerance, in the direction you complained about).` : 'Noted. None of these words maps to a measure yet; say what it was in numbers (pace, motion, effects, look) or propose a lesson.');
+} else if (cmd === 'shot') {
+  const r = d.prepare('UPDATE shots SET note = ? WHERE study = ? AND n = ?').run(a.slice(3).join(' '), +a[1], +a[2]);
+  say(r.changes ? 'Noted shot ' + a[2] : 'No shot ' + a[2] + ' in study #' + a[1]);
+} else if (cmd === 'match') {
+  const borrow = opt('--borrow');
+  d.prepare('UPDATE studies SET matches = ?, borrow = COALESCE(?, borrow) WHERE id = ?').run(a[2] || '', borrow, +a[1]);
+  B.remember(d, 'study', `Study #${a[1]} matches ${a[2]}` + (borrow ? '; borrow ' + borrow : ''), { source: 'study ' + a[1] });
+  say('Saved. Build it with: node scripts/brain.mjs crew ' + a[1]);
+} else if (cmd === 'lesson') {
+  const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');
+} else if (cmd === 'approve' || cmd === 'reject') {
+  const st = cmd === 'approve' ? (a[1] === 'style' ? 'active' : 'approved') : 'rejected';
+  const r = a[1] === 'style' ? d.prepare('UPDATE styles SET status = ? WHERE slug = ?').run(st, a[2]) : d.prepare('UPDATE lessons SET status = ? WHERE id = ?').run(st, +a[2]);
+  if (!r.changes) fail('Nothing called ' + a[2]);
+  B.log(d, cmd, a[1] + ' ' + a[2], st);
+  say(a[1] + ' ' + a[2] + ': ' + st + (st === 'active' ? '. find.mjs and every plan now use it.' : ''));
+} else if (cmd === 'propose-style') {
+  const slug = a[1], like = opt('--like'), f = {};
+  for (const k of ['name', 'section', 'group', 'look', 'avoid', 'palette', 'own', 'not', 'move']) { const v = opt('--' + k); if (v) f[k] = v }
+  if (!slug || !f.look) fail('Use: brain.mjs propose-style <slug> --like <closest slug> --look "..." [--why "..."]');
+  const S = JSON.parse(fs.readFileSync(new URL('../styles.json', import.meta.url), 'utf8'));
+  if (!S.some(o => o.slug === slug) && !S.some(o => o.slug === like)) fail('A new style needs --like <an existing slug> to borrow its plan.');
+  B.proposeStyle(d, slug, like, f, opt('--why')); say('Proposed ' + slug + '. Test one picture, then: node scripts/brain.mjs approve style ' + slug);
+} else if (cmd === 'goal') {
+  const by = opt('--by'), text = a.slice(1).join(' ');
+  if (!text) { const G = d.prepare("SELECT * FROM memory WHERE type = 'goal' ORDER BY at DESC").all(); say(G.length ? G.map(g => `#${g.id} ${g.text}`).join('\n') : 'No goal yet. Set one: node scripts/brain.mjs goal "100k views a month on Shorts" --by 2027-03-01'); }
+  else say('Goal #' + B.remember(d, 'goal', text + (by ? ' (by ' + by + ')' : ''), { source: 'maker' }) + ' set. Every suggestion now aims at it.');
+} else if (cmd === 'suggest') {
+  const out = [], T = B.taste(d), picks = T.filter(t => t.key.startsWith('pick:')), name = k => k.replace(/^pick:/, '').replace(':', ' = ');
+  const goals = d.prepare("SELECT text FROM memory WHERE type = 'goal' ORDER BY at DESC").all(), res = d.prepare("SELECT text FROM memory WHERE type = 'result' ORDER BY at DESC LIMIT 5").all();
+  if (goals.length) say('Goal: ' + goals.map(g => g.text).join('; '));
+  if (res.length) say('Latest results:', ...res.map(r => '  ' + r.text));
+  if (picks.some(t => t.score > 0)) say('Working (keep it): ' + picks.filter(t => t.score > 0).slice(0, 6).map(t => name(t.key)).join(', '));
+  if (picks.some(t => t.score < 0)) say('Not working (drop it): ' + picks.filter(t => t.score < 0).slice(-6).map(t => name(t.key)).join(', '));
+  if (goals.length && !res.length) out.push('No results yet: post, then log the numbers at 2, 7 and 28 days (loop.mjs result) so the brain can see what works.');
+  if (res.length) out.push('Next video: node scripts/loop.mjs next <channel> keeps what works and tests one change.');
+  for (const t of T.filter(t => t.score <= -1.5 && !t.key.startsWith('pick:'))) out.push(`Fix ${t.key}: rejected more than loved. Re-read its look, test a picture, propose-style ${t.key} --look "...".`);
+  for (const s of d.prepare("SELECT id, title FROM studies WHERE COALESCE(matches, '') = ''").all()) out.push(`Study #${s.id} (${s.title}) has no matching style yet: run the crew, and if nothing fits, propose a new style from it.`);
+  for (const g of d.prepare("SELECT text FROM memory WHERE type = 'gap'").all()) out.push('Gap: ' + g.text + ' -> propose-style for it.');
+  for (const r of d.prepare('SELECT kind, input, COUNT(*) c FROM runs GROUP BY kind, input HAVING c >= 3').all()) out.push(`Repeated ${r.c} times: ${r.kind} ${r.input || ''}. Worth a helper or a style.`);
+  const wait = B.lessons(d, 'proposed').length + B.brainStyles(d, 'proposed').length; if (wait) out.push(wait + ' proposals wait for the maker (status).');
+  say(out.length ? out.map(x => '- ' + x).join('\n') : 'Nothing to build yet. Study a reference or note what you love and reject.');
+} else if (cmd === 'export') {
+  for (const s of B.brainStyles(d, 'active')) console.log(JSON.stringify({ slug: s.slug, like: s.like, ...s.fields, why: s.why }));
+} else fail('Unknown command. See the top of scripts/brain.mjs.');
+
+function fail(m) { console.error(m); process.exit(1) }
+function ff(args) { return spawnSync('ffmpeg', ['-hide_banner', ...args], { encoding: 'buffer', maxBuffer: 1 << 28 }) }
+
+function study(src) {
+  const th = +(opt('--threshold') || 0.3), named = opt('--title'), outOpt = opt('--out');
+  const id = Number(d.prepare('INSERT INTO studies(title, source, at) VALUES (?,?,?)').run(named || src, src, Date.now()).lastInsertRowid);
+  const out = outOpt || B.dir('studies', String(id));
+  let video = src, thumb = null, info = {};
+  try {
+    if (/^https?:\/\//.test(src)) ({ video, thumb, info } = S.fetchLink(src, out));
+    else video = path.resolve(src);
+    var { spec, shots, lines, events } = S.measure(video, out, { threshold: th, grids: true });
+  } catch (e) { d.prepare('DELETE FROM studies WHERE id = ?').run(id); fail(e.message) }
+  const title = named || info.title || path.basename(video).replace(/\.[^.]+$/, '');
+  d.prepare('UPDATE studies SET title = ?, folder = ?, seconds = ?, shots = ?, cuts_per_min = ?, avg_shot = ?, palette = ?, notes = ? WHERE id = ?')
+    .run(title, out, spec.seconds, spec.shots, spec.cuts_per_min, spec.avg_shot, spec.palette.join(' '), JSON.stringify({ spec, info, thumb, video }), id);
+  const ins = d.prepare('INSERT INTO shots(study, n, start, end, colour, frame, note) VALUES (?,?,?,?,?,?,?)');
+  for (const s of shots) ins.run(id, s.n, s.start, s.end, s.colour, s.frame || null, null);
+  const k = (x, u = '') => x == null ? 'not measured' : x + u;
+  fs.writeFileSync(path.join(out, 'study.md'), [
+    `# Study #${id}: ${title}`, '', `Source: ${src}` + (info.by ? `  by ${info.by}` : ''),
+    info.views != null ? `Performance: ${info.views} views, ${k(info.likes)} likes, ${k(info.comments)} comments${info.followers ? ', channel ' + info.followers + ' followers' : ''}, posted ${k(info.date)}.` : '',
+    thumb ? `Thumbnail: ${path.basename(thumb)}` : 'Thumbnail: none downloaded (take the cover frame from the post).', '',
+    '## Measured (a copy must hit these; brain.mjs compare checks them)', '',
+    `- Length ${spec.seconds} s, ${spec.width}x${spec.height} (${spec.aspect}), ${spec.fps} fps.`,
+    `- ${spec.shots} shots, ${spec.cuts_per_min} cuts a minute, average shot ${spec.avg_shot} s (shortest ${spec.shortest}, longest ${spec.longest}), first cut at ${k(spec.first_cut, ' s')}, ${spec.flash_cuts} flash cuts under 0.3 s.`,
+    `- Camera moves that change the framing without a cut: ${spec.moves} (${spec.moves_per_min} a minute, at ${(spec.move_times || []).map(t => t.toFixed(1)).join(", ")} s). Framing changes in all: ${spec.framing_per_min} a minute.`,
+    `- Words: ${k(spec.words)} in all, ${k(spec.wpm)} a minute, ${k(spec.hook_words_3s)} in the first 3 s${spec.hook ? ': "' + spec.hook + '"' : ''}.`,
+    `- Sound: ${spec.audio ? `loudness ${k(spec.lufs, ' LUFS')}, ${spec.pauses} pauses, music ${spec.transcribed ? (spec.music_heard ? 'heard' : 'not heard by the transcriber (listen to be sure)') : 'not checked'}` : 'no audio track'}.`,
+    `- Palette (dark to light, shot averages): ${spec.palette.join(' ')}`, '',
+    '## The script back, with times', '', ...(lines.length ? lines.map(l => `- ${l.t.toFixed(1)} s: ${l.text}`) : ['(no words transcribed)']), '',
+    `- Edits seen in the frames: ${spec.fast_moves} fast moves or whips, ${spec.flashes} flashes, ${spec.dips} dips to black or white.`,
+    `- Sound effects and accents: ${spec.hits} hits (${spec.hits_per_min} a minute), ${spec.hits_on_cuts} of them on a cut.${spec.bed_db != null ? ` Between the words the sound sits at about ${spec.bed_db} dB (${spec.bed_db > -45 ? 'a bed of music or room plays under the voice' : 'near silence: no bed'}).` : ''}`, '',
+    '## Shot by shot (frames: shot-NNN.jpg, all of them on sheet.jpg; strip.jpg has a frame every half second with its time)', '', 'Bright: 16 dark to 235 light. Colour: 0 grey upward. Motion: average change frame to frame (0.01 still, 0.05 moving fast).', '',
+    '| Shot | Start | End | Colour | Bright | Colour strength | Motion | Hits | Text on screen | Said | What it shows and does |', '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...shots.map(s => `| ${s.n} | ${s.start} | ${s.end} | ${s.colour} | ${s.bright ?? ''} | ${s.sat ?? ''} | ${s.motion ?? ''} | ${s.hits || ''} | ${(s.text || '').replace(/\|/g, '/')} | ${(s.said || '').replace(/\|/g, '/')} | |`), '',
+    '## Frame by frame (every edit, sound hit and line in time order; every frame is in frames/grid-NNN.jpg with its time)', '',
+    ...events.map(e => `- ${e.t.toFixed(2)} s: ${e.what}`), '',
+    '## Breakdown (the Scout fills every heading; each claim points at a time, a shot or a number above)', '',
+    '### Hook (0 to 3 s): the first picture, the first words, why a thumb stops', '',
+    '### Story technique: the shape (question, stakes, turns, payoff), each beat with its time, and the rehooks', '',
+    '### Words: sentence length, person (you, I, they), tense, the repeated phrases, how numbers are said', '',
+    '### Voice: who speaks, pace, tone, pauses, emphasis', '',
+    '### Music and sound effects: what plays, where it changes, which hits land on which cut or word', '',
+    '### Visual world: medium, characters, shapes, palette, light, camera size and moves, how a frame is built', '',
+    '### Effects and transitions: every kind used and how often (zooms, shakes, flashes, whips, slow motion, overlays)', '',
+    '### Text on screen: captions (font, size, words at a time, colour, position), labels, arrows', '',
+    '### Thumbnail and title: what they promise, the words, the faces or objects, the colours, how they match the hook', '',
+    '### Why it works: the three to five reasons, each tied to a time or a number, and what the comments say', '',
+    '### Copy exactly / change to make it ours', '', 'Copy exactly: the numbers above, the structure, the layers, the pacing. Change: the subject, the people (invented), the words. Never the footage, the music, the characters or the text.', '',
+    `Next: node scripts/brain.mjs crew ${id}`].filter(x => x !== '').join('\n').replace(/\n(#+ )/g, '\n\n$1'));
+  B.log(d, 'study', title, spec.shots + ' shots');
+  say(`Study #${id}: ${title}`, `${spec.seconds} s, ${spec.shots} shots (${spec.cuts_per_min} cuts a minute), ${spec.wpm ? spec.wpm + ' words a minute, ' : ''}palette ${spec.palette.join(' ')}.`,
+    `Folder: ${out}  (study.md, sheet.jpg, strip.jpg, a frame per shot${spec.transcribed ? ', words.json' : ''}${thumb ? ', the thumbnail' : ''})`, `Next: node scripts/brain.mjs crew ${id}`);
+}
+
+function crew(s) {
+  const n = JSON.parse(s.notes || '{}'), spec = n.spec || {};
+  say(`# Study #${s.id}: ${s.title}`, `${s.shots} shots, ${s.cuts_per_min} cuts a minute, average shot ${s.avg_shot} s${spec.wpm ? ', ' + spec.wpm + ' words a minute' : ''}. Folder ${s.folder}`, '',
+    'Five agents, in order. Hand each to a subagent when the host has them, or do it yourself. The maker approves at the end of 2 and 5.', '',
+    `1. SCOUT (study every layer, frame by frame). Read ${path.join(s.folder || '', 'study.md')}, open sheet.jpg, the shot frames${n.thumb ? ' and the thumbnail' : ''}, and every page of frames/grid-NNN.jpg in order (every frame with its time): name each transition, zoom, shake, overlay, caption change and graphic at its exact time, and check each sound hit in "Frame by frame" against what happens on screen at that moment. Then watch and listen to the video with the host's video tools (TikTok, Instagram or YouTube watch-and-ask, or open the file) for what files cannot show: the music, the effects, the tone of voice, the captions in motion, and read the top comments. Fill every heading under "Breakdown" in study.md, each claim tied to a time, a shot or a number. Note each shot too: node scripts/brain.mjs shot ${s.id} <n> "...". Quote what you see and hear; mark anything unsure as unsure.`,
+    `   Then split it by department, the way a crew works, each head getting only their part: look (art director), camera (cinematographer), light (gaffer), edit (editor), sound (sound designer), finish (finisher), captions, thumbnail. node scripts/agents.mjs brief <stage> <folder> gives each department its full brief.`,
+    `2. MATCHER (find the tool, then the look). First: node scripts/toolbox.mjs pick "<the creator, the format, the medium>". A skill made for exactly this format is the Builder's tool, ahead of any library style. Library styles (node scripts/find.mjs "<medium, mood>") only fill what that skill lacks. Save: node scripts/brain.mjs match ${s.id} <skill or slug> --borrow "<what to copy>". Show the maker the breakdown, the tool and the plan, and wait for a yes.`,
+    '3. BUILDER (make it exactly like this). When the maker asked for this format, every measured number, the story shape, the layers, the caption style and the pacing are copied; only the subject, the invented people and the words are theirs. Never the footage, music, characters or text. Use the matched skill (or openmotion-recreate, reanimate, shot-director, or this skill\'s video steps), with study.md as its brief and the shot table as the shot list. First check the route can reach the look (brain.mjs reverse --look). Two gates the maker passes before the full build: one key frame (brain.mjs look ' + s.id + ' <frame>) and 6 seconds with sound (brain.mjs preview ' + s.id + ' <draft>). Fix pace in the script, never by slowing the voice; the sound pass with effect hits is never skipped.',
+    `4. CRITIC (a different agent from the Builder). node scripts/brain.mjs compare ${s.id} <their video> must PASS; then compare the two contact sheets shot by shot and the thumbnail with the reference. Send the Builder concrete fixes. After two rejected rounds, stop and ask the maker.`,
+    `5. ARCHIVIST. If the maker wants this format from now on: node scripts/brain.mjs adopt ${s.id} <channel folder>. Propose one lesson: node scripts/brain.mjs lesson "..." --source "study ${s.id}". Record the verdict: node scripts/brain.mjs note loved "..." --about <skill or slug>, or for a rejection node scripts/brain.mjs verdict "<the maker's words>" --about <skill or slug> (the words become checks), and node scripts/toolbox.mjs used <skill> loved|rejected.`);
+}
+
+// what is needed, how to make it exactly, and what to change so it becomes the maker's own
+function roadmap(s, tools, look, reach) {
+  const n = JSON.parse(s.notes || '{}'), x = n.spec || {}, info = n.info || {};
+  const paid = k => tools.filter(t => t.kind === k).map(t => t.nm).join(' or ') || null;
+  const v = paid('video'), vo = paid('voice'), k = (y, u = '') => y == null ? 'not measured' : y + u;
+  const md = fs.existsSync(path.join(s.folder, 'study.md')) ? fs.readFileSync(path.join(s.folder, 'study.md'), 'utf8') : '';
+  const part = h => { const m = md.match(new RegExp('### ' + h + '[^\\n]*\\n([\\s\\S]*?)(?=\\n### |\\n## |$)')); return m && m[1].trim() ? m[1].trim().split('\n')[0].replace(/^- /, '').slice(0, 160) : null };
+  const filled = !!part('Hook');
+  // the accent nobody else in the frame uses: the complement of their strongest colour
+  const hex = (x.palette || []).map(h => [h, parseInt(h.slice(1), 16)]).map(([h, c]) => [h, c >> 16, c >> 8 & 255, c & 255]);
+  const sat = hex.sort((p, q) => (Math.max(q[1], q[2], q[3]) - Math.min(q[1], q[2], q[3])) - (Math.max(p[1], p[2], p[3]) - Math.min(p[1], p[2], p[3])))[0];
+  // opposite hue, made bold (90% colour, mid light): an accent, not another grey
+  const hue = sat ? (() => { const [r, g, b] = sat.slice(1).map(c => c / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), c = M - m; return c === 0 ? 0 : M === r ? 60 * (((g - b) / c) % 6) : M === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4) })() : 230;
+  const h2 = ((hue + 180) % 360 + 360) % 360, f = k => { const q = (k + h2 / 30) % 12; return 0.55 - 0.9 * 0.45 * Math.max(-1, Math.min(q - 3, 9 - q, 1)) };
+  const accent = '#' + [0, 8, 4].map(k => Math.round(f(k) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const L = [`# Roadmap: "${s.title}" exactly, then your own`, '', `From study #${s.id}${info.by ? ' (by ' + info.by + ')' : ''}. Every target below was measured; \`node scripts/brain.mjs compare ${s.id} <your video>\` checks them.${filled ? '' : ' The Scout has not filled the breakdown yet (brain.mjs crew ' + s.id + '): the story, voice and effects rows get sharper once it has.'}`, '',
+    '## What you need', '', '| Ingredient | Target (measured) | Free way, in code | Paid way, connected |', '|---|---|---|---|',
+    `| Script | ${k(x.words)} words, ${k(x.wpm)} a minute, ${k(x.hook_words_3s)} words in the first 3 s${part('Story technique') ? '; shape: ' + part('Story technique') : ''} | \`script.mjs --method modern-arc --seconds ${Math.round(x.seconds || 60)}\`, then \`advise.mjs\` | none needed |`,
+    `| Voice | ${k(x.wpm)} words a minute, ${x.pauses} pauses, ${k(x.lufs, ' LUFS')}${part('Voice') ? '; ' + part('Voice') : ''} | your own recording, or the computer voice for drafts (\`ways.mjs --say\`) | ${vo || 'a voice tool (Fish Audio, ElevenLabs)'} |`,
+    `| Pictures | ${x.shots} shots, ${x.avg_shot} s each on average, ${x.width}x${x.height}, palette ${(x.palette || []).join(' ')}${part('Visual world') ? '; ' + part('Visual world') : ''} | the skill matched to it${s.matches ? ' (' + s.matches + ')' : ''}, or the browser kit, Remotion or Blender (\`ways.mjs\`) | ${v || 'an AI video tool (Higgsfield, Magnific, Kling)'} |`,
+    `| Camera and edit | ${x.cuts_per_min} cuts and ${x.moves_per_min} camera moves a minute, first cut at ${k(x.first_cut, ' s')}, ${k(x.fast_moves)} whips, ${k(x.flashes)} flashes, ${k(x.dips)} dips | in the same code as the pictures, timed to the cut list in study.md | the video tool's camera prompts |`,
+    `| Sound effects | ${k(x.hits)} hits (${k(x.hits_per_min)} a minute), ${k(x.hits_on_cuts)} on cuts${part('Music and sound') ? '; ' + part('Music and sound') : ''} | free libraries in guides/sound.md, or \`sound.mjs\`, placed at the times in "Frame by frame" | ${paid('voice') && /eleven/i.test(paid('voice')) ? paid('voice') + ' sound effects' : 'an effects generator'} |`,
+    `| Music | ${x.music_heard ? 'heard under the voice' : 'none heard'}${x.bed_db != null ? ', bed at about ' + x.bed_db + ' dB' : ''} | ${x.music_heard ? 'a free library track at the same tempo and mood' : 'nothing: leave it out, as they do'} | a music generator |`,
+    `| Captions and text | ${part('Text on screen') || 'see the "Text on screen" column in study.md'} | whisper.cpp word times, drawn in code | none needed |`,
+    `| Thumbnail or cover | ${part('Thumbnail and title') || 'the reference thumbnail beside study.md'} | \`thumb.mjs\` from your best frame, \`advise.mjs\` for the platform | an image tool |`, '',
+    `Cost: the free way is your computer's time (minutes for code-drawn, hours for Blender). The paid way is credits for each of ${x.shots} clips and each redo: quote before spending.`, '',
+    '## How close each way gets to this look', '',
+    ...(look ? [['tool', 'A connected AI video tool'], ['blender', 'Blender'], ['kit', 'The browser kit (three.js or kit.js)'], ['remotion', 'Remotion']].map(([id, nm]) => `- ${nm}: ${reach(id, look)}`)
+      : ['Say the look first: `brain.mjs reverse ' + s.id + ' --look 2d|3d|real` (real = near-real people or polished 3D). A route that cannot reach the look fails however well it hits the numbers.']), '',
+    '## How to make it, in order', '',
+    `0. Score the idea before writing: \`node scripts/ideas.mjs --score ideas.txt\` with three or more premises; build the top one. A weak premise sinks a perfect copy.`,
+    `1. Pick the subject and write the script to the targets above. Check it: \`node scripts/advise.mjs script.txt --niche "..." --platform ...\` and \`node scripts/script.mjs --check script.txt --seconds ${Math.round(x.seconds || 60)}\`.`,
+    `2. Record or generate the voice at ${k(x.wpm)} words a minute at its natural speed. Fix the length in the script, never by slowing the voice: too short means add a beat or an example, too long means cut one (atempo only between 0.95 and 1.1). Get word times with whisper.cpp.`,
+    `3. Plan ${x.shots} shots on the voice: the first cut at ${k(x.first_cut, ' s')}, then a framing change about every ${x.framing_per_min ? (60 / x.framing_per_min).toFixed(1) : '?'} s, mostly ${x.moves_per_min > x.cuts_per_min ? 'camera moves' : 'cuts'}. Use the shot table in study.md as the shot list and the reference frames in frames/ as the look.`,
+    `4. LOOK GATE: make one key frame, then \`node scripts/brain.mjs look ${s.id} keyframe.png\` puts it beside the reference frame. The maker says ok or no before anything is animated or any credits are spent.`,
+    `5. Build every shot${s.matches ? ' with ' + s.matches : ''}; put each whip, flash and dip at its time from "Frame by frame".`,
+    `6. Sound pass (never skipped): the voice, ${k(x.hits)} effect hits at the reference's times in "Frame by frame"${x.music_heard ? ', the music bed' : ', no music'}; mix to ${k(x.lufs, ' LUFS')}. compare fails a build with too few hits.`,
+    `6b. PREVIEW GATE: render the hook and one strong shot first: \`node scripts/brain.mjs preview ${s.id} draft.mp4\` cuts 6 seconds with sound. The maker says ok or no before the full render.`,
+    `7. Captions as the reference does them, the thumbnail or cover with thumb.mjs.`,
+    `8. Check: \`node scripts/brain.mjs compare ${s.id} <your video>\` must pass (it now also checks energy: motion, something new every few seconds, effect hits, voice rise and fall, plus every past verdict), then the two contact sheets side by side. Only then show it. If the maker rejects it, record their words: \`node scripts/brain.mjs verdict "..."\`.`, '',
+    '## Make it your own (keep the numbers, change the voice)', '',
+    'Keep exactly: the length, the pace, the shot rhythm, the story shape, the caption size and position, the loudness. Those are why it works. Change these, so it reads as yours and not a copy:', '',
+    `- **Your character.** One invented recurring person with one trait people remember (an outfit in your accent colour, a gesture). Never theirs.`,
+    `- **Your accent colour.** Their strongest colour is ${sat ? sat[0] : 'unmeasured'}; yours is its opposite, about ${accent}, on the key word of every caption, the proof graphics and the thumbnail.`,
+    x.music_heard ? '- **Your sound.** A short music motif of your own at the same tempo, the same in every video.' : '- **Your sound.** They use no music; add one signature sound (1 s, the same every video) on the payoff or reveal, and keep everything else dry like theirs.',
+    `- **Your proof device.** They prove claims with ${part('Effects and transitions') ? 'their own graphics' : 'on-screen graphics'}; draw yours in one consistent style (one kind of label, line or box), the same in every video.`,
+    `- **Your opening and ending.** Keep ${k(x.hook_words_3s)} words in the first 3 s, but your own opening pattern; end with a line that loops back to the first, so it replays.`,
+    '- **Your voice.** The same pace, your own persona: dry, warm or deadpan, and the same every time. Your own recording beats any generated voice for trust.',
+    '- **Your lane.** Their format on topics they do not cover: run `advise.mjs --niche "<your niche>"` and look at outliers in it.',
+    '', 'Never copy their footage, characters, voice, music, words, captions text or branding.'];
+  return L.join('\n') + '\n';
+}
+
+async function selfTest() {
+  const os = await import('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'));
+  process.env.ODYSSEUS_BRAIN = tmp;
+  const B = await import('./brain-store.js?test'), d = await B.open(), ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exit(1) } };
+  B.remember(d, 'loved', 'the tintype border', { about: 'tintype' }); B.remember(d, 'rejected', 'globe hid the lighthouse', { about: 'snow-globe' }); B.remember(d, 'rejected', 'again', { about: 'snow-globe' });
+  ok(B.recall(d, 'lighthouse')[0].about === 'snow-globe', 'recall finds by words');
+  const T = B.taste(d); ok(T[0].key === 'tintype' && T.at(-1).key === 'snow-globe' && T.at(-1).score <= -1.9, 'taste ranks');
+  B.vote(d, 'old-pick', true, Date.now() - 60 * 86400000); ok(B.taste(d).find(t => t.key === 'old-pick').yes < 0.3, 'taste decays');
+  B.propose(d, 'Keep the subject inside the globe.', 'test'); B.propose(d, 'Keep the subject inside the globe.', 'test');
+  ok(B.lessons(d, 'proposed').length === 1 && B.lessons(d).length === 0, 'lessons wait for approval, no duplicates');
+  B.proposeStyle(d, 'brain-test-style', 'tintype', { look: 'test look', name: 'Brain test' }, 'test');
+  const S0 = [{ slug: 'tintype', name: 'Tintype', section: 'Photography', group: 'g', look: 'old' }], P0 = { styles: { tintype: ['r', 's', 'm', 0, 'own', 'not'] } };
+  ok((await B.withBrain(S0, P0)).S.length === 1, 'proposed styles stay out of the library');
+  d.prepare("UPDATE styles SET status = 'active'").run();
+  const { S, P } = await B.withBrain(S0, P0); ok(S.length === 2 && S[1].look === 'test look' && P.styles['brain-test-style'][4] === 'test look' && P.styles['brain-test-style'][5] === 'not', 'active styles join with a plan of their own');
+  ok(B.learnResult(d, { title: 'v1', channel: 'c', at: '7d', score: 1.8, picks: { hook: 'question', look: 'tintype' }, result: { views: 9000 } }) === 'won' && B.taste(d).some(t => t.key === 'pick:hook:question' && t.score > 0), 'results vote on the picks');
+  ok(B.learnResult(d, { title: 'v2', channel: 'c', score: 0.5, picks: { hook: 'shock' }, result: {} }) === 'lost' && B.taste(d).some(t => t.key === 'pick:hook:shock' && t.score < 0), 'losing picks lose');
+  B.learnResult(d, { title: 'v3', channel: 'c', score: 1.6, picks: { hook: 'question' }, result: {} });
+  ok(B.lessons(d, 'proposed').some(l => l.text.startsWith('Keep the hook "question"')), 'two wins propose a lesson');
+  B.learnResult(d, { title: 'v4', channel: 'c', score: 1.6, picks: { hook: 'question' }, result: {} });
+  ok(B.lessons(d, 'proposed').filter(l => l.text.startsWith('Keep the hook')).length === 1, 'the same lesson is not proposed twice');
+  const St = await import('./study.js');
+  const ref = { seconds: 44, aspect: 0.563, avg_shot: 3.7, cuts_per_min: 15, moves_per_min: 19, framing_per_min: 34, first_cut: 1.6, wpm: 166, hook_words_3s: 8, lufs: -14, music_heard: false, transcribed: true, palette: ['#3D444C', '#8C98A5'] };
+  ok(St.compare(ref, { ...ref, wpm: 170, palette: ['#3E454D', '#8A97A4'] }).pass, 'a close copy passes');
+  const bad = St.compare(ref, { ...ref, aspect: 1.778, wpm: 120 }); ok(!bad.pass && bad.rows.filter(r => r[3] === false).length === 2, 'a different shape and pace fail');
+  const F = Array.from({ length: 60 }, (_, i) => ({ t: i / 30, s: i === 30 ? 0.15 : 0.01 })); ok(St.spikes(F).length === 1 && Math.abs(St.spikes(F)[0] - 1) < 0.01, 'a soft cut between similar shots is found');
+  ok(St.verdictKeys('too slow, boring, ugly model').join() === 'slow,boring,ugly', 'verdict words map to checks');
+  const vr = St.verdictRows({ wpm: 166, new_per_10s: 8.4, longest_still: 3.3, motion: 0.011, hits_per_min: 9.5 }, { wpm: 173, new_per_10s: 6.4, longest_still: 3.2, motion: 0.0085, hits_per_min: 0, look_ok: false }, ['slow', 'boring', 'ugly']);
+  ok(vr.filter(r => r[3] === false).length === 5 && vr.find(r => r[0].includes('look approved'))[3] === false, 'a slow, boring, unapproved build fails its verdict checks');
+  const E = St.energy([{ s: 0.01 }, { s: 0.5 }], [2, 5], 10); ok(E.longest_still === 5 && E.new_per_10s === 2, 'energy finds the longest still stretch');
+  d.close(); fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('brain self-test: ok');
+}

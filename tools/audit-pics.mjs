@@ -3,7 +3,7 @@
 // Run: node tools/audit-pics.mjs [slug ...]
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), img = f => path.join(root, 'docs/img', f + '.jpg');
-import { open, fileUrl } from '../plugin/skills/style-bible/scripts/browser.mjs';
+import { open, fileUrl } from '../plugin/skills/odysseus/scripts/browser.mjs';
 const only = process.argv.slice(2), want = s => !only.length || only.includes(s);
 const ff = (args) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { encoding: 'utf8' }); if (r.status) throw Error(r.stderr) };
 const out = s => ['-vf', 'scale=960:540', '-q:v', '3', img(s)];

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The test sheet that grades every release: is Style Bible as good as before, or better?
+// The test sheet that grades every release: is Odysseus as good as before, or better?
 //   node tools/evals.mjs            run it, print the score, save evals/results/<version>.json
 //   node tools/evals.mjs --save     also make this run the baseline every later release must match
 // Part 1, rules: every rule the agent must follow is still where it will read it. Core rules must be in SKILL.md
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), skill = path.join(root, 'plugin/skills/style-bible');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), skill = path.join(root, 'plugin/skills/odysseus');
 const version = (fs.readFileSync(path.join(root, 'tools/build.mjs'), 'utf8').match(/version:'([\d.]+)'/) || [])[1] || 'unknown';
 const read = f => fs.readFileSync(f, 'utf8'), core = read(path.join(skill, 'SKILL.md'));
 
@@ -108,8 +108,8 @@ const text = reach.map(read).join('\n');
 const rules = RULES.map(([id, what, re, isCore]) => ({ id, what, core: !!isCore, ok: re.test(isCore ? core : text) }));
 
 // ---- part 2: commands, on throwaway folders
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-evals-')), env = { ...process.env, STYLE_BRAIN: path.join(tmp, 'brain') };
-fs.mkdirSync(env.STYLE_BRAIN);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-evals-')), env = { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'brain') };
+fs.mkdirSync(env.ODYSSEUS_BRAIN);
 const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 120000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 let proj = '';
 const CMDS = [
@@ -136,6 +136,9 @@ const CMDS = [
   ['the one-command wake-up', () => run('wake.mjs', ['--test']), r => r.code === 0],
   ['a 2D film starts with what works here, not an install', () => run('ways.mjs', ['--look', '2d', '--connected', '']), r => r.code === 0 && (/^A. Built in: the browser kit/m.test(r.out) || /^A. Local: Remotion[sS]*?already installed/m.test(r.out))],
   ['a series folder comes with its bible', () => { const d = path.join(tmp, 'series'); run('loop.mjs', ['channel', d, '--name', 'Lost Cities', '--kind', 'series']); return { out: ['bible.md', 'characters.md', 'world.md'].filter(f => fs.existsSync(path.join(d, f))).join() }; }, r => r.out === 'bible.md,characters.md,world.md'],
+  ['an old ~/.style-bible brain moves to ~/.odysseus', () => { const h = path.join(tmp, 'home'); fs.mkdirSync(path.join(h, '.style-bible'), { recursive: true }); fs.writeFileSync(path.join(h, '.style-bible', 'brain.sqlite'), 'x');
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./scripts/oops.js'); console.log((await import('./scripts/brain-store.js')).BRAIN)"], { encoding: 'utf8', cwd: skill, env: { ...process.env, ODYSSEUS_BRAIN: '', STYLE_BRAIN: '', HOME: h, USERPROFILE: h } });
+    return { code: r.status, out: r.stdout + r.stderr, moved: fs.existsSync(path.join(h, '.odysseus', 'brain.sqlite')) }; }, r => r.code === 0 && r.moved && /.odysseus/.test(r.out)],
   ['wake-up reads only and finds the work', () => run('wake.mjs', [tmp]), r => r.code === 0 && /Work in progress/.test(r.out) && /three lines/.test(r.out)],
   ['comments: corrections and criticism', () => run('comments.mjs', ['test']), r => r.code === 0],
   ['translate: letters as read, master noted', () => run('translate.mjs', ['test']), r => r.code === 0],
@@ -144,7 +147,7 @@ const CMDS = [
   ['the studio checklist has no missing row', () => ({ out: read(path.join(root, 'evals/studio-checklist.md')) }), r => /\| done \|/.test(r.out) && !/\| missing \|/.test(r.out)],
   ['the credit cap', () => run('spend.mjs', ['test']), r => r.code === 0],
   ['a crash is said in plain English', () => { fs.mkdirSync(path.join(tmp, 'broken')); fs.writeFileSync(path.join(tmp, 'broken/project.json'), '{bad'); return run('spend.mjs', [path.join(tmp, 'broken')]); }, r => r.code === 1 && /settings file is broken/.test(r.out) && !/at JSON\.parse/.test(r.out)],
-  ['the brain is backed up', () => run('brain.mjs', ['status']), r => fs.existsSync(path.join(env.STYLE_BRAIN, 'backups')) && fs.readdirSync(path.join(env.STYLE_BRAIN, 'backups')).length > 0],
+  ['the brain is backed up', () => run('brain.mjs', ['status']), r => fs.existsSync(path.join(env.ODYSSEUS_BRAIN, 'backups')) && fs.readdirSync(path.join(env.ODYSSEUS_BRAIN, 'backups')).length > 0],
   ['the after-release call', () => run('loop.mjs', ['test']), r => /ok/.test(r.out) && r.code === 0],
   ['the brain', () => run('brain.mjs', ['test']), r => r.code === 0],
   ['the toolbox', () => run('toolbox.mjs', ['test']), r => r.code === 0],
@@ -167,7 +170,7 @@ fs.mkdirSync(path.join(root, 'evals/results'), { recursive: true });
 fs.writeFileSync(path.join(root, `evals/results/${version}.json`), JSON.stringify(R, null, 2) + '\n');
 const bf = path.join(root, 'evals/baseline.json'), base = fs.existsSync(bf) ? JSON.parse(read(bf)) : null;
 if (process.argv.includes('--save')) fs.writeFileSync(bf, JSON.stringify(R, null, 2) + '\n');
-console.log(`Style Bible ${version}: rules ${R.rules}, commands ${R.commands}, ${reqs} requests on the sheet.${R.failed.length ? '\nFailing:\n' + R.failed.map(x => '  - ' + x).join('\n') : ''}`);
+console.log(`Odysseus ${version}: rules ${R.rules}, commands ${R.commands}, ${reqs} requests on the sheet.${R.failed.length ? '\nFailing:\n' + R.failed.map(x => '  - ' + x).join('\n') : ''}`);
 const n = s => +s.split('/')[0];
 const lost = base ? base.failed.length < R.failed.length || n(R.rules) < n(base.rules) || n(R.commands) < n(base.commands) : false;
 if (base) console.log(lost ? `WORSE than the baseline (${base.version}: rules ${base.rules}, commands ${base.commands}). Do not ship.` : `As good as or better than the baseline (${base.version}).`);

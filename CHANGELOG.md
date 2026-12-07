@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.24.0
+
+Style Bible is now called Odysseus everywhere: the folder (plugin/skills/odysseus), the skill and plugin name, the ChatGPT upload (odysseus.zip), the GitHub repo (shihaanhussain/odysseus), the site and every guide and link. Old notes and fallbacks keep the old names as written.
+- The brain moves from ~/.style-bible to ~/.odysseus the first time any script runs (if a chat has it open, it is used where it is and moves next time). ODYSSEUS_BRAIN replaces STYLE_BRAIN; the old variable still works.
+- Plugin users: reinstall once with claude plugin install odysseus@odysseus (or codex plugin add odysseus@odysseus) and remove style-bible.
+- A copy from 3.21.0 to 3.23.0 cannot update itself across the rename (it looks for the old folder and stops with nothing changed): copy the new folder over once. From 3.24.0 update.mjs finds any of the three names.
+- The site moved to shihaanhussain.github.io/odysseus; links to the old address stop working.
+
 ## 3.23.0
 
 The skill is now called style-bible everywhere: the folder (plugin/skills/style-bible), the skill and plugin name, the ChatGPT upload (style-bible.zip) and every guide and link. Old notes and fallbacks keep the old name as written.

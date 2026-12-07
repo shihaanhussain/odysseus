@@ -1,6 +1,6 @@
 // node tools/palettes.mjs : measures the colours, edges, lightness and saturation of every picture that has no row in palettes.json. Needs ffmpeg.
 import fs from 'fs';import{execFileSync}from'child_process';
-const F='plugin/skills/style-bible/scripts/palettes.json',S=JSON.parse(fs.readFileSync('data/styles.json','utf8')),P=JSON.parse(fs.readFileSync(F,'utf8')),test=process.argv.slice(2);
+const F='plugin/skills/odysseus/scripts/palettes.json',S=JSON.parse(fs.readFileSync('data/styles.json','utf8')),P=JSON.parse(fs.readFileSync(F,'utf8')),test=process.argv.slice(2);
 export function measure(slug){const W=96,H=54,d=execFileSync('ffmpeg',['-v','error','-i',`docs/img/${slug}.jpg`,'-vf',`scale=${W}:${H}`,'-f','rawvideo','-pix_fmt','rgb24','-']),px=[];for(let i=0;i<W*H;i++)px.push([d[i*3],d[i*3+1],d[i*3+2]]);
  const L=p=>(.299*p[0]+.587*p[1]+.114*p[2]),dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
  let c=[px[0]];while(c.length<8){let best=0,at=px[0];for(const p of px){const m=Math.min(...c.map(q=>dist(p,q)));if(m>best){best=m;at=p}}c.push(at)}

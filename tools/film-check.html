@@ -1,4 +1,4 @@
-<!doctype html><body style="margin:0"><script src="../plugin/skills/style-bible/scripts/picture.js"></script><script>
+<!doctype html><body style="margin:0"><script src="../plugin/skills/odysseus/scripts/picture.js"></script><script>
 window.film={seconds:1,draw(){}};
 const grab=cv=>{const c=grab.c||(grab.c=Object.assign(document.createElement('canvas'),{width:48,height:27}).getContext('2d',{willReadFrequently:true}));c.drawImage(cv,0,0,48,27);return c.getImageData(0,0,48,27).data.filter((_,i)=>i%4<3)};
 const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length},sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};

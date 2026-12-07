@@ -1,8 +1,8 @@
 # Studio checklist
 
-What a professional studio checks at each point, and where Style Bible does it. `tools/evals.mjs` fails a release if any row says `missing`. When a new roadblock is hit, add a row here first (as `missing`), then build the fix, so every fix also becomes a rule. The first full sweep is in `studio-audit-2026-12-06.md`.
+What a professional studio checks at each point, and where Odysseus does it. `tools/evals.mjs` fails a release if any row says `missing`. When a new roadblock is hit, add a row here first (as `missing`), then build the fix, so every fix also becomes a rule. The first full sweep is in `studio-audit-2026-12-06.md`.
 
-| Stage | A studio checks | Style Bible | Status |
+| Stage | A studio checks | Odysseus | Status |
 |---|---|---|---|
 | purpose | who it is for and what they do after | project.mjs questions (seven) | done |
 | idea | search demand, click, make and edge scores | ideas.mjs, find.mjs | done |

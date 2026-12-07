@@ -1,7 +1,7 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
 import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path';
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'style-bible'), S = f => path.join(skill, 'scripts', f);
-fs.cpSync(new URL('../plugin/skills/style-bible', import.meta.url), skill, { recursive: true });
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
+fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
 let bad = 0;
 const run = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status === 0 && want.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
 const refuse = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 60000 }), t = q.stdout + q.stderr, ok = q.status !== 0 && want.test(t) && !/\n\s+at /.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
@@ -33,14 +33,14 @@ refuse('unknown director is refused in plain words', /No director/, S('sheet.mjs
 run('picture film page', /wrote/, S('film.mjs'), 'warli', 'pic film', '--still', 'sheet.jpg', '--seconds', '2');
 run('picture film', /wrote/, S('render.mjs'), 'pic film/film.html', 'q.png', '--still', '1', '--shape', '640x360');
 // no browser (ChatGPT, bare containers): films drawn with kit.js play on a canvas from npm
-if ((() => { try { createRequire(path.join(os.homedir(), '.style-bible', 'x.js'))('@napi-rs/canvas'); return true } catch { return false } })()) {
+if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('@napi-rs/canvas'); return true } catch { return false } })()) {
   process.env.FILM_ENGINE = 'canvas';
   run('no-browser doctor', /kit\.js \(2D\)/, S('doctor.mjs'));
   run('no-browser film', /wrote/, S('render.mjs'), path.join(skill, 'examples', 'watercolor.html'), 'c.mp4', '--fps', '12', '--shape', '640x360');
   run('no-browser sound', /wrote/, S('sound.mjs'), path.join(skill, 'examples', 'watercolor.html'), 'c.wav');
   refuse('no-browser WebGL page is refused in plain words', /WebGL/, S('render.mjs'), 'a film/film.html', 'c.jpg', '--still', '1');
   delete process.env.FILM_ENGINE;
-} else console.log('skip no-browser renderer: npm install --prefix ~/.style-bible @napi-rs/canvas');
+} else console.log('skip no-browser renderer: npm install --prefix ~/.odysseus @napi-rs/canvas');
 { const v = path.join(root, 'my videos'); fs.mkdirSync(v);
   for (const [t, look, views] of [['a', 'film-noir', 900], ['b', 'film-noir', 1400], ['c', 'film-noir', 1100], ['d', 'stick-figure', 300], ['e', 'watercolor', 500], ['f', 'stick-figure', 400]]) {
     spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--in', v]);
