@@ -1,0 +1,13 @@
+{
+  "version": "3.28.0",
+  "date": "2026-12-07",
+  "runs": 2,
+  "opensWhenItShould": 0.75,
+  "opensWhenItShouldNot": 0,
+  "misses": [
+    "make a 30 second stick figure video about why you cannot tickle yourself (0/2; opened stick-figure, a skill installed on this machine)",
+    "which art styles would suit a sad bedtime story? (1/2; answered without it)",
+    "make an ad for my candle shop (0/2; answered without it: read as ad copy)"
+  ],
+  "falseOpens": []
+}

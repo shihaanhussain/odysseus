@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.28.0
+
+- The trigger test (from Anthropic's skill-creator): `tools/triggers.mjs` sends 10 requests that should open Odysseus and 10 near misses to fresh headless Claude Code chats with a stand-in skill carrying the real description, and scores how often it opens. Requests in evals/triggers.json; `evals.mjs` shows the latest score.
+- A tighter description that names ads, campaigns and results (views, clicks) and stays under the 1,024-character limit. Measured over 2 runs each: opens for 75% of the requests it should (up from 60% with the old description, 1 run) and for none of the near misses. The misses left: a request taken by another stick-figure skill installed on the test machine, one style question answered directly, and a bare "make an ad" read as ad copy.
+
 ## 3.27.0
 
 - Learned from the most-used skills. From Anthropic's skill authoring guide: every guide and part over 100 lines now opens with a contents list built from its headings (`tools/toc.mjs`, run by the build), so an agent reading only the top still sees what is inside. From the official Remotion skill: new `guides/remotion.md` with the rules that most often break a Remotion render (motion from the frame, never CSS animation; times written with fps; files through staticFile; fonts loaded first; render by composition, stills first, sound muxed after; the licence for larger companies).

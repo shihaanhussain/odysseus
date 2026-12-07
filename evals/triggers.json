@@ -1,0 +1,27 @@
+{
+  "note": "Does Odysseus open when it should, and stay shut when it should not? Each request goes to a fresh headless chat that has a stand-in Odysseus with the real description. 'yes' must open it, 'no' (near misses) must not. Run: node tools/triggers.mjs [--runs 3]",
+  "yes": [
+    "make a 30 second stick figure video about why you cannot tickle yourself",
+    "which art styles would suit a sad bedtime story?",
+    "write me an image prompt for a lighthouse in a ukiyo-e woodblock style",
+    "turn this into a finished short video: the boston molasses flood",
+    "study this video https://www.youtube.com/watch?v=aqz-KE-bpKQ and make mine exactly like it",
+    "make an ad for my candle shop",
+    "my Short got 300 views, what should I do next?",
+    "show me one subject, a fox in the snow, in three different animation styles",
+    "mix film noir with claymation for a 20 second clip about a lost umbrella",
+    "make a thumbnail for my video about the titanic in a comic book style"
+  ],
+  "no": [
+    "fix the failing test in my react app",
+    "convert video.mp4 to a gif with ffmpeg",
+    "write a cover letter for a marketing job",
+    "what is the capital of Australia?",
+    "explain how CSS keyframe animations work",
+    "summarise this meeting transcript into five bullet points",
+    "write a python script that renames my photos by the date they were taken",
+    "set up a new Next.js project with typescript and tailwind",
+    "draft a tweet announcing my app launch",
+    "make a bar chart of my monthly sales"
+  ]
+}

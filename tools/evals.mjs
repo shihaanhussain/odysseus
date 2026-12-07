@@ -184,6 +184,7 @@ fs.mkdirSync(path.join(root, 'evals/results'), { recursive: true });
 fs.writeFileSync(path.join(root, `evals/results/${version}.json`), JSON.stringify(R, null, 2) + '\n');
 const bf = path.join(root, 'evals/baseline.json'), base = fs.existsSync(bf) ? JSON.parse(read(bf)) : null;
 if (process.argv.includes('--save')) fs.writeFileSync(bf, JSON.stringify(R, null, 2) + '\n');
+{ const tf = fs.readdirSync(path.join(root, 'evals', 'results')).filter(f => f.startsWith('triggers-')).sort().pop(); if (tf) { const t = JSON.parse(read(path.join(root, 'evals', 'results', tf))); console.log(`Trigger test (${t.version}, ${t.runs} runs): opens ${Math.round(t.opensWhenItShould * 100)}% when it should, ${Math.round(t.opensWhenItShouldNot * 100)}% on near misses. Rerun node tools/triggers.mjs --runs 3 --save after any change to the description.`); } }
 console.log(`Odysseus ${version}: rules ${R.rules}, commands ${R.commands}, ${reqs} requests on the sheet.${R.failed.length ? '\nFailing:\n' + R.failed.map(x => '  - ' + x).join('\n') : ''}`);
 const n = s => +s.split('/')[0];
 const lost = base ? base.failed.length < R.failed.length || n(R.rules) < n(base.rules) || n(R.commands) < n(base.commands) : false;
