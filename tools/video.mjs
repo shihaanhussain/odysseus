@@ -69,6 +69,7 @@ const G = {
   'Photography': ['photolive', 'photo'], 'Photography|Processes and movements': ['photoold', 'photo'], 'Photography|Techniques': ['phototime', 'photo'],
   'Games|Game art styles': ['gameplay', 'playthrough'], 'Games|Named game looks': ['gameplay', 'playthrough'], 'Storytelling': ['storybook', 'story'], 'Games|Consoles and genres': ['gameplay', 'playthrough'],
   '3D and miniature': ['cg', 'loop'], '3D and miniature|Rendered looks': ['toon3d', 'loop'], '3D and miniature|Physical miniatures and installations': ['miniature', 'tour'],
+  '3D and miniature|Blender shots': ['blendershot', 'how'],
   'Light, motion and effects|Motion creators': ['audioviz', 'music'], 'Light, motion and effects|Type': ['kinetic', 'music'], 'Light, motion and effects|Transitions': ['fxtrans', 'trans'],
   'Light, motion and effects|Generative': ['generative', 'loop'], 'Light, motion and effects|Material': ['fxmatter', 'loop'],
   'Light, motion and effects|Motion design and transitions': ['fxtrans', 'trans'], 'Light, motion and effects|Light, matter and physics': ['fxlight', 'loop'],

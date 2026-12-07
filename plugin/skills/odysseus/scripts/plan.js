@@ -226,7 +226,7 @@ export function direction(D, { seconds = 30, shape = '16:9' } = {}) {
 export function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}) {
   const { r, recipe, move, hand, img } = parts(o, P), d = detail(o, P, subject, shape), S = shots(o, P, seconds, D && D.beats), X = sheet(o, P, S, D); X.pace = pace(X);
   if (D) d.prompt = d.prompt.replace(/^(STYLE: .*)$/m, '$1\nDIRECTION (as far as the style allows): framed and lit in this director\'s manner: ' + dot(D.look) + ' ' + dot(D.light) + ' Invented people and an invented scene, never a frame from their films.');
-  const way = { code: 'Drawn in code. No video model and no credits.', model: 'A video model animates one approved still per shot. This may cost credits: quote the price and wait for a yes. Free way: cut the still into layers and move them in code, see step 3.', edit: 'Cut together from stills, documents or footage the user may use. Animated in code where needed. No video model is required.' }[r.way];
+  const way = { code: 'Drawn in code. No video model and no credits.', model: 'A video model animates one approved still per shot. This may cost credits: quote the price and wait for a yes. Free way: cut the still into layers and move them in code, see step 3.', edit: 'Cut together from stills, documents or footage the user may use. Animated in code where needed. No video model is required.', blender: 'Built and rendered in Blender (Cycles), free on this computer. No video model and no credits. Read guides/blender.md first.' }[r.way];
   return [
     '# ' + o.name + ': ' + subject + (D && !o.name.startsWith('Directed like') ? ', directed like ' + D.name : ''),
     'Recipe: ' + recipe + ' | ' + seconds + ' s, ' + shape + ', ' + r.fps + ' fps' + (r.hold > 1 ? ', drawings held ' + r.hold + ' frames' : '') + ' | finish: ' + r.finish,
@@ -242,10 +242,12 @@ export function video(o, P, subject, { seconds = 30, shape = '16:9', director: D
     '', '## Steps',
     '1. Write the shot list above with real content. Show it to the user if they asked to approve it.',
     '2. Make the key still or draw one finished frame. Compare it with the style page picture.',
-    '3. ' + (r.way === 'code' ? 'Build film.html with scripts/kit.js. Every frame is a pure function of time.' : 'Animate each approved still (model), or build film.html that moves its cut layers (free). Join the shots in story order.'),
-    '4. node scripts/render.mjs film.html picture.mp4 --fps ' + r.fps + ' --hold ' + r.hold + ' --shape ' + shape,
-    '5. node scripts/sound.mjs film.html sound.wav   (add the voice and music the user wants)',
-    '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav',
+    ...(r.way === 'blender' ? ['3. Write the shot brief (guides/blender.md), build it in Blender, and render one 4K still at the hero moment. Fix it against the key still before showing it.', '4. Time one frame, then render the frames in the background under node scripts/watch.mjs (under three hours in all).', '5. ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 picture.mp4, then add the voice and music the user wants.', '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'] : [
+      '3. ' + (r.way === 'code' ? 'Build film.html with scripts/kit.js. Every frame is a pure function of time.' : 'Animate each approved still (model), or build film.html that moves its cut layers (free). Join the shots in story order.'),
+      '4. node scripts/render.mjs film.html picture.mp4 --fps ' + r.fps + ' --hold ' + r.hold + ' --shape ' + shape,
+      '5. node scripts/sound.mjs film.html sound.wav   (add the voice and music the user wants)',
+      '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'
+    ]),
     '7. node scripts/review.mjs film.mp4   then node scripts/pace.mjs film.mp4 (dead stretches and even cuts in the real film), then look at the contact sheet.',
     '', '## Accept it only if', '- ' + dot(r.check), '- ' + up(move.split(/[;,]/)[0].trim()) + ' is visible.', '- ' + dot(up(img.medium)), '- A stranger could name the style from three random frames.', '- It makes sense muted, and every word stays up long enough to read twice.',
     ...(D ? D.check.map(c => '- ' + dot(c) + ' (direction)') : []),

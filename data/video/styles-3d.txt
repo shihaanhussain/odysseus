@@ -71,3 +71,30 @@ wire-sculpture | a wire bends on and becomes a cyclist | one line, wall shadow |
 wax-museum | light passes a wax king and the eyes do not follow | gloss skin, set | real person
 shop-window-display | a blind rises and the window's clockwork starts | glass reflections, staged | street focus
 museum-habitat-diorama | dusk is dialled in and the painted herd stays | curved backdrop, posed | live wild
+# Blender shots: one 3 to 8 second 3D shot each, built in Blender (guides/blender.md)
+war-room-table | a marker slides across the map and a thin route draws on behind it | relief map, wooden counters, lamp pool, haze | flat 2D map, real army insignia | blendershot | mapled
+terrain-flyover | the camera crests a ridge and the valley opens below | layered ridges, distance haze, height-based colour | tabletop look, invented coastline | blendershot | mapled
+case-file-desk | the top page slides off and the hidden photo is revealed | paper fibre, lamp pool, handwriting, dust | typed handwriting, page flips with objects on them | blendershot | reveal
+detective-hud | the panels drift with parallax as the camera circles the figure | real panels at depth, scan lines, one accent colour | flat overlay, diagonal wireframe faces | blendershot | reveal
+giant-set-tiny-figures | the flashlight beams sweep and the figures pause, look, move on | scale, haze cones, tiny lights | stiff walking, figures in step | blendershot | journey
+price-band-object | the price counts up in steps and lands as the light tightens | plinth, spotlight, numerals, slim band | real auction-house names | blendershot | case
+pulp-magazine-stack | the camera travels the covers as each one catches the light | painted covers, worn paper, bold old type | real magazine titles or logos | blendershot | story
+light-table-evidence | a new transparent layer slides on and lines up with the one below | backlit film, overlaps, loupe, grease pencil | opaque layers, flat lighting | blendershot | reveal
+shattered-glass-title | the glass bursts outward and the title holds steady behind it | slow shards, rim light, steady type | text that breaks or blurs | blendershot | loop
+figure-adrift | the figure turns slowly and the glowing words fade up beside them | vast dark, thin rim light, glowing type at depth | flat caption overlay, hand-built faces | blendershot | loop
+collectible-card-reveal | the card flips to its back and settles square to the camera | foil glint, card edge, two designed faces | blank back, real card brands | blendershot | reveal
+puppet-master-hand | the hand tilts and the puppet below jerks into a new pose | taut strings, hand from above, following callout | strings that detach, hand-built realistic hands | blendershot | reveal
+crowd-statistic | the counted figures light up one row after another | instanced figures, one accent, exact count | rounded or invented numbers | blendershot | data
+data-made-physical | the bars rise in reading order and the key one pauses at its height | true ratios, long lens, one accent | perspective that exaggerates a value | blendershot | data
+kinetic-quote-3d | the key word lands last, larger, and catches the rim light | real type at depth, haze, rim light | flat 2D type, misspelt words | blendershot | loop
+ui-scan-widget | the scan line sweeps, the ring closes and the result pops with a small overshoot | sweep line, progress ring, pop-in with overshoot | cluttered panels, real app logos | blendershot | loop
+code-entry-widget | each digit drops in with a click and the lock shape opens on the last | digit slots, lock, overshoot pop | real bank or app names | blendershot | loop
+callout-hero-object | each leader line draws on and its label pops in, one after another | thin leaders, two-line labels, rim light, haze | labels leaving the frame, a 3D demo on black | blendershot | how
+x-ray-anatomy-3d | the camera circles and one inner part glows with its label | glass shell, readable insides, one glowing part | black patches in the glass, hand-built animals | blendershot | how
+globe-region-highlight | the region lights up as it turns into view | atmosphere rim, real borders, one glowing region | invented borders, a planet cut off at the edge | blendershot | mapled
+neural-network-glow | a pulse races along one path and lights the node it reaches | instanced nodes, travelling pulses, depth of field | lamp per node, uniform halo | blendershot | system
+dna-helix-3d | the helix turns and one base pair lights up | glassy forms, soft haze, one label | wrong base pairing, cartoon twist | blendershot | how
+domino-chain | the wave of falling tiles runs past the camera | contact shadows, tracking move, baked physics | jitter, tiles flying apart | blendershot | chain
+money-stacks | stacks rise in steps until the exact sum is reached | invented notes, exact count, warm key | real currency designs, rounded totals | blendershot | data
+miniature-room-cutaway | lights inside the room come on one after another | cutaway wall, long lens, tilt-shift, practical lights | human-scale lens, empty room | blendershot | tour
+retro-tv-footage | the camera pushes in until the screen fills the frame | curved glass, scan lines, warm room | stretched footage, frozen video | blendershot | loop

@@ -107,6 +107,7 @@ const perGroup = {}, visuals = hits.filter(h => (perGroup[h.o.group] = (perGroup
   let s = 40 + 45 * (h.score / best);
   if (filmed) { s += 8; notes.push('a look you shoot and grade on your own footage'); }
   else if (w === 'code') { s += budget === 'free' ? 12 : 6; notes.push('free: drawn in code'); }
+  else if (w === 'blender') { s += budget === 'free' ? 8 : 4; notes.push('free: built in Blender (needs Blender, slower)'); }
   else if (w === 'edit') { if (footage) { s += 8; notes.push('cut from your own footage'); } else { s -= 12; notes.push('needs footage you have the rights to'); } }
   else if (w === 'model') { if (budget === 'paid') { s += 6; notes.push('a video model, costs credits'); } else { s -= budget === 'free' ? 14 : 6; notes.push('needs a paid video model'); } }
   if (/^Channels:/.test(o.group)) { s -= 10; notes.push('a famous channel\'s look: borrow one idea, not the look, or you read as a copy'); }

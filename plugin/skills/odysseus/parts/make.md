@@ -65,6 +65,7 @@ Read `guides/no-slop.md` before building. A film that looks like every other AI 
    - Any style, free: `node scripts/film.mjs <style> <folder> --still a.png,b.png` writes a finished `film.html` from pictures. The picture is built on screen the way that style is made (painted on, stitched, inked line then colour, printed plate by plate, tuned in from tape and so on), then the camera moves through it in depth. Without `--still` it uses the style's sample picture, which is only a look test. `--draw yes` starts a rough scene in code with the style's colours, for you to redraw. This moves pictures; it does not make a character walk or talk, so say so.
    - `A video model` can cost credits. Give the price and wait for a yes. The free way is layers of a still or drawing, moved in code at the style's own rate. Say plainly that the free version is simpler.
    - `Cut together` uses stills or footage the user may use.
+   - `Built and rendered in Blender` is free but needs Blender and render time. Read `guides/blender.md` first: approved key still, shot brief, one 4K test still, then a render under three hours under `watch.mjs`. Any 3D shot in another style can take this route too.
 4. **Key frame**: finish one frame first. Compare it with the look and run the check in `guides/no-slop.md`. Fix it before animating.
    With the user's track, run `node scripts/beats.mjs track.mp3` and set every cut and big move from its bars and hits, or from the times the user gave.
 5. **Build** `film.html` in the user's folder:

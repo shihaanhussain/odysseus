@@ -10,6 +10,7 @@
     { "what": "Free sound effect libraries and their licences", "where": "guides/sound.md (Free effects before paid ones)", "checked": "2026-12-05", "days": 180, "recheck": "each library's licence page" },
     { "what": "AI disclosure and paid-promotion labels", "where": "guides/ai-video.md (Rules), guides/rights.md, scripts/rights.mjs (--disclose)", "checked": "2026-12-05", "days": 90, "recheck": "each platform's synthetic or AI content policy" },
     { "what": "Money programmes, RPM ranges and sponsor rates", "where": "guides/money.md, scripts/money.mjs", "checked": "2026-12-05", "days": 90, "recheck": "each platform's monetisation help page (YouTube Partner Program, TikTok Creator Rewards, Meta Professional dashboard); creators' published RPM reports" },
-    { "what": "Analytics export columns", "where": "scripts/measure.mjs (--read)", "checked": "2026-12-05", "days": 180, "recheck": "export a CSV from YouTube Studio, TikTok and Facebook and run measure.mjs --read on it" }
+    { "what": "Analytics export columns", "where": "scripts/measure.mjs (--read)", "checked": "2026-12-05", "days": 180, "recheck": "export a CSV from YouTube Studio, TikTok and Facebook and run measure.mjs --read on it" },
+    { "what": "Free tool licences and limits (Unreal, Unity, Remotion, Bevy and the rest)", "where": "guides/engines.md, scripts/ways.mjs, scripts/advise.mjs", "checked": "2026-12-07", "days": 90, "recheck": "each tool's own licence or pricing page (unrealengine.com/license, unity.com/products/pricing-updates, remotion.dev/license, bevy.org/news)" }
   ]
 }

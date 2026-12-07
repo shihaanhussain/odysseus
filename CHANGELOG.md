@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.30.0
+
+- **Blender shots.** New guide guides/blender.md: the Blender shot method (approved key still, shot brief, one 4K test still, a render under three hours under watch.mjs) with house rules, a fixes table, timing and lens tables, overlays, loops, physics, instancing, Blender 5 traps and what to do when a shot is not working. Rewritten in our own words from the finn-x-blender-mcp skill (credited).
+- **26 new styles** in 3D and miniature > Blender shots (war room table, case file desk, detective HUD, x-ray anatomy 3D, callout hero object, globe region highlight, crowd statistic, money stacks, UI scan widget and more), each with a Blender recipe whose plan gives Blender build steps instead of a code film.
+- **Free tools, which for which.** New guide guides/engines.md compares Blender, Unreal Engine, Godot, Bevy (Rust), three.js, Unity, Remotion, Motion Canvas, Manim, OpenToonz, Krita, Natron, DaVinci Resolve and more: licence, best use, weak spots, whether Claude can drive it. ways.mjs now offers Unreal Engine as a route (best free route to near-real), and advise.mjs suggests the new tools. Licence facts are dated in fresh.json.
+
 ## 3.29.2
 
 - The description now names video and picture ads for any shop, product or brand, so a request like "make an ad for my candle shop" opens Odysseus instead of getting plain ad copy. Trigger test, 3 runs: opens when it should 83% (was 70%), near misses 0% (unchanged).
