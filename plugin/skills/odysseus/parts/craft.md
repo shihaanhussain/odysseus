@@ -2,6 +2,10 @@
 
 Part of the Odysseus skill. Run every command from the skill's folder (the one with SKILL.md). Read SKILL.md first: its rules always apply.
 
+<!-- contents -->
+**Contents:** Direction · Script · Storyboard · Edit · Sound · Ideas · Research and facts · Plan · Camera · Make: filming and video models · Finish: colour, effects, captions, export · Publish · Promote and measure
+<!-- /contents -->
+
 ## Direction
 
 Direction comes before the script: the style decides how a video looks, the director decides what is shown, in what order, from where, for how long and how it sounds. Help the user write a one-sentence vision first (what it means, not the topic). Then offer directors: `rank.mjs` ranks all 51 for the idea, and

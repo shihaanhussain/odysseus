@@ -11,6 +11,10 @@ node scripts/grade.mjs shot3.mp4 shot3-fixed.mp4 --match hero-shot.jpg
 node scripts/grade.mjs --looks                          # the looks and what each is for
 ```
 
+<!-- contents -->
+**Contents:** Two jobs, always in this order · 1. Correct · 2. Match · 3. The look · No slop in colour · Check before export · Levels
+<!-- /contents -->
+
 ## Two jobs, always in this order
 
 | Job | Question | Done when |

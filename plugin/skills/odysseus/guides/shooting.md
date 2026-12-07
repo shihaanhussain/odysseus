@@ -7,6 +7,10 @@ node scripts/make.mjs --shoot script.txt --out shoot.md     # filming order by p
 node scripts/camera.mjs --pick talking-head                 # size, angle, lens, move and rig for a kind of video
 ```
 
+<!-- contents -->
+**Contents:** Gear by budget · Camera settings · Framing · Light on set · Sound on set · Talking to camera · B-roll · Coverage and continuity · The shooting order · Files · People, places and permission · Safety · No slop when shooting · Check before you leave the set · Levels
+<!-- /contents -->
+
 ## Gear by budget
 
 Buy in this order; each step fixes the biggest remaining problem.

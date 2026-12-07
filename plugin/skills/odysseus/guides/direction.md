@@ -12,6 +12,10 @@ node scripts/script.mjs --director villeneuve --seconds 60
 node scripts/rank.mjs --idea "why bridges collapse" --for youtube --goal explain
 ```
 
+<!-- contents -->
+**Contents:** What a director decides · Write the vision first · Direct the story order · Direct the camera · Direct time · Direct every second: keep them watching · Direct people · Directed like... · Before you shoot or generate · No slop in direction · Levels
+<!-- /contents -->
+
 ## What a director decides
 
 | Stage | The director's question | Bad default |

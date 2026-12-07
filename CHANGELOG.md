@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.27.0
+
+- Learned from the most-used skills. From Anthropic's skill authoring guide: every guide and part over 100 lines now opens with a contents list built from its headings (`tools/toc.mjs`, run by the build), so an agent reading only the top still sees what is inside. From the official Remotion skill: new `guides/remotion.md` with the rules that most often break a Remotion render (motion from the frame, never CSS animation; times written with fps; files through staticFile; fonts loaded first; render by composition, stills first, sound muxed after; the licence for larger companies).
+- New eval rule: remotion-rules.
+
 ## 3.26.0
 
 - The road: each project runs only the stages it needs. `project.mjs road` adds film-set stages or skips a stage that does not fit, with the reason; the agents follow it and the maker sees it at Stop 1. A video made on a computer runs the 21 core stages as before.

@@ -107,6 +107,7 @@ const RULES = [
   ['pillars', 'a channel rests on three to five pillars', /three to five pillars/, 0],
   ['road', 'each project runs only the stages it needs', /project.mjs road/, 1],
   ['token-learner', 'every stage logs its tokens and the skill learns where they go', /tokens.mjs learn/, 1],
+  ['remotion-rules', 'a Remotion film moves from the frame, never CSS animation', /CSS animations and Tailwind animation classes do not render/, 0],
   ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions

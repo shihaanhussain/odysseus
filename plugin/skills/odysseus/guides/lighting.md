@@ -2,6 +2,10 @@
 
 How to light a picture or a film, from the first decision to the last check. Names in `code` are styles in this library. Print one with `node scripts/find.mjs --prompt <slug>`, or put its light on another style with `--mix`.
 
+<!-- contents -->
+**Contents:** The eight decisions · Seven rules · Direction and what it says · Contrast table · Colour of real light · Hard, soft and the tool that does it · Pick by feeling · Pick by job · Light across a whole film · Keeping shots consistent · Writing light for an AI model · Free ways to make light · Check before you accept · Common faults
+<!-- /contents -->
+
 ## The eight decisions
 
 Decide these in order. Write the answers down once and repeat them word for word in every shot of the scene.

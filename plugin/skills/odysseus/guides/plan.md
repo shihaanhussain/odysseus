@@ -10,6 +10,10 @@ node scripts/brief.mjs --budget budget.txt --have 5000
 node scripts/brief.mjs --schedule --post 2026-12-20 --for shorts --seconds 60 --way code --level first --hours 2
 ```
 
+<!-- contents -->
+**Contents:** The one-page brief · Choose how to make each part · The budget · The schedule, worked back from the post date · Test before you make · Risks and backups · Files and folders · Working with others · No slop in planning · Check before you start making · Levels
+<!-- /contents -->
+
 ## The one-page brief
 
 One page, written before the script, that every later choice is checked against. It starts with one sentence:

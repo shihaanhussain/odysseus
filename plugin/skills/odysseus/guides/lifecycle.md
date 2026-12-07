@@ -8,6 +8,10 @@ Names in `code` are styles in this library. Guides named here are in `guides/`.
 
 To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a first video taken through stages 0 to 7; `examples/project-launch/` is the real launch film taken through all 21 stages.
 
+<!-- contents -->
+**Contents:** Stage 0. What is it for? · Stage 1. Idea · Stage 2. Research · Stage 3. Plan · Stage 3c. Rights and safety · Stage 4. Script · Stage 5. Storyboard · Stage 6. Look · Stage 7. Camera · Stage 8. Light · Stage 9. Make · Stage 10. Edit · Stage 11. Sound · Stage 12. Finish · Stage 12b. Test screening · Stage 13. Package · Stage 14. Publish · Stage 15. Promote and distribute · Stage 16. Measure and learn · Stage 17. Make money · Stage 18. Archive and reuse · Run it with agents · The short version · The loop
+<!-- /contents -->
+
 ## Stage 0. What is it for?
 
 **Job:** know why the video exists before anything else.

@@ -8,6 +8,10 @@ node scripts/grade.mjs --check comp.mp4                         # the effect sho
 node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```
 
+<!-- contents -->
+**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Effects from AI tools · Planning effects · No slop in effects · Check before export · Levels
+<!-- /contents -->
+
 ## First question: does the story need it?
 
 | An effect is right when | An effect is wrong when |

@@ -9,6 +9,10 @@ node scripts/ideas.mjs --outliers videos.csv             # videos that beat thei
 node scripts/ideas.mjs --score ideas.txt --for shorts    # rank your list: clear, gap, specific, stakes, plus your own scores
 ```
 
+<!-- contents -->
+**Contents:** What a good idea is · Where ideas come from · Outliers · Their own words · Angles: many ways into one topic · Sharpen the idea · Test before you make · Scoring a list · Series · Short-form ideas · No slop in ideas · Check before you move on · Levels
+<!-- /contents -->
+
 ## What a good idea is
 
 A good video idea is a **promise to a particular viewer** that they want kept. Say it in one sentence:

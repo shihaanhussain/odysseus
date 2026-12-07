@@ -9,6 +9,10 @@ node scripts/facts.mjs --script script.txt --facts facts.md             # every 
 node scripts/facts.mjs --cite facts.md                                  # on-screen source lines and the description source list
 ```
 
+<!-- contents -->
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Quotes · Pictures, footage and maps · Chatbots and AI search · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels
+<!-- /contents -->
+
 ## Start with the question
 
 Write the one question the video answers before you read anything ("why did a tank of molasses kill 21 people?"). Research to answer that question, not to collect everything about the topic. Keep a second list for the surprises you find on the way; one of them is usually the hook.

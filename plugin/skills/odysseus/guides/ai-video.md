@@ -8,6 +8,10 @@ node scripts/make.mjs --lint "the motion prompt"         # checks a prompt for w
 node scripts/camera.mjs --say "MCU, low, slow push in"   # one camera sentence
 ```
 
+<!-- contents -->
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Levels
+<!-- /contents -->
+
 ## When to use a video model
 
 Use the cheapest way that keeps the promise (see `guides/plan.md`):

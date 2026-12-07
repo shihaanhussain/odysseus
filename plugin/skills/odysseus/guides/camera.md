@@ -10,6 +10,10 @@ node scripts/camera.mjs --check script.txt      # camera grammar of a board scri
 node scripts/camera.mjs --card                  # a camera card to fill in for each scene
 ```
 
+<!-- contents -->
+**Contents:** The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
+<!-- /contents -->
+
 ## The six decisions for every shot
 
 Decide them in this order and write them on the board under the picture (see `guides/storyboard.md`):

@@ -12,6 +12,10 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 
 It writes a shot list (`shots.md`), printable boards (`boards.html`) and an animatic (`animatic.html`) that plays every shot for its time, with the words as subtitles. Put a picture called `shot01.png` (or `.jpg`) per shot in the pictures folder and it uses them; until then each box shows its description.
 
+<!-- contents -->
+**Contents:** The five kinds of board · Step 1. Split the script into shots · Step 2. What each box holds · Step 2b. The action sheet: what every object does, and when · Shot words · Step 3. Make the shots join · Step 4. Draw them · Step 5. The animatic · No slop in boards · Check before you shoot or animate · Levels
+<!-- /contents -->
+
 ## The five kinds of board
 
 Use the first that is enough. Most short videos need only the first two.

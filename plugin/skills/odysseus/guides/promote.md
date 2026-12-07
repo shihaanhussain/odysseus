@@ -8,6 +8,10 @@ node scripts/promote.mjs --cuts script.txt --n 3 --seconds 30   # the moments of
 node scripts/promote.mjs --check post.txt                   # spam and slop in a share post, caption or pinned comment
 ```
 
+<!-- contents -->
+**Contents:** Distribution plan: where every version goes · What promotion can and can't do · The first hour · Cut-downs: one long video, several short ones · Post natively on each platform · Share where your viewer already talks · Comments · Collaborations · The long tail · Never · No slop in promotion · Check after the first week · Levels
+<!-- /contents -->
+
 ## Distribution plan: where every version goes
 
 Production makes the film; distribution decides who ever sees it. Write the plan with the brief, before the film is made, because it changes what you make: a 9:16 cut, a 30-second teaser, a still for the newsletter, a clean version with no burned-in captions for a broadcaster.

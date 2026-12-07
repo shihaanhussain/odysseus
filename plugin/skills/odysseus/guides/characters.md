@@ -8,6 +8,10 @@ node scripts/make.mjs --video script.txt --style <slug> --character card.txt --l
 node scripts/project.mjs pick character "Mara, the lighthouse keeper" <folder>
 ```
 
+<!-- contents -->
+**Contents:** 1. Design: before anything is drawn · 2. The character bible · 3. Keeping it the same, by way of making · 4. Check before you make the next shot · Never · Three levels
+<!-- /contents -->
+
 ## 1. Design: before anything is drawn
 
 A character is a shape, a colour and one want. Get those right and the face can be simple.

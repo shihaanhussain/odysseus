@@ -12,6 +12,10 @@ node scripts/script.mjs --check script.txt --seconds 60 --topic "Odyssey"
 
 The first lists the methods. The second prints the beats with their times and how many words fit in each. The third checks a finished script: length, hook, sentence length, reading level and chatbot phrases.
 
+<!-- contents -->
+**Contents:** Before you write: five answers · Step 1. The opening: triple hook · Step 2. Pick a shape · Step 3. Write the lines · Step 4. Dialogue · Step 5. The ending · Step 6. Check · No slop in scripts · Levels
+<!-- /contents -->
+
 ## Before you write: five answers
 
 1. **The promise.** What will the viewer get? One sentence. The title and thumbnail make this promise; the script must keep it.

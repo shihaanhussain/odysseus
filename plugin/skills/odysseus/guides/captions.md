@@ -12,6 +12,10 @@ node scripts/export.mjs --check out/reels.mp4 --for reels
 node scripts/export.mjs --specs                           # sizes, lengths and bitrates per platform
 ```
 
+<!-- contents -->
+**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · No slop in captions and titles · Check before upload · Levels
+<!-- /contents -->
+
 ## Captions, subtitles and titles
 
 | Kind | What it is | Where it belongs |

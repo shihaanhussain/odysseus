@@ -7,6 +7,10 @@ node scripts/mix.mjs --voice voice.wav --music song.mp3 --sfx effects.wav mix.wa
 node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
+<!-- contents -->
+**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
+<!-- /contents -->
+
 ## The five layers
 
 Every soundtrack is built from five layers. Plan them in the script's HEAR column (see `guides/script.md`), not at the end.

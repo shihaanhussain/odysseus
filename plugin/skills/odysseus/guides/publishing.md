@@ -12,6 +12,10 @@ node scripts/publish.mjs --check package.txt
 
 `thumb.mjs` makes a YouTube thumbnail and a vertical cover from one picture, in a chosen look, inside each platform's safe area, and a test sheet that shows them at the size people really see them. `publish.mjs --plan` prints the checklist for each platform; `--check` checks your title, description and hashtags against the limits and against slop.
 
+<!-- contents -->
+**Contents:** Write the packaging first · Platform table · Thumbnails and covers · Titles · Descriptions and captions · Tags and hashtags · Post it · Promote · Measure · Levels
+<!-- /contents -->
+
 ## Write the packaging first
 
 Write the title and sketch the thumbnail before the script, not after the edit. If you cannot make a title and a picture that you would click, change the idea, not the packaging. Then check them again when the video is done: they must promise what the video gives, no more.
