@@ -1,0 +1,10 @@
+# Budget. One line per paid step:  item | how many | cost each | tries
+# "tries" is how many attempts one usable result takes (start with 2 for pictures, 3 for video).
+# Costs are in your unit: credits, dollars, minutes of a plan. Free steps can stay as a reminder with cost 0.
+unit: credits
+video clips, 5 s, 720p     | 12 | 140 | 3
+start stills               | 12 | 30  | 2
+voice-over, per 1,000 characters | 1 | 50 | 2
+music                      | 1  | 0   | 1
+upscale finished film      | 1  | 200 | 1
+seconds: 60

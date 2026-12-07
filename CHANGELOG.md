@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.40.1
+
+- **Across the board:** 16 agents' briefs (idea, research, script, crew, board, look, locations, camera, light, make, edit, sound, finish, screen, package, publish) now carry their own gate whenever a picture or clip comes from an AI model, and do not hand in until it passes.
+
 ## 3.40.0
 
 - **Stage gates for realistic AI video** (guides/ai-video.md): the rule that the viewer can tell what changed, who changed it and how; eight stages, each with a pass check (the real process and a beat sheet, character, location and kit cards, fresh stills and the face gate, one-action motion prompts, a 4-frames-a-second clip check, a timelapse-paced edit, real sound, and the final "would anyone comment AI" and explain-the-order tests); a shot brief per clip with a Reject if line; hard rules.
