@@ -108,6 +108,7 @@ const RULES = [
   ['road', 'each project runs only the stages it needs', /project.mjs road/, 1],
   ['token-learner', 'every stage logs its tokens and the skill learns where they go', /tokens.mjs learn/, 1],
   ['remotion-rules', 'a Remotion film moves from the frame, never CSS animation', /CSS animations and Tailwind animation classes do not render/, 0],
+  ['motion-clone', 'one moving element copied exactly goes to reanimate, rounds stop at five without lowering a threshold', /never lower a threshold to pass/, 0],
   ['red-flags', 'names the thoughts that skip a step, and what to do instead', /Red flags: the thought that means stop/, 1],
   ['stage-agent-guard', 'a stage agent does its brief only, no wake-up', /A stage agent skips the wake-up/, 1],
   ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],

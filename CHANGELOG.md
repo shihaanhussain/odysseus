@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.29.1
+
+- Learned from the reanimate skill: copying a video now loops compare and fix for two to five rounds, then reports the number that still fails, never lowering a threshold. One moving element to copy exactly (a title animation, a sting, a transition) goes to reanimate when it is installed. New eval rule: motion-clone.
+
 ## 3.29.0
 
 - Learned from Superpowers (MIT): a red-flags table in the core, the thoughts that mean a step is being skipped ("it looks fine", "only a few credits", "the agent said it is done") and what to do instead; a stage agent working from a brief skips the wake-up and does its stage only.

@@ -1,7 +1,7 @@
 {
-  "version": "3.29.0",
+  "version": "3.29.1",
   "date": "2026-12-07",
-  "rules": "93/93",
+  "rules": "94/94",
   "commands": "50/50",
   "requests": 16,
   "failed": []
