@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.35.1
+
+- **Selling the production system** in guides/money.md: what a channel's kit can be sold as, the rule to sell only what may be resold (CC0 yes, paid-library assets never), a written kit licence, test pricing, the demo channel and free sample, affiliates and monthly packs, and stores that deliver files and handle tax, with every store change left to the maker's yes.
+- Kenney named as a free CC0 asset source in the Blender guide.
+
 ## 3.35.0
 
 - **UGC ads** in guides/kits.md: the AI presenter's bible, the set, the product named as in the script, the script shape, making it at 9:16, and the checks (face, hands, readable label, AI label, never posed as a real customer review).

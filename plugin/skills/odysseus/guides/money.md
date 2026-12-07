@@ -54,6 +54,20 @@ The common way: a price per 1,000 expected views of that video, usually $10 to $
 - Put in writing: what you deliver, when, how many revisions, what the brand may do with it, when you get paid, and that you keep editorial control and will label it as paid.
 - Say no to products you would not use. One bad sponsor costs more trust than its fee.
 
+## Selling the production system
+
+Once a channel's look is built (characters, sets, templates, sounds, the skill that runs it), the kit itself can be a product for other makers. The channel is the shop window: every video shows what the kit makes.
+
+**What can be sold**, smallest first: a free sample (one character, one scene file), a script and storyboard pack, a sound library, a character pack (poses, expressions, walks), a set or asset pack, a Claude skill for the look, and the whole starter kit with its source, setup guide and a demo project.
+
+**Only sell what you may sell.** Everything in the kit must be the maker's own work or under a licence that allows reselling it: CC0 assets (Poly Haven, Kenney) are fine, credited assets only with their credit, and never assets from a paid library (BlenderKit, stock sites), a game, a film or another creator's kit. Read the terms of any AI tool used to make pieces. Write the kit's own licence (personal use, or commercial use for videos) into the download, and say plainly what it does not include.
+
+**Price by what it saves**, and test: a small pack, a creator bundle and the full kit at three price points, plus a dearer commercial licence. Treat any "usual price" as a guess until the first sales.
+
+**Getting buyers:** the demo channel and a "how I made this" video for each kit; the free sample as the way in; an affiliate cut for creators with the same audience; later, a monthly pack (new characters, sets or scripts) as a subscription.
+
+**The store:** any digital-product store that delivers the files after payment and handles sales tax as the seller of record (for example Gumroad, Lemon Squeezy or Pocketsflow; some connect to Claude). Check each one's fees on its own pricing page. Claude may draft the product page and the files, but creating products, changing prices, issuing codes or refunds, and publishing happen only after the maker's yes, every time.
+
 ## What kills earnings
 
 - Topics advertisers avoid (graphic violence, strong swearing early, adult themes) get limited ads: the yellow icon in YouTube Studio. You can still post them; plan the money from other streams.
