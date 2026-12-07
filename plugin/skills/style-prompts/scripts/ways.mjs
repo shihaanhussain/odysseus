@@ -88,7 +88,8 @@ function report({ look = 'any', connected = '', job = '' }) {
     `- Connected: ${tools.length ? tools.map(t => `${t.name} (${t.what})`).join(', ') : 'none'}`,
     `- On this computer: ${[br && 'a browser', ff && 'ffmpeg', R && 'Remotion (' + R + ')', B && 'Blender', voices.length && voices.length + ' computer voice' + (voices.length > 1 ? 's' : '')].filter(Boolean).join(', ') || 'nothing yet (run doctor.mjs)'}`, '', 'WAYS TO MAKE IT'];
   const ways = [];
-  const add = (id, name, fit, lines) => ways.push({ id, name, fit: fit + ({ high: 0.5, medium: 0.2 }[REACH[id]?.[look]?.[0]] || 0), lines: reach(id, look) ? [reach(id, look), ...lines] : lines });
+  const ready = { tool: vid.length > 0, remotion: !!R, blender: !!B, kit: br && ff }; // what already works here wins a tie over what must be installed first
+  const add = (id, name, fit, lines) => ways.push({ id, name, fit: fit + ({ high: 0.5, medium: 0.2 }[REACH[id]?.[look]?.[0]] || 0) + (ready[id] ? 0.3 : 0), lines: reach(id, look) ? [reach(id, look), ...lines] : lines });
   add('tool', vid.length ? `Connected tool: ${vid.map(t => t.name).join(' or ')}` : 'A connected AI tool (Higgsfield, Magnific, Kling and others)', look === 'real' ? 3 : look === 'any' ? 1 : 0, [
     vid.length ? 'Needs: nothing more; quote the credits and get a yes before each batch.' : 'Needs: connect one in Claude (Settings > Connectors), then come back. Nothing to install.',
     'Happens: you approve a still per shot, the tool animates each one into a clip, the clips are cut to the voice.',
@@ -104,7 +105,7 @@ function report({ look = 'any', connected = '', job = '' }) {
     'Happens: real 3D sets, characters, lights and camera moves are built in Blender, rendered as frames, then cut to the voice.',
     'Speed: the slowest. Eevee takes seconds a frame, Cycles tens of seconds a frame: a 60 s Short can take hours. Free.',
     'Best for: 3D worlds, toon or inked 3D, anything the camera must fly through.']);
-  add('kit', 'Built in: the browser kit (kit.js, film.mjs)', look === 'any' ? 2 : 1, [
+  add('kit', 'Built in: the browser kit (kit.js, film.mjs)', look === '2d' ? 3 : look === 'any' ? 2 : 1, [
     br && ff ? 'Needs: nothing, it works here now.' : 'Needs: a browser and ffmpeg (run doctor.mjs).',
     'Happens: the style is drawn in code from its own plan: 2D drawings with kit.js, simple 3D with three.js in film.mjs.',
     'Speed: about 0.2 to 0.5 s a frame. Free. Best for: drawn-in-code styles (stick figure, blueprint, pixel, cutout, simple 3D cartoon).']);

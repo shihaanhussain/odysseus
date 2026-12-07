@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.22.3
+
+- `ways.mjs` no longer puts Remotion first for a 2D film when it is not installed: the built-in browser kit, which works with nothing installed, scores as high for 2D, and a way that already works on this machine wins a tie.
+
 ## 3.22.2
 
 From re-running results and series on 3.22.1 (both 2 of 3, up from 1 and 2):

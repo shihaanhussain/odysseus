@@ -134,6 +134,7 @@ const CMDS = [
   ['the update check', () => run('update.mjs', ['test']), r => r.code === 0],
   ['the deal sheet', () => run('money.mjs', ['--test']), r => r.code === 0],
   ['the one-command wake-up', () => run('wake.mjs', ['--test']), r => r.code === 0],
+  ['a 2D film starts with what works here, not an install', () => run('ways.mjs', ['--look', '2d', '--connected', '']), r => r.code === 0 && (/^A. Built in: the browser kit/m.test(r.out) || /^A. Local: Remotion[sS]*?already installed/m.test(r.out))],
   ['a series folder comes with its bible', () => { const d = path.join(tmp, 'series'); run('loop.mjs', ['channel', d, '--name', 'Lost Cities', '--kind', 'series']); return { out: ['bible.md', 'characters.md', 'world.md'].filter(f => fs.existsSync(path.join(d, f))).join() }; }, r => r.out === 'bible.md,characters.md,world.md'],
   ['wake-up reads only and finds the work', () => run('wake.mjs', [tmp]), r => r.code === 0 && /Work in progress/.test(r.out) && /three lines/.test(r.out)],
   ['comments: corrections and criticism', () => run('comments.mjs', ['test']), r => r.code === 0],
