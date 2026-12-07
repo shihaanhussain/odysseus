@@ -76,7 +76,7 @@ export function fate(r, usual, metrics, money) {
 }
 function fate0(r, usual, metrics) {
   const ratio = m => typeof r?.[m] === 'number' && r[m] > 0 && usual[m] ? r[m] / usual[m] : null;
-  const ms = metrics.map(ratio).filter(x => x !== null); if (!ms.length) return null;
+  let ms = metrics.map(ratio).filter(x => x !== null); if (!ms.length) ms = [ratio('views')].filter(x => x !== null); if (!ms.length) return null; // views alone: a first call on reach, firmed up when the rest come in
   const s = Math.exp(ms.reduce((a, x) => a + Math.log(x), 0) / ms.length), reach = ratio('views') ?? ratio('ctr') ?? s, hold = ratio('retention') ?? ratio('stayed') ?? ratio('conv') ?? ratio('watch') ?? s;
   if (s >= 1.5) return ['sequel', 'A hit. Make the sequel or a series on the same idea while it is warm; when two on one idea win, build a universe (spin-offs, the same characters, a fixed format).'];
   if (s <= 0.6 && reach < 0.8 && hold < 0.8) return ['scrap', 'Dead: few came and few stayed. Do not fix it. Scrap the idea and start a new one (ideas.mjs --score).'];
@@ -165,6 +165,7 @@ if (cmd === 'test') {
   const a = x => fate(x, { ctr: 1, conv: 2 }, KINDS.ad.metrics)?.[0];
   ok(a({ ctr: 2, conv: 4 }) === 'sequel', 'an ad that clicks and sells is scaled'); ok(a({ ctr: 0.5, conv: 3 }) === 'repackage', 'an ad that sells but few click: new package');
   ok(fate({ ctr: 0.3, conv: 0.5 }, { ctr: 1, conv: 2 }, KINDS.ad.metrics, { spent: 10, earned: 30 })?.[0] === 'reboot', 'what pays for itself is not scrapped');
+  ok(k({ views: 300 }) === 'scrap' && k({ views: 3000 }) === 'sequel', 'views alone still gets a call');
   ok(owed('2026-01-01', [], '2026-01-10').join() === '7d' && !owed('2026-01-01', [{ at: '7d' }], '2026-01-10').length && !owed('2026-01-01', [], '2026-01-02').length, 'only the newest check-in reached is owed');
   ok(esc('<a "b">') === '&lt;a &quot;b&quot;&gt;', 'the board escapes text');
   console.log('loop self-test: ok'); process.exit(0);
@@ -181,6 +182,7 @@ if (cmd === 'channel') {
   if (kind !== 'video') Object.assign(ch, { kind, metrics: K.metrics, test: K.test }), K.offer && (ch.options.offer = list(str('offer')).length ? list(str('offer')) : K.offer);
   if (!ch.options.look.length) ch.test = ch.test.filter(x => x !== 'look');
   W(path.join(d, 'channel.json'), ch); writeFormula(d);
+  if (kind === 'series') for (const [f, t] of [['bible.md', '# Series bible: ' + ch.name + '\n\n- **Premise** (one line):\n- **Who it is for, and what they feel after each episode:**\n- **Format** (length, how an episode opens, how it ends):\n- **Season arc** (episode by episode, one line each):\n- **The look** (one style for every episode):\n\nCharacters are in characters.md and the world and its rules in world.md. Fill all three before episode 1; every episode is one project made with loop.mjs next --from the last one, so they carry over.\n'], ['characters.md', '# Characters\n\n(name, look, voice, what they want; the same in every episode)\n'], ['world.md', '# World\n\n(places, rules, what never changes)\n']]) if (!fs.existsSync(path.join(d, f))) fs.writeFileSync(path.join(d, f), t);
   console.log(`Made ${d}\n  channel.json  the options to test (edit them: your own hooks, looks, thumbnail styles, title types)\n  formula.md    proven, testing, ruled out, script rules, next video\n  videos/       one project folder per video\n\nNext: node scripts/loop.mjs next "${d}" --title "your first video"`); process.exit(0);
 }
 if (cmd === 'next') {
@@ -270,8 +272,8 @@ if (cmd === 'publish') {
 }
 if (cmd === 'due') {
   const root = path.resolve(rest[0] || '.'), chans = chansIn(root).filter(c => c === root || !/\(demo/.test(J(path.join(c, 'channel.json')).name || '')), due = []; // the demo's made-up numbers are never owed
-  for (const c of chans) { const ch = J(path.join(c, 'channel.json')), ask = [...new Set(['views', ...metricsFor(ch)])].map(m => `--${m} <${m === 'views' ? 'n' : 'percent'}>`).join(' ') + (ch.kind === 'ad' || ch.kind === 'campaign' ? ' --spent <n> --earned <n>' : ''); for (const d of videos(c)) { const p = J(path.join(d, 'project.json')); for (const k of dueOf(c, d)) due.push({ ask, channel: ch.name, video: d, title: p.title, for: p.for, posted: p.posted, at: k, ...(p.url ? { url: p.url } : {}) }); } }
-  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}${x.url ? ', ' + x.url : ''}) needs its ${x.at} numbers\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} ${x.ask}${x.url ? '' : '\n  (no post link saved: ask the maker for the numbers, and save the link with --url so a stats tool can fetch them next time)'}`).join('\n') : 'Nothing due.');
+  for (const c of chans) { const ch = J(path.join(c, 'channel.json')), ask = [...new Set(['views', ...metricsFor(ch)])].map(m => `--${m} <${m === 'views' ? 'n' : 'percent'}>`).join(' ') + (ch.kind === 'ad' || ch.kind === 'campaign' ? ' --spent <n> --earned <n>' : ''); for (const d of videos(c)) { const p = J(path.join(d, 'project.json')), last = (p.results || []).filter(r => r.views).pop(); for (const k of dueOf(c, d)) due.push({ ask, last: last ? `${last.at || last.date} ${last.views} views` : '', channel: ch.name, video: d, title: p.title, for: p.for, posted: p.posted, at: k, ...(p.url ? { url: p.url } : {}) }); } }
+  if (o.json) console.log(JSON.stringify(due, null, 2)); else console.log(due.length ? due.map(x => `${x.channel}: "${x.title}" (${x.for}, posted ${x.posted}${x.url ? ', ' + x.url : ''}) needs its ${x.at} numbers${x.last ? ` (already logged: ${x.last})` : ''}\n  node scripts/loop.mjs result "${x.video}" --at ${x.at} ${x.ask}${x.url ? '' : '\n  (no post link saved: ask the maker for the numbers, and save the link with --url so a stats tool can fetch them next time)'}`).join('\n') : 'Nothing due.');
   process.exit(0);
 }
 if (cmd === 'formula') { const c = chan(rest[0]); writeFormula(c); console.log(fs.readFileSync(path.join(c, 'formula.md'), 'utf8')); process.exit(0); }

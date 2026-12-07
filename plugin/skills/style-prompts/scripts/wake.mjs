@@ -44,8 +44,9 @@ if ((fs.existsSync(stamp) ? fs.readFileSync(stamp, 'utf8').trim() : '') !== day)
 const { chans, projs } = scan(root);
 const demo = c => { try { return /\(demo/.test(JSON.parse(fs.readFileSync(path.join(c, 'channel.json'), 'utf8')).name || ''); } catch { return false; } };
 const real = chans.filter(c => !demo(c));
-console.log(`== Work in progress ==\n${real.length} channel(s), ${projs.length} project(s) outside channels${chans.length > real.length ? `, plus the demo channel (made-up numbers: never owed, offer to delete it)` : ''}.${!real.length && !projs.length ? ' Nothing in progress.' : ''}\n`);
+const first = !chans.length && !projs.length && /^0 memories/m.test(spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '');
+console.log(`== Work in progress ==\n${first ? 'First-time maker: an empty brain and nothing in progress.\n' : ''}${real.length} channel(s), ${projs.length} project(s) outside channels${chans.length > real.length ? `, plus the demo channel (made-up numbers: never owed, offer to delete it)` : ''}.${!real.length && !projs.length ? ' Nothing in progress.' : ''}\n`);
 for (const c of real) run(`Due: ${path.basename(c)}`, 'loop.mjs', 'due', c);
 for (const d of projs.slice(0, 5)) run(`Next: ${path.basename(d)}`, 'project.mjs', 'next', d);
 if (real.length > 1) console.log('More than one channel: offer the board (node scripts/loop.mjs board <folder>).\n');
-console.log(`(For the agent, not the maker: report this in three lines at most. ${!chans.length && !projs.length && /^0 memories/m.test(spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '') ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);
+console.log(`(For the agent, not the maker: report this in three lines at most. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);

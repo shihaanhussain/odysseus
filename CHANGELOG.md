@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.22.1
+
+From re-running the six partly passed requests on 3.22.0 (evals/results/3.22.0-retest.md: ad, comments, missing tools and first-time maker now pass; series 2/3, results 1/3):
+- Results: a number with no video named belongs to the newest video owed; views alone are logged and still get a first call; `loop.mjs due` shows what is already logged, so a clashing number is caught.
+- A series folder now comes with bible.md, characters.md and world.md to fill before episode 1; the reply says one project per episode and the two stops.
+- `wake.mjs` says "First-time maker" plainly. A program left running is a statement, not one of the questions.
+- The intake is worded for the job (an ad, a series, a topic already given). First replies about 250 words at most.
+- `comments.mjs` counts "Halifax explosion next??" as a request.
+- Scripts can be run by full path when the shell is not in the skill folder.
+
 ## 3.22.0
 
 From the 13 test requests run in fresh chats (evals/results/3.21.0-requests.md: 7 passed, 6 partly, none broke a "never"):
