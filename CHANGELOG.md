@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.39.0
+
+- **References at every stage.** The intake asks for as many references as the maker has (pictures of the look, thumbnails, videos, voices, music, sound effects); every agent's brief lists the references for its stage, or says exactly what to ask for inside that stage's one message (26 stages, from ideas to thumbnails to sound); a result that misses asks for one closer picture before trying again.
+- `refs.mjs`: `add` saves a file or link per stage with what the maker loves about it, `list` shows them, `match` reads a picture's real colours (hex, biggest areas first), key, contrast, saturation and warmth and prints the sheet to fill before writing a prompt (medium, marks, light, camera, composition, surface, and what is not there, which becomes the negative).
+- guides/references.md: what to ask for per stage, matching a picture side by side until the look cannot be told apart, matching a voice, music and sound effects without copying them.
+
 ## 3.38.0
 
 - **The maker's hand in every prompt.** No model writes an enjoyable script on its own, so scripts now start from the maker's raw material (`raw.md`: notes or a voice memo). The model shapes and times their words, never invents their experiences, opinions or jokes, and writes `[YOU: the question]` where only they can answer; at least two read-aloud rounds led by the maker, rewriting only marked lines.
