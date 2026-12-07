@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.34.0
+
+- **GSAP and Theatre.js guides** in guides/tools/ (seek the timeline from `t`; render from the saved keyframes with the studio left out), in the engines tables and the tool advisor.
+- **Other Claude skills that make films** in guides/engines.md: claude-animation-skills, claude-animated-shorts, mg-styles-15, rossark-motion-skill, anidoodle, Remotion Skills and line-art-animation, with what each makes and how Odysseus hands the build to one.
+
+## 3.33.1
+
+- **BlenderKit** in guides/tools/blender.md, guides/engines.md and the tool advisor: ready-made models, materials and HDRI skies inside Blender, with the install steps, the free and paid split, the licence check for every asset, and restyling stock assets to the film's look. Poly Haven named as a free CC0 source.
+
 ## 3.33.0
 
 - **Seven new tool guides** in guides/tools/: Rough.js (hand-drawn lines, with the fixed seed that stops boiling), Lottie (After Effects animations played frame-exact from `t`), line-art-animation (ink figures that walk and react), Sakuga VFX (anime effects on app controls), OpenScreen (polished screen demos), video-use and Scarlet (agent editors for raw footage). Each has when to use it, licence and install, how Claude drives it, the method, pitfalls and the styles it makes best.
