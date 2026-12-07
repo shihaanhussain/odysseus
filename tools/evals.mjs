@@ -113,6 +113,7 @@ const RULES = [
   ['free-tools-choice', 'offers free tools with what each is good for, and the maker picks', /offer two or three and let the maker pick/, 0],
   ['proven-formats', 'a format is judged by its worst video, then moved, never copied', /Judge a page by its worst video/, 0],
   ['ugc-presenter', 'a UGC ad builds the presenter as face lock, full body, sheet before any clip', /Face lock/, 0],
+  ['ugc-no-testimony', 'an AI presenter demonstrates and never claims personal use or results', /An AI presenter shows; it does not testify/, 0],
   ['red-flags', 'names the thoughts that skip a step, and what to do instead', /Red flags: the thought that means stop/, 1],
   ['stage-agent-guard', 'a stage agent does its brief only, no wake-up', /A stage agent skips the wake-up/, 1],
   ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],

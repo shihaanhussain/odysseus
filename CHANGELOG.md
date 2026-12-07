@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.35.3
+
+- **UGC ads: an AI presenter shows, it does not testify.** No invented personal use, results, reviews, prices or scarcity; real quotes only when supplied and shown as quotes. The script step no longer asks for "what the product did".
+- A beat of silence around each line, the still fixed before the clip, one short test take first, motion references only from footage the maker may use, and a 1080 x 1920 export.
+- A facts-only brief with `[NEEDS FACT]`; propped phone or hand-held selfie; the product put in by editing the approved still, at its real size; 45 to 60 words as a line, action and seconds table; four hook types judged by the ad's own number; product cutaways, real footage for exact labels, real screen recordings for apps; a fixes table; and a fuller check (paused hands, lip sync, captions clear of buttons, sound on and off, an AI-presenter mark).
+
 ## 3.35.2
 
 - **The UGC ad route, in full** (guides/kits.md): start from a proven UGC format and note its four parts (place, how the phone is held, what is shown when, the first line's shape); the six-panel presenter sheet; the start frame; a script that sounds spoken; the talking clip (8 to 15 seconds, hand-held movement, the product to the lens, voice only); cheap tests (five seconds, low resolution, three hooks, one change at a time); and a realism check on every clip before the maker sees it.
