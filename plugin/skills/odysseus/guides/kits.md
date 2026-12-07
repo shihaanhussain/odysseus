@@ -32,12 +32,21 @@ Log money with any result: `--spent` and `--earned` are totals so far. Something
 
 A UGC ad looks like a person filmed on a phone talking about a product. Style: `ugc-ad`. With an AI presenter:
 
-1. **The presenter's bible first**: face lock, full body, sheet (`guides/characters.md`). Build it once; reuse it in every ad for that brand.
-2. **The set:** a real-looking room or street, three-quarter angle, no sunbeams, nothing stray in frame.
-3. **The product picture**, saved under the exact name the script uses, so every tool and every line points at the same thing.
-4. **The script:** a hook in the first second, a problem, the product in use, one call to action, in the presenter's own casual words; every claim true and provable.
-5. **Make it** in the maker's UGC or video tool (sheet as the start frame, product as a second reference, 9:16), quoting the credits first; or film a real person.
-6. **Check every clip** against the sheet (face, glasses, hands holding the product, the label readable) and label it as AI where the platform asks. Never present an AI presenter as a real customer's review.
+1. **Start from a format that already works.** Search the niche (skincare, a fitness app, a study app) in a library of viral UGC clips or the platform itself, sort by views, and pick one that hooks in the first two seconds; `ideas.mjs --formats` checks that the account behind it is steady. Write down four things: where they are (bed, car, kitchen, mirror), how the phone is held (selfie at arm's length, or propped up), what they hold and on which line they show it, and how the first line is built. Rebuild that structure with your presenter, product and words; never copy the video, its script or the person.
+2. **The presenter's bible, once**: face lock, full body, sheet (`guides/characters.md`). Six panels serve well: full body front, side and back, and the face front and at three-quarter left and right, all in the same soft daylight on plain grey, with real skin (pores, freckles, flyaway hair, little make-up) and a phone-photo look, not studio light. Reuse it in every ad for that brand: the hundredth video costs the same effort as the first.
+3. **The product picture**, clean and sharp, saved under the exact name the script uses, so every tool and every line points at the same thing.
+4. **The start frame.** The sheet as the only identity reference, rebuilding the first frame of the chosen format: vertical 9:16, a phone selfie from just below eye level at arm's length, in a real lived-in room (three-quarter angle, window light, no sunbeams, nothing stray in frame), the product near the face with the label to the camera, mouth a little open as if mid-sentence.
+5. **The script, as people talk:** a hook of at most eight words in the first two seconds, said and on screen; then the problem; then what the product did. Short sentences and spoken words ("okay so", "wait"), never ad copy; every claim true and provable.
+6. **The clip**, in a video model that can speak, quoting the credits first: 8 to 15 seconds, the start frame as the only identity reference, the product photo as a second reference if the model takes one. Ask for talk straight to the camera with natural pauses and small head and brow moves, the hand-held phone moving a little all the time with the background moving with it, the product brought to the lens on the second line, and only her voice with a little room echo, no music. One clip, one idea: a longer ad is two or three clips from new start frames, cut together. Or film a real person.
+7. **Spend little while choosing:** five-second tests at low resolution, three hooks tried on the same start frame and the most natural kept, one change at a time when a clip fails; full quality only for the clip that goes out.
+8. **The realism check, on every clip, before the maker sees it:**
+   - The camera is somewhere: held (the frame and background move together) or clearly propped. A floating, perfectly still camera gives it away.
+   - Skin and hair are imperfect: pores, flyaways, uneven light; no beauty-filter smoothness.
+   - It sounds spoken, not written.
+   - The hook lands in the first two seconds, heard and read.
+   - The product is the same in every clip: label, colour, size, held in hands with the right number of fingers.
+   - The face, glasses and outfit match the sheet.
+   Then label it as AI where the platform asks. Never present an AI presenter as a real customer's review.
 
 ## Campaign
 

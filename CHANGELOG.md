@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.35.2
+
+- **The UGC ad route, in full** (guides/kits.md): start from a proven UGC format and note its four parts (place, how the phone is held, what is shown when, the first line's shape); the six-panel presenter sheet; the start frame; a script that sounds spoken; the talking clip (8 to 15 seconds, hand-held movement, the product to the lens, voice only); cheap tests (five seconds, low resolution, three hooks, one change at a time); and a realism check on every clip before the maker sees it.
+
 ## 3.35.1
 
 - **Selling the production system** in guides/money.md: what a channel's kit can be sold as, the rule to sell only what may be resold (CC0 yes, paid-library assets never), a written kit licence, test pricing, the demo channel and free sample, affiliates and monthly packs, and stores that deliver files and handle tax, with every store change left to the maker's yes.
