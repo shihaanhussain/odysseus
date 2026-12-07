@@ -23,7 +23,7 @@ A director changes the story beats (Nolan: the effect first, timelines cross-cut
 
 ## Script
 
-Before any film with words, write the script with `guides/script.md`. Open with the triple hook, then pick a method:
+Before any film with words, write the script with `guides/script.md`, from the maker's own raw material (`raw.md`: notes or a voice memo), never from nothing: the model shapes and times their words and leaves `[YOU: ...]` where only they can answer, and they lead at least two read-aloud rounds. Open with the triple hook, then pick a method:
 
 ```sh
 node scripts/script.mjs --list

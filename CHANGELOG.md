@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.38.0
+
+- **The maker's hand in every prompt.** No model writes an enjoyable script on its own, so scripts now start from the maker's raw material (`raw.md`: notes or a voice memo). The model shapes and times their words, never invents their experiences, opinions or jokes, and writes `[YOU: the question]` where only they can answer; at least two read-aloud rounds led by the maker, rewriting only marked lines.
+- `script.mjs --check` flags open `[YOU: ...]` questions and says how much of the script is the maker's own words (under about 15% reads as the model's voice).
+- Picture prompts (`find.mjs --prompt`) end with the maker's questions (a real detail, the feeling in their words, a picture they love and one they hate) and the pick-one-fix-one loop; video plans open with a From the maker section; the writer agent starts from raw.md.
+
 ## 3.37.0
 
 - **Blender shots get a Check line:** every brief ends with one fact anyone can confirm by pausing on a named frame, and the test stills include the opening, closing and check frames, iterated at quarter size with the same timing.

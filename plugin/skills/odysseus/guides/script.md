@@ -10,10 +10,10 @@ node scripts/script.mjs --method modern-arc --seconds 60
 node scripts/script.mjs --check script.txt --seconds 60 --topic "Odyssey"
 ```
 
-The first lists the methods. The second prints the beats with their times and how many words fit in each. The third checks a finished script: length, hook, sentence length, reading level and chatbot phrases.
+The first lists the methods. The second prints the beats with their times and how many words fit in each. The third checks a finished script: length, hook, sentence length, reading level, chatbot phrases, open `[YOU: ...]` questions and how much of it is the maker's own words.
 
 <!-- contents -->
-**Contents:** Before you write: five answers · Step 1. The opening: triple hook · Step 2. Pick a shape · Step 3. Write the lines · Step 4. Dialogue · Step 5. The ending · Step 6. Check · No slop in scripts · Levels
+**Contents:** Before you write: five answers · The maker writes, the model edits · Step 1. The opening: triple hook · Step 2. Pick a shape · Step 3. Write the lines · Step 4. Dialogue · Step 5. The ending · Step 6. Check · No slop in scripts · Levels
 <!-- /contents -->
 
 ## Before you write: five answers
@@ -23,6 +23,17 @@ The first lists the methods. The second prints the beats with their times and ho
 3. **The feeling.** One word: wonder, fear, laughter, anger, calm, hope.
 4. **The surprise.** The one fact or turn they will not expect. Without one, find one before writing.
 5. **The length.** From the platform (see `guides/lifecycle.md`). Then words: about 2.5 spoken words per second, so 60 seconds is about 150 words. Fast shorts reach 3 per second; calm documentaries 2.
+
+## The maker writes, the model edits
+
+No model writes an enjoyable script on its own: it writes a clean, forgettable average. What makes a script worth watching is the maker's: what they saw, what they think, how they talk, what makes them laugh. So the order is fixed:
+
+1. **Raw material first.** Before any draft, ask the maker for it in one message: a two-minute voice memo or rough notes telling it as they would to a friend, the one thing only they know or saw, their opinion, and any line they would really say. Save it as `raw.md` beside the script (a voice memo goes through `captions.mjs` or any transcriber first).
+2. **The model shapes, never invents.** It finds the hook in their material, orders it on the method, cuts, tightens and times it, and keeps their words and phrasing wherever they work. It never makes up their experiences, opinions, results or jokes. Where only the maker can answer, it writes `[YOU: the question]` ("[YOU: what did you think when the door opened?]") and leaves it open.
+3. **Rounds led by the maker, at least two.** They read it aloud and mark lines `cut`, `flat`, `not me` or `love`; the model rewrites only the marked lines and keeps the loved ones untouched. A script nobody has read aloud is not ready.
+4. **The checker holds it to this.** `script.mjs --check` flags any `[YOU: ...]` left open and says how much of the script is the maker's own words (from `raw.md`); under about 15% it reads as the model's voice, not theirs.
+
+A maker with no material yet still gets a draft, marked as a draft, full of `[YOU: ...]` questions instead of invented colour. A handwritten script from the maker skips step 1 and 2: the model only checks, times and labels it, and suggests cuts.
 
 ## Step 1. The opening: triple hook
 

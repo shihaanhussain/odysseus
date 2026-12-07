@@ -22,6 +22,8 @@ Unless the chosen style truly calls for it, none of these may appear:
 4. **One idea per shot.** Each shot needs one picture that explains the line better than words would: a metaphor, a cutaway, a map, an object. If a shot only shows the words being said, it is slop.
 5. **Varied rhythm.** Mix shot lengths, slow and fast moves, a held still, a cut on action, a match cut. Some things leave the frame. Not every cut needs a sound.
 
+6. **The maker's hand.** Every prompt this skill writes, for a picture, a clip or a script, is a draft until the maker has put in what only they have: a real detail they saw, the feeling or joke in their words, a picture they love and one they hate. `find.mjs --prompt` and `--video` end with these questions; ask them, all at once, before spending anything. Then iterate the way people do: a few versions, the maker picks one and names one thing wrong, change only that.
+
 ## The check
 
 On the key frame (step 4) and on the picture sheet (step 6), ask each of these. Any "yes" means fix it before going on.

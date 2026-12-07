@@ -236,6 +236,7 @@ export function video(o, P, subject, { seconds = 30, shape = '16:9', director: D
     '', '## How it is made', way, dot(r.make), ...(toolsFor(recipe).length ? ['Free tools that make it well (offer two or three, the maker picks; guides/engines.md): ' + toolsFor(recipe).join(', ') + '.'] : []), '',
     '## What makes it this style', dot(move) + (hand ? '' : ' Read the look again before drawing and add anything the style is known for that this line misses.'), 'Look: ' + dot(o.look),
     ...(D ? ['', direction(D, { seconds, shape })] : []),
+    '', '## From the maker (before any line is written)', 'Ask for the raw material in one message: a voice memo or notes telling it as to a friend, the one thing only they know or saw, what they think about it, and a line they would really say. The model shapes, cuts and times it; it never invents their experiences, opinions or jokes. Where only the maker can answer, write [YOU: the question] instead of making it up.', 'Then at least two rounds led by the maker: they read it aloud and mark lines cut, flat or not me, and only marked lines are rewritten. Stills the same way: 3 or 4 versions, they pick one and say in one line what is wrong.',
     '', '## Story', ...(seconds >= 8 && seconds < 20 ? ['Short arc: the triple hook in the first ' + mmss(S[2].to) + ', one question and one headfake, then the payoff by ' + mmss(S[S.length - 2].from) + ' and a tease. No time for loops: every shot is a turn.'] : []), ...(seconds >= 20 ? ['Retention arc: triple hook in the first ' + mmss(S[2].to) + ', then a loop every 10 to 15 s (Stakes > Question > Headfake > Rehook), each loop one step bigger, then the payoff and a tease. Intensity (in brackets, out of 100) starts at 70 and climbs. The style\'s own beats are what the loops are about.'] : []), ...S.map(s => s.n + '. ' + mmss(s.from) + ' to ' + mmss(s.to) + '  ' + (s.role === 'BEAT' ? s.what : '[' + s.intensity + '] ' + s.what)),
     'Write one spoken line per shot (about ' + Math.round(seconds * 2.4) + ' words in total if there is a voice), starting with its label in brackets, e.g. [HEADFAKE]. Replace each beat with something true about the subject. Check facts, names, dates and shapes before drawing.',
     '', '## Action sheet (what every object does, frame by frame)', sheetText(X), '', 'Pace check: ' + (X.pace.length ? 'FIX: ' + X.pace.join('; ') : 'passes (hook in time, a rehook at least every 15 s, nothing dead for 4 s, shot lengths vary)') + '. To use the sheet in film.html and check it again after edits: node scripts/sheet.mjs ' + o.slug + ' --subject "..." --seconds ' + seconds + ' --json sheet.json, then node scripts/pace.mjs sheet.json',
@@ -243,7 +244,7 @@ export function video(o, P, subject, { seconds = 30, shape = '16:9', director: D
     '', '## Key still prompt (make one, get it approved, then the rest)', d.prompt, 'NEGATIVE: ' + d.negative,
     '', '## Motion prompt for each clip (only when a video model is used)', clip(o, P), 'Use the approved still as the first frame. 4 to 6 seconds. One action per clip.',
     '', '## Steps',
-    '1. Write the shot list above with real content. Show it to the user if they asked to approve it.',
+    '1. Write the shot list above from the maker\'s raw material, with no [YOU: ...] left open, and show it to them.',
     '2. Make the key still or draw one finished frame. Compare it with the style page picture.',
     ...(r.way === 'blender' ? ['3. Write the shot brief (guides/blender.md), build it in Blender, and render one 4K still at the hero moment. Fix it against the key still before showing it.', '4. Time one frame, then render the frames in the background under node scripts/watch.mjs (under three hours in all).', '5. ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 picture.mp4, then add the voice and music the user wants.', '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'] : [
       '3. ' + (r.way === 'code' ? 'Build film.html with scripts/kit.js. Every frame is a pure function of time.' : 'Animate each approved still (model), or build film.html that moves its cut layers (free). Join the shots in story order.'),
@@ -256,6 +257,8 @@ export function video(o, P, subject, { seconds = 30, shape = '16:9', director: D
     ...(D ? D.check.map(c => '- ' + dot(c) + ' (direction)') : []),
   ].join('\n');
 }
+
+export const MAKER = "FROM THE MAKER (fill these in before the prompt is used; without them it is a well-dressed generic draft):\n- The detail only you would put in: a real object, place, gesture or mistake you have seen. It goes in SUBJECT.\n- The feeling or the joke in one line, in your own words.\n- One picture you love for this, and one thing it must never look like.\nThen make 3 or 4, pick one, say in one line what is wrong with it, change only that, and stop when you would post it.";
 
 // Two styles in one picture: a gives the drawing and the layout, b gives colour, light and surface.
 export function mix(a, b, P, subject, shape = '16:9') {

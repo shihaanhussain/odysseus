@@ -3,7 +3,7 @@
 //   node scripts/script.mjs --list
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
 //   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
-//   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5]
+//   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5] [--raw raw.md]   raw.md = the maker's own notes or voice memo (default: raw.md beside the script)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,5 +103,13 @@ if (/(thanks for watching|see you (next time|in the next)|that's (it|all) for)/i
 const lens = sentences.map(s => s.split(/\s+/).length), mean = lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length);
 const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, lens.length));
 if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. Mix very short ones with longer ones.');
+const slots = raw.match(/\[YOU:[^\]]*\]/gi) || [];
+if (slots.length) warn(`${slots.length} [YOU: ...] left open. Only the maker can answer these: ${slots.slice(0, 3).join(' ')}`);
+const rawFile = typeof opt('raw') === 'string' ? opt('raw') : path.join(path.dirname(file), 'raw.md');
+if (fs.existsSync(rawFile)) {
+  const tri = s => { const w = s.toLowerCase().replace(/[’]/g, "'").match(/[a-z0-9']+/g) || []; const t = new Set(); for (let i = 0; i + 2 < w.length; i++) t.add(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); return t; };
+  const mine = tri(fs.readFileSync(rawFile, 'utf8')), ours = [...tri(spoken)], share = ours.length ? ours.filter(t => mine.has(t)).length / ours.length : 0;
+  (share < 0.15 ? warn : ok)(`About ${Math.round(share * 100)}% of the script is in the maker's own words (${path.basename(rawFile)})${share < 0.15 ? '. It reads like the model, not them: put their phrases, stories and opinions back in.' : '.'}`);
+} else warn("No raw.md from the maker (their notes or a voice memo transcript). A script with nothing of theirs in it is a draft, not the script.");
 console.log(out.join('\n'));
 console.log(`\n${out.filter(l => l.startsWith('!')).length} things to fix. Then read it aloud with a timer.`);
