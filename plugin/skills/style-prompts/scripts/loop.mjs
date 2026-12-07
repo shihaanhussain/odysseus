@@ -17,6 +17,7 @@
 //   node scripts/loop.mjs universe <channel>                universe.md: every idea family (original, sequels, retellings), its hits, characters and world
 //   node scripts/loop.mjs board <channel or folder of channels>   board.html: one page with every channel, score, call, money, due check-in and trend
 //   node scripts/loop.mjs test                           self-test of the after-release call (sequel, keep, repackage, retell, reboot, scrap)
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

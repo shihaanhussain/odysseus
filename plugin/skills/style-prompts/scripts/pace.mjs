@@ -3,6 +3,7 @@
 // Flags dead stretches (over 4 s with nothing changing), a missing hook or rehook (more than 15 s between turns)
 // and shot lengths that are all the same, plus the cheap versions of craft: motion without anticipation or
 // follow-through, flat even light, and motion with no sound. Exit code 1 when something needs fixing.
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import { spawnSync } from 'child_process'; import { need } from './browser.mjs'; import { pace } from './plan.js';
 const f = process.argv[2]; if (!f) { console.error('node pace.mjs sheet.json   or   node pace.mjs film.mp4'); process.exit(1) } need(f);
 const say = bad => { console.log(bad.length ? 'FIX\n- ' + bad.join('\n- ') : 'passes'); process.exitCode = bad.length ? 1 : 0 };

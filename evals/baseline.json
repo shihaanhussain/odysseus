@@ -1,8 +1,8 @@
 {
-  "version": "3.18.0",
+  "version": "3.19.0",
   "date": "2026-12-07",
-  "rules": "58/58",
-  "commands": "22/22",
+  "rules": "64/64",
+  "commands": "26/26",
   "requests": 13,
   "failed": []
 }

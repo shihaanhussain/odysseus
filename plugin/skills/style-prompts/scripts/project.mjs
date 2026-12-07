@@ -14,6 +14,7 @@
 //   node scripts/project.mjs files [folder]           every stage's files in this video's folder
 //   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
 // Stage names: purpose idea research plan rights script board look camera light make edit sound finish screen package publish promote measure money archive
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

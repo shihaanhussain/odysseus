@@ -3,6 +3,7 @@
 // no --still  : the style's own sample picture, built on screen the way that style is made (a look test)
 // --still     : your pictures, one per shot, made with the style's image prompt
 // --draw yes  : no pictures at all, a rough scene drawn in code for you to redraw
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { look, pictureStyle } from './looks.mjs';
 const a = args(process.argv.slice(2)), slug = a._[0], l = slug && look(slug);
 if (!l) { console.error('node film.mjs <style> [folder] [--still a.png,b.png] [--seconds 9] [--draw yes]\nFind a style first: node find.mjs "words"'); process.exit(1) }

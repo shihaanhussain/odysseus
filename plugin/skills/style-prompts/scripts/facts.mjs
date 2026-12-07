@@ -7,6 +7,7 @@
 // Fact sheet: a markdown table whose first column is the claim, then sources (URLs or "Author, Title, Year"), then kind and notes:
 //   | Claim | Source 1 | Source 2 | Kind | Note |
 //   | 21 people died | https://www.boston.gov/... | Puleo, Dark Tide, 2003 | primary | death records |
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // A watchdog for long jobs (renders, Blender, exports), and a tidy-up for programs left behind by earlier jobs.
-//   node scripts/watch.mjs --out <folder> [--idle 20] [--tries 3] [--done 720] -- <command> [args...]
+//   node scripts/watch.mjs --out <folder> [--idle 20] [--tries 3] [--done 720] [--min-free 5] -- <command> [args...]
 //       runs the command; if nothing new appears in <folder> for --idle minutes, it closes the job (and everything it started)
 //       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files.
-//       A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
+//       It never starts with less than --min-free GB free on that drive. A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
 //   node scripts/watch.mjs --clean            lists Blender, ffmpeg and background browser programs still running, with memory and age (reads only)
 //   node scripts/watch.mjs --clean --close 1234,5678   closes those, after the maker said yes; only programs the list showed
 //   node scripts/watch.mjs test
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,8 +23,12 @@ const killTree = pid => { try { if (WIN) spawnSync('taskkill', ['/PID', String(p
 function scan(d, depth = 3) { let last = 0, n = 0; if (!fs.existsSync(d)) return { last, n }; const st = fs.statSync(d); if (!st.isDirectory()) return { last: st.mtimeMs, n: 1 };
   for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) { const s = scan(p, depth - 1); last = Math.max(last, s.last); n += s.n; } } else { try { last = Math.max(last, fs.statSync(p).mtimeMs); n++; } catch { } } } return { last, n }; }
 
-export async function watch(command, out, { idleMs, tries, done, pollMs, log = console.log }) {
+// free space on the drive the job writes to, in GB (the nearest folder that exists)
+export const freeGB = d => { d = path.resolve(d); while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize / 1073741824; } catch { return Infinity; } };
+export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, log = console.log }) {
   for (let t = 1; t <= tries; t++) {
+    const gb = freeGB(out); // a full drive fails a render halfway and can stall the whole machine: stop before it starts
+    if (gb < minFree) { log(`Not started: only ${gb.toFixed(1)} GB free where it writes (${path.resolve(out)}); it needs ${minFree} GB. Free space first: move finished videos to another drive, or let archive.mjs list the heavy files to back up or delete, then run it again.`); return 2; }
     const started = Date.now(), child = spawn(command[0], command.slice(1), { stdio: 'inherit', detached: !WIN, shell: WIN && !/\.(exe|com)$/i.test(command[0]) && command[0] !== process.execPath });
     saveJobs([...jobs().filter(j => j.pid !== child.pid), { pid: child.pid, cmd: command.join(' ').slice(0, 200), out: path.resolve(out), started: new Date(started).toISOString() }]);
     const r = await new Promise(res => {
@@ -64,6 +69,7 @@ if (pos[0] === 'test') {
   const d2 = fs.mkdtempSync(path.join(tmp, 'b')), r2 = await watch([process.execPath, '-e', hang, d2], d2, { idleMs: 5000, tries: 1, done: 3, pollMs: 100, log: quiet });
   ok(r2 === 0, 'reaching --done finishes it');
   const r3 = await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, log: quiet }); ok(r3 === 0, 'a job that ends well is finished');
+  ok(await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, minFree: 1e9, log: quiet }) === 2, 'a full drive stops the job before it starts');
   ok(Array.isArray(running()), 'the tidy-up list reads');
   fs.rmSync(tmp, { recursive: true, force: true }); console.log('watch self-test: ok'); process.exit(0);
 }
@@ -78,4 +84,4 @@ if (o.clean) {
 }
 if (!cmd.length || !o.out || o.out === true) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//   ') || l.startsWith('//       ')).map(l => l.slice(3)).join('\n')); process.exit(cmd.length ? 1 : 0); }
 const idle = +(o.idle && o.idle !== true ? o.idle : 20) * 60000;
-process.exit(await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), pollMs: Math.min(30000, Math.max(1000, idle / 4)) }));
+process.exit(await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), minFree: +(o['min-free'] && o['min-free'] !== true ? o['min-free'] : 5), pollMs: Math.min(30000, Math.max(1000, idle / 4)) }));

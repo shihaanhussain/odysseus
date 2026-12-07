@@ -6,6 +6,7 @@
 //        writes out.ass (styled), out.srt (clean subtitles to upload) and, with --video, out.mp4 burned in
 //   node scripts/captions.mjs --demo demo.jpg [--pic frame.jpg] [--shape 9:16]   every style on one frame, to choose
 // Input: .srt, .vtt, or whisper-cli JSON (-oj). Word-level timings (whisper-cli -ml 1) give the best short-form captions.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

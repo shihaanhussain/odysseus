@@ -6,6 +6,7 @@
 //   node scripts/money.mjs --sponsor --views 8000 [--for youtube|shorts|tiktok|instagram] [--cpm 25]
 //   node scripts/money.mjs --plan [--level first|good|pro]
 // Every number is a rough range creators reported up to late 2026. Programmes change: read the platform's own page.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 
 const argv = process.argv.slice(2), o = {};

@@ -1,4 +1,5 @@
 // looks.mjs: which material, scene and camera a style's film starts from. Every one of the styles gets an answer.
+import './oops.js'; // plain-English errors
 import fs from 'fs';
 const J = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
 const plans = J('../plans.json'), list = J('../styles.json'), pals = J('./palettes.json'), by = Object.fromEntries(list.map(s => [s.slug, s]));

@@ -4,6 +4,7 @@
 //   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"] [--job voice]
 //   node scripts/ways.mjs --say script.txt vo.wav       free computer voice (Windows, Mac or Linux)
 // --connected: the agent passes the names of the connectors it can see in its own tool list.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

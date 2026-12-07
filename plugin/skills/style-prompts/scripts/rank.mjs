@@ -4,6 +4,7 @@
 //     [--face yes|no] [--budget free|low|paid] [--level first|good|pro] [--footage yes|no] [--mood calm|tense|fun|epic|warm] [--top 6] [--json]
 // Goals: explain, story, teach, sell, entertain, review, news, vlog.
 // The ranks are a starting point made from rules and the style data, not a promise. Read the reason on each line.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -9,6 +9,7 @@
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -67,6 +68,10 @@ const proj = (args) => { const r = spawnSync(process.execPath, [path.join(here, 
 const stage = (k, dir) => JSON.parse(proj(['stage', k, ...(dir ? [dir] : [])]));
 const pjFile = d => path.join(d, 'project.json');
 const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')); f(p); fs.writeFileSync(pjFile(d), JSON.stringify(p, null, 2) + '\n'); };
+// the project lock: a brief marks its stage as being worked on, so a second chat on the same project does not do it twice or build on it half-done
+// shortcut: chats are told apart only by CLAUDE_CODE_SESSION_ID; elsewhere two chats on the same stage pass, upgrade if other hosts give an id
+const me = process.env.CLAUDE_CODE_SESSION_ID || '', LOCK_MS = 2 * 3600000;
+const busy = (p, k) => { const w = p.working; return w && Date.now() - w.since < LOCK_MS && (w.stage !== k || w.by !== me) ? `Another chat started the ${w.stage} stage of this project ${Math.round((Date.now() - w.since) / 60000)} min ago and has not handed it in. Finish or close that chat first, so the work is not done twice. If that chat is gone, add --force.` : ''; };
 
 if (cmd === 'list' || !cmd) {
   console.log('One agent per stage. Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
@@ -88,6 +93,7 @@ if (cmd === 'run' || cmd === 'go') {
     if (handed) {
       console.log(`${STOPS[k][0]}: the maker reviews it now.\n  ${S('agents.mjs')} gate ${k} ${dir || ''}`);
     } else if (go) {
+      if (busy(p, k)) console.log('\nwait  ' + busy(p, k));
       console.log(`\nnext  ${k} (${name}) works now.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again.)`);
     } else {
       console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code: the style-${k} agent), or follow it yourself.`);
@@ -102,6 +108,8 @@ if (cmd === 'brief') {
   const k = rest[0], [, name, role, out, ok] = agentOf(k), s = stage(k, rest[1]), p = s.project, i = KEYS.indexOf(k);
   const before = KEYS.slice(0, i).filter(x => !(p.approved || {})[x]);
   if (before.length && !o.force) { console.error(`Gate ${before[0]} is not approved yet. The maker approves it first: ${S('agents.mjs')} gate ${before[0]} ${rest[1] || ''} --approve  (or add --force)`); process.exit(2); }
+  if (busy(p, k) && !o.force) { console.error(busy(p, k)); process.exit(2); }
+  save(s.folder, q => { q.working = { stage: k, since: Date.now(), by: me }; });
   const L = [];
   L.push(`# Agent ${i}: ${name} (${k})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
   L.push('## Your job', role, '', `Read first: ${s.stage.guide} (in the style-prompts skill folder).`);
@@ -125,6 +133,7 @@ if (cmd === 'brief') {
 
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
+  save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
   if (o.approve) {
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     const nx = KEYS[KEYS.indexOf(k) + 1];

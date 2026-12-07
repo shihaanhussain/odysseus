@@ -7,6 +7,7 @@
 //   node scripts/make.mjs --lint "the motion prompt"      (or --lint prompts.txt, one prompt per line)
 //   node scripts/make.mjs --shoot script.txt [--out shoot.md]
 //        Filming order grouped by place (AT: field) and camera set-up, widest first, with a checklist.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

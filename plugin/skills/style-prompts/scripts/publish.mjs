@@ -3,6 +3,7 @@
 //   node scripts/publish.mjs --plan [--for youtube,shorts,reels,tiktok,facebook]
 //   node scripts/publish.mjs --check package.txt [--for youtube]
 // package.txt holds TITLE:, DESCRIPTION:, CAPTION:, TAGS: and HASHTAGS: blocks; each runs until the next one.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -2,6 +2,7 @@
 // For places with no working browser (ChatGPT's workspace, bare containers). Only 2D pages work here:
 // films drawn with kit.js. Pages built on engine.js or picture.js need WebGL, so they need a real browser.
 // Install once: npm install --prefix ~/.style-bible @napi-rs/canvas   (or in this skill's folder)
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 
 export const INSTALL = 'npm install --prefix ' + path.join(os.homedir(), '.style-bible') + ' @napi-rs/canvas';

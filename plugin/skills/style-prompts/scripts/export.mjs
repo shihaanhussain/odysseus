@@ -6,6 +6,7 @@
 //   node scripts/export.mjs --specs
 // Each file gets the platform's shape, H.264 high profile, yuv420p, Rec. 709 tags, a sensible bitrate, AAC 48 kHz,
 // -14 LUFS loudness and the index at the front (fast start). For a better mix, set loudness first with mix.mjs.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

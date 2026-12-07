@@ -7,6 +7,7 @@
 //   node scripts/ideas.mjs --series "castles"                  repeatable series formats for a topic or channel
 //   node scripts/ideas.mjs --outliers videos.csv [--times 3]   videos that beat their channel's usual views, and what they share
 //       CSV columns: title,views[,channel]  (export from YouTube Studio, vidIQ, NexLev or a spreadsheet)
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 
 const argv = process.argv.slice(2), o = {};

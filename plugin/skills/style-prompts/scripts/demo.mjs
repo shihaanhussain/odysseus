@@ -3,6 +3,7 @@
 // the board and the universe, built in a demo folder in seconds. Free, no credits, nothing posted, and its own brain,
 // so the maker's real brain never sees the made-up numbers.
 //   node scripts/demo.mjs [folder]      (default: ./style-bible-demo; delete the folder when done)
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

@@ -1,5 +1,6 @@
 // node beats.mjs track.mp3 [--hits 8] [--json beats.json] : finds the tempo, the beat grid and the strongest hits of a song,
 // so cuts and big moves can land on the music instead of on round numbers. Needs ffmpeg.
+import './oops.js'; // plain-English errors
 import { spawnSync } from 'child_process'; import fs from 'fs';
 const args = process.argv.slice(2), file = args.find(x => !x.startsWith('--') && !/^\d+$/.test(x)), opt = k => { const i = args.indexOf('--' + k); return i < 0 ? null : args[i + 1] };
 if (!file || !fs.existsSync(file)) { console.error('node beats.mjs track.mp3 [--hits 8] [--json beats.json]'); process.exit(1) }

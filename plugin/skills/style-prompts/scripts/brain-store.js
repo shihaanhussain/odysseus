@@ -34,7 +34,19 @@ export async function open() {
     CREATE TABLE IF NOT EXISTS styles(slug TEXT PRIMARY KEY, like TEXT, fields TEXT NOT NULL, why TEXT, status TEXT NOT NULL DEFAULT 'proposed', at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS tools(name TEXT PRIMARY KEY, path TEXT, about TEXT, depts TEXT, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, input TEXT, outcome TEXT, at INTEGER NOT NULL);`);
+  backup();
   return db;
+}
+// one copy a day in backups/, the newest 7 kept: everything learned lives in one file. To restore, close every chat and
+// copy a backup over brain.sqlite. A failed backup never stops the work.
+export function backup(keep = 7) {
+  try {
+    const d = dir('backups'), f = path.join(d, `brain-${new Date().toISOString().slice(0, 10)}.sqlite`);
+    if (fs.existsSync(f)) return f;
+    fs.mkdirSync(d, { recursive: true }); db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
+    fs.readdirSync(d).filter(x => /^brain-\d{4}-\d\d-\d\d\.sqlite$/.test(x)).sort().slice(0, -keep).forEach(x => fs.rmSync(path.join(d, x)));
+    return f;
+  } catch { return null; }
 }
 export const exists = () => fs.existsSync(DB_FILE);
 

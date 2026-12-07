@@ -6,6 +6,7 @@
 //       the moments of a long script most likely to work as stand-alone short clips, with times and a hook for each
 //   node scripts/promote.mjs --check post.txt
 //       checks a share post, caption or pinned comment for spam and slop
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

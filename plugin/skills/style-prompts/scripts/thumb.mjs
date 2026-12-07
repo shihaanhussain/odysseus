@@ -4,6 +4,7 @@
 //   [--for youtube,vertical] [--pic2 b.jpg] [--focus 70,40] [--point 62,40] [--accent "#FFD400"] [--font brand.ttf] [--title "the video title"]
 // Lines are split by |. *words* are the accent: a box, a colour or the big number, by look.
 // Writes youtube.jpg (1280x720), vertical.jpg (1080x1920, for Shorts, Reels, TikTok and Facebook) and check.jpg.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

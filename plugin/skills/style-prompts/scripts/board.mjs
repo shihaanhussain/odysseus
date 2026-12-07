@@ -4,6 +4,7 @@
 // The script: one shot per block that starts with [Beat] or [0:12], or per SEE line. Fields on any line:
 //   SEE: picture   HEAR: words   TEXT: on screen   SOUND: effects   SHOT: MS, low, push in   CUT: how it leaves
 // Lines with no field are words (HEAR). Pictures: <pics>/shot01.png or .jpg (default <folder>/pics).
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

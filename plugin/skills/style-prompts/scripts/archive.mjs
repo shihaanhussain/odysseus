@@ -4,6 +4,7 @@
 //   node scripts/archive.mjs --keep <file> --as character --name "Mara" [project folder] [--library <dir>]
 //   node scripts/archive.mjs --library [<dir>]
 //   node scripts/archive.mjs --next <project folder>
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

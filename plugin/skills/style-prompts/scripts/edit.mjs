@@ -4,6 +4,7 @@
 //   node scripts/edit.mjs podcast-clip --mock edit.html            (open it, or render it: node scripts/render.mjs edit.html edit.mp4)
 //   node scripts/edit.mjs explainer-short --png edit.jpg           (one still of the mockup)
 //   node scripts/edit.mjs --for shorts --goal explain               (which kinds of edit fit)
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const EDITS = JSON.parse(fs.readFileSync(path.join(here, 'edits.json'), 'utf8')).types;

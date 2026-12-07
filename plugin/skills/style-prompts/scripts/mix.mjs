@@ -5,6 +5,7 @@
 //     [--music-gain -16] [--duck 10] [--clean light|normal|off]
 // The voice is cleaned (low cut, light noise cut, de-ess, gentle compression), the music dips under the voice,
 // and the whole mix is set to the platform's loudness in two passes, with peaks kept under the limit.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

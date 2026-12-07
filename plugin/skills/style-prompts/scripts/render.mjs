@@ -1,4 +1,6 @@
-// node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still 3.5,8]
+// node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still 3.5,8] [--parts <folder> [--chunk 5]]
+// --parts renders in pieces of --chunk seconds and skips pieces already made: a restart (watch.mjs) carries on where it stopped
+import './oops.js'; // plain-English errors
 import { spawn } from 'child_process'; import fs from 'fs'; import { open, sizes, args, fileUrl } from './browser.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._;
 if (!page || !out) { console.error('node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still seconds,seconds]'); process.exit(1) }
@@ -11,17 +13,30 @@ try {
     ff.stdin.end(); await new Promise(r => ff.once('exit', r)); console.log('wrote', out);
   }
   else {
-    const secs = await b.run('film.seconds'), n = Math.round(secs * fps);
-    const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-    let last = -1, buf;
-    for (let f = 0; f < n; f++) {
-      // film.smooth: the camera may move every frame while drawings are held (the page handles it)
-      const g = hold > 1 && !(await b.run('!!film.smooth')) ? Math.floor(f / hold) * hold : f;
-      if (g !== last) { await b.run(`Promise.resolve(film.draw(${g / fps})).then(paint)`); buf = await b.shot(); last = g }
-      if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
-      if (f % (fps * 5) === 0) console.log(`${(f / fps).toFixed(0)} of ${secs} s`);
-    }
-    ff.stdin.end(); const code = await new Promise(r => ff.once('exit', r)); if (code) throw Error('ffmpeg failed');
+    const secs = await b.run('film.seconds'), n = Math.round(secs * fps), smooth = await b.run('!!film.smooth');
+    const encode = async (from, to, file) => { // frames [from, to) into one mp4
+      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-f', 'mp4', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+      let last = -1, buf;
+      for (let f = from; f < to; f++) {
+        // film.smooth: the camera may move every frame while drawings are held (the page handles it)
+        const g = hold > 1 && !smooth ? Math.floor(f / hold) * hold : f;
+        if (g !== last) { await b.run(`Promise.resolve(film.draw(${g / fps})).then(paint)`); buf = await b.shot(); last = g }
+        if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+        if (f % (fps * 5) === 0) console.log(`${(f / fps).toFixed(0)} of ${secs} s`);
+      }
+      ff.stdin.end(); const code = await new Promise(r => ff.once('exit', r)); if (code) throw Error('ffmpeg failed');
+    };
+    if (a.parts) { // --parts <folder>: render in pieces and skip the ones already made, so a restart carries on where it stopped
+      fs.mkdirSync(a.parts, { recursive: true }); const per = Math.round(+(a.chunk || 5) * fps), list = [];
+      for (let i = 0, f = 0; f < n; i++, f += per) {
+        const p = `${a.parts}/part_${String(i).padStart(4, '0')}.mp4`; list.push(p);
+        if (fs.existsSync(p) && fs.statSync(p).size > 0) continue;
+        await encode(f, Math.min(n, f + per), p + '.tmp'); fs.renameSync(p + '.tmp', p); // a half-written piece never counts as done
+      }
+      fs.writeFileSync(`${a.parts}/list.txt`, list.map(p => `file '${fs.realpathSync(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+      const cat = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${a.parts}/list.txt`, '-c', 'copy', out], { stdio: 'inherit' });
+      if (await new Promise(r => cat.once('exit', r))) throw Error('ffmpeg could not join the pieces');
+    } else await encode(0, n, out);
     console.log('wrote', out, secs + ' s');
   }
   if (b.errors.length) throw Error('page errors: ' + b.errors.slice(0, 3).join(' | '));

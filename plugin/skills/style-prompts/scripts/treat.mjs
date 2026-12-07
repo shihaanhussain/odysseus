@@ -2,6 +2,7 @@
 // The whole film as that director and their crew would make it: vision, structure, a numbered shot list with every
 // department's rule applied to each shot (camera, light, design, music, cut), the frame-by-frame action sheet and the checks.
 // Methods only: never a director's or crew member's scenes, images, music or titles.
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import { args } from './browser.mjs'; import { shots, sheet, sheetText, pace } from './plan.js'; import { withBrain } from './brain-store.js';
 const a = args(process.argv.slice(2)), read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 const DIR = read('./directors.json').directors, { S, P } = await withBrain(read('../styles.json'), read('../plans.json'));

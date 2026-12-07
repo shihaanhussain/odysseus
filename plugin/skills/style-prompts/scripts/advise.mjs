@@ -6,6 +6,7 @@
 // Three parts: the story style it uses now and the one that fits better, how many words a second (overload
 // or dead air), and the thumbnail or cover that works best on that platform. Ends with the few questions
 // still open, all in one go.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

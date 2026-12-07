@@ -1,4 +1,5 @@
 // A tiny driver for an installed Chrome or Edge. No packages to install.
+import './oops.js'; // plain-English errors
 import { spawn, spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
 const env = process.env, home = os.homedir(), win = process.platform === 'win32';
 const ls = d => { try { return fs.readdirSync(d).sort().reverse().map(x => path.join(d, x)) } catch { return [] } };

@@ -6,6 +6,7 @@
 //   node scripts/brief.mjs --budget budget.txt [--have 5000]   totals with retries, what it costs per finished second, and whether it fits
 //   node scripts/brief.mjs --schedule --post 2026-12-20 --for shorts --seconds 60 --way code|ai|film|footage|mixed
 //       [--level first|good|pro] [--hours 2] [--days mon-fri|all]   stages worked back from the post date
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

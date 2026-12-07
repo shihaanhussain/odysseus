@@ -4,6 +4,7 @@
 //   node scripts/rights.mjs --scan <project folder>            files in assets/ make/ sound/ the sheet does not list
 //   node scripts/rights.mjs --check rights.md [--money yes]    exit 0 passes, 2 has problems
 //   node scripts/rights.mjs --disclose --for youtube|tiktok|instagram|facebook
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

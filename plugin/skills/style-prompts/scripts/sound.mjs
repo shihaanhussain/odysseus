@@ -1,4 +1,5 @@
 // node sound.mjs film.html sound.wav : makes the effects and a quiet bed from film.sounds = [{t, type, gain, pitch}] and film.music
+import './oops.js'; // plain-English errors
 import fs from 'fs'; import { open, args, fileUrl } from './browser.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._; if (!page || !out) { console.error('node sound.mjs film.html sound.wav'); process.exit(1) }
 const b = await open(fileUrl(page), 640, 360); const film = await b.run('({seconds:film.seconds,sounds:film.sounds||[],music:film.music||null})'); await b.close();

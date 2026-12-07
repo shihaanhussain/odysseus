@@ -2,6 +2,7 @@
 // Test screening: show the finished cut to 3-5 fresh viewers before publishing, and read where they drifted. See guides/screening.md.
 //   node scripts/screen.mjs --sheet screening.md [--seconds 45] [--script script.txt]
 //   node scripts/screen.mjs --read screening.md [--script script.txt] [--promise "what the video promises"]   exit 0 passes, 2 has things to fix
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 
 const argv = process.argv.slice(2), o = {};

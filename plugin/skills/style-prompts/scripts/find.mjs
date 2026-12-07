@@ -4,6 +4,7 @@
 // node find.mjs --prompt <slug> --subject "..." [--shape 16:9] [--mix <slug>] [--short yes]
 // node find.mjs --video <slug> --subject "..." [--seconds 30] [--shape 16:9] [--director nolan]
 // node find.mjs --director list      node find.mjs --director nolan      directors who decide story, camera, cuts and sound
+import './oops.js'; // plain-English errors
 import fs from 'fs';
 import { detail, video, mix } from './plan.js';
 import { search } from './search.js';

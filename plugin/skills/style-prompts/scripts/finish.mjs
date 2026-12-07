@@ -1,4 +1,5 @@
 // node finish.mjs picture.mp4 film.mp4 --style stick-figure [--audio sound.wav]
+import './oops.js'; // plain-English errors
 import { spawnSync } from 'child_process'; import fs from 'fs'; import { args, need } from './browser.mjs';
 const a = args(process.argv.slice(2)), [src, out] = a._, here = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
 const P = here('../plans.json'), F = here('./finishes.json');

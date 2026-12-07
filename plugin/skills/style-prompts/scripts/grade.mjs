@@ -6,6 +6,7 @@
 //   node scripts/grade.mjs in.mp4 out.mp4 [--balance] [--match ref.jpg|ref.mp4] [--look warm-film] [--strength 0.7] [--lut file.cube]
 //   node scripts/grade.mjs --looks
 // Order inside one run: balance (or match), then the LUT, then the look. Correct before you add a look.
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

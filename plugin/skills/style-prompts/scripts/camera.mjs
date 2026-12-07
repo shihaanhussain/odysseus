@@ -5,6 +5,7 @@
 //   node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   the shorthand as a plain sentence for an AI video model
 //   node scripts/camera.mjs --check script.txt          camera grammar of a board script (SHOT: lines, see guides/storyboard.md)
 //   node scripts/camera.mjs --card                      a blank camera card for one scene
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 
 const argv = process.argv.slice(2), o = {};

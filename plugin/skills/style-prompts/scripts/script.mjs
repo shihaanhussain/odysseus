@@ -4,6 +4,7 @@
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
 //   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
 //   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5]
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

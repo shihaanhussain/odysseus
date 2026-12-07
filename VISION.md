@@ -48,5 +48,9 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | Replies to comments, drafted for the maker to post | yes, untested on a real channel | comments.mjs |
 | Other languages | yes, untested on a real video | translate.mjs |
 | A beginner sees what it does in two minutes | yes | demo.mjs |
+| Credits never go over the maker's cap | yes | spend.mjs |
+| A crash or restart loses nothing (renders resume, brain backed up daily, full drive refused) | yes | render.mjs --parts, brain-store.js, watch.mjs |
+| Two chats never work the same stage | yes, Claude Code only | agents.mjs |
+| Errors in plain English | yes | oops.js |
 | Every release graded; any version can come back | yes | tools/evals.mjs, evals/, fallback/, git tags |
 | Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.19.0
+
+- A credit cap: `spend.mjs <project> --check <amount>` runs before every paid call and stops it over the maker's cap (or asks for a cap if there is none); `--add` logs each spend, per unit.
+- Renders that resume: `render.mjs --parts <folder>` renders in 5-second pieces and skips the ones already made, so a watchdog restart carries on; Blender jobs skip done frames.
+- The watchdog refuses to start a job with less than 5 GB free on its drive.
+- The brain is copied once a day to `~/.style-bible/backups` (newest 7 kept).
+- One chat per stage: `agents.mjs brief` marks the stage as being worked on; a second chat is refused for 2 hours unless `--force`.
+- Plain-English errors: every script says in one sentence what went wrong and what to do (`STYLE_DEBUG=1` for the stack).
+- Test sheet: 64 rules, 26 commands; as good as or better than 3.18.0.
+
 ## 3.18.0
 
 - A watchdog for long jobs: `watch.mjs --out <folder> -- <command>` closes a render, Blender job or export that writes nothing new for 20 minutes, with everything it started, and runs it again (three tries at most). `--done N` ends it once N frames exist.

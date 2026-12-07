@@ -76,6 +76,12 @@ const RULES = [
   ['retention-arc', 'the retention loop every 10-15 s', /Stakes > Question > Headfake > Rehook/, 0],
   ['refresh', 'rescans tools daily', /toolbox\.mjs refresh/, 0],
   ['doctor', 'checks the machine before the first film', /doctor\.mjs/, 0],
+  ['spend-cap', 'checks the credit cap before every paid call', /spend\.mjs <project> --check/, 1],
+  ['resume', 'long renders carry on after a restart', /--parts <folder>/, 1],
+  ['blender-resume', 'Blender restarts skip done frames', /use_placeholder/, 1],
+  ['disk', 'refuses to start on a full drive', /5 GB free/, 1],
+  ['lock', 'one chat per stage', /another chat has it/, 1],
+  ['backup', 'the brain is backed up daily', /backups/, 1],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
 const all = []; (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/^(examples|node_modules)$/.test(f.name)) walk(p); } else if (/\.(md|mjs|js)$/.test(f.name)) all.push(p); } })(skill);
@@ -100,6 +106,10 @@ const CMDS = [
   ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out)],
   ['go runs the road and stops at the next agent', () => run('agents.mjs', ['go', proj]), r => /next  purpose/.test(r.out)],
   ['an unfinished stage is not handed in', () => run('agents.mjs', ['gate', 'idea', proj]), r => r.code === 2 && /Not handed in/.test(r.out)],
+  ['a second chat cannot take a stage in progress', () => { run('agents.mjs', ['brief', 'purpose', proj]); const r = spawnSync(process.execPath, [path.join(skill, 'scripts/agents.mjs'), 'brief', 'purpose', proj], { encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: 'another-chat' }, cwd: skill }); return { code: r.status, out: r.stderr }; }, r => r.code === 2 && /Another chat/.test(r.out)],
+  ['the credit cap', () => run('spend.mjs', ['test']), r => r.code === 0],
+  ['a crash is said in plain English', () => { fs.mkdirSync(path.join(tmp, 'broken')); fs.writeFileSync(path.join(tmp, 'broken/project.json'), '{bad'); return run('spend.mjs', [path.join(tmp, 'broken')]); }, r => r.code === 1 && /settings file is broken/.test(r.out) && !/at JSON\.parse/.test(r.out)],
+  ['the brain is backed up', () => run('brain.mjs', ['status']), r => fs.existsSync(path.join(env.STYLE_BRAIN, 'backups')) && fs.readdirSync(path.join(env.STYLE_BRAIN, 'backups')).length > 0],
   ['the after-release call', () => run('loop.mjs', ['test']), r => /ok/.test(r.out) && r.code === 0],
   ['the brain', () => run('brain.mjs', ['test']), r => r.code === 0],
   ['the toolbox', () => run('toolbox.mjs', ['test']), r => r.code === 0],

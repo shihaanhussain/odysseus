@@ -5,6 +5,7 @@
 //   node scripts/translate.mjs --check words.es.srt [--from words.srt]   same cues and times as the master, nothing left untranslated, short enough to read
 //   node scripts/translate.mjs test
 // shortcut: SRT only (VTT: convert with ffmpeg -i in.vtt out.srt first)
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

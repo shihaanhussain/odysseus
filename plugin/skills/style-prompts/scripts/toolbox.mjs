@@ -14,6 +14,7 @@
 //        a tip from a creator: is it already installed, already in the guides, new (a lesson to approve) or hype
 //   node scripts/toolbox.mjs test
 // Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
+import './oops.js'; // plain-English errors
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

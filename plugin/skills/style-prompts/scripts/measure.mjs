@@ -11,6 +11,7 @@
 //       one change per video: what you changed, the number you watched, before and after; says which changes are real
 //   node scripts/measure.mjs --project folder
 //       the results logged with project.mjs, against the healthy ranges for that platform
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -1,4 +1,5 @@
 // node doctor.mjs : what works on this machine, with how to get the rest
+import './oops.js'; // plain-English errors
 import { spawnSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { findBrowser, open, fileUrl, temp } from './browser.mjs';
 const say = (ok, what, fix) => { console.log((ok ? 'ok   ' : 'MISSING ') + what + (ok ? '' : ': ' + fix)); return ok };
 const has = c => !spawnSync(c, ['-version'], { stdio: 'ignore' }).error;

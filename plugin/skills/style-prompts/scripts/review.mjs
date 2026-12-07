@@ -1,4 +1,5 @@
 // node review.mjs film.mp4 : facts about the file and a contact sheet to look at
+import './oops.js'; // plain-English errors
 import { spawnSync } from 'child_process'; import { need } from './browser.mjs';
 const f = process.argv[2]; if (!f) { console.error('node review.mjs film.mp4'); process.exit(1) } need(f);
 const sh = (c, x) => { const q = spawnSync(c, x, { encoding: 'utf8' }); if (q.error) throw q.error; return q.stdout + q.stderr };

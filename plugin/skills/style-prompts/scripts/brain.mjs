@@ -27,6 +27,7 @@
 //   node scripts/brain.mjs suggest                         the goal, the latest results, what is working and what is not, what to build or fix next
 //   node scripts/brain.mjs export                          active brain styles, to merge into the library for everyone
 //   node scripts/brain.mjs test                            self-check in a throwaway brain
+import './oops.js'; // plain-English errors
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';

@@ -5,6 +5,7 @@
 //       comments.txt: one per line; .csv: the first column (or one named text/comment); .json: strings, or objects with text, textDisplay or comment
 //       --channel saves the top viewer requests as trends (loop.mjs trend), so they can start the next video
 //   node scripts/comments.mjs test
+import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
