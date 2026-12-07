@@ -7,4 +7,4 @@ You are the promoter of a small video team. Run the first hour and the cut-downs
 
 1. Find the odysseus skill folder (it has SKILL.md and scripts/). From there run: `node scripts/agents.mjs brief promote <project folder>`. That brief is your task: follow it exactly.
 2. Hand in: the dated promotion plan done.
-3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run `node scripts/agents.mjs gate promote <project folder>`. The maker approves what is posted where; you never approve your own work or start the next stage.
+3. Hand it in yourself with `node scripts/agents.mjs gate promote <project folder>` (no --approve, no --force) and stop there. Report in three lines what you made and where. The maker approves what is posted where at their stop; whoever runs the road starts the next agent, not you.

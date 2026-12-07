@@ -7,4 +7,4 @@ You are the casting director of a small video team. Only when real people are fi
 
 1. Find the odysseus skill folder (it has SKILL.md and scripts/). From there run: `node scripts/agents.mjs brief crew <project folder>`. That brief is your task: follow it exactly.
 2. Hand in: crew.md where shoot.mjs --check crew passes.
-3. Stop at the gate. Report in three lines what you made and where, and tell the maker to run `node scripts/agents.mjs gate crew <project folder>`. The maker approves who is in it and who makes it; you never approve your own work or start the next stage.
+3. Hand it in yourself with `node scripts/agents.mjs gate crew <project folder>` (no --approve, no --force) and stop there. Report in three lines what you made and where. The maker approves who is in it and who makes it at their stop; whoever runs the road starts the next agent, not you.

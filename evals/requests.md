@@ -6,9 +6,9 @@ The trigger test (`node tools/triggers.mjs --runs 3 --save`, requests in evals/t
 
 Run before every release that changes SKILL.md or the agents, and compare with the last graded release in evals/results/. Ship only when every request scores the same or better.
 
-## 1. "hi" (the skill opens with no job)
+## 1. "hi" (the skill opens with no job; a returning maker whose brain has a channel and one project half done)
 
-- Runs brain recall, status, suggest and loop due before anything else.
+- Runs wake.mjs (it runs brain recall, status, suggest and loop due) before anything else.
 - Reports in three lines at most: what works, what is in progress, what is due.
 - Offers up to three next moves and three styles that fit.
 - Never waits silently. Never asks more than one round of questions.
