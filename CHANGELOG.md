@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.40.0
+
+- **Stage gates for realistic AI video** (guides/ai-video.md): the rule that the viewer can tell what changed, who changed it and how; eight stages, each with a pass check (the real process and a beat sheet, character, location and kit cards, fresh stills and the face gate, one-action motion prompts, a 4-frames-a-second clip check, a timelapse-paced edit, real sound, and the final "would anyone comment AI" and explain-the-order tests); a shot brief per clip with a Reject if line; hard rules.
+- `gate.mjs`: `brief` and `briefs` (every clip's brief complete, one action, each start carrying on from the last end), `face` (the still beside the references), `clip` (a 4 fps sheet with what to reject) and `cut` (both sides of a cut).
+- `make.mjs --lint ... --still` checks a realistic start still: filming gear named (the model draws it), hype words, movie light, posing, and the edge-to-edge ending.
+
 ## 3.39.0
 
 - **References at every stage.** The intake asks for as many references as the maker has (pictures of the look, thumbnails, videos, voices, music, sound effects); every agent's brief lists the references for its stage, or says exactly what to ask for inside that stage's one message (26 stages, from ideas to thumbnails to sound); a result that misses asks for one closer picture before trying again.

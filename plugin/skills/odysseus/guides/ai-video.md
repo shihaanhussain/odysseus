@@ -9,7 +9,7 @@ node scripts/camera.mjs --say "MCU, low, slow push in"   # one camera sentence
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Shot 04 · Levels
 <!-- /contents -->
 
 ## When to use a video model
@@ -142,6 +142,43 @@ Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.m
 4. Hands, text, edges and backgrounds checked frame by frame.
 5. Credits spent are within the budget, with 20% left.
 6. AI content labelled where the platform asks.
+
+## Stage gates for realistic AI video
+
+For any AI video of a person doing real work (a repair, a build, a recipe, a craft), one rule sits above the rest: **the viewer can tell what changed, who changed it and how it happened.** A plain shot of someone doing the work convincingly beats a cinematic shot with a missing step. The model fills in everything you leave out (the face, the room, the tools, the order of the steps, the light) with the average of every AI video: golden light, a clean person posing, a wall that crumbles at a touch, a tool from nowhere. So decide it all first, and ask of every picture and clip: *if a real person did this and a phone propped up nearby filmed it, what would we see?*
+
+Each stage ends with a check; do not start the next stage until it passes.
+
+1. **Plan before you generate.** What the video is, who it is for, the one feeling it leaves. Write the real process first, including setup, fastening, drying and checks wherever they change the result, in the order a tradesperson would use: fix the cause, not only the surface; clear or cover the area before spraying; pull old nails before new board goes on; the right tool, held the way people hold it. A beat sheet, one line per shot: what is in the hands, where it came from, where it goes next. Real effort: walls do not fall at a touch, results take many strokes, the mess grows and never resets. AI only for shots you cannot film or draw; text, logos, numbers and charts go in the edit. *Check: a stranger reads the beat sheet and says "yes, that's how it really happens".*
+2. **Lock the character and the world.** A character card (face shape, eyes, hair and parting, skin, body, outfit, one detail such as hoops or a scar) pasted word for word; front, three-quarter and profile references given on every still; a location card (walls, floor, fixtures, window, light source) pasted every time; a kit list with a home for every tool (the tote by the door, the bucket by the wall, gloves and mask in the clean kit), so tools come out of the kit and go back to it. Dirty jobs get work clothes, and the dirt fits the job (white dust for drywall, wet patches for plumbing). *Check: someone could recognise the person and the room from the cards alone.*
+3. **Stills first, always.** Every start still made fresh from the references with the best image model to hand, never an edit of an edit (each edit drifts the face). Plain prompts: plain light (a ceiling bulb, an overcast window, a work light), sweat, flyaway hair, pores, cords, offcuts, footprints, a handmade result a little uneven; a focused or tired face, never a pose. Never write phone, camera or tripod in a still prompt: the model draws them. End a realistic still with "Real unedited photo, plain light, ordinary colours, mild noise. Fills the entire frame edge to edge, no border." `make.mjs --lint "..." --still` checks it. *Check, the face gate:* `gate.mjs face still.png ref.jpg` puts the still beside the references; same face, hair and body? five fingers and a real grip? no border, rounded frame or warped corner? Then all the stills on one sheet: the same room (a new angle that looks like another room is cut), the same outfit, dirt and progress only moving forward. **No clip until every still passes and the maker says the face is theirs.**
+4. **Motion prompts.** One clip, one camera move and one action, under 60 words, in the order camera, action, what else moves, what stays: "The camera stays still. She scrapes the wet drywall off the studs in slow, heavy strokes; chunks fall onto the drop cloth. Keep the same face, hair, clothes, room and light as the start frame." "Left hand steadies the square while the right hand draws one line" is easier to make and to check than "measure and cut the board". Slow, simple moves, an angle a person could set up, the point of contact in frame; one or two people; unwanted things in the negative field. Animate the hardest shot first and approve it before the rest. *Check: `make.mjs --lint` finds no hype words, no list of actions, no text or logos.*
+5. **Check every clip frame by frame.** `gate.mjs clip clip.mp4` lays it out at 4 frames a second. Cut or retake on: face drift, an extra person or stray hand, melting, a pop-in, floating, fake contact, a pose snap or a look at the camera, wrong physics, a glossy look, a change before the tool arrives. Then watch it at normal speed, pausing where the tool touches the material: is the grip right, does the other hand steady the piece, does the material change only after the action? Small pauses and re-grips stay. Keep the two good seconds. Three failed tries: change the shot (wider, another angle, hide the hands), never a fourth rewording. State the price before every retake.
+6. **Edit for a human feel.** The hook in the first second: the result or the problem, with the person visible. The pace of a real timelapse: the first stroke or cut at normal speed so the viewer learns the movement, the repeated middle at 2 to 8 times with light motion blur (`setpts`, `tmix`), back to normal speed when the technique changes, for a check or a fix, and an ending at real speed on the finished job. Waiting (glue, plaster, paint) shows the application, then a caption with the real wait ("4 hours later"). Speed only after the clip has been reviewed at normal speed; speed never hides a broken motion. Hard cuts, rhythm that varies, the end frame of one clip leading into the next (the last frame as the next start still, or Extend), tools where they were left. Colour matched to one hero clip; plain light, ordinary colours, very light grain (`noise=alls=2` at 4K), a slight hand drift, no movie grade. One frame rate; 2160x3840 for a vertical 4K export. `gate.mjs cut a.mp4 b.mp4` shows both sides of a cut: same outfit and dirt, the object facing the same way, the same stage of work or a time jump a viewer can account for.
+7. **Sound.** Never the model's own audio. A voice in short plain lines, loud and clear; room tone under every shot; real tool sounds (sanding, scraping, drilling, a tool set down) landing when and where the action happens.
+8. **Final check: would anyone comment "AI"?** A frame strip of the whole video with the face checked against the reference on every frame of the person. Watch once muted at normal speed: can you follow the work from setup to result? Once as a stranger scrolling, with sound. Once at publishing speed: are the important actions still visible? Cover the captions: could this frame come from any other AI video? Then it is not specific enough. Check every caption and label separately. The thumbnail is a real frame with the face visible and the text clear of it. Label AI where the platform asks. **The last test:** could someone who has never done this job explain the order of the work from the video? If they can only describe the result, find the missing shot.
+
+### A shot brief for every clip
+
+`gate.mjs brief` prints the form; fill one per clip in `shots.md`, and `gate.mjs briefs shots.md` checks that every part is there, each clip has one main action, and each start carries on from the last end.
+
+```
+## Shot 04
+Starting state: Unmarked board flat on the bench. Same rolled denim sleeves and square as the last clip.
+Visible action: Left hand holds the square against the board edge. Right hand draws one line, then lifts the pencil.
+Ending state: One line is visible. The board stays in place.
+Camera and pace: Fixed overhead view at normal speed. Both hands and the pencil tip stay in frame.
+Reject if: The line appears ahead of the pencil, the square shifts without being moved, or the sleeves change.
+```
+
+Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces, clamps and debris carry forward, and every new change needs a visible cause or a labelled time jump.
+
+### Hard rules
+
+- No clip before the face is approved, and no still made from another still.
+- No skipped step, impossible grip or object that changes by itself left in: regenerate the shot, or film that insert on a phone with matching framing when it keeps failing. Never hide it with speed.
+- No hype words in prompts. When in doubt about a frame, cut it.
+- The price is stated before every spend.
 
 ## Levels
 

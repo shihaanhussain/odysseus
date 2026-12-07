@@ -5,6 +5,7 @@
 //        [--shape 9:16] [--clip 5] [--cost 140] [--tries 3] [--out prompts.md]
 //        For each shot of a board script: a start-still prompt, a motion prompt, how many clips, and the credits.
 //   node scripts/make.mjs --lint "the motion prompt"      (or --lint prompts.txt, one prompt per line)
+//   node scripts/make.mjs --lint "the still prompt" --still   checks a realistic start still (gear words, hype, golden light, the edge-to-edge ending)
 //   node scripts/make.mjs --shoot script.txt [--out shoot.md]
 //        Filming order grouped by place (AT: field) and camera set-up, widest first, with a checklist.
 import './oops.js'; // plain-English errors
@@ -39,6 +40,16 @@ const words = s => (s.match(/[\p{L}\p{N}']+/gu) || []).length;
 // ---- prompt check
 const HYPE = ['cinematic', 'epic', 'masterpiece', 'best quality', 'ultra realistic', 'hyper realistic', 'hyperrealistic', '8k', '4k', 'trending on artstation', 'award winning', 'stunning', 'breathtaking', 'beautiful', 'highly detailed', 'insane detail', 'dramatic', 'dynamic', 'professional', 'octane render', 'unreal engine'];
 const MOVES = [/\bpan(s|ning)?\b/, /\btilt(s|ing)?\b/, /\bpush(es|ing)? in\b|\bdolly in\b/, /\bpull(s|ing)? (back|out)\b|\bdolly out\b/, /\borbit(s|ing)?\b|\barc(s|ing)?\b/, /\bzoom(s|ing)?\b/, /\bcrane\b|\brises?\b|\bpedestal\b/, /\btrack(s|ing)?\b|\bfollow(s|ing)?\b/, /\bhandheld\b/, /\bdrone\b/, /\bwhip\b/];
+const REAL_END = 'Real unedited photo, plain light, ordinary colours, mild noise. Fills the entire frame edge to edge, no border.';
+function lintStill(p) {
+  const w = [], t = ' ' + p.toLowerCase() + ' ';
+  const gear = (t.match(/\b(phone|smartphone|iphone|camera|tripod|selfie|gimbal|ring light|lens)\b/g) || []); if (gear.length) w.push(`names the filming gear (${[...new Set(gear)].join(', ')}): image models draw it into the picture. Describe what is seen, not what films it.`);
+  const h = HYPE.filter(x => t.includes(' ' + x + ' ') || t.includes(' ' + x + ',') || t.includes(' ' + x + '.')); if (h.length) w.push(`hype words (${h.join(', ')}): they pull the still toward the glossy AI average.`);
+  if (/golden (hour|light|glow)|cinematic light|volumetric|god rays|teal and orange|bokeh|moody light/.test(t)) w.push('movie light (golden glow, volumetric, bokeh): a real job is lit by a ceiling bulb, an overcast window or a work light.');
+  if (/\b(posing|poses|smiling at|looks? at the viewer|looking at the camera|model pose)\b/.test(t)) w.push('posing or looking at the viewer: the person works, with a focused or tired face.');
+  if (!/edge to edge/.test(t)) w.push('no edge-to-edge ending: finish a realistic still with "' + REAL_END + '"');
+  return w;
+}
 function lint(p) {
   const w = [], t = ' ' + p.toLowerCase() + ' ', n = words(p);
   if (n > 90) w.push(`${n} words: video models follow short prompts better. Keep the motion prompt under about 60 words; put the look in the start still.`);
@@ -58,7 +69,7 @@ function lint(p) {
 if (o.lint) {
   const list = fs.existsSync(String(o.lint)) ? fs.readFileSync(o.lint, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')) : [String(o.lint)];
   let bad = 0;
-  list.forEach((p, i) => { const w = lint(p); if (w.length) bad++; console.log(`${list.length > 1 ? `${i + 1}. ` : ''}${p.slice(0, 100)}${p.length > 100 ? '...' : ''}\n${w.length ? w.map(x => '   - ' + x).join('\n') : '   ok'}\n`); });
+  list.forEach((p, i) => { const w = (o.still ? lintStill : lint)(p); if (w.length) bad++; console.log(`${list.length > 1 ? `${i + 1}. ` : ''}${p.slice(0, 100)}${p.length > 100 ? '...' : ''}\n${w.length ? w.map(x => '   - ' + x).join('\n') : '   ok'}\n`); });
   process.exit(bad ? 2 : 0);
 }
 
