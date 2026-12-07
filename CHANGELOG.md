@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.19.1
+
+- Every agent brief now carries the credit-cap check and the watchdog rule, so a subagent that reads only its brief follows them too.
+
 ## 3.19.0
 
 - A credit cap: `spend.mjs <project> --check <amount>` runs before every paid call and stops it over the maker's cap (or asks for a cap if there is none); `--add` logs each spend, per unit.

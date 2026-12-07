@@ -103,7 +103,7 @@ const CMDS = [
   ['new project folder', () => { const r = run('project.mjs', ['new', 'Eval film', '--for', 'shorts', '--seconds', '30', '--in', tmp]); proj = (r.out.match(/^Made (.+)$/m) || [])[1]?.trim() || ''; return r; }, r => !!proj && fs.existsSync(path.join(proj, 'brief.md'))],
   ['21 agents listed', () => run('agents.mjs', ['list']), r => (r.out.match(/does:/g) || []).length === 21],
   ['the run says who works next', () => run('agents.mjs', ['run', proj]), r => /works next/.test(r.out)],
-  ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out)],
+  ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out) && /spend\.mjs/.test(r.out) && /watch\.mjs/.test(r.out)],
   ['go runs the road and stops at the next agent', () => run('agents.mjs', ['go', proj]), r => /next  purpose/.test(r.out)],
   ['an unfinished stage is not handed in', () => run('agents.mjs', ['gate', 'idea', proj]), r => r.code === 2 && /Not handed in/.test(r.out)],
   ['a second chat cannot take a stage in progress', () => { run('agents.mjs', ['brief', 'purpose', proj]); const r = spawnSync(process.execPath, [path.join(skill, 'scripts/agents.mjs'), 'brief', 'purpose', proj], { encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: 'another-chat' }, cwd: skill }); return { code: r.status, out: r.stderr }; }, r => r.code === 2 && /Another chat/.test(r.out)],
