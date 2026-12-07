@@ -1,4 +1,4 @@
-# Timeline (943 frames at 30 fps)
+# Timeline (1053 frames at 30 fps)
 
 | frame | time | what | does |
 |---|---|---|---|
@@ -97,37 +97,38 @@
 | 644 | 0:21.47 | sound | hit |
 | 646 | 0:21.53 | strike | shock |
 | 654 | 0:21.80 | strike | settle, hold |
-| 677 | 0:22.57 | cut | hard cut |
-| 677 | 0:22.57 | SHOT 9 PEAK | cut in. hero: a column of 17 agents, one per stage. camera: tilt: down the list to show its length. light: terminal on black, the flash in brand red. eye 50,50 |
-| 677 | 0:22.57 | agents | rows stack in |
-| 677 | 0:22.57 | sound | row ticks |
-| 722 | 0:24.07 | agents | all waiting |
-| 746 | 0:24.87 | agents | --approve typing |
-| 782 | 0:26.07 | strike | anticipation (all 17 wait grey; "--approve" is typed and on "yes" every one turns red at once: full-screen flash) |
-| 785 | 0:26.17 | sound | silence 0.3 s |
-| 794 | 0:26.47 | strike | RELEASE on "yes.": all 17 wait grey; "--approve" is typed and on "yes" every one turns red at once: full-screen flash |
-| 794 | 0:26.47 | agents | all approved, flash |
-| 794 | 0:26.47 | sound | biggest hit |
-| 796 | 0:26.53 | strike | shock |
-| 804 | 0:26.80 | strike | settle, hold |
-| 806 | 0:26.87 | cut | flash to white, then the wall |
-| 806 | 0:26.87 | SHOT 10 PAYOFF | cut in. hero: the wordmark STYLE BIBLE. camera: zoom out: scale of the library. light: tiles bright, wordmark on a black band. eye 50,45 |
-| 806 | 0:26.87 | wall | one tile |
-| 819 | 0:27.30 | wall | 300 tiles |
-| 845 | 0:28.17 | strike | anticipation (out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Bible") |
-| 857 | 0:28.57 | strike | RELEASE on "Bible.": out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Bible" |
-| 857 | 0:28.57 | wall | all tiles, wordmark |
-| 857 | 0:28.57 | sound | hit and music peak |
-| 859 | 0:28.63 | strike | shock |
-| 867 | 0:28.90 | strike | settle, hold |
-| 874 | 0:29.13 | cut | push into one tile |
-| 874 | 0:29.13 | SHOT 11 CTA | cut in. hero: one tile of the wall. camera: push in: loop. light: the pictures' own. eye 50,42 |
-| 874 | 0:29.13 | wall | link in bio over the wall |
-| 914 | 0:30.47 | wall | dive |
-| 915 | 0:30.50 | strike | anticipation (the camera dives into a tile and lands on "style" on the first picture of shot 1, so the film loops) |
-| 924 | 0:30.80 | wall | first frame of shot 1 |
-| 927 | 0:30.90 | strike | RELEASE on "style.": the camera dives into a tile and lands on "style" on the first picture of shot 1, so the film loops |
-| 927 | 0:30.90 | sound | tick that starts the loop |
-| 929 | 0:30.97 | strike | shock |
-| 937 | 0:31.23 | strike | settle, hold |
-| 943 | 0:31.43 | cut | loop: last frame = first frame of shot 1 |
+| 676 | 0:22.53 | cut | hard cut |
+| 676 | 0:22.53 | SHOT 9 PEAK | cut in. hero: a column of 21 agents, one per stage. camera: tilt: down the list to show its length. light: terminal on black, the flash in brand red. eye 50,50 |
+| 676 | 0:22.53 | agents | rows stack in |
+| 676 | 0:22.53 | sound | row ticks |
+| 746 | 0:24.87 | agents | all waiting |
+| 783 | 0:26.10 | agents | --approve typing |
+| 839 | 0:27.97 | strike | anticipation (all 21 wait grey; "--approve" is typed and on "yes" every one turns red at once: full-screen flash) |
+| 844 | 0:28.13 | sound | silence 0.3 s |
+| 858 | 0:28.60 | strike | RELEASE on "yes.": all 21 wait grey; "--approve" is typed and on "yes" every one turns red at once: full-screen flash |
+| 858 | 0:28.60 | agents | all approved, flash |
+| 858 | 0:28.60 | sound | biggest hit |
+| 861 | 0:28.70 | strike | shock |
+| 873 | 0:29.10 | strike | settle, hold |
+| 876 | 0:29.20 | cut | flash to white, then the wall |
+| 876 | 0:29.20 | SHOT 10 PAYOFF | cut in. hero: the wordmark ODYSSEUS. camera: zoom out: scale of the library. light: tiles bright, wordmark on a black band. eye 50,45 |
+| 876 | 0:29.20 | wall | one tile |
+| 898 | 0:29.93 | wall | 300 tiles |
+| 941 | 0:31.37 | strike | anticipation (out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Odysseus") |
+| 958 | 0:31.93 | strike | RELEASE on "Odysseus.": out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Odysseus" |
+| 937 | 0:31.23 | wall | ONE OF A KIND types in red on "kind", small hit |
+| 961 | 0:32.03 | wall | all tiles, wordmark |
+| 961 | 0:32.03 | sound | hit and music peak |
+| 964 | 0:32.13 | strike | shock |
+| 976 | 0:32.53 | strike | settle, hold |
+| 987 | 0:32.90 | cut | push into one tile |
+| 987 | 0:32.90 | SHOT 11 CTA | cut in. hero: one tile of the wall. camera: push in: loop. light: the pictures' own. eye 50,42 |
+| 987 | 0:32.90 | wall | link in bio over the wall |
+| 1019 | 0:33.97 | wall | dive |
+| 1020 | 0:34.00 | strike | anticipation (the camera dives into a tile and lands on "style" on the first picture of shot 1, so the film loops) |
+| 1028 | 0:34.27 | wall | first frame of shot 1 |
+| 1030 | 0:34.33 | strike | RELEASE on "style.": the camera dives into a tile and lands on "style" on the first picture of shot 1, so the film loops |
+| 1030 | 0:34.33 | sound | tick that starts the loop |
+| 1033 | 0:34.43 | strike | shock |
+| 1044 | 0:34.80 | strike | settle, hold |
+| 1053 | 0:35.10 | cut | loop: last frame = first frame of shot 1 |

@@ -11,7 +11,7 @@ This is for people who make videos with AI tools and want them to stop looking g
 **After watching they will:** open the repo and try one style
 <!-- Feel, learn, do, buy, follow, share: one thing -->
 
-**Length and shape:** 32 seconds, 9:16
+**Length and shape:** 35 seconds, 9:16
 <!-- e.g. 55 seconds, 9:16 -->
 
 **The idea in one sentence:** a style library is not the product; one sentence turning into a finished film in any style is

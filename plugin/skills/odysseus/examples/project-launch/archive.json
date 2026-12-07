@@ -1,6 +1,6 @@
 {
  "title": "Odysseus launch",
- "packed": "2026-12-05",
+ "packed": "2026-12-07",
  "picks": {
   "hook": "contrarian-snapback",
   "voice": "fish-storyteller",
@@ -8,27 +8,27 @@
   "look": "kinetic-type"
  },
  "results": [],
- "total_bytes": 119316,
+ "total_bytes": 143015,
  "files": [
   {
    "file": "beats.md",
-   "bytes": 767,
-   "sha256": "e9acaf2ab1aefdad"
+   "bytes": 819,
+   "sha256": "8d690cecabb2cee0"
   },
   {
    "file": "board/shots.md",
-   "bytes": 1278,
-   "sha256": "f13310e999cf74d1"
+   "bytes": 1338,
+   "sha256": "50d0f76566c5c6ab"
   },
   {
    "file": "board/TIMELINE.md",
-   "bytes": 9094,
-   "sha256": "02a8958faea9ffc1"
+   "bytes": 9184,
+   "sha256": "50198489b37c1722"
   },
   {
    "file": "brief.md",
-   "bytes": 3361,
-   "sha256": "48b9c2696d1005c5"
+   "bytes": 3355,
+   "sha256": "20c45284c27b163b"
   },
   {
    "file": "budget.txt",
@@ -37,8 +37,8 @@
   },
   {
    "file": "facts.md",
-   "bytes": 2646,
-   "sha256": "60ef01c55adf6f28"
+   "bytes": 2696,
+   "sha256": "b463e5efd4d064a3"
   },
   {
    "file": "flood.txt",
@@ -52,53 +52,58 @@
   },
   {
    "file": "lights.md",
-   "bytes": 804,
-   "sha256": "3245658872673fee"
+   "bytes": 801,
+   "sha256": "84ebe4975ecc065b"
   },
   {
    "file": "money.md",
-   "bytes": 548,
-   "sha256": "8e79cfd4e38ec8dc"
+   "bytes": 545,
+   "sha256": "81782b48353f5be6"
   },
   {
    "file": "out/cover.jpg",
-   "bytes": 83751,
-   "sha256": "88b34b09b374f456"
+   "bytes": 106956,
+   "sha256": "eddb0e89603910aa"
   },
   {
    "file": "out/README.txt",
    "bytes": 115,
-   "sha256": "51f79297f14e8715"
+   "sha256": "73bdcedf3cd7d2c3"
   },
   {
    "file": "project.json",
-   "bytes": 806,
-   "sha256": "3f3dfa7002222e00"
+   "bytes": 803,
+   "sha256": "fedada4ccb79ba42"
   },
   {
    "file": "README.md",
-   "bytes": 3091,
-   "sha256": "e0a23ce2ffc49ef0"
+   "bytes": 3088,
+   "sha256": "db54cb4b35eea52f"
   },
   {
    "file": "rights.md",
-   "bytes": 1604,
-   "sha256": "773f43e0d61c65f4"
+   "bytes": 1601,
+   "sha256": "8548da0e40cd7bd9"
+  },
+  {
+   "file": "say.md",
+   "bytes": 47,
+   "sha256": "9c57461c68b47198"
   },
   {
    "file": "screening.md",
-   "bytes": 1409,
-   "sha256": "5c2fef1cf1b6675e"
+   "bytes": 1464,
+   "sha256": "08fb6c0bf313e869"
   },
   {
    "file": "script.txt",
-   "bytes": 2047,
-   "sha256": "a7e484ec9c06de2b"
+   "bytes": 2168,
+   "sha256": "48ca3dffd653af49"
   },
   {
    "file": "sound/synth.mjs",
-   "bytes": 6471,
-   "sha256": "11acebcf503d98ce"
+   "bytes": 6511,
+   "sha256": "3b1405123fd39b9a"
   }
  ]
 }

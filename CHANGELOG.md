@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.24.1
+
+The launch film is remade as the Odysseus launch film (35 s, docs/films/launch.mp4). The voice, pictures and sound up to 0:22 are the same; from there it says "21 agents, one per stage, from the first idea to the money it makes. And nothing moves until you say yes. Free. Open source. One of a kind. Odysseus." in the same Fish voice. The agents shot lists all 21 agents, and the wordmark reads ODYSSEUS. The worked example (examples/project-launch) has the new script, beats, shot sheet, timeline, fact sheet and cover.
+
 ## 3.24.0
 
 Style Bible is now called Odysseus everywhere: the folder (plugin/skills/odysseus), the skill and plugin name, the ChatGPT upload (odysseus.zip), the GitHub repo (shihaanhussain/odysseus), the site and every guide and link. Old notes and fallbacks keep the old names as written.

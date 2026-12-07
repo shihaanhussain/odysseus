@@ -1,4 +1,4 @@
-# Shot sheet (11 shots, 31.44s, 30 fps)
+# Shot sheet (11 shots, 35.10s, 30 fps)
 
 | # | beat | frames | lock word @f | line | energy | matched |
 |---|---|---|---|---|---|---|
@@ -10,6 +10,6 @@
 | 6 | PEAK | 365-474 (3.7s) | Blueprint. @442 | Same sentence. Watercolor. Anime. Blueprint. | 95 | 5/5 |
 | 7 | HEADFAKE | 474-522 (1.6s) | video, @509 | But a style isn't a video. | 85 | 6/6 |
 | 8 | REHOOK | 522-677 (5.2s) | Thumbnail. @644 | So it plans the rest. Script, camera, light, sound, thumbnail. | 80 | 10/10 |
-| 9 | PEAK | 677-806 (4.3s) | yes. @794 | 17 agents, one per stage, and nothing moves until you say yes. | 95 | 12/12 |
-| 10 | PAYOFF | 806-874 (2.2s) | Bible. @857 | Free. Open source. Odysseus. | 90 | 5/5 |
-| 11 | CTA | 874-943 (2.3s) | style. @927 | Link's in the bio. Pick your style. | 70 | 7/7 |
+| 9 | PEAK | 676-876 (6.7s) | yes. @858 | 21 agents, one per stage, from the first idea to the money it makes. And nothing moves until you say yes. | 95 | 21/21 |
+| 10 | PAYOFF | 876-987 (3.7s) | Odysseus. @958 | Free. Open source. One of a kind. Odysseus. | 90 | 8/8 |
+| 11 | CTA | 987-1053 (2.2s) | style. @1030 | Link's in the bio. Pick your style. | 70 | 7/7 |

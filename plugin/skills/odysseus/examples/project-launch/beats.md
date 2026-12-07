@@ -10,6 +10,6 @@
 - [PEAK] Same sentence. Watercolor. Anime. *Blueprint*.
 - [HEADFAKE] But a style isn't a *video*.
 - [REHOOK] So it plans the rest. Script, camera, light, sound, *thumbnail*.
-- [PEAK] 17 agents, one per stage, and nothing moves until you say *yes*.
-- [PAYOFF] Free. Open source. Style *Bible*.
+- [PEAK] 21 agents, one per stage, from the first idea to the money it makes. And nothing moves until you say *yes*.
+- [PAYOFF] Free. Open source. One of a kind. *Odysseus*.
 - [CTA] Link's in the bio. Pick your *style*.

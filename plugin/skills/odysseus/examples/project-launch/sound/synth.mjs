@@ -34,9 +34,9 @@ hit(T('watercolor'), 0.6, 64); hit(T('anime'), 0.7, 60); riser(T('anime') + 0.1,
 // 7-8: tape stop on "video", a clack per lane, hit when the timeline is full
 tapestop(T('video')); for (const w of ['script', 'camera', 'light', 'sound']) clack(T(w), 0.55); clack(T('thumbnail'), 0.55); hit(T('thumbnail'), 0.7, 66);
 // 9: row ticks, typing, riser, silence, biggest hit on "yes"
-{ const a = T('17'), b = T('stage'); for (let i = 0; i < 17; i++) tick(a + i * (b - a) / 17, 0.12, 2400); const c = T('nothing'), y = T('yes'); for (let t = c; t < y - 0.15; t += 0.05) key(t, 0.1); riser(T('stage') + 0.2, y - 0.3, 0.28); hit(y, 1.4, 44); }
-// 10-11: hit on "Bible", a soft tick on the last word that starts the loop
-hit(T('bible'), 1.1, 50); whoosh(T('pick') + 0.2, 0.6, 0.3); tick(W.at(-1).s, 0.3);
+{ const a = T('21'), b = T('makes', T('21')); for (let i = 0; i < 21; i++) tick(a + i * (b - a) / 21, 0.12, 2400); const c = T('nothing'), y = T('yes'); for (let t = c; t < y - 0.15; t += 0.05) key(t, 0.1); riser(T('stage') + 0.2, y - 0.3, 0.28); hit(y, 1.4, 44); }
+// 10-11: hit on "Odysseus", a soft tick on the last word that starts the loop
+hit(T('kind'), 0.6, 62); hit(T('odysseus'), 1.1, 50); whoosh(T('pick') + 0.2, 0.6, 0.3); tick(W.at(-1).s, 0.3);
 
 // ---- the bed: 100 bpm pulse in A minor, cut before "boring", back on "give", lifts into each peak, out at the end
 const bpm = 100, beat = 60 / bpm, cutA = T('boring') - 0.3, cutB = T('give');
@@ -47,7 +47,7 @@ for (let i = 0; i < N; i++) {
   const ph = (t % beat) / beat, bar = Math.floor(t / beat);
   const kick = Math.sin(2 * Math.PI * (45 + 80 * Math.exp(-ph * beat * 35)) * ph * beat) * Math.exp(-ph * beat * 9) * 0.55;
   const hat = (Math.floor(t / (beat / 2)) % 2 ? 1 : 0) * rnd() * Math.exp(-((t % (beat / 2)) * 60)) * 0.08;
-  const lift = (t > T('same') && t < T('blueprint')) || (t > T('17') && t < T('yes')) ? 1.4 : 1;
+  const lift = (t > T('same') && t < T('blueprint')) || (t > T('21') && t < T('yes')) ? 1.4 : 1;
   const pad = chord(t).reduce((s, f, k) => s + Math.sin(2 * Math.PI * f * t + k) * 0.06 + Math.sin(2 * Math.PI * f * 1.003 * t) * 0.04, 0);
   lp += 0.08 * (pad - lp);
   const bass = Math.sin(2 * Math.PI * 55 * t) * 0.18 * (1 - ph * 0.7);

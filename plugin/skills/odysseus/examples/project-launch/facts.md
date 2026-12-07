@@ -6,7 +6,8 @@ The one surprising fact (the hook): the pictures are the boring part; one senten
 | Claim | Source 1 | Source 2 | Kind | Note |
 |---|---|---|---|---|
 | The library has 4,835 styles; the voice says "4,800" | https://github.com/shihaanhussain/odysseus/blob/main/plugin/skills/odysseus/styles.json | https://shihaanhussain.github.io/odysseus/ | primary | counted by tools/build.mjs on 2026-12-04; rounded down in speech, the screen shows 4,835 |
-| 17 agents, one per stage | https://github.com/shihaanhussain/odysseus/blob/main/plugin/skills/odysseus/scripts/agents.mjs | https://shihaanhussain.github.io/odysseus/lifecycle-guide/ | primary | the guide page listed 17 agents from 2.36.0; true for 2.36.0 to 2.38.0, when the film was made; 3.0.0 has 21 |
+| 21 agents, one per stage | https://github.com/shihaanhussain/odysseus/tree/main/plugin/agents | https://shihaanhussain.github.io/odysseus/lifecycle-guide/ | primary | 21 agent files, one per stage from purpose to archive (3.24.0); the first cut of the film (2.38.0) said 17, true then |
+| one of a kind | the maker's own claim | - | opinion | a tagline, said as the maker's view; no source checks every other tool |
 | Free and open source | https://github.com/shihaanhussain/odysseus/blob/main/LICENSE | https://github.com/shihaanhussain/odysseus/blob/main/LICENSE-CONTENT.md | primary | code MIT, styles, prompts and pictures CC BY 4.0 |
 | Odysseus is the name of the skill and the site | https://github.com/shihaanhussain/odysseus | https://shihaanhussain.github.io/odysseus/ | primary | our own name; searched before use |
 | Claude runs the skill (Give Claude one sentence) | https://docs.claude.com/en/docs/claude-code/skills | https://www.anthropic.com/claude | primary | named to say what it runs in; no logo shown |

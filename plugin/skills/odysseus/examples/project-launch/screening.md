@@ -1,4 +1,4 @@
-# Test screening (32 s)
+# Test screening (35 s)
 
 How to run it (guides/screening.md): 3 to 5 people like your viewer, who have not seen it. Play it on a phone. Say nothing first.
 Watch their face and write the second they look away, frown, smile or lean in. Don't explain. Then ask, in this order, and write their words:
@@ -30,6 +30,6 @@ Watch their face and write the second they look away, frown, smile or lean in. D
 | 0:12 | Same sentence. Watercolor. Anime. Blueprint. |
 | 0:15 | But a style isn't a video. |
 | 0:17 | So it plans the rest. Script, camera, light, sound, thumbnail. |
-| 0:22 | 17 agents, one per stage, and nothing moves until you say yes. |
-| 0:26 | Free. Open source. Odysseus. |
-| 0:29 | Link's in the bio. Pick your style. |
+| 0:22 | 21 agents, one per stage, from the first idea to the money it makes. And nothing moves until you say yes. |
+| 0:29 | Free. Open source. One of a kind. Odysseus. |
+| 0:33 | Link's in the bio. Pick your style. |

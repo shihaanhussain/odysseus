@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="{{BASE}}/films/launch.mp4"><img src="docs/films/launch.gif" width="320" alt="The launch film: a flood of library pictures, the count 4,835 styles, then one sentence turning into a stick figure, watercolor and blueprint film"></a><br>
-  <sub>The launch film, 32 seconds, made with the skill: library pictures, films drawn in code, a Fish voice and music written in code. <a href="{{BASE}}/films/launch.mp4">Play with sound</a> · <a href="{{BASE}}/films/six.mp4">How each picture builds</a></sub>
+  <sub>The launch film, 35 seconds, made with the skill: library pictures, films drawn in code, a Fish voice and music written in code. <a href="{{BASE}}/films/launch.mp4">Play with sound</a> · <a href="{{BASE}}/films/six.mp4">How each picture builds</a></sub>
 </p>
 
 ## Start in one minute

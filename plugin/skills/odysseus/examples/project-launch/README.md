@@ -1,6 +1,6 @@
 # Worked example: the Odysseus launch film
 
-The real launch film (32 s, 9:16), taken through all 21 stages with `scripts/project.mjs`. Every file here is the one the film was made from. Watch it: [docs/films/launch.mp4](../../../../../docs/films/launch.mp4). The molasses example (`../project-molasses/`) shows a first video; this one shows a pro video, made with no camera, no video model and only a voice paid for.
+The real launch film (35 s, 9:16), taken through all 21 stages with `scripts/project.mjs`. Every file here is the one the film was made from. Watch it: [docs/films/launch.mp4](../../../../../docs/films/launch.mp4). The molasses example (`../project-molasses/`) shows a first video; this one shows a pro video, made with no camera, no video model and only a voice paid for.
 
 | Stage | File | What it shows |
 |---|---|---|
