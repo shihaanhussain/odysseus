@@ -6,6 +6,7 @@
 - **Traditional and Indigenous styles:** shown as AI illustrations for reference. They are not the work of those communities and should not be presented as such.
 - **Gallery idea:** inspired by [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (docs CC BY-NC 4.0, films CC BY 4.0, code MIT). Nothing from it is included.
 - **Blender shot method:** the Blender shot method, house rules, fixes and shot types in guides/blender.md and the "Blender shots" styles are rewritten in our own words from the finn-x-blender-mcp skill. No text or code from it is included.
+- **Proven formats and event waves:** the format checks, ways to move a format, character series, event waves, the size-gap ad and the note on hidden AI marks (guides/idea.md, guides/kits.md, guides/ai-video.md) are rewritten in our own words from public posts by Finn (@finnardley on X), October to December 2026. No text, prompt or code from them is included.
 - **Font:** Familjen Grotesk, SIL Open Font License, loaded from Google Fonts.
 
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.

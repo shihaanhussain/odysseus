@@ -22,6 +22,7 @@ Log money with any result: `--spent` and `--earned` are totals so far. Something
 
 - **Stage 0 (what is it for):** one product, one buyer, one action (buy, sign up, book). Write the offer in one line and the single thing the buyer must believe.
 - **Stage 1 (idea):** three angles: the problem, the result, the proof. Pick one per ad; test the others later.
+- **An ad that does not read as an ad: the size gap.** Make the product the giant thing in a tiny world that reacts to it (a bottle towering over a little beach town, people walking round it, a lifeguard waving up at it). The gap hooks before a word is read, and the product is on screen the whole time. Style: `giant-set-tiny-figures`, or `handcrafted-miniature-world-tilt-shift-diorama` for a softer look.
 - **Stage 3c (rights and safety):** every claim must be true and provable; no fake reviews, no before/after the product cannot deliver, no real people or brands without permission. Check the platform's ad rules for the category (health, money, alcohol and dating are restricted).
 - **Stage 4 (script):** hook in the first second, the offer by the middle, one call to action at the end, said and shown. 15 to 30 seconds.
 - **Stage 13 (package):** the cover, the headline, the button text, and every size the platform needs (9:16, 1:1, 16:9).

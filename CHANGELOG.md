@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.32.0
+
+- **Proven formats** (guides/idea.md): judge a page by its worst video, not its biggest hit. New `ideas.mjs --formats videos.csv` marks young pages where every video passed a floor as steady and pages with a few hits among flops as a lottery to skip.
+- **Moving a format, not copying it:** five ways to change a proven format (place or year, look, topic, audience, question), a gap check, and event waves (the formats that repeat before a big release).
+- **Character series:** one cast, one set, a new small situation each episode.
+- **The size-gap ad** in guides/kits.md: the product as the giant thing in a tiny world that reacts to it.
+- guides/ai-video.md says generated pictures and clips carry hidden marks, and that code or Blender films do not, without being a way round labels or the paid-content rules.
+- The trend scout points new channels to the format check. Credited in CREDITS.md (public posts by Finn, @finnardley); no text, prompt or code copied.
+
 ## 3.31.0
 
 - **A method guide for every free tool** in guides/tools/: Blender, Unreal Engine, MetaHuman, Godot, Bevy (Rust), Unity, the built-in kit (HTML canvas, JavaScript, three.js, a headless browser, ffmpeg), HyperFrames, Motion Canvas, Manim, Synfig, OpenToonz, Krita, Pencil2D, Blender Grease Pencil, ffmpeg, DaVinci Resolve, Kdenlive and Shotcut, Natron, MPFB, Mixamo and Rhubarb Lip Sync (Remotion keeps guides/remotion.md). Each says when to use it and not, licence and install, how Claude drives it, the method step by step, pitfalls, and the real styles it makes best.

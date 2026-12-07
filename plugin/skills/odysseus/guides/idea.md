@@ -6,11 +6,12 @@ The idea decides most of a video's views before a frame is made. A great edit ca
 node scripts/ideas.mjs --angles "octopus intelligence"   # 16 ways into one topic, each with a draft title and a hook stance
 node scripts/ideas.mjs --series "castles"                # repeatable formats for a topic or channel
 node scripts/ideas.mjs --outliers videos.csv             # videos that beat their channel's usual views, and what they share
+node scripts/ideas.mjs --formats videos.csv              # channels whose format works every time, judged by the worst video
 node scripts/ideas.mjs --score ideas.txt --for shorts    # rank your list: clear, gap, specific, stakes, plus your own scores
 ```
 
 <!-- contents -->
-**Contents:** What a good idea is · Where ideas come from · Outliers · Their own words · Angles: many ways into one topic · Sharpen the idea · Test before you make · Scoring a list · Series · Short-form ideas · No slop in ideas · Check before you move on · Levels
+**Contents:** What a good idea is · Where ideas come from · Outliers · Proven formats · Their own words · Angles: many ways into one topic · Sharpen the idea · Test before you make · Scoring a list · Series · Short-form ideas · No slop in ideas · Check before you move on · Levels
 <!-- /contents -->
 
 ## What a good idea is
@@ -49,6 +50,23 @@ An outlier is a video that got far more views than its channel's usual video. It
 4. **Find your own angle on the same itch** with `--angles`. Never copy the video, its title or its thumbnail.
 
 **Example (Veritasium, 30 videos, December 2026).** At 1.5 times the median, the six outliers had no questions and no numbers in their titles, while a third of the other videos had each. They were bold statements of something hard to believe ("The Closest Thing We Have to Alien Technology", 6.9 times; "There Is Something Faster Than Light", 1.7 times) or a personal first-hand promise ("I finally saw quantum physics with my own eyes", 2.3 times). For that audience, a confident impossible statement beat a question. Six outliers is a hint, not a rule; check it on your own niche.
+
+## Proven formats
+
+An outlier is one video that beat its channel. A **proven format** is a whole page where every video did well, which says the format itself is wanted, not one lucky title. For starting a channel, the format matters more than any single hit.
+
+1. **Judge a page by its worst video.** Save the page's videos as `title,views,channel` and run `node scripts/ideas.mjs --formats videos.csv` (`--floor` is the views every video must pass, 50,000 by default). A young page (30 videos or fewer) where even the weakest passed the floor is **steady**: worth studying. A page with a few giant hits among many flops is a **lottery**: skip it, however big the hits.
+2. **Move it, don't copy it.** Take the format and its itch, then change one of these:
+   - **The place or the year.** A format that worked on one platform, or a few years ago, and barely exists where you post: an old picture-slideshow story rebuilt as an animated video, a vertical trend made as a long video, a format from another language.
+   - **The look.** The same shape in a style nobody in that niche uses (a "what if" told in a blocky game look, a story told in low-poly 3D). `find.mjs --like <slug>` finds a neighbour look.
+   - **The topic.** Keep the shape people love and swap the subject ("how to survive X" with an X nobody has done).
+   - **The audience.** The same format for viewers who have never seen it (a gaming format for a sports crowd).
+   - **The question.** "What if X" becomes "why X", "how X", or "X vs Y".
+3. **Check the gap.** Search the platform for the moved version. If it already has a dozen steady pages, move it again.
+
+**Event waves.** Before a big release (a game, a film, a phone, a sports final), new pages appear around it and many grow in weeks. The formats that repeat: everything to know before it comes out, what the new one can do that the old one could not, how big it is (maps or objects compared), the history of how it was made, an hour-by-hour first day, the last day with the old one, fan-made extras (a radio station, a loading screen, a poster), and "what if" shorts set in its world. Start before the date, use only footage and names you have the rights to (`guides/rights.md`), and expect the wave to fade within weeks of release.
+
+(The ideas in this section are credited in `CREDITS.md`.)
 
 ## Their own words
 
@@ -129,6 +147,7 @@ A series is one promise kept many times: the same shape and look, with a new sub
 - `node scripts/ideas.mjs --series "castles"` lists 12 formats (explained in 60 seconds, every one ranked, the real story of, what if, cheap vs expensive, day by day, map of, answering your questions, before and after, mistakes, the timeline, small detail).
 - **Write 10 episode titles before you start.** If you can't, it isn't a series yet.
 - **Same shape, new surprise.** Keep the format fixed; change the subject and the twist every time.
+- **A character series:** one cast, one set, a small new situation each episode. Keep the set and the cast; change only the situation. Wordless actions (a baby, a pet, an old couple doing something) travel to every language, and a returning cast gives people a reason to come back (`guides/characters.md` keeps them the same).
 - **Let the numbers choose.** After five episodes, make more of the kind that did best.
 
 ## Short-form ideas
@@ -163,4 +182,4 @@ A series is one promise kept many times: the same shape and look, with a new sub
 
 **Getting good.** Keep an idea list of 20 or more. Score it with `ideas.mjs --score` and your own click, make and edge scores. Run `--angles` on your best topic and pick the angle only you can make. Check the search results before you commit.
 
-**Pro.** Study outliers in your niche every month with `--outliers` and write down each itch. Build series around the formats that work for you. Test ideas as Shorts before long versions. Keep a record of every idea's scores beside its real results (`guides/lifecycle.md` stage 16), so your scoring gets better each month.
+**Pro.** Study outliers in your niche every month with `--outliers` and write down each itch; before starting a new channel, find a steady format with `--formats` and move it. Build series around the formats that work for you. Test ideas as Shorts before long versions. Keep a record of every idea's scores beside its real results (`guides/lifecycle.md` stage 16), so your scoring gets better each month.

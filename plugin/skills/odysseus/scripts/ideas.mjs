@@ -6,6 +6,7 @@
 //   node scripts/ideas.mjs --angles "octopus intelligence"     16 angles on one topic, each with a draft title and the hook it needs
 //   node scripts/ideas.mjs --series "castles"                  repeatable series formats for a topic or channel
 //   node scripts/ideas.mjs --outliers videos.csv [--times 3]   videos that beat their channel's usual views, and what they share
+//   node scripts/ideas.mjs --formats videos.csv [--floor 50000] [--max 30]   which channels run a format that works every time (judged by the worst video)
 //       CSV columns: title,views[,channel]  (export from YouTube Studio, vidIQ, NexLev or a spreadsheet)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -130,10 +131,11 @@ if (o.series) {
 }
 
 // ---- outliers
-if (o.outliers) {
-  if (!fs.existsSync(o.outliers)) { console.error('No file ' + o.outliers); process.exit(1); }
+const csvFile = o.outliers || o.formats;
+if (csvFile && csvFile !== true) {
+  if (!fs.existsSync(csvFile)) { console.error('No file ' + csvFile); process.exit(1); }
   const parse = line => { const out = []; let cur = '', q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(x => x.trim()); };
-  const lines = fs.readFileSync(o.outliers, 'utf8').split(/\r?\n/).filter(l => l.trim());
+  const lines = fs.readFileSync(csvFile, 'utf8').split(/\r?\n/).filter(l => l.trim());
   const head = parse(lines[0]).map(h => h.toLowerCase());
   const ti = head.findIndex(h => /title|name|video/.test(h)), vi = head.findIndex(h => /view/.test(h)), ci = head.findIndex(h => /channel|creator|account/.test(h));
   const body = ti >= 0 && vi >= 0 ? lines.slice(1) : lines;
@@ -143,6 +145,17 @@ if (o.outliers) {
   const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const byCh = {}; vids.forEach(v => (byCh[v.ch] = byCh[v.ch] || []).push(v));
   for (const k in byCh) { const m = med(byCh[k].map(v => v.views)) || 1; byCh[k].forEach(v => v.x = v.views / m); }
+  if (o.formats) {
+    // A format worth making is one where even the worst video did well on a young channel, not one with a few huge hits among flops.
+    const floor = +(o.floor || 50000), max = +(o.max || 30), f = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(Math.round(n));
+    const rows = Object.entries(byCh).map(([ch, l]) => { const v = l.map(x => x.views), worst = Math.min(...v), best = Math.max(...v), above = Math.round(100 * v.filter(x => x >= floor).length / v.length);
+      const verdict = l.length < 3 ? 'too few videos to judge' : worst >= floor && l.length <= max ? 'STEADY: worth studying' : worst >= floor ? 'steady, but an old page: the format may be crowded' : above < 50 || best >= 20 * med(v) ? 'LOTTERY: a few hits among flops, skip' : 'mixed';
+      return { ch, n: l.length, worst, mid: med(v), best, above, verdict }; }).sort((a, b) => b.worst - a.worst);
+    console.log(`Formats judged by the worst video (floor ${f(floor)} views, young page = ${max} videos or fewer).\n`);
+    for (const r of rows) console.log(`${r.ch.slice(0, 28).padEnd(28)} ${String(r.n).padStart(3)} videos  worst ${f(r.worst).padStart(6)}  middle ${f(r.mid).padStart(6)}  best ${f(r.best).padStart(6)}  ${String(r.above).padStart(3)}% over floor  ${r.verdict}`);
+    console.log('\nA steady page means the format itself is wanted, not one lucky video. Take the format and its itch, then change the look, the topic or the audience (guides/idea.md, "Proven formats"). Never copy the videos.');
+    process.exit(0);
+  }
   const times = +(o.times || 3), out = vids.filter(v => v.x >= times).sort((a, b) => b.x - a.x), rest = vids.filter(v => v.x < times);
   const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(Math.round(n));
   console.log(`${vids.length} videos, ${Object.keys(byCh).length} channel${Object.keys(byCh).length > 1 ? 's' : ''}. Outliers: ${out.length} at ${times}x their channel's middle views or more.\n`);
@@ -166,4 +179,5 @@ if (o.outliers) {
 console.log(`node scripts/ideas.mjs --score ideas.txt [--for shorts]     (lines: idea | click 4 | make 3 | edge 5)
 node scripts/ideas.mjs --angles "topic"
 node scripts/ideas.mjs --series "topic"
-node scripts/ideas.mjs --outliers videos.csv [--times 3]`);
+node scripts/ideas.mjs --outliers videos.csv [--times 3]
+node scripts/ideas.mjs --formats videos.csv [--floor 50000]`);

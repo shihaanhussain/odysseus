@@ -109,6 +109,7 @@ Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.m
 - **Label realistic AI content.** YouTube asks creators to disclose realistic altered or synthetic content, and TikTok and Meta label AI content. Read each platform's current rule.
 - **No real people's likenesses** without permission, and no AI pictures of real events passed off as records (`guides/research.md`).
 - **No copyrighted characters,** logos or a living artist's recognisable style.
+- **Generated pictures and clips carry hidden marks.** Most image and video models stamp an invisible watermark or a content record (such as SynthID or C2PA) that platforms can read, so assume they know it is AI. A film drawn in code or rendered in Blender has no such mark, which is one more reason the free ways suit a channel; it is not a way round the rules: realistic content still needs its label, and copied or mass-made work is still not paid.
 - **Mass-made, near-identical AI videos** are not paid on YouTube ("inauthentic content"). AI as a tool inside a real process is fine; AI as the whole process is not what people watch (`guides/lifecycle.md` stage 0).
 
 ## No slop with video models
