@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.30.1
+
+- The tool advisor (advise.mjs) now knows every tool in guides/engines.md and offers each when a problem calls for it: Remotion, HyperFrames, Synfig, Pencil2D, Blender Grease Pencil, Shotcut, Unity, MPFB, Mixamo and MetaHuman join Unreal, Godot, Bevy, Motion Canvas, Manim, OpenToonz, Krita, Natron, DaVinci Resolve and Kdenlive.
+
 ## 3.30.0
 
 - **Blender shots.** New guide guides/blender.md: the Blender shot method (approved key still, shot brief, one 4K test still, a render under three hours under watch.mjs) with house rules, a fixes table, timing and lens tables, overlays, loops, physics, instancing, Blender 5 traps and what to do when a shot is not working. Rewritten in our own words from the finn-x-blender-mcp skill (credited).
