@@ -3,6 +3,7 @@
 // The agent translates (or a connected translation or voice tool does, quoted first); this script makes the sheets and checks them.
 //   node scripts/translate.mjs --sheet words.srt --to es,hi,pt     words.es.srt ... with every line marked [TRANSLATE], and translate.md (how to)
 //   node scripts/translate.mjs --check words.es.srt [--from words.srt]   same cues and times as the master, nothing left untranslated, short enough to read
+//   node scripts/translate.mjs --dub words.es.srt [--clips <folder>]   lines for a voice tool, each said in its time; then the clips joined on the film's times
 //   node scripts/translate.mjs test
 // shortcut: SRT only (VTT: convert with ffmpeg -i in.vtt out.srt first)
 import './oops.js'; // plain-English errors
@@ -40,8 +41,13 @@ export function check(cues, master, lang) {
   return bad;
 }
 
+// can each cue be said in its time? about 2.8 words a second (Chinese, Japanese, Korean: 6 characters)
+export const dubFit = (cues, lang) => cues.map((c, i) => { const t = c.lines.join(' '), d = c.end - c.start, need = WIDE.test(lang || '') ? [...t.replace(/\s/g, '')].length / 6 : t.split(/\s+/).filter(Boolean).length / 2.8;
+  return need > d * 1.15 ? `cue ${i + 1}: needs about ${need.toFixed(1)} s, has ${d.toFixed(1)} s` : ''; }).filter(Boolean);
+
 if (pos[0] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };
+  ok(dubFit(parse('1\n00:00:00,000 --> 00:00:01,000\nuna frase con demasiadas palabras para decirla en un segundo\n'), 'es').length === 1 && !dubFit(parse('1\n00:00:00,000 --> 00:00:02,000\nHola a todos\n'), 'es').length, 'a dub line that cannot be said in time is flagged');
   const m = parse('1\n00:00:00,000 --> 00:00:02,000\nThe flood came at noon.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n');
   ok(m.length === 2 && m[1].start === 2, 'parse');
   ok(check(parse('1\n00:00:00,000 --> 00:00:02,000\nLa inundación llegó a mediodía.\n\n2\n00:00:02,000 --> 00:00:04,000\nBoston\n'), m, 'es').length === 0, 'a good translation passes (names may stay)');
@@ -69,5 +75,23 @@ if (o.sheet) {
 if (o.check) {
   const f = String(o.check), cues = parse(fs.readFileSync(f, 'utf8')), master = o.from && o.from !== true ? parse(fs.readFileSync(String(o.from), 'utf8')) : null, bad = check(cues, master, langOf(f));
   console.log(bad.length ? bad.map(x => 'FIX   ' + x).join('\n') : `ok    ${cues.length} cues, all translated, readable in time${master ? ', on the master\'s times' : ''}`); process.exit(bad.length ? 2 : 0);
+}
+if (o.dub) {
+  // a voice in another language: each checked cue becomes one line for the voice tool, said inside its own time
+  const f = String(o.dub), lang = langOf(f), cues = parse(fs.readFileSync(f, 'utf8')), base = f.replace(/\.srt$/i, ''), fit = dubFit(cues, lang);
+  if (!o.clips || o.clips === true) {
+    fs.writeFileSync(`${base}.dub.txt`, cues.map((c, i) => `${String(i + 1).padStart(3, '0')}  ${c.start.toFixed(2)} s, at most ${(c.end - c.start).toFixed(1)} s:  ${c.lines.join(' ')}`).join('\n') + '\n');
+    console.log(`Wrote ${base}.dub.txt: ${cues.length} lines for the voice tool (quote its price first). Save each as cue_001.wav, cue_002.wav ... in one folder, then:\n  node scripts/translate.mjs --dub ${f} --clips <that folder>` + (fit.length ? '\n\nShorten these first, or they will not fit their time:\n' + fit.map(x => '  ' + x).join('\n') : ''));
+    process.exit(fit.length ? 2 : 0);
+  }
+  const { spawnSync } = await import('node:child_process'), dir = String(o.clips), dur = w => +spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', w], { encoding: 'utf8' }).stdout.trim();
+  const clips = cues.map((c, i) => ({ c, w: path.join(dir, `cue_${String(i + 1).padStart(3, '0')}.wav`) })).filter(x => fs.existsSync(x.w));
+  if (clips.length < cues.length) { console.log(`${cues.length - clips.length} of ${cues.length} clips are missing in ${dir} (cue_001.wav ...).`); process.exit(2); }
+  // a line a little long is sped up to 15% to fit; longer than that must be shortened and said again
+  const over = [], filt = clips.map(({ c, w }, i) => { const k = dur(w) / Math.max(c.end - c.start, 0.1); if (k > 1.15) over.push(`cue ${i + 1}: ${(k * 100 - 100).toFixed(0)}% too long`); return `[${i}:a]${k > 1 ? `atempo=${Math.min(k, 1.15).toFixed(3)},` : ''}adelay=${Math.round(c.start * 1000)}:all=1[a${i}]`; });
+  if (over.length) { console.log('Too long to fit even sped up; shorten the words and record again:\n' + over.map(x => '  ' + x).join('\n')); process.exit(2); }
+  const out = `${base}.dub.wav`, r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...clips.flatMap(x => ['-i', x.w]), '-filter_complex', filt.join(';') + ';' + clips.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${clips.length}:normalize=0`, out], { stdio: 'inherit' });
+  if (r.status) process.exit(1);
+  console.log(`Wrote ${out}: the ${NAMES[lang] || lang} voice on the film's times. Mix it under the same music and effects (mix.mjs), and label an AI voice where the platform asks (rights.mjs --disclose).`); process.exit(0);
 }
 console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//   node')).map(l => l.slice(3)).join('\n'));

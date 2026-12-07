@@ -5,6 +5,7 @@
 //   node scripts/money.mjs --estimate --views 50000 --niche education [--for shorts]
 //   node scripts/money.mjs --sponsor --views 8000 [--for youtube|shorts|tiktok|instagram] [--cpm 25]
 //   node scripts/money.mjs --plan [--level first|good|pro]
+//   node scripts/money.mjs --deal <project> --brand "Acme" [--price 800]   a deal sheet in money.md; --deal <project> alone lists what is not settled
 // Every number is a rough range creators reported up to late 2026. Programmes change: read the platform's own page.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -30,6 +31,21 @@ export function youtube({ subs, hours, shorts, uploads }) {
   });
 }
 
+// a sponsor or client deal, written down before any work starts, so nothing agreed in a message is lost
+const DEAL = ['Brand and contact', 'What we deliver (videos, length, posts, links)', 'Dates (draft, their review, post)', 'Rounds of changes included', 'Where and how long they may use it', 'Exclusivity (no rival brands until)', 'Price and when it is paid', 'Paid-promotion label on every post', 'Signed by both (PdfCraft or any PDF tool)', 'Invoice sent and paid'];
+export const dealGaps = md => (md.split(/^## Deal:/m).slice(1)).flatMap(b => { const name = b.split('\n')[0].trim(); return DEAL.filter(k => { const m = b.match(new RegExp(`\\*\\*${k.replace(/[()]/g, '\\$&')}:\\*\\*\\s*(.*)`)); return !m || !m[1].trim() || /_{3,}/.test(m[1]); }).map(k => `${name}: ${k}`); });
+if (o.deal) {
+  const path = await import('node:path'), d = String(o.deal), f = path.join(d, 'money.md'), md = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '# Money\n';
+  if (o.brand && o.brand !== true) { fs.writeFileSync(f, md.replace(/\s*$/, '\n\n') + `## Deal: ${o.brand}\n\n` + DEAL.map(k => `- **${k}:** ${k === 'Price and when it is paid' && o.price ? o.price + ', paid ______' : '______'}`).join('\n') + '\n');
+    console.log(`Added the deal sheet for ${o.brand} to ${f}. Fill every line with the brand before starting work; the money stage waits for it.`); process.exit(0); }
+  const g = dealGaps(md); console.log(g.length ? 'Not settled yet:\n' + g.map(x => '  ' + x).join('\n') : 'Every deal is written down in full.'); process.exit(g.length ? 2 : 0);
+}
+if (o.test) {
+  const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };
+  const full = '## Deal: Acme\n' + DEAL.map(k => `- **${k}:** yes`).join('\n');
+  ok(dealGaps(full).length === 0 && dealGaps(full.replace('**Rounds of changes included:** yes', '**Rounds of changes included:** ______')).length === 1, 'finds an unsettled line');
+  console.log('money self-test: ok'); process.exit(0);
+}
 if (o.check) {
   let res;
   if (/tiktok/.test(plat)) {

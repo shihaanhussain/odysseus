@@ -52,6 +52,11 @@ Every approval is plain English, not code; ask as few times as possible, all at 
 | A crash or restart loses nothing (renders resume, brain backed up daily, full drive refused) | yes | render.mjs --parts, brain-store.js, watch.mjs |
 | Two chats never work the same stage | yes, Claude Code only | agents.mjs |
 | Suggests the tools a pipeline is missing, before they are missed | yes, list kept by hand | advise.mjs |
+| Safe for every viewer: flashing, captions, colour blindness | yes | qc.mjs |
+| Names said right; notes closed; deals written down | yes | say.mjs, notes.mjs, money.mjs --deal |
+| Finish by hand in an editor app; dub into other languages | yes, EDL cuts only | handoff.mjs, translate.mjs --dub |
+| Projects backed up off the drive; the skill updates itself cleanly | yes | archive.mjs --backup, update.mjs |
+| Every stage checked against a studio, every release | yes | evals/studio-checklist.md |
 | Errors in plain English | yes | oops.js |
 | Every release graded; any version can come back | yes | tools/evals.mjs, evals/, fallback/, git tags |
 | Proven end to end | dry run only (idea, both stops, post, 28-day numbers, SEQUEL, follow-up made); real work not yet | first real channel |

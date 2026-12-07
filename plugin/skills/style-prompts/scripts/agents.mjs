@@ -36,22 +36,22 @@ const AGENTS = [
   ['research', 'researcher', 'Find a source for every claim. A claim without a source is cut, not softened.', 'facts.md where facts.mjs --check passes', 'the facts and their sources'],
   ['plan', 'planner', 'Pick the way of making, the budget, the test and the backup, and date every stage back from the post date.', 'brief.md plan lines (brief.mjs --check passes) and budget.txt', 'the money, the time and the way of making'],
   ['rights', 'rights clearer', 'List every asset with its licence and proof, get consent for every person and voice, and set the AI and paid-promotion labels. Anything without a permission you can prove is replaced, not risked.', 'rights.md where rights.mjs --check and --scan pass', 'what is used and on what licence'],
-  ['script', 'writer', 'Write the script on the retention arc: triple hook in the first 4 s, a rehook every 10-15 s, payoff and tease. Every line labelled.', 'script.txt with SEE / HEAR blocks; facts.mjs --script finds nothing unsourced', 'the words, read aloud'],
+  ['script', 'writer', 'Write the script on the retention arc: triple hook in the first 4 s, a rehook every 10-15 s, payoff and tease. Every line labelled, and every name in say.md with how it is said (say.mjs).', 'script.txt with SEE / HEAR blocks; facts.mjs --script finds nothing unsourced', 'the words, read aloud'],
   ['board', 'board artist', 'Turn the script into a shot list, boards and an animatic; one moment per shot, locked to a word of the voice.', 'board/shots.md and the board pictures', 'the shots and their order'],
   ['look', 'art director', 'Pick one style from the library that fits the idea, and check it against guides/no-slop.md.', 'the Look line in brief.md with a library slug (project.mjs pick look <slug>)', 'the look'],
   ['camera', 'cinematographer', 'Give every shot a size, angle, lens and move that serves the beat; no move without a reason.', 'SHOT: lines in script.txt where camera.mjs --check passes', 'the camera plan'],
   ['light', 'gaffer', 'Write a light card per scene: key, fill, back, colour and the source you can point at.', 'lights.md, then project.mjs done light', 'the light cards'],
   ['make', 'maker', 'Make every shot: shoot list or generation prompts, then the files, named shot01_v01.', 'every shot in make/', 'every shot exists and none looks generic'],
-  ['edit', 'editor', 'Cut to the arc: no dead stretch over 4 s (pace.mjs), cuts on action, the picture locked.', 'the cut in edit/', 'the locked picture'],
+  ['edit', 'editor', 'Cut to the arc: no dead stretch over 4 s (pace.mjs), cuts on action, every review note fixed (notes.mjs), the picture locked; handoff.mjs gives the cut to an editor app when the maker wants a hand finish.', 'the cut in edit/', 'the locked picture'],
   ['sound', 'sound designer', 'Voice, music and a Foley sound for every move; mix to the platform loudness.', 'sound/mix.wav that passes mix.mjs --check', 'the mix'],
-  ['finish', 'finisher', 'Grade, captions and the export for the platform; subtitles in other languages when the maker wants them (translate.mjs).', 'the export in out/ (grade.mjs --check, export.mjs)', 'the finished film'],
+  ['finish', 'finisher', 'Grade, captions and the export for the platform; subtitles or a dubbed voice in other languages when the maker wants them (translate.mjs). Nothing goes out until qc.mjs passes: no flashing that can cause seizures, captions readable, the colour-blind sheet looked at.', 'the export in out/ (grade.mjs --check, export.mjs)', 'the finished film'],
   ['screen', 'test screener', 'Write the screening sheet and tell the maker how to run it with 3 to 5 fresh viewers; then read it and name the moments two or more viewers lost. Never invent viewers.', 'screening.md with real viewers, read by screen.mjs --read, and the changes decided', 'what to change before publishing'],
   ['package', 'packager', 'Thumbnail and title that keep the promise, tested at phone size.', 'thumbnail and cover in out/, the final title in brief.md', 'title and thumbnail'],
   ['publish', 'publisher', 'Post at the planned time with the description, tags, captions file and chapters.', 'the post plan from publish.mjs --plan, the link in project.json notes', 'pressing publish (the maker does it)'],
   ['promote', 'promoter', 'Run the first hour and the cut-downs from promote.mjs; sort the comments and draft every reply for the maker to post (comments.mjs); no engagement bait.', 'the dated promotion plan done', 'what is posted where'],
   ['measure', 'analyst', 'Log the numbers after a day, a week and a month, and say one change for the next video.', 'results in project.json (project.mjs log) and a line from project.mjs learn', 'the lesson to keep'],
-  ['money', 'business manager', 'Say which money streams fit this video and this channel now (money.mjs), price any sponsor from median views, set the labels, and log what it earned after a month.', 'money.md filled and project.mjs log --earned', 'how this video earns, and the price of any deal'],
-  ['archive', 'archivist', 'Pack the project with checksums, keep reusable parts in the library with their licences, list heavy files for the maker to back up or delete, and write the next idea.', 'archive.json, library entries, and the next idea in ideas.txt', 'what is kept, and what is made next'],
+  ['money', 'business manager', 'Say which money streams fit this video and this channel now (money.mjs), price any sponsor from median views, set the labels, write any deal down in full before work starts (money.mjs --deal), and log what it earned after a month.', 'money.md filled and project.mjs log --earned', 'how this video earns, and the price of any deal'],
+  ['archive', 'archivist', 'Pack the project with checksums, back it up off this drive and check it (archive.mjs --backup) before anything is deleted, keep reusable parts in the library with their licences, list heavy files for the maker to back up or delete, and write the next idea.', 'archive.json, library entries, and the next idea in ideas.txt', 'what is kept, and what is made next'],
 ];
 const KEYS = AGENTS.map(a => a[0]);
 // the maker is asked only at these: every other stage is approved by its own check and reviewed together at the next stop
@@ -136,6 +136,8 @@ if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
   save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
   if (o.approve) {
+    const opn = (s.project.notes || []).filter(n => !n.done);
+    if (opn.length && !o.force) { console.error(`Not approved: ${opn.length} review note(s) still open, first: "${opn[0].note}". Fix them and mark each done: ${S('notes.mjs')} ${d}`); process.exit(2); }
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     const nx = KEYS[KEYS.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);

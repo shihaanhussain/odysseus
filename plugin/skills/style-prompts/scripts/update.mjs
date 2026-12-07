@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// Is there a newer Style Bible, and a clean way to move to it.
+//   node scripts/update.mjs            this version and the newest release (reads only; needs git and the internet)
+//   node scripts/update.mjs --yes      after the maker's yes: replaces this skill folder with the newest release, removing
+//                                      files the new version no longer has. The brain (~/.style-bible) and projects are not touched.
+//   node scripts/update.mjs test
+import './oops.js'; // plain-English errors
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const REPO = 'https://github.com/shihaanhussain/style-bible', SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+export const newest = tags => tags.map(t => (t.match(/refs\/tags\/v(\d+\.\d+\.\d+)$/) || [])[1]).filter(Boolean).reduce((m, v) => !m || newer(v, m) ? v : m, '');
+
+if (process.argv[2] === 'test') {
+  const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };
+  ok(newer('3.10.0', '3.9.9') && !newer('3.9.9', '3.10.0') && !newer('3.2.0', '3.2.0'), 'compares versions as numbers');
+  ok(newest(['a\trefs/tags/v3.9.0', 'b\trefs/tags/v3.20.1', 'c\trefs/tags/v3.19.0']) === '3.20.1', 'finds the newest tag');
+  console.log('update self-test: ok'); process.exit(0);
+}
+const here = (fs.existsSync(path.join(SKILL, 'VERSION')) ? fs.readFileSync(path.join(SKILL, 'VERSION'), 'utf8').trim() : '') || 'unknown';
+const r = spawnSync('git', ['ls-remote', '--tags', '--refs', REPO], { encoding: 'utf8', timeout: 15000 });
+if (r.status) { console.log(`This is Style Bible ${here}. Could not reach ${REPO} to check for a newer one (no internet or no git); nothing changed.`); process.exit(0); }
+const top = newest(r.stdout.split(/\r?\n/));
+if (here !== 'unknown' && !newer(top, here)) { console.log(`Style Bible ${here} is the newest.`); process.exit(0); }
+if (!process.argv.includes('--yes')) { console.log(`Style Bible ${top} is out (this is ${here}). What changed: ${REPO}/blob/main/CHANGELOG.md\nAsk the maker once; with their yes: node scripts/update.mjs --yes (the brain and projects are kept).`); process.exit(0); }
+if (!fs.existsSync(path.join(SKILL, 'SKILL.md'))) { console.error(`${SKILL} does not look like the Style Bible folder; nothing changed.`); process.exit(1); }
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-update-'));
+const c = spawnSync('git', ['-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1', '--branch', 'v' + top, REPO, tmp], { stdio: 'inherit' });
+const src = path.join(tmp, 'plugin', 'skills', 'style-prompts');
+if (c.status || !fs.existsSync(path.join(src, 'SKILL.md'))) { fs.rmSync(tmp, { recursive: true, force: true }); console.error('The download failed; nothing changed.'); process.exit(1); }
+// copy the new version over, then remove what it no longer has (only inside this skill folder)
+const list = d => fs.readdirSync(d, { recursive: true }).map(String).filter(f => fs.statSync(path.join(d, f)).isFile());
+const keep = new Set(list(src).map(f => path.normalize(f)));
+fs.cpSync(src, SKILL, { recursive: true });
+const gone = list(SKILL).filter(f => !keep.has(path.normalize(f)) && !/^node_modules/.test(f));
+gone.forEach(f => fs.rmSync(path.join(SKILL, f)));
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`Updated to Style Bible ${top}${gone.length ? `; removed ${gone.length} old file(s)` : ''}. Start a new chat so it loads.`);

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Archive and reuse: pack a finished video, keep its reusable parts in a library, and turn it into the next videos. See guides/archive.md.
 //   node scripts/archive.mjs --pack <project folder>                         archive.json: files, sizes, checksums, picks, results, licences; lists heavy files (deletes nothing)
+//   node scripts/archive.mjs --backup <project folder> --to <second drive folder | rclone remote:path>   copies it off this drive and checks every file
 //   node scripts/archive.mjs --keep <file> --as character --name "Mara" [project folder] [--library <dir>]
 //   node scripts/archive.mjs --library [<dir>]
 //   node scripts/archive.mjs --next <project folder>
@@ -34,7 +35,19 @@ if (o.pack) {
   const heavy = fl.filter(f => !f.file.startsWith('out/')).sort((x, y) => y.bytes - x.bytes).slice(0, 8).filter(f => f.bytes > 20 * 1048576);
   if (heavy.length) console.log('Heaviest working files (keep on a backup drive or delete the failed tries; nothing was deleted):\n' + heavy.map(f => `  ${mb(f.bytes).padStart(9)}  ${f.file}`).join('\n'));
   for (const w of warn) console.log('  NOTE ' + w);
-  console.log('Back up the folder now: three copies, two kinds of storage, one away from home.');
+  console.log(`Back up the folder now, before deleting anything: node scripts/archive.mjs --backup ${d} --to <a second drive or an rclone remote>`);
+} else if (o.backup) {
+  // a copy on another drive or in the cloud, checked file by file; heavy files may be deleted only after this passes
+  const d = path.resolve(o.backup === true ? '.' : o.backup), p = project(d), to = o.to && o.to !== true ? String(o.to) : '';
+  if (!to) { console.error('Where to? --to E:/backups (another drive) or --to remote:videos (rclone)'); process.exit(1); }
+  const remote = /^[^\/:]{2,}:/.test(to), dest = remote ? to.replace(/\/?$/, '') + '/' + path.basename(d) : path.join(path.resolve(to), path.basename(d));
+  if (!remote && path.parse(path.resolve(to)).root.toLowerCase() === path.parse(d).root.toLowerCase()) console.log('Note: that is the same drive as the project. A dead disk loses both; use another drive or a cloud remote.');
+  let bad = [];
+  if (remote) { const { spawnSync } = await import('node:child_process'), c = spawnSync('rclone', ['copy', d, dest], { stdio: 'inherit' }), k = spawnSync('rclone', ['check', d, dest], { encoding: 'utf8' }); if (c.status || k.status) bad = ['rclone reported differences: ' + (k.stderr || '').split('\n').slice(-3).join(' ')]; }
+  else { fs.cpSync(d, dest, { recursive: true }); bad = walk(d).map(f => path.relative(d, f)).filter(f => !fs.existsSync(path.join(dest, f)) || hash(path.join(d, f)) !== hash(path.join(dest, f))); }
+  if (bad.length) { console.log(`Backup NOT complete, ${bad.length} file(s) differ: ${bad.slice(0, 5).join(', ')}. Delete nothing; run it again.`); process.exit(2); }
+  p.backups = [...(p.backups || []), { to: dest, date: new Date().toISOString().slice(0, 10) }]; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  console.log(`Backed up and checked: ${dest}. Heavy working files may now be deleted, with the maker's yes.`);
 } else if (o.keep) {
   const src = path.resolve(o.keep), d = pos[0] ? path.resolve(pos[0]) : null, kind = String(o.as || 'other').toLowerCase();
   if (!fs.existsSync(src)) { console.error(`No ${o.keep}.`); process.exit(1); }

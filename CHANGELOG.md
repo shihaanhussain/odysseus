@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.21.0
+
+All ten gaps from the studio audit (evals/studio-audit-2026-12-06.md):
+- Flashing check: `qc.mjs` fails a film with more than 3 flashes a second over a quarter of the screen, or red flashing; the finish stage waits for it.
+- Accessibility: `qc.mjs` also checks caption size and outline, and makes a colour-blind sheet of the film and thumbnail.
+- Pronunciation: `say.mjs` lists every name in the script that say.md does not cover, and gives the voice tool the script with names spelled as said; the script stage waits for it.
+- Project backup: `archive.mjs --backup <project> --to <drive or rclone remote>` copies it off the drive and checks every file; the archive stage waits for it.
+- Timed review notes: `notes.mjs`; a stop is not approved while one is open.
+- Editor hand-off: `handoff.mjs` writes the cut as an EDL that Resolve, Premiere and other editors open.
+- Updates: `update.mjs` says when a newer version is out and, with a yes, replaces the skill folder cleanly.
+- Dubbing: `translate.mjs --dub` gives the voice tool timed lines and joins the clips on the film's times.
+- Deals: `money.mjs --deal` writes every sponsor or client deal down in full; the money stage waits for it.
+- A studio checklist (evals/studio-checklist.md): a release fails if any row says missing.
+- Test sheet: 74 rules, 37 commands.
+
 ## 3.20.1
 
 - The tool advisor also suggests the seven free open-source Craft apps (FilmCraft, EffectCraft, PhotoCraft, VectorCraft, LightCraft, DesignCraft, PdfCraft) as stand-ins for the Adobe apps, marked to try on a copy first.
