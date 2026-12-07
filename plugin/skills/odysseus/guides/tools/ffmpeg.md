@@ -1,0 +1,28 @@
+# ffmpeg: joining, encoding, levelling and checking
+
+**Use it for** every film: frames to MP4, joining shots, laying sound, levelling loudness, resizing, captions burned in, checks. This skill's scripts call it; most makers never type it. **Not for** creative editing by hand (Resolve, Kdenlive).
+
+**Licence and install.** Free and open source (LGPL or GPL by build): https://ffmpeg.org/download.html. `doctor.mjs` says if it is installed.
+
+## The commands this skill relies on
+
+- **Frames to a web MP4:** `ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 picture.mp4`
+- **Transparent overlay:** `ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le overlay.mov`
+- **Join shots of the same size and codec:** a list file (`file 'a.mp4'` per line), then `ffmpeg -f concat -safe 0 -i list.txt -c copy film.mp4`
+- **Sound under picture:** `ffmpeg -i picture.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest film.mp4`
+- **Loudness for the web:** `-af loudnorm=I=-14:TP=-1.5:LRA=11` (the target for each platform is in `guides/sound.md`; `mix.mjs` does this for you)
+- **Vertical from a frame size:** scale and pad, never stretch: `-vf "scale=1080:-2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2"` (better: render vertical in the first place)
+- **A still to check:** `ffmpeg -ss 4.5 -i film.mp4 -frames:v 1 still.png`
+- **What a file is:** `ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of compact film.mp4`
+
+## Method
+
+Use the scripts first (`render.mjs`, `finish.mjs`, `mix.mjs`, `export.mjs`, `qc.mjs`); type ffmpeg only for what they do not cover. One simple command per call, so the maker can allow it once (`guides/permissions.md`).
+
+## Pitfalls
+
+`yuv444p` or 10-bit H.264 that phones will not play (always `-pix_fmt yuv420p`); `-c copy` across clips with different sizes or codecs (re-encode); a frame rate change that drops or doubles frames (keep the source rate).
+
+## Styles it makes best
+
+Every style: it is the last step of all of them.

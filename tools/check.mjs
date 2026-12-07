@@ -16,7 +16,7 @@ for(const [k,r] of Object.entries(recipes))if(!(r.finish in fin))bad.push(k+': n
 for(const o of S){const d=detail(o,PL,'a lighthouse'),v=video(o,PL,'a lighthouse');if(d.prompt.length<2600||d.negative.length<700)bad.push(o.slug+': detailed prompt is short');if(v.length<2500||/undefined|NaN/.test(v+d.prompt+d.negative))bad.push(o.slug+': video plan is broken')}
 for(const o of S){let l;try{l=look(o.slug)}catch(e){}if(!l||!l.build||!l.engine)bad.push(o.slug+': no film settings')}
 for(const k in notes)if(!seen.has(k))bad.push(k+': notes for a style that does not exist');
-for(const f of fs.readdirSync('plugin/skills/odysseus/guides'))for(const [,c] of fs.readFileSync('plugin/skills/odysseus/guides/'+f,'utf8').matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g))if(!seen.has(c))bad.push('guide '+f+': no style '+c);
+for(const f of fs.readdirSync('plugin/skills/odysseus/guides',{recursive:true}).map(String).filter(f=>f.endsWith('.md')))for(const [,c] of fs.readFileSync('plugin/skills/odysseus/guides/'+f,'utf8').matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g))if(!seen.has(c))bad.push('guide '+f+': no style '+c);
 const N=JSON.parse(fs.readFileSync('plugin/skills/odysseus/scripts/names.json','utf8'));
 for(const k in N)for(const x of N[k].split(' '))if(!seen.has(x))bad.push('names.json '+k+': no style '+x);
 for(const [q,want] of Object.entries({'van gogh':'post-impressionist-swirl',watercolour:'watercolor',claymaton:'claymation-aardman',stickman:'stick-figure',spiderverse:'comic-book-2d-3d-hybrid-spider-verse','make it look like an old map':'portolan-map',warly:'warli',naruto:'masashi-kishimoto-wide-lens','cute kids bedtime story':'bedtime-story'}))if(search(S,q,N,1)[0]?.o.slug!==want)bad.push('search "'+q+'" does not give '+want);

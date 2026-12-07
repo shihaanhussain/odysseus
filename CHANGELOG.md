@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.31.0
+
+- **A method guide for every free tool** in guides/tools/: Blender, Unreal Engine, MetaHuman, Godot, Bevy (Rust), Unity, the built-in kit (HTML canvas, JavaScript, three.js, a headless browser, ffmpeg), HyperFrames, Motion Canvas, Manim, Synfig, OpenToonz, Krita, Pencil2D, Blender Grease Pencil, ffmpeg, DaVinci Resolve, Kdenlive and Shotcut, Natron, MPFB, Mixamo and Rhubarb Lip Sync (Remotion keeps guides/remotion.md). Each says when to use it and not, licence and install, how Claude drives it, the method step by step, pitfalls, and the real styles it makes best.
+- **Every style's video plan names the free tools that make it well**, with their guides, so the maker can pick. Every recipe has at least one.
+- The checks read guides in subfolders, check every style a tool guide names exists, and fail if a tool guide is not listed in guides/engines.md.
+
 ## 3.30.1
 
 - The tool advisor (advise.mjs) now knows every tool in guides/engines.md and offers each when a problem calls for it: Remotion, HyperFrames, Synfig, Pencil2D, Blender Grease Pencil, Shotcut, Unity, MPFB, Mixamo and MetaHuman join Unreal, Godot, Bevy, Motion Canvas, Manim, OpenToonz, Krita, Natron, DaVinci Resolve and Kdenlive.

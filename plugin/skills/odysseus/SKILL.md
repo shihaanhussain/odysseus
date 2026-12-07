@@ -100,7 +100,7 @@ Every agent may need a tool the maker does not have: a stats service (vidIQ, Nex
 | The whole road in depth, every stage at three levels | `guides/lifecycle.md` |
 | One stage's craft in depth, the guide for that stage only | `guides/idea.md`, `guides/research.md`, `guides/plan.md`, `guides/rights.md`, `guides/script.md`, `guides/storyboard.md`, `guides/direction.md`, `guides/characters.md`, `guides/camera.md`, `guides/lighting.md`, `guides/shooting.md`, `guides/ai-video.md`, `guides/editing.md`, `guides/sound.md`, `guides/colour.md`, `guides/captions.md`, `guides/vfx.md`, `guides/screening.md`, `guides/publishing.md`, `guides/promote.md`, `guides/measure.md`, `guides/money.md`, `guides/archive.md`, `guides/loop.md` |
 | Building a shot in 3D in Blender (the "Blender shots" styles, a hero object, x-ray, cutaway, 3D map or data, a 3D title or widget): key still, brief, test still, render budget, and the fixes | `guides/blender.md` |
-| Which free or open-source tool fits (Blender, Unreal Engine, Godot, Bevy in Rust, Motion Canvas, Manim, OpenToonz, Krita, Resolve and more): what each is good for, its licence and cost | `guides/engines.md` |
+| Which free or open-source tool fits (Blender, Unreal Engine, Godot, Bevy in Rust, Motion Canvas, Manim, OpenToonz, Krita, Resolve and more): what each is good for, its licence and cost, and a method guide for each tool (`guides/tools/`) | `guides/engines.md` |
 | Everything | open every file above |
 
 ## Names
