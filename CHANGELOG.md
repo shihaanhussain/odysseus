@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.18.0
+
+- A watchdog for long jobs: `watch.mjs --out <folder> -- <command>` closes a render, Blender job or export that writes nothing new for 20 minutes, with everything it started, and runs it again (three tries at most). `--done N` ends it once N frames exist.
+- A tidy-up: `watch.mjs --clean` lists Blender, ffmpeg and background browsers still running, with memory and age, at the start of every session; it closes only the ones the maker names, and never the maker's own browser.
+- Test sheet: 58 rules, 22 commands; as good as or better than 3.17.0.
+
 ## 3.17.0
 
 - Comments: `comments.mjs` sorts comments (questions, corrections, requests, praise, spam, abuse), says what each reply must do, drafts nothing it posts itself, and turns viewer requests into trends. The promoter agent runs it.
