@@ -54,6 +54,8 @@ Allowed, if you say so where the platform asks, and if the words are yours. Make
 - Write for speaking: short sentences, contractions, a question now and then.
 - Generate line by line, not the whole script at once, and choose the best take of each.
 - Add pauses where a person would breathe or think. Speed up lists, slow down the reveal.
+- **Names first.** Before voicing, list every name and how it is said (`node scripts/say.mjs <project>`), and give the voice the spoken spelling (Circe becomes "Sir-see") while the captions keep the real one. Listen to every name once the voice is made.
+- **One wrong word: re-voice that line only,** with the same voice and model, and splice it into its old slot, each piece padded and trimmed to its exact length (ffmpeg `apad,atrim`). Check the whole voice is still exactly as long, so nothing after it drifts out of sync.
 - Never use a real person's voice without their written yes.
 - An AI voice reading stock pictures with no point of view is what platforms now refuse to pay for ("inauthentic content" on YouTube since July 2025). The voice is a tool; the thinking must be yours.
 

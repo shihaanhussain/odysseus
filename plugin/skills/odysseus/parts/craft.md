@@ -3,7 +3,7 @@
 Part of the Odysseus skill. Commands are written from the skill's folder (the one with SKILL.md); when the shell starts elsewhere, give node the script's full path instead of cd. Read SKILL.md first: its rules always apply.
 
 <!-- contents -->
-**Contents:** Direction · Script · Storyboard · Edit · Sound · Ideas · Research and facts · Plan · Camera · Make: filming and video models · Finish: colour, effects, captions, export · Publish · Promote and measure
+**Contents:** Direction · Script · Storyboard · Edit · Sound · Ideas · Research and facts · Plan · Camera · Make: filming and video models · Finish: colour, effects, captions, export · Audit: jitters, dead frames, pauses, story (every film, before the maker sees it) · Publish · Promote and measure
 <!-- /contents -->
 
 ## Direction
@@ -133,6 +133,10 @@ node scripts/translate.mjs --sheet words.srt --to es,hi     # other languages: o
 ```
 
 Choose the look from the script's feeling and the caption style from the kind of video, never by default. Get word timings with `whisper-cli -ml 1` and fix every name and number before burning captions in. Look at the `--check` lists and at the cropped vertical exports before handing anything over.
+
+## Audit: jitters, dead frames, pauses, story (every film, before the maker sees it)
+
+Read `guides/audit.md` and run it end to end: frames (`node scripts/frames.mjs <frames or film> --sheet flags.jpg`, then look at every flag and every big jump), picture against line on a 1-per-second sheet, the finished file (frame count, no silence over 0.3 s, -14 LUFS, `pace.mjs`, `qc.mjs`), names said right, story beats sounded. Numbers say where to look; the eye decides. Run it again after every fix.
 
 ## Publish
 

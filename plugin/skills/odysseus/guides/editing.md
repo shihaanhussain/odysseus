@@ -86,7 +86,9 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 - **Shot length is the strongest choice you make.** Long shots ask the viewer to look; short ones push them on. Set it per section, not per video.
 - **Change pace with the story.** Faster in action and lists, slower for the big idea, the reveal, the worst moment and the ending.
 - **Shorts change picture every 1.5 to 3 seconds;** long videos breathe more, but something should change (a cut, a move, a graphic) at least every 10 seconds in an explainer.
-- **Hold the most important shot longer than feels safe.**
+- **Hold the most important shot longer than feels safe.** But any hold over 2.5 s must move: a slow push, a drift, the cast doing something.
+- **One picture per line, in story order,** each locked to the word that strikes. A line over about 4 seconds becomes two shots.
+- **Re-render only what changed.** Back up the timings, rebuild, move only the changed frames out and render those. And when a film has been patched for days, one clean rebuild on the template usually beats more patches.
 
 ## Cuts
 

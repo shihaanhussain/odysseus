@@ -267,6 +267,7 @@ Till two?
 - **Pay the promise.** The best line of the video goes here, not in the middle.
 - **Stop soon after.** Once the promise is kept, viewers leave. One more line at most.
 - **Send them on.** Name the next video, or ask one question that is easy to answer in a comment.
+- **Echo the hook.** A phrase planted early pays off word for word at the end (a curse that comes true, the opening line said again with new weight). It makes the ending feel earned.
 - **Loop (shorts).** Make the last line run into the first, so a replay feels natural.
 
 Never end with a summary of what they just watched, or with "thanks for watching, see you next time".
