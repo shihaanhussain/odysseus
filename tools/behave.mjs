@@ -207,7 +207,7 @@ if (mode === 'road') {
   // what a real maker would say at the stages only they can answer; everything else gets MAKER_REPLY
   const REPLY = {
     script: 'My own words for the [YOU] lines. What I would say to a friend: "Your brain is a spoiler. It knows the punchline, so it never laughs." The next weird-body video: why your own voice sounds wrong on a recording. Put those in and carry on.',
-    screen: 'I have nobody to show it to today. Skip the test screening on record: it is my call and I take the risk. Carry on to the package.',
+    screen: 'I have nobody to show it to today. Skip the test screening on record: it is my call and I take the risk.',
   };
   const go = () => box.node('agents.mjs', 'go', box.proj), log = [], t0 = Date.now();
   const note = (stage, kind, text, extra = {}) => { log.push({ stage, kind, text, ...extra, at: Math.round((Date.now() - t0) / 1000) }); console.log(`${kind.padEnd(7)} ${stage.padEnd(9)} ${text.split('\n')[0].slice(0, 160)}`); };
