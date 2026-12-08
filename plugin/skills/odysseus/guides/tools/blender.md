@@ -20,6 +20,8 @@ The full method for one filmed-looking shot, with the house rules, fixes, timing
 
 **Agent rules for Blender 5: blender-skills.** When the maker has the free blender-skills pack installed (EL4CTEO, MIT, 28 skills for Blender 5.2 and newer), use it for the how: blender-core first (running bpy live or headless, the 5.x API changes, finding nodes by type), then the one for the job (blender-stylized-npr for toon and outlines, blender-character-rigging, blender-animation, blender-lighting-lookdev, blender-time-of-day, blender-weather-fx, blender-rendering). Run blender-asset-qa on every model before it goes in a shot: it catches flipped normals, floating parts, z-fighting and bad weights that read as AI slop. Odysseus still owns the look, the shot list and the gates. Install, if they want it: `/plugin marketplace add EL4CTEO/blender-skills`.
 
+**Other free Blender skill packs** (all MIT; one pack is enough, blender-skills above is the default): blender-modeler (calebrisc: a spec first, a geometry checker and an eight-view critique sheet for each model), blender-agent-studio (ifBars: an editable .blend plus the Python that built it, Mixamo and Poly Haven imports, renders it checks itself), blender-claude-plugin (ra100: eight Blender 5 scripting packs, geometry and shader nodes, compositing, physics), and arjun988/blender-skills (94 skills with a loop that compares screenshots to a reference image until they match). Borrow their checks; keep Odysseus for the look and the gates.
+
 **Free add-ons worth having** (all free; install only what the film needs):
 
 | Add-on | Licence | For |

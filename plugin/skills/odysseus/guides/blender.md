@@ -210,6 +210,8 @@ A narrated Short of many cuts is still one `.blend`:
 
 ## Test still, then render
 
+**Every new model gets an eight-view sheet first** (front, back, left, right and top square-on, plus three corner views in perspective, on a plain grey floor in flat light), and a measured check: no floating or detached parts, no gaps where parts should meet, no flipped faces, real-world size. Most AI-slop tells in 3D are visible on this sheet and invisible from the shot camera. Fix the model, then light the shot.
+
 1. Render one 4K still at the hero moment (one per state for a shot with a big change), plus the opening frame, the closing frame and the frame the Check line names. While building, iterate at a quarter of the size with the same frame numbers, so the timing never changes. Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
 2. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
 3. Show the still. No full render until the maker approves it.
