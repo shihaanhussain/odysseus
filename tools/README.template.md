@@ -37,6 +37,10 @@ Say *"make a video about why octopuses have three hearts"*. A couple of minutes 
 - **Free by default:** every step runs in code with free, open-source tools. If you already pay for an image model or a voice (ElevenLabs, Fish Audio), it plugs them in, and it asks before spending a single credit.
 - **A whole crew when you want more:** say *"full mode"* and 21 agents take it from idea to results, stopping for your yes only twice.
 
+**See one made on the full road:** [*Why isn't the sky purple?*](docs/demo/why-isnt-the-sky-purple.mp4) (42 s, watercolor painted in code, a Fish Audio voice). Every file behind it, from the brief and the sources to the film and the mix, is in [examples/project-sky](plugin/skills/odysseus/examples/project-sky).
+
+[![Why isn't the sky purple? A blue sunset on Mars, painted in watercolor](docs/demo/why-isnt-the-sky-purple.jpg)](docs/demo/why-isnt-the-sky-purple.mp4)
+
 **The road, one agent per stage:**
 
 ```
