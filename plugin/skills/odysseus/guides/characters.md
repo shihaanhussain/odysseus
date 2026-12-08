@@ -64,6 +64,9 @@ One function draws the character from its card: the same proportions, colours an
 - **Check against the bible every time.** Lay the new picture next to `face-close.jpg`: jaw, nose, eyes, hairline, the one detail. If two of those differ, it is a different person.
 - **One or two people per picture.** Each extra person raises the chance that faces mix.
 
+### A 3D character from two pictures
+For a cast that must hold in a Blender or game-engine film: a front T-pose picture and a top view with spread fingers, turned into a low-poly textured mesh in Meshy (about $0.15) and rigged free in Mixamo. The same model in every shot, so it never drifts. `guides/tools/meshy.md`.
+
 ### A photo redrawn in a style (image to image)
 To turn a photo of a person into a drawn style, give the model two pictures: **IMAGE 1, a finished picture in the style** (for the hand-inked look, a portrait like `painted-ink-graphic-novel-portrait`), and **IMAGE 2, the photo**. Say plainly that the photo decides who it is, the build, pose, expression, clothes and framing, and IMAGE 1 decides only the ink and colour. In tools with a style slot, IMAGE 1 goes there. Add a sharp face crop of the same person as IMAGE 3 when the face drifts. Keep the photo's own shape, then check the result against the photo at full size: marks, scars, glasses and the hairline in the right places.
 

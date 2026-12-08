@@ -16,7 +16,7 @@ The full method for one filmed-looking shot, with the house rules, fixes, timing
 
 **Ready-made assets: BlenderKit.** The BlenderKit add-on (free, open source, GPL: https://www.blenderkit.com/get-blenderkit/) searches a large library of models (furniture, cars, buildings, props), materials and HDRI skies from inside Blender and drops them into the scene. Some assets are free without an account; a paid Full plan unlocks the whole library, so say which before using a paid one. Each asset shows its own licence: check it allows use in a posted film and note it in the rights sheet (`guides/rights.md`). Install: download the add-on zip, then Edit > Preferences > Add-ons > Install from disk, and enable it. Other free sources: Poly Haven (CC0 models, materials and HDRIs), Kenney (CC0 low-poly kits of props, buildings and characters: https://kenney.nl) and, through a Blender connector, Sketchfab and Poly Pizza. Ready-made assets fill a set fast; restyle them (materials, toon shading, the film's palette) so they match the look and do not read as stock.
 
-**People.** MPFB bodies (`guides/tools/mpfb.md`), Mixamo motions (`guides/tools/mixamo.md`), Rhubarb mouths (`guides/tools/rhubarb.md`). Never a hand-modelled hero person.
+**People.** MPFB bodies (`guides/tools/mpfb.md`), a rigged low-poly character from two pictures (`guides/tools/meshy.md`), Mixamo motions (`guides/tools/mixamo.md`), Rhubarb mouths (`guides/tools/rhubarb.md`). Never a hand-modelled hero person.
 
 ## Styles it makes best
 
