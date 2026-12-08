@@ -1,0 +1,43 @@
+# The end-to-end audit (stage before posting, every film)
+
+Learned making three inked explainer Shorts, where this pass (jitters, dead frames, pauses, story) is what took a film from good to finished. `qc.mjs` keeps viewers safe and `pace.mjs` checks the rhythm; this stage finds what makes a film feel cheap: a stray frame, a cast that pops in a frame late, a pause, a picture that contradicts its line. Run it on every film before the maker sees it, and again after every fix.
+
+The rule: **numbers say where to look, the eye decides.** Every flag gets looked at on a picture; every picture gets read against its words.
+
+## 1. Frames, before the finish pass (fixes are cheapest here)
+```sh
+node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
+```
+- FLASH: one odd frame between two that match. STUB: 1-11 frames between two cuts (a stray frame or a tail at a cut). FREEZE: 3+ identical frames inside a moving stretch.
+- Look at `flags.jpg` (before, flagged, after for each). Lightning, explosions, hit shakes, fast action and caption colour changes are fine. Everything else is a fix.
+- Also look at every big jump inside a shot, not only the flags. The eye finds what the numbers miss:
+  - **Cast pops in late:** an empty set for one frame before the people appear. Start the piece a tenth of a second later.
+  - **A piece crosses an old cut:** 1-3 frames of another scene or a far map before the real shot. Start after the old cut.
+  - **A tiny tail:** a few frames of a second angle at a shot's end. End before it.
+  - **A pop on the last frame:** someone vanishes one frame before the cut. End the shot's world time a hair early.
+  - **A see-through actor:** haze or light washing a character into a ghost. Bring them closer to camera or out of the haze; check on a test still.
+- Re-render only what changed: back up the timings, rebuild, move just the changed frames out, render, check again.
+
+## 2. Picture against line (the story)
+- Make a 1-per-second sheet of the cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" -frames:v 1 sheet.jpg` (16:9: `scale=256:144`).
+- Read every caption against its picture: is what we see true at this point of the story? Dead characters never come back; "alone" means alone; the place named is the place shown; one picture per line, in story order.
+- A picture that contradicts its line is a fix, never "close enough". Tell the maker if the fix is a judgement call, as one question.
+
+## 3. The finished file
+```sh
+ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,r_frame_rate,width,height:format=duration film.mp4
+ffmpeg -i film.mp4 -af "silencedetect=n=-40dB:d=0.3" -f null -        # no silence over 0.3 s = no awkward pauses
+ffmpeg -i film.mp4 -af "ebur128=framelog=quiet:peak=true" -f null -    # about -14 LUFS, true peak about -1 dBFS
+node scripts/frames.mjs film.mp4 --sheet flags.jpg                     # again on the final: overlays and grading can add flashes
+node scripts/pace.mjs film.mp4                                          # freezes, holds, silent motion
+node scripts/qc.mjs film.mp4 --project <folder>                         # flashing, captions
+```
+- Frame count = the edit's frames; the right size and frame rate; the ending lands (title card or last line finished, not cut off).
+- Every hold longer than 2.5 s must move (camera or cast); check it on the sheet.
+
+## 4. Words and sound
+- Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.
+- Every big story beat has its sound (a god's thunder, a door, a splash), under the voice, never over it. Flashes stay under 3 a second.
+
+## 5. Hand-over
+Show the maker the film with a plain list: what the audit found, what was fixed, the numbers (frames, longest silence, loudness), and any judgement call as one question. A "no" reopens that part; run the audit again after the fix.
