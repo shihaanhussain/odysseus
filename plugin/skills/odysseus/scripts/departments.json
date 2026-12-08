@@ -148,10 +148,16 @@
     { "role": "archivist", "duty": "Backup off this drive, checked file by file, before anything is deleted; reusable parts in the library with licences.", "catches": "the lost master" },
     { "role": "librarian", "duty": "The next idea written, the lessons proposed to the brain, the picks logged.", "catches": "a lesson learned and forgotten" }
   ],
+  "critic": [
+    { "role": "early-screening critic", "duty": "Watch blind, as a working critic for the viewer: one line on what it is, stars out of four, what works and what fails with timecodes, the frame that gives it away, SECOND VERDICT and a signature.", "catches": "a film its makers love and a stranger swipes" },
+    { "role": "audience stand-in", "duty": "Answer as the person the brief names, not as a colleague: would they watch to the end, would they trust it, would they come back?", "catches": "a film made for the crew" }
+  ],
   "watchdog": [
     { "role": "studio executive", "duty": "Every hand-in reviewed before the maker sees it: the checks run again, the cinema frame by frame, the hard questions answered, the verdict given.", "light": true, "catches": "anything the stage missed" },
     { "role": "sin counter", "duty": "Watch as CinemaSins would: count every sin, from a stray frame to a line that lies. The film is done when the count is zero and the counter has no video to make.", "light": true, "catches": "the sin that would have been the comment" },
-    { "role": "second reviewer", "duty": "A blind second pair of eyes on every cut and export (watchdog/<stage>-second.md): another model or another person, who has read nothing else.", "catches": "the blind spot one reviewer always has" },
+    { "role": "second reviewer", "duty": "The critic's blind review on every cut, finish and package (critic.mjs run, another model; or a person), signed, newer than the review, agreeing before the approve.", "catches": "the blind spot one reviewer always has, and the reviewer who agrees with themselves" },
+    { "role": "transcript checker", "duty": "transcript.mjs on the delivered file: every scripted word heard, every name said as say.md says; a line never heard is a refusal.", "catches": "the dropped line nobody noticed" },
+    { "role": "face auditor", "duty": "face.mjs on every clip against the reference face when a character appears: no frame under the threshold, no face missing where one should be.", "catches": "face drift by the numbers" },
     { "role": "continuity supervisor", "duty": "The ledger against the film: every change on screen accounted for in the Notes or in a caption the viewer reads.", "catches": "the continuity error even big films ship" },
     { "role": "sync and timing", "duty": "Sound on the frame of the action (cues.mjs), captions on the word, cuts on the beat; nothing early, nothing late.", "catches": "a hit two frames off" },
     { "role": "provenance clerk", "duty": "Every delivered file has a build record naming its sources; nothing hand-patched reaches the maker (provenance.mjs check).", "catches": "the patched export nobody rebuilt" }

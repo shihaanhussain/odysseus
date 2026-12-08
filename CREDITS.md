@@ -23,4 +23,6 @@
 - **Idea checks and more skills:** the angle, repeat and six-line brief checks in guides/idea.md draw on the content-ideas skill (bradautomates, MIT); the eight-view model sheet on blender-modeler (calebrisc, MIT); the watch, video-effects and Blender skill-pack notes describe those projects from their READMEs. Our own words; none of their text or code is included.
 - **Font:** Familjen Grotesk, SIL Open Font License, loaded from Google Fonts.
 
+- **The early-screening critic:** the maker asked for a review "like Roger Ebert" between the studio executive and themself; the critic's brief names that standard and copies no text of his. **The look gate:** from the maker's own incident of 2026-12-08, where an AI background reached an inked world because the rule check on the plan and the look test before the batch were skipped. **The sin counter:** the watchdog reviews to the standard CinemaSins set, named only; nothing of theirs is included.
+
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.

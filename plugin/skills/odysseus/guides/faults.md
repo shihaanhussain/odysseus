@@ -105,6 +105,12 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A stalled job holding the machine | `watch.mjs` idle restart |
 | The wrong file posted, the AI label missing, a platform limit broken | platform compliance (publish); `export.mjs --check` |
 | A takedown: music, likeness, logo, release | `rights.mjs`; music supervisor; releases |
+| An AI background, plate or full-frame AI picture in a drawn, coded or built world | `lookgate.mjs plan` (refuses the line); the art director |
+| A batch of pictures or renders started before one test still was put beside the references and approved | `lookgate.mjs check`; `agents.mjs brief make` refuses |
+| A line of the script never said in the delivered file, or words missed | `transcript.mjs` (whisper.cpp, free and local) |
+| A face that drifts from the reference across the clips | `face.mjs` (insightface, free and local); the dailies sheet |
+| A Done line with nothing behind it | the watchdog's evidence check on the department sheet |
+| A second opinion that is the executive's own words | `critic.mjs run` (another model writes it); the signed last verdict line |
 
 ## How to use the catalogue
 

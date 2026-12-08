@@ -20,21 +20,23 @@ The only stage the watchdog skips is one that is not on the road (a Short has no
 - The maker's references, side by side.
 - The hard questions: `scripts/watchdog.mjs` holds one set per stage. A question that cannot be answered from the files is a refusal.
 
-## The checks it runs, stage by stage (3.45.0)
+## The checks it runs, stage by stage (3.45.0 and 3.46.0)
 
 - script: a stranger's cold read (`coldread.mjs check`): lost in the first 15 s, bored by 10 s, a promise the ending did not pay, all refused.
 - board: the continuity ledger (`continuity.mjs check`): a light that moves, a line crossed, an outfit or a prop that changes, a time jump, each without a Note, refused.
-- make: the dailies (`dailies.mjs`): every new clip on one sheet with the reference face, each audited; a flagged clip never goes to the edit.
+- look: the look gate on the plan (`lookgate.mjs plan`): an AI background, plate or full-frame AI picture in a drawn, coded or built world, refused.
+- make: the look gate (`lookgate.mjs check`): the plan clean, one test still beside the reference frames, the maker's yes on that exact still (a changed still needs a new yes); `agents.mjs brief make` refuses to start without it. The dailies (`dailies.mjs`): every new clip on one sheet with the reference face, each audited; a flagged clip never goes to the edit. The face, measured (`face.mjs <ref> make/`, when a reference face is in refs/ and the free model is installed): a clip whose face drifts from the reference is refused.
+- finish, package, publish: the words heard (`transcript.mjs <film> script.txt`, when whisper.cpp is here): a line of the script never heard in the delivered file, or more than 8% of its words missed, refused.
 - sound: the line direction (`direct.mjs check`): a blank, a stressed word not in the line, one pace for every line, refused.
 - edit, finish, package, publish: the cinema (`framegate.mjs audit`, `frames.mjs --sheet`, `review.mjs`), the sound on the cuts (`cues.mjs`), the handover with the build record (`provenance.mjs check`).
-- every stage: the department sheet (`departments/<stage>.md`, guides/departments.md): a blank Done line is a refusal.
+- every stage: the department sheet (`departments/<stage>.md`, guides/departments.md): a blank Done line is a refusal, and so is a Done line with no evidence: it names the file, the number or the timecode that shows the duty was done, or says "not needed: why".
 
 ## The sin counter, the frames to account for, and the second opinion
 
 The watchdog counts sins the way CinemaSins does (guides/faults.md is the catalogue). Two rules make the count honest:
 
 - Every frame the scanner flags (flash, stub, freeze, jitter, dup, lazy) and every still held over 3 s is listed in the review under "Frames to account for". The verdict refuses an approval until each timecode appears in the notes with why it is meant (lightning at 12.4 s; the held title at 0.0 s). A frame nobody can account for is a frame that goes.
-- A cut, a finish or a package needs a second pair of eyes: the review writes `watchdog/<stage>-second.md`, a blind brief for a reviewer who has read nothing else (a subagent of another model when the host has one, otherwise a person). It answers the same questions and writes `SECOND VERDICT: agree` or `disagree`. The approval waits for an agreement newer than the review; a disagreement sends the cut back or is answered point by point and read again.
+- A cut, a finish or a package needs a second pair of eyes, and they belong to the 28th agent: the early-screening critic. The review writes `watchdog/<stage>-second.md` (`critic.mjs brief`), a blind brief for a reviewer who has read nothing else of the project: the film, a frame sheet at one frame a second, and the questions a working critic answers for the viewer (what it is about, where it lost them, where it bored them, whether the ending paid the promise, stars out of four, the one fail that matters most, each with a timecode). `critic.mjs run <stage> <folder> --with codex|claude [--model m]` has another model write it, so the opinion is provably not the executive's own; with no second model it goes to a person. The last line is `SECOND VERDICT: agree` or `disagree`, signed; the approval waits for a signed agreement newer than the review (the last verdict line counts, so a brief's own wording never passes as one). A disagreement sends the cut back, or is answered point by point and read again.
 
 ## Light mode and full mode
 

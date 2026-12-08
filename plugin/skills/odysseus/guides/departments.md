@@ -1,4 +1,4 @@
-# The departments: everyone behind the 27 agents, in both modes
+# The departments: everyone behind the 28 agents, in both modes
 
 A film's credits run to thousands of names because every one of them stops a fault the others would not see: the boom operator hears the fridge, the script supervisor sees the hammer that changed hands, the focus puller sees the soft eye. Odysseus has 27 agents, but each agent is a department head, and the department is the whole team. `scripts/departments.json` lists every role under every agent, what it does and which sin it exists to catch. The agent carries all of them.
 
@@ -28,6 +28,14 @@ Which mode, decided without a pop-up when the words say it:
 | nothing that says either | ask once, as the first question of the intake: "Light (free, minutes, one pass, the sin counter on the final file) or full (every department, every check, the watchdog on every stage)?" A maker who says nothing about speed gets full. |
 
 The rules that never bend in either mode: the frame audit on the delivered file, the price before every spend, the maker posts, nothing fabricated.
+
+## Evidence on every Done line
+
+A Done line is a claim, and the watchdog refuses a claim with nothing behind it. "Done: checked" is blank with extra words. A Done line that passes names what shows the duty was done: the file (`board/continuity.md`), the number (`14 clips audited, 0 flagged`) or the timecode (`the held title at 0:00 is meant`), or it says "not needed: <why>" (the Foley role on a film with no sound effects). The rule is the same one the maker lives by: a result they can open, not a word they must trust.
+
+## The 28th agent: the early-screening critic
+
+After the studio executive and before the maker sits the critic. It has read nothing of the project but the brief the watchdog writes (`watchdog/<stage>-second.md`): the film, a frame sheet, and the questions a working critic answers for the viewer, with stars and timecodes. Its department is two roles, the critic and the audience stand-in, and it never fixes the work. `critic.mjs run` hands the brief to another model (Codex or Claude on this machine), so the second opinion is provably another pair of eyes; on a machine with neither it goes to a person. In light mode the critic is on sabbatical with the rest; in full mode no cut, finish or package reaches the maker without its signed verdict.
 
 ## Why the sheet, and not a longer checklist
 
