@@ -41,3 +41,6 @@ node scripts/qc.mjs film.mp4 --project <folder>                         # flashi
 
 ## 5. Hand-over
 Show the maker the film with a plain list: what the audit found, what was fixed, the numbers (frames, longest silence, loudness), and any judgement call as one question. A "no" reopens that part; run the audit again after the fix.
+
+## Full shot-by-shot checklist
+Also run `guides/qa-checklist.md`: every real flaw from three finished explainers, the OK / WEAK / WRONG table, and the package steps (title, cover, description, posting).

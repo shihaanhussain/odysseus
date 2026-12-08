@@ -211,6 +211,7 @@ Only the first two lines show before "more". Chapters help people and search.
 - **YouTube tags** (up to 500 characters) matter little; use them for spellings and the exact topic name.
 - **Hashtags** are for topic, not for reach. Three to five exact ones beat thirty broad ones. Instagram allows five at most.
 - Use one series hashtag of your own on every post.
+- **Link the parts both ways.** After posting part 2, set its Related video to part 1 and pin a comment linking it; then pin a comment on part 1 linking forward. The description names the earlier part and teases the next.
 - No unrelated trending tags: they show your video to the wrong people, who swipe away, which hurts the next ones.
 
 ## Post it
