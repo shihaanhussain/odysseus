@@ -186,6 +186,9 @@ A series is one promise kept many times: the same shape and look, with a new sub
 ## Check before you move on
 
 1. The idea is one sentence: who, what they see, why it matters.
+   - **It earns its place:** it has at least one of the maker's depth, the maker's access (they were there, they have the thing), or a contrarian take they can back. None of the three: it is not different enough to make.
+   - **Not a repeat:** check it against the channel's past topics (`project.mjs` history, the brain). A topic already covered comes back only with something new (more depth, a new format, an update, an answer to comments, another platform); "the same, made better" is not enough, and a past hit (1.5 times the channel's usual or more) raises the bar.
+   - **The brief has six lines:** the video in one sentence, why now, what only this maker brings, two or three opening lines to test (a statement, a command, a question; statements and commands open most hits), where it sits (finds new viewers, builds trust, or asks for the sale) with its one call to action, and how it is cut down for other places.
 2. It passes the five questions: who, click, show, edge, promise.
 3. You have three titles and a sketch of the thumbnail, and you'd click one.
 4. You know the picture that carries it.

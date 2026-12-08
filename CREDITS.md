@@ -17,6 +17,7 @@
 - **3D characters from two pictures:** guides/tools/meshy.md (front T-pose plus a top view with spread fingers, Meshy low-poly mesh, re-export through Blender, Mixamo rig, the toon shader and extra bones) is rewritten in our own words from a public post the maker shared. None of its prompts are included.
 - **More tools:** guides/tools/three-quarks.md and the huashu-motion, video-explainer, Kubai Icons and Idol entries in guides/engines.md describe those projects from their public READMEs, in our own words, after a public list the maker shared. None of their code is included.
 - **Blender tools:** the add-on table, the blender-skills, UniRig, Quaternius, gltfpack and claude-video notes in guides/tools/ and guides/engines.md describe those projects from their public READMEs (and the awesome-blender list), in our own words. None of their code is included.
+- **Idea checks and more skills:** the angle, repeat and six-line brief checks in guides/idea.md draw on the content-ideas skill (bradautomates, MIT); the eight-view model sheet on blender-modeler (calebrisc, MIT); the watch, video-effects and Blender skill-pack notes describe those projects from their READMEs. Our own words; none of their text or code is included.
 - **Font:** Familjen Grotesk, SIL Open Font License, loaded from Google Fonts.
 
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
