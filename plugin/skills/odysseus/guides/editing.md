@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Transitions · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -105,6 +105,14 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 | Smash cut | A sudden cut from calm to loud, or the opposite | Comedy, the twist of a Short |
 | Cross-cutting | Two places or times alternate | Tension, non-linear stories |
 | Montage | Many short images compress time | Training, a journey, a build |
+
+## Continuity across the cut
+
+The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`) carries what every scene inherits: who is there, what they wear and hold, which side the light comes from, which way they face, the time of day. Every change between scenes needs a Note that says how it happened on screen (she sets the hammer down; a caption says four hours later). The editor checks both sides of every cut against it: outfit, direction, stage of work and light side agree, or the jump is one a viewer can account for. Big films ship continuity errors because this sheet was skipped on the day; here the watchdog refuses a board without it.
+
+## Sound on the cut
+
+A cut the ear does not feel is a cut that is not there. `cues.mjs film.mp4` finds the sound's own hits (sudden rises in level) and matches them to the picture's cuts: when fewer than half the cuts of a film with more than four have a hit within four frames, it refuses. Cut on the action and let the Foley land on the frame of contact; a hit two frames off is a sin the watchdog counts.
 
 ## Transitions
 

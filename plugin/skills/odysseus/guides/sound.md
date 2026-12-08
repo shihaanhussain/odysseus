@@ -59,6 +59,10 @@ Allowed, if you say so where the platform asks, and if the words are yours. Make
 - Never use a real person's voice without their written yes.
 - An AI voice reading stock pictures with no point of view is what platforms now refuse to pay for ("inauthentic content" on YouTube since July 2025). The voice is a tool; the thinking must be yours.
 
+### Line direction
+
+A narrator reads a direction; a reader reads words. Before the session, `direct.mjs sheet script.txt --out sound/voice-direction.md` writes one entry per spoken line with first guesses from the punctuation: the pace (slow, measured, normal, quick, rushed), the one stressed word (it must be in the line), the pause before it, the feeling in one or two words a person can act. Change what is wrong, then `direct.mjs check`: a blank, a stressed word not in the line, or one pace for every line over five lines is refused. `direct.mjs prompt` prints the lines with their directions in brackets for a voice tool that reads them; for a tool that does not, direct the take line by line and retake the lines that do not match.
+
 ## 2. Dialogue
 
 - **Record on set with a microphone near the mouth** (a clip-on or a boom just out of frame), never only the camera's microphone.

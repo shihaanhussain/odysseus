@@ -42,7 +42,7 @@ if (cmd === 'audit') {
   for (const s of short) { const l = flags[flags.length - 1]; if (l && l.f + l.len === s.f) { l.len += s.len; l.n++; } else flags.push({ ...s, n: 1 }); }
   const out = flags.map(x => ({ at: +(x.f / fps).toFixed(2), frames: x.len, kind: x.n >= 3 ? 'strobe' : 'skip or flash', planned: planned.some(p => Math.abs(p - x.f / fps) < 0.25) }));
   const bad = out.filter(x => !x.planned), st = fs.statSync(file);
-  const audit = { file: path.resolve(file), bytes: st.size, mtimeMs: st.mtimeMs, fps: +fps.toFixed(3), frames, cuts: cuts.length, min: minF, flags: out, clean: !bad.length, ran: new Date().toISOString() };
+  const audit = { file: path.resolve(file), bytes: st.size, mtimeMs: st.mtimeMs, fps: +fps.toFixed(3), frames, cuts: cuts.length, cutFrames: cuts, min: minF, flags: out, clean: !bad.length, ran: new Date().toISOString() };
   fs.writeFileSync(file + '.audit.json', JSON.stringify(audit, null, 2) + '\n');
   for (const x of out) console.log(`${x.planned ? 'planned' : 'FLAG   '} ${x.at.toFixed(2)} s: ${x.frames} frame${x.frames > 1 ? 's' : ''}, ${x.kind}`);
   console.log(`Frame audit: ${frames} frames, ${cuts.length} cuts, ${bad.length} unplanned flag${bad.length === 1 ? '' : 's'}, ${out.length - bad.length} planned (pictures under ${minF} frames). Written: ${file}.audit.json`);
@@ -86,6 +86,9 @@ if (cmd === 'handover') {
   else if (a.bytes !== st.size || st.mtimeMs > a.mtimeMs + 1000) bad.push('the file changed after its frame audit (re-timed, re-exported or re-encoded): audit it again');
   else if (!a.clean) bad.push(`the frame audit has ${a.flags.filter(x => !x.planned).length} unplanned flags`);
   if (a) L.push(`Frame audit on this exact file: ${a.frames} frames, every one checked; ${a.cuts} cuts; ${a.flags.filter(x => !x.planned).length} unplanned flags, ${a.flags.filter(x => x.planned).length} planned (${a.ran.slice(0, 16).replace('T', ' ')})`);
+  // provenance: the file was built from its sources by a script, and neither changed since (provenance.mjs)
+  if (fs.existsSync(file + '.build.json')) { const pv = spawnSync(process.execPath, [path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(\w:)/, '$1')), 'provenance.mjs'), 'check', file], { encoding: 'utf8' }); L.push((pv.stdout.match(/^Provenance:.*$/m) || ['Provenance: checked'])[0]); if (pv.status) bad.push('provenance: ' + (pv.stdout.match(/^REFUSED (.*)$/m) || [, 'the file or its sources changed after the build'])[1]); }
+  else L.push('Provenance: no build record (render.mjs and export.mjs write one; a file without one cannot be shown to come from its sources: provenance.mjs record)');
   if (o.project) {
     const ej = path.join(o.project, 'edit', 'edit.json');
     if (fs.existsSync(ej)) { const r = edl(ej); L.push(`Edit gate: ${r.n} pieces, ${r.P.length} problems`); if (r.P.length) bad.push('the edit list fails its gate'); }

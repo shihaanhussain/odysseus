@@ -6,7 +6,10 @@
 //       with the results, the hard questions, and a VERDICT: pending line for the executive's notes. Exit 2 = refused already.
 //   node scripts/watchdog.mjs verdict <stage> <folder> --approve           the watchdog's yes (only on a clean, fresh review)
 //   node scripts/watchdog.mjs verdict <stage> <folder> --back "notes"      sent back to that stage's agent with the notes
+//   node scripts/watchdog.mjs second <stage> <folder>                       the blind brief for a second reviewer (written by review for edit, finish, package)
 //   node scripts/watchdog.mjs log <folder>                                 every verdict so far
+// Every flagged frame (frames.mjs: flash, stub, freeze, jitter, dup, lazy) and every held still must be named in the notes with why it is meant,
+// or the verdict refuses. A cut or an export also needs the second opinion (watchdog/<stage>-second.md: SECOND VERDICT: agree).
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +59,7 @@ export const QUESTIONS = {
 };
 
 function review(k, dir) {
-  const d = find(dir), st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), stage = st.stage || {}, L = [], bad = [], ran = [];
+  const d = find(dir), st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), stage = st.stage || {}, L = [], bad = [], ran = [], toName = [];
   if (!st.road || !st.road.includes(k)) { console.log(`${k} is not on this project's road: nothing for the watchdog here.`); process.exit(0); }
   const say = (name, r, okRe) => { const ok = r.status === 0 && (!okRe || okRe.test(r.stdout)); ran.push(`${name}: ${ok ? 'pass' : 'FAIL'}`); if (!ok) bad.push(`${name}: ${((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-2).join(' ').slice(0, 220)}`); return ok; };
   // 1. the stage's own check, run again by the watchdog, never taken on trust
@@ -71,27 +74,47 @@ function review(k, dir) {
     const fa = run('framegate.mjs', ['audit', film]); say('frame audit, every frame (framegate.mjs audit)', fa);
     L.push((fa.stdout.match(/^Frame audit:.*$/m) || [''])[0].replace(/ Written:.*$/, ''));
     const fr = run('frames.mjs', [film, '--sheet', sheet]); ran.push(`frame scanner (frames.mjs --sheet): ${(fr.stdout.match(/\d+ frames, \d+ cuts, \d+ flags/) || ['ran'])[0]}`);
+    // every flag (flash, stub, freeze, jitter, dup, lazy) must be named in the notes as meant, or it is a refusal at the verdict
+    toName.push(...fr.stdout.split('\n').filter(l => /^(FLASH|STUB|FREEZE|JITTER|DUP|LAZY)\s/.test(l)).map(l => l.trim()));
     if (fs.existsSync(sheet)) L.push(`The cinema sheet: ${sheet} (every flagged frame with its neighbours). Look at every one; a frame that should not be there is a refusal.`);
     const rv = run('review.mjs', [film]); ran.push(`file facts (review.mjs): ${(rv.stdout.match(/^\d+x\d+.*$/m) || ['ran'])[0]}`);
     const bl = (rv.stdout.match(/^black parts: (.*)$/m) || [])[1], fz = (rv.stdout.match(/^still for over 3 s: (.*)$/m) || [])[1];
-    if (bl && bl !== 'none') bad.push('black parts: ' + bl); if (fz && fz !== 'none') L.push('Held still over 3 s at: ' + fz + ' (is each one meant?)');
+    if (bl && bl !== 'none') bad.push('black parts: ' + bl); if (fz && fz !== 'none') { L.push('Held still over 3 s at: ' + fz + ' (name each in the notes as meant, or it is refused)'); toName.push(...fz.split(/,\s*/).map(x => 'HELD ' + x.trim())); }
     if (k !== 'edit') { const h = run('framegate.mjs', ['handover', film, '--project', d]); say('handover (framegate.mjs handover)', h); L.push(...h.stdout.split('\n').filter(l => l.startsWith('- '))); }
+    // the sound lands where the picture moves (cues.mjs): checked on any film that carries sound
+    if (k !== 'edit' || fs.existsSync(path.join(d, 'sound'))) { const cu = run('cues.mjs', [film]); if (!/no sound track/.test(cu.stdout) || k !== 'edit') say('sound on the cuts (cues.mjs)', cu); L.push((cu.stdout.match(/^Sound cues:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); }
   }
+  // the second opinion: a cut or an export is also watched blind by a second reviewer (another model, another person) before the yes
+  if (['edit', 'finish', 'package'].includes(k)) { const sf = path.join(wd, `${k}-second.md`); if (!fs.existsSync(sf) || /SECOND VERDICT: pending/.test(fs.readFileSync(sf, 'utf8'))) second(k, d, film, wd); ran.push(`second opinion: ${fs.existsSync(sf) && /SECOND VERDICT: (agree|disagree)/.test(fs.readFileSync(sf, 'utf8')) ? 'in' : 'waiting (watchdog/' + k + '-second.md)'}`); }
+  // the department sheet: every role in this stage's department did its duty or was marked not needed (agents.mjs department)
+  { const ds = path.join(d, 'departments', k + '.md'); if (!fs.existsSync(ds)) bad.push(`no department sheet: node scripts/agents.mjs department ${k} ${d}, then fill every Done line`); else { const blank = fs.readFileSync(ds, 'utf8').split('\n').filter(l => /^Done:\s*$/.test(l.trim())).length; ran.push(`department sheet: ${blank ? blank + ' duties blank' : 'every duty answered'}`); if (blank) bad.push(`departments/${k}.md: ${blank} duties with no Done line (what was done, or "not needed: why")`); } }
+  if (k === 'script') { const cr = run('coldread.mjs', ['check', path.join(d, 'script.txt')]); say('cold read by a stranger (coldread.mjs check)', cr); L.push((cr.stdout.match(/^Cold read:.*$/m) || [''])[0]); }
+  if (k === 'board') { const cf = ['continuity.md', 'board/continuity.md'].map(f => path.join(d, f)).find(fs.existsSync); if (!cf) bad.push('no continuity ledger: node scripts/continuity.mjs sheet script.txt --out ' + path.join(d, 'board', 'continuity.md')); else { const c = run('continuity.mjs', ['check', cf]); say('continuity ledger (continuity.mjs check)', c); L.push((c.stdout.match(/^Continuity:.*$/m) || [''])[0]); } }
+  if (k === 'make') { const da = run('dailies.mjs', [d]); say('dailies (dailies.mjs)', da); L.push(...da.stdout.split('\n').filter(l => /^(FLAGGED|No flags|Dailies:)/.test(l))); }
+  if (k === 'sound') { const hasLines = fs.existsSync(path.join(d, 'script.txt')) && /\bHEAR:/.test(fs.readFileSync(path.join(d, 'script.txt'), 'utf8')); if (hasLines) { const vf = ['sound/voice-direction.md', 'voice-direction.md'].map(f => path.join(d, f)).find(fs.existsSync); if (!vf) bad.push('no line direction for the voice: node scripts/direct.mjs sheet script.txt --out ' + path.join(d, 'sound', 'voice-direction.md')); else { const dr = run('direct.mjs', ['check', vf]); say('line direction (direct.mjs check)', dr); L.push((dr.stdout.match(/^Line direction:.*$/m) || [''])[0]); } } }
   if (k === 'make') { const flagged = fs.existsSync(path.join(d, 'make')) ? fs.readdirSync(path.join(d, 'make')).filter(f => f.endsWith('.audit.json')).filter(f => { try { return !JSON.parse(fs.readFileSync(path.join(d, 'make', f), 'utf8')).clean; } catch { return false; } }) : []; ran.push(`shot audits in make/: ${flagged.length} flagged`); if (flagged.length) bad.push('shots with flags: ' + flagged.map(f => f.replace('.audit.json', '')).join(', ')); }
   if (k === 'sound') { const mix = newest(d, 'sound', /mix\.(wav|mp3|flac|m4a)$/i); if (mix) say('mix check (mix.mjs --check)', run('mix.mjs', ['--check', mix])); else bad.push('no sound/mix.* to check'); }
   if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)) { const t = fs.readFileSync(f, 'utf8'); const hype = (t.match(/\b(cinematic|epic|8k|masterpiece|hyperrealistic|stunning|breathtaking|mind-blowing|insane)\b/gi) || []); ran.push(`hype words in the script: ${hype.length}`); if (hype.length) bad.push('hype words: ' + [...new Set(hype.map(x => x.toLowerCase()))].join(', ')); const own = run('script.mjs', ['--check', f]); ran.push(`script check: ${(own.stdout.match(/\d+%[^\n]*/) || [own.status === 0 ? 'pass' : 'see script.mjs --check'])[0]}`); } }
   if (k === 'package') { const th = newest(d, 'out', /thumb|cover/i); if (!th) bad.push('no thumbnail in out/'); else ran.push('thumbnail: ' + path.basename(th)); }
   // 3. write the review page
   const fresh = latestChange(d, stage.files || []), now = Date.now();
-  const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : 'pending'}`, ''];
+  const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), ...(toName.length ? ['', '## Frames to account for (each timecode named in the notes as meant, with why, or it is refused)', ...toName.map(x => '- ' + x)] : []), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : 'pending'}`, ''];
   fs.writeFileSync(path.join(wd, `${k}.md`), page.join('\n'));
-  save(d, p => { p.watchdog = { ...(p.watchdog || {}), [k]: { reviewed: now, fresh, clean: !bad.length, verdict: bad.length ? 'refused' : 'pending' } }; });
+  save(d, p => { p.watchdog = { ...(p.watchdog || {}), [k]: { reviewed: now, fresh, clean: !bad.length, verdict: bad.length ? 'refused' : 'pending', toName: toName.map(x => +(x.match(/([\d.]+) s/) || [])[1]).filter(x => !isNaN(x)) } }; });
   console.log(page.join('\n'));
   if (bad.length) { console.log(`REFUSED: ${bad.length} problem(s). Sent back to the ${k} agent; fix them and hand in again. Nothing reaches the maker.`); process.exit(2); }
   console.log(`The checks pass. Now the executive's own look: answer the hard questions in ${path.join('watchdog', k + '.md')}, then node scripts/watchdog.mjs verdict ${k} ${d} --approve, or --back "notes".`);
   process.exit(0);
 }
 
+// the second opinion brief: a reviewer who has seen nothing else watches the same file and answers the same questions blind
+function second(k, d, film, wd) {
+  const sf = path.join(wd, `${k}-second.md`);
+  const L = [`# Second opinion: ${k}`, '', 'You are a second reviewer. You have not read the brief, the script or the first reviewer\'s notes, and you should not: the point is a pair of eyes that owes nothing to this project. Watch the file below once at normal speed, once muted, then every frame on the sheet. Answer the questions in one line each, then give your verdict.', '', `File: ${film || '(the stage\'s hand-in: see watchdog/' + k + '.md)'}`, fs.existsSync(path.join(wd, k + '-cinema.jpg')) ? `Sheet: ${path.join(wd, k + '-cinema.jpg')}` : '', '', '## Answer', ...(QUESTIONS[k] || []).map(q => '- ' + q), '- Which single frame or cut would make a viewer say "AI" or "cheap"? Timecode.', '- Would you post this under your own name as it is? If not, the one change first.', '', '## Notes', '', 'SECOND VERDICT: pending   (write agree or disagree; disagree needs a timecode or a line per reason)', ''];
+  fs.writeFileSync(sf, L.filter(x => x !== null).join('\n'));
+  console.log(`Second opinion brief written: ${sf}. Hand it to a fresh reviewer (a subagent of another model when the host has one, or a person); the verdict waits for it.`);
+}
+if (cmd === 'second') { const k = pos[0]; if (!k) usage(); const d = find(pos[1]), wd = path.join(d, 'watchdog'); fs.mkdirSync(wd, { recursive: true }); second(k, d, k === 'edit' ? newest(d, 'edit', VIDEO) : newest(d, 'out', VIDEO), wd); process.exit(0); }
 if (cmd === 'review') { if (!pos[0]) usage(); review(pos[0], pos[1]); }
 
 if (cmd === 'verdict') {
@@ -111,6 +134,11 @@ if (cmd === 'verdict') {
     // the executive's own lines: anything under "## Notes" that is not the placeholder or a verdict line
     const written = notes.split('## Notes').slice(1).join('\n').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('(the executive writes here') && !l.startsWith('VERDICT:'));
     if (!written.length && !o.force) { console.error(`No notes in watchdog/${k}.md: answer the hard questions first (one line each), then approve. An approval with nothing written is a rubber stamp.`); process.exit(2); }
+    // every flagged or held frame is accounted for by its timecode in the notes, or the cut goes back
+    const noteText = written.join('\n'), unnamed = (w.toName || []).filter(t => !new RegExp('(^|[^\\d.])' + t.toFixed(2).replace('.', '\\.') + '|(^|[^\\d.])' + t.toFixed(1).replace('.', '\\.') + '(?!\\d)|(^|[^\\d.])' + Math.round(t) + '(?![\\d.])').test(noteText));
+    if (unnamed.length && !o.force) { console.error(`${unnamed.length} flagged frame(s) not accounted for in the notes: ${unnamed.map(t => t.toFixed(2) + ' s').join(', ')}. Name each timecode with why it is meant (lightning, a hit shake, a held title), or send the cut back.`); process.exit(2); }
+    // the second opinion must be in and agree for a cut or an export
+    if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const m = s.match(/^SECOND VERDICT:\s*(agree|disagree|pending)/m); if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
     save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now() } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
     console.log(`The watchdog approved ${k}. It may now reach the maker: node scripts/agents.mjs go ${d}`); process.exit(0);

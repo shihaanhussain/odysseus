@@ -18,6 +18,8 @@ node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
   - **A see-through actor:** haze or light washing a character into a ghost. Bring them closer to camera or out of the haze; check on a test still.
 - Re-render only what changed: back up the timings, rebuild, move just the changed frames out, render, check again.
 
+Since 3.45.0 the scanner also flags JITTER (the frame rocks back and forth for 4 frames or more), DUP (one frame repeated inside motion: a dropped or doubled frame) and LAZY (a shot held over 2.5 s with nothing moving). Each is a place to look; the watchdog's verdict needs each named as meant, or the cut goes back.
+
 ## 2. Picture against line (the story)
 - Make a 1-per-second sheet of the cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" -frames:v 1 sheet.jpg` (16:9: `scale=256:144`).
 - Read every caption against its picture: is what we see true at this point of the story? Dead characters never come back; "alone" means alone; the place named is the place shown; one picture per line, in story order.

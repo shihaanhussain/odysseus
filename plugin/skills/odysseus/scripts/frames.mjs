@@ -3,6 +3,9 @@
 //   FLASH  one odd frame between two that match (a stray frame inside a shot)
 //   STUB   a "shot" of 1-11 frames between two cuts (a stray frame or tail at a cut)
 //   FREEZE 3+ identical frames inside a moving stretch (a held or duplicated frame)
+//   JITTER 4+ frames that rock back and forth (a shaky hold, two eases fighting)
+//   DUP    one frame repeated inside motion (a dropped or doubled frame, felt as a skip); skipped for films that hold drawings
+//   LAZY   a shot held over 2.5 s with nothing moving (a slide, not a film)
 // Every flag is a place to LOOK, not a verdict: lightning, explosions and hit shakes are fine. With --sheet it makes a picture
 // of each flagged frame with its neighbours (before, frame, after) so you can judge them all at once.
 // Learned on the Odyssey Short (2026-12-08): the eye found more than the numbers (a cast that pops in one frame late,
@@ -38,6 +41,13 @@ for (let i = 3, run = 0; i < N; i++) {
   const lo = Math.max(1, i - 30), hi = Math.min(N, i + 30); let m = 0; for (let k = lo; k < hi; k++) m += D[k]; m /= hi - lo;
   if (run === 3 && m > .8) { out.push('FREEZE ' + tc(i - 2) + ' inside a moving stretch'); at.push(i - 2) }
 }
+// JITTER: the picture rocks back and forth frame to frame (each frame undoes the last) for 4 frames or more: a shaky hold, a fighting ease
+for (let i = 2, run = 0; i < N - 1; i++) { const rock = D[i] > 3 && D[i + 1] > 3 && diff(i + 1, i - 1) < .3 * Math.min(D[i], D[i + 1]) && D[i] < CUT; run = rock ? run + 1 : 0; if (run === 4) { out.push('JITTER ' + tc(i - 4) + ': the frame rocks back and forth'); at.push(i - 2) } }
+// DUP: one frame repeated inside motion (a dropped or doubled frame the eye feels as a skip); not for films that hold every drawing two frames or more
+let singles = 0; for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] >= .02 && D[i + 1] >= .02) singles++; const heldFilm = singles > N * .3;
+if (!heldFilm) for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] > 1 && D[i + 1] > 1 && D[i - 1] < CUT && D[i + 1] < CUT) { out.push('DUP    ' + tc(i) + ': one frame repeated inside motion'); at.push(i) }
+// LAZY: a shot held still longer than 2.5 s with nothing moving (a slide, not a film); name it in the notes if it is meant
+for (let i = 1, s = -1; i <= N; i++) { const still = i < N && D[i] < .05; if (still && s < 0) s = i - 1; if ((!still || i === N) && s >= 0) { if (i - s > FPS * 2.5) { out.push('LAZY   ' + tc(s) + ': ' + ((i - s) / FPS).toFixed(1) + ' s with nothing moving'); at.push(s + 1) } s = -1 } }
 console.log(N, 'frames,', cuts.length - 2, 'cuts,', out.length, 'flags');
 for (const o of out) console.log(o);
 if (sheet && at.length) {

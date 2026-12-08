@@ -1,0 +1,113 @@
+# The sin catalogue: everything that can be wrong with a video, and who or what catches it
+
+The watchdog watches as CinemaSins would: it counts every sin. The film is done when the count is zero and the sin counter has no video to make. This is the catalogue the count is taken from. Each line: the sin, the tool that finds it (a machine check), or the role that looks for it (an eye check, in `scripts/departments.json`). Million-dollar films ship continuity errors because the eye checks were skipped under time pressure; here the eye checks are on a sheet the watchdog refuses blank.
+
+<!-- contents -->
+**Contents:** Frames (the machine finds these) · Motion and physics (the eye finds these, on the dailies and in the cinema) · Continuity (the ledger finds these) · Sound and sync · Words on screen · Story · Delivery · How to use the catalogue
+<!-- /contents -->
+
+## Frames (the machine finds these)
+
+| Sin | Found by |
+|---|---|
+| A skip: a picture shorter than 0.4 s between two cuts | `framegate.mjs audit` (refuses) |
+| A flash: one stray frame inside a shot | `frames.mjs` FLASH; `framegate.mjs audit` |
+| A strobe: three or more short pictures in a row (a camera through rings) | `framegate.mjs audit`; prevented by `camera.mjs --check` |
+| A stub: a 1 to 11 frame "shot" at a cut (a tail from the source) | `frames.mjs` STUB; prevented by `framegate.mjs edl` |
+| A freeze: three or more identical frames in a moving stretch | `frames.mjs` FREEZE |
+| A dropped or doubled frame: one frame repeated inside motion | `frames.mjs` DUP |
+| Jitter: the frame rocks back and forth (a shaky hold, two eases fighting) | `frames.mjs` JITTER |
+| A lazy shot: over 2.5 s with nothing moving (a slide, not a film) | `frames.mjs` LAZY; `review.mjs` held stills |
+| Black frames that are not meant | `review.mjs` black parts (the watchdog refuses) |
+| A piece borrowed across a source cut | `framegate.mjs edl` (refuses; `watch.mjs` refuses the render) |
+| Flashing that can cause a seizure | `qc.mjs` (refuses) |
+| Two frame rates in one film, a resampled judder | `export.mjs --check`; `review.mjs` |
+
+Every frame flag must be named in the watchdog's notes with why it is meant (lightning, a hit shake, a held title card), or the verdict refuses it.
+
+## Motion and physics (the eye finds these, on the dailies and in the cinema)
+
+| Sin | Who looks |
+|---|---|
+| A face, hair or body that changes mid-clip or between clips | dailies supervisor (make), face gate keeper (look), the reference face on the dailies sheet |
+| An extra person, a stray hand, six fingers | dailies supervisor, VFX supervisor |
+| Melting: fingers, walls, tools that merge or warp | VFX supervisor |
+| A pop-in: a tool or object from nowhere | continuity assistant (make), props master (board) |
+| Floating: things that ignore gravity | stunt and physics (make) |
+| Fake contact: the tool does not touch the surface, the mark appears before it | continuity assistant; the shot brief's "Reject if" |
+| A pose snap: she suddenly poses or looks at the camera | dailies supervisor |
+| Liquid, cloth or debris that moves wrong | stunt and physics |
+| A grip nobody uses, a weight nobody feels | stunt and physics, subject expert (research) |
+| A camera move a person could not make, or with no reason | camera operator, cinematographer; `camera.mjs --check` |
+| Speed that hides a broken motion | pace and rhythm (edit): review at normal speed first |
+
+## Continuity (the ledger finds these)
+
+| Sin | Found by |
+|---|---|
+| The light changes side in the same place with no cause | `continuity.mjs check` (refuses without a Note); best boy |
+| The line is crossed: a person faces left, then right | `continuity.mjs check`; continuity checker (edit) |
+| An outfit that changes shade, cut or state | `continuity.mjs check`; wardrobe |
+| A prop in hand that was not picked up, gone without being set down | `continuity.mjs check`; props master |
+| Dirt, sweat or damage that resets | hair and make-up; continuity assistant |
+| Time of day that jumps with no caption | `continuity.mjs check`; "4 hours later" in the edit |
+| A room that reads as a different room from a new angle | production designer: the location card in every prompt |
+| Something installed that is later uninstalled, a scrap that vanishes | continuity assistant: the still kept from each approved clip |
+| Both sides of a cut disagree (outfit, direction, stage of work) | continuity checker (edit), the muted test |
+
+## Sound and sync
+
+| Sin | Found by |
+|---|---|
+| A move on screen with no sound, a sound with no move | `cues.mjs` (refuses when under half the cuts carry a hit); Foley artist |
+| A hit two frames off the frame of contact | `cues.mjs` window; sync and timing (watchdog) |
+| The model's own audio kept | re-recording mixer; sound designer |
+| Music that fights the voice, a loop that ignores the picture | composer and music editor |
+| A voice too quiet on a phone, a peak that clips | `mix.mjs --check`; re-recording mixer |
+| A reader, not a narrator: one pace for every line | `direct.mjs check` (refuses one pace over five lines); voice director |
+| A name said wrong | `say.mjs`; dialogue editor |
+| No room tone under a shot (a hole) | re-recording mixer |
+
+## Words on screen
+
+| Sin | Found by |
+|---|---|
+| A caption that contradicts the picture, or the voice | caption designer (finish); the picture-against-line read in guides/audit.md |
+| A caption unreadable on a phone, over the brightest or darkest frame, outside the safe area | `qc.mjs`; caption designer |
+| A misspelling, a name spelled unlike the fact sheet | caption designer; `say.mjs` |
+| Text over a face in the thumbnail, text unreadable at phone size | thumbnail designer; `thumb.mjs` checks |
+| A title that promises another video | copywriter; the watchdog's package questions |
+| Hype words in a prompt or a script | `make.mjs --lint`; the watchdog's script review |
+
+## Story
+
+| Sin | Found by |
+|---|---|
+| A hook that sells a different video than the ending pays | story analyst (idea); `coldread.mjs check` PROMISE vs PAID |
+| A stranger lost in the first 15 seconds | `coldread.mjs check` (refuses) |
+| A dead stretch over 4 s, a bored viewer at 10 s | `pace.mjs`; `coldread.mjs check` BORED |
+| A script that tells everything and says nothing | big-picture reader: the first and last line alone tell what it is |
+| A skipped step the result depends on | subject expert (research); the stranger (screen) explains the order of work |
+| A claim with no source, a number that is a guess | `facts.mjs --check`; fact checker |
+| A model's words sold as the maker's | `script.mjs --check` [YOU:] lines; writer |
+| A shot that does nothing | storyboard artist: the story with the words covered |
+
+## Delivery
+
+| Sin | Found by |
+|---|---|
+| The file that was audited is not the file that was sent | `framegate.mjs handover` (audit newer than file, same bytes) |
+| A hand-patched or re-encoded export with no record | `provenance.mjs check` (refuses) |
+| A source changed after the build (re-timed voice, edited script) | `provenance.mjs check`; `project.mjs` editPrint re-opens the edit |
+| qc never ran, or ran on an older file | `framegate.mjs handover` |
+| A render started that would take all night on a broken film | `estimate.mjs`; `watch.mjs` refuses over 30 minutes without `--ok` |
+| A drive that fills halfway through | `watch.mjs` minimum free space |
+| A stalled job holding the machine | `watch.mjs` idle restart |
+| The wrong file posted, the AI label missing, a platform limit broken | platform compliance (publish); `export.mjs --check` |
+| A takedown: music, likeness, logo, release | `rights.mjs`; music supervisor; releases |
+
+## How to use the catalogue
+
+- The watchdog's notes name sins from this list by their name and timecode, never "looks off".
+- A sin that reached the maker and is not in this list is added, with the check or the role that will catch it next time. That is how the list grows; it never shrinks.
+- The light mode runs only the Frames section's refusals on the delivered file; the full mode runs it all (`guides/departments.md`).

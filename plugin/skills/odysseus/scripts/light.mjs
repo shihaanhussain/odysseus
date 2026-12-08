@@ -112,6 +112,13 @@ try {
   run(node, [here('thumb.mjs'), '--pic', frame, '--text', tt, '--look', 'yellow-box', '--for', shape === '9:16' ? 'vertical,youtube' : 'youtube,vertical', '--title', title, path.join(dir, 'thumbnail')], 1);
   thumbNote = path.join(dir, 'thumbnail', shape === '9:16' ? 'vertical.jpg' : 'youtube.jpg');
 } catch (e) { thumbNote = 'not made (' + e.message.split('\n')[0] + ')' }
+// the watchdog in light mode: the skeleton crew (guides/departments.md). The whole department is on sabbatical except the sin counter,
+// who still watches the delivered file every frame: a skip or a flash is refused even here; the rest is reported for the maker to see.
+{ const wd = (s, a) => spawnSync(node, [here(s), ...a], { encoding: 'utf8' });
+  const fa = wd('framegate.mjs', ['audit', out]), fr = wd('frames.mjs', [out]), cu = wd('cues.mjs', [out]);
+  const line = (r, re) => (r.stdout.match(re) || [''])[0].replace(/ Written:.*$/, '');
+  console.log(`\nWatchdog (light mode, sin counter only): ${line(fa, /^Frame audit:.*$/m)}; frames.mjs: ${line(fr, /^\d+ frames, \d+ cuts, \d+ flags/m) || 'ran'}; ${line(cu, /^Sound cues:.*$|^REFUSED.*$/m) || 'cues: ran'}.`);
+  if (fa.status === 2) { console.log(`REFUSED by the watchdog: the film has a skip or a flash (see above). It is written at ${path.resolve(out)} but is not to be sent; run again, or fix the stills and run again.`); process.exit(2); } }
 console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
 console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its last line is the "Made with Odysseus" credit: keep it or delete it, your call; --credit no leaves it out)' : ''}, thumbnail: ${thumbNote}. Check the title says what the video shows before posting.`);

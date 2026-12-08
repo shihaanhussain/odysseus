@@ -38,6 +38,10 @@ try {
       if (await new Promise(r => cat.once('exit', r))) throw Error('ffmpeg could not join the pieces');
     } else await encode(0, n, out);
     console.log('wrote', out, secs + ' s');
+    // the build record: what this file was rendered from, so provenance.mjs check can refuse a hand-patched or stale export
+    const kit = fs.existsSync(page.replace(/[^\\/]+$/, 'kit.js')) ? [page.replace(/[^\\/]+$/, 'kit.js')] : [];
+    const { spawnSync } = await import('child_process');
+    spawnSync(process.execPath, [new URL('./provenance.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1').replace(/%20/g, ' '), 'record', out, '--from', [page, ...kit].join(','), '--by', 'render.mjs'], { stdio: 'inherit' });
   }
   if (b.errors.length) throw Error('page errors: ' + b.errors.slice(0, 3).join(' | '));
 } finally { await b.close() }

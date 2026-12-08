@@ -105,6 +105,8 @@ for (const k of list) {
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
   if (r.error || r.status) { console.error(k + ' failed\n' + (r.stderr || '').slice(-600)); process.exit(1); }
   const q = probe(out);
+  // the build record (provenance.mjs check refuses an export whose source changed since, or that was patched after)
+  spawnSync(process.execPath, [decodeURIComponent(new URL('./provenance.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), 'record', out, '--from', [path.resolve(src), ...(a.subs && a.subs !== true ? [path.resolve(a.subs)] : [])].join(','), '--by', 'export.mjs'], { stdio: 'ignore' });
   console.log(`${k.padEnd(9)} ${path.relative(process.cwd(), out)}  ${W}x${H} ${fps} fps  ${(q.size / 1e6).toFixed(1)} MB  ${Math.abs(sw / sh - W / H) < 0.01 ? '' : fit === 'crop' ? `cropped around ${focus}` : fit === 'bars' ? 'with bars' : 'on a blurred fill'}`);
 }
 console.log('\nCheck each one: node scripts/export.mjs --check <file> --for <platform>. Watch the cropped ones: the subject must stay in frame.');
