@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.43.0
+
+- **5,001 styles.** 91 new styles, each a genuine gap found by checking about 880 candidates against all 4,910 by name, by search and by exact text: folk art and crafts of the world (Kolam, Bojagi, Hmong story cloth, Ghanaian movie posters, Lotería), photo and print processes (anthotype, chemigram, cliché-verre, pochoir), science imaging (cymatics, photoelasticity, bubble chamber), old screens (teletext, PETSCII, nixie tubes, Mode 7), Japanese subcultures, paper and film tricks, signs and print (ghost signs, nose art, ambigram, field guide plate, bestiary).
+- Each has its own picture (checked by eye; eight redone to drop real brands, titles and look-alike faces), an image prompt, a negative prompt and a hand-written video note (data/video/styles-gaps.txt).
+
 ## 3.42.0
 
 - **Bring your own art** (parts/make.md): the maker's SVG drawings, logo or characters put into any style, never replaced. `art.mjs list` (parts, colours, pasted pictures and live text), `art.mjs keep --style` (free: their lines stay, the style brings paper, palette, hand wobble, grain or glow, and a test sheet to render) and `art.mjs redraw --style` (an image prompt with their art as the reference, credits, one picture first).
