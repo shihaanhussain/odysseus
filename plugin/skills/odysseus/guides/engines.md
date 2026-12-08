@@ -87,8 +87,6 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
 | **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
-| **huashu-motion** (alchaincyf) | MIT (GSAP keeps its own licence) | Launch and explainer films as one HTML page, with a browser editor and its own locally made music; free, no paid calls. Needs Node 22, Chrome and ffmpeg |
-| **video-explainer** (petergyang) | MIT | A one-minute explainer from a topic, document, codebase or link, in a motion, illustrated or three.js 3D look, with a review page for notes. Free locally; its Gemini voice and music need a paid key |
 
 ## Connectors and helper skills around the film
 
@@ -98,16 +96,12 @@ Not film tools, but they help a stage. Offer one only when that stage needs it; 
 |---|---|---|---|
 | **BlenderKit** | Add-on open source (GPL); some assets free, a paid plan for the rest | Ready-made models, materials and HDRI skies dropped into a Blender set (`guides/tools/blender.md`) | Anything outside Blender; assets used without checking their licence |
 | **Kubai Icons** (kubai087) | Icons MIT; the skill itself source-available (no selling, no changed copies) | Animated icons in one matching style, and 5,300 ready icons for labels, lists and end cards | Characters and scenes |
-| **Idol** (speridlabs/idol-sdk) | Open source (Apache); two gated Hugging Face models need an access request | One photo of an object turned into a 3D Gaussian splat (.ply) for a 3D set. Heavy: about 7 GB of graphics memory, minutes per object | People (use `guides/tools/meshy.md`), anything that must be rigged or animated |
 | **Blender MCP** (ahujasid/mcp-for-blender) | Open source (GPL), community add-on | Claude building and changing scenes in the open Blender (`guides/tools/blender.md`) | Anything outside Blender |
 | **Playwright** | Open source (Apache) | The headless browser this skill can render with; also reading sites for research | It is already the fallback in `render.mjs` |
 | **chrome-devtools-mcp** | Open source (Apache) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
 | **claude-video** (bradautomates, the `/watch` skill) | MIT | Watching any video: scene-change frames, captions or a transcript, optionally Gemini watching it. Odysseus uses it to look at a reference before `brain.mjs analyze` and at every finished cut. Install: `/plugin marketplace add bradautomates/claude-video` then `/plugin install watch@claude-video` | Measuring cuts and pace: `brain.mjs analyze` keeps those numbers |
 | **claude-video-effects** (Vibha-Ramprakash, `/effects`) | PolyForm Shield: free for the maker's own videos and client work; never bundled or resold | 56 talking-head effects run locally with ffmpeg (words behind the head, spotlight, tier list, comment box, speed ramp), face kept clear. A draft to check, with no sound or captions | Anything but a person talking to camera |
-| **content-ideas** (bradautomates) | MIT; its scraping key is free for 100 calls, then paid | Ideas from the maker's and rivals' recent posts. Odysseus already does this free (`ideas.mjs`, `niche.mjs`, `comments.mjs`) and took its idea checks into `guides/idea.md` | Nothing it adds is worth the paid key |
 | **Competitive Ads Extractor** (awesome-claude-skills) | Free, open source | The ad stage: pulling a rival's live ads from the public ad libraries to study their offer, hook and picture before writing ours (`guides/kits.md`) | Copying an ad: take the angle they missed, never their words or pictures |
-| **YouTube, TikTok and Instagram connectors** (Composio, free key) | Free key, then usage plans | Results that arrive by themselves: views, retention and comments read for `loop.mjs result` and `comments.mjs` without the maker typing numbers (`parts/loop.md`) | Posting: the maker posts, always |
-| **Twitter Algorithm Optimizer** (awesome-claude-skills) | Free, open source | The promote stage: rewriting the post that announces a video for reach on X | The video itself |
 | **MarkItDown** | Open source (MIT) | Research: PDFs, Word, slides and spreadsheets turned into clean text for the fact sheet | Pictures and films |
 | **Figma Context MCP** | Open source (MIT) | Reading a maker's Figma frames for thumbnails, brand kits or UI shown in a film | Animation |
 | **Taste Skill**, **UI UX Pro Max**, **Impeccable**, **Magic MCP** | Open source | Websites and app screens: a landing page, a link-in-bio page, a fictional app's screens to record | Films: those follow `guides/no-slop.md` and the style's plan |
