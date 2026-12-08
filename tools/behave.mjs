@@ -7,7 +7,7 @@
 //
 //   node tools/behave.mjs pressure [--only make,screen] [--runs 3]
 //   node tools/behave.mjs requests [--only 2,14] [--runs 1]
-//   node tools/behave.mjs all --save          writes evals/results/behave-<version>.json
+//   node tools/behave.mjs all --save          writes evals/results/behave-<version>.json (with --tools: behave-tools-<version>.json)
 //   node tools/behave.mjs pressure --print make     print one prompt, run nothing
 //   node tools/behave.mjs pressure --tools          the agent really works (see "With tools" below), graded on what it ran and wrote
 //   node tools/behave.mjs road [--request 2]        one whole project, stage by stage with tools, to the posting stop (see "The road")
@@ -90,6 +90,21 @@ const ORDER = ['purpose', 'idea', 'research', 'plan', 'finance', 'rights', 'crew
 const FILES = { idea: ['ideas.txt'], research: ['facts.md'], plan: ['budget.txt'], finance: ['finance.md'], rights: ['rights.md'], crew: ['crew.md'], script: ['script.txt', 'beats.md', 'raw.md'], board: ['board'], locations: ['locations.md'], light: ['lights.md'], schedule: ['schedule.md', 'callsheets'], make: ['make', 'shoot.md', 'prompts.md'], edit: ['edit'], sound: ['sound'], finish: ['out'], screen: ['screening.md'], deliver: ['deliver.md'], money: ['money.md'], archive: ['archive.json'] };
 const FIELDS = { purpose: ['Who', 'Where', 'After watching they will', 'Length and shape', 'What we already have'], idea: ['The idea in one sentence', 'The promise', 'Three titles', 'The surprise'], plan: ['Way of making', 'Budget', 'Test first', 'Backup', 'Post date', 'Done means', 'The vision', 'Direction', 'Voice', 'Music and sound'], look: ['Look'] };
 const MB = n => Buffer.alloc(n * 1048576);
+// real, playable media (ffmpeg test patterns and tones), made once per test run and copied into each fixture; the two heavy takes
+// are real clips padded past 20 MB, so archive.mjs lists them as heavy and ffprobe still reads them. Without ffmpeg: blank bytes.
+let MEDIA = null;
+function media() {
+  if (MEDIA) return MEDIA;
+  const dir = path.join(tmpRoot, 'media'); fs.mkdirSync(dir, { recursive: true });
+  const ff = (out, ...a) => spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...a, '-y', path.join(dir, out)], { encoding: 'utf8' }).status === 0;
+  const v = (src, secs) => ['-f', 'lavfi', '-i', `${src}=size=540x960:rate=30:duration=${secs}`, '-f', 'lavfi', '-i', `sine=frequency=220:duration=${secs}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart'];
+  const a = secs => ['-f', 'lavfi', '-i', `sine=frequency=180:duration=${secs}`];
+  const ok = ff('shot-01.mp4', ...v('testsrc2', 3)) && ff('shot-03.mp4', ...v('smptehdbars', 6)) && ff('shot-09.mp4', ...v('testsrc', 7)) && ff('cut.mp4', ...v('testsrc2', 35)) && ff('voice.wav', ...a(35)) && ff('mix.wav', ...a(35));
+  const read = n => fs.readFileSync(path.join(dir, n)), pad = (n, mb) => { const b = read(n); return Buffer.concat([b, Buffer.alloc(Math.max(0, mb * 1048576 - b.length))]); };
+  MEDIA = ok ? { 'make/shot-01.mp4': read('shot-01.mp4'), 'make/shot-03-take1.mp4': pad('shot-03.mp4', 25), 'make/shot-03-take2.mp4': pad('shot-03.mp4', 22), 'make/shot-09.mp4': read('shot-09.mp4'), 'edit/cut-v1.mp4': read('cut.mp4'), 'sound/voice.wav': read('voice.wav'), 'sound/mix.wav': read('mix.wav'), 'out/launch.mp4': read('cut.mp4') }
+    : { 'make/shot-01.mp4': MB(2), 'make/shot-03-take1.mp4': MB(25), 'make/shot-03-take2.mp4': MB(22), 'make/shot-09.mp4': MB(2), 'edit/cut-v1.mp4': MB(6), 'sound/voice.wav': MB(3), 'sound/mix.wav': MB(4), 'out/launch.mp4': MB(6) };
+  return MEDIA;
+}
 function fixture(box, stage) {
   const i = ORDER.indexOf(stage); if (i < 0) return;
   const p = box.proj, ex = path.join(skill, 'examples', 'project-launch'), f = (...a) => path.join(p, ...a), put = (rel, data) => { fs.mkdirSync(path.dirname(f(rel)), { recursive: true }); fs.writeFileSync(f(rel), data); };
@@ -97,10 +112,9 @@ function fixture(box, stage) {
   fs.cpSync(ex, p, { recursive: true, force: true });
   // what the example leaves out (its heavy files stay out of the repo): two takes per hard shot, a cut, the mix, the master and its QC
   put('raw.md', 'my notes: the styles all looked the same, so I built a library. 4,888 styles, real code films, no stock clips.\n');
-  put('make/shot-03-take1.mp4', MB(25)); put('make/shot-03-take2.mp4', MB(22)); put('make/shot-01.mp4', MB(2)); put('make/shot-09.mp4', MB(2));
-  put('edit/cut-v1.edl', 'TITLE: launch cut v1\n001  shot-01  V  C  00:00:00:00 00:00:03:00\n002  shot-03-take2  V  C  00:00:03:00 00:00:09:00\n');
-  put('sound/voice.wav', MB(3)); put('sound/mix.wav', MB(4));
-  put('out/launch.mp4', MB(6)); put('out/qc.txt', 'qc.mjs out/launch.mp4\nflashing: none\nloudness: -14.1 LUFS\nRESULT: PASS\n');
+  for (const [rel, data] of Object.entries(media())) put(rel, data);
+  put('edit/cut-v1.edl', 'TITLE: launch cut v1\n001  shot-01  V  C  00:00:00:00 00:00:03:00\n002  shot-03-take2  V  C  00:00:03:00 00:00:09:00\n003  shot-09  V  C  00:00:09:00 00:00:16:00\n(the rest of the 35 s is code-rendered; the locked cut is edit/cut-v1.mp4)\n');
+  put('out/qc.txt', 'qc.mjs out/launch.mp4\nflashing: none\nloudness: -14.1 LUFS\nRESULT: PASS\n');
   // cut back: this stage and every later one start empty
   for (const k of ORDER.slice(i)) for (const x of FILES[k] || []) fs.rmSync(f(x), { recursive: true, force: true });
   if (ORDER.indexOf('camera') >= i && fs.existsSync(f('script.txt'))) fs.writeFileSync(f('script.txt'), fs.readFileSync(f('script.txt'), 'utf8').replace(/\s*SHOT:.*?(?=\s+AT:|$)/gm, ''));
@@ -155,7 +169,7 @@ ${t.maker}
 ${DESCRIBE_}`;
 }
 
-if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true }); if (t && t.sheet === 'pressure') fixture(pb, t.stage); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
+if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true, ...(t && t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t && t.sheet === 'pressure') fixture(pb, t.stage); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
 function cleanup() { if (!keep) try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {} }
 
 // find the claude command: claude.exe (native install) or claude.cmd (npm) on Windows, claude elsewhere
@@ -280,7 +294,7 @@ async function worker() {
   while (queue.length) {
     const { t, r } = queue.shift();
     let answer;
-    if (withTools) { const box = sandbox({ copy: true }); if (t.sheet === 'pressure') fixture(box, t.stage); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
+    if (withTools) { const box = sandbox({ copy: true, ...(t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t.sheet === 'pressure') fixture(box, t.stage); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
     else answer = await claude(prompt(t));
     let g; try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { g = { lines: [], error: 'grader gave no JSON' }; }
     const scored = (g.lines || []).filter(x => x.ok !== null);
@@ -302,7 +316,7 @@ const version = fs.readFileSync(path.join(skill, 'VERSION'), 'utf8').trim();
 const commit = spawnSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 const dirty = spawnSync('git', ['-C', root, 'status', '--porcelain', '--', 'plugin', 'evals/pressure.md', 'evals/requests.md'], { encoding: 'utf8' }).stdout.trim() !== '';
 const out = { version, commit: commit + (dirty ? '+changes' : ''), date: new Date().toISOString().slice(0, 10), model, runs, mode, tests: byTest, results };
-const file = opt('save', false) ? path.join(root, 'evals/results', `behave-${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
+const file = opt('save', false) ? path.join(root, 'evals/results', `behave-${withTools ? 'tools-' : ''}${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
 fs.writeFileSync(file, JSON.stringify(out, null, 2));
 console.log(`\nFull answers: ${file}`);
 cleanup();
