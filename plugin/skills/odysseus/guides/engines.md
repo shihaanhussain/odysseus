@@ -12,7 +12,7 @@ Licences and prices change; these were checked on the date in `scripts/fresh.jso
 
 Each has when to use it and not, the licence and install, how Claude drives it, the method step by step, the pitfalls, and the styles it makes best. Read the one for the tool the maker picked before the first step.
 
-- 3D: `guides/tools/blender.md` (and `guides/blender.md` for one filmed shot), `guides/tools/unreal.md`, `guides/tools/godot.md`, `guides/tools/bevy.md`, `guides/tools/threejs.md` (the built-in route: HTML canvas, JavaScript, a headless browser, ffmpeg), `guides/tools/unity.md`
+- 3D: `guides/tools/blender.md` (and `guides/blender.md` for one filmed shot), `guides/tools/unreal.md`, `guides/tools/godot.md`, `guides/tools/bevy.md`, `guides/tools/threejs.md` (the built-in route: HTML canvas, JavaScript, a headless browser, ffmpeg) with `guides/tools/three-quarks.md` for sparks, smoke and trails, `guides/tools/unity.md`
 - 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`, `guides/tools/rough.md`, `guides/tools/lottie.md`, `guides/tools/line-art-animation.md`, `guides/tools/sakuga-vfx.md`, `guides/tools/gsap.md`, `guides/tools/theatre.md`
 - Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`, `guides/tools/video-use.md`, `guides/tools/scarlet.md`, `guides/tools/openscreen.md`
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`
@@ -82,8 +82,10 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **mg-styles-15** (Vincentwei1021) | MIT | Fifteen motion-design styles, each with its prompt and full source to learn from |
 | **rossark-motion-skill** (rossark0) | MIT | Any SVG (a logo, an icon, a drawing) brought to life at 60 fps, faces and bodies included |
 | **anidoodle** (alexgreensh) | Apache | Hand-drawn-looking illustration, loops and scored films written as code |
-| **Remotion Skills** (remotion-dev) | Check the repository | Remotion's own rules for agents (`guides/remotion.md` covers the essentials) |
+| **Remotion Skills** (remotion-dev) | Remotion licence: free for people, non-profits and companies of up to 3 employees; larger companies buy a company licence | Remotion's own rules for agents (`guides/remotion.md` covers the essentials) |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
+| **huashu-motion** (alchaincyf) | MIT (GSAP keeps its own licence) | Launch and explainer films as one HTML page, with a browser editor and its own locally made music; free, no paid calls. Needs Node 22, Chrome and ffmpeg |
+| **video-explainer** (petergyang) | MIT | A one-minute explainer from a topic, document, codebase or link, in a motion, illustrated or three.js 3D look, with a review page for notes. Free locally; its Gemini voice and music need a paid key |
 
 ## Connectors and helper skills around the film
 
@@ -92,6 +94,8 @@ Not film tools, but they help a stage. Offer one only when that stage needs it; 
 | Tool | Licence | Helps with | Not for |
 |---|---|---|---|
 | **BlenderKit** | Add-on open source (GPL); some assets free, a paid plan for the rest | Ready-made models, materials and HDRI skies dropped into a Blender set (`guides/tools/blender.md`) | Anything outside Blender; assets used without checking their licence |
+| **Kubai Icons** (kubai087) | Icons MIT; the skill itself source-available (no selling, no changed copies) | Animated icons in one matching style, and 5,300 ready icons for labels, lists and end cards | Characters and scenes |
+| **Idol** (speridlabs/idol-sdk) | Open source (Apache); two gated Hugging Face models need an access request | One photo of an object turned into a 3D Gaussian splat (.ply) for a 3D set. Heavy: about 7 GB of graphics memory, minutes per object | People (use `guides/tools/meshy.md`), anything that must be rigged or animated |
 | **Blender MCP** (ahujasid/mcp-for-blender) | Open source (GPL), community add-on | Claude building and changing scenes in the open Blender (`guides/tools/blender.md`) | Anything outside Blender |
 | **Playwright** | Open source (Apache) | The headless browser this skill can render with; also reading sites for research | It is already the fallback in `render.mjs` |
 | **chrome-devtools-mcp** | Open source (Apache) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
