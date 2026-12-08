@@ -1,6 +1,6 @@
 # Every stage of the craft
 
-Part of the Odysseus skill. Run every command from the skill's folder (the one with SKILL.md). Read SKILL.md first: its rules always apply.
+Part of the Odysseus skill. Commands are written from the skill's folder (the one with SKILL.md); when the shell starts elsewhere, give node the script's full path instead of cd. Read SKILL.md first: its rules always apply.
 
 <!-- contents -->
 **Contents:** Direction · Script · Storyboard · Edit · Sound · Ideas · Research and facts · Plan · Camera · Make: filming and video models · Finish: colour, effects, captions, export · Publish · Promote and measure
