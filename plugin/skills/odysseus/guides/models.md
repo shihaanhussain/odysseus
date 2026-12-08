@@ -18,6 +18,10 @@ These are notes from making real videos, not from the makers' own claims. Each s
 | GPT Image 2 (stills, in chat apps and through APIs) | Editorial stock-style photos, boards, start stills, style pictures | Real skin, real light, readable layout, follows long prompts | Refuses some prompts that mix young people with horror or crime; avoid outfits and scenes that look like a famous film or show |
 | Grok and ChatGPT image makers in chat (stills) | Storyboard mock-ups and style tests | Free within a subscription you may already pay for | One picture at a time; download and rename each one (`shot01.png`) |
 
+## Your own art as the reference
+
+For "redraw" (`parts/make.md`, "Bring your own art"), use an image model that takes a reference image and keeps its shapes: GPT Image 2 (in ChatGPT or through its API), Google's Nano Banana image model (in Gemini or Flow, which also takes several references), or a restyle tool that keeps the layout (Magnific's restyle, Flux Kontext). Give the maker's drawing as the reference, not as a loose "inspired by". Make one picture, compare it with the drawing side by side, and only then the rest. To move it, animate the approved picture with an image-to-video model from the table above, or cut it into parts and move them in code (free, and the shapes never drift).
+
 ## Before you pick a model, every time
 
 1. **Make the still first** and approve it (`guides/ai-video.md`). The still decides the face, the light and the framing; the model only moves it.

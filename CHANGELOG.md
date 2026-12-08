@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.42.0
+
+- **Bring your own art** (parts/make.md): the maker's SVG drawings, logo or characters put into any style, never replaced. `art.mjs list` (parts, colours, pasted pictures and live text), `art.mjs keep --style` (free: their lines stay, the style brings paper, palette, hand wobble, grain or glow, and a test sheet to render) and `art.mjs redraw --style` (an image prompt with their art as the reference, credits, one picture first).
+- guides/models.md: which image models take the maker's art as a reference. The art director agent and SKILL.md carry the rule.
+
 ## 3.41.0
 
 - **Niche teardown** (guides/idea.md): from the videos blowing up in a niche to the maker's scripts, like a forensic analyst first and a writer second. A wrong number is worse than a missing one: every claim DATA or GUESS, "not available" instead of a guess, and every plan ends with WHY THIS COULD FAIL.

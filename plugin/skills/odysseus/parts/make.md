@@ -2,6 +2,10 @@
 
 Part of the Odysseus skill. Run every command from the skill's folder (the one with SKILL.md). Read SKILL.md first: its rules always apply.
 
+<!-- contents -->
+**Contents:** 1. Find the style · 2. Picture · Bring your own art · Light · 3. Video
+<!-- /contents -->
+
 ## 1. Find the style
 
 ```sh
@@ -34,6 +38,18 @@ It prints a detailed prompt and a NEGATIVE line. Replace the general lines with 
 - If a tool is connected, name it and its price, and wait for a yes before spending. If none is, give the prompt in a code block.
 - For several styles, make one first, then the rest after approval.
 - Look at the result. If the style is weak, strengthen its medium and marks line and try once more.
+
+## Bring your own art
+
+When the maker brings their own drawings, logo or characters, the art stays theirs and the style is put on it. Their script, if they have one, goes in as `raw.md` and stays in their words (`guides/script.md`).
+
+1. **One folder of art.** SVG works best (export from Illustrator, Inkscape, Figma or Affinity). Name the groups that move in the drawing app first (`head`, `arm-left`, `mouth`). PNG or JPG works for "redraw" only.
+2. **See what is there:** `node scripts/art.mjs list <folder>` gives each drawing's parts and colours, and warns about pasted pictures and live text.
+3. **Pick three styles** that fit the topic (`find.mjs "<topic> <mood>"`), then choose one of two ways for each:
+   - **Keep my drawing (free):** `node scripts/art.mjs keep <folder> --style <slug>`. The lines stay exactly as drawn; the style brings its paper, palette, hand wobble, grain or glow. Best for logos, brand characters and clean flat art, and for styles made of flat shapes and print (risograph, papercut, screen print, flat vector, chalkboard, neon).
+   - **Redraw in the style (credits):** `node scripts/art.mjs redraw <folder> --style <slug> --subject "..."` prints an image prompt that uses the art as the reference. Needed for styles whose look is the medium itself (clay, watercolour, oil, anime, 3D). Use an image model that takes a reference image (`guides/models.md`, "Your own art as the reference"); one drawing first, the price said first.
+4. **One test frame before anything moves:** `keep` prints the `render.mjs ... --still 0` command for its sheet. The maker says yes to the frame, or to the redrawn picture, before any animation.
+5. **Animate the named parts** in `film.html` (section 3): each part moves on its own pivot from `draw(t)`, at the style's own rate.
 
 ## Light
 
