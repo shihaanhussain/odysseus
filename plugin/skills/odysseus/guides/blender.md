@@ -238,6 +238,8 @@ A narrated Short of many cuts is still one `.blend`:
 | Pink surfaces / black frames | Relink textures / check the scene camera and what is enabled for render |
 | Frozen video on a screen | Auto-refresh on, start frame and offset set |
 
+**Three checks before any full render:** route lines and borders keep the same thickness on screen at every camera distance (one that fattens on a close shot looks wrong); a new camera is checked against where the sets and props stand (a frame filled by one flat colour usually means the camera sits inside a sail or a wall); and every shot ends on a moment of stillness, so the edit has somewhere to cut.
+
 **After two rounds that did not work, stop adding and simplify**, telling the maker what changes and why: remove elements; shrink the camera move; go darker and shallower; change the weak part's treatment (silhouette, faceted statue, frosted glass, soft focus); shorten the shot; or swap to the nearest structure that will work.
 
 **Say what limits it, plainly, with a choice:** the asset ("the model is the weak point: a better one, or a silhouette"), the machine ("nine hours at full quality; under three with thinner haze and fewer samples, slightly softer"), the scope ("three shots of events in four seconds: split it, or keep the reveal"), or the still ("real flowing water would take much longer; still water with ripples works well"). Never render in full a frame that was not good as a still.

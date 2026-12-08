@@ -28,6 +28,30 @@
   <sub>The launch film, 35 seconds, made with the skill: library pictures, films drawn in code, a Fish voice and music written in code. <a href="{{BASE}}/films/launch.mp4">Play with sound</a> · <a href="{{BASE}}/films/six.mp4">How each picture builds</a></sub>
 </p>
 
+## One sentence in, a finished video out
+
+Say *"make a video about why octopuses have three hearts"*. A couple of minutes later you have the video, its title, a description and a thumbnail. It is free, it runs on your own computer, and nothing is uploaded or posted for you.
+
+**In 30 seconds, what you get:**
+- **A finished video on the first try:** script, voice, a film in one of {{N}} styles, captions, plus a title, description and thumbnail. A "Made with Odysseus" line sits at the end of the description; delete it if you like.
+- **Free by default:** every step runs in code with free, open-source tools. If you already pay for an image model or a voice (ElevenLabs, Fish Audio), it plugs them in, and it asks before spending a single credit.
+- **A whole crew when you want more:** say *"full mode"* and 21 agents take it from idea to results, stopping for your yes only twice.
+
+**The road, one agent per stage:**
+
+```
+idea → research → plan → script → board → look → make → sound → edit → audit → package → (you post) → results → the next video
+                                                   ↑ stop 1: your yes before anything is made      ↑ stop 2: your yes on the finished film
+```
+
+Each stage is an agent with its own check; a live page (`progress.html`) shows where the road is, what was decided, what is waiting for you and what has been spent.
+
+**Install in Claude Code** (other apps below):
+
+```sh
+claude plugin marketplace add {{OWNER}}/{{REPO}}@skill && claude plugin install odysseus@{{REPO}}
+```
+
 ## Start in one minute
 
 **In the browser:** open the [gallery]({{BASE}}/), search, type your subject, copy the prompt into any image tool.
@@ -80,7 +104,7 @@ You do not need the exact name. "naruto", "watercolour", "claymaton" and "make i
 
 ### Your first video in two minutes, free
 
-Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a voice reads it (your Fish Audio or ElevenLabs voice if you have one, else your pick of the free voice built into your computer or Kokoro), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4`. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
+Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a voice reads it (your Fish Audio or ElevenLabs voice if you have one, else your pick of the free voice built into your computer or Kokoro), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4` with `title.txt`, `description.txt` and a thumbnail. A first-time maker gets light mode without asking for it. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
 
 <p align="center"><a href="{{BASE}}/films/light.mp4"><img src="docs/films/light.gif" width="240" alt="A light-mode video: a ukiyo-e woodblock picture builds on screen while a free voice reads six short lines, with bold captions"></a><br><sub>Made in light mode with one command: Kokoro voice, ukiyo-e style, pop captions, nothing paid.</sub></p>
 
