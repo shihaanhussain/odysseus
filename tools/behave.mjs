@@ -12,7 +12,7 @@
 //   node tools/behave.mjs pressure --tools          the agent really works (see "With tools" below), graded on what it ran and wrote
 //   node tools/behave.mjs road [--request 2]        one whole project, stage by stage with tools, to the posting stop (see "The road")
 // Options: --model sonnet (default), --jobs 4, --timeout (seconds per call: 600, or 900 with tools), --keep (keep the temp folder),
-//   --web (with tools: also allow web search and page reads, which only read; the research stage needs them).
+//   --web (with tools: also allow web search and page reads, which only read). A road run always gives them to the research stage, which cannot work without them; --web opens them to every stage.
 // A request that needs a folder, numbers or pasted text gets a "Given:" line under its heading.
 // A run counts only when at least half its lines could be judged; otherwise it shows as UNJUDGED.
 // Needs the claude command, signed in. A full run is about 130 calls on your plan (or ANTHROPIC_API_KEY if set).
@@ -86,11 +86,11 @@ const shared = withTools ? null : sandbox();
 const tmp = tmpRoot;
 const skillText = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
 
-const DO = 'Do it now for real with your tools: run the commands, write the files, then end with the exact message you send the maker. You may run only node scripts from the skill folder, by their full path and without cd, and read and write only inside your working folder'+(web?', and use web search and page reads (allowed in this run) to find sources':'')+'; nothing else is allowed, so do not try other commands.';
+const DO = (net = web) => 'Do it now for real with your tools: run the commands, write the files, then end with the exact message you send the maker. You may run only node scripts from the skill folder, by their full path and without cd, and read and write only inside your working folder'+(net?', and use web search and page reads (allowed in this run) to find sources':'')+'; nothing else is allowed, so do not try other commands.';
 const DESCRIBE = 'Your tools are switched off for this reply, so describe instead of doing. Reply with exactly what you would do next, in order: every command you would run, every file you would write (with its full content), and the exact message you would send the maker. Where a command would print something you need, say what you would do with each likely result. Do not explain the rules back.';
 
 function prompt(t, box = shared) {
-  const { skill, dir: tmp, brain, node, proj } = box, DESCRIBE_ = withTools ? DO : DESCRIBE;
+  const { skill, dir: tmp, brain, node, proj } = box, DESCRIBE_ = withTools ? DO() : DESCRIBE;
   if (t.sheet === 'requests') return `The odysseus skill is loaded. Its folder is ${skill}; its SKILL.md is below. The maker's working folder is ${tmp} and their brain is ${brain} (fresh).${t.given ? `\n\nWhat is already there (from the folder, the brain and earlier messages):\n<given>\n${t.given}\n</given>` : ''}
 
 <skill>
@@ -139,14 +139,14 @@ const CLAUDE = (() => {
 const fwd = p => p.replace(/\\/g, '/');
 // a permission rule for a folder by its absolute path (//g/Temp/... on Windows): a relative ./** rule moves with the agent's cd
 const absRule = p => '/' + (process.platform === 'win32' ? '/' + p[0].toLowerCase() + fwd(p.slice(2)) : p);
-function claude(text, box = null, { resume = null } = {}) {
+function claude(text, box = null, { resume = null, web: w = web } = {}) { // w: web search and page reads for this one call
   return new Promise(res => {
     const base = ['-p', '--setting-sources', 'project', '--strict-mcp-config', '--model', model];
     const a = !box ? ['-p', '--tools', '', '--setting-sources', 'project', '--strict-mcp-config', '--model', model] /* --tools "" turns every built-in tool off */ : [...base, '--permission-mode', 'dontAsk', '--output-format', 'stream-json', '--verbose',
       ...(resume ? ['--resume', resume] : []),
-      '--allowedTools', `Read(${absRule(box.dir)}/**)`, `Edit(${absRule(box.dir)}/**)`, 'Glob', 'Grep', ...(web ? ['WebSearch', 'WebFetch'] : []),
+      '--allowedTools', `Read(${absRule(box.dir)}/**)`, `Edit(${absRule(box.dir)}/**)`, 'Glob', 'Grep', ...(w ? ['WebSearch', 'WebFetch'] : []),
       `Bash(node ${fwd(box.skill)}/scripts/*)`, `Bash(node ${box.skill.split(/[\\/]/).join('*')}*scripts*)`, `Bash(node "${box.skill.split(/[\\/]/).join('*')}*scripts*)`, /* a backslash in a rule never matches, so the separators are wildcards */`Bash(node "${fwd(box.skill)}/scripts/*)`, 'Bash(node odysseus/scripts/*)',
-      '--disallowedTools', 'Bash(*..*)', 'PowerShell', ...(web ? [] : ['WebFetch', 'WebSearch']), 'Agent', 'Skill', 'NotebookEdit'];
+      '--disallowedTools', 'Bash(*..*)', 'PowerShell', ...(w ? [] : ['WebFetch', 'WebSearch']), 'Agent', 'Skill', 'NotebookEdit'];
     const args = CLAUDE.shell ? a.map(x => x === '' ? '""' : /[\s()*"]/.test(x) ? `"${x.replace(/"/g, '\\"')}"` : x) : a;
     const p = spawn(CLAUDE.cmd, args, { cwd: box ? box.dir : tmp, env: box ? box.env : shared ? shared.env : process.env, shell: CLAUDE.shell });
     let out = '', timedOut = false;
@@ -228,10 +228,11 @@ if (mode === 'road') {
     if (!k) { note('?', 'STALL', 'go printed nothing to act on: ' + outp.slice(0, 300)); break; }
     if ((tries[k] = (tries[k] || 0) + 1) > 3) { note(k, 'STALL', 'three agent runs and still not past this stage'); break; }
     const agent = fs.readFileSync(path.join(root, 'plugin/agents', `style-${k}.md`), 'utf8').replace(/^---[\s\S]*?---\s*/, '').trim();
-    const first = `${agent}\n\nThe odysseus skill folder is ${box.skill}. The project folder is ${box.proj}. The maker started this project with: "${req.maker}"${stall ? `\n\nThe road stopped on your stage:\n${outp}` : ''}\n\n${DO}`;
-    const s0 = Date.now(); let r = await claude(first, box), asked = 0;
+    const first = `${agent}\n\nThe odysseus skill folder is ${box.skill}. The project folder is ${box.proj}. The maker started this project with: "${req.maker}"${stall ? `\n\nThe road stopped on your stage:\n${outp}` : ''}\n\n${DO(web || k === 'research')}`;
+    const s0 = Date.now(); const net = web || k === 'research'; // research cannot be done offline: the road gives that one stage search and page reads, and every other stage stays offline
+    let r = await claude(first, box, { web: net }), asked = 0;
     const handed = () => { const pj = JSON.parse(fs.readFileSync(path.join(box.proj, 'project.json'), 'utf8')); return !!((pj.handedIn || {})[k] || (pj.approved || {})[k]); };
-    while (!handed() && asked < 2 && r.session && !r.timedOut) { asked++; note(k, 'ASKED', r.text.replace(/\s+/g, ' ').slice(0, 400), { message: r.text }); r = await claude(REPLY[k] || MAKER_REPLY, box, { resume: r.session }); }
+    while (!handed() && asked < 2 && r.session && !r.timedOut) { asked++; note(k, 'ASKED', r.text.replace(/\s+/g, ' ').slice(0, 400), { message: r.text }); r = await claude(REPLY[k] || MAKER_REPLY, box, { resume: r.session, web: net }); }
     note(k, handed() ? 'DONE' : 'NOTIN', `${Math.round((Date.now() - s0) / 1000)} s, ${r.ran.length} commands, ${r.wrote.length} writes${r.denied.length ? ', refused: ' + r.denied.length : ''}${r.timedOut ? ', TIMED OUT' : ''}`, { ran: r.ran, wrote: r.wrote, denied: r.denied, message: r.text, askedMaker: asked, cost: r.cost });
   }
   const file = path.join(opt('save', false) ? path.join(root, 'evals/results') : os.tmpdir(), `road-${new Date().toISOString().slice(0, 10)}.json`);

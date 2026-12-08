@@ -112,4 +112,6 @@ if (fs.existsSync(rawFile)) {
   (share < 0.15 ? warn : ok)(`About ${Math.round(share * 100)}% of the script is in the maker's own words (${path.basename(rawFile)})${share < 0.15 ? '. It reads like the model, not them: put their phrases, stories and opinions back in.' : '.'}`);
 } else warn("No raw.md from the maker (their notes or a voice memo transcript). A script with nothing of theirs in it is a draft, not the script.");
 console.log(out.join('\n'));
-console.log(`\n${out.filter(l => l.startsWith('!')).length} things to fix. Then read it aloud with a timer.`);
+const todo = out.filter(l => l.startsWith('!')).length;
+console.log(todo ? `\n${todo} things to fix. Then read it aloud with a timer.` : '\nNothing to fix. Read it aloud with a timer.');
+process.exitCode = todo ? 1 : 0; // a warning is a fail: the script is not ready while any line above starts with !
