@@ -168,6 +168,7 @@ const CMDS = [
   ['a brief carries the missing-tool rule', () => run('agents.mjs', ['brief', 'purpose', proj]), r => /not connected/.test(r.out) && /spend\.mjs/.test(r.out) && /watch\.mjs/.test(r.out)],
   ['go runs the road and stops at the next agent', () => run('agents.mjs', ['go', proj]), r => /next  purpose/.test(r.out)],
   ['an unfinished stage is not handed in', () => run('agents.mjs', ['gate', 'idea', proj]), r => r.code === 2 && /Not handed in/.test(r.out)],
+  ['a script with a [YOU: ...] open is not handed in', () => { const f = path.join(proj, 'script.txt'), old = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, old + '[0:00] SEE: a hand\nHEAR: You cannot tickle yourself.\n[0:04] SEE: the brain\nHEAR: [YOU: what would you say to a friend here?]\n'); const r = run('agents.mjs', ['gate', 'script', proj]); fs.writeFileSync(f, old); return r; }, r => r.code === 2 && /\[YOU: \.\.\.\] still open/.test(r.out)],
   ['a second chat cannot take a stage in progress', () => { run('agents.mjs', ['brief', 'purpose', proj]); const r = spawnSync(process.execPath, [path.join(skill, 'scripts/agents.mjs'), 'brief', 'purpose', proj], { encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: 'another-chat' }, cwd: skill }); return { code: r.status, out: r.stderr }; }, r => r.code === 2 && /Another chat/.test(r.out)],
   ['the tool advisor ranks what fixes a problem', () => run('advise.mjs', ['test']), r => r.code === 0],
   ['seven intake questions', () => run('project.mjs', ['questions', '--json']), r => JSON.parse(r.out).questions.length === 7],
@@ -212,13 +213,22 @@ const cmds = CMDS.map(([what, go, ok]) => { let pass = false; try { pass = !!ok(
 fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---- score, saved per version, compared with the baseline
-const reqs = (read(path.join(root, 'evals/requests.md')).match(/^## /gm) || []).length;
+const reqs = (read(path.join(root, 'evals/requests.md')).match(/^## \d+\./gm) || []).length;
 const R = { version, date: new Date().toISOString().slice(0, 10), rules: `${rules.filter(x => x.ok).length}/${rules.length}`, commands: `${cmds.filter(x => x.ok).length}/${cmds.length}`, requests: reqs, failed: [...rules.filter(x => !x.ok).map(x => 'rule ' + x.id + ': ' + x.what), ...cmds.filter(x => !x.ok).map(x => 'command: ' + x.what)] };
 fs.mkdirSync(path.join(root, 'evals/results'), { recursive: true });
 fs.writeFileSync(path.join(root, `evals/results/${version}.json`), JSON.stringify(R, null, 2) + '\n');
 const bf = path.join(root, 'evals/baseline.json'), base = fs.existsSync(bf) ? JSON.parse(read(bf)) : null;
 if (process.argv.includes('--save')) fs.writeFileSync(bf, JSON.stringify(R, null, 2) + '\n');
 { const tf = fs.readdirSync(path.join(root, 'evals', 'results')).filter(f => f.startsWith('triggers-')).sort().pop(); if (tf) { const t = JSON.parse(read(path.join(root, 'evals', 'results', tf))); console.log(`Trigger test (${t.version}, ${t.runs} runs): opens ${Math.round(t.opensWhenItShould * 100)}% when it should, ${Math.round(t.opensWhenItShouldNot * 100)}% on near misses. Rerun node tools/triggers.mjs --runs 3 --save after any change to the description.`); } }
+{ // behaviour: the requests and pressure sheets, actually run by tools/behave.mjs (needs a signed-in claude, so not in CI)
+  const ver = f => f.replace(/^behave-|\.json$/g, '').split('.').map(Number);
+  const bf2 = fs.readdirSync(path.join(root, 'evals', 'results')).filter(f => /^behave-[\d.]+\.json$/.test(f)).sort((a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }).pop();
+  if (bf2) {
+    const b = JSON.parse(read(path.join(root, 'evals', 'results', bf2)));
+    R.behaviour = `${b.tests.filter(t => t.passed === t.runs).length}/${b.tests.length} (${b.version}, ${b.model})`;
+    console.log(`Behaviour tests (${b.version}, ${b.model}): ${R.behaviour.split(' ')[0]} pass.${b.version === version ? '' : ` Last run on ${b.version}: before shipping a change to SKILL.md, parts/ or the agents, run node tools/behave.mjs all --save.`}`);
+  } else console.log('Behaviour tests have never run: node tools/behave.mjs all --save');
+}
 console.log(`Odysseus ${version}: rules ${R.rules}, commands ${R.commands}, ${reqs} requests on the sheet.${R.failed.length ? '\nFailing:\n' + R.failed.map(x => '  - ' + x).join('\n') : ''}`);
 const n = s => +s.split('/')[0];
 const lost = base ? base.failed.length < R.failed.length || n(R.rules) < n(base.rules) || n(R.commands) < n(base.commands) : false;

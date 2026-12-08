@@ -1,6 +1,6 @@
 # Styles, pictures and films
 
-Part of the Odysseus skill. Run every command from the skill's folder (the one with SKILL.md). Read SKILL.md first: its rules always apply.
+Part of the Odysseus skill. Commands are written from the skill's folder (the one with SKILL.md); when the shell starts elsewhere, give node the script's full path instead of cd. Read SKILL.md first: its rules always apply.
 
 <!-- contents -->
 **Contents:** 1. Find the style · 2. Picture · Bring your own art · Light · 3. Video

@@ -1,6 +1,6 @@
 # Starting a project
 
-Part of the Odysseus skill. Run every command from the skill's folder (the one with SKILL.md). Read SKILL.md first: its rules always apply.
+Part of the Odysseus skill. Commands are written from the skill's folder (the one with SKILL.md); when the shell starts elsewhere, give node the script's full path instead of cd. Read SKILL.md first: its rules always apply.
 
 ## 0. Start: what is it for?
 
