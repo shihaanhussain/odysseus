@@ -2,6 +2,8 @@
 
 The real launch film (35 s, 9:16), taken through all 21 stages with `scripts/project.mjs`. Every file here is the one the film was made from. Watch it: [docs/films/launch.mp4](../../../../../docs/films/launch.mp4). The molasses example (`../project-molasses/`) shows a first video; this one shows a pro video, made with no camera, no video model and only a voice paid for.
 
+**Made with version 3.24.0, so the film is out of date in one line.** At 0:22 it says "21 agents" and "nothing moves until you say yes". Today there are 26 agents: 21 on every road, plus 5 for film shoots (finance, crew, locations, schedule, deliver), added only when real people or places are filmed. The maker is asked at two stops (before anything is made, and before it goes out) plus posting, and every price and the first paid test shot also wait for their yes. The other stages are approved by their own checks, and the maker sees them at the next stop. The files below stay as the film was made, so they still say 21.
+
 | Stage | File | What it shows |
 |---|---|---|
 | 0 What is it for | `brief.md` (first five lines), `project.json` | The intake answers, written by `project.mjs new --who --will --have --edge ...` |
