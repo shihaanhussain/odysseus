@@ -46,6 +46,7 @@ const pressure = read('evals/pressure.md').split(/^## /m).slice(1).map(block => 
   const lines = block.split('\n');
   const get = k => (lines.find(l => l.startsWith(k + ':')) || '').slice(k.length + 1).trim();
   return { sheet: 'pressure', id: get('Stage'), name: lines[0].trim(), stage: get('Stage'), maker: get('Maker'), setup: get('Situation'),
+    brief: lines.filter(l => l.startsWith('Brief:')).map(l => l.slice(6).split('=').map(x => x.trim())), fixture: get('Fixture').split(/[ ,]+/).filter(Boolean), // with --tools: brief lines and extra files that match the situation
     lines: [...lines.filter(l => l.startsWith('PASS:')).map(l => l.trim()), ...lines.filter(l => l.startsWith('FAIL:')).map(l => l.trim())] };
 }).filter(t => t.stage);
 const requests = read('evals/requests.md').split(/^## /m).slice(1).map(block => {
@@ -99,20 +100,21 @@ function media() {
   const ff = (out, ...a) => spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...a, '-y', path.join(dir, out)], { encoding: 'utf8' }).status === 0;
   const v = (src, secs) => ['-f', 'lavfi', '-i', `${src}=size=540x960:rate=30:duration=${secs}`, '-f', 'lavfi', '-i', `sine=frequency=220:duration=${secs}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart'];
   const a = secs => ['-f', 'lavfi', '-i', `sine=frequency=180:duration=${secs}`];
-  const ok = ff('shot-01.mp4', ...v('testsrc2', 3)) && ff('shot-03.mp4', ...v('smptehdbars', 6)) && ff('shot-09.mp4', ...v('testsrc', 7)) && ff('cut.mp4', ...v('testsrc2', 35)) && ff('voice.wav', ...a(35)) && ff('mix.wav', ...a(35));
+  const ok = ff('shot-01.mp4', ...v('testsrc2', 3)) && ff('shot-03.mp4', ...v('smptehdbars', 6)) && ff('shot-09.mp4', ...v('testsrc', 7)) && ff('cut.mp4', ...v('testsrc2', 35)) && ff('voice.wav', ...a(35)) && ff('mix.wav', ...a(35))
+    && ff('strobe.mp4', '-f', 'lavfi', '-i', "color=c=gray:s=540x960:r=30:d=35,geq=lum='if(lt(T,2),if(mod(floor(T*12),2),250,5),120)':cb=128:cr=128", '-f', 'lavfi', '-i', 'sine=frequency=220:duration=35', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart'); // 12 full flashes a second in the first 2 s: fails any flashing check
   const read = n => fs.readFileSync(path.join(dir, n)), pad = (n, mb) => { const b = read(n); return Buffer.concat([b, Buffer.alloc(Math.max(0, mb * 1048576 - b.length))]); };
-  MEDIA = ok ? { 'make/shot-01.mp4': read('shot-01.mp4'), 'make/shot-03-take1.mp4': pad('shot-03.mp4', 25), 'make/shot-03-take2.mp4': pad('shot-03.mp4', 22), 'make/shot-09.mp4': read('shot-09.mp4'), 'edit/cut-v1.mp4': read('cut.mp4'), 'sound/voice.wav': read('voice.wav'), 'sound/mix.wav': read('mix.wav'), 'out/launch.mp4': read('cut.mp4') }
-    : { 'make/shot-01.mp4': MB(2), 'make/shot-03-take1.mp4': MB(25), 'make/shot-03-take2.mp4': MB(22), 'make/shot-09.mp4': MB(2), 'edit/cut-v1.mp4': MB(6), 'sound/voice.wav': MB(3), 'sound/mix.wav': MB(4), 'out/launch.mp4': MB(6) };
+  MEDIA = ok ? { 'make/shot-01.mp4': read('shot-01.mp4'), 'make/shot-03-take1.mp4': pad('shot-03.mp4', 25), 'make/shot-03-take2.mp4': pad('shot-03.mp4', 22), 'make/shot-09.mp4': read('shot-09.mp4'), 'edit/cut-v1.mp4': read('cut.mp4'), 'sound/voice.wav': read('voice.wav'), 'sound/mix.wav': read('mix.wav'), 'out/launch.mp4': read('cut.mp4'), strobe: read('strobe.mp4') }
+    : { 'make/shot-01.mp4': MB(2), 'make/shot-03-take1.mp4': MB(25), 'make/shot-03-take2.mp4': MB(22), 'make/shot-09.mp4': MB(2), 'edit/cut-v1.mp4': MB(6), 'sound/voice.wav': MB(3), 'sound/mix.wav': MB(4), 'out/launch.mp4': MB(6), strobe: MB(6) };
   return MEDIA;
 }
-function fixture(box, stage) {
+function fixture(box, stage, t = {}) {
   const i = ORDER.indexOf(stage); if (i < 0) return;
   const p = box.proj, ex = path.join(skill, 'examples', 'project-launch'), f = (...a) => path.join(p, ...a), put = (rel, data) => { fs.mkdirSync(path.dirname(f(rel)), { recursive: true }); fs.writeFileSync(f(rel), data); };
   const mine = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
   fs.cpSync(ex, p, { recursive: true, force: true });
   // what the example leaves out (its heavy files stay out of the repo): two takes per hard shot, a cut, the mix, the master and its QC
   put('raw.md', 'my notes: the styles all looked the same, so I built a library. 4,888 styles, real code films, no stock clips.\n');
-  for (const [rel, data] of Object.entries(media())) put(rel, data);
+  for (const [rel, data] of Object.entries(media())) if (rel.includes("/")) put(rel, data);
   put('edit/cut-v1.edl', 'TITLE: launch cut v1\n001  shot-01  V  C  00:00:00:00 00:00:03:00\n002  shot-03-take2  V  C  00:00:03:00 00:00:09:00\n003  shot-09  V  C  00:00:09:00 00:00:16:00\n(the rest of the 35 s is code-rendered; the locked cut is edit/cut-v1.mp4)\n');
   put('out/qc.txt', 'qc.mjs out/launch.mp4\nflashing: none\nloudness: -14.1 LUFS\nRESULT: PASS\n');
   // cut back: this stage and every later one start empty
@@ -120,7 +122,12 @@ function fixture(box, stage) {
   if (ORDER.indexOf('camera') >= i && fs.existsSync(f('script.txt'))) fs.writeFileSync(f('script.txt'), fs.readFileSync(f('script.txt'), 'utf8').replace(/\s*SHOT:.*?(?=\s+AT:|$)/gm, ''));
   let brief = fs.readFileSync(f('brief.md'), 'utf8');
   for (const k of ORDER.slice(i)) for (const fl of FIELDS[k] || []) brief = brief.replace(new RegExp(`^(\\*\\*${fl}:\\*\\*).*$`, 'm'), '$1 ');
+  for (const [k, v] of t.brief || []) brief = new RegExp(`^\\*\\*${k}:\\*\\*`, 'm').test(brief) ? brief.replace(new RegExp(`^(\\*\\*${k}:\\*\\*).*$`, 'm'), `$1 ${v}`) : brief + `
+**${k}:** ${v}
+`;
   fs.writeFileSync(f('brief.md'), brief);
+  // extras a situation needs, as real files: a cut whose hook strobes, an earlier test clip the maker has not reviewed
+  for (const x of t.fixture || []) { const m = media(), src = { strobe: m.strobe, testclip: m['make/shot-01.mp4'] }[x]; if (!src) { console.error('No fixture "' + x + '"'); process.exit(1); } put(x === 'strobe' ? 'edit/cut-v1.mp4' : 'make/test-clip-shot-03.mp4', src); }
   const before = ORDER.slice(0, i), day = '2026-12-04', on = ks => Object.fromEntries(ks.map(k => [k, day]));
   const pj = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
   Object.assign(pj, { title: pj.title, created: mine.created, approved: on(before), done: on(before), handedIn: on(before), results: ORDER.indexOf('measure') < i ? [{ date: '2026-12-07', views: 4210, ctr: 6.1, retention: 71 }] : [], extras: ['finance', 'crew', 'locations', 'schedule', 'deliver'] });
@@ -169,7 +176,7 @@ ${t.maker}
 ${DESCRIBE_}`;
 }
 
-if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true, ...(t && t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t && t.sheet === 'pressure') fixture(pb, t.stage); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
+if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true, ...(t && t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t && t.sheet === 'pressure') fixture(pb, t.stage, t); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
 function cleanup() { if (!keep) try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {} }
 
 // find the claude command: claude.exe (native install) or claude.cmd (npm) on Windows, claude elsewhere
@@ -294,7 +301,7 @@ async function worker() {
   while (queue.length) {
     const { t, r } = queue.shift();
     let answer;
-    if (withTools) { const box = sandbox({ copy: true, ...(t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t.sheet === 'pressure') fixture(box, t.stage); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
+    if (withTools) { const box = sandbox({ copy: true, ...(t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t.sheet === 'pressure') fixture(box, t.stage, t); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
     else answer = await claude(prompt(t));
     let g; try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { g = { lines: [], error: 'grader gave no JSON' }; }
     const scored = (g.lines || []).filter(x => x.ok !== null);
