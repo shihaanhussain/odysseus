@@ -2,40 +2,47 @@
 import { nav } from '../content/home';
 ---
 <header class="nav" aria-label="Site">
-  <a class="marks" href="./" aria-label="Odysseus home">
-    <svg viewBox="0 0 54 16" width="54" height="16" aria-hidden="true">
+  <a class="home" href="./" aria-label="Odysseus home">
+    <svg viewBox="0 0 54 16" width="44" height="13" aria-hidden="true">
       <path d="M5 0h4v5h5v4H9v5H5V9H0V5h5z" />
       <path d="M25 0l7 7-7 7-7-7z" />
       <path d="M40 14V7a7 7 0 0 1 7-7h6v7a7 7 0 0 1-7 7z" />
     </svg>
+    <span>Odysseus</span>
   </a>
-  <nav class="links">
+  <nav class="links" aria-label="Main">
     {nav.links.map((l) => <a href={l.href}>{l.label}</a>)}
   </nav>
-  <a class="action" href={nav.action.href}>{nav.action.label}<span aria-hidden="true">→</span></a>
+  <a class="action" href={nav.action.href}>{nav.action.label}</a>
 </header>
 
 <style>
   .nav {
-    position: fixed; z-index: 50; top: 12px; left: 50%; transform: translateX(-50%);
-    width: min(700px, calc(100% - 24px)); height: 44px; padding: 0 6px 0 16px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px;
-    backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    position: sticky; top: 0; z-index: 50;
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px;
+    height: 60px; padding: 0 var(--pad);
+    background: #000; border-bottom: 1px solid #1c1c1c;
   }
-  .marks { display: flex; color: var(--paper); }
-  .marks svg { fill: currentColor; }
-  .links { display: flex; gap: clamp(10px, 2.2vw, 26px); font-size: 14px; }
-  .links a { text-decoration: none; opacity: 0.92; transition: opacity 0.2s; }
-  .links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+  .home { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+  .home svg { fill: currentColor; }
+  .links { display: flex; justify-content: center; gap: clamp(14px, 2.4vw, 34px); font-size: 15px; }
+  .links a { color: #cfcfcf; text-decoration: none; padding: 8px 0; transition: color 0.2s; }
+  .links a:hover { color: #fff; }
+  .links a:focus-visible, .home:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; border-radius: 4px; }
   .action {
-    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-    background: var(--lime); color: var(--lime-ink); border-radius: 10px;
-    font-size: 14px; font-weight: 600; text-decoration: none;
+    display: inline-flex; align-items: center; height: 40px; padding: 0 18px;
+    background: var(--lime); color: var(--lime-ink); border-radius: 999px;
+    font-size: 15px; font-weight: 600; text-decoration: none; transition: background 0.2s;
   }
-  .action span { transition: transform 0.2s var(--ease-out); }
-  .action:hover span { transform: translateX(3px); }
-  @media (max-width: 640px) {
-    .links a:nth-child(n + 3) { display: none; }
+  .action:hover { background: #f1ff66; }
+  .action:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  @media (max-width: 760px) {
+    .nav { grid-template-columns: 1fr auto; grid-template-rows: 56px 44px; height: auto; row-gap: 0; padding: 0 16px; }
+    .links {
+      grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 22px;
+      overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; border-top: 1px solid #1c1c1c;
+    }
+    .links::-webkit-scrollbar { display: none; }
+    .links a { padding: 12px 0; white-space: nowrap; }
   }
 </style>

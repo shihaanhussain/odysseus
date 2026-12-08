@@ -1,429 +1,158 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T17:21:47.638Z",
+  "generatedAt": "2026-12-08T00:00:00.000Z",
   "title": "Design System: Odysseus",
+  "scope": "Home page only (site/src/pages/index.astro + Nav, Footer, Base, page.js; built to docs/index.html). Gallery, list, style and guide pages are built by tools/build.mjs from tokens.css + tools/site.css in the older look and are outside this system until rebuilt.",
   "extensions": {
     "colorMeta": {
-      "night": {
-        "role": "neutral",
-        "displayName": "Night",
-        "canonical": "#000000",
-        "tonalRamp": [
-          "#000000",
-          "#000000",
-          "#000000",
-          "#000000",
-          "#333333",
-          "#666666",
-          "#999999",
-          "#cccccc"
-        ]
-      },
-      "paper": {
-        "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "#262626",
-          "#4d4d4d",
-          "#808080",
-          "#bfbfbf",
-          "#ffffff",
-          "#ffffff",
-          "#ffffff",
-          "#ffffff"
-        ]
-      },
-      "go-lime": {
-        "role": "primary",
-        "displayName": "Go Lime",
-        "canonical": "#e6ff00",
-        "tonalRamp": [
-          "#232600",
-          "#454d00",
-          "#738000",
-          "#adbf00",
-          "#ebff33",
-          "#f0ff66",
-          "#f5ff99",
-          "#faffcc"
-        ]
-      },
-      "go-lime-hover": {
-        "role": "primary",
-        "displayName": "Go Lime, hover",
-        "canonical": "#f1ff66",
-        "tonalRamp": [
-          "#24260f",
-          "#484d1f",
-          "#798033",
-          "#b5bf4d",
-          "#f4ff85",
-          "#f7ffa3",
-          "#f9ffc2",
-          "#fcffe0"
-        ]
-      },
-      "lime-ink": {
-        "role": "neutral",
-        "displayName": "Lime Ink",
-        "canonical": "#111111",
-        "tonalRamp": [
-          "#030303",
-          "#050505",
-          "#090909",
-          "#0d0d0d",
-          "#414141",
-          "#707070",
-          "#a0a0a0",
-          "#cfcfcf"
-        ]
-      },
-      "signal-blue": {
-        "role": "secondary",
-        "displayName": "Signal Blue",
-        "canonical": "#1f5cff",
-        "tonalRamp": [
-          "#050e26",
-          "#091c4d",
-          "#102e80",
-          "#1745bf",
-          "#4c7dff",
-          "#799dff",
-          "#a5beff",
-          "#d2deff"
-        ]
-      },
-      "shelf": {
-        "role": "neutral",
-        "displayName": "Shelf",
-        "canonical": "#0e0e0e",
-        "tonalRamp": [
-          "#020202",
-          "#040404",
-          "#070707",
-          "#0b0b0b",
-          "#3e3e3e",
-          "#6e6e6e",
-          "#9f9f9f",
-          "#cfcfcf"
-        ]
-      },
-      "shelf-raised": {
-        "role": "neutral",
-        "displayName": "Raised Shelf",
-        "canonical": "#161616",
-        "tonalRamp": [
-          "#030303",
-          "#070707",
-          "#0b0b0b",
-          "#111111",
-          "#454545",
-          "#737373",
-          "#a2a2a2",
-          "#d0d0d0"
-        ]
-      },
-      "seam": {
-        "role": "neutral",
-        "displayName": "Seam",
-        "canonical": "#262626",
-        "tonalRamp": [
-          "#060606",
-          "#0b0b0b",
-          "#131313",
-          "#1d1d1d",
-          "#515151",
-          "#7d7d7d",
-          "#a8a8a8",
-          "#d4d4d4"
-        ]
-      },
-      "seam-strong": {
-        "role": "neutral",
-        "displayName": "Strong Seam",
-        "canonical": "#333333",
-        "tonalRamp": [
-          "#080808",
-          "#0f0f0f",
-          "#1a1a1a",
-          "#262626",
-          "#5c5c5c",
-          "#858585",
-          "#adadad",
-          "#d6d6d6"
-        ]
-      },
-      "quiet-text": {
-        "role": "neutral",
-        "displayName": "Quiet Text",
-        "canonical": "#a6a6a6",
-        "tonalRamp": [
-          "#191919",
-          "#323232",
-          "#535353",
-          "#7d7d7d",
-          "#b8b8b8",
-          "#cacaca",
-          "#dbdbdb",
-          "#ededed"
-        ]
-      },
-      "reading-text": {
-        "role": "neutral",
-        "displayName": "Reading Text",
-        "canonical": "#dcdcdc",
-        "tonalRamp": [
-          "#212121",
-          "#424242",
-          "#6e6e6e",
-          "#a5a5a5",
-          "#e3e3e3",
-          "#eaeaea",
-          "#f1f1f1",
-          "#f8f8f8"
-        ]
-      },
-      "marquee-grey": {
-        "role": "neutral",
-        "displayName": "Marquee Grey",
-        "canonical": "#c9c9c9",
-        "tonalRamp": [
-          "#1e1e1e",
-          "#3c3c3c",
-          "#656565",
-          "#979797",
-          "#d4d4d4",
-          "#dfdfdf",
-          "#e9e9e9",
-          "#f4f4f4"
-        ]
-      }
+      "night": { "role": "neutral", "displayName": "Night", "canonical": "#000000", "tonalRamp": ["#000000", "#0a0a0a", "#151515", "#262626", "#404040", "#666666", "#999999", "#cccccc"] },
+      "chip-stock": { "role": "neutral", "displayName": "Chip Stock", "canonical": "#f4f1ea", "tonalRamp": ["#2b2925", "#4a4740", "#6d6960", "#948f84", "#bcb7ab", "#d9d4c8", "#ebe7de", "#f4f1ea"] },
+      "chip-ink": { "role": "neutral", "displayName": "Chip Ink", "canonical": "#161616", "tonalRamp": ["#161616", "#2a2a2a", "#404040", "#5c5c5c", "#7d7d7d", "#a3a3a3", "#cccccc", "#f0f0f0"] },
+      "chip-muted": { "role": "neutral", "displayName": "Chip Muted", "canonical": "#5c5850", "tonalRamp": ["#1e1d1a", "#33312c", "#4a4740", "#5c5850", "#7a766d", "#9a968d", "#bdb9b0", "#e0ddd6"] },
+      "stock-shade": { "role": "neutral", "displayName": "Stock Shade", "canonical": "#d9d4c8", "tonalRamp": ["#2b2925", "#4a4740", "#6d6960", "#948f84", "#bcb7ab", "#d9d4c8", "#ebe7de", "#f7f5f0"] },
+      "go-lime": { "role": "primary", "displayName": "Go Lime", "canonical": "#e6ff00", "tonalRamp": ["#232600", "#454d00", "#738000", "#adbf00", "#e6ff00", "#f1ff66", "#f5ff99", "#faffcc"] },
+      "go-lime-hover": { "role": "primary", "displayName": "Go Lime, hover", "canonical": "#f1ff66", "tonalRamp": ["#24260f", "#484d1f", "#798033", "#b5bf4d", "#f1ff66", "#f7ffa3", "#f9ffc2", "#fcffe0"] },
+      "lime-ink": { "role": "neutral", "displayName": "Lime Ink", "canonical": "#111111", "tonalRamp": ["#111111", "#262626", "#3d3d3d", "#595959", "#7a7a7a", "#a1a1a1", "#cacaca", "#f0f0f0"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff", "tonalRamp": ["#262626", "#4d4d4d", "#808080", "#a6a6a6", "#cfcfcf", "#e6e6e6", "#f5f5f5", "#ffffff"] },
+      "cover-black": { "role": "neutral", "displayName": "Cover Black", "canonical": "#151515", "tonalRamp": ["#000000", "#0a0a0a", "#151515", "#262626", "#404040", "#666666", "#999999", "#cccccc"] },
+      "well": { "role": "neutral", "displayName": "Well", "canonical": "#101010", "tonalRamp": ["#000000", "#101010", "#1c1c1c", "#2a2a2a", "#404040", "#666666", "#999999", "#cccccc"] },
+      "seam": { "role": "neutral", "displayName": "Seam", "canonical": "#2a2a2a", "tonalRamp": ["#101010", "#1c1c1c", "#2a2a2a", "#3a3a3a", "#555555", "#777777", "#a6a6a6", "#d6d6d6"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#1c1c1c", "tonalRamp": ["#000000", "#101010", "#1c1c1c", "#2a2a2a", "#404040", "#666666", "#999999", "#cccccc"] },
+      "reading-text": { "role": "neutral", "displayName": "Reading Text", "canonical": "#d6d6d6", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#bdbdbd", "#d6d6d6", "#eaeaea", "#f7f7f7"] },
+      "soft-text": { "role": "neutral", "displayName": "Soft Text", "canonical": "#cfcfcf", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#bdbdbd", "#cfcfcf", "#e6e6e6", "#f7f7f7"] },
+      "body-grey": { "role": "neutral", "displayName": "Body Grey", "canonical": "#bdbdbd", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#bdbdbd", "#d6d6d6", "#eaeaea", "#f7f7f7"] },
+      "quiet-text": { "role": "neutral", "displayName": "Quiet Text", "canonical": "#a6a6a6", "tonalRamp": ["#262626", "#404040", "#5c5c5c", "#808080", "#a6a6a6", "#c4c4c4", "#e0e0e0", "#f5f5f5"] }
     },
-    "gradients": [
-      {
-        "name": "sky",
-        "value": "linear-gradient(180deg, #87c7ff 0%, #cfe6fb 55%, #f5f5f5 100%)",
-        "purpose": "Guide head cards and the home hero; dark text."
-      },
-      {
-        "name": "steel",
-        "value": "linear-gradient(180deg, #e3e3e3 0%, #8a8a8a 50%, #212121 100%)",
-        "purpose": "The home films card."
-      },
-      {
-        "name": "deep",
-        "value": "linear-gradient(180deg, #1717c9 0%, #0a0a6a 38%, #000 80%)",
-        "purpose": "Style list and gallery head cards; white text."
-      },
-      {
-        "name": "lime-glow",
-        "value": "radial-gradient(60% 95% at 50% 105%, #e6ff00 0%, #eef77a 45%, #f2f2f2 75%)",
-        "purpose": "The install panel and the skill page head card; dark text."
-      }
-    ],
     "typographyMeta": {
-      "marquee": {
-        "displayName": "Marquee",
-        "purpose": "Sliding home-page words and the cut-off footer name only."
-      },
-      "display": {
-        "displayName": "Display",
-        "purpose": "One page title per page, in the head card."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Section headings."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Guide sub-sections."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "UI text and descriptions."
-      },
-      "reading": {
-        "displayName": "Reading",
-        "purpose": "Guides and long copy, 760px column."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Field labels, chips, nav links, footer headings."
-      }
+      "display": { "displayName": "Display", "purpose": "The hero H1 only; two stacked lines, the second in Stock Shade." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings: films, road, close." },
+      "chip-display": { "displayName": "Chip Display", "purpose": "A sentence printed on chip stock (the road's 'You say' card)." },
+      "title": { "displayName": "Title", "purpose": "Pulled chip name (22px) and now-playing film title (24px)." },
+      "lede": { "displayName": "Lede", "purpose": "Hero subcopy, max 52ch." },
+      "body": { "displayName": "Body", "purpose": "Section notes, readout links, road note (max 70ch)." },
+      "label": { "displayName": "Label", "purpose": "Helper lines, step labels, footer headings, credit line." },
+      "chip-code": { "displayName": "Chip Code", "purpose": "ODY number on every chip band; scales with chip width, tabular figures, floor 9px." },
+      "button": { "displayName": "Button", "purpose": "Lime Copy and Install labels." },
+      "command": { "displayName": "Command", "purpose": "The install command; the only monospace on the page." }
     },
     "shadows": [
-      {
-        "name": "card-in-hand",
-        "value": "0 30px 60px rgba(20, 60, 110, 0.28)",
-        "purpose": "Fanned hero pictures on the home sky card."
-      },
-      {
-        "name": "phone-on-table",
-        "value": "0 30px 80px rgba(0, 0, 60, 0.6)",
-        "purpose": "Vertical film frames on the home page."
-      },
-      {
-        "name": "tile-lift",
-        "value": "0 10px 40px rgba(0, 0, 0, 0.12)",
-        "purpose": "Tilted style tiles on the lime install panel."
-      }
+      { "name": "stock-edge", "value": "0 1px 0 rgba(0,0,0,0.25), -1px 0 0 rgba(0,0,0,0.18)", "purpose": "Every resting deck chip, so overlapping chips read as stacked stock." },
+      { "name": "pulled-lift", "value": "0 30px 60px rgba(0,0,0,0.55)", "purpose": "The selected (pulled) deck chip only." },
+      { "name": "rivet-ring", "value": "0 0 0 1px #3a3a3a", "purpose": "Outer edge of the rivet." }
     ],
     "motion": [
-      {
-        "name": "ease-out",
-        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "Every transition and entrance."
-      },
-      {
-        "name": "sharpen",
-        "value": "opacity 0 to 1, blur(10px) to none, translateY(18px) to 0, 0.7 to 0.8s ease-out",
-        "purpose": "The one entrance: page titles and home text sharpening in."
-      },
-      {
-        "name": "hover-lift",
-        "value": "translateY(-3px to -4px), 0.3 to 0.35s ease-out",
-        "purpose": "Pictures and wall tiles on hover."
-      },
-      {
-        "name": "arrow-nudge",
-        "value": "translateX(3px), 0.2s ease-out",
-        "purpose": "The arrow in lime action buttons on hover."
-      },
-      {
-        "name": "marquee",
-        "value": "linear, speed set in px/s from the measured text (75 to 100)",
-        "purpose": "Home-page sliding words; paused off screen."
-      }
+      { "name": "ease-out", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Reel chip hover lift (translateY(-4px), 0.35s)." },
+      { "name": "fan-spring", "value": "stiffness 170, damping 15 (angle, degrees)", "purpose": "Deck chips opening and fanning around the rivet." },
+      { "name": "pull-spring", "value": "stiffness 320, damping 26 (offset, fraction of chip length)", "purpose": "Pulled chip slides out 0.16 of its length; mouse hover 0.05." },
+      { "name": "fan-stagger", "value": "14ms per chip", "purpose": "Opening stagger when the deck first comes into view." },
+      { "name": "fan-spread", "value": "0.3 to 1.1", "purpose": "Drag range for the fan's spread; stays where released." },
+      { "name": "color-shift", "value": "0.2s", "purpose": "Lime hover and nav link colour transitions." },
+      { "name": "reduced-motion", "value": "snap to end state", "purpose": "prefers-reduced-motion: springs jump to target, scrolling is instant." }
     ],
     "breakpoints": [
-      {
-        "name": "phone",
-        "value": "640px"
-      },
-      {
-        "name": "home-phone",
-        "value": "700px"
-      },
-      {
-        "name": "tablet",
-        "value": "1000px"
-      }
+      { "name": "stack", "value": "980px", "purpose": "Hero and film stage go to one column." },
+      { "name": "footer", "value": "900px", "purpose": "Footer map to two columns." },
+      { "name": "phone", "value": "760px", "purpose": "Road stacks, install field stacks, reel becomes a scroll-snap strip, nav links drop to a second row." }
     ]
   },
   "components": [
     {
-      "name": "Primary button",
+      "name": "Copy Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The one next move on a screen: Install, Copy prompt.",
-      "html": "<button class=\"ds-btn-go\">Install the skill <span>→</span></button>",
-      "css": ".ds-btn-go{font-family:'Familjen Grotesk',system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px;border:1px solid #e6ff00;border-radius:999px;background:#e6ff00;color:#111;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s}.ds-btn-go span{transition:transform .2s cubic-bezier(.22,1,.36,1)}.ds-btn-go:hover{background:#f1ff66}.ds-btn-go:hover span{transform:translateX(3px)}.ds-btn-go:focus-visible{outline:2px solid #e6ff00;outline-offset:3px}"
+      "refersTo": "button-copy",
+      "description": "The lime action inside the install field; copies the real install command.",
+      "html": "<button class=\"ds-copy\" type=\"button\">Copy</button>",
+      "css": ".ds-copy { min-width: 92px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #e6ff00; color: #111; font: 600 16px 'Familjen Grotesk', system-ui, sans-serif; cursor: pointer; transition: background 0.2s; } .ds-copy:hover { background: #f1ff66; } .ds-copy:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }"
     },
     {
-      "name": "Secondary button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Every other action.",
-      "html": "<button class=\"ds-btn\">Next style</button>",
-      "css": ".ds-btn{font-family:'Familjen Grotesk',system-ui,sans-serif;display:inline-flex;align-items:center;height:44px;padding:0 18px;border:1px solid #333;border-radius:999px;background:#0e0e0e;color:#fff;font-size:15px;font-weight:500;cursor:pointer;transition:border-color .2s}.ds-btn:hover{border-color:#fff}.ds-btn:focus-visible{outline:2px solid #e6ff00;outline-offset:3px}"
+      "name": "Install Field",
+      "kind": "input",
+      "refersTo": "install-field",
+      "description": "The install command in monospace on a dark well, with the lime Copy button.",
+      "html": "<div class=\"ds-install\"><code>claude plugin marketplace add shihaanhussain/odysseus@skill &amp;&amp; claude plugin install odysseus@odysseus</code><button class=\"ds-install-btn\" type=\"button\">Copy</button></div>",
+      "css": ".ds-install { display: flex; align-items: stretch; gap: 8px; padding: 8px; background: #101010; border: 1px solid #2a2a2a; border-radius: 16px; max-width: 640px; } .ds-install code { flex: 1; min-width: 0; align-self: center; padding: 6px 8px; font: 14px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #eaeaea; overflow-wrap: anywhere; user-select: all; } .ds-install-btn { flex: none; min-width: 92px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #e6ff00; color: #111; font: 600 16px 'Familjen Grotesk', system-ui, sans-serif; cursor: pointer; transition: background 0.2s; } .ds-install-btn:hover { background: #f1ff66; } .ds-install-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }"
     },
     {
-      "name": "Filter chips",
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-install",
+      "description": "Sticky black bar: mark, centred grey links, lime Install pill.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-home\" href=\"#\">Odysseus</a><nav class=\"ds-nav-links\"><a href=\"#\">Styles</a><a href=\"#\">Films</a><a href=\"#\">Guides</a></nav><a class=\"ds-nav-action\" href=\"#\">Install</a></header>",
+      "css": ".ds-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; height: 60px; padding: 0 24px; background: #000; border-bottom: 1px solid #1c1c1c; font-family: 'Familjen Grotesk', system-ui, sans-serif; } .ds-nav-home { color: #fff; text-decoration: none; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; } .ds-nav-links { display: flex; justify-content: center; gap: 28px; font-size: 15px; } .ds-nav-links a { color: #cfcfcf; text-decoration: none; padding: 8px 0; transition: color 0.2s; } .ds-nav-links a:hover { color: #fff; } .ds-nav-links a:focus-visible, .ds-nav-home:focus-visible { outline: 2px solid #e6ff00; outline-offset: 4px; border-radius: 4px; } .ds-nav-action { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; background: #e6ff00; color: #111; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; transition: background 0.2s; } .ds-nav-action:hover { background: #f1ff66; } .ds-nav-action:focus-visible { outline: 2px solid #e6ff00; outline-offset: 3px; }"
+    },
+    {
+      "name": "Play Pill",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "Ghost pill that sends the pulled chip's film to the stage.",
+      "html": "<button class=\"ds-play\" type=\"button\"><svg viewBox=\"0 0 12 14\" width=\"10\" height=\"12\" aria-hidden=\"true\"><path d=\"M0 0l12 7-12 7z\"/></svg>Play its film</button>",
+      "css": ".ds-play { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid #444; border-radius: 999px; background: none; color: #fff; font: 500 15px 'Familjen Grotesk', system-ui, sans-serif; cursor: pointer; } .ds-play svg { fill: currentColor; } .ds-play:hover { border-color: #fff; } .ds-play:focus-visible { outline: 3px solid #e6ff00; outline-offset: 2px; }"
+    },
+    {
+      "name": "Deck Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Jump rows and gallery section filters; selected fills lime.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">All <small>5001</small></button><button class=\"ds-chip\">Explainer <small>412</small></button></div>",
-      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font-family:'Familjen Grotesk',system-ui,sans-serif;min-height:38px;padding:0 14px;border:1px solid #333;border-radius:999px;background:none;color:#fff;font-size:14px;cursor:pointer}.ds-chip small{color:#a6a6a6;font-size:12px}.ds-chip:hover{border-color:#fff}.ds-chip[aria-pressed=true]{background:#e6ff00;border-color:#e6ff00;color:#111}.ds-chip[aria-pressed=true] small{color:inherit;opacity:.7}"
+      "description": "One swatch of the fan deck: real picture, printed band, vertical edge label. Shown upright and pulled.",
+      "html": "<div class=\"ds-chip\"><span class=\"ds-chip-edge\">4044 Origami</span><div class=\"ds-chip-pic\"></div><span class=\"ds-chip-band\"><span class=\"ds-chip-code\">ODY 4044 · pulled</span><span class=\"ds-chip-name\">Origami</span><span class=\"ds-chip-sec\">Internet and culture</span></span></div>",
+      "css": ".ds-chip { position: relative; width: 96px; height: 420px; display: flex; flex-direction: column; overflow: hidden; border-radius: 13px; background: #f4f1ea; color: #161616; font-family: 'Familjen Grotesk', system-ui, sans-serif; box-shadow: 0 30px 60px rgba(0,0,0,0.55); } .ds-chip-edge { position: absolute; left: 0; top: 0; width: 13px; height: 46%; padding: 5px 0; background: rgba(8,8,8,0.62); color: #fff; font-size: 9px; font-weight: 600; line-height: 13px; white-space: nowrap; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg); text-align: right; font-variant-numeric: tabular-nums; } .ds-chip-pic { height: 56%; flex: none; background: linear-gradient(160deg, #6fa8d8, #e9d9b8 60%, #c8643c); } .ds-chip-band { display: grid; gap: 2px; padding: 10px 10px 0; } .ds-chip-code { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; } .ds-chip-name { font-size: 13px; font-weight: 500; line-height: 1.1; } .ds-chip-sec { font-size: 10px; color: #5c5850; line-height: 1.15; }"
     },
     {
-      "name": "Field",
-      "kind": "input",
-      "refersTo": "input",
-      "description": "Search and \"your subject\" fields.",
-      "html": "<label class=\"ds-field\">Your subject<input placeholder=\"a lighthouse keeper during a storm\"></label>",
-      "css": ".ds-field{font-family:'Familjen Grotesk',system-ui,sans-serif;display:block;font-size:13px;font-weight:500;color:#a6a6a6;width:320px}.ds-field input{display:block;width:100%;box-sizing:border-box;height:46px;margin-top:6px;padding:0 14px;background:#0e0e0e;border:1px solid #333;border-radius:12px;color:#fff;font:16px 'Familjen Grotesk',system-ui,sans-serif;caret-color:#e6ff00}.ds-field input::placeholder{color:#8a8a8a}.ds-field input:hover{border-color:#4a4a4a}.ds-field input:focus-visible{outline:2px solid #e6ff00;outline-offset:1px;border-color:transparent}"
-    },
-    {
-      "name": "Glass pill nav",
-      "kind": "nav",
-      "refersTo": "nav",
-      "description": "The same floating nav on every page.",
-      "html": "<nav class=\"ds-nav\"><span class=\"ds-mark\">✚ ◆ ◗</span><span class=\"ds-links\"><a href=\"#\" aria-current=\"true\">Styles</a><a href=\"#\">Lists</a><a href=\"#\">Guides</a><a href=\"#\">Skill</a><a href=\"#\">GitHub</a></span><a class=\"ds-act\" href=\"#\">Install →</a></nav>",
-      "css": ".ds-nav{font-family:'Familjen Grotesk',system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;width:640px;height:44px;padding:0 6px 0 16px;box-sizing:border-box;background:rgba(120,120,120,.42);border:1px solid rgba(255,255,255,.16);border-radius:14px;backdrop-filter:blur(18px) saturate(1.4);color:#fff}.ds-mark{font-size:12px;letter-spacing:2px}.ds-links{display:flex;gap:22px;font-size:14px}.ds-links a{color:#fff;text-decoration:none;opacity:.92}.ds-links a:hover,.ds-links a[aria-current]{opacity:1;text-decoration:underline;text-decoration-color:#e6ff00;text-underline-offset:4px}.ds-act{display:inline-flex;align-items:center;height:32px;padding:0 12px;background:#e6ff00;color:#111;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none}"
-    },
-    {
-      "name": "Style card",
-      "kind": "card",
-      "refersTo": "style-card",
-      "description": "A gallery card: picture, name, group, description, copy button.",
-      "html": "<article class=\"ds-card\"><span class=\"ds-pic\"></span><strong>Stick figure</strong><small>Explainer</small><i>Black stick people with round heads on plain white, quick expressive poses.</i><button class=\"ds-copy\">Copy prompt</button></article>",
-      "css": ".ds-card{font-family:'Familjen Grotesk',system-ui,sans-serif;width:260px;display:flex;flex-direction:column;background:#0e0e0e;border:1px solid #1c1c1c;border-radius:16px;overflow:hidden;color:#fff;transition:border-color .2s}.ds-card:hover{border-color:#333}.ds-pic{display:block;aspect-ratio:16/9;background:linear-gradient(135deg,#87c7ff,#1717c9)}.ds-card strong{padding:12px 14px 0;font-size:17px;font-weight:500}.ds-card small{padding:3px 14px 0;font-size:13px;color:#a6a6a6}.ds-card i{padding:8px 14px 0;font-style:normal;font-size:14px;line-height:1.4;color:#cfcfcf}.ds-copy{font-family:'Familjen Grotesk',system-ui,sans-serif;margin:12px 14px 14px;min-height:40px;border:1px solid #333;border-radius:999px;background:none;color:#e6ff00;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s,color .2s}.ds-copy:hover{background:#e6ff00;color:#111;border-color:#e6ff00}"
-    },
-    {
-      "name": "Head card",
+      "name": "Cover Chip",
       "kind": "custom",
-      "refersTo": "head-card",
-      "description": "The rounded gradient card at the top of every working page.",
-      "html": "<section class=\"ds-head\"><h1>Animation styles</h1><p>Each with an AI image prompt, a negative prompt and a motion plan.</p></section>",
-      "css": ".ds-head{font-family:'Familjen Grotesk',system-ui,sans-serif;width:640px;box-sizing:border-box;min-height:260px;padding:40px;border-radius:20px;background:linear-gradient(180deg,#1717c9 0%,#0a0a6a 38%,#000 80%);color:#fff;display:flex;flex-direction:column;justify-content:flex-end}.ds-head h1{margin:0;font-size:52px;font-weight:500;line-height:1.04;letter-spacing:-.02em}.ds-head p{margin:14px 0 0;font-size:17px;opacity:.88;max-width:46ch}"
+      "refersTo": "cover-chip",
+      "description": "Black top chip of the deck carrying the count; links to the gallery.",
+      "html": "<a class=\"ds-cover\" href=\"#\"><span class=\"ds-cover-n\">5,001</span><span class=\"ds-cover-w\">styles</span></a>",
+      "css": ".ds-cover { display: flex; flex-direction: column; gap: 4px; width: 96px; height: 420px; padding: 15px 12px; border-radius: 13px; background: #151515; color: #fff; border: 1px solid #2a2a2a; text-decoration: none; font-family: 'Familjen Grotesk', system-ui, sans-serif; } .ds-cover:hover { border-color: #555; } .ds-cover:focus-visible { outline: 3px solid #e6ff00; outline-offset: 2px; } .ds-cover-n { font-size: 29px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-cover-w { font-size: 19px; font-weight: 500; }"
+    },
+    {
+      "name": "Reel Chip",
+      "kind": "card",
+      "refersTo": "reel-chip",
+      "description": "A film poster on chip stock; picking it plays the film on the black stage.",
+      "html": "<button class=\"ds-reel\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-reel-pic\"></span><span class=\"ds-reel-band\"><span class=\"ds-reel-code\">ODY 0477</span><span class=\"ds-reel-name\">Why you cannot tickle yourself</span><span class=\"ds-reel-sec\">Stick figure</span></span></button>",
+      "css": ".ds-reel { display: flex; flex-direction: column; width: 170px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #f4f1ea; color: #161616; font-family: 'Familjen Grotesk', system-ui, sans-serif; text-align: left; cursor: pointer; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); } .ds-reel-pic { display: block; aspect-ratio: 16 / 9; background: linear-gradient(180deg, #1b2a4a, #3c5a8a); } .ds-reel-band { display: grid; gap: 2px; padding: 8px 10px 12px; } .ds-reel-code { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; } .ds-reel-name { font-size: 14px; font-weight: 500; line-height: 1.1; } .ds-reel-sec { font-size: 12px; color: #5c5850; } .ds-reel:hover { transform: translateY(-4px); } .ds-reel[aria-pressed='true'] { outline: 2px solid #fff; outline-offset: 3px; } .ds-reel:focus-visible { outline: 3px solid #e6ff00; outline-offset: 3px; }"
+    },
+    {
+      "name": "Sentence Card",
+      "kind": "card",
+      "refersTo": "chip",
+      "description": "The maker's one sentence printed on chip stock (road section).",
+      "html": "<p class=\"ds-sentence\">Why isn't the sky purple?</p>",
+      "css": ".ds-sentence { width: 240px; aspect-ratio: 9 / 13; display: grid; place-items: center; margin: 0; padding: 28px; background: #f4f1ea; color: #161616; border-radius: 14px; font: 500 30px/1.1 'Familjen Grotesk', system-ui, sans-serif; letter-spacing: -0.02em; text-align: center; }"
     }
   ],
   "narrative": {
-    "northStar": "The Night Studio",
-    "overview": "Odysseus is a black room where the work is lit up. Pictures and films glow on pure black, and the interface around them stays dark, quiet and rounded so they carry the colour. One signal, Go Lime, marks the next thing to do: install, copy the prompt, open the guide. Everything else is white type, grey seams and soft dark shelves.\n\nThe voice is big and plain. Headings are large, medium-weight Familjen Grotesk with tight tracking; body text is short and direct. The home page is the loudest room (sky, steel and deep-blue gradient cards, huge sliding words, shapes that fall and can be dragged). The working pages (gallery, lists, guides, 5,001 style pages) borrow its frame and colours but keep the reading calm. Motion is one moment per page: a heading that sharpens in from a blur, a hover lift, an arrow nudge. Nothing decorates for its own sake.\n\nThe same frame is on every page: the floating glass pill nav at the top and the site-map footer, ending in the name cut off by the bottom of the page. A visitor should never be able to tell which pages were built in Astro and which were generated.",
+    "northStar": "The Fan Deck",
+    "overview": "The library is a printer's swatch fan deck held up in a black room. Every style is one identical chip of warm off-white stock: a real library picture on top, a printed label band underneath (ODY number, name, section). The chips pivot on one rivet at the lower left and open on springs. You drag to fan them and pick one to pull it out. Because every chip is the same size, the thickness of the deck is the count. The cover chip is black and carries the number.\n\nEverything else is quiet. The page is pure black, type is Familjen Grotesk at medium weight, and greys carry the reading text. Colour comes from the pictures and films, never from the interface. The one exception is lime, which sits only on the install action. Films float in the black with no frame, so the letterbox melts into the page. The install command is the only monospace on the page.",
     "keyCharacteristics": [
-      "Pure black ground; the pictures and films are the colour.",
-      "One action colour, Go Lime, and nothing else competes with it.",
-      "Fully rounded pills and big rounded cards; no sharp corners anywhere.",
-      "Huge medium-weight grotesk headings with tight tracking.",
-      "Gradient head cards (sky, steel, deep blue, lime glow) as the only large colour fields.",
-      "One authored motion per page, always off for reduced motion."
+      "Pure black ground (#000) from nav to footer, with hairline seams instead of panels.",
+      "Warm chip stock (#f4f1ea) with near-black ink (#161616) is the only light surface, and it always holds real work: a library picture, a film poster, or the one sentence a maker says.",
+      "Lime (#e6ff00) appears only on Install and Copy.",
+      "One typeface at weight 500 for every heading; tabular figures on every ODY number.",
+      "Spring physics with weight and settle on the deck; everything else barely moves."
     ],
     "rules": [
-      {
-        "name": "The One Signal Rule",
-        "body": "Go Lime means \"do this\". It never fills a background, a heading or a decoration; the Lime Glow card behind the install command is the only large lime area, and it exists to point at that command.",
-        "section": "colors"
-      },
-      {
-        "name": "The Work Is the Colour Rule",
-        "body": "The interface stays black, white and grey. Colour on a page comes from style pictures, films and the gradient head cards, never from tinted UI.",
-        "section": "colors"
-      },
-      {
-        "name": "The Medium Voice Rule",
-        "body": "Headings are weight 500, never bold 700 or heavier; size and tight tracking carry the emphasis.",
-        "section": "typography"
-      },
-      {
-        "name": "The No Eyebrow Rule",
-        "body": "No small label sits above a heading. The heading speaks for itself.",
-        "section": "typography"
-      },
-      {
-        "name": "The Flat Shelf Rule",
-        "body": "Working-page surfaces (cards, fields, code, dialogs) never cast shadows. Hover answers with a lighter border or a 3 to 4px lift, not a glow.",
-        "section": "elevation"
-      }
+      { "name": "The One Signal Rule", "body": "Lime means \"install this\". It is used only on the Install pill, the Copy buttons and focus rings. It never fills a surface, a heading or a chip.", "section": "colors" },
+      { "name": "The Stock Is for Work Rule", "body": "Chip Stock appears only on a surface that carries the work: a style picture, a film poster, or the maker's own sentence. It is never used as a generic card or panel.", "section": "colors" },
+      { "name": "The Medium Voice Rule", "body": "Every heading is weight 500. Weight 600 is kept for ODY codes and lime buttons only.", "section": "typography" },
+      { "name": "The Tabular Number Rule", "body": "Any ODY number or count uses tabular figures, so codes line up down the deck and the reel.", "section": "typography" },
+      { "name": "The One Mono Rule", "body": "Monospace is the install command and nothing else.", "section": "typography" },
+      { "name": "The Only Chips Lift Rule", "body": "Shadows exist only on deck chips. Fields, the stage, nav and footer stay flat.", "section": "elevation" }
     ],
     "dos": [
-      "Do keep every page on Night (#000000) with Paper text, and let pictures and films supply the colour.",
-      "Do give each screen one Go Lime primary action, with Lime Ink (#111111) text on it.",
-      "Do use full pills (999px) for buttons and chips, 16px for cards, 20px for head cards and dialogs.",
-      "Do put the glass pill nav and the site-map footer on every page, built from `tools/seo.mjs`.",
-      "Do change colours and sizes in `site/src/styles/tokens.css`; the home page and `docs/site.css` both read it.",
-      "Do keep headings at weight 500 with -0.02em tracking.",
-      "Do switch off every animation under reduced motion."
+      "Do put a real library picture or film poster on every chip. The chips are the product.",
+      "Do keep every chip in the deck the same size so the deck's thickness reads as the count.",
+      "Do label every chip with its ODY number in tabular figures, its name and its section.",
+      "Do keep lime to Install, Copy and focus rings.",
+      "Do let films sit directly on Night with no border or panel.",
+      "Do honour reduced motion by snapping springs to their end state and scrolling without smoothing."
     ],
     "donts": [
-      "Don't use Go Lime for backgrounds, headings or decoration (the install panel's glow is the one exception).",
-      "Don't put a small label or eyebrow above a heading.",
-      "Don't add shadows to working-page cards, fields or dialogs.",
-      "Don't use gradient text, glows or glass anywhere except the nav.",
-      "Don't add a one-sided border bar to a card; use a full 1px seam.",
-      "Don't tint the interface in the style pictures' colours; the work is the colour.",
-      "Don't add a light theme to one page; the whole site is the night studio."
+      "Don't put Chip Stock on a surface that holds no work.",
+      "Don't set headings bolder than 500.",
+      "Don't use monospace for anything but the install command.",
+      "Don't add shadows to anything but deck chips.",
+      "Don't place a small label or kicker above a heading. The headings on this page stand alone."
     ]
   }
 }

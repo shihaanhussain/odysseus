@@ -1,38 +1,11 @@
 ---
-// Playful footer: shapes drop in and settle on a line (page.js runs the physics), big marquee, links.
-import Marquee from './Marquee.astro';
-import { footer, marquees, site } from '../content/home';
+// Footer: the site map every page shares (tools/seo.mjs siteMap) and the credit line.
+import { footer, site } from '../content/home';
 import { siteMap } from '../../../tools/seo.mjs';
 const map = siteMap(site.github);
 const cols: [string, [string, string][]][] = [['Odysseus', map.make.map(([l, h]) => [l, h === 'gallery/#films' ? '#films' : h])], ['Style lists', map.lists], ['Guides', map.guides]];
-
-interface Props { n: string }
-const { n } = Astro.props;
-// where each shape comes to rest: x across the footer (0 to 1), height above the floor in px, angle
-// (m = the same for phones, where everything is smaller)
-const rest: Record<string, { x: number; up: number; a: number; m: [number, number, number] }> = {
-  plus: { x: 0.08, up: 0, a: 0, m: [0.09, 0, 0] },
-  half: { x: 0.215, up: 0, a: -35, m: [0.27, 0, -35] },
-  tag: { x: 0.3, up: 18, a: -22, m: [0.5, 0, -6] },
-  circle: { x: 0.405, up: 50, a: 0, m: [0.72, 30, 0] },
-  box: { x: 0.4, up: 0, a: 0, m: [0.72, 0, 0] },
-  diamond: { x: 0.477, up: 0, a: 45, m: [0.91, 0, 45] },
-  pill: { x: 0.775, up: 0, a: 0, m: [0.5, 30, 4] },
-};
 ---
 <footer class="foot">
-  <div class="stage" data-physics>
-    {footer.shapes.map((s) => {
-      const r = rest[s.kind];
-      return (
-        <div class:list={['shape', s.kind]} data-x={r.x} data-up={r.up} data-a={r.a} data-m={r.m.join(',')} aria-hidden="true">
-          {s.kind === 'tag' && s.struck ? <span><s>{s.struck}</s>{s.text!.slice(s.struck.length)}</span> : s.text && <span>{s.text}</span>}
-        </div>
-      );
-    })}
-    <div class="floor"></div>
-  </div>
-  <Marquee text={marquees.foot.replace('{n}', n)} tone="white" speed={100} tuck={false} />
   <div class="map">
     {cols.map(([t, L]) => (
       <nav aria-label={t}>
@@ -45,47 +18,18 @@ const rest: Record<string, { x: number; up: number; a: number; m: [number, numbe
 </footer>
 
 <style>
-  .foot { border-top: 1px solid #222; margin-top: 170px; padding-bottom: 28px; }
-  .stage { position: relative; height: 300px; overflow: hidden; touch-action: pan-y; }
-  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #2a2a2a; }
-  .shape {
-    position: absolute; left: 0; bottom: 0; display: grid; place-items: center;
-    cursor: grab; user-select: none; will-change: transform;
-  }
-  .shape:active { cursor: grabbing; }
-  .plus { width: 72px; height: 72px; }
-  .plus::before, .plus::after { content: ''; position: absolute; background: #fff; border-radius: 3px; }
-  .plus::before { width: 72px; height: 22px; } .plus::after { width: 22px; height: 72px; }
-  .half { width: 70px; height: 70px; background: #fff; border-radius: 70px 0 0 0; }
-  .tag {
-    height: 40px; padding: 0 20px; border: 1.5px solid #fff; border-radius: 999px;
-    font-size: 15px; letter-spacing: 0.02em;
-  }
-  .tag s { text-decoration-thickness: 2px; }
-  .circle { width: 52px; height: 52px; border-radius: 50%; background: var(--lime); color: #111; font-size: 26px; font-weight: 600; }
-  .box { height: 40px; padding: 0 16px; border: 1.5px solid #fff; border-radius: 4px; background: #000; font-size: 15px; }
-  .diamond { width: 50px; height: 50px; background: #fff; }
-  .pill { height: 40px; padding: 0 22px; border-radius: 999px; background: var(--blue); font-size: 16px; }
+  .foot { border-top: 1px solid #1c1c1c; padding: 72px 0 32px; }
   .map {
     display: grid; grid-template-columns: 0.9fr 1.2fr 1.7fr; gap: 40px;
-    max-width: 1480px; margin: 72px auto 0; padding: 0 var(--pad);
+    max-width: 1480px; margin: 0 auto; padding: 0 var(--pad);
   }
   .map h2 { font-size: 14px; font-weight: 500; color: #a6a6a6; margin: 0 0 16px; }
   .map ul { list-style: none; padding: 0; margin: 0; }
-  .map li { margin: 0 0 9px; break-inside: avoid; }
-  .map a { font-size: 15px; text-decoration: none; }
-  .map a:hover { color: var(--lime); text-decoration: underline; text-underline-offset: 3px; }
+  .map li { margin: 0 0 4px; break-inside: avoid; }
+  .map a { display: inline-block; padding: 3px 0; font-size: 15px; text-decoration: none; color: #e6e6e6; }
+  .map a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .map nav:last-child ul { columns: 2 150px; column-gap: 24px; }
   .small { max-width: 1480px; margin: 48px auto 0; padding: 0 var(--pad); font-size: 13px; color: #a6a6a6; }
   .small a { color: inherit; text-underline-offset: 3px; }
   @media (max-width: 900px) { .map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .map nav:last-child { grid-column: 1 / -1; } }
-  @media (max-width: 700px) {
-    .stage { height: 240px; }
-    .plus { width: 46px; height: 46px; }
-    .plus::before { width: 46px; height: 14px; } .plus::after { width: 14px; height: 46px; }
-    .half { width: 44px; height: 44px; }
-    .tag, .box, .pill { height: 30px; font-size: 12px; padding: 0 12px; }
-    .circle { width: 34px; height: 34px; font-size: 18px; }
-    .diamond { width: 32px; height: 32px; }
-  }
 </style>

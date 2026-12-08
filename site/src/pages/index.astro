@@ -1,23 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
-import Card from '../components/Card.astro';
-import Marquee from '../components/Marquee.astro';
-import Cta from '../components/Cta.astro';
 import Footer from '../components/Footer.astro';
-import { site, hero, marquees, films, launch, pair, cta } from '../content/home';
+import { site, hero, films, road, cta } from '../content/home';
 import pageJs from '../scripts/page.js?raw';
 
-// the live style library (data/styles.json), so the count and names never go stale
+// the live style library (data/styles.json), so the count, numbers and names never go stale
 import styles from '../../../data/styles.json';
 import config from '../../../config.json';
-const S = styles as { slug: string; name: string; section: string }[];
+const S = styles as { slug: string; name: string; section: string; look: string }[];
 const n = S.length.toLocaleString('en');
 const fill = (s: string) => s.replaceAll('{n}', n);
-const style = (slug: string) => {
-  const o = S.find((x) => x.slug === slug);
-  if (!o) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
-  return o;
+const at = (slug: string) => {
+  const i = S.findIndex((x) => x.slug === slug);
+  if (i < 0) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
+  return { ...S[i], code: 'ODY ' + String(i + 1).padStart(4, '0') };
 };
 const base = config.domain ? `https://${config.domain}` : `https://${config.owner.toLowerCase()}.github.io/${config.repo}`;
 const ld = {
@@ -27,6 +24,18 @@ const ld = {
     { '@type': 'SoftwareSourceCode', name: 'Odysseus Claude skill', codeRepository: site.github, programmingLanguage: 'JavaScript', license: 'https://opensource.org/licenses/MIT' },
   ],
 };
+
+// the deck: every film style plus the extras, in library order, each with its film when it has one
+const filmOf = new Map(films.list.map((f) => [f.style, f.file]));
+const slugs = [...new Set([...films.list.map((f) => f.style), ...hero.extra])];
+const deck = slugs.map(at).sort((a, b) => a.code.localeCompare(b.code)).map((s) => ({ ...s, film: filmOf.get(s.slug) || '' }));
+const last = deck.length - 1;
+const angle = (i: number) => +(3 + (81 * i) / last).toFixed(2);
+const pulled = deck.findIndex((s) => s.slug === hero.pulled);
+const first = deck[pulled];
+
+const reel = [...films.specials, ...films.list].map((f) => ({ ...f, style: f.style ? at(f.style) : null }));
+const roadStyle = at(road.style);
 ---
 <Base
   title={`Odysseus: ${n} animation, motion and image styles, and a Claude skill that makes the films`}
@@ -35,101 +44,311 @@ const ld = {
   image={base + '/cover.jpg'}
 >
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <script slot="head" is:inline>document.documentElement.classList.add('js')</script>
   <Nav />
   <main>
-    <div class="top">
-      <Card title={hero.title.map(fill)} note={hero.note} tone="sky" pill={hero.pill} tall level={1}>
-        <ul slot="under" class="list appear">{hero.list.map((l) => <li>{l}</li>)}</ul>
-        <div class="fan">
-          {hero.fan.map((slug, i) => (
-            <a class={`pic p${i}`} href={`styles/${slug}/`}>
-              <img src={`img/${slug}.jpg`} alt={`${style(slug).name} style`} width="960" height="538" loading={i < 3 ? 'eager' : 'lazy'} />
-              <span>{style(slug).name}</span>
-            </a>
-          ))}
-        </div>
-      </Card>
-    </div>
-
-    <Marquee text={marquees.one} speed={75} />
-
-    <Card title={films.title} note={films.note} tone="steel" pill={films.pill} id={films.id}>
-      <div class="films">
-        {films.list.map((f) => (
-          <a class="film" href={`styles/${f.style}/`}>
-            <video data-loop data-src={`films/${f.file}.mp4`} poster={`films/${f.file}.jpg`} muted loop playsinline preload="none" />
-            <span>{f.name}</span>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="deck-wrap">
+        <div class="deck" data-deck role="listbox" aria-label={`A deck of ${n} styles. Pick a chip to pull it out.`}>
+          <a class="chip cover" href="gallery/" style="--fa:-3deg" aria-label={`Open all ${n} styles`}>
+            <span class="cover-n">{n}</span>
+            <span class="cover-w">styles</span>
+            <span class="cover-r">ODY 0001 to {String(S.length).padStart(4, '0')}</span>
           </a>
-        ))}
+          {deck.map((s, i) => (
+            <button
+              class="chip"
+              type="button"
+              role="option"
+              aria-selected={i === pulled ? 'true' : 'false'}
+              tabindex={i === pulled ? 0 : -1}
+              style={`--fa:${angle(i)}deg;z-index:${i + 2}`}
+              data-i={i}
+              data-slug={s.slug}
+              data-name={s.name}
+              data-code={s.code}
+              data-section={s.section}
+              data-look={s.look}
+              data-film={s.film}
+            >
+              <span class="edge" aria-hidden="true">{s.code.replace('ODY ', '')} {s.name}</span>
+              <img src={`img/${s.slug}.jpg`} alt="" width="960" height="538" loading={i < 16 ? 'eager' : 'lazy'} decoding="async" />
+              <span class="band">
+                <span class="code">{s.code}</span>
+                <span class="name">{s.name}</span>
+                <span class="sec">{s.section}</span>
+              </span>
+            </button>
+          ))}
+          <span class="rivet" aria-hidden="true"></span>
+        </div>
+        <p class="deck-help">Drag the deck to fan it. Pick a chip to pull it out. <a href="gallery/">See all {n} as a list</a></p>
       </div>
-    </Card>
 
-    <div class="gap" />
+      <div class="copy">
+        <h1 id="hero-title"><span>{hero.title[0]}</span> <span>{hero.title[1]}</span></h1>
+        <p class="lede">{fill(hero.note)}</p>
+        <div class="install">
+          <code>{site.install}</code>
+          <button class="copy-btn" type="button" data-copy={site.install} data-done={cta.copied}><span class="label">{cta.button}</span></button>
+        </div>
+        <p class="works">{hero.works}</p>
 
-    <Card title={launch.title} note={launch.note} kicker={launch.kicker} tone="deep" pill={launch.pill} id="launch">
-      <video class="phone" src={launch.video} poster={launch.poster} controls playsinline preload="none" />
-    </Card>
+        <div class="readout" aria-live="polite">
+          <img class="r-pic" src={`img/${first.slug}.jpg`} alt="" width="960" height="538" />
+          <div class="r-text">
+            <h2 class="r-name" data-r="name">{first.name}</h2>
+            <p class="r-code"><span data-r="code">{first.code}</span> · <span data-r="section">{first.section}</span></p>
+            <p class="r-look" data-r="look">{first.look}</p>
+            <p class="r-links">
+              <a data-r="link" href={`styles/${first.slug}/`}>Prompt, negative prompt and video plan</a>
+              <button type="button" class="r-play" data-r="play" data-film={first.film} hidden={!first.film}>
+                <svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M0 0l12 7-12 7z" /></svg>
+                Play its film
+              </button>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <div class="pair">
-      {pair.map((p) => (
-        <Card title={p.title} note={p.note} tone="steel" pill={p.pill}>
-          <video class="phone small" data-loop data-src={p.video} poster={p.poster} muted loop playsinline preload="none" />
-        </Card>
-      ))}
-    </div>
+    <section class="films" id={films.id} aria-labelledby="films-title">
+      <div class="films-head">
+        <h2 id="films-title">{films.title}</h2>
+        <p>{films.note}</p>
+      </div>
+      <div class="stage">
+        <div class="screen">
+          <video id="player" controls playsinline preload="none" poster={`films/${reel[0].file}.jpg`} src={`films/${reel[0].file}.mp4`}></video>
+        </div>
+        <div class="now" aria-live="polite">
+          <h3 data-now="title">{reel[0].title}</h3>
+          <p class="now-style"><span data-now="name">{reel[0].name}</span> · <span data-now="code">Made with the skill</span></p>
+          <a class="now-link" data-now="link" href="gallery/#films">Every film with its style</a>
+        </div>
+      </div>
+      <ul class="reel">
+        {reel.map((f, i) => (
+          <li>
+            <button
+              type="button"
+              class="reel-chip"
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              data-file={f.file}
+              data-title={f.title}
+              data-name={f.name}
+              data-code={f.style ? f.style.code : 'Made with the skill'}
+              data-slug={f.style ? f.style.slug : ''}
+            >
+              <img src={`films/${f.file}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />
+              <span class="band">
+                <span class="code">{f.style ? f.style.code : 'Made with the skill'}</span>
+                <span class="name">{f.title}</span>
+                <span class="sec">{f.name}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-    <Marquee text={marquees.two} speed={100} />
+    <section class="road" aria-labelledby="road-title">
+      <h2 id="road-title">{road.title}</h2>
+      <ol class="steps">
+        <li class="step said">
+          <span class="step-label">You say</span>
+          <p class="sentence">{road.sentence}</p>
+        </li>
+        <li class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M0 8h36M30 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg></li>
+        <li class="step look">
+          <span class="step-label">It picks a look</span>
+          <a class="mini-chip" href={`styles/${roadStyle.slug}/`}>
+            <img src={`img/${roadStyle.slug}.jpg`} alt="" width="960" height="538" loading="lazy" />
+            <span class="band"><span class="code">{roadStyle.code}</span><span class="name">{roadStyle.name}</span></span>
+          </a>
+        </li>
+        <li class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M0 8h36M30 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg></li>
+        <li class="step made">
+          <span class="step-label">You get the film</span>
+          <video class="tall" src={road.video} poster={road.poster} controls playsinline preload="none"></video>
+        </li>
+      </ol>
+      <p class="road-note">{road.note} <a href={road.files}>Every file behind this film</a> · <a href={road.guide}>The whole road</a></p>
+    </section>
 
-    <Cta cards={cta.cards.map(style)} />
+    <section class="close" id={cta.id} aria-labelledby="close-title">
+      <h2 id="close-title">{cta.title}</h2>
+      <p>{fill(cta.line)}</p>
+      <div class="install big">
+        <code>{site.install}</code>
+        <button class="copy-btn" type="button" data-copy={site.install} data-done={cta.copied}><span class="label">{cta.button}</span></button>
+      </div>
+    </section>
   </main>
-  <Footer n={n} />
+  <Footer />
   <script is:inline set:html={pageJs} />
 </Base>
 
 <style>
-  .top { padding-top: var(--edge); }
-  .gap { height: var(--edge); }
-  .list { list-style: none; padding: 0; margin-top: 22px; font-size: var(--h2); line-height: 1.12; color: rgba(255, 255, 255, 0.55); }
-  .list li::before { content: '+ '; font-weight: 300; }
+  main { --chip-stock: #f4f1ea; --chip-ink: #161616; }
+  .js main :where(h1, h2, h3, p, a, button, code) { -webkit-tap-highlight-color: transparent; }
 
-  /* hero: library pictures fanned like cards in a hand */
-  .fan { position: relative; width: min(900px, 88vw); aspect-ratio: 16 / 9; margin-top: 30px; }
-  .pic {
-    position: absolute; left: 50%; top: 50%; width: 62%; border-radius: 14px; overflow: hidden;
-    background: #fff; padding: 6px; box-shadow: 0 30px 60px rgba(20, 60, 110, 0.28);
-    transition: transform 0.5s var(--ease-out); animation: bob 7s ease-in-out infinite;
+  /* ---------- hero: the fan deck beside the offer ---------- */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 72px);
+    min-height: calc(100svh - 60px); padding: clamp(20px, 3vw, 40px) var(--pad) clamp(28px, 4vw, 56px);
+    max-width: 1600px; margin: 0 auto;
   }
-  .pic img { border-radius: 9px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
-  .pic span { position: absolute; left: 14px; bottom: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); font-size: 12px; opacity: 0; transition: opacity 0.2s; }
-  .pic:hover span { opacity: 1; }
-  .p0 { --r: -16deg; --x: -92%; --y: -62%; animation-delay: -1s; }
-  .p1 { --r: -6deg; --x: -72%; --y: -78%; animation-delay: -2s; z-index: 1; }
-  .p2 { --r: 4deg; --x: -50%; --y: -50%; animation-delay: -3s; z-index: 3; }
-  .p3 { --r: 13deg; --x: -26%; --y: -70%; animation-delay: -4s; z-index: 2; }
-  .p4 { --r: 22deg; --x: -6%; --y: -40%; animation-delay: -5s; }
-  .pic { transform: translate(var(--x), var(--y)) rotate(var(--r)); }
-  .pic:hover { z-index: 5; transform: translate(var(--x), calc(var(--y) - 4%)) rotate(calc(var(--r) * 0.6)) scale(1.04); }
-  @keyframes bob {
-    50% { translate: 0 -10px; }
+  .deck-wrap { container-type: inline-size; }
+  /* a fanned, pulled chip reaches about 1.3 chip-lengths to the right of the rivet */
+  .deck { --ch: min(64svh, 580px, 76cqi); --cw: calc(var(--ch) * 0.16); position: relative; height: calc(var(--ch) + var(--cw) * 0.4); width: calc(var(--ch) * 1.3); max-width: 100%; touch-action: pan-y; cursor: grab; user-select: none; }
+  .deck.dragging { cursor: grabbing; }
+  .chip {
+    position: absolute; left: 4%; bottom: 0; width: var(--cw); height: var(--ch);
+    display: flex; flex-direction: column; padding: 0; border: 0; border-radius: calc(var(--cw) * 0.14);
+    background: var(--chip-stock); color: var(--chip-ink); font: inherit; text-align: left; text-decoration: none; overflow: hidden;
+    transform-origin: 50% calc(100% - var(--cw) * 0.5);
+    transform: rotate(var(--fa));
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), -1px 0 0 rgba(0, 0, 0, 0.18);
+    cursor: inherit;
   }
+  .js .chip { transform: rotate(-3deg); }
+  /* the tail below the rivet would swing out past the cover, so a resting chip ends at its rivet */
+  .chip:not(.cover):not([aria-selected='true']) { clip-path: inset(0 0 calc(var(--cw) * 0.5) 0 round calc(var(--cw) * 0.14) calc(var(--cw) * 0.14) 0 0); }
+  /* a fanned chip shows only its left edge near the tip, so its label runs there, outward from the rivet */
+  .chip .edge {
+    position: absolute; left: 0; top: 0; z-index: 1; width: calc(var(--ch) * 0.03); height: 46%; padding: calc(var(--ch) * 0.012) 0;
+    background: rgba(8, 8, 8, 0.62); color: #fff; font-size: max(7px, calc(var(--ch) * 0.019)); font-weight: 600; line-height: calc(var(--ch) * 0.03);
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    writing-mode: vertical-rl; transform: rotate(180deg); text-align: right;
+  }
+  .chip img { width: 100%; height: 56%; object-fit: cover; flex: none; pointer-events: none; }
+  .chip .band { display: grid; gap: 2px; padding: calc(var(--cw) * 0.1) calc(var(--cw) * 0.1) 0; }
+  .band .code { font-size: max(9px, calc(var(--cw) * 0.12)); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  .band .name { font-size: max(10px, calc(var(--cw) * 0.14)); font-weight: 500; line-height: 1.1; }
+  .band .sec { font-size: max(8px, calc(var(--cw) * 0.1)); color: #5c5850; line-height: 1.15; }
+  .chip[aria-selected='true'] { box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55); }
+  .chip[aria-selected='true'] .band .code::after { content: ' · pulled'; font-weight: 500; color: #5c5850; }
+  .chip:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .cover {
+    z-index: 200; background: #151515; color: #fff; justify-content: flex-start; gap: 4px;
+    padding: calc(var(--cw) * 0.16) calc(var(--cw) * 0.12); border: 1px solid #2a2a2a;
+  }
+  .cover-n { font-size: calc(var(--cw) * 0.3); font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .cover-w { font-size: calc(var(--cw) * 0.2); font-weight: 500; }
+  .cover-r { margin-top: auto; margin-bottom: calc(var(--cw) * 1.1); font-size: max(8px, calc(var(--cw) * 0.1)); color: #a6a6a6; writing-mode: vertical-rl; transform: rotate(180deg); align-self: flex-start; }
+  .cover:hover { border-color: #555; }
+  .rivet {
+    position: absolute; z-index: 300; left: calc(4% + var(--cw) * 0.5); bottom: calc(var(--cw) * 0.5);
+    width: calc(var(--cw) * 0.34); height: calc(var(--cw) * 0.34); translate: -50% 50%; border-radius: 50%;
+    background: var(--chip-stock); border: calc(var(--cw) * 0.07) solid #151515; box-shadow: 0 0 0 1px #3a3a3a; pointer-events: none;
+  }
+  .deck-help { margin-top: 18px; font-size: 14px; color: #a6a6a6; }
+  .deck-help a { color: #fff; text-underline-offset: 3px; }
 
-  .films { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(1000px, 100%); }
-  .film { position: relative; border-radius: 12px; overflow: hidden; background: #111; text-decoration: none; }
-  .film video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-  .film span { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-size: 13px; }
+  .copy { display: grid; gap: 22px; align-content: center; }
+  h1 { font-size: clamp(40px, 5vw, 80px); font-weight: 500; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+  h1 span { display: block; }
+  h1 span + span { color: #d9d4c8; }
+  .lede { max-width: 52ch; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; color: #d6d6d6; text-wrap: pretty; }
+  .install { display: flex; align-items: stretch; gap: 8px; padding: 8px; background: #101010; border: 1px solid #2a2a2a; border-radius: 16px; max-width: 640px; }
+  .install code { flex: 1; min-width: 0; align-self: center; padding: 6px 8px; font: 14px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #eaeaea; overflow-wrap: anywhere; user-select: all; }
+  .copy-btn {
+    flex: none; min-width: 92px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
+    background: var(--lime); color: var(--lime-ink); font: 600 16px var(--font); cursor: pointer; transition: background 0.2s;
+  }
+  .copy-btn:hover { background: #f1ff66; }
+  .copy-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .works { font-size: 14px; color: #a6a6a6; margin-top: -10px; }
 
-  .phone { height: min(560px, 62vh); aspect-ratio: 9 / 16; width: auto; border-radius: 22px; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 60, 0.6); object-fit: cover; }
-  .phone.small { height: min(430px, 56vh); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+  .readout { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; padding-top: 22px; border-top: 1px solid #222; }
+  .r-pic { width: 132px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
+  .r-code { margin-top: 2px; font-size: 13px; color: #a6a6a6; font-variant-numeric: tabular-nums; }
+  .r-name { margin-top: 2px; font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
+  .r-look { margin-top: 4px; font-size: 15px; color: #cfcfcf; line-height: 1.4; }
+  .r-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 10px; font-size: 15px; }
+  .r-links a { color: #fff; text-underline-offset: 3px; }
+  .r-play {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
+    border: 1px solid #444; border-radius: 999px; background: none; color: #fff; font: 500 15px var(--font); cursor: pointer;
+  }
+  .r-play svg { fill: currentColor; }
+  .r-play:hover { border-color: #fff; }
+  .r-play[hidden] { display: none; }
 
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--edge); margin: var(--edge) var(--edge) 0; }
-  .pair > :global(.card) { margin: 0; min-height: 665px; }
-  .pair :global(.title) { font-size: var(--h2); }
+  /* ---------- films: the held black void ---------- */
+  .films { max-width: 1600px; margin: 0 auto; padding: clamp(64px, 8vw, 120px) var(--pad) 0; scroll-margin-top: 60px; }
+  .films-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 28px; }
+  .films-head h2, .road h2, .close h2 { font-size: clamp(32px, 3.6vw, 56px); font-weight: 500; line-height: 1.05; letter-spacing: -0.025em; }
+  .films-head p { max-width: 44ch; font-size: 16px; line-height: 1.5; color: #bdbdbd; }
+  /* the film floats in the black: no box, and the letterbox bars melt into the page */
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: start; }
+  .screen { height: min(76svh, 760px); background: #000; }
+  .screen video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; color-scheme: dark; }
+  .now { display: grid; gap: 6px; padding-top: 8px; }
+  .now h3 { font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
+  .now-style { font-size: 15px; color: #cfcfcf; font-variant-numeric: tabular-nums; }
+  .now-link { margin-top: 8px; font-size: 15px; color: #fff; text-underline-offset: 3px; }
+  .reel { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .reel-chip {
+    display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+    background: var(--chip-stock); color: var(--chip-ink); font: inherit; text-align: left; cursor: pointer;
+    transition: transform 0.35s var(--ease-out);
+  }
+  .reel-chip img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .reel-chip .band { display: grid; gap: 2px; padding: 8px 10px 12px; }
+  .reel-chip .code { font-size: 11px; }
+  .reel-chip .name { font-size: 14px; }
+  .reel-chip .sec { font-size: 12px; }
+  .reel-chip:hover { transform: translateY(-4px); }
+  .reel-chip[aria-pressed='true'] { outline: 2px solid #fff; outline-offset: 3px; }
+  .reel-chip:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
 
-  @media (prefers-reduced-motion: reduce) { .pic { animation: none; } }
+  /* ---------- one sentence to film ---------- */
+  .road { max-width: 1600px; margin: 0 auto; padding: clamp(80px, 10vw, 150px) var(--pad) 0; }
+  .steps { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 20px; }
+  .step { display: grid; justify-items: center; gap: 14px; }
+  .step-label { font-size: 14px; color: #a6a6a6; }
+  .sentence {
+    width: min(100%, 300px); aspect-ratio: 9 / 13; display: grid; place-items: center; padding: 28px;
+    background: var(--chip-stock); color: var(--chip-ink); border-radius: 14px;
+    font-size: clamp(26px, 2.4vw, 36px); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; text-align: center;
+  }
+  .mini-chip { width: min(100%, 300px); aspect-ratio: 9 / 13; display: flex; flex-direction: column; background: var(--chip-stock); color: var(--chip-ink); border-radius: 14px; overflow: hidden; text-decoration: none; }
+  .mini-chip img { width: 100%; height: 72%; object-fit: cover; }
+  .mini-chip .band { display: grid; gap: 2px; padding: 14px 16px; }
+  .mini-chip .code { font-size: 13px; } .mini-chip .name { font-size: 20px; }
+  .mini-chip:hover { outline: 2px solid #fff; outline-offset: 3px; }
+  .tall { width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 14px; background: #000; object-fit: cover; }
+  .arrow { color: #6b6b6b; }
+  .road-note { max-width: 70ch; margin: 36px auto 0; font-size: 16px; line-height: 1.55; color: #bdbdbd; text-align: center; }
+  .road-note a { color: #fff; text-underline-offset: 3px; }
+
+  /* ---------- install ---------- */
+  .close { max-width: 900px; margin: 0 auto; padding: clamp(100px, 12vw, 180px) var(--pad) clamp(80px, 10vw, 140px); display: grid; justify-items: center; gap: 18px; text-align: center; scroll-margin-top: 60px; }
+  .close p { max-width: 54ch; font-size: 18px; line-height: 1.5; color: #d6d6d6; }
+  .install.big { width: 100%; margin-top: 10px; text-align: left; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .deck { --ch: min(74cqi, 460px, 64svh); }
+    .stage { grid-template-columns: 1fr; }
+  }
   @media (max-width: 760px) {
-    .films { grid-template-columns: 1fr 1fr; }
-    .pair { grid-template-columns: 1fr; }
-    .pair > :global(.card) { min-height: 0; }
-    .fan { margin-top: 30px; }
+    .steps { grid-template-columns: 1fr; justify-items: center; }
+    .arrow svg { rotate: 90deg; }
+    .readout { grid-template-columns: 96px minmax(0, 1fr); }
+    .r-pic { width: 96px; }
+    .install { flex-direction: column; }
+    .copy-btn { width: 100%; }
+    /* on a phone the reel is one swipeable strip, not fifteen rows */
+    .reel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin-inline: calc(var(--pad) * -1); padding: 4px var(--pad) 12px; scrollbar-width: none; }
+    .reel li { flex: 0 0 44%; scroll-snap-align: start; }
+    .reel-chip:hover { transform: none; }
+    .screen { height: auto; aspect-ratio: 9 / 12; }
+    .hero { gap: 16px; padding-top: 12px; }
+    .copy { gap: 16px; }
+    .deck { --ch: min(56cqi, 400px, 50svh); }
+    .deck-help { margin-top: 10px; }
   }
 </style>
