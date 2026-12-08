@@ -2,7 +2,7 @@
 
 | # | beat | frames | lock word @f | line | energy | matched |
 |---|---|---|---|---|---|---|
-| 1 | CONTEXT | 5-64 (2.0s) | styles, @44 | 4,800 art styles. | 70 | 3/3 |
+| 1 | CONTEXT | 5-64 (2.0s) | styles, @44 | 5,001 art styles. | 70 | 3/3 |
 | 2 | LEAN | 64-217 (5.1s) | look. @206 | Cave paintings to cyberpunk. Clay to courtroom sketch. Each one with the prompt that actually gets the look. | 80 | 18/18 |
 | 3 | SNAPBACK | 217-269 (1.7s) | boring @250 | But the pictures are the boring part. | 90 | 7/7 |
 | 4 | STAKES | 269-317 (1.6s) | sentence, @298 | Give Claude one sentence. | 75 | 4/4 |
