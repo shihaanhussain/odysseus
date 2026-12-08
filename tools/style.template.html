@@ -7,14 +7,14 @@
 {{OG}}
 {{LD}}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
-<meta name="author" content="Shihaan Hussain Irshad"><link rel="stylesheet" href="../../site.css"></head><body class="one">
-<header class="wrap top"><a href="../../">{{TITLE}}</a><a href="{{GH}}">GitHub</a></header>
-<main class="wrap">
-{{PIC}}
+<meta name="author" content="Shihaan Hussain Irshad"><meta name="theme-color" content="#000000"><link rel="stylesheet" href="../../site.css"></head><body class="one">
+{{NAV}}
+<main class="page style">
+<section class="shead"><div class="sfig">{{PIC}}</div><div class="stext"><p class="meta">{{CRUMB}}{{SECTION}}, {{GROUP}}</p>
 <h1>{{NAME}}</h1>
-<p class="meta">{{CRUMB}}{{SECTION}}, {{GROUP}}</p>
 {{LOOK}}
-{{NOTE}}
+{{NOTE}}</div></section>
+<div class="wrap read">
 <h2>Prompt</h2>
 <label>Your subject<input id="sub" placeholder="a lighthouse keeper during a storm"></label>
 <pre id="p3">{{P3}}</pre><button class="btn go" id="c3">Copy prompt</button>
@@ -22,16 +22,17 @@
 <pre id="p4">{{P4}}</pre><button class="btn" id="c4">Copy negative prompt</button>
 <details><summary>Short version, for tools with a length limit</summary><pre id="p2"></pre><button class="btn" id="c2">Copy short prompt</button></details>
 <h2>Make a video in this style</h2>
-<p>With the <a href="{{GH}}#start-in-one-minute">Claude Code skill</a> installed, say:</p>
+<p>With the <a href="../../claude-skills/#install">Claude Code skill</a> installed, say:</p>
 <pre id="p5"></pre><button class="btn go" id="c5">Copy request</button>
 <div class="pick"><label>Length<select id="sec"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label><label>Shape<select id="shape"><option>16:9</option><option>9:16</option><option>1:1</option></select></label></div>
 <details><summary>The plan it follows for this style</summary><pre id="p6"></pre><button class="btn" id="c6">Copy the plan</button></details>
 {{NOTES}}
 <details><summary>{{LABEL}}</summary><pre id="p1">{{PROMPT}}</pre><button class="btn" id="c1">Copy</button></details>
-<div class="row nav"><a class="btn" id="prev" href="../{{PREV}}/">Previous style</a><a class="btn" id="next" href="../{{NEXT}}/">Next style</a><a class="btn" href="../../">All styles</a></div>
-{{REL}}
+<div class="row step"><a class="btn" id="prev" href="../{{PREV}}/"><span aria-hidden="true">←</span> Previous style</a><a class="btn" id="next" href="../{{NEXT}}/">Next style <span aria-hidden="true">→</span></a><a class="btn" href="../../gallery/">All styles</a><a class="btn quiet" href="{{GH}}/issues/new?template=fix-or-remove.yml">Something wrong with this style?</a></div>
+</div>
+<div class="wrap">{{REL}}</div>
 </main>
-<footer class="wrap meta">Made by <a rel="author" href="https://github.com/shihaanhussain">Shihaan Hussain Irshad</a>. Pictures are AI-generated. <a href="{{GH}}/issues/new?template=fix-or-remove.yml">Something wrong with this style?</a> · <a href="{{GH}}/issues/new?template=suggest-a-style.yml">Suggest a style</a></footer>
+{{FOOT}}
 <script src="../../lib.js"></script>
 <script src="../../plan.js"></script>
 <script src="../../motion.js"></script>

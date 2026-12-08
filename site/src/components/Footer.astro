@@ -1,7 +1,10 @@
 ---
 // Playful footer: shapes drop in and settle on a line (page.js runs the physics), big marquee, links.
 import Marquee from './Marquee.astro';
-import { footer, marquees } from '../content/home';
+import { footer, marquees, site } from '../content/home';
+import { siteMap } from '../../../tools/seo.mjs';
+const map = siteMap(site.github);
+const cols: [string, [string, string][]][] = [['Odysseus', map.make.map(([l, h]) => [l, h === 'gallery/#films' ? '#films' : h])], ['Style lists', map.lists], ['Guides', map.guides]];
 
 interface Props { n: string }
 const { n } = Astro.props;
@@ -30,9 +33,15 @@ const rest: Record<string, { x: number; up: number; a: number; m: [number, numbe
     <div class="floor"></div>
   </div>
   <Marquee text={marquees.foot.replace('{n}', n)} tone="white" speed={100} tuck={false} />
-  <nav class="links" aria-label="More">
-    {footer.links.map((l) => <a href={l.href}>{l.label}</a>)}
-  </nav>
+  <div class="map">
+    {cols.map(([t, L]) => (
+      <nav aria-label={t}>
+        <h2>{t}</h2>
+        <ul>{L.map(([l, h]) => <li><a href={h || './'}>{l}</a></li>)}</ul>
+      </nav>
+    ))}
+  </div>
+  <p class="small">{footer.credit} <a href={site.github + '/blob/main/CREDITS.md'}>Credits</a> · <a href={site.github + '/blob/main/LICENSE'}>MIT licence</a></p>
 </footer>
 
 <style>
@@ -57,10 +66,19 @@ const rest: Record<string, { x: number; up: number; a: number; m: [number, numbe
   .box { height: 40px; padding: 0 16px; border: 1.5px solid #fff; border-radius: 4px; background: #000; font-size: 15px; }
   .diamond { width: 50px; height: 50px; background: #fff; }
   .pill { height: 40px; padding: 0 22px; border-radius: 999px; background: var(--blue); font-size: 16px; }
-  .links {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 44px; margin-top: 46px; font-size: 13px;
+  .map {
+    display: grid; grid-template-columns: 0.9fr 1.2fr 1.7fr; gap: 40px;
+    max-width: 1480px; margin: 72px auto 0; padding: 0 var(--pad);
   }
-  .links a { text-underline-offset: 3px; }
+  .map h2 { font-size: 14px; font-weight: 500; color: #a6a6a6; margin: 0 0 16px; }
+  .map ul { list-style: none; padding: 0; margin: 0; }
+  .map li { margin: 0 0 9px; break-inside: avoid; }
+  .map a { font-size: 15px; text-decoration: none; }
+  .map a:hover { color: var(--lime); text-decoration: underline; text-underline-offset: 3px; }
+  .map nav:last-child ul { columns: 2 150px; column-gap: 24px; }
+  .small { max-width: 1480px; margin: 48px auto 0; padding: 0 var(--pad); font-size: 13px; color: #a6a6a6; }
+  .small a { color: inherit; text-underline-offset: 3px; }
+  @media (max-width: 900px) { .map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .map nav:last-child { grid-column: 1 / -1; } }
   @media (max-width: 700px) {
     .stage { height: 240px; }
     .plus { width: 46px; height: 46px; }
