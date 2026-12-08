@@ -12,7 +12,7 @@ The step-by-step is `parts/make.md` (section 3, Video), with the examples in `ex
 
 ## Pitfalls
 
-`Math.random` or the clock in a frame (frames differ per render: seed everything); fonts still loading in the first frames; a 3D scene with flat default light (one key, a rim, fog).
+`Math.random` or the clock in a frame (frames differ per render: seed everything); fonts still loading in the first frames; a 3D scene with flat default light (one key, a rim, fog). A heavy GLB model slowing every frame: shrink it first with gltfpack (meshoptimizer, MIT, `npx gltfpack -i in.glb -o out.glb -cc`) and load the meshopt decoder. For sparks, smoke and trails, see `guides/tools/three-quarks.md`.
 
 ## Styles it makes best
 

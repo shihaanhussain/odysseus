@@ -18,6 +18,26 @@ The full method for one filmed-looking shot, with the house rules, fixes, timing
 
 **People.** MPFB bodies (`guides/tools/mpfb.md`), a rigged low-poly character from two pictures (`guides/tools/meshy.md`), Mixamo motions (`guides/tools/mixamo.md`), Rhubarb mouths (`guides/tools/rhubarb.md`). Never a hand-modelled hero person.
 
+**Agent rules for Blender 5: blender-skills.** When the maker has the free blender-skills pack installed (EL4CTEO, MIT, 28 skills for Blender 5.2 and newer), use it for the how: blender-core first (running bpy live or headless, the 5.x API changes, finding nodes by type), then the one for the job (blender-stylized-npr for toon and outlines, blender-character-rigging, blender-animation, blender-lighting-lookdev, blender-time-of-day, blender-weather-fx, blender-rendering). Run blender-asset-qa on every model before it goes in a shot: it catches flipped normals, floating parts, z-fighting and bad weights that read as AI slop. Odysseus still owns the look, the shot list and the gates. Install, if they want it: `/plugin marketplace add EL4CTEO/blender-skills`.
+
+**Free add-ons worth having** (all free; install only what the film needs):
+
+| Add-on | Licence | For |
+|---|---|---|
+| Camera Shakify | Free | Real recorded handheld shake on a Blender camera, instead of noise that looks fake |
+| Commotion | Free | Offsetting the timing of many objects at once: cascades, crowds of icons, a wall of tiles flipping |
+| Wiggle 2 (shteeve3d) | GPL | Secondary motion on bones: tails, ears, antennae, hair, a hanging sign. Bake it to keys before render |
+| Ucupaint | GPL | Layered texture painting inside Blender: dirt, wear, hand-painted marks on a prop |
+| QRemeshify | GPL (free on GitHub) | Clean quads from a messy or generated mesh, so it bends well when rigged. Keep it under 100k triangles |
+| fSpy | GPL | Matching a Blender camera to a photo's perspective, to set a 3D object into a real picture |
+| NodeToPython | MIT | Turning a node setup that works into a Python script Claude can rebuild in any file |
+| Malt, Goo Engine | MIT, GPL | Anime and painterly render looks beyond Eevee's toon shading |
+| CloudRig | GPL | Film-grade character rigs from Blender Studio, when a Rigify rig is not enough |
+
+Free asset libraries: Poly Haven (CC0 models, textures and skies) and the Quaternius Universal Animation Library (CC0 humanoid motions in FBX and GLB). Skip paid ones (Auto-Rig Pro, FLIP Fluids) unless the maker already owns them.
+
+**Rigging something that is not a person.** UniRig (VAST-AI, MIT) predicts a skeleton and skin weights for any mesh, creatures and objects included, where Mixamo only takes humanoids. It needs a CUDA graphics card with 8 GB or more and a Python install, and its output is checked like any rig (blender-asset-qa, a bend test) before animation.
+
 ## Styles it makes best
 
 `callout-hero-object`, `x-ray-anatomy-3d`, `exploded-view`, `product-turntable`, `low-poly`, `claymorphism`, `2d-in-3d-grease-pencil-blender`, `handcrafted-miniature-world-tilt-shift-diorama`, and every style in 3D and miniature > Blender shots.

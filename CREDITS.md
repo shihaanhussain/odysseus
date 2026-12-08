@@ -16,6 +16,7 @@
 - **Remake guide and logic gate:** guides/remake.md and scripts/logic.mjs (reading every second of a reference, story engines, the upgrade list, build or generate per beat, keyframe chaining, the logic and entertainment gate) draw on the scenario-remake skill the maker shared, built for Scenario's Content Engine. Rewritten in our own words; none of its text or code is included.
 - **3D characters from two pictures:** guides/tools/meshy.md (front T-pose plus a top view with spread fingers, Meshy low-poly mesh, re-export through Blender, Mixamo rig, the toon shader and extra bones) is rewritten in our own words from a public post the maker shared. None of its prompts are included.
 - **More tools:** guides/tools/three-quarks.md and the huashu-motion, video-explainer, Kubai Icons and Idol entries in guides/engines.md describe those projects from their public READMEs, in our own words, after a public list the maker shared. None of their code is included.
+- **Blender tools:** the add-on table, the blender-skills, UniRig, Quaternius, gltfpack and claude-video notes in guides/tools/ and guides/engines.md describe those projects from their public READMEs (and the awesome-blender list), in our own words. None of their code is included.
 - **Font:** Familjen Grotesk, SIL Open Font License, loaded from Google Fonts.
 
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
