@@ -74,8 +74,8 @@ const STAGES = [
 ];
 const KEYS = STAGES.map(s => s[0]);
 // the road: not every project needs every stage. Film-set stages are off until a project needs them; a stage that does not fit is skipped with a reason. The stops and posting are never skipped.
-const EXTRA = ['finance', 'crew', 'locations', 'schedule', 'deliver'], KEEP = ['purpose', 'light', 'package', 'publish'];
-const road = d => { const p = proj(d), add = p.extras || [], skip = Object.keys(p.skip || {}); return KEYS.filter(k => (!EXTRA.includes(k) || add.includes(k)) && !skip.includes(k)); };
+const EXTRA = ['finance', 'crew', 'locations', 'schedule', 'deliver'], KEEP = ['purpose', 'light', 'package', 'publish'], ALWAYS = ['camera']; // ALWAYS: the maker wants these on every road, drawn films included (framing is checked, not assumed from the storyboard)
+const road = d => { const p = proj(d), add = p.extras || [], skip = Object.keys(p.skip || {}).filter(k => !ALWAYS.includes(k)); return KEYS.filter(k => (!EXTRA.includes(k) || add.includes(k)) && !skip.includes(k)); };
 const proj = d => ({ for: 'shorts', shape: '9:16', ...JSON.parse(read(d, 'project.json') || '{}') });
 function scheduleCmd(d) { const p = proj(d); return `${S('brief.mjs')} --schedule --post ${p.post || 'YYYY-MM-DD'} --for ${p.for} --seconds ${p.seconds || 60} --level ${p.level || 'first'}`; }
 
@@ -268,6 +268,7 @@ if (cmd === 'road') {
   const why = o.why && o.why !== true ? String(o.why) : '', bad = [...list(o.add), ...list(o.skip), ...list(o.back)].filter(k => !KEYS.includes(k));
   if (bad.length) { console.error(`Not a stage: ${bad.join(', ')}. Stages: ${KEYS.join(' ')}`); process.exit(1); }
   if (list(o.skip).some(k => KEEP.includes(k))) { console.error(`${KEEP.join(', ')} are never skipped: they are the maker's stops and posting.`); process.exit(1); }
+  if (list(o.skip).some(k => ALWAYS.includes(k))) { console.error(`${ALWAYS.join(', ')} always runs, drawn films included: the maker chose to have framing and camera moves checked on every video.`); process.exit(1); }
   if (list(o.skip).length && !why) { console.error('Say why, in the maker\'s words: --why "faceless video, no actors"'); process.exit(1); }
   p.extras = [...new Set([...(p.extras || []), ...list(o.add).filter(k => EXTRA.includes(k))])].filter(k => !list(o.back).includes(k));
   p.skip = { ...(p.skip || {}) }; for (const k of list(o.skip)) p.skip[k] = why; for (const k of list(o.back)) delete p.skip[k];
@@ -278,7 +279,7 @@ if (cmd === 'road') {
   if (/investor|grant|loan|financ|tax|insur|payroll/.test(said)) hint.push('finance: outside money, insurance or pay');
   if (/festival|cinema|theat|distribut|press|buyer|premiere/.test(said)) hint.push('deliver: cinemas, festivals or press');
   console.log(`Road for "${p.title}": ${road(d).join(' > ')}`);
-  const sk = Object.entries(p.skip || {}); if (sk.length) console.log('Skipped: ' + sk.map(([k, w]) => `${k} (${w})`).join('; '));
+  const sk = Object.entries(p.skip || {}).filter(([k]) => !ALWAYS.includes(k)); if (sk.length) console.log('Skipped: ' + sk.map(([k, w]) => `${k} (${w})`).join('; '));
   const off = EXTRA.filter(k => !(p.extras || []).includes(k)); if (off.length) console.log(`Off (film-set stages): ${off.join(', ')}`);
   if (hint.length && !(o.add || o.skip || o.back)) console.log('The brief mentions: ' + hint.join('; ') + `.\nAdd what fits: ${S('project.mjs')} road ${rel(d)} --add crew,locations,schedule`);
   console.log(`Change it: --add <stages> (film-set stages), --skip <stages> --why "reason", --back <stages> (undo either). The maker sees this road at Stop 1.`);
