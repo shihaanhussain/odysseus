@@ -109,7 +109,7 @@ node scripts/review.mjs film.mp4
 node scripts/pace.mjs film.mp4
 ```
 
-   For a voice, the maker chooses: their own recording, or any voice tool they have, such as ElevenLabs or Fish (quote it if paid). With none, do not stop or ask: make it with the computer's own voice, `node scripts/ways.mjs --say lines.txt voice.wav` (Windows, Mac or Linux; free, offline, robotic), and say in one line that a natural voice needs a voice tool or Kokoro/Piper. Put each line at its shot time, and mix it over `sound.wav` with ffmpeg. Use `--keepmotion yes` only when the page already sets its own frame rate.
+   For a voice, always ask the maker which, every video, and never pick for them: their own recording, the computer's built-in voice, Kokoro (free), or a voice tool they have, such as ElevenLabs or Fish (quote the credits first). When they pick the computer voice, make it with the computer's own voice, `node scripts/ways.mjs --say lines.txt voice.wav` (Windows, Mac or Linux; free, offline, robotic), and say in one line that a natural voice needs a voice tool or Kokoro/Piper. Put each line at its shot time, and mix it over `sound.wav` with ffmpeg. Use `--keepmotion yes` only when the page already sets its own frame rate.
 8. **Accept it** only if every line under "Accept it only if" in the plan is true. Then give the user the film, what it cost, and anything that is weaker than the style deserves.
 
 ### What a stick figure request gives

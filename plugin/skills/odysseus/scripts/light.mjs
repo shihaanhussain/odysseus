@@ -1,11 +1,12 @@
-// Light mode: one command from a script to a finished free video. No questions, no credits, no uploads.
+// Light mode: one command from a script to a finished video. One question (which voice), no uploads.
 //   node scripts/light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16] [--still a.png,b.png]
 //        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold] [--title "..."] [--thumb "..."] [--credit no]
-//   --vo uses a voice file already made (Fish Audio or ElevenLabs, when the maker has them). Without it the maker picks:
+//   The maker always picks the voice; never pick for them. Ask which: a voice tool they have (Fish Audio, ElevenLabs: voice it there,
+//   quote the credits, pass the file with --vo), or a free one:
 //   computer = the voice built into Windows or macOS (instant, nothing to install); kokoro = free and more natural, one install.
 //   node scripts/light.mjs --get kokoro      installs the free Kokoro voice (kokoro-js, about 90 MB model on first use). Ask the maker first.
 //   node scripts/light.mjs --voices          lists Kokoro speakers
-// Steps: voice (--vo, else the one picked, else Kokoro if installed, else the computer voice) -> film.html in the style for as long as the voice
+// Steps: voice (--vo, or the one picked with --voice; with neither it stops and says to ask the maker) -> film.html in the style for as long as the voice
 // -> render -> captions burned in -> voice laid under -> <folder>/video.mp4, plus title.txt, description.txt
 // (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
 // The pictures: --still uses yours (one per shot); without it the style's own sample picture is built on screen.
@@ -45,7 +46,12 @@ if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).joi
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
 
 // 1. the voice
-const want = a.voice || 'auto';
+const want = a.voice || 'ask';
+if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every video, and never pick for them:
+  their own voice tool (Fish Audio, ElevenLabs): voice script.txt there, quote the credits first, then --vo voice.mp3
+  --voice computer   the voice built into Windows or macOS (free, instant, robotic)
+  --voice kokoro     free and more natural (one install: node light.mjs --get kokoro)
+  --voice none       no voice, captions only`); process.exit(2) }
 if (a.vo) {
   if (!fs.existsSync(a.vo)) { console.error('No voice file at ' + a.vo); process.exit(1) }
   run('ffmpeg', ['-y', '-v', 'error', '-i', a.vo, '-ac', '1', '-ar', '24000', vo], 1); used = 'your voice file (' + path.basename(a.vo) + ')';
