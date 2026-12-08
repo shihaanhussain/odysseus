@@ -31,7 +31,7 @@ The goal: the one guide for making any video, end to end, from the first thought
 | 17 | Make money | money | `money.mjs` | business manager |
 | 18 | Archive and reuse | archive | `archive.mjs` | archivist |
 
-Worked examples: `examples/project-molasses/` (a first video, all 21 stages, example numbers labelled) and `examples/project-launch/` (the real launch film, all 21 stages; screening and the numbers are filled in after it is posted).
+Worked examples: `examples/project-molasses/` (a first video through the first eight stages, example numbers labelled) and `examples/project-launch/` (the real launch film, all 21 stages; screening and the numbers are filled in after it is posted).
 
 ## The content loop
 
