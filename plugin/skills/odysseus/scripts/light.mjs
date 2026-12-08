@@ -79,10 +79,14 @@ const pic = path.join(dir, 'picture.mp4');
 run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]);
 
 // 4. captions burned in, then the voice under it
-run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', a.captions || 'bold', '--shape', shape, '--video', pic]);
-const capped = path.join(dir, 'captions.mp4'), out = path.join(dir, 'video.mp4');
+// Burning captions needs an ffmpeg built with libass (the subtitles filter); some builds, like Homebrew's, leave it out.
+const burner = /\bsubtitles\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+let capped = path.join(dir, 'captions.mp4'), capNote = a.captions || 'bold';
+if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape, '--video', pic]);
+else { capped = pic; capNote = `not burned in (this ffmpeg has no subtitles filter; install one built with libass). The timed words are in ${path.join(dir, 'words.srt')}`; }
+const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
 else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
-console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${a.captions || 'bold'}. Free: nothing was paid for or uploaded.`);
+console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');
