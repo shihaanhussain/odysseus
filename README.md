@@ -80,7 +80,7 @@ You do not need the exact name. "naruto", "watercolour", "claymaton" and "make i
 
 ### Your first video in two minutes, free
 
-Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a free voice on your computer reads it (Chatterbox, which can clone your own voice; Kokoro; or the built-in computer voice), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4`. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
+Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a voice reads it (your Fish Audio or ElevenLabs voice if you have one, else your pick of the free voice built into your computer or Kokoro), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4`. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
 
 <p align="center"><a href="https://shihaanhussain.github.io/odysseus/films/light.mp4"><img src="docs/films/light.gif" width="240" alt="A light-mode video: a ukiyo-e woodblock picture builds on screen while a free voice reads six short lines, with bold captions"></a><br><sub>Made in light mode with one command: Kokoro voice, ukiyo-e style, pop captions, nothing paid.</sub></p>
 
