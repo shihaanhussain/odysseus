@@ -14,7 +14,7 @@
 
 ## Pitfalls
 
-Feet sliding (match the walk's speed to the path, or use "In Place" and move the root); hands through the body on bulky characters (adjust the arm spacing slider); everyone using the same idle in step (offset the start frames).
+Feet sliding (match the walk's speed to the path, or use "In Place" and move the root); hands through the body on bulky characters (adjust the arm spacing slider); everyone using the same idle in step (offset the start frames). More free motions: the Quaternius Universal Animation Library (CC0). A creature or object that is not a humanoid: rig it with UniRig instead (`guides/tools/blender.md`, "Rigging something that is not a person").
 
 ## Styles it makes best
 

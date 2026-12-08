@@ -20,7 +20,7 @@
 
 ## Pitfalls
 
-Fingers fused into a mitten (no top view, or fingers not spread in it); a mesh too heavy to animate (use the low-poly option); a weapon in the hand at T-pose (it fuses to the hand: sheathe it, add it as a prop later); a different character in the top view (check it against the front before the mesh).
+Fingers fused into a mitten (no top view, or fingers not spread in it); a mesh too heavy to animate (use the low-poly option); a weapon in the hand at T-pose (it fuses to the hand: sheathe it, add it as a prop later); a different character in the top view (check it against the front before the mesh); knees and elbows that crumple when bent (clean the topology with QRemeshify before rigging, `guides/tools/blender.md`).
 
 ## Styles it makes best
 

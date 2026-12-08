@@ -83,6 +83,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **rossark-motion-skill** (rossark0) | MIT | Any SVG (a logo, an icon, a drawing) brought to life at 60 fps, faces and bodies included |
 | **anidoodle** (alexgreensh) | Apache | Hand-drawn-looking illustration, loops and scored films written as code |
 | **Remotion Skills** (remotion-dev) | Remotion licence: free for people, non-profits and companies of up to 3 employees; larger companies buy a company licence | Remotion's own rules for agents (`guides/remotion.md` covers the essentials) |
+| **blender-skills** (EL4CTEO) | MIT | Not films on its own: 28 Blender 5 skills (toon, rigging, animation, light, weather, render, asset checks) that make every Blender step here more reliable (`guides/tools/blender.md`) |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
 | **huashu-motion** (alchaincyf) | MIT (GSAP keeps its own licence) | Launch and explainer films as one HTML page, with a browser editor and its own locally made music; free, no paid calls. Needs Node 22, Chrome and ffmpeg |
 | **video-explainer** (petergyang) | MIT | A one-minute explainer from a topic, document, codebase or link, in a motion, illustrated or three.js 3D look, with a review page for notes. Free locally; its Gemini voice and music need a paid key |
@@ -99,6 +100,7 @@ Not film tools, but they help a stage. Offer one only when that stage needs it; 
 | **Blender MCP** (ahujasid/mcp-for-blender) | Open source (GPL), community add-on | Claude building and changing scenes in the open Blender (`guides/tools/blender.md`) | Anything outside Blender |
 | **Playwright** | Open source (Apache) | The headless browser this skill can render with; also reading sites for research | It is already the fallback in `render.mjs` |
 | **chrome-devtools-mcp** | Open source (Apache) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
+| **claude-video** (bradautomates, the `/watch` skill) | MIT | Quick questions about any video link without a project: frames, captions or a transcript, optionally Gemini watching it | Studying a reference to remake: `brain.mjs analyze` already downloads, cuts and transcribes it and keeps the study |
 | **MarkItDown** | Open source (MIT) | Research: PDFs, Word, slides and spreadsheets turned into clean text for the fact sheet | Pictures and films |
 | **Figma Context MCP** | Open source (MIT) | Reading a maker's Figma frames for thumbnails, brand kits or UI shown in a film | Animation |
 | **Taste Skill**, **UI UX Pro Max**, **Impeccable**, **Magic MCP** | Open source | Websites and app screens: a landing page, a link-in-bio page, a fictional app's screens to record | Films: those follow `guides/no-slop.md` and the style's plan |
