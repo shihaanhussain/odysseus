@@ -4901,4 +4901,10 @@
 "molten-metal-pour":["0c0a0a3a1a0aff6a1affb83afff2c88a8a8a",8.5,0.22,0.45],
 "revolving-lantern":["1a0e0a5a2a14d8822affb84a3a1e12f2d8a0",7,0.3,0.45],
 "material-swap-showcase":["1a1a1ae8e2d8c84a3a3a8ad84ab86affd83a",13,0.5,0.45],
-"nacre-desert":["f4e2eac8b8e8b8e8d8f2f0e8e8c8d8a898c8",5,0.82,0.18]}
+"nacre-desert":["f4e2eac8b8e8b8e8d8f2f0e8e8c8d8a898c8",5,0.82,0.18],
+"timeline-rail-3d":["0b0f141b27333b4c5c9aa8b5e8c24af2f4f6",9,0.2,0.2],
+"phone-screen-3d":["1a1d2a3a3f5a8a90b8c8d0e8e85a8af4f4f8",6,0.45,0.2],
+"versus-split-3d":["0b0f14e8822a3a8ad81b27333b4c5cf2f4f6",9,0.25,0.35],
+"lock-unlock-widget":["0b0f141b2733d83a3a3ad8a89aa8b5f2f4f6",8,0.22,0.25],
+"counter-widget":["0b0f141b27333b4c5c9aa8b5f2c230f2f4f6",8,0.22,0.2],
+"night-city-aerial":["05080e141c2a2a3a5ae8a24affd88a6a8ad8",11,0.15,0.3]}

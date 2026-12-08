@@ -98,3 +98,9 @@ domino-chain | the wave of falling tiles runs past the camera | contact shadows,
 money-stacks | stacks rise in steps until the exact sum is reached | invented notes, exact count, warm key | real currency designs, rounded totals | blendershot | data
 miniature-room-cutaway | lights inside the room come on one after another | cutaway wall, long lens, tilt-shift, practical lights | human-scale lens, empty room | blendershot | tour
 retro-tv-footage | the camera pushes in until the screen fills the frame | curved glass, scan lines, warm room | stretched footage, frozen video | blendershot | loop
+timeline-rail-3d | the camera glides along the rail and each card turns on as it arrives | glowing rail, markers as the lights, readable cards | cards rushing past too fast to read | blendershot | data
+phone-screen-3d | the phone turns a little and rises while its screen plays | unbranded phone, bright screen, strip-light edges | a real phone brand's design or logo, a dark screen | blendershot | loop
+versus-split-3d | the divider draws, both sides slide in and the VS lands with an overshoot | warm left, cool right, matched sizes, one stat each | one side bigger than the other, unreadable stats | blendershot | data
+lock-unlock-widget | the lock shakes, the shackle lifts and the colour and icon change together | glass circle, shackle, overshoot pop | red and green as the only signal | blendershot | loop
+counter-widget | the number eases up to its exact value as the bar fills in step | baked count, thin bar, one accent | a count that only works in the viewport, rounded totals | blendershot | data
+night-city-aerial | the camera sinks and drifts forward as one district brightens | some windows lit, light-thread streets, fog | every window lit, a repeating block pattern | blendershot | mapled
