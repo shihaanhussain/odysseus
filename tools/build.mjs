@@ -5,7 +5,8 @@ import * as Q from './seo.mjs';
 import {detail} from '../plugin/skills/odysseus/scripts/plan.js';
 const R=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),P=(...a)=>path.join(R,...a),read=f=>fs.readFileSync(P(f),'utf8');
 const C=JSON.parse(read('config.json')),S=JSON.parse(read('data/styles.json'));
-const base=`https://${C.owner.toLowerCase()}.github.io/${C.repo}`,gh=`https://github.com/${C.owner}/${C.repo}`;
+// the site's address: the custom domain when config.json names one (docs/CNAME tells GitHub Pages)
+const base=C.domain?`https://${C.domain}`:`https://${C.owner.toLowerCase()}.github.io/${C.repo}`,gh=`https://github.com/${C.owner}/${C.repo}`;
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const n=S.length.toLocaleString('en');
 const fill=(t,m)=>t.replace(/\{\{(\w+)\}\}/g,(_,k)=>{if(!(k in m))throw Error('no value for '+k);return m[k]});
@@ -21,6 +22,7 @@ const rd=f=>read('plugin/skills/odysseus/scripts/'+f);
 fs.writeFileSync(P('docs/search.js'),'window.FIND=(()=>{'+rd('search.js').replace(/^export /gm,'')+'const N='+JSON.stringify(JSON.parse(rd('names.json')))+';return(S,q,n)=>search(S,q,N,n)})();');
 fs.writeFileSync(P('docs/data.js'),'window.STYLES=[\n'+S.map(o=>JSON.stringify(o)).join(',\n')+'\n];');
 fs.writeFileSync(P('docs/.nojekyll'),'');
+if(C.domain)fs.writeFileSync(P('docs/CNAME'),C.domain+String.fromCharCode(10));
 // the gallery; the home page itself is site/ (Astro), published into docs/index.html by site/scripts/publish.mjs
 fs.mkdirSync(P('docs/gallery'),{recursive:true});fs.writeFileSync(P('docs/gallery/index.html'),fill(read('tools/index.template.html'),{TITLE:esc(C.title),N:n,GH:gh,BASE:base,LINKS:Q.homeLinks,LD:Q.ld({'@context':'https://schema.org','@graph':[{'@type':'WebSite',author:{'@type':'Person',name:'Shihaan Hussain Irshad',url:'https://github.com/shihaanhussain'},name:C.title,url:base+'/',description:`${n} animation, motion and image styles with AI prompts and video plans.`},{'@type':'SoftwareSourceCode',name:'Odysseus Claude skill',codeRepository:gh,programmingLanguage:'JavaScript',license:'https://opensource.org/licenses/MIT'}]})}));
 const {look,pictureStyle}=await import('../plugin/skills/odysseus/scripts/looks.mjs?'+Date.now());
