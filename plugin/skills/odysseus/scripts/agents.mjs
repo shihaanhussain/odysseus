@@ -221,6 +221,13 @@ function progressPage(dir) {
   const films = []; for (const e of fs.readdirSync(d)) if (/\.mp4$/i.test(e)) films.push(e);
   const done = p.stages.filter(s => s.state === 'done').length, next = p.stages.find(s => s.state !== 'done');
   const colour = { done: '#2f8f4e', started: '#d08a00', todo: '#9a9a9a' };
+  // what was decided (the picks) and what it cost (spend.mjs log), straight from project.json
+  let pj = {}; try { pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')) } catch { }
+  const spent = {}; for (const x of pj.spend || []) spent[x.unit || 'credits'] = (spent[x.unit || 'credits'] || 0) + (+x.amount || 0);
+  const costHtml = `<h2>Cost</h2><p>${Object.keys(spent).length ? Object.entries(spent).map(([u, t]) => `<b>${esc(t)} ${esc(u)}</b>${(pj.caps || {})[u] !== undefined ? ` of ${esc(pj.caps[u])} (${esc(pj.caps[u] - t)} left)` : ''}`).join(' · ') : '<b>Nothing spent:</b> free so far.'}</p>${(pj.spend || []).length ? `<ul>${pj.spend.slice(-6).reverse().map(x => `<li><small>${esc(x.date || '')}</small> ${esc(x.amount)} ${esc(x.unit || 'credits')}${x.tool ? ' · ' + esc(x.tool) : ''}${x.what ? ' · ' + esc(x.what) : ''}</li>`).join('')}</ul>` : ''}`;
+  const picks = Object.entries(pj.picks || {}).filter(([, v]) => v);
+  const pickHtml = picks.length ? `<h2>Decided</h2><p>${picks.map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join(' · ')}</p>` : '';
+  const waiting = p.stages.filter(s => s.state === 'started');
   const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>${esc(p.title)}: ${done}/${p.stages.length}</title>
 <style>body{font:16px/1.45 system-ui,sans-serif;margin:24px auto;max-width:960px;padding:0 16px;color:#1d1d1d;background:#faf8f4}h1{margin:0 0 4px}small{color:#666}
 .bar{height:10px;background:#e3e0da;border-radius:5px;margin:14px 0}.bar i{display:block;height:100%;background:#2f8f4e;border-radius:5px;width:${Math.round(100 * done / p.stages.length)}%}
@@ -228,6 +235,7 @@ ol{padding:0;list-style:none;columns:2;column-gap:24px}li{break-inside:avoid;pad
 .next{background:#fff4d6;border:1px solid #e8cf86;padding:10px 14px;border-radius:8px}.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pics img{width:100%;border-radius:6px;background:#ddd}</style>
 <h1>${esc(p.title)}</h1><small>${esc(p.for)} · ${esc(p.shape)} · ${esc(p.seconds)} s${p.post ? ' · post ' + esc(p.post) : ''} · updated ${new Date().toLocaleTimeString()}</small>
 <div class="bar"><i></i></div><p class="next">${next ? `<b>Now:</b> ${esc(next.title)}${next.note ? ' · ' + esc(next.note) : ''}` : '<b>Every stage is done.</b>'}</p>
+${waiting.length ? `<p><b>Started, not finished:</b> ${waiting.map(s => esc(s.title) + (s.note ? ' (' + esc(s.note) + ')' : '')).join(' · ')}</p>` : ''}${pickHtml}${costHtml}
 <ol>${p.stages.map((s, i) => `<li><b class="s" style="background:${colour[s.state]}"></b>${i}. ${esc(s.title)} <small>${esc(s.state)}${s.note ? ' · ' + esc(s.note) : ''}</small></li>`).join('')}</ol>
 ${films.length ? `<h2>Films</h2><p>${films.map(f => `<a href="${esc(f)}">${esc(f)}</a>`).join(' · ')}</p>` : ''}
 ${pics.length ? `<h2>Newest pictures</h2><div class="pics">${pics.slice(0, 9).map(([f]) => `<a href="${esc(path.relative(d, f).replace(/\\/g, '/'))}"><img loading="lazy" src="${esc(path.relative(d, f).replace(/\\/g, '/'))}" alt=""></a>`).join('')}</div>` : ''}`;

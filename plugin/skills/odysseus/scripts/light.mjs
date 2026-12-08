@@ -1,12 +1,13 @@
 // Light mode: one command from a script to a finished free video. No questions, no credits, no uploads.
 //   node scripts/light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16] [--still a.png,b.png]
-//        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold]
+//        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold] [--title "..."] [--thumb "..."] [--credit no]
 //   --vo uses a voice file already made (Fish Audio or ElevenLabs, when the maker has them). Without it the maker picks:
 //   computer = the voice built into Windows or macOS (instant, nothing to install); kokoro = free and more natural, one install.
 //   node scripts/light.mjs --get kokoro      installs the free Kokoro voice (kokoro-js, about 90 MB model on first use). Ask the maker first.
 //   node scripts/light.mjs --voices          lists Kokoro speakers
 // Steps: voice (--vo, else the one picked, else Kokoro if installed, else the computer voice) -> film.html in the style for as long as the voice
-// -> render -> captions burned in -> voice laid under -> <folder>/video.mp4. Everything stays on this computer.
+// -> render -> captions burned in -> voice laid under -> <folder>/video.mp4, plus title.txt, description.txt
+// (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
 // The pictures: --still uses yours (one per shot); without it the style's own sample picture is built on screen.
 import './oops.js';
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
@@ -87,6 +88,25 @@ else { capped = pic; capNote = `not burned in (this ffmpeg has no subtitles filt
 const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
 else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
+// 5. the package: a title, a description with a removable credit line, and a thumbnail from a real frame
+const CREDIT = 'Made with Odysseus, free: https://github.com/shihaanhussain/odysseus';
+const cut = (x, n) => x.length <= n ? x : x.slice(0, x.lastIndexOf(' ', n)).replace(/[,;:]$/, '') + '...';
+const lines = text.split(/\n+|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+const title = a.title || cut(lines[0].replace(/[.!]$/, ''), 70);
+const credit = !/^(no|off|false)$/i.test(a.credit || '');
+fs.writeFileSync(path.join(dir, 'title.txt'), title + '\n');
+fs.writeFileSync(path.join(dir, 'description.txt'), [cut(lines.slice(0, 2).join(' '), 280), ...(credit ? ['', CREDIT] : [])].join('\n') + '\n');
+let thumbNote = 'none';
+try {
+  const frame = path.join(dir, 'frame.jpg');
+  run('ffmpeg', ['-y', '-v', 'error', '-ss', String(+(T * .4).toFixed(2)), '-i', pic, '-frames:v', '1', '-q:v', '2', frame], 1);
+  // the thumbnail says less than the title: its first clause, five words at most
+  const w = (a.thumb || title.split(/[,;:?]|\s[-–—]\s/)[0]).replace(/[|*.]/g, '').trim().split(/\s+/).slice(0, 5), half = Math.ceil(w.length / 2);
+  const tt = w.length > 3 ? w.slice(0, half).join(' ') + '|*' + w.slice(half).join(' ') + '*' : '*' + w.join(' ') + '*';
+  run(node, [here('thumb.mjs'), '--pic', frame, '--text', tt, '--look', 'yellow-box', '--for', shape === '9:16' ? 'vertical,youtube' : 'youtube,vertical', '--title', title, path.join(dir, 'thumbnail')], 1);
+  thumbNote = path.join(dir, 'thumbnail', shape === '9:16' ? 'vertical.jpg' : 'youtube.jpg');
+} catch (e) { thumbNote = 'not made (' + e.message.split('\n')[0] + ')' }
 console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
+console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its last line is the "Made with Odysseus" credit: keep it or delete it, your call; --credit no leaves it out)' : ''}, thumbnail: ${thumbNote}. Check the title says what the video shows before posting.`);
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');
