@@ -10,6 +10,7 @@ import pageJs from '../scripts/page.js?raw';
 
 // the live style library (data/styles.json), so the count and names never go stale
 import styles from '../../../data/styles.json';
+import config from '../../../config.json';
 const S = styles as { slug: string; name: string; section: string }[];
 const n = S.length.toLocaleString('en');
 const fill = (s: string) => s.replaceAll('{n}', n);
@@ -18,7 +19,7 @@ const style = (slug: string) => {
   if (!o) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
   return o;
 };
-const base = `https://shihaanhussain.github.io/odysseus`;
+const base = config.domain ? `https://${config.domain}` : `https://${config.owner.toLowerCase()}.github.io/${config.repo}`;
 const ld = {
   '@context': 'https://schema.org',
   '@graph': [
