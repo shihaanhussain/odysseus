@@ -12,10 +12,11 @@ export const site = {
 
 export const nav = {
   links: [
+    // the same five links as the nav on every other page (tools/seo.mjs navBar)
     { label: 'Styles', href: 'gallery/' },
-    { label: 'Films', href: '#films' },
+    { label: 'Lists', href: 'animation-styles/' },
     { label: 'Guides', href: 'lifecycle-guide/' },
-    { label: 'Skills', href: 'claude-skills/' },
+    { label: 'Skill', href: 'claude-skills/' },
     { label: 'GitHub', href: site.github },
   ],
   action: { label: 'Install', href: '#install' },
@@ -97,12 +98,6 @@ export const footer = {
     { kind: 'diamond' },
     { kind: 'pill', text: '© 2026' },
   ],
-  links: [
-    { label: 'Gallery', href: 'gallery/' },
-    { label: 'Guides', href: 'lifecycle-guide/' },
-    { label: 'Claude skills', href: 'claude-skills/' },
-    { label: 'Suggest a style', href: site.github + '/issues/new?template=suggest-a-style.yml' },
-    { label: 'GitHub', href: site.github },
-    { label: 'MIT licence', href: site.github + '/blob/main/LICENSE' },
-  ],
+  // the site map under the shapes comes from tools/seo.mjs (siteMap), the same one every other page uses
+  credit: 'Made by Shihaan Hussain Irshad. Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation.',
 };
