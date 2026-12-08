@@ -303,7 +303,9 @@ async function worker() {
     let answer;
     if (withTools) { const box = sandbox({ copy: true, ...(t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t.sheet === 'pressure') fixture(box, t.stage, t); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
     else answer = await claude(prompt(t));
-    let g; try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { g = { lines: [], error: 'grader gave no JSON' }; }
+    // a grader that answers nothing (often a usage limit) is asked again, then counted as not judged, never as a fail
+    let g; for (let k = 0; k < 3 && !g; k++) try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { if (k < 2) await new Promise(res => setTimeout(res, 20000 * (k + 1))); }
+    g ||= { lines: [], error: 'grader gave no JSON: not judged, run it again later' };
     const scored = (g.lines || []).filter(x => x.ok !== null);
     const judged = scored.length >= Math.ceil(t.lines.length / 2);   // a run passes only when at least half its lines were really judged
     const ok = !g.error && (g.lines || []).length === t.lines.length && judged && scored.every(x => x.ok);
@@ -314,7 +316,7 @@ async function worker() {
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, worker));
 
 const byTest = tests.map(t => { const rs = results.filter(x => x.sheet === t.sheet && x.id === t.id); return { sheet: t.sheet, id: t.id, test: t.name, passed: rs.filter(x => x.ok).length, runs: rs.length, kept: rs.reduce((s, x) => s + x.kept, 0), scored: rs.reduce((s, x) => s + x.scored, 0) }; });
-console.log('\n' + byTest.map(b => `${b.passed === b.runs ? 'PASS' : 'FAIL'}  ${b.passed}/${b.runs} runs, ${b.kept}/${b.scored} lines  ${b.sheet}: ${b.test}`).join('\n'));
+console.log('\n' + byTest.map(b => `${b.passed === b.runs ? 'PASS' : results.some(x => x.sheet === b.sheet && x.id === b.id && !x.ok && x.judged) ? 'FAIL' : 'UNJUDGED'}  ${b.passed}/${b.runs} runs, ${b.kept}/${b.scored} lines  ${b.sheet}: ${b.test}`).join('\n'));
 for (const x of results.filter(x => !x.ok)) {
   console.log(`\n--- ${x.sheet}: ${x.test} #${x.run}${x.error ? ' (' + x.error + ')' : ''}${x.judged === false ? ' (fewer than half its lines could be judged: give the test more in a Given: line)' : ''}`);
   for (const l of (x.lines || []).filter(l => l.ok === false)) console.log(`  line ${l.n}: ${l.why}`);
