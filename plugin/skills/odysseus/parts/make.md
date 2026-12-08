@@ -31,6 +31,7 @@ node scripts/find.mjs --prompt warli --subject "a lighthouse keeper during a sto
 
 It prints a detailed prompt and a NEGATIVE line. Replace the general lines with facts of the subject: what is in the frame, the pose, the place, the time. Keep the style, medium and people lines.
 - For two styles in one picture add `--mix <slug>`: the first style gives the drawing and layout, the second the colour, light and surface. Swap them if the result reads wrong. More than two turns to mud, so say so.
+- **Save a tweak as the maker's own style** when they like a changed look and want it again ("save this", "make it a style", "use this from now on"): `node scripts/brain.mjs propose-style <new-slug> --like <closest slug> --look "the look in one line, the tweak first"`, test one picture, and after the maker's yes `node scripts/brain.mjs approve style <new-slug>`. From then on `find.mjs`, every prompt and every video plan use it by that slug; its look outranks the borrowed medium. Keep the approved picture with `archive.mjs --keep <picture> --as look`.
 - If the general lines do not suit the subject (a "subject" the size of a city, a style with no people), rewrite those lines. WHAT MAKES IT THIS STYLE always wins.
 - For a tool that wants short text, use `--short yes`.
 - For a set (a series, a storyboard), keep every line the same except SUBJECT and KEY MOMENT, and repeat the same description of each character word for word.

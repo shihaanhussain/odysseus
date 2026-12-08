@@ -33,7 +33,8 @@ export function detail(o, P, subject, shape = '16:9', D = null) {
     // A director (scripts/directors.json) decides framing, lens, format, light and what the frame reveals; the style still decides how it is drawn.
     D ? 'DIRECTION: ' + dot(D.camera) + (D.crew ? ' Format and lens: ' + dot(D.crew.camera.methods) : '') : '',
     D ? 'STORY IN ONE FRAME: ' + dot(D.moves[0]) + ' Make it a visible clue in this single picture' + (o.section === 'Direction' ? '.' : ', adapted to the subject, as in: ' + dot(D.picture)) : '',
-    'MEDIUM AND MARKS: ' + dot(up(img.medium)) + ' Every mark looks made by this medium, including in the background.',
+    // a style the maker saved from a tweak keeps its own medium: the borrowed recipe's medium only fills what the tweak leaves open
+    'MEDIUM AND MARKS: ' + (o.brain ? 'as the style line says first (' + look + '); where it says nothing, ' + img.medium.replace(/[.]$/, '') + '.' : dot(up(img.medium))) + ' Every mark looks made by this medium, including in the background.',
     'SHAPES, FIGURES AND STAGING (where the style line says nothing else): ' + dot(up(grp.staging)),
     'SHAPE LANGUAGE: ' + dot(up(sec.shape)),
     'LINE AND EDGES (as far as this style has them): ' + dot(up(sec.line)),

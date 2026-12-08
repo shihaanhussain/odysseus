@@ -42,6 +42,7 @@ Make the subtitle file for every video, even when you burn captions in. `caption
 | `bold` | Shorts, Reels, TikTok talking heads: two or three words, heavy, high in the safe area | Films and long videos |
 | `karaoke` | Podcast clips and fast talk: the word being said lights up | Calm stories; anything without exact word timings |
 | `boxed` | Hooks and key lines: dark words on an accent bar | Every line of a video |
+| `pop` | Fast money and business talking-head Shorts with punch-in zooms: one big word at a time, numbers in the accent colour | Anything else: on every video it is the default AI-video look |
 | `quiet` | Calm vlogs, personal and aesthetic films: small, lowercase, low | Anything watched on a busy feed |
 
 Each style is also in the library with a picture, so it can be found and ranked like any other look: `subtitles` (film), `documentary-box-captions` (doc), `bold-short-form-captions` (bold), `kinetic-caption-karaoke` (karaoke), `label-bar-captions` (boxed) and `quiet-lowercase-captions` (quiet). Try `node scripts/find.mjs captions`.
