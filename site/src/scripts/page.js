@@ -2,103 +2,125 @@
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 1. Text sharpens in as it scrolls into view
-  const seen = new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
-  }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.appear').forEach((el) => seen.observe(el));
+  // 1. The fan deck: chips on springs around one rivet. It opens on load, fans when dragged,
+  //    and a picked chip slides out along its own length.
+  const deck = document.querySelector('[data-deck]');
+  const player = document.getElementById('player');
+  if (deck) {
+    const cover = deck.querySelector('.cover');
+    const chips = [...deck.querySelectorAll('button.chip')];
+    const base = chips.map((c) => parseFloat(c.style.getPropertyValue('--fa')));
+    const S = chips.map((c, i) => ({ c, a: -3, v: 0, p: 0, pv: 0, t: base[i], pt: 0, wait: i * 14 }));
+    const coverS = { c: cover, a: -3, v: 0, p: 0, pv: 0, t: -3, pt: 0, wait: 0 };
+    let spread = 1, sel = chips.findIndex((c) => c.getAttribute('aria-selected') === 'true'), hover = -1;
+    const H = () => chips[0].offsetHeight;
+    const aim = () => {
+      S.forEach((s, i) => {
+        s.t = -3 + (base[i] + 3) * spread;
+        s.pt = i === sel ? 0.16 : i === hover ? 0.05 : 0;
+      });
+    };
+    const draw = (s) => { s.c.style.transform = `rotate(${s.a}deg) translateY(${-s.p * H()}px)`; };
+    let running = false, last = 0, born = 0;
+    const tick = (t) => {
+      if (!born) born = t;
+      const dt = Math.min(0.032, (t - (last || t)) / 1000); last = t;
+      let moving = false;
+      for (const s of S) {
+        if (t - born < s.wait) { moving = true; continue; }
+        s.v += (170 * (s.t - s.a) - 15 * s.v) * dt; s.a += s.v * dt;
+        s.pv += (320 * (s.pt - s.p) - 26 * s.pv) * dt; s.p += s.pv * dt;
+        if (Math.abs(s.t - s.a) > 0.02 || Math.abs(s.v) > 0.02 || Math.abs(s.pt - s.p) > 0.0005 || Math.abs(s.pv) > 0.001) moving = true;
+        else { s.a = s.t; s.p = s.pt; s.v = s.pv = 0; }
+        draw(s);
+      }
+      if (moving) requestAnimationFrame(tick); else { running = false; last = 0; }
+    };
+    const run = () => { if (still) { S.forEach((s) => { s.a = s.t; s.p = s.pt; draw(s); }); return; } if (!running) { running = true; requestAnimationFrame(tick); } };
+    draw(coverS);
+    aim();
+    if (still) run();
+    else {
+      S.forEach(draw);
+      // open the deck once it is on screen
+      if (deck.getBoundingClientRect().top < innerHeight) run();
+      else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { run(); o.disconnect(); } }, { threshold: 0.2 }).observe(deck);
+    }
 
-  // 2. Marquees: loop length and speed from the measured text; paused off screen
-  const rows = document.querySelectorAll('.marquee');
-  const fit = () => rows.forEach((m) => {
-    const t = m.querySelector('.track'), one = t.firstElementChild.getBoundingClientRect().width;
-    t.style.setProperty('--shift', one + 'px');
-    t.style.setProperty('--dur', (one / Number(m.dataset.speed || 90)).toFixed(2) + 's');
-  });
-  fit();
-  if (document.fonts) document.fonts.ready.then(fit);
-  addEventListener('resize', fit);
-  const onScreen = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('paused', !e.isIntersecting)));
-  rows.forEach((m) => onScreen.observe(m));
+    // the readout beside the deck follows the pulled chip
+    const R = (k) => document.querySelector(`[data-r="${k}"]`);
+    const pic = document.querySelector('.r-pic');
+    const pull = (i, focus) => {
+      if (i < 0 || i >= chips.length) return;
+      chips[sel]?.setAttribute('aria-selected', 'false'); chips[sel] && (chips[sel].tabIndex = -1);
+      sel = i; const c = chips[i];
+      c.setAttribute('aria-selected', 'true'); c.tabIndex = 0;
+      if (focus) c.focus({ preventScroll: true });
+      const d = c.dataset;
+      R('code').textContent = d.code; R('section').textContent = d.section; R('name').textContent = d.name; R('look').textContent = d.look;
+      R('link').href = `styles/${d.slug}/`;
+      pic.src = `img/${d.slug}.jpg`;
+      const play = R('play'); play.dataset.film = d.film; play.hidden = !d.film;
+      aim(); run();
+    };
+    chips.forEach((c, i) => {
+      c.addEventListener('click', () => { if (!dragged) pull(i, false); });
+      c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = i; aim(); run(); } });
+      c.addEventListener('pointerleave', () => { if (hover === i) { hover = -1; aim(); run(); } });
+    });
+    deck.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (step) { e.preventDefault(); pull(Math.max(0, Math.min(chips.length - 1, sel + step)), true); }
+      else if (e.key === 'Home') { e.preventDefault(); pull(0, true); }
+      else if (e.key === 'End') { e.preventDefault(); pull(chips.length - 1, true); }
+    });
 
-  // 3. Silent looping films load and play only while on screen
-  const loops = new IntersectionObserver((es) => es.forEach((e) => {
-    const v = e.target;
-    if (e.isIntersecting) {
-      if (!v.src) v.src = v.dataset.src;
-      if (!still) v.play().catch(() => {});
-    } else v.pause();
-  }), { rootMargin: '200px 0px' });
-  document.querySelectorAll('video[data-loop]').forEach((v) => loops.observe(v));
+    // dragging sideways fans the deck wider or closes it; it stays where you leave it
+    let dragged = false;
+    deck.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.cover')) return;
+      const x0 = e.clientX, y0 = e.clientY, s0 = spread; dragged = false;
+      const move = (m) => {
+        const dx = m.clientX - x0, dy = y0 - m.clientY;
+        if (!dragged && Math.hypot(dx, dy) < 6) return;
+        if (!dragged) { dragged = true; deck.setPointerCapture(e.pointerId); deck.classList.add('dragging'); }
+        spread = Math.max(0.3, Math.min(1.1, s0 + (dx + dy) / 500)); aim(); run();
+      };
+      const up = () => {
+        deck.removeEventListener('pointermove', move); deck.classList.remove('dragging');
+        setTimeout(() => { dragged = false; }, 0);
+      };
+      deck.addEventListener('pointermove', move);
+      deck.addEventListener('pointerup', up, { once: true });
+      deck.addEventListener('pointercancel', up, { once: true });
+    });
 
-  // 4. Copy the install command
+    // "Play its film" takes the pulled chip's film to the player below
+    R('play').addEventListener('click', () => {
+      const b = document.querySelector(`.reel-chip[data-file="${R('play').dataset.film}"]`);
+      if (b) { b.click(); document.getElementById('films').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }
+    });
+  }
+
+  // 2. The film reel: pick a chip and it plays in the black stage, with sound
+  const reel = [...document.querySelectorAll('.reel-chip')];
+  const N = (k) => document.querySelector(`[data-now="${k}"]`);
+  reel.forEach((b) => b.addEventListener('click', () => {
+    reel.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const d = b.dataset;
+    player.poster = `films/${d.file}.jpg`; player.src = `films/${d.file}.mp4`;
+    player.play().catch(() => {});
+    N('code').textContent = d.code; N('title').textContent = d.title; N('name').textContent = d.name;
+    const link = N('link');
+    if (d.slug) { link.href = `styles/${d.slug}/`; link.textContent = `The ${d.name} style`; }
+    else { link.href = 'gallery/#films'; link.textContent = 'Every film with its style'; }
+  }));
+
+  // 3. Copy the install command
   document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     const label = b.querySelector('.label'), was = label.textContent;
     try { await navigator.clipboard.writeText(b.dataset.copy); label.textContent = b.dataset.done; }
-    catch { label.textContent = 'select the line below'; }
+    catch { label.textContent = 'Select the line'; }
     setTimeout(() => { label.textContent = was; }, 1800);
-  }));
-
-  // 5. Footer shapes fall in, bounce and settle; drag one and it drops again where you let go
-  const stage = document.querySelector('[data-physics]');
-  if (!stage) return;
-  const narrow = matchMedia('(max-width: 700px)').matches;
-  const bodies = [...stage.querySelectorAll('.shape')].map((el, i) => {
-    const [mx, mu, ma] = el.dataset.m.split(',').map(Number);
-    return narrow ? { el, i, rx: mx, up: mu, ra: ma } : { el, i, rx: +el.dataset.x, up: +el.dataset.up, ra: +el.dataset.a };
-  }).map((b) => ({
-    ...b,
-    x: 0, y: 0, a: 0, vy: 0, va: 0, held: false, done: false,
-  }));
-  const W = () => stage.clientWidth;
-  const place = (b) => { b.el.style.transform = `translate(${b.x}px, ${-b.y}px) rotate(${b.a}deg)`; };
-  const atRest = (b) => {
-    b.x = b.rx * W() - b.el.offsetWidth / 2; b.y = b.up; b.a = b.ra; b.vy = 0; b.done = true; place(b);
-  };
-  const drop = (b, delay) => {
-    b.x = b.rx * W() - b.el.offsetWidth / 2; b.y = 420 + delay * 90; b.vy = 0;
-    b.a = b.ra + (b.i % 2 ? 40 : -40); b.done = false;
-  };
-  if (still) { bodies.forEach(atRest); addEventListener('resize', () => bodies.forEach(atRest)); return; }
-  bodies.forEach((b) => { drop(b, b.i); place(b); });
-
-  let last = 0, running = false;
-  const G = 2600, BOUNCE = 0.38;
-  const tick = (t) => {
-    const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
-    let moving = false;
-    for (const b of bodies) {
-      if (b.held || b.done) continue;
-      moving = true;
-      b.vy -= G * dt; b.y += b.vy * dt;
-      b.a += (b.ra - b.a) * Math.min(1, dt * 6);
-      if (b.y <= b.up) {
-        b.y = b.up;
-        if (Math.abs(b.vy) < 90) { b.vy = 0; b.a = b.ra; b.done = true; } else b.vy = -b.vy * BOUNCE;
-      }
-      place(b);
-    }
-    if (moving) requestAnimationFrame(tick); else { running = false; last = 0; }
-  };
-  const run = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
-
-  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { run(); o.disconnect(); } }, { threshold: 0.35 }).observe(stage);
-  addEventListener('resize', () => bodies.forEach((b) => { if (b.done) atRest(b); }));
-
-  // dragging
-  bodies.forEach((b) => b.el.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); b.el.setPointerCapture(e.pointerId); b.held = true;
-    const box = stage.getBoundingClientRect(), dx = e.clientX - box.left - b.x;
-    const move = (m) => {
-      b.x = Math.max(0, Math.min(W() - b.el.offsetWidth, m.clientX - box.left - dx));
-      b.y = Math.max(b.up, box.bottom - m.clientY - b.el.offsetHeight / 2);
-      b.a = b.ra + Math.max(-30, Math.min(30, m.movementX * 2)); place(b);
-    };
-    const up = () => {
-      b.el.removeEventListener('pointermove', move); b.held = false;
-      b.rx = (b.x + b.el.offsetWidth / 2) / W(); b.up = 0; b.vy = 0; b.done = false; run();
-    };
-    b.el.addEventListener('pointermove', move);
-    b.el.addEventListener('pointerup', up, { once: true });
   }));
 })();
