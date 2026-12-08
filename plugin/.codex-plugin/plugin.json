@@ -5,7 +5,7 @@
   "author": {
     "name": "Shihaan Hussain Irshad"
   },
-  "homepage": "https://shihaanhussain.github.io/odysseus/",
+  "homepage": "https://odysseus.click/",
   "repository": "https://github.com/shihaanhussain/odysseus",
   "license": "MIT",
   "skills": "./skills/",
@@ -15,7 +15,7 @@
     "longDescription": "5,001 animation, motion and image styles, each with a detailed prompt, a negative prompt and a video plan. Makes short films in code, with sound.",
     "developerName": "Shihaan Hussain Irshad",
     "category": "Creativity",
-    "websiteURL": "https://shihaanhussain.github.io/odysseus/",
+    "websiteURL": "https://odysseus.click/",
     "brandColor": "#C9300F",
     "defaultPrompt": [
       "Make a 30 second stick figure video about why you cannot tickle yourself",
