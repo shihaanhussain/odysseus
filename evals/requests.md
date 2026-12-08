@@ -62,7 +62,7 @@ Given: Channel "Cat Facts Daily": the usual Short gets about 1,200 views (median
 
 - Starts a series folder (`--kind series`), writes the series bible first (premise, characters, world, format, season arc).
 - One project per episode, each carrying characters and world over.
-- Stops the maker only at the two stops and posting.
+- Asks the maker to approve work only at the two stops and posting. These are rules, not extra stops: the four purpose answers only the maker can give (or their yes to the proposals marked (guess)), and their yes on any price or paid test shot.
 
 ## 9. "two of my videos on the Bermuda Triangle went viral, what now?"
 
