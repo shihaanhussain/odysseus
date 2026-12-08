@@ -24,4 +24,4 @@ for(const o of S)if(search(S,o.name,N,5).every(h=>h.o.name!==o.name))bad.push(o.
 console.log(S.filter(o=>notes[o.slug]).length,'styles with their own picture notes,',S.filter(o=>now[o.slug][3]).length,'plans by hand');
 console.log(S.length,'styles,',bad.length,'problems');
 if(bad.length){console.error(bad.slice(0,40).join('\n'));process.exit(1)}
-for(const f of ['docs/index.html','docs/styles/'+S[0].slug+'/index.html'])for(const m of fs.readFileSync(f,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);
+for(const f of ['docs/index.html','docs/gallery/index.html','docs/styles/'+S[0].slug+'/index.html'])for(const m of fs.readFileSync(f,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);

@@ -1,0 +1,29 @@
+---
+// Huge words sliding left in a loop. Speed is in pixels per second, so long and short lines move alike.
+interface Props { text: string; speed?: number; tone?: 'grey' | 'white'; tuck?: boolean }
+const { text, speed = 90, tone = 'grey', tuck = true } = Astro.props;
+---
+<div class:list={['marquee', tone, { tuck }]} data-speed={speed} aria-hidden="true">
+  <div class="track">
+    <span>{text}</span><span>{text}</span><span>{text}</span><span>{text}</span>
+  </div>
+</div>
+
+<style>
+  .marquee {
+    overflow: hidden; white-space: nowrap; user-select: none;
+    font-size: var(--marquee); line-height: 1; font-weight: 500; letter-spacing: -0.03em;
+    padding-top: 0.12em;
+  }
+  /* the next card slides over the lower part of the words */
+  .marquee.tuck { margin-bottom: -0.36em; position: relative; z-index: 0; }
+  .marquee.tuck + :global(*) { position: relative; z-index: 1; }
+  .grey { color: var(--grey-text); }
+  .white { color: var(--paper); }
+  .track { display: inline-flex; will-change: transform; animation: slide var(--dur, 30s) linear infinite; }
+  .track span { padding-right: 0.25em; }
+  .marquee.paused .track { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(calc(-1 * var(--shift, 50%))); } }
+  @media (prefers-reduced-motion: reduce) { .track { animation: none; } }
+</style>
+

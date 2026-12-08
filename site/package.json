@@ -1,0 +1,14 @@
+{
+  "name": "odysseus-site",
+  "private": true,
+  "type": "module",
+  "description": "The odysseus home page. Edit src/content/home.ts for words and links, src/styles/tokens.css for colours and sizes.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/publish.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  }
+}

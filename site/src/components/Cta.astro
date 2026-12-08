@@ -1,0 +1,74 @@
+---
+// The bright call-to-action panel: install command in the middle, tilted style cards on the sides.
+import { cta, site } from '../content/home';
+
+interface Props { cards: { slug: string; name: string; section: string }[] }
+const { cards } = Astro.props;
+const side = (i: number) => (i < cards.length / 2 ? 'left' : 'right');
+---
+<section class="cta" id={cta.id}>
+  {cards.map((c, i) => (
+    <a class:list={['tile', side(i), 't' + i]} href={`styles/${c.slug}/`}>
+      <img src={`img/${c.slug}.jpg`} alt={`${c.name} style picture`} loading="lazy" width="960" height="538" />
+      <span class="lab">Style</span>
+      <strong>{c.name}</strong>
+      <span class="lab">Comes with</span>
+      <span class="chips"><i>prompt</i><i>negative</i><i>video plan</i></span>
+    </a>
+  ))}
+  <div class="mid">
+    <h2 class="appear">{cta.title}</h2>
+    <p class="appear" set:html={cta.line} />
+    <button class="copy" type="button" data-copy={site.install} data-done={cta.copied}>
+      <span class="label">{cta.button}</span><span aria-hidden="true">→</span>
+    </button>
+    <code>{site.install}</code>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative; overflow: hidden; margin: 0 var(--edge); min-height: 420px;
+    border-radius: 20px; background: var(--paper-glow); color: #111;
+    display: grid; place-items: center;
+  }
+  .mid { position: relative; z-index: 2; text-align: center; padding: 64px 20px; max-width: 560px; }
+  h2 { font-size: 40px; font-weight: 500; letter-spacing: -0.02em; }
+  p { margin-top: 6px; font-size: 15px; }
+  .copy {
+    margin-top: 22px; display: inline-flex; gap: 6px; align-items: center; height: 34px; padding: 0 16px;
+    border: 1.5px solid #111; border-radius: 999px; background: transparent; color: #111;
+    font: 500 15px var(--font); cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  .copy:hover { background: #111; color: var(--lime); }
+  code {
+    display: block; margin-top: 14px; font-size: 12px; opacity: 0.7; overflow-wrap: anywhere;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .tile {
+    position: absolute; z-index: 1; width: 300px; padding: 14px 16px 18px; background: #fff; color: #111;
+    border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); text-decoration: none;
+    display: grid; gap: 4px; transition: transform 0.4s var(--ease-out);
+  }
+  .tile img { border-radius: 10px; margin-bottom: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
+  .tile strong { font-size: 24px; font-weight: 500; line-height: 1.1; }
+  .lab { font-size: 12px; opacity: 0.55; margin-top: 4px; }
+  .chips { display: flex; gap: 6px; }
+  .chips i { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #f0f0f0; }
+  .t0 { left: -70px; top: 40px; transform: rotate(-24deg); }
+  .t1 { left: 150px; top: 150px; transform: rotate(18deg); }
+  .t2 { right: 170px; top: 120px; transform: rotate(-8deg); }
+  .t3 { right: -60px; top: 20px; transform: rotate(14deg); }
+  .tile:hover { z-index: 3; }
+  .t0:hover { transform: rotate(-20deg) translateY(-8px); }
+  .t1:hover { transform: rotate(14deg) translateY(-8px); }
+  .t2:hover { transform: rotate(-4deg) translateY(-8px); }
+  .t3:hover { transform: rotate(10deg) translateY(-8px); }
+  @media (max-width: 1100px) { .t1, .t2 { display: none; } }
+  @media (max-width: 700px) {
+    .t0 { display: none; }
+    .tile { width: 200px; }
+    .t3 { right: -70px; top: auto; bottom: -150px; }
+    .mid { padding-bottom: 150px; }
+  }
+</style>
