@@ -4,7 +4,7 @@
 
 <h1 align="center">Odysseus</h1>
 
-<p align="center"><b>4,888 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>4,904 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/odysseus/"><b>Open the gallery</b></a> ·
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://shihaanhussain.github.io/odysseus/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-4%2C888-111" alt="4,888 styles">
+  <img src="https://img.shields.io/badge/styles-4%2C904-111" alt="4,904 styles">
   <img src="https://img.shields.io/badge/pictures-4%2C862-111" alt="4,862 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
@@ -82,7 +82,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 
 ## What you get
 
-- **4,888 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
+- **4,904 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
 - **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
@@ -126,7 +126,7 @@ The source of each film is in [`examples`](plugin/skills/odysseus/examples).
 <tr><td align="center" width="33%"><a href="https://shihaanhussain.github.io/odysseus/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/odysseus/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://shihaanhussain.github.io/odysseus/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 4,888](https://shihaanhussain.github.io/odysseus/)
+[See all 4,904](https://shihaanhussain.github.io/odysseus/)
 
 ## Sections
 
@@ -138,22 +138,22 @@ The source of each film is in [`examples`](plugin/skills/odysseus/examples).
 | Camera and shots | 204 |
 | Lighting | 297 |
 | Thumbnails and covers | 14 |
-| Animation | 546 |
+| Animation | 547 |
 | Film and documentary | 205 |
 | Painting and illustration | 345 |
-| History and world art | 342 |
+| History and world art | 347 |
 | Architecture and interiors | 205 |
 | Fashion and subcultures | 78 |
-| Traditional crafts | 222 |
-| Print and graphic design | 131 |
+| Traditional crafts | 224 |
+| Print and graphic design | 132 |
 | Data, maps and diagrams | 144 |
 | Photography | 135 |
 | Games | 169 |
-| 3D and miniature | 99 |
-| Light, motion and effects | 134 |
-| Internet and culture | 359 |
+| 3D and miniature | 100 |
+| Light, motion and effects | 136 |
+| Internet and culture | 362 |
 | Memes | 242 |
-| Horror | 147 |
+| Horror | 148 |
 | Storytelling | 79 |
 
 ## What to expect
@@ -207,7 +207,7 @@ console.log(warli.prompt);
 
 All pictures are AI-generated, most with GPT Image through Magnific. They illustrate a style. They are not historic works, or the work of any creator, studio or community named here.
 
-Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know. 26 styles have a prompt but no picture.
+Some styles are named after a creator, studio, meme or character. Their pictures use invented subjects, so a picture may show the look without the character you know. 42 styles have a prompt but no picture.
 
 This is a big list, but no list of styles is ever complete. [Suggest one that is missing](../../issues/new/choose).
 
