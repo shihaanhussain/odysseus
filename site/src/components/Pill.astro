@@ -1,0 +1,26 @@
+---
+// The glass pill at the bottom of every card: a name and a lime button.
+interface Props { name: string; cta: string; href: string; dark?: boolean }
+const { name, cta, href, dark = false } = Astro.props;
+---
+<div class:list={['pill', { dark }]}>
+  <span class="name">{name}</span>
+  <a class="go" href={href}>{cta}<span aria-hidden="true">→</span></a>
+</div>
+
+<style>
+  .pill {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3;
+    display: flex; align-items: center; gap: 12px; padding: 5px 5px 5px 16px;
+    background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    white-space: nowrap; font-size: 18px; font-weight: 500;
+  }
+  .go {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+    background: var(--lime); color: var(--lime-ink); border-radius: 999px;
+    font-size: 15px; font-weight: 600; text-decoration: none;
+  }
+  .go span { transition: transform 0.2s var(--ease-out); }
+  .go:hover span { transform: translateX(3px); }
+</style>

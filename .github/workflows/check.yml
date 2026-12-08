@@ -13,6 +13,19 @@ jobs:
       - name: Built files are up to date
         run: git diff --exit-code --stat
       - run: node tools/check.mjs
+  site:
+    # the home page (Astro, in site/) must be built and published into docs/
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: site/package-lock.json}
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - name: Published home page is up to date
+        run: git diff --exit-code --stat docs/index.html
   harness:
     # the skill alone, on every system, as any assistant would run it
     strategy:

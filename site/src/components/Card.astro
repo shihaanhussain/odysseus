@@ -1,0 +1,56 @@
+---
+// A full-bleed rounded card: title top left, note top right, a picture in the middle (slot), a pill at the bottom.
+import Pill from './Pill.astro';
+
+interface Props {
+  title: string[];
+  note?: string;
+  tone: 'sky' | 'steel' | 'deep';
+  pill: { name: string; cta: string; href: string };
+  id?: string;
+  kicker?: string;
+  tall?: boolean;
+  level?: 1 | 2;
+}
+const { title, note, tone, pill, id, kicker, tall = false, level = 2 } = Astro.props;
+const H = level === 1 ? 'h1' : 'h2';
+---
+<section class:list={['card', tone, { tall }]} id={id}>
+  <div class="head">
+    <div>
+      {kicker && <p class="kicker appear">{kicker}</p>}
+      <H class="title appear">{title.map((l) => <span>{l}</span>)}</H>
+      <slot name="under" />
+    </div>
+    {note && <p class="note appear">{note}</p>}
+  </div>
+  <div class="stage"><slot /></div>
+  <Pill {...pill} />
+</section>
+
+<style>
+  .card {
+    position: relative; overflow: hidden; isolation: isolate;
+    margin: 0 var(--edge); border-radius: var(--radius);
+    min-height: min(845px, 94vh);
+    display: flex; flex-direction: column;
+  }
+  .card.tall { min-height: calc(100vh - 2 * var(--edge)); border-radius: 20px; }
+  .sky { background: var(--sky); }
+  .steel { background: var(--steel); }
+  .deep { background: var(--deep); }
+  .head {
+    position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 24px;
+    padding: max(calc(var(--pad) + 18px), 76px) var(--pad) 0;
+  }
+  .title { font-size: var(--h1); line-height: 1.04; font-weight: 500; letter-spacing: -0.02em; }
+  .title span { display: block; }
+  .kicker { font-size: 15px; font-weight: 600; margin-bottom: 18px; opacity: 0.9; }
+  .note { max-width: 330px; text-align: right; font-size: 20px; line-height: 1.2; font-weight: 500; }
+  .stage { position: relative; flex: 1; display: grid; place-items: center; padding: 24px var(--pad) 96px; }
+  @media (max-width: 760px) {
+    .card { min-height: 0; }
+    .head { flex-direction: column; }
+    .note { text-align: left; font-size: 17px; }
+  }
+</style>
