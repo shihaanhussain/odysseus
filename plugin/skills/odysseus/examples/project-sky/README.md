@@ -1,6 +1,6 @@
 # Why isn't the sky purple? (a finished example)
 
-A 42-second 9:16 Short made from start to finish on the Odysseus road, with both stops approved. Watch it: [docs/demo/why-isnt-the-sky-purple.mp4](../../../../../docs/demo/why-isnt-the-sky-purple.mp4).
+A 42-second 9:16 Short made from start to finish on the Odysseus road, with both stops approved. Watch it with sound: [why-isnt-the-sky-purple.mp4](https://shihaanhussain.github.io/odysseus/demo/why-isnt-the-sky-purple.mp4) (the file itself is docs/demo/why-isnt-the-sky-purple.mp4; GitHub does not play videos on its file pages).
 
 - **Picture:** watercolor painted in code (`make/film.html`, using `scripts/kit.js`): washes clipped to bands, laid with multiply and a soft blur, with paper grain on top. No AI pictures. `make/key.html` is the key frame approved at Stop 1.
 - **Voice:** Fish Audio, voice "Engaging Storyteller", one take per line (648 credits), joined by `sound/join.mjs` into the times in `sound/lines.json`. `sound/voice.mjs` is the free Kokoro way the first draft used. The maker always picks the voice tool.
