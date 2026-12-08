@@ -4,6 +4,7 @@
 //     flashing: more than 3 flashes in any second over a quarter of the screen, or a saturated red flash, fails (the broadcast
 //       rule of thumb behind the Harding test). The film may not go out until it passes.
 //     colour-blind sheet: six frames (and the thumbnail) as seen with red-green colour blindness, to look at before the stop
+//     frame audit (frames.mjs): every frame of this file; a skip, a flash or a strobe fails unless --planned lists its seconds
 //     captions (--ass): text at least 4% of the frame high, with an outline or a box, so it reads on a phone over any picture
 //   With --project it writes out/qc.txt; the finish stage is done only when it says PASS.
 //   node scripts/qc.mjs test
@@ -57,7 +58,7 @@ if (process.argv[2] === 'test') {
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[++i]; else pos.push(argv[i]);
-const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass]'); process.exit(1); }
+const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass] [--planned 12.3,45.1]'); process.exit(1); }
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
 const [fr, dur] = probe.stdout.trim().split(/\r?\n/), [n1, n2] = fr.split('/').map(Number), fps = n1 / (n2 || 1), secs = +dur;
 // every frame shrunk to a 4 x 4 grid of average colours: enough to see what changes over each quarter of the screen
@@ -67,6 +68,9 @@ const w = flashes(frames, fps), L = [], fail = [];
 if (w.flashes > 3) fail.push(`${w.flashes} flashes in one second around ${w.at.toFixed(1)} s (at most 3)`);
 if (w.red > 3) fail.push(`${w.red} red flashes in one second around ${w.at.toFixed(1)} s (at most 3)`);
 L.push(fail.length ? `FLASHING: ${fail.join('; ')}. Slow it down, shrink it to under a quarter of the frame, or dim it, then check again.` : `Flashing: passes (worst second: ${w.flashes} flashes).`);
+{ const fa = spawnSync(process.execPath, [new URL('./frames.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), 'audit', video, ...(o.planned ? ['--planned', o.planned] : [])], { encoding: 'utf8' });
+  const line = (fa.stdout.match(/^Frame audit:.*$/m) || ['Frame audit: could not run (' + (fa.stderr || '').trim().slice(0, 80) + ')'])[0].replace(/ Written:.*$/, '');
+  L.push(line + (fa.status === 2 ? ' Flags: ' + fa.stdout.split('\n').filter(l => l.startsWith('FLAG')).map(l => l.slice(7).trim()).join('; ') : '')); if (fa.status) fail.push('frame audit'); }
 if (o.ass) { const [ok, why] = captionsOk(fs.readFileSync(o.ass, 'utf8')); L.push(`Captions: ${why}.`); if (!ok) fail.push('captions'); }
 // colour-blind sheet: top row as made, then red-green (deuteranopia) and red-weak (protanopia)
 const sheet = path.join(path.dirname(path.resolve(video)), path.basename(video, path.extname(video)) + '_seen.jpg'), ts = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9].map(f => (secs * f).toFixed(2));

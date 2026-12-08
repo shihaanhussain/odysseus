@@ -14,6 +14,10 @@ node scripts/camera.mjs --card                  # a camera card to fill in for e
 **Contents:** The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
 <!-- /contents -->
 
+## No fly-throughs of repeated objects
+
+A camera that flies through or past rings, columns, posts, arches or trees at normal speed shows each one filling the lens for a single frame: the picture strobes, and it can hurt people sensitive to flashing. Hold the camera and let the object move, or slow the move so each object takes 4 frames or more. `camera.mjs --check` refuses a SHOT line that moves through repeated objects without "hold" or "slow", and `frames.mjs audit` catches any strobe left in the finished file.
+
 ## The six decisions for every shot
 
 Decide them in this order and write them on the board under the picture (see `guides/storyboard.md`):

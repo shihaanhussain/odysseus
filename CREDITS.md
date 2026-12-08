@@ -6,6 +6,7 @@
 - **Traditional and Indigenous styles:** shown as AI illustrations for reference. They are not the work of those communities and should not be presented as such.
 - **Gallery idea:** inspired by [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) (docs CC BY-NC 4.0, films CC BY 4.0, code MIT). Nothing from it is included.
 - **Blender shot method:** the Blender shot method, house rules, fixes and shot types in guides/blender.md and the "Blender shots" styles are rewritten in our own words from the finn-x-blender-mcp skill. No text or code from it is included.
+- **Frame gates:** from the maker's own incident of 2026-12-08 (a long form re-timed to a new voice, with borrowed pieces crossing cuts and a ring fly-through that strobed), and the edit guard built for it.
 - **Bring your own art:** asked for by a maker who wanted to upload their own SVGs and script and pick a style; written from scratch.
 - **Niche teardown:** the outlier-to-script chain in guides/idea.md and niche.mjs draws on a YouTube research and scripting prompt the maker shared, rewritten in our own words.
 - **Stage gates for realistic AI video:** the gates, the shot brief and the review checks in guides/ai-video.md draw on AI DIY video guardrail lists the maker shared, rewritten in our own words.

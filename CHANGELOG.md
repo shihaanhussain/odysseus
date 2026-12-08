@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.43.0
+
+- **Gates, not checklists**, after a long form shipped with skips and a strobe that a frame-by-frame audit would have caught. Every one of the 26 agents now has a gate in its brief: the check that refuses, run before hand-in, and a list of the checks that ran with their numbers. A hand mark (`project.mjs done`) never gets past a failing gate.
+- `frames.mjs`: `audit` (every frame of the delivered file: skips, flashes, strobes, planned flashes allowed), `cuts` and `edl` (no borrowed piece crosses a source cut, none under 0.4 s), `handover` (the audit is newer than the file and clean, the edit passes, qc passed; prints what was checked).
+- Re-timing re-opens every cut: a changed voice, script or edit list re-opens the edit and every stage after it. `watch.mjs` refuses to start a render on an edit that fails. `qc.mjs` runs the frame audit on the delivered file every time; finish needs qc newer than the export, package needs the handover to pass, light needs one filled card per scene, make refuses clips with flags.
+- `camera.mjs --check` refuses a fly-through of repeated objects (rings, columns, posts) that strobes; guides/camera.md says why.
+
 ## 3.42.0
 
 - **Bring your own art** (parts/make.md): the maker's SVG drawings, logo or characters put into any style, never replaced. `art.mjs list` (parts, colours, pasted pictures and live text), `art.mjs keep --style` (free: their lines stay, the style brings paper, palette, hand wobble, grain or glow, and a test sheet to render) and `art.mjs redraw --style` (an image prompt with their art as the reference, credits, one picture first).
