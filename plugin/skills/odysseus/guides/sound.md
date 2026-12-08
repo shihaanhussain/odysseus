@@ -123,6 +123,7 @@ Look here before you generate or buy a sound. Licences change and differ from fi
 | Your own recording | Foley, rooms, streets, weather: the most real and the most yours | Yours. Ask before recording people |
 | Freesound (freesound.org) | The biggest free library: almost any real-world sound, recorded by its users | Per file: CC0 (no credit), CC BY (credit the maker) or CC BY-NC (not for monetised videos) |
 | Pixabay sound effects | Clean everyday effects and short ambiences | Pixabay's own content licence; read it for each use |
+| Openverse (openverse.org) | One search across millions of openly licensed images and sounds, with a public API (api.openverse.org) | Per file, shown on each result: CC0, CC BY, BY-SA or NC; keep the credit line it gives |
 | Mixkit sound effects | Short game, interface and transition sounds | Mixkit's free licence |
 | YouTube Audio Library | Effects and music cleared for YouTube videos | Some tracks need a credit line; meant for YouTube |
 | Sonniss GDC bundles | Large professional packs released free each year | Royalty-free for commercial use; read the pack's licence |

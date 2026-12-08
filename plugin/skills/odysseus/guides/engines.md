@@ -84,6 +84,8 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **anidoodle** (alexgreensh) | Apache | Hand-drawn-looking illustration, loops and scored films written as code |
 | **Remotion Skills** (remotion-dev) | Remotion licence: free for people, non-profits and companies of up to 3 employees; larger companies buy a company licence | Remotion's own rules for agents (`guides/remotion.md` covers the essentials) |
 | **blender-skills** (EL4CTEO) | MIT | Not films on its own: 28 Blender 5 skills (toon, rigging, animation, light, weather, render, asset checks) that make every Blender step here more reliable (`guides/tools/blender.md`) |
+| **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
+| **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
 | **huashu-motion** (alchaincyf) | MIT (GSAP keeps its own licence) | Launch and explainer films as one HTML page, with a browser editor and its own locally made music; free, no paid calls. Needs Node 22, Chrome and ffmpeg |
 | **video-explainer** (petergyang) | MIT | A one-minute explainer from a topic, document, codebase or link, in a motion, illustrated or three.js 3D look, with a review page for notes. Free locally; its Gemini voice and music need a paid key |

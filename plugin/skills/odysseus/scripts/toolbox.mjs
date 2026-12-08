@@ -144,7 +144,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const dep of Object.keys(DEPTS)) { const n = t.filter(x => x.depts[0] === dep).length; if (n) console.log(`  ${dep.padEnd(11)} ${n}`) }
     if (cmd === 'refresh') {
       try { const F = JSON.parse(fs.readFileSync(path.join(here, 'fresh.json'), 'utf8')), due = F.items.filter(i => (Date.now() - Date.parse(i.checked)) / 864e5 > i.days);
-        console.log(due.length ? '\nFacts in this skill due for a check (search, update the guide, then the date in scripts/fresh.json):\n' + due.map(i => `  ${i.what} (${i.where}): ${i.recheck}`).join('\n') : '\nEvery fast-changing fact is within its check date.') } catch { }
+        console.log(due.length ? '\nFacts in this skill due for a check (search, update the guide, then the date in scripts/fresh.json):\n' + due.map(i => `  ${i.what} (${i.where}): ${i.recheck}`).join('\n') : '\nEvery fast-changing fact is within its check date.') } catch (e) { console.log('\nCould not read scripts/fresh.json (' + e.message + '), so the fact dates were not checked.') }
       const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
       console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
       for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
