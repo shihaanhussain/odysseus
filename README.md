@@ -24,7 +24,7 @@
 <p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain Irshad</a></p>
 
 <p align="center">
-  <a href="https://shihaanhussain.github.io/odysseus/films/launch.mp4"><img src="docs/films/launch.gif" width="320" alt="The launch film: a flood of library pictures, the count 4,835 styles, then one sentence turning into a stick figure, watercolor and blueprint film"></a><br>
+  <a href="https://shihaanhussain.github.io/odysseus/films/launch.mp4"><img src="docs/films/launch.gif" width="320" alt="The launch film: a flood of library pictures, the count thousands of styles, then one sentence turning into a stick figure, watercolor and blueprint film"></a><br>
   <sub>The launch film, 35 seconds, made with the skill: library pictures, films drawn in code, a Fish voice and music written in code. <a href="https://shihaanhussain.github.io/odysseus/films/launch.mp4">Play with sound</a> · <a href="https://shihaanhussain.github.io/odysseus/films/six.mp4">How each picture builds</a></sub>
 </p>
 
@@ -77,6 +77,12 @@ Then just ask:
 | *Surprise me* | Styles you did not know existed |
 
 You do not need the exact name. "naruto", "watercolour", "claymaton" and "make it look like an old map" all find something. It asks before spending credits on anything.
+
+### Your first video in two minutes, free
+
+Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a voice reads it (your Fish Audio or ElevenLabs voice if you have one, else your pick of the free voice built into your computer or Kokoro), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4`. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
+
+<p align="center"><a href="https://shihaanhussain.github.io/odysseus/films/light.mp4"><img src="docs/films/light.gif" width="240" alt="A light-mode video: a ukiyo-e woodblock picture builds on screen while a free voice reads six short lines, with bold captions"></a><br><sub>Made in light mode with one command: Kokoro voice, ukiyo-e style, pop captions, nothing paid.</sub></p>
 
 Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts/doctor.mjs` checks. The scripts install nothing, and work with the network off. Every push is tested on Windows, macOS and Linux.
 

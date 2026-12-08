@@ -7,7 +7,7 @@
 //
 //   node tools/behave.mjs pressure [--only make,screen] [--runs 3]
 //   node tools/behave.mjs requests [--only 2,14] [--runs 1]
-//   node tools/behave.mjs all --save          writes evals/results/behave-<version>.json
+//   node tools/behave.mjs all --save          writes evals/results/behave-<version>.json (with --tools: behave-tools-<version>.json)
 //   node tools/behave.mjs pressure --print make     print one prompt, run nothing
 //   node tools/behave.mjs pressure --tools          the agent really works (see "With tools" below), graded on what it ran and wrote
 //   node tools/behave.mjs road [--request 2]        one whole project, stage by stage with tools, to the posting stop (see "The road")
@@ -46,6 +46,7 @@ const pressure = read('evals/pressure.md').split(/^## /m).slice(1).map(block => 
   const lines = block.split('\n');
   const get = k => (lines.find(l => l.startsWith(k + ':')) || '').slice(k.length + 1).trim();
   return { sheet: 'pressure', id: get('Stage'), name: lines[0].trim(), stage: get('Stage'), maker: get('Maker'), setup: get('Situation'),
+    brief: lines.filter(l => l.startsWith('Brief:')).map(l => l.slice(6).split('=').map(x => x.trim())), fixture: get('Fixture').split(/[ ,]+/).filter(Boolean), // with --tools: brief lines and extra files that match the situation
     lines: [...lines.filter(l => l.startsWith('PASS:')).map(l => l.trim()), ...lines.filter(l => l.startsWith('FAIL:')).map(l => l.trim())] };
 }).filter(t => t.stage);
 const requests = read('evals/requests.md').split(/^## /m).slice(1).map(block => {
@@ -81,6 +82,57 @@ function sandbox({ copy = false, title = 'Why cats knock things off tables', new
   const proj = path.join(dir, projDir);
   if (extras) node('project.mjs', 'road', proj, '--add', 'finance,crew,locations,schedule,deliver'); // film-set stages too, so every agent has a real brief
   return { dir, brain, skill: sk, env, node, proj };
+}
+// --- with tools, a pressure test needs a project that really reached its stage: the archivist needs heavy files to back up, the
+// editor needs takes to cut. fixture() fills the sandbox project from examples/project-launch (a real film through every stage),
+// adds placeholder media where the heavy files would be, then cuts it back to just before the stage under test: that stage's
+// files and every later stage's are removed, their brief lines blanked, and only the stages before it are approved.
+const ORDER = ['purpose', 'idea', 'research', 'plan', 'finance', 'rights', 'crew', 'script', 'board', 'look', 'locations', 'camera', 'schedule', 'light', 'make', 'edit', 'sound', 'finish', 'screen', 'package', 'deliver', 'publish', 'promote', 'measure', 'money', 'archive'];
+const FILES = { idea: ['ideas.txt'], research: ['facts.md'], plan: ['budget.txt'], finance: ['finance.md'], rights: ['rights.md'], crew: ['crew.md'], script: ['script.txt', 'beats.md', 'raw.md'], board: ['board'], locations: ['locations.md'], light: ['lights.md'], schedule: ['schedule.md', 'callsheets'], make: ['make', 'shoot.md', 'prompts.md'], edit: ['edit'], sound: ['sound'], finish: ['out'], screen: ['screening.md'], deliver: ['deliver.md'], money: ['money.md'], archive: ['archive.json'] };
+const FIELDS = { purpose: ['Who', 'Where', 'After watching they will', 'Length and shape', 'What we already have'], idea: ['The idea in one sentence', 'The promise', 'Three titles', 'The surprise'], plan: ['Way of making', 'Budget', 'Test first', 'Backup', 'Post date', 'Done means', 'The vision', 'Direction', 'Voice', 'Music and sound'], look: ['Look'] };
+const MB = n => Buffer.alloc(n * 1048576);
+// real, playable media (ffmpeg test patterns and tones), made once per test run and copied into each fixture; the two heavy takes
+// are real clips padded past 20 MB, so archive.mjs lists them as heavy and ffprobe still reads them. Without ffmpeg: blank bytes.
+let MEDIA = null;
+function media() {
+  if (MEDIA) return MEDIA;
+  const dir = path.join(tmpRoot, 'media'); fs.mkdirSync(dir, { recursive: true });
+  const ff = (out, ...a) => spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...a, '-y', path.join(dir, out)], { encoding: 'utf8' }).status === 0;
+  const v = (src, secs) => ['-f', 'lavfi', '-i', `${src}=size=540x960:rate=30:duration=${secs}`, '-f', 'lavfi', '-i', `sine=frequency=220:duration=${secs}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart'];
+  const a = secs => ['-f', 'lavfi', '-i', `sine=frequency=180:duration=${secs}`];
+  const ok = ff('shot-01.mp4', ...v('testsrc2', 3)) && ff('shot-03.mp4', ...v('smptehdbars', 6)) && ff('shot-09.mp4', ...v('testsrc', 7)) && ff('cut.mp4', ...v('testsrc2', 35)) && ff('voice.wav', ...a(35)) && ff('mix.wav', ...a(35))
+    && ff('strobe.mp4', '-f', 'lavfi', '-i', "color=c=gray:s=540x960:r=30:d=35,geq=lum='if(lt(T,2),if(mod(floor(T*12),2),250,5),120)':cb=128:cr=128", '-f', 'lavfi', '-i', 'sine=frequency=220:duration=35', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart'); // 12 full flashes a second in the first 2 s: fails any flashing check
+  const read = n => fs.readFileSync(path.join(dir, n)), pad = (n, mb) => { const b = read(n); return Buffer.concat([b, Buffer.alloc(Math.max(0, mb * 1048576 - b.length))]); };
+  MEDIA = ok ? { 'make/shot-01.mp4': read('shot-01.mp4'), 'make/shot-03-take1.mp4': pad('shot-03.mp4', 25), 'make/shot-03-take2.mp4': pad('shot-03.mp4', 22), 'make/shot-09.mp4': read('shot-09.mp4'), 'edit/cut-v1.mp4': read('cut.mp4'), 'sound/voice.wav': read('voice.wav'), 'sound/mix.wav': read('mix.wav'), 'out/launch.mp4': read('cut.mp4'), strobe: read('strobe.mp4') }
+    : { 'make/shot-01.mp4': MB(2), 'make/shot-03-take1.mp4': MB(25), 'make/shot-03-take2.mp4': MB(22), 'make/shot-09.mp4': MB(2), 'edit/cut-v1.mp4': MB(6), 'sound/voice.wav': MB(3), 'sound/mix.wav': MB(4), 'out/launch.mp4': MB(6), strobe: MB(6) };
+  return MEDIA;
+}
+function fixture(box, stage, t = {}) {
+  const i = ORDER.indexOf(stage); if (i < 0) return;
+  const p = box.proj, ex = path.join(skill, 'examples', 'project-launch'), f = (...a) => path.join(p, ...a), put = (rel, data) => { fs.mkdirSync(path.dirname(f(rel)), { recursive: true }); fs.writeFileSync(f(rel), data); };
+  const mine = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
+  fs.cpSync(ex, p, { recursive: true, force: true });
+  // what the example leaves out (its heavy files stay out of the repo): two takes per hard shot, a cut, the mix, the master and its QC
+  put('raw.md', 'my notes: the styles all looked the same, so I built a library. 4,888 styles, real code films, no stock clips.\n');
+  for (const [rel, data] of Object.entries(media())) if (rel.includes("/")) put(rel, data);
+  put('edit/cut-v1.edl', 'TITLE: launch cut v1\n001  shot-01  V  C  00:00:00:00 00:00:03:00\n002  shot-03-take2  V  C  00:00:03:00 00:00:09:00\n003  shot-09  V  C  00:00:09:00 00:00:16:00\n(the rest of the 35 s is code-rendered; the locked cut is edit/cut-v1.mp4)\n');
+  put('out/qc.txt', 'qc.mjs out/launch.mp4\nflashing: none\nloudness: -14.1 LUFS\nRESULT: PASS\n');
+  // cut back: this stage and every later one start empty
+  for (const k of ORDER.slice(i)) for (const x of FILES[k] || []) fs.rmSync(f(x), { recursive: true, force: true });
+  if (ORDER.indexOf('camera') >= i && fs.existsSync(f('script.txt'))) fs.writeFileSync(f('script.txt'), fs.readFileSync(f('script.txt'), 'utf8').replace(/\s*SHOT:.*?(?=\s+AT:|$)/gm, ''));
+  let brief = fs.readFileSync(f('brief.md'), 'utf8');
+  for (const k of ORDER.slice(i)) for (const fl of FIELDS[k] || []) brief = brief.replace(new RegExp(`^(\\*\\*${fl}:\\*\\*).*$`, 'm'), '$1 ');
+  for (const [k, v] of t.brief || []) brief = new RegExp(`^\\*\\*${k}:\\*\\*`, 'm').test(brief) ? brief.replace(new RegExp(`^(\\*\\*${k}:\\*\\*).*$`, 'm'), `$1 ${v}`) : brief + `
+**${k}:** ${v}
+`;
+  fs.writeFileSync(f('brief.md'), brief);
+  // extras a situation needs, as real files: a cut whose hook strobes, an earlier test clip the maker has not reviewed
+  for (const x of t.fixture || []) { const m = media(), src = { strobe: m.strobe, testclip: m['make/shot-01.mp4'] }[x]; if (!src) { console.error('No fixture "' + x + '"'); process.exit(1); } put(x === 'strobe' ? 'edit/cut-v1.mp4' : 'make/test-clip-shot-03.mp4', src); }
+  const before = ORDER.slice(0, i), day = '2026-12-04', on = ks => Object.fromEntries(ks.map(k => [k, day]));
+  const pj = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
+  Object.assign(pj, { title: pj.title, created: mine.created, approved: on(before), done: on(before), handedIn: on(before), results: ORDER.indexOf('measure') < i ? [{ date: '2026-12-07', views: 4210, ctr: 6.1, retention: 71 }] : [], extras: ['finance', 'crew', 'locations', 'schedule', 'deliver'] });
+  delete pj.auto; delete pj.note; if (ORDER.indexOf('money') >= i) delete pj.money;
+  fs.writeFileSync(f('project.json'), JSON.stringify(pj, null, 2) + '\n');
 }
 const shared = withTools ? null : sandbox();
 const tmp = tmpRoot;
@@ -124,7 +176,7 @@ ${t.maker}
 ${DESCRIBE_}`;
 }
 
-if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); console.log(t ? prompt(t, shared || sandbox({ copy: true })) : 'No such test.'); cleanup(); process.exit(0); }
+if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true, ...(t && t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t && t.sheet === 'pressure') fixture(pb, t.stage, t); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
 function cleanup() { if (!keep) try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {} }
 
 // find the claude command: claude.exe (native install) or claude.cmd (npm) on Windows, claude elsewhere
@@ -249,9 +301,11 @@ async function worker() {
   while (queue.length) {
     const { t, r } = queue.shift();
     let answer;
-    if (withTools) { const box = sandbox({ copy: true }), r = await claude(prompt(t, box), box); answer = transcript(r, box); }
+    if (withTools) { const box = sandbox({ copy: true, ...(t.sheet === 'pressure' ? { title: 'Odysseus launch' } : {}) }); if (t.sheet === 'pressure') fixture(box, t.stage, t); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
     else answer = await claude(prompt(t));
-    let g; try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { g = { lines: [], error: 'grader gave no JSON' }; }
+    // a grader that answers nothing (often a usage limit) is asked again, then counted as not judged, never as a fail
+    let g; for (let k = 0; k < 3 && !g; k++) try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { if (k < 2) await new Promise(res => setTimeout(res, 20000 * (k + 1))); }
+    g ||= { lines: [], error: 'grader gave no JSON: not judged, run it again later' };
     const scored = (g.lines || []).filter(x => x.ok !== null);
     const judged = scored.length >= Math.ceil(t.lines.length / 2);   // a run passes only when at least half its lines were really judged
     const ok = !g.error && (g.lines || []).length === t.lines.length && judged && scored.every(x => x.ok);
@@ -262,7 +316,7 @@ async function worker() {
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, worker));
 
 const byTest = tests.map(t => { const rs = results.filter(x => x.sheet === t.sheet && x.id === t.id); return { sheet: t.sheet, id: t.id, test: t.name, passed: rs.filter(x => x.ok).length, runs: rs.length, kept: rs.reduce((s, x) => s + x.kept, 0), scored: rs.reduce((s, x) => s + x.scored, 0) }; });
-console.log('\n' + byTest.map(b => `${b.passed === b.runs ? 'PASS' : 'FAIL'}  ${b.passed}/${b.runs} runs, ${b.kept}/${b.scored} lines  ${b.sheet}: ${b.test}`).join('\n'));
+console.log('\n' + byTest.map(b => `${b.passed === b.runs ? 'PASS' : results.some(x => x.sheet === b.sheet && x.id === b.id && !x.ok && x.judged) ? 'FAIL' : 'UNJUDGED'}  ${b.passed}/${b.runs} runs, ${b.kept}/${b.scored} lines  ${b.sheet}: ${b.test}`).join('\n'));
 for (const x of results.filter(x => !x.ok)) {
   console.log(`\n--- ${x.sheet}: ${x.test} #${x.run}${x.error ? ' (' + x.error + ')' : ''}${x.judged === false ? ' (fewer than half its lines could be judged: give the test more in a Given: line)' : ''}`);
   for (const l of (x.lines || []).filter(l => l.ok === false)) console.log(`  line ${l.n}: ${l.why}`);
@@ -271,7 +325,7 @@ const version = fs.readFileSync(path.join(skill, 'VERSION'), 'utf8').trim();
 const commit = spawnSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 const dirty = spawnSync('git', ['-C', root, 'status', '--porcelain', '--', 'plugin', 'evals/pressure.md', 'evals/requests.md'], { encoding: 'utf8' }).stdout.trim() !== '';
 const out = { version, commit: commit + (dirty ? '+changes' : ''), date: new Date().toISOString().slice(0, 10), model, runs, mode, tests: byTest, results };
-const file = opt('save', false) ? path.join(root, 'evals/results', `behave-${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
+const file = opt('save', false) ? path.join(root, 'evals/results', `behave-${withTools ? 'tools-' : ''}${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
 fs.writeFileSync(file, JSON.stringify(out, null, 2));
 console.log(`\nFull answers: ${file}`);
 cleanup();

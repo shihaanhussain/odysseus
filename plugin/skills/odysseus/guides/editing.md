@@ -156,6 +156,8 @@ Watch the locked cut once with the sound off (does the picture tell it?) and onc
 | Pro | Resolve or Premiere with proxies, multicam, a sound editor, colour management |
 | In code | `scripts/film.mjs` and `scripts/render.mjs` for drawn films, HyperFrames or Remotion for motion graphics |
 
+**Finish a code or Blender film by hand.** `node scripts/handoff.mjs <project> [--fps 24] [--sound sound/mix.wav]` writes `edit/cut.edl`, a timeline that DaVinci Resolve, Premiere Pro and most editors open with every shot in place (the newest version of each shot, in name order). Import the shot files and the sound first, then the EDL (Resolve: File > Import > Timeline). Use it when the maker wants to trim, grade or mix in their own editor without rendering the film again. It carries cuts only: one picture track and one sound track.
+
 ## Levels
 
 **First video.** Pick your kind with `node scripts/edit.mjs --list`. Cut out every pause and every line the viewer does not need. Straight cuts only. One music track, quieter than the voice.

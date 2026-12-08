@@ -1,9 +1,11 @@
 // Light mode: one command from a script to a finished free video. No questions, no credits, no uploads.
 //   node scripts/light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16] [--still a.png,b.png]
-//        [--voice kokoro|computer|none] [--speaker af_heart] [--captions bold]
+//        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold]
+//   --vo uses a voice file already made (Fish Audio or ElevenLabs, when the maker has them). Without it the maker picks:
+//   computer = the voice built into Windows or macOS (instant, nothing to install); kokoro = free and more natural, one install.
 //   node scripts/light.mjs --get kokoro      installs the free Kokoro voice (kokoro-js, about 90 MB model on first use). Ask the maker first.
 //   node scripts/light.mjs --voices          lists Kokoro speakers
-// Steps: voice (Kokoro if installed, else the computer voice) -> film.html in the style for as long as the voice
+// Steps: voice (--vo, else the one picked, else Kokoro if installed, else the computer voice) -> film.html in the style for as long as the voice
 // -> render -> captions burned in -> voice laid under -> <folder>/video.mp4. Everything stays on this computer.
 // The pictures: --still uses yours (one per shot); without it the style's own sample picture is built on screen.
 import './oops.js';
@@ -22,7 +24,8 @@ async function kokoro() {
 if (a.get !== undefined || a._[0] === '--get') {
   if ((a.get || a._[1]) !== 'kokoro') { console.error('node light.mjs --get kokoro'); process.exit(1) }
   fs.mkdirSync(KDIR, { recursive: true }); if (!fs.existsSync(path.join(KDIR, 'package.json'))) fs.writeFileSync(path.join(KDIR, 'package.json'), '{"name":"odysseus-kokoro","private":true}');
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm', r = spawnSync(npm, ['install', 'kokoro-js@1', '--prefix', KDIR, '--no-audit', '--no-fund'], { stdio: 'inherit', shell: process.platform === 'win32' });
+  // --ignore-scripts: no third-party install script runs. Kokoro speaks on the CPU without them (they only fetch GPU extras or run checks).
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm', r = spawnSync(npm, ['install', 'kokoro-js@1', '--prefix', KDIR, '--no-audit', '--no-fund', '--ignore-scripts'], { stdio: 'inherit', shell: process.platform === 'win32' });
   if (r.status) process.exit(r.status || 1);
   console.log(`Installed kokoro-js in ${KDIR}. The voice model (about 90 MB, from huggingface.co) downloads the first time it speaks.`); process.exit(0);
 }
@@ -42,7 +45,10 @@ const vo = path.join(dir, 'vo.wav'); let used = 'none';
 
 // 1. the voice
 const want = a.voice || 'auto';
-if (want !== 'none') {
+if (a.vo) {
+  if (!fs.existsSync(a.vo)) { console.error('No voice file at ' + a.vo); process.exit(1) }
+  run('ffmpeg', ['-y', '-v', 'error', '-i', a.vo, '-ac', '1', '-ar', '24000', vo], 1); used = 'your voice file (' + path.basename(a.vo) + ')';
+} else if (want !== 'none') {
   const K = want === 'computer' ? null : await kokoro();
   if (K) {
     const tts = await K.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' }), parts = [];
@@ -54,7 +60,7 @@ if (want !== 'none') {
     fs.writeFileSync(vo, b); used = 'Kokoro (' + (a.speaker || 'af_heart') + ')';
   } else {
     if (want === 'kokoro') { console.error('Kokoro is not installed. Ask the maker, then: node light.mjs --get kokoro'); process.exit(1) }
-    const tmp = path.join(os.tmpdir(), 'light-say.txt'); fs.writeFileSync(tmp, text.replace(/\n+/g, ' ')); say(tmp, vo); used = 'the computer voice (robotic; install Kokoro for a natural one)';
+    const tmp = path.join(os.tmpdir(), 'light-say.txt'); fs.writeFileSync(tmp, text.replace(/\n+/g, ' ')); say(tmp, vo); used = 'the computer voice';
   }
 }
 const words = text.split(/\s+/).filter(Boolean), T = +(used === 'none' ? Math.max(6, words.length / 2.6 + 1) : seconds(vo) + .8).toFixed(2);
@@ -73,10 +79,14 @@ const pic = path.join(dir, 'picture.mp4');
 run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]);
 
 // 4. captions burned in, then the voice under it
-run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', a.captions || 'bold', '--shape', shape, '--video', pic]);
-const capped = path.join(dir, 'captions.mp4'), out = path.join(dir, 'video.mp4');
+// Burning captions needs an ffmpeg built with libass (the subtitles filter); some builds, like Homebrew's, leave it out.
+const burner = /\bsubtitles\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+let capped = path.join(dir, 'captions.mp4'), capNote = a.captions || 'bold';
+if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape, '--video', pic]);
+else { capped = pic; capNote = `not burned in (this ffmpeg has no subtitles filter; install one built with libass). The timed words are in ${path.join(dir, 'words.srt')}`; }
+const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
 else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
-console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${a.captions || 'bold'}. Free: nothing was paid for or uploaded.`);
+console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');

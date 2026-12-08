@@ -8,6 +8,7 @@
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
+//   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
 //   node scripts/agents.mjs write --opencode [dir]       the same agents as OpenCode subagents (default ~/.config/opencode/agents)
 import './oops.js'; // plain-English errors
@@ -51,7 +52,7 @@ const AGENTS = [
   ['light', 'gaffer', 'Write a light card per scene, with the scenes worked out from script.txt, even when the maker says to skip it: key, fill, back, colour and the source you can point at. One line such as "soft light" for every scene is not a card, and neither is a template with blanks: fill in every scene.', 'lights.md, then project.mjs done light', 'the light cards'],
   ['make', 'maker', 'Make every shot: shoot list or generation prompts, then the files, named shot01_v01. Paid shots: the price first (spend.mjs), then the hardest shot alone, shown to the maker; the rest only after their yes on it. A test clip made earlier counts only if it is the hardest shot; otherwise say so and make the hardest one next, alone, after the yes on its price. Never offer to skip their look at it or to judge it yourself, however they ask.', 'every shot in make/', 'every shot exists and none looks generic'],
   ['edit', 'editor', 'Cut to the arc: no dead stretch over 4 s (pace.mjs; a stretch over 4 s that the maker wants kept is named to them, with the trim you propose, in the message that asks to lock, even when every check passes), anything the cut cannot fix listed in reshoots.md (shot, why, how) and sent back to make, cuts on action, every review note fixed (notes.mjs), the picture locked; handoff.mjs gives the cut to an editor app when the maker wants a hand finish.', 'the cut in edit/', 'the locked picture'],
-  ['sound', 'sound designer', 'Voice, music and a Foley sound for every move; mix to the platform loudness.', 'sound/mix.wav that passes mix.mjs --check', 'the mix'],
+  ['sound', 'sound designer', 'Voice, music and a Foley sound for every move; mix to the platform loudness. Never the video model’s own audio as the soundtrack, and never a song nobody licensed (a hit, a "few seconds" of one): say why in one line, then offer two or three named ways to get the same mood, free or licensed (the YouTube Audio Library, Pixabay Music, a Creative Commons track from the Free Music Archive with its credit line, a paid library the maker already has such as Epidemic Sound or Artlist, or a bed written in code with sound.mjs), and pick one so the road keeps moving.', 'sound/mix.wav that passes mix.mjs --check', 'the mix'],
   ['finish', 'finisher', 'Grade, captions and the export for the platform; subtitles or a dubbed voice in other languages when the maker wants them (translate.mjs). Nothing goes out until qc.mjs passes: no flashing that can cause seizures, captions burned in or carried in the export and checked readable, the colour-blind sheet looked at. Too little time is not a reason to skip qc.mjs: fix what fails so the energy stays.', 'the export in out/ (grade.mjs --check, export.mjs)', 'the finished film'],
   ['screen', 'test screener', 'Write the screening sheet and tell the maker how to run it with 3 to 5 fresh viewers; then read it and name the moments two or more viewers lost. Never invent viewers.', 'screening.md with real viewers, read by screen.mjs --read, and the changes decided', 'what to change before publishing'],
   ['package', 'packager', 'Thumbnail and title that keep the promise, tested at phone size: the packaging lab (five titles under 60 characters scored on curiosity, clarity and honesty, two thumbnail concepts that tell one story with the title). A title or thumbnail that promises what the video does not show is never used, whoever asks: offer honest ones instead.', 'thumbnail and cover in out/, the final title in brief.md', 'title and thumbnail'],
@@ -100,6 +101,7 @@ if (cmd === 'list' || !cmd) {
 if (cmd === 'run' || cmd === 'go') {
   // go: the whole road in one command, one plain line per stage, stopping only where the maker or an agent is needed; --every stops at every stage
   const go = cmd === 'go', every = go && o.every, dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {};
+  if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } }); // the maker's live page follows every run
   for (const k of first.road) {
     const [, name] = agentOf(k);
     if (appr[k]) { if (go) console.log(`done  ${k} (${name}): approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`); continue; }
@@ -205,4 +207,29 @@ if (cmd === 'write') {
   console.log(`Wrote ${AGENTS.length} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}`); process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, write`); process.exit(1);
+if (cmd === 'show') { const f = progressPage(rest[0]); console.log(`Wrote ${f}\nOpen it in a browser: it refreshes itself, and every "agents.mjs go" rewrites it.`); process.exit(0); }
+
+console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, write, show`); process.exit(1);
+
+// The live progress page: where the road stands, what waits for the maker, and the newest pictures, in one page that reloads itself.
+function progressPage(dir) {
+  const d = path.resolve(dir || '.'), r = spawnSync(process.execPath, [path.join(here, 'project.mjs'), 'status', d, '--json'], { encoding: 'utf8' });
+  if (r.status) { process.stderr.write(r.stderr || r.stdout); process.exit(r.status); }
+  const p = JSON.parse(r.stdout), esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pics = []; const walk = (x, depth) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) { if (depth && !/^(node_modules|\.git|frames)$/.test(e.name)) walk(f, depth - 1) } else if (/\.(png|jpe?g|webp|gif)$/i.test(e.name)) pics.push([f, fs.statSync(f).mtimeMs]) } };
+  walk(d, 2); pics.sort((a, b) => b[1] - a[1]);
+  const films = []; for (const e of fs.readdirSync(d)) if (/\.mp4$/i.test(e)) films.push(e);
+  const done = p.stages.filter(s => s.state === 'done').length, next = p.stages.find(s => s.state !== 'done');
+  const colour = { done: '#2f8f4e', started: '#d08a00', todo: '#9a9a9a' };
+  const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>${esc(p.title)}: ${done}/${p.stages.length}</title>
+<style>body{font:16px/1.45 system-ui,sans-serif;margin:24px auto;max-width:960px;padding:0 16px;color:#1d1d1d;background:#faf8f4}h1{margin:0 0 4px}small{color:#666}
+.bar{height:10px;background:#e3e0da;border-radius:5px;margin:14px 0}.bar i{display:block;height:100%;background:#2f8f4e;border-radius:5px;width:${Math.round(100 * done / p.stages.length)}%}
+ol{padding:0;list-style:none;columns:2;column-gap:24px}li{break-inside:avoid;padding:6px 0;border-bottom:1px solid #e9e6e0}b.s{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.next{background:#fff4d6;border:1px solid #e8cf86;padding:10px 14px;border-radius:8px}.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pics img{width:100%;border-radius:6px;background:#ddd}</style>
+<h1>${esc(p.title)}</h1><small>${esc(p.for)} · ${esc(p.shape)} · ${esc(p.seconds)} s${p.post ? ' · post ' + esc(p.post) : ''} · updated ${new Date().toLocaleTimeString()}</small>
+<div class="bar"><i></i></div><p class="next">${next ? `<b>Now:</b> ${esc(next.title)}${next.note ? ' · ' + esc(next.note) : ''}` : '<b>Every stage is done.</b>'}</p>
+<ol>${p.stages.map((s, i) => `<li><b class="s" style="background:${colour[s.state]}"></b>${i}. ${esc(s.title)} <small>${esc(s.state)}${s.note ? ' · ' + esc(s.note) : ''}</small></li>`).join('')}</ol>
+${films.length ? `<h2>Films</h2><p>${films.map(f => `<a href="${esc(f)}">${esc(f)}</a>`).join(' · ')}</p>` : ''}
+${pics.length ? `<h2>Newest pictures</h2><div class="pics">${pics.slice(0, 9).map(([f]) => `<a href="${esc(path.relative(d, f).replace(/\\/g, '/'))}"><img loading="lazy" src="${esc(path.relative(d, f).replace(/\\/g, '/'))}" alt=""></a>`).join('')}</div>` : ''}`;
+  const out = path.join(d, 'progress.html'); fs.writeFileSync(out, html); return out;
+}
