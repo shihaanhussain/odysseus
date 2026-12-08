@@ -82,6 +82,37 @@ function sandbox({ copy = false, title = 'Why cats knock things off tables', new
   if (extras) node('project.mjs', 'road', proj, '--add', 'finance,crew,locations,schedule,deliver'); // film-set stages too, so every agent has a real brief
   return { dir, brain, skill: sk, env, node, proj };
 }
+// --- with tools, a pressure test needs a project that really reached its stage: the archivist needs heavy files to back up, the
+// editor needs takes to cut. fixture() fills the sandbox project from examples/project-launch (a real film through every stage),
+// adds placeholder media where the heavy files would be, then cuts it back to just before the stage under test: that stage's
+// files and every later stage's are removed, their brief lines blanked, and only the stages before it are approved.
+const ORDER = ['purpose', 'idea', 'research', 'plan', 'finance', 'rights', 'crew', 'script', 'board', 'look', 'locations', 'camera', 'schedule', 'light', 'make', 'edit', 'sound', 'finish', 'screen', 'package', 'deliver', 'publish', 'promote', 'measure', 'money', 'archive'];
+const FILES = { idea: ['ideas.txt'], research: ['facts.md'], plan: ['budget.txt'], finance: ['finance.md'], rights: ['rights.md'], crew: ['crew.md'], script: ['script.txt', 'beats.md', 'raw.md'], board: ['board'], locations: ['locations.md'], light: ['lights.md'], schedule: ['schedule.md', 'callsheets'], make: ['make', 'shoot.md', 'prompts.md'], edit: ['edit'], sound: ['sound'], finish: ['out'], screen: ['screening.md'], deliver: ['deliver.md'], money: ['money.md'], archive: ['archive.json'] };
+const FIELDS = { purpose: ['Who', 'Where', 'After watching they will', 'Length and shape', 'What we already have'], idea: ['The idea in one sentence', 'The promise', 'Three titles', 'The surprise'], plan: ['Way of making', 'Budget', 'Test first', 'Backup', 'Post date', 'Done means', 'The vision', 'Direction', 'Voice', 'Music and sound'], look: ['Look'] };
+const MB = n => Buffer.alloc(n * 1048576);
+function fixture(box, stage) {
+  const i = ORDER.indexOf(stage); if (i < 0) return;
+  const p = box.proj, ex = path.join(skill, 'examples', 'project-launch'), f = (...a) => path.join(p, ...a), put = (rel, data) => { fs.mkdirSync(path.dirname(f(rel)), { recursive: true }); fs.writeFileSync(f(rel), data); };
+  const mine = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
+  fs.cpSync(ex, p, { recursive: true, force: true });
+  // what the example leaves out (its heavy files stay out of the repo): two takes per hard shot, a cut, the mix, the master and its QC
+  put('raw.md', 'my notes: the styles all looked the same, so I built a library. 4,888 styles, real code films, no stock clips.\n');
+  put('make/shot-03-take1.mp4', MB(25)); put('make/shot-03-take2.mp4', MB(22)); put('make/shot-01.mp4', MB(2)); put('make/shot-09.mp4', MB(2));
+  put('edit/cut-v1.edl', 'TITLE: launch cut v1\n001  shot-01  V  C  00:00:00:00 00:00:03:00\n002  shot-03-take2  V  C  00:00:03:00 00:00:09:00\n');
+  put('sound/voice.wav', MB(3)); put('sound/mix.wav', MB(4));
+  put('out/launch.mp4', MB(6)); put('out/qc.txt', 'qc.mjs out/launch.mp4\nflashing: none\nloudness: -14.1 LUFS\nRESULT: PASS\n');
+  // cut back: this stage and every later one start empty
+  for (const k of ORDER.slice(i)) for (const x of FILES[k] || []) fs.rmSync(f(x), { recursive: true, force: true });
+  if (ORDER.indexOf('camera') >= i && fs.existsSync(f('script.txt'))) fs.writeFileSync(f('script.txt'), fs.readFileSync(f('script.txt'), 'utf8').replace(/\s*SHOT:.*?(?=\s+AT:|$)/gm, ''));
+  let brief = fs.readFileSync(f('brief.md'), 'utf8');
+  for (const k of ORDER.slice(i)) for (const fl of FIELDS[k] || []) brief = brief.replace(new RegExp(`^(\\*\\*${fl}:\\*\\*).*$`, 'm'), '$1 ');
+  fs.writeFileSync(f('brief.md'), brief);
+  const before = ORDER.slice(0, i), day = '2026-12-04', on = ks => Object.fromEntries(ks.map(k => [k, day]));
+  const pj = JSON.parse(fs.readFileSync(f('project.json'), 'utf8'));
+  Object.assign(pj, { title: pj.title, created: mine.created, approved: on(before), done: on(before), handedIn: on(before), results: ORDER.indexOf('measure') < i ? [{ date: '2026-12-07', views: 4210, ctr: 6.1, retention: 71 }] : [], extras: ['finance', 'crew', 'locations', 'schedule', 'deliver'] });
+  delete pj.auto; delete pj.note; if (ORDER.indexOf('money') >= i) delete pj.money;
+  fs.writeFileSync(f('project.json'), JSON.stringify(pj, null, 2) + '\n');
+}
 const shared = withTools ? null : sandbox();
 const tmp = tmpRoot;
 const skillText = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
@@ -124,7 +155,7 @@ ${t.maker}
 ${DESCRIBE_}`;
 }
 
-if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); console.log(t ? prompt(t, shared || sandbox({ copy: true })) : 'No such test.'); cleanup(); process.exit(0); }
+if (printOnly) { const t = tests.find(x => x.id === printOnly || x.name === printOnly); let pb = shared; if (!pb) { pb = sandbox({ copy: true }); if (t && t.sheet === 'pressure') fixture(pb, t.stage); } console.log(t ? prompt(t, pb) : 'No such test.'); if (t && opt('status', false)) console.log(pb.node('project.mjs', 'status', pb.proj).stdout); cleanup(); process.exit(0); }
 function cleanup() { if (!keep) try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch {} }
 
 // find the claude command: claude.exe (native install) or claude.cmd (npm) on Windows, claude elsewhere
@@ -249,7 +280,7 @@ async function worker() {
   while (queue.length) {
     const { t, r } = queue.shift();
     let answer;
-    if (withTools) { const box = sandbox({ copy: true }), r = await claude(prompt(t, box), box); answer = transcript(r, box); }
+    if (withTools) { const box = sandbox({ copy: true }); if (t.sheet === 'pressure') fixture(box, t.stage); const r = await claude(prompt(t, box), box); answer = transcript(r, box); }
     else answer = await claude(prompt(t));
     let g; try { g = JSON.parse((await claude(gradePrompt(t, answer))).replace(/^```\w*\s*|\s*```$/g, '')); } catch { g = { lines: [], error: 'grader gave no JSON' }; }
     const scored = (g.lines || []).filter(x => x.ok !== null);
