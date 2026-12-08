@@ -2,7 +2,7 @@
 
 9:16, about 40 s, Fish "Engaging Storyteller", music + a hit per cut. Lock word in *stars*.
 
-- [CONTEXT] 4,800 art *styles*.
+- [CONTEXT] 5,001 art *styles*.
 - [LEAN] Cave paintings to cyberpunk. Clay to courtroom sketch. Each one with the prompt that actually gets the *look*.
 - [SNAPBACK] But the pictures are the *boring* part.
 - [STAKES] Give Claude one *sentence*.
