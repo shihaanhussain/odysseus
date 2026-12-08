@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Transitions · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Transitions · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -86,7 +86,9 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 - **Shot length is the strongest choice you make.** Long shots ask the viewer to look; short ones push them on. Set it per section, not per video.
 - **Change pace with the story.** Faster in action and lists, slower for the big idea, the reveal, the worst moment and the ending.
 - **Shorts change picture every 1.5 to 3 seconds;** long videos breathe more, but something should change (a cut, a move, a graphic) at least every 10 seconds in an explainer.
-- **Hold the most important shot longer than feels safe.**
+- **Hold the most important shot longer than feels safe.** But any hold over 2.5 s must move: a slow push, a drift, the cast doing something.
+- **One picture per line, in story order,** each locked to the word that strikes. A line over about 4 seconds becomes two shots.
+- **Re-render only what changed.** Back up the timings, rebuild, move only the changed frames out and render those. And when a film has been patched for days, one clean rebuild on the template usually beats more patches.
 
 ## Cuts
 
@@ -147,6 +149,31 @@ The look of a style (`node scripts/find.mjs --video <slug>`) also has its own cu
 
 Watch the locked cut once with the sound off (does the picture tell it?) and once with your eyes closed (does the sound tell it?).
 
+## One build, every cut (two Shorts and a long form)
+
+A story worth a long video is built once and released three ways, so a fix made in one cut reaches the others without starting over.
+
+| | Short, Part 1 | Short, Part 2 | Long form |
+|---|---|---|---|
+| Shape and length | 9:16, under 2 min | 9:16, under 2 min | 16:9, 3 to 4 min |
+| Opens with | the triple hook | a 3 s "last time..." bridge, then its own triple hook, so it works alone | one triple hook in the first ~15 s |
+| Ends with | a cliffhanger on the biggest open question, then a pointer to Part 2 | the payoff, then a tease for the next story | the payoff, a short reflection, a tease |
+| A turn (peak or release) | every 10-15 s | every 10-15 s | every 20-30 s, a strong re-hook at each new act; never 30 s without one |
+| Pace | about 3 words a second | about 3 | about 2.6-2.8, room for a held shot |
+
+The long form is both halves told as one story: Part 1's cliffhanger becomes a mid-film re-hook ("...and that's when it all went wrong"), never "watch Part 2", and the bridge in the middle must not sound like an ending. Setup lines are allowed in the long form only when each leads to a payoff.
+
+**How it is built:**
+- **One scene list** (`scenes.json`): each scene is one moment with an id such as "cyclops-eye": set, cast, props, camera move, map state. Every cut takes its pictures from it, so fixing a scene fixes it everywhere.
+- **Every scene staged safe for both shapes:** the action in the centre third, so it renders at 9:16 and 16:9 with no one cut off.
+- **Three scripts,** each line naming its scene (`BEAT|intensity|strike word|line|scene id`). The long script is mostly the two Shorts joined, with the cliffhanger and "last time" lines swapped for a bridge. The maker approves all three together, before any voice. One voice take per script.
+- **The edit comes from the script:** each line's words point at its scene, so rewording changes only the timing, never the staging.
+- **Frames are cached by scene, time and shape:** a rebuild renders only new or changed frames, never the whole film because one Short line moved.
+- **Captions, overlays, sound effects and the mix are generated per cut** from the same data, never copied by hand.
+- **Checks per cut:** the script against the table before any voice, `pace.mjs` with that cut's limits, and the full audit (`guides/audit.md`) on all three.
+
+Why: built separately, Short fixes never reached the long form, a copied piece kept the Short's own camera, and the long form's frames went stale after an interrupted render.
+
 ## Tools
 
 | Level | Tools |
@@ -155,6 +182,8 @@ Watch the locked cut once with the sound off (does the picture tell it?) and onc
 | Getting good | DaVinci Resolve (free), Premiere Pro, Final Cut Pro |
 | Pro | Resolve or Premiere with proxies, multicam, a sound editor, colour management |
 | In code | `scripts/film.mjs` and `scripts/render.mjs` for drawn films, HyperFrames or Remotion for motion graphics |
+
+**Finish a code or Blender film by hand.** `node scripts/handoff.mjs <project> [--fps 24] [--sound sound/mix.wav]` writes `edit/cut.edl`, a timeline that DaVinci Resolve, Premiere Pro and most editors open with every shot in place (the newest version of each shot, in name order). Import the shot files and the sound first, then the EDL (Resolve: File > Import > Timeline). Use it when the maker wants to trim, grade or mix in their own editor without rendering the film again. It carries cuts only: one picture track and one sound track.
 
 ## Levels
 

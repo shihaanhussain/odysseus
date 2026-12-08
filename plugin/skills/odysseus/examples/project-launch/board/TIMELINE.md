@@ -2,17 +2,17 @@
 
 | frame | time | what | does |
 |---|---|---|---|
-| 5 | 0:00.17 | SHOT 1 CONTEXT | cut in. hero: the counter 4,835 over a flood of full-bleed library pictures. camera: locked. light: each picture's own light; counter in white on a black band. eye 50,42 |
+| 5 | 0:00.17 | SHOT 1 CONTEXT | cut in. hero: the counter 5,001 over a flood of full-bleed library pictures. camera: locked. light: each picture's own light; counter in white on a black band. eye 50,42 |
 | 5 | 0:00.17 | flood | cut every 3 frames |
 | 5 | 0:00.17 | counter | 0 |
 | 5 | 0:00.17 | sound | tick per cut, rising |
 | 30 | 0:01.00 | flood | every 5 frames |
-| 32 | 0:01.07 | strike | anticipation (the flood cuts every 3 frames and brakes; counter slams to 4,835 and the flood freezes on one picture) |
+| 32 | 0:01.07 | strike | anticipation (the flood cuts every 3 frames and brakes; counter slams to 5,001 and the flood freezes on one picture) |
 | 35 | 0:01.17 | sound | silence 0.3 s |
 | 37 | 0:01.23 | counter | 3,200 rolling |
-| 44 | 0:01.47 | strike | RELEASE on "styles,": the flood cuts every 3 frames and brakes; counter slams to 4,835 and the flood freezes on one picture |
+| 44 | 0:01.47 | strike | RELEASE on "styles,": the flood cuts every 3 frames and brakes; counter slams to 5,001 and the flood freezes on one picture |
 | 44 | 0:01.47 | flood | freeze |
-| 44 | 0:01.47 | counter | 4,835 slam |
+| 44 | 0:01.47 | counter | 5,001 slam |
 | 44 | 0:01.47 | sound | deep hit |
 | 46 | 0:01.53 | strike | shock |
 | 54 | 0:01.80 | strike | settle, hold |
@@ -114,8 +114,8 @@
 | 876 | 0:29.20 | SHOT 10 PAYOFF | cut in. hero: the wordmark ODYSSEUS. camera: zoom out: scale of the library. light: tiles bright, wordmark on a black band. eye 50,45 |
 | 876 | 0:29.20 | wall | one tile |
 | 898 | 0:29.93 | wall | 300 tiles |
-| 941 | 0:31.37 | strike | anticipation (out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Odysseus") |
-| 958 | 0:31.93 | strike | RELEASE on "Odysseus.": out of one tile the wall of 4,835 tiles opens up and the wordmark lands on "Odysseus" |
+| 941 | 0:31.37 | strike | anticipation (out of one tile the wall of 5,001 tiles opens up and the wordmark lands on "Odysseus") |
+| 958 | 0:31.93 | strike | RELEASE on "Odysseus.": out of one tile the wall of 5,001 tiles opens up and the wordmark lands on "Odysseus" |
 | 937 | 0:31.23 | wall | ONE OF A KIND types in red on "kind", small hit |
 | 961 | 0:32.03 | wall | all tiles, wordmark |
 | 961 | 0:32.03 | sound | hit and music peak |

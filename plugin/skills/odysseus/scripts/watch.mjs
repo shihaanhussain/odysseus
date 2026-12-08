@@ -3,7 +3,7 @@
 //   node scripts/watch.mjs --out <folder> [--idle 20] [--tries 3] [--done 720] [--min-free 5] -- <command> [args...]
 //       runs the command; if nothing new appears in <folder> for --idle minutes, it closes the job (and everything it started)
 //       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files.
-//       It never starts on an edit list that fails frames.mjs edl (--edl edit.json, or the project's edit/edit.json).
+//       It never starts on an edit list that fails framegate.mjs edl (--edl edit.json, or the project's edit/edit.json).
 //       It never starts with less than --min-free GB free on that drive. A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
 //   node scripts/watch.mjs --clean            lists Blender, ffmpeg and background browser programs still running, with memory and age (reads only)
 //   node scripts/watch.mjs --clean --close 1234,5678   closes those, after the maker said yes; only programs the list showed
@@ -50,7 +50,7 @@ export async function watch(command, out, { idleMs, tries, done, pollMs, minFree
 function running() { // Blender, ffmpeg and browsers started without a window (headless): the usual leftovers of a render
   let rows = [];
   if (WIN) { const r = spawnSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(blender|ffmpeg|chrome|msedge|chromium)\\.exe$' } | Select-Object ProcessId,ParentProcessId,Name,WorkingSetSize,CreationDate,CommandLine | ConvertTo-Json -Compress"], { encoding: 'utf8' });
-    try { const j = JSON.parse(r.stdout || '[]'); rows = (Array.isArray(j) ? j : [j]).map(x => ({ pid: x.ProcessId, ppid: x.ParentProcessId, name: x.Name.replace(/\.exe$/i, ''), mb: Math.round(x.WorkingSetSize / 1048576), start: Date.parse(String(x.CreationDate).replace(/\/Date\((\d+)\)\//, (_, n) => new Date(+n).toISOString())) || 0, args: x.CommandLine || '' })); } catch { } }
+    try { const j = JSON.parse(r.stdout || '[]'); rows = (Array.isArray(j) ? j : [j]).map(x => ({ pid: x.ProcessId, ppid: x.ParentProcessId, name: x.Name.replace(/\.exe$/i, ''), mb: Math.round(x.WorkingSetSize / 1048576), start: Date.parse(String(x.CreationDate).replace(/\/Date\((\d+)\)\//, (_, n) => new Date(+n).toISOString())) || 0, args: x.CommandLine || '' })); } catch (e) { if (r.stdout && r.stdout.trim()) console.error('watch: could not read the process list (' + e.message + '); stalled jobs may not be found.') } }
   else { const r = spawnSync('ps', ['-eo', 'pid=,ppid=,rss=,etimes=,comm=,args='], { encoding: 'utf8' });
     rows = (r.stdout || '').split('\n').map(l => l.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean).map(m => ({ pid: +m[1], ppid: +m[2], mb: Math.round(+m[3] / 1024), start: Date.now() - +m[4] * 1000, name: path.basename(m[5]), args: m[6] })).filter(x => /^(blender|ffmpeg|chrome|chromium|msedge|Google Chrome)/i.test(x.name)); }
   const ours = new Set(jobs().map(j => j.pid));
@@ -88,5 +88,5 @@ const idle = +(o.idle && o.idle !== true ? o.idle : 20) * 60000;
 // gate 2: an edit list that fails its gate never starts a render (hours lost on a broken edit). --edl, or edit/edit.json in the project
 { let ej = o.edl && o.edl !== true ? String(o.edl) : null, d = path.resolve(String(o.out));
   for (let i = 0; !ej && i < 5; i++) { if (fs.existsSync(path.join(d, 'project.json'))) { const f = path.join(d, 'edit', 'edit.json'); if (fs.existsSync(f)) ej = f; break; } const up = path.dirname(d); if (up === d) break; d = up; }
-  if (ej) { const r = spawnSync(process.execPath, [new URL('./frames.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), 'edl', ej], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { console.log('Render refused: the edit list fails its gate. Fix it first; nothing is rendered on a broken edit.'); process.exit(2); } } }
+  if (ej) { const r = spawnSync(process.execPath, [decodeURIComponent(new URL('./framegate.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), 'edl', ej], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { console.log('Render refused: the edit list fails its gate. Fix it first; nothing is rendered on a broken edit.'); process.exit(2); } } }
 process.exit(await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), minFree: +(o['min-free'] && o['min-free'] !== true ? o['min-free'] : 5), pollMs: Math.min(30000, Math.max(1000, idle / 4)) }));

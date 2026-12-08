@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Quotes · Pictures, footage and maps · Chatbots and AI search · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels
 <!-- /contents -->
 
 ## Start with the question
@@ -74,6 +74,22 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Do not let a chatbot summarise a study for you as the final word.** Read the abstract, the method and the results yourself.
 - **AI pictures of real events or people** must be labelled as illustrations, never passed off as records.
 
+## Stories, myths, sacred texts and adaptations
+
+Old stories were retold, translated and added to for centuries, so the "same" story differs between versions. Many are also living faiths for viewers (the Ramayana, the Mahabharata, the Bible, the Quran's stories), not just myths.
+
+- **Pin the version.** Line 1 of the fact sheet names the text and the translation told (Homer's Odyssey in a named translation; Valmiki's Ramayana with its translator). Where tellings differ, the script says whose ("in Valmiki's telling..."), and never presents one as the only one.
+- **Keep a "later tellings" list** on the sheet: famous details that are not in the chosen version, so they are never said by accident (the Lakshman Rekha and the floating stones are not in Valmiki; much of what people "know" about the Odyssey comes from films).
+- **The original is not the adaptation.** A video about a film, show or game says which one it tells. Find what the adaptation changed in at least two sources, including the culture's own press. A film not out yet: never claim to know what it shows.
+- **Sources for these,** best first: the primary text in a respected translation, with book and chapter; scholars and institutions from that culture, not only Western summaries; a good encyclopaedia. Wikis and fan sites only for leads.
+- **Check every line against its source:** true in this version; in the same order as the source (who dies before whom); not too absolute ("the only herb" when the text names four); a simplification may merge steps but never invents a cause, motive or speaker (note each simplification on the sheet); a custom true for everyone, or "for many..." with who.
+- **Respect.** Revered figures are not mocked, sexualised, belittled or given meme lines; a hook may surprise but never insults the faith. Wording that treats a person as a prize or an object is rewritten even when the fact is right ("the prize: Sita" became "promised to whoever could string the bow"). Give the one line of context a believer would expect (Rama is worshipped as a form of Vishnu). Disputed or painful episodes are left out or handled in one careful line: ask the maker which. Costumes, weapons, symbols and settings on the board follow the tradition's own art, never a generic "ancient" look or a stereotype.
+- **Write it down.** A `FACTCHECK_<date>.md` in the video folder in three groups (must fix, should fix, checked and fine), each with its source. The maker approves the fixes; the changed lines are checked again.
+
+## Names and how they are said
+
+Every name goes in `say.md`: the caption spelling, a respelling for the voice tool, a plain "sounds like", and where that came from (native-speaker audio or a language department's guide; never a guess). Use one form throughout (all Sanskrit or all Hindi, never a mix). The voice reads a spoken copy of the script with the respellings (generated from the script and `say.md`, never typed by hand); the captions keep the real spelling. After voicing, listen to every name; re-voice a wrong one into its slot (`guides/sound.md`) and mark it "checked by ear" with the date.
+
 ## The fact sheet
 
 Keep one fact sheet per video (`facts.mjs --sheet` makes it): a table of every claim, its two sources, the kind (primary, secondary, estimate) and where exactly in the source (page, table, timestamp). It also has rows for disputed claims, people you quote, and every picture, clip and map with its licence.
@@ -136,6 +152,9 @@ Honest uncertainty is more interesting than false certainty:
 4. Every picture, clip and map has a source and a licence on the sheet.
 5. Uncertain things are worded as uncertain.
 6. The sources list is ready for the description.
+7. For a story, myth or sacred text: the version is named, nothing from the "later tellings" list slipped in, the order matches the source, and the respect pass is done.
+8. Every name is in `say.md` with its source, and checked by ear after voicing.
+9. Proofread: names spelled as in `say.md`, numbers written the way they are said, no line over about four seconds without a breath, no two similar names back to back. The title, description and thumbnail claim nothing the video does not support.
 
 **Hand on to the plan and the script:** the fact sheet, the one surprise, and the list of assets with their licences.
 

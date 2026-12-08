@@ -17,6 +17,13 @@ run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12'
 run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
+run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', '--sheet', 'flags.jpg');
+fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
+run('light mode', /Done:[\s\S]*captions: (bold|not burned in)[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
+fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
+fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');
+run('logic gate passes', /pass|every second/i, S('logic.mjs'), 'logic ok.md', '--seconds', '4');
+refuse('logic gate catches a failing second', /fail|1 s/i, S('logic.mjs'), 'logic bad.md', '--seconds', '3');
 run('action sheet', /Pace check: passes/, S('sheet.mjs'), 'stick-figure', '--subject', 'why bridges fall', '--seconds', '120', '--json', 'sheet.json');
 run('short arc sheet', /SNAPBACK[\s\S]*PAYOFF/, S('sheet.mjs'), 'stick-figure', '--subject', 'x', '--seconds', '15');
 run('directed sheet', /directed like Christopher Nolan/, S('sheet.mjs'), 'stick-figure', '--subject', 'x', '--seconds', '60', '--director', 'nolan', '--json', 'nolan.json');
@@ -52,6 +59,11 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('agents list', /analyst/, S('agents.mjs'), 'list');
   run('agent brief', /Your job/, S('agents.mjs'), 'brief', 'purpose', d);
   refuse('agent cannot run ahead of the maker', /not approved/, S('agents.mjs'), 'brief', 'script', d);
+  { const bf = path.join(d, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' }; let t = fs.readFileSync(bf, 'utf8'); for (const [k, v] of Object.entries(F)) t = t.replace(new RegExp('\\*\\*' + k + ':\\*\\*[^\\n]*'), '**' + k + ':** ' + v); fs.writeFileSync(bf, t); }
+  refuse('the maker cannot approve before the watchdog', /watchdog has not approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  run('hand-in goes to the watchdog', /Handed to the watchdog/, S('agents.mjs'), 'gate', 'purpose', d);
+  fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
+  run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   // 3.0.0: the intake, and the four stages most makers skip

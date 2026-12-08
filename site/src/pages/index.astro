@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Card from '../components/Card.astro';
+import Marquee from '../components/Marquee.astro';
+import Cta from '../components/Cta.astro';
+import Footer from '../components/Footer.astro';
+import { site, hero, marquees, films, launch, pair, cta } from '../content/home';
+import pageJs from '../scripts/page.js?raw';
+
+// the live style library (data/styles.json), so the count and names never go stale
+import styles from '../../../data/styles.json';
+import config from '../../../config.json';
+const S = styles as { slug: string; name: string; section: string }[];
+const n = S.length.toLocaleString('en');
+const fill = (s: string) => s.replaceAll('{n}', n);
+const style = (slug: string) => {
+  const o = S.find((x) => x.slug === slug);
+  if (!o) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
+  return o;
+};
+const base = config.domain ? `https://${config.domain}` : `https://${config.owner.toLowerCase()}.github.io/${config.repo}`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: site.title, url: base + '/', description: fill(site.description) },
+    { '@type': 'SoftwareSourceCode', name: 'Odysseus Claude skill', codeRepository: site.github, programmingLanguage: 'JavaScript', license: 'https://opensource.org/licenses/MIT' },
+  ],
+};
+---
+<Base
+  title={`Odysseus: ${n} animation, motion and image styles, and a Claude skill that makes the films`}
+  description={fill(site.description)}
+  canonical={base + '/'}
+  image={base + '/cover.jpg'}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <Nav />
+  <main>
+    <div class="top">
+      <Card title={hero.title.map(fill)} note={hero.note} tone="sky" pill={hero.pill} tall level={1}>
+        <ul slot="under" class="list appear">{hero.list.map((l) => <li>{l}</li>)}</ul>
+        <div class="fan">
+          {hero.fan.map((slug, i) => (
+            <a class={`pic p${i}`} href={`styles/${slug}/`}>
+              <img src={`img/${slug}.jpg`} alt={`${style(slug).name} style`} width="960" height="538" loading={i < 3 ? 'eager' : 'lazy'} />
+              <span>{style(slug).name}</span>
+            </a>
+          ))}
+        </div>
+      </Card>
+    </div>
+
+    <Marquee text={marquees.one} speed={75} />
+
+    <Card title={films.title} note={films.note} tone="steel" pill={films.pill} id={films.id}>
+      <div class="films">
+        {films.list.map((f) => (
+          <a class="film" href={`styles/${f.style}/`}>
+            <video data-loop data-src={`films/${f.file}.mp4`} poster={`films/${f.file}.jpg`} muted loop playsinline preload="none" />
+            <span>{f.name}</span>
+          </a>
+        ))}
+      </div>
+    </Card>
+
+    <div class="gap" />
+
+    <Card title={launch.title} note={launch.note} kicker={launch.kicker} tone="deep" pill={launch.pill} id="launch">
+      <video class="phone" src={launch.video} poster={launch.poster} controls playsinline preload="none" />
+    </Card>
+
+    <div class="pair">
+      {pair.map((p) => (
+        <Card title={p.title} note={p.note} tone="steel" pill={p.pill}>
+          <video class="phone small" data-loop data-src={p.video} poster={p.poster} muted loop playsinline preload="none" />
+        </Card>
+      ))}
+    </div>
+
+    <Marquee text={marquees.two} speed={100} />
+
+    <Cta cards={cta.cards.map(style)} />
+  </main>
+  <Footer n={n} />
+  <script is:inline set:html={pageJs} />
+</Base>
+
+<style>
+  .top { padding-top: var(--edge); }
+  .gap { height: var(--edge); }
+  .list { list-style: none; padding: 0; margin-top: 22px; font-size: var(--h2); line-height: 1.12; color: rgba(255, 255, 255, 0.55); }
+  .list li::before { content: '+ '; font-weight: 300; }
+
+  /* hero: library pictures fanned like cards in a hand */
+  .fan { position: relative; width: min(900px, 88vw); aspect-ratio: 16 / 9; margin-top: 30px; }
+  .pic {
+    position: absolute; left: 50%; top: 50%; width: 62%; border-radius: 14px; overflow: hidden;
+    background: #fff; padding: 6px; box-shadow: 0 30px 60px rgba(20, 60, 110, 0.28);
+    transition: transform 0.5s var(--ease-out); animation: bob 7s ease-in-out infinite;
+  }
+  .pic img { border-radius: 9px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .pic span { position: absolute; left: 14px; bottom: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); font-size: 12px; opacity: 0; transition: opacity 0.2s; }
+  .pic:hover span { opacity: 1; }
+  .p0 { --r: -16deg; --x: -92%; --y: -62%; animation-delay: -1s; }
+  .p1 { --r: -6deg; --x: -72%; --y: -78%; animation-delay: -2s; z-index: 1; }
+  .p2 { --r: 4deg; --x: -50%; --y: -50%; animation-delay: -3s; z-index: 3; }
+  .p3 { --r: 13deg; --x: -26%; --y: -70%; animation-delay: -4s; z-index: 2; }
+  .p4 { --r: 22deg; --x: -6%; --y: -40%; animation-delay: -5s; }
+  .pic { transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  .pic:hover { z-index: 5; transform: translate(var(--x), calc(var(--y) - 4%)) rotate(calc(var(--r) * 0.6)) scale(1.04); }
+  @keyframes bob {
+    50% { translate: 0 -10px; }
+  }
+
+  .films { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(1000px, 100%); }
+  .film { position: relative; border-radius: 12px; overflow: hidden; background: #111; text-decoration: none; }
+  .film video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .film span { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); font-size: 13px; }
+
+  .phone { height: min(560px, 62vh); aspect-ratio: 9 / 16; width: auto; border-radius: 22px; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 60, 0.6); object-fit: cover; }
+  .phone.small { height: min(430px, 56vh); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--edge); margin: var(--edge) var(--edge) 0; }
+  .pair > :global(.card) { margin: 0; min-height: 665px; }
+  .pair :global(.title) { font-size: var(--h2); }
+
+  @media (prefers-reduced-motion: reduce) { .pic { animation: none; } }
+  @media (max-width: 760px) {
+    .films { grid-template-columns: 1fr 1fr; }
+    .pair { grid-template-columns: 1fr; }
+    .pair > :global(.card) { min-height: 0; }
+    .fan { margin-top: 30px; }
+  }
+</style>

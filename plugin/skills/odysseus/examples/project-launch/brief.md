@@ -20,7 +20,7 @@ This is for people who make videos with AI tools and want them to stop looking g
 **The promise:** in 30 seconds you see what the skill makes, and where to get it free
 <!-- What the title and thumbnail promise, and how the end keeps it -->
 
-**Three titles:** "4,835 styles, and the pictures are the boring part"; "One sentence, four films"; "Odysseus: free, open source, 4,835 styles"
+**Three titles:** "5,001 styles, and the pictures are the boring part"; "One sentence, four films"; "Odysseus: free, open source, 5,001 styles"
 <!-- Written before the script -->
 
 **The surprise:** the same sentence becomes a stick figure, watercolor, anime and blueprint film
@@ -44,7 +44,7 @@ This is for people who make videos with AI tools and want them to stop looking g
 **Music and sound:** a 100 bpm bed and every effect synthesized in code (sound/synth.mjs), mixed to -14 LUFS
 <!-- Your track, a made score, licensed, or none -->
 
-**What we already have:** the library of 4,835 style pictures, the code films, a Fish Audio voice plan, no face on camera
+**What we already have:** the library of 5,001 style pictures, the code films, a Fish Audio voice plan, no face on camera
 <!-- Face, voice, footage, brand, music, money, time -->
 
 **Budget:** free except the voice, on Fish credits already paid for; no picture or video credits

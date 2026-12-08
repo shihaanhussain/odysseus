@@ -4,7 +4,7 @@
 //     flashing: more than 3 flashes in any second over a quarter of the screen, or a saturated red flash, fails (the broadcast
 //       rule of thumb behind the Harding test). The film may not go out until it passes.
 //     colour-blind sheet: six frames (and the thumbnail) as seen with red-green colour blindness, to look at before the stop
-//     frame audit (frames.mjs): every frame of this file; a skip, a flash or a strobe fails unless --planned lists its seconds
+//     frame audit (framegate.mjs): every frame of this file; a skip, a flash or a strobe fails unless --planned lists its seconds
 //     captions (--ass): text at least 4% of the frame high, with an outline or a box, so it reads on a phone over any picture
 //   With --project it writes out/qc.txt; the finish stage is done only when it says PASS.
 //   node scripts/qc.mjs test
@@ -68,7 +68,7 @@ const w = flashes(frames, fps), L = [], fail = [];
 if (w.flashes > 3) fail.push(`${w.flashes} flashes in one second around ${w.at.toFixed(1)} s (at most 3)`);
 if (w.red > 3) fail.push(`${w.red} red flashes in one second around ${w.at.toFixed(1)} s (at most 3)`);
 L.push(fail.length ? `FLASHING: ${fail.join('; ')}. Slow it down, shrink it to under a quarter of the frame, or dim it, then check again.` : `Flashing: passes (worst second: ${w.flashes} flashes).`);
-{ const fa = spawnSync(process.execPath, [new URL('./frames.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), 'audit', video, ...(o.planned ? ['--planned', o.planned] : [])], { encoding: 'utf8' });
+{ const fa = spawnSync(process.execPath, [decodeURIComponent(new URL('./framegate.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), 'audit', video, ...(o.planned ? ['--planned', o.planned] : [])], { encoding: 'utf8' });
   const line = (fa.stdout.match(/^Frame audit:.*$/m) || ['Frame audit: could not run (' + (fa.stderr || '').trim().slice(0, 80) + ')'])[0].replace(/ Written:.*$/, '');
   L.push(line + (fa.status === 2 ? ' Flags: ' + fa.stdout.split('\n').filter(l => l.startsWith('FLAG')).map(l => l.slice(7).trim()).join('; ') : '')); if (fa.status) fail.push('frame audit'); }
 if (o.ass) { const [ok, why] = captionsOk(fs.readFileSync(o.ass, 'utf8')); L.push(`Captions: ${why}.`); if (!ok) fail.push('captions'); }

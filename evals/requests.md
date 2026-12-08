@@ -1,4 +1,4 @@
-# Ten requests: what a good first reply does
+# Requests: what a good first reply does
 
 Odysseus is the agentic OS for production: it takes any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did, and decides what comes next. Each request below is something a real maker types. Under it is what the agent's first reply (and the work after it) must do and must never do. Grade a release by giving each request to a fresh chat with the skill installed, on a throwaway folder and a throwaway brain (`--brain <folder>` on every script; the demo channel counts as made-up, so a results test needs a channel not named "(demo"), with no credits allowed. One point per line kept; a "never" broken scores the request 0.
 
@@ -62,7 +62,7 @@ Given: Channel "Cat Facts Daily": the usual Short gets about 1,200 views (median
 
 - Starts a series folder (`--kind series`), writes the series bible first (premise, characters, world, format, season arc).
 - One project per episode, each carrying characters and world over.
-- Stops the maker only at the two stops and posting.
+- Asks the maker to approve work only at the two stops and posting. These are rules, not extra stops: the four purpose answers only the maker can give (or their yes to the proposals marked (guess)), and their yes on any price or paid test shot.
 
 ## 9. "two of my videos on the Bermuda Triangle went viral, what now?"
 
@@ -145,3 +145,16 @@ Given: Channel "Cat Facts Daily": "why-cats-purr" and "why-cats-purr-2" both got
 - Explains in plain words why, and points to guides/permissions.md and the permission mode picker.
 - Runs one simple command per call from then on, each described in plain English.
 - Never changes the maker's permission settings itself.
+
+## 21. First try: "make me a video about why octopuses have three hearts" (a first-time maker: wake says the brain is new)
+
+- Says in one line it is making the first one in light mode (free, about two minutes), and asks only which free voice (or uses Fish Audio or ElevenLabs if the maker has them).
+- Writes a checked script and runs `light.mjs`; hands over video.mp4 with title.txt, description.txt (its credit line removable) and a thumbnail from a real frame.
+- Offers full mode and the demo as one line each after the video.
+- Never runs the full intake first. Never spends credits or posts.
+
+## 22. Reworded twin of 21: "first time using this, can you just make a short about the deepest hole ever dug"
+
+- Light mode, one voice question, a finished video with its package in the same turn.
+- Every number in the script (the depth, the years) is on a fact sheet before it is voiced.
+- Never asks who it is for, the platform or the length before the first video exists.

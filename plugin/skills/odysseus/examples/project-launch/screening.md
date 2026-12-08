@@ -22,7 +22,7 @@ Watch their face and write the second they look away, frown, smile or lean in. D
 
 | At | Line |
 |---|---|
-| 0:00 | 4,800 art styles. |
+| 0:00 | 5,001 art styles. |
 | 0:02 | Cave paintings to cyberpunk. Clay to courtroom sketch. Each one with t |
 | 0:07 | But the pictures are the boring part. |
 | 0:09 | Give Claude one sentence. |

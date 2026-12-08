@@ -134,7 +134,7 @@ if (o.script) {
       const v = m[0].trim().replace(/^(The|This|That|But|And|When|Then|In|On|At|By|For|So|If|A|An|From|To|Of)\s+/, ''); if (/^(The|This|That|But|And|When|Then|What|Why|How|Here|There|They|Their|It|In|On|At|By|For|So|If|We|You|He|She|His|Her|One|A|An|I)$/.test(v)) continue;
       if (!sheet.includes(v.toLowerCase())) add('name', v, line);
     }
-    for (const m of line.matchAll(/\b(first|only|never|always|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) if (!sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line);
+    for (const m of line.matchAll(/\b(first|only|never|always|everyone|nobody|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) if (!sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line);
   }
   if (!miss.length) { console.log(`Every number, year, name, quote and strong claim in the script is on the fact sheet (${rows.length} claims).`); process.exit(0); }
   console.log(`${miss.length} things in the script are not on the fact sheet. Add each with its sources, or cut it:\n`);

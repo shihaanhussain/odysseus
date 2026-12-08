@@ -1,0 +1,92 @@
+# 91 styles added 2026-12-08 to reach 5,001, each a checked gap: slug | signature move | what makes its picture unmistakable | what it must not become
+verre-eglomise | the gold leaf catches the light as the glass tilts and the scratched lines flash | gold leaf seen through glass, scratched lines, black ground, front reflection | matte paint, no glass shine
+hex-signs | the compass circle closes and the star's points fill one colour at a time | compass-drawn rosette, flat bright enamel, round disc on barn boards | soft shading, free-hand wobble
+pennsylvania-fraktur | a pen letters a word and a tulip blooms beside it in wash | blackletter text block, folk tulips and birds, faded wash on laid paper | printed type, modern colours
+zhostovo-trays | white highlight strokes land on each petal and the bouquet glows | black lacquer ground, bouquet in the middle, white highlights, gold edge | flat pastel, white ground
+palekh-lacquer | gold hairlines sweep across the robes and the firebird's tail unfurls | black lid, tiny elongated figures, gold hatching, glossy varnish | photo-real faces, flat matte
+lubok-print | the colours stamp on one at a time, a little off the lines | crude woodcut line, loose hand colour, text panels | clean registration, soft gradients
+carretto-siciliano | the cart wheel turns and the painted spokes blur into rings of colour | battle-scene panels, yellow-red wheels, carved scrollwork | plain wood, muted colours
+narrowboat-roses-castles | three brush strokes make one rose and the castle tower appears behind it | stroke-built roses, castle and lake, dark green and red ground | fine realism, pale colours
+fairground-art | the bulbs chase round the scrolls and the galloper rises on its brass pole | shaded scroll letters, gold leaf, bulbs and mirror strips | flat modern type, dark sober colours
+kolam | the line flows round the dots in one stroke without lifting | one continuous white line, dot grid, swept ground | coloured powder fill, broken lines
+tibetan-sand-mandala | sand trickles from a metal funnel and a band of colour grows | dyed sand grains, palace plan, sharp ridges | painted flat colour, blurry edges
+rickshaw-art | the rickshaw rolls and its tassels and painted panel swing past | enamel tin panels, tassels, film-poster faces | dull paint, bare frame
+ajrakh-print | a carved block presses down and lifts a perfect repeat | indigo and madder, lattice repeat, block-edge misprints | photo print, loose florals
+tughra | the reed pen draws the great loops in one breath and gold fills them | tall uprights, sweeping loops, gold and lapis illumination | readable modern type, plain black
+mongol-zurag | a tiny horseman gallops across the hills past the gers | many tiny figures, flat bright colour, stacked steppe space | single focal hero, Western perspective
+hanafuda | a card flips and slaps onto the table | flat seasonal plants, red sun disc, small black-backed cards | Western suits, gradients
+otsu-e | the demon's bell swings as a bold brush line finishes him | fast brush outline, flat red and ochre, rough paper | fine detail, careful shading
+bojagi | light comes through and the seams show as a dark grid | translucent patches, stitched seam grid, soft colour | opaque cloth, printed pattern
+hmong-story-cloth | stitched figures walk along the rows as the story moves on | tiny stitched figures in rows, dark ground, pieced border | painted scene, large figures
+batuan-painting | the jungle darkens wash by wash and a spirit emerges | crowded tiny figures, dark layered washes, no empty space | bright flat colour, open sky
+ghanaian-movie-poster | the title is lettered by hand as the monster looms larger | stitched sack ground, wild painted scene, hand lettering | printed photo, neat layout
+ghana-fantasy-coffin | the lid lifts on the giant painted fish | everyday object at coffin scale, glossy enamel, carved wood | plain box, dark colours
+congolese-popular-painting | the speech bubble pops in as the crowd turns | flat bright acrylic, speech bubbles, caption box | muted tones, no text
+ethiopian-magic-scroll | the scroll unrolls and the staring eyes appear in the net of lines | long narrow strip, staring eyes, geometric nets, red and black | wide format, soft colour
+malian-studio-portrait | the backdrop cloth settles and the sitter holds still for the shot | pattern against pattern, crisp silver print, posed props | colour, candid snapshot
+arpillera | the cloth dolls are stitched on one by one below the mountains | appliqué scraps on burlap, 3D cloth dolls, wool border | painted picture, smooth surfaces
+loteria-cards | the caller's card flips and a bean lands on the board | numbered picture cards, chunky outlines, name labels | Western playing cards, gradients
+kachina-carving | the carving turns slowly and the painted mask catches light | carved cottonwood, flat paint, geometric mask | plastic toy, soft realism
+porcupine-quillwork | a dyed quill folds down and the row grows | flat glossy quill rows, smoked hide, geometric bands | beads, printed pattern
+lucha-libre-poster | the masks slam in and the date stamps across | fluorescent inks, masked wrestlers, condensed block type | elegant serif, muted print
+anthotype | the image fades up out of the stained paper in the sun | plant-juice tint, brush-streak edges, low contrast | sharp black and white, glossy
+chemigram | a bloom of developer spreads and darkens on the paper | chemical blooms, silver and copper tones, cell textures | clear subject, digital gradient
+cliche-verre | a needle scratches a branch and it prints black | fine scratched lines, soft photographic paper | heavy fills, colour
+chiaroscuro-woodcut | each tone block prints in turn and the figure gains volume | two or three tones of one colour, cut highlights, key line | full colour, soft gradients
+pochoir | the stencil lifts and a crisp patch of colour is left | crisp stencil edges, flat jewel gouache, rag paper | outline drawing, gradients
+lomography-toy-camera | a light leak flares across the frame | heavy vignette, soft corners, cross-processed colour, light leak | sharp clean lens, neutral colour
+cymatics | the tone rises and the sand jumps into a new pattern | symmetric nodal pattern, sand or ripples, black ground | random splash, no symmetry
+photoelasticity | the clamp tightens and the rainbow fringes crowd together | rainbow fringe bands, clear part, black ground | flat rainbow gradient, opaque part
+histology-stain | the focus pulls and a layer of cells sharpens | pink and purple stain, round field, cell nuclei | 3D render, neon colours
+bubble-chamber | a particle enters and spirals into a tight curl | thin white spirals and forks, black ground, film grain | glowing sci-fi beams, colour
+space-telescope-false-colour | the view pushes slowly into the dust pillars | mapped teal-gold palette, diffraction spikes, dust pillars | painted fantasy space, lens flare
+mars-rover-raw | the rover's wheel rolls forward one frame at a time | dusty rocks, rover part in frame, raw greyish colour | cinematic sci-fi grade, clear blue sky
+teletext | a new page number ticks in and the page builds line by line | 8-colour mosaic blocks, black ground, page number header | smooth fonts, gradients
+petscii | characters swap one by one and a face appears | fixed character grid, 16-colour palette, coloured border | free pixels, smooth curves
+cga-four-colour | the hero walks in cyan and magenta with a beep | cyan-magenta-white-black only, chunky pixels | extra colours, smooth shading
+amiga-demo | the scroller waves across the bottom and the copper bars roll | copper bars, sine scroller, chrome gradients | flat UI, modern fonts
+vector-crt | the line ship turns and its glowing trail fades | glowing thin lines, phosphor bloom, black screen | filled shapes, pixel grid
+nixie-tube | the digits roll with a soft flicker | orange neon wire numerals, glass tube, mesh | LED segments, cold light
+vacuum-fluorescent-display | the level bars jump with the music | cyan-green glow, ghost segments, smoked glass | LCD grey, white LEDs
+seven-segment-display | the countdown digits drop and the colon blinks | seven-bar digits, red glow, ghost bars | smooth font numbers, full screen
+handheld-lcd-game | the little figure jumps between fixed poses | fixed segment sprites, grey-green screen, printed backdrop | smooth animation, pixel sprites
+slow-scan-tv | the picture paints down line by line through static | line-by-line build, colour noise, sync bars | clean full picture at once
+mode-7 | the floor swings round as the kart turns | rotating flat perspective floor, stretched pixels | true 3D geometry, polygons
+red-stereo-console | layers slide apart in depth | red only on black, depth layers | any other colour
+text-adventure | the player types a command and the next room is described | monospace text, > prompt, blinking cursor | pictures, modern UI
+media-player-skin | the spectrum bars dance and the track title scrolls | brushed bevels, green scrolling text, spectrum bars | flat modern app, big fonts
+xp-era-desktop | a window pops open with a bounce | glossy blue bars, rounded windows, hill wallpaper | flat dark UI
+profile-page-myspace-era | the glitter background twinkles and the music player starts | glitter tiles, clashing boxes, friends grid | clean feed design
+virtual-pet-site | the pet bounces and points tick up | cute cartoon pets, bordered panels, item shelves | dark gritty UI
+taisho-roman | the café door opens on lamplight and a meisen kimono | bold meisen pattern, kimono with Western boots, Art Nouveau curves | modern street fashion
+showa-retro | the TV flickers on in the tatami room | enamel signs, round low table, faded film colour | sleek modern Tokyo
+sukeban | the gang turns and the long skirts swing | long sailor skirts, permed hair, rooftop gang | short skirts, cute pose
+bosozoku | the bikes rev and the tall seat backs sway | embroidered long coats, towering seat backs, loud custom paint | sports bikes, plain leather
+dekotora-trucks | the lights chase down the truck's side | chrome, rows of coloured bulbs, side murals | plain truck, daylight dullness
+itasha | the camera slides along the wrapped door | full-body anime wrap, glossy car | plain paint, small sticker
+irezumi | the koi's scales fill in wave by wave | bold outline, wind bars, full-back composition | small flash tattoos, thin line
+scratch-film | the scratches boil and jump with the beat | jittering scratches, dyed colour, sprocket holes | smooth vector lines, steady frame
+strata-cut | slice by slice a face blooms out of the clay | sliced clay face, coloured strata, morphing shapes | smooth 3D render
+toy-theatre | a paper figure slides in on its wire | paper proscenium, layered flats, wire-held cutouts | real actors, deep 3D set
+anaglyph-3d | an object pokes toward the viewer as the fringes widen | red-cyan offset edges | single clean image
+exquisite-corpse | the paper unfolds section by section | three clashing sections, fold creases, mismatched joins | one consistent style
+neue-sachlichkeit | the sitter's stare holds as the camera stays still | hard-edged realism, sober colour, unflattering stare | soft impressionism, warm flattery
+hauntology | the tape wobbles and the colour fades further | faded 1970s, eerie calm, textbook type | bright modern, clear horror
+raygun-gothic | the finned rocket lifts off on a jet of flame | fins and chrome spires, bubble helmets, swooping curves | modern sleek sci-fi
+health-goth | the reflective strips flash as the figure turns | all-black sportswear, mesh, reflective details | lace goth, colourful gym wear
+ghost-signs | the old letters fade up through the brick | faded painted letters on brick, overlapping layers | crisp new paint, vinyl print
+roadside-americana | the neon sign flickers on as a car passes | giant roadside figure, motel sign, two-lane highway | city street, modern architecture
+seaside-postcard | the punchline caption pops beneath the cartoon | thick outlines, beach cartoon, caption strip | photo postcard, subtle tones
+nose-art | the camera passes along the riveted nose and its painted name | painted figure on riveted olive metal, tally marks | glossy new plane, digital decal
+wheatpaste | a brush smooths a new poster over the old ones | pasted paper wrinkles, torn layers, glue drips | painted mural, clean print
+ambigram | the word rotates 180 degrees and still reads | rotational symmetry, calligraphic letters | normal one-way type
+black-metal-logo | the thorny logo grows out from the centre | spiky symmetric thorns, white on black, photocopy grain | readable type, colour
+hard-bop-jazz-cover | the type slides into place over the tinted photo | duotone photo, big off-centre sans, one flat colour | busy illustration, script type
+southern-rap-cover | the chrome title flares and the fire roars behind | chrome-gold bevel text, bling props, flares | minimal clean design
+silver-age-comics | the panel zooms out to the next one | 1960s flat colour dots, clean inks, narration box | dark gritty modern comic
+police-composite-sketch | features are swapped in one by one until the face settles | front-view graphite face, eraser marks, plain paper | colour, stylised cartoon
+urban-sketching | the pen line runs and a wash floods in behind it | loose ink line, splashy wash, sketchbook gutter | tight finished rendering
+field-guide-plate | a pointer line draws to each telling mark | specimens side by side, numbers, pointer lines | single scene, dramatic light
+herbarium-sheet | the paper strips are pressed down over the stem | pressed flat plant, tape strips, corner label | living plant, painted flower
+cabinet-of-curiosities | a drawer slides open on rows of shells | crowded shelves of specimens, ceiling crocodile, labelled drawers | sparse museum display
+bestiary | a gold leaf highlight glints on the creature | odd animals, flat red-blue-gold, script captions, vellum | realistic animals, printed page

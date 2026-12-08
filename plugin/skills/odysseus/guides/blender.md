@@ -68,7 +68,7 @@ A shot that needs what this method does badly (a realistic human performance, a 
 
 **Format and pace.** 3840x2160 at 30 fps in Cycles; for 9:16 set 2160x3840 and recompose, never crop. Widgets 3 s (90 frames), shots 4 to 6 s (120 to 180), slow reveals 8 s (240). One idea per shot; things arrive one after another, never all at once. The camera always moves, slowly, with parallax. End on a still moment so the edit has somewhere to cut.
 
-**Look.** It must read as a filmed scene, never a 3D demo on black: a lit backdrop, a clear key, a thin haze for the subject to sit in. Very little grain, a gentle vignette, soft bloom only on bright things. Texture and light carry it: paper fibre, wood grain, worn metal, smudged glass, dust in the air. Key, rim and a little fill; a dark shot still shows the subject's edges.
+**Look.** It must read as a filmed scene, never a 3D demo on black: a lit backdrop, a clear key, a thin haze for the subject to sit in (haze can wash a far actor see-through: bring them closer or out of it and check a test still). Characters walk, never slide. Very little grain, a gentle vignette, soft bloom only on bright things. Texture and light carry it: paper fibre, wood grain, worn metal, smudged glass, dust in the air. Key, rim and a little fill; a dark shot still shows the subject's edges.
 
 **Words.** Callouts are thin white leader lines to a small label: a bold line over a lighter one. Interface text in a plain medium sans; titles in a light serif over a bold sans; handwriting is real handwriting (a picture of it if no handwriting font is installed), never a typed font. Words stay steady, readable and inside the frame for the whole move. Cards and labels stay square to the camera. Floating panels are real objects at different depths, so they shift against the subject.
 
@@ -210,6 +210,8 @@ A narrated Short of many cuts is still one `.blend`:
 
 ## Test still, then render
 
+**Every new model gets an eight-view sheet first** (front, back, left, right and top square-on, plus three corner views in perspective, on a plain grey floor in flat light), and a measured check: no floating or detached parts, no gaps where parts should meet, no flipped faces, real-world size. Most AI-slop tells in 3D are visible on this sheet and invisible from the shot camera. Fix the model, then light the shot.
+
 1. Render one 4K still at the hero moment (one per state for a shot with a big change), plus the opening frame, the closing frame and the frame the Check line names. While building, iterate at a quarter of the size with the same frame numbers, so the timing never changes. Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
 2. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
 3. Show the still. No full render until the maker approves it.
@@ -235,6 +237,8 @@ A narrated Short of many cuts is still one `.blend`:
 | Background render differs from the still | Save first, bake simulations, no per-frame scripts, relink or pack textures |
 | Pink surfaces / black frames | Relink textures / check the scene camera and what is enabled for render |
 | Frozen video on a screen | Auto-refresh on, start frame and offset set |
+
+**Three checks before any full render:** route lines and borders keep the same thickness on screen at every camera distance (one that fattens on a close shot looks wrong); a new camera is checked against where the sets and props stand (a frame filled by one flat colour usually means the camera sits inside a sail or a wall); and every shot ends on a moment of stillness, so the edit has somewhere to cut.
 
 **After two rounds that did not work, stop adding and simplify**, telling the maker what changes and why: remove elements; shrink the camera move; go darker and shallower; change the weak part's treatment (silhouette, faceted statue, frosted glass, soft focus); shorten the shot; or swap to the nearest structure that will work.
 

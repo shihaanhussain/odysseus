@@ -13,8 +13,9 @@ const COMMON = new Set('I A The And But So Then When What Why How Who Where This
 export function names(text) {
   const found = new Set();
   for (const line of text.split(/\r?\n/)) {
-    if (/^\s*(SEE|SHOT|#)/.test(line)) continue; // only what is said
-    const said = line.replace(/^\s*(HEAR|VO)\s*:?/i, '');
+    const bare = line.replace(/^\s*(\[[^\]]*\]\s*)*/, ''); // "[0:00] [Context] SEE: ..." is still a picture line
+    if (/^\s*(SEE|SHOT|TEXT|#)/.test(bare)) continue; // only what is said
+    const said = bare.replace(/^\s*(HEAR|VO)\s*:?/i, '');
     for (const m of said.matchAll(/(^|[.!?]\s+|\s)((?:[A-Z][\p{L}'-]+)(?:\s+[A-Z][\p{L}'-]+)*)/gu)) {
       const first = m.index === 0 || /[.!?]\s+$/.test(m[1]) || /^\s*$/.test(said.slice(0, m.index + m[1].length));
       const words = m[2].split(/\s+/).filter((w, i) => !(i === 0 && first) && !COMMON.has(w));
@@ -23,7 +24,7 @@ export function names(text) {
   }
   return [...found];
 }
-export const sheet = t => Object.fromEntries(t.split(/\r?\n/).map(l => l.match(/^\s*[-*]?\s*(.+?)\s*=\s*(.+?)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]));
+export const sheet = t => Object.fromEntries(t.split(/\r?\n/).filter(l => !/^\s*#/.test(l)).map(l => l.match(/^\s*[-*]?\s*(.+?)\s*=\s*(.+?)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]));
 export const spoken = (text, S) => Object.entries(S).sort((a, b) => b[0].length - a[0].length).reduce((t, [n, s]) => t.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), s), text);
 
 const argv = process.argv.slice(2);
@@ -31,6 +32,7 @@ if (argv[0] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };
   const n = names('HEAR: Then Odysseus sailed past Scylla and Charybdis. The gods watched.\nSEE: Ithaca at dawn');
   ok(n.includes('Odysseus') && n.includes('Scylla') && n.includes('Charybdis') && !n.includes('Then') && !n.includes('Ithaca'), 'finds the said names only: ' + n);
+  ok(!names('[0:00] [Context] SEE: a wide sky  TEXT: WHY NOT PURPLE?\nHEAR: The sky.').length, 'a timed picture line is not said');
   ok(spoken('Odysseus met Odysseus', sheet('Odysseus = oh-DISS-ee-us')) === 'oh-DISS-ee-us met oh-DISS-ee-us', 'swaps names for the voice');
   console.log('say self-test: ok'); process.exit(0);
 }

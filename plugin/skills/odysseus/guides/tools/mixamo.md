@@ -6,7 +6,7 @@
 
 ## Method
 
-1. **Export the character** from Blender as FBX in a T-pose or A-pose, one mesh, no rig.
+1. **Export the character** from Blender as FBX in a T-pose or A-pose, one mesh, no rig (a Meshy character goes through Blender first: its own file errors here; `guides/tools/meshy.md`).
 2. **Upload**, place the markers (chin, wrists, elbows, knees, groin), let it rig.
 3. **Pick motions**; set "In Place" for walks that the camera or a path will carry; download as FBX, 30 fps, with skin for the first and without skin for the rest.
 4. **Bring into the tool:** Blender (import FBX, then combine actions in the NLA editor), Unreal or Godot (retarget to the skeleton).
@@ -14,7 +14,7 @@
 
 ## Pitfalls
 
-Feet sliding (match the walk's speed to the path, or use "In Place" and move the root); hands through the body on bulky characters (adjust the arm spacing slider); everyone using the same idle in step (offset the start frames).
+Feet sliding (match the walk's speed to the path, or use "In Place" and move the root); hands through the body on bulky characters (adjust the arm spacing slider); everyone using the same idle in step (offset the start frames). More free motions: the Quaternius Universal Animation Library (CC0). A creature or object that is not a humanoid: rig it with UniRig instead (`guides/tools/blender.md`, "Rigging something that is not a person").
 
 ## Styles it makes best
 

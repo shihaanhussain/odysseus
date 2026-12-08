@@ -9,7 +9,7 @@ node scripts/camera.mjs --say "MCU, low, slow push in"   # one camera sentence
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Shot 04 · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
 <!-- /contents -->
 
 ## When to use a video model

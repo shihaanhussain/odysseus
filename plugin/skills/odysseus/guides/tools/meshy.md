@@ -1,0 +1,27 @@
+# Meshy: a rigged 3D character from two pictures
+
+**Use it for** a game-ready, low-poly (about 7,000 to 20,000 triangles), textured character with a full skeleton, hands included, in about 15 minutes: a hero for a Blender or game-engine film, a mascot, a cast for a series. **Not for** a talking face (generated characters come out with the mouth sealed; key a jaw bone at most), a real person's likeness, or a character that must match an existing one exactly (model it, or use MPFB).
+
+**Licence and cost.** Meshy is a paid website (https://www.meshy.ai), not open source: about 30 to 35 credits a character (20 to 25 for the mesh, 10 for the texture), roughly $0.15. Quote it and get the maker's yes (`spend.mjs --check`). The two pictures (any connected image model, or free in Gemini or ChatGPT) and the rig (Mixamo, `guides/tools/mixamo.md`) cost nothing. Claude cannot log in for the maker: the Meshy and Mixamo steps are theirs unless a connector does them.
+
+## Method
+
+1. **Front picture.** One character, full body, straight-on front view in a strict T-pose: arms straight out and level at the shoulders, hands open and flat with palms down, legs straight with a gap between them, feet shoulder-width apart, hands empty (weapons and bags worn on the body), loose cloth hanging still. Long lens with no perspective, the whole body with an even white margin, square, pure white background with no floor or shadow, soft even light, no text or other figures. Paste the character card word for word; add one art style line (painted, anime, stylised 3D, realistic, chibi or low poly). The card decides what the character looks like; the style only decides how it is drawn; the pose and background rules win over both.
+2. **Top picture.** In the same chat (or with the front picture attached): the same character, same style, seen from directly above while still standing in the same T-pose, front facing the bottom of the image, at the same scale. Hands flat with the backs up and **all five fingers spread wide with white between them**, thumbs well away. This picture is what keeps the fingers apart: from the front they overlap, the mesh fuses them, and the rig's finger bones have nothing to bend.
+3. **Check both before paying.** Arms level, the whole body in frame, five spread fingers on each hand, the top of the head (not the face) in the top view, nothing touching the edges. Fix a miss by editing in the same chat, not by starting again.
+4. **Mesh.** Meshy, Image to 3D: the front picture, Multi-view on, add the top picture. Turn on Low-Poly with the "more faces" setting for 7k to 20k triangles (fewer goes too low for a hero).
+5. **Texture** with the same front picture: PBR on, 2K.
+6. **Through Blender, then Mixamo.** Import the FBX or GLB into Blender and export it again as FBX (selected objects, path mode Copy, embed textures). Meshy's own file errors in Mixamo. Then rig with the Standard Skeleton (65 bones) as in `guides/tools/mixamo.md`, and import the rigged FBX back into Blender.
+
+## Extras
+
+- **Toon look** for anime and stylised characters (EEVEE): Principled BSDF into Shader to RGB, into a Color Ramp set to Constant with a white stop near 0.045, as the factor of a Mix. Feed the texture through two Hue/Saturation/Value nodes, value about 1.8 for the lit side and 0.4 for the shadow side, into the Mix. Match the finish to the film's look (`guides/blender.md`).
+- **Extra bones** (a tail, a cape, a jaw or beak): add them on top of the Mixamo rig and leave every `mixamorig` bone untouched, so stock motions still fit.
+
+## Pitfalls
+
+Fingers fused into a mitten (no top view, or fingers not spread in it); a mesh too heavy to animate (use the low-poly option); a weapon in the hand at T-pose (it fuses to the hand: sheathe it, add it as a prop later); a different character in the top view (check it against the front before the mesh); knees and elbows that crumple when bent (clean the topology with QRemeshify before rigging, `guides/tools/blender.md`).
+
+## Styles it makes best
+
+`low-poly`, `game-engine-scenes`, `machinima-real-time-engine`, `giant-set-tiny-figures`.

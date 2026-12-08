@@ -27,6 +27,7 @@ export const STYLES = {
   bold: { for: 'Shorts, Reels, TikTok talking heads: two to four words, heavy, high in the safe area', font: 'Arial Black', size: 0.054, bold: 1, y: 0.62, words: 3, outline: 0.0045, shadow: 0.002, box: 0, upper: 1 },
   karaoke: { for: 'podcast clips and fast talk: the spoken word lights up in the accent colour (needs word timings)', font: 'Arial Black', size: 0.05, bold: 1, y: 0.62, words: 4, outline: 0.0045, shadow: 0.002, box: 0, upper: 1, karaoke: 1 },
   boxed: { for: 'hooks and key lines: dark words on a solid accent bar, like a label', font: 'Arial Black', size: 0.046, bold: 1, y: 0.6, words: 5, outline: 0.009, shadow: 0, box: 2, upper: 0 },
+  pop: { for: 'fast money and business Shorts: one big word at a time that bounces in, numbers and amounts in the accent colour (pairs with punch-in zooms)', font: 'Arial Black', size: 0.07, bold: 1, y: 0.6, words: 1, outline: 0.006, shadow: 0.002, box: 0, upper: 1, pop: 1 },
   quiet: { for: 'calm vlogs, aesthetic and personal films: small lowercase, soft shadow, low', font: 'Georgia', size: 0.036, bold: 0, y: 0.86, words: 0, outline: 0, shadow: 0.0025, box: 0, upper: 0, lower: 1 }
 };
 if (a.styles) { for (const [k, s] of Object.entries(STYLES)) console.log(k.padEnd(8), s.for); console.log('\nUse --style <name>. --font and --accent take your brand font and colour. --demo shows them all on one frame.'); process.exit(0); }
@@ -152,7 +153,10 @@ export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = 
       });
     } else {
       const ls = lines(caseOf(raw), maxLine).map(esc).join('\\N');
-      ev.push(`Dialogue: 0,${assTime(c.start)},${assTime(Math.max(end, c.start + 0.3))},Main,,0,0,0,,${pos}${per ? '{\\fad(60,0)}' : ''}${ls}`);
+      // pop: each word bounces in; numbers and amounts stay bigger and in the accent colour
+      const key = S.pop && /[0-9$€£¥%]/.test(raw), big = key ? 118 : 100;
+      const fx = S.pop ? `{\\fscx72\\fscy72\\t(0,90,\\fscx${big + 12}\\fscy${big + 12})\\t(90,170,\\fscx${big}\\fscy${big})${key ? '\\c' + bgr(accent) : ''}}` : per ? '{\\fad(60,0)}' : '';
+      ev.push(`Dialogue: 0,${assTime(c.start)},${assTime(Math.max(end, Math.min(c.start + 0.3, caps[k + 1] ? caps[k + 1].start : Infinity)))},Main,,0,0,0,,${pos}${fx}${ls}`);
     }
   });
   // the subtitle file to upload is always proper subtitles: sentences on up to two lines of 42, at least 0.83 s, never overlapping

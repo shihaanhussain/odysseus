@@ -33,7 +33,7 @@ From safest to riskiest:
 
 1. **Your own:** you shot, drew, recorded, wrote or generated it on a plan whose terms give you the rights.
 2. **Public domain:** check why it is free. "Old" is not a reason; the year and the country are.
-3. **CC0 and CC BY:** free with credit (BY). Read the version and the credit rule.
+3. **CC0 and CC BY:** free with credit (BY). Read the version and the credit rule. Openverse (openverse.org, with a public API) searches millions of openly licensed images and sounds at once and gives the credit line for each.
 4. **Libraries made for creators:** YouTube Audio Library, the platform's own sounds (only on that platform), stock sites with a licence you paid for or that allows your use.
 5. **CC BY-NC (non-commercial):** not for a channel that earns money, sponsored videos or client work.
 6. **CC BY-ND (no derivatives):** you may not cut, crop, colour or remix it.

@@ -1,14 +1,14 @@
 # Worked example: the Odysseus launch film
 
-The real launch film (35 s, 9:16), taken through all 21 stages with `scripts/project.mjs`. Every file here is the one the film was made from. Watch it: [docs/films/launch.mp4](../../../../../docs/films/launch.mp4). The molasses example (`../project-molasses/`) shows a first video; this one shows a pro video, made with no camera, no video model and only a voice paid for.
+The real launch film (35 s, 9:16), taken through all 21 stages with `scripts/project.mjs`. Every file here is the one the film was made from. Watch it with sound: [launch.mp4](https://shihaanhussain.github.io/odysseus/films/launch.mp4) (the file itself is docs/films/launch.mp4). The molasses example (`../project-molasses/`) shows a first video; this one shows a pro video, made with no camera, no video model and only a voice paid for.
 
-**Made with version 3.24.0, so the film is out of date in one line.** At 0:22 it says "21 agents" and "nothing moves until you say yes". Today there are 26 agents: 21 on every road, plus 5 for film shoots (finance, crew, locations, schedule, deliver), added only when real people or places are filmed. The maker is asked at two stops (before anything is made, and before it goes out) plus posting, and every price and the first paid test shot also wait for their yes. The other stages are approved by their own checks, and the maker sees them at the next stop. The files below stay as the film was made, so they still say 21.
+**Made with version 3.24.0, so the film is out of date in one line.** At 0:22 it says "21 agents" and "nothing moves until you say yes". Today there are 26 agents: 21 on every road, plus 5 for film shoots (finance, crew, locations, schedule, deliver), added only when real people or places are filmed. The maker is asked at two stops (before anything is made, and before it goes out) plus posting, and every price and the first paid test shot also wait for their yes. The other stages are approved by their own checks, and the maker sees them at the next stop. The files below stay as the film was made, so they still say 21. One change since: on 2026-12-08 the style count went from 4,835 to 5,001, so the opening line was re-voiced in the same Fish voice and the counter re-rendered.
 
 | Stage | File | What it shows |
 |---|---|---|
 | 0 What is it for | `brief.md` (first five lines), `project.json` | The intake answers, written by `project.mjs new --who --will --have --edge ...` |
 | 1 Idea | `ideas.txt` | Four ideas scored; `ideas.mjs --score` ranks the flood-to-films idea first |
-| 2 Research | `facts.md` | Every number and name in the voice with two sources, including why the voice says 4,800 while the screen shows 4,835 |
+| 2 Research | `facts.md` | Every number and name in the voice with two sources, including where the 5,001 in the voice and on screen comes from |
 | 3 Plan | `brief.md`, `budget.txt` | All 20 brief lines; the only cost is the voice |
 | 3c Rights | `rights.md` | Seven assets with licences: our own pictures and films, a paid voice, code music, two open fonts, a brand named without its logo; labels decided |
 | 4 Script | `beats.md`, `script.txt` | The beat-labelled script (contrarian snapback, peaks, payoff) and the board script with SEE, HEAR and SHOT |

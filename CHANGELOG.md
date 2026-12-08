@@ -1,11 +1,18 @@
 # Changelog
 
-## 3.43.0
+## 3.44.0
 
+- **The watchdog, the 27th agent** (guides/watchdog.md): the studio executive nothing gets past. Every hand-in on the road goes to it before the maker: it runs the stage's checks again (`watchdog.mjs review`), watches every frame of a cut or an export in its cinema (frame audit, flag sheet, black and held frames, handover), asks the hard questions (one set per stage), and gives the verdict (`watchdog.mjs verdict --approve` with notes, or `--back "notes"`, which returns the stage to its agent). `agents.mjs gate` hands to the watchdog first, `agents.mjs go` stops for its review, the maker's approve is refused without its yes, and `agents.mjs brief watchdog <stage>` is its brief. The only stage it skips is one not on the road.
 - **Gates, not checklists**, after a long form shipped with skips and a strobe that a frame-by-frame audit would have caught. Every one of the 26 agents now has a gate in its brief: the check that refuses, run before hand-in, and a list of the checks that ran with their numbers. A hand mark (`project.mjs done`) never gets past a failing gate.
-- `frames.mjs`: `audit` (every frame of the delivered file: skips, flashes, strobes, planned flashes allowed), `cuts` and `edl` (no borrowed piece crosses a source cut, none under 0.4 s), `handover` (the audit is newer than the file and clean, the edit passes, qc passed; prints what was checked).
+- `framegate.mjs`: `audit` (every frame of the delivered file: skips, flashes, strobes, planned flashes allowed), `cuts` and `edl` (no borrowed piece crosses a source cut, none under 0.4 s), `handover` (the audit is newer than the file and clean, the edit passes, qc passed; prints what was checked).
 - Re-timing re-opens every cut: a changed voice, script or edit list re-opens the edit and every stage after it. `watch.mjs` refuses to start a render on an edit that fails. `qc.mjs` runs the frame audit on the delivered file every time; finish needs qc newer than the export, package needs the handover to pass, light needs one filled card per scene, make refuses clips with flags.
 - `camera.mjs --check` refuses a fly-through of repeated objects (rings, columns, posts) that strobes; guides/camera.md says why.
+- The frame gate is framegate.mjs; frames.mjs stays the look-at scanner of guides/audit.md.
+
+## 3.43.0
+
+- **5,001 styles.** 91 new styles, each a genuine gap found by checking about 880 candidates against all 4,910 by name, by search and by exact text: folk art and crafts of the world (Kolam, Bojagi, Hmong story cloth, Ghanaian movie posters, Lotería), photo and print processes (anthotype, chemigram, cliché-verre, pochoir), science imaging (cymatics, photoelasticity, bubble chamber), old screens (teletext, PETSCII, nixie tubes, Mode 7), Japanese subcultures, paper and film tricks, signs and print (ghost signs, nose art, ambigram, field guide plate, bestiary).
+- Each has its own picture (checked by eye; eight redone to drop real brands, titles and look-alike faces), an image prompt, a negative prompt and a hand-written video note (data/video/styles-gaps.txt).
 
 ## 3.42.0
 
