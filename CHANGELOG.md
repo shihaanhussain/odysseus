@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.54.0
+
+- **Story rules: 20 more, about 80 in all.** Added MacGuffin, motif, running gag, cold open, central dramatic question, framing device, flashback and flash-forward, scene and sequel, dilemma (the crisis choice), parallel action, unreliable narrator, character introduction, point of view, status, subtext, comic relief, pathetic fallacy and direct address, and two traps: plot armour and "it was all a dream".
+- `script.mjs --check` warns when a script ends with "it was all a dream" or the hero waking up.
+
 ## 3.53.0
 
 - **Story rules: the full list, in every script by default.** guides/script.md now has about 60 named story rules in six groups, each with what it does and how to use it in a video: set-up and payoff (Chekhov's gun, gunman and skill, foreshadowing, fair play, red herring, callback and bookend, conservation of detail, Sanderson's first law, no deus ex machina), shape (modern arc, three acts, Freytag, Fichtean curve, in medias res, hero's journey, Harmon's story circle, Save the Cat, Pixar story spine, kishōtenketsu, inciting incident, midpoint, all is lost, climax, denouement), tension (stakes, escalation, ticking clock, but and therefore, try-fail cycles, open loops, mystery box, Hitchcock's bomb, cliffhanger, rule of three, reversal, recognition, McKee's gap, value shift), character (want vs need, goal-motivation-conflict, the lie, flaw, agency, save the cat, arc, foil, villain), telling (show don't tell, iceberg, enter late leave early, Vonnegut's rules, kill your darlings, no info-dumps, promise of the premise, theme, contrast, unity of action, catharsis, Kuleshov) and the traps to avoid. Always rules hold for every script; pick rules are noted.

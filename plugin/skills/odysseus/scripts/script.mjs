@@ -122,6 +122,7 @@ if (words.length >= 60 && sentences.length >= 4) {
   const open = keys(sentences.slice(0, 2)), shared = [...keys(sentences.slice(-2))].filter(w => open.has(w));
   if (shared.length) ok(`The ending echoes the opening (${shared.slice(0, 3).join(', ')}).`);
   else warn('The ending shares nothing with the opening. Bookend it: bring back the first picture, object or question, now changed.');
+  if (/\b(it was (all )?(just )?a dream|(then )?(he|she|i|they) woke up)\b/i.test(sentences.slice(-3).join(' '))) warn('The ending is "it was all a dream": it cancels the story, so nothing mattered. End on a real change.');
   // Ticking clock: a note, not a fail; not every story has a deadline
   // Show, don't tell: a note when feelings are named instead of shown
   const told = spoken.match(/\b(felt|feels?|was|were|is|became|got)\s+(so\s+|very\s+)?(sad|happy|angry|scared|afraid|nervous|excited|terrified|lonely|jealous|anxious|furious|heartbroken|desperate|devastated)\b/gi) || [];
