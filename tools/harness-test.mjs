@@ -18,6 +18,32 @@ run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
 run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', '--sheet', 'flags.jpg');
+{ // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');
+  fs.writeFileSync(path.join(root, 'talk script.txt'), 'HEAR: So the bridge fell in nineteen forty.\nHEAR: Nobody saw it coming.\n');
+  const words = (name, parts) => { let t = 0.5; const W = []; for (const [s, g] of parts) { for (const w of s.split(' ')) { W.push({ word: w, start: t, end: t + 0.3 }); t += 0.4 } t += g } fs.writeFileSync(path.join(root, name), JSON.stringify(W)) };
+  words('talk bad.json', [['So the bridge.', 0.5], ['um', 0.1], ['So the bridge fell in', 0.9], ['nineteen forty.', 1.2], ['Nobody saw it coming.', 0]]);
+  words('talk good.json', [['So the bridge fell in', 0.9], ['nineteen forty.', 0.3], ['Nobody saw it coming.', 0]]);
+  refuse('tighten refuses a retake, a filler and a gap in talking footage', /REFUSED[\s\S]*retake[\s\S]*Tighten:/, S('tighten.mjs'), 'talk.mp4', 'talk script.txt', '--words', 'talk bad.json', '--check');
+  run('tighten passes a tight cut and keeps the pause before a number', /nothing to cut[\s\S]*1 pause before a number/, S('tighten.mjs'), 'talk.mp4', 'talk script.txt', '--words', 'talk good.json', '--check');
+  for (const [n, s] of [['loop good.mp4', '2'], ['loop bad.mp4', '1.5']]) ff('-f', 'lavfi', '-i', `color=c=black:s=128x128:r=30:d=${s}`, '-f', 'lavfi', '-i', `color=c=white:s=20x20:r=30:d=${s}`, '-filter_complex', "[0][1]overlay=x='54+40*sin(2*PI*t/2)':y=54:format=yuv444", '-pix_fmt', 'yuv444p', n);
+  refuse('the loop seam refuses a jump', /jumps at the seam/, S('review.mjs'), 'loop bad.mp4', '--loop');
+  run('the loop seam joins a true loop', /Loop seam:.*joins/, S('review.mjs'), 'loop good.mp4', '--loop');
+  const cue = (n, ex) => ff('-f', 'lavfi', '-i', 'color=c=red:s=64x36:r=30:d=7', '-f', 'lavfi', '-i', 'color=c=blue:s=64x36:r=30:d=7', '-f', 'lavfi', '-i', `aevalsrc='${ex}':s=16000:d=7`, '-filter_complex', "[0][1]overlay=enable='gte(mod(t,2),1)'[v]", '-map', '[v]', '-map', '2:a', '-c:a', 'pcm_s16le', '-pix_fmt', 'yuv420p', n);
+  cue('beat good.mkv', '0.9*random(0)*lt(mod(t,1),0.03)*gte(t,0.5)'); cue('beat bad.mkv', '0.9*random(0)*(lt(mod(t,1),0.03)*gte(t,0.5)*lt(t,4.5)+between(t,4.05,4.08))+0.2*random(1)*between(t,1.9,1.999)*(t-1.9)/0.1');
+  refuse('a music-led cut refuses missing hits, a short whoosh and a smear', /needs 70%[\s\S]*swells in under 0\.2 s[\s\S]*two hits within 80 ms/, S('cues.mjs'), 'beat bad.mkv', '--music-led');
+  run('a music-led cut with a hit on every cut passes', /6 cuts with a sound/, S('cues.mjs'), 'beat good.mkv', '--music-led');
+  const font = process.platform === 'win32' ? 'C\\:/Windows/Fonts/arial.ttf' : '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+  for (const [n, y] of [['safe good.mp4', 1000], ['safe bad.mp4', 1500]]) ff('-f', 'lavfi', '-i', 'color=c=0x334455:s=1080x1920:r=30:d=2', '-vf', `drawtext=fontfile='${font}':text='Bridges fall slowly':fontsize=80:fontcolor=white:x=(w-text_w)/2:y=${y}`, '-pix_fmt', 'yuv420p', n);
+  const qs = f => spawnSync(process.execPath, [S('qc.mjs'), f, '--strict-safe'], { cwd: root, encoding: 'utf8', timeout: 600000 }), g = qs('safe good.mp4'), b = qs('safe bad.mp4');
+  const ok = g.status === 0 && ((b.status === 2 && /below y 1426/.test(b.stdout)) || (b.status === 0 && /not measured/.test(b.stdout))) && !/\n\s+at /.test(b.stdout + b.stderr); if (!ok) bad++;
+  console.log((ok ? 'ok   ' : 'FAIL ') + 'the stricter app safe zone refuses a caption on the bottom rail (or says the OCR is missing)' + (ok ? '' : '\n' + g.stdout + b.stdout + b.stderr));
+  // the purpose check: a first sentence that names the audience while Who is still a guess
+  const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'cat brief', '--in', root], { cwd: root, encoding: 'utf8' }), cat = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1];
+  if (cat) fs.writeFileSync(path.join(cat.trim(), 'brief.md'), 'A short for cat owners.\n\n**Who:** cat owners (guess)\n');
+  run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
+}
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
 run('light mode', /Done:[\s\S]*captions: (bold|not burned in)[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');

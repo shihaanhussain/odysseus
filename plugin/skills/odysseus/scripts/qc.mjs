@@ -6,6 +6,10 @@
 //     colour-blind sheet: six frames (and the thumbnail) as seen with red-green colour blindness, to look at before the stop
 //     frame audit (framegate.mjs): every frame of this file; a skip, a flash or a strobe fails unless --planned lists its seconds
 //     captions (--ass): text at least 4% of the frame high, with an outline or a box, so it reads on a phone over any picture
+//     --strict-safe (a vertical film): every caption and title the OCR reads on the frames (ocr.mjs, RapidOCR) sits inside the
+//       stricter app safe zone, on 1080 by 1920: x 71 to 1027, y 347 to 1426, and below y 868 only x 71 to 886 (the like and share
+//       buttons). Reads film.mp4.ocr.json when it is newer than the film, else runs ocr.mjs; --except @SuppA,logo skips a watermark.
+//       Without the OCR model it says so and the eye check stands (the caption designer on the frame sheet).
 //   With --project it writes out/qc.txt; the finish stage is done only when it says PASS.
 //   node scripts/qc.mjs test
 import './oops.js'; // plain-English errors
@@ -44,6 +48,15 @@ export function captionsOk(ass) {
   return [!bad.length, bad.join('; ') || 'captions are big enough and outlined'];
 }
 
+// the stricter app safe zone, for a box [x0, y0, x1, y1] given as fractions of the frame: '' when inside, else where it spills
+export function strictSafe([x0, y0, x1, y1]) {
+  const X0 = x0 * 1080, X1 = x1 * 1080, Y0 = y0 * 1920, Y1 = y1 * 1920, why = [];
+  if (X0 < 71) why.push('left of x 71'); if (X1 > 1027) why.push('right of x 1027');
+  if (Y0 < 347) why.push('above y 347'); if (Y1 > 1426) why.push('below y 1426');
+  if (Y1 > 868 && X1 > 886 && X1 <= 1027) why.push('right of x 886 below y 868, under the buttons');
+  return why.join(', ');
+}
+
 if (process.argv[2] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } }, px = v => Array.from({ length: TILES }, () => v);
   const strobe = Array.from({ length: 48 }, (_, i) => px(i % 2 ? [250, 250, 250] : [10, 10, 10]));
@@ -53,12 +66,16 @@ if (process.argv[2] === 'test') {
   const redf = Array.from({ length: 48 }, (_, i) => px(i % 3 ? [240, 20, 20] : [40, 40, 40])); ok(flashes(redf, 24).red > 3, 'red flashing fails');
   const ass = 'PlayResY: 1920\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, Outline, BorderStyle\n';
   ok(captionsOk(ass + 'Style: Bold,Arial,96,&H00FFFFFF,4,1')[0], 'big outlined captions pass'); ok(!captionsOk(ass + 'Style: Thin,Arial,40,&H00FFFFFF,0,1')[0], 'small bare captions fail');
+  const bx = (x0, y0, x1, y1) => [x0 / 1080, y0 / 1920, x1 / 1080, y1 / 1920];
+  ok(!strictSafe(bx(140, 1000, 860, 1100)), 'a caption in the middle passes'); ok(/below y 1426/.test(strictSafe(bx(140, 1500, 860, 1560))), 'a caption on the bottom rail fails');
+  ok(/under the buttons/.test(strictSafe(bx(140, 1000, 960, 1100))), 'a caption under the like buttons fails'); ok(!strictSafe(bx(140, 500, 1000, 600)), 'a wide title up high passes');
+  ok(/above y 347/.test(strictSafe(bx(140, 200, 860, 300))), 'a title under the top bar fails');
   console.log('qc self-test: ok'); process.exit(0);
 }
 
 const argv = process.argv.slice(2), o = {}, pos = [];
-for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[++i]; else pos.push(argv[i]);
-const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass] [--planned 12.3,45.1]'); process.exit(1); }
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass] [--planned 12.3,45.1] [--strict-safe] [--except @name]'); process.exit(1); }
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
 const [fr, dur] = probe.stdout.trim().split(/\r?\n/), [n1, n2] = fr.split('/').map(Number), fps = n1 / (n2 || 1), secs = +dur;
 // every frame shrunk to a 4 x 4 grid of average colours: enough to see what changes over each quarter of the screen
@@ -72,6 +89,29 @@ L.push(fail.length ? `FLASHING: ${fail.join('; ')}. Slow it down, shrink it to u
   const line = (fa.stdout.match(/^Frame audit:.*$/m) || ['Frame audit: could not run (' + (fa.stderr || '').trim().slice(0, 80) + ')'])[0].replace(/ Written:.*$/, '');
   L.push(line + (fa.status === 2 ? ' Flags: ' + fa.stdout.split('\n').filter(l => l.startsWith('FLAG')).map(l => l.slice(7).trim()).join('; ') : '')); if (fa.status) fail.push('frame audit'); }
 if (o.ass) { const [ok, why] = captionsOk(fs.readFileSync(o.ass, 'utf8')); L.push(`Captions: ${why}.`); if (!ok) fail.push('captions'); }
+if (o['strict-safe']) {
+  const dim = (spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout || '').trim().split(',').map(Number);
+  if (!(dim[1] > dim[0])) L.push('Strict safe zone: not judged, the film is not vertical (the app overlays sit on a 9:16 frame).');
+  else {
+    let jf = o.ocr && o.ocr !== true ? String(o.ocr) : video + '.ocr.json', note = '';
+    if (!(fs.existsSync(jf) && fs.statSync(jf).mtimeMs >= fs.statSync(video).mtimeMs)) {
+      const tmpWords = path.join(path.dirname(path.resolve(video)), '.qc-words.txt'); if (!o.project || o.project === true) fs.writeFileSync(tmpWords, 'x\n');
+      const r = spawnSync(process.execPath, [decodeURIComponent(new URL('./ocr.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), video, ...(o.project && o.project !== true ? ['--project', o.project] : ['--words', tmpWords]), '--out', jf], { encoding: 'utf8', timeout: 1800000 });
+      fs.rmSync(tmpWords, { force: true }); if (r.status === 1) { note = (r.stderr || '').split('\n')[0].slice(0, 160); jf = ''; }
+    }
+    if (!jf) L.push(`Strict safe zone: not measured (${note}); the eye check stands: every caption and title on the frame sheet against x 71 to 1027, y 347 to 1426, x under 886 below y 868.`);
+    else {
+      const J = JSON.parse(fs.readFileSync(jf, 'utf8')), skip = new Set(String(o.except && o.except !== true ? o.except : '').toLowerCase().split(',').filter(Boolean)), out = [];
+      let n = 0; for (const c of Object.values(J.clips || {})) for (const f of c.frames_ || []) for (const w of f.words || []) {
+        if (w.conf < 0.6 || skip.has(String(w.text).toLowerCase().trim())) continue; n++;
+        const why = strictSafe(w.box); if (why) out.push(`"${w.text}" at ${(+String(f.frame).replace(/\D/g, '') - 1).toFixed(0)} s (${why})`);
+      }
+      const uniq = [...new Set(out)];
+      L.push(uniq.length ? `STRICT SAFE ZONE: ${uniq.length} caption or title box${uniq.length > 1 ? 'es' : ''} outside x 71 to 1027, y 347 to 1426 (x under 886 below y 868): ${uniq.slice(0, 10).join('; ')}. Move them in, then check again.` : `Strict safe zone: passes (${n} words read, every one inside the app overlays' safe zone).`);
+      if (uniq.length) fail.push('strict safe zone');
+    }
+  }
+}
 // colour-blind sheet: top row as made, then red-green (deuteranopia) and red-weak (protanopia)
 const sheet = path.join(path.dirname(path.resolve(video)), path.basename(video, path.extname(video)) + '_seen.jpg'), ts = [0.1, 0.25, 0.4, 0.55, 0.7, 0.9].map(f => (secs * f).toFixed(2));
 const M = { deut: '0.367:0.861:-0.228:0:0.280:0.673:0.047:0:-0.012:0.043:0.969', prot: '0.152:1.053:-0.205:0:0.115:0.786:0.099:0:-0.004:-0.048:1.052' };

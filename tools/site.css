@@ -33,7 +33,7 @@ h2 { font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; margin: 56px 0 14px;
 h3 { font-size: 20px; line-height: 1.2; margin: 32px 0 8px; letter-spacing: -0.01em; }
 p { margin: 0 0 16px; }
 b, strong { font-weight: 600; }
-code { font: 0.9em ui-monospace, 'Cascadia Code', Consolas, monospace; background: var(--s2); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+code { font: 0.9em ui-monospace, 'Cascadia Mono', Consolas, monospace; background: var(--s2); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
 pre {
   white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; padding: 16px 18px;
   background: var(--s1); border: 1px solid var(--line); border-radius: 14px; font: inherit; color: var(--body);
@@ -125,7 +125,7 @@ summary::marker { color: var(--lime); }
 .read > h2:first-child { margin-top: 48px; }
 article.read { color: var(--body); font-size: 17px; line-height: 1.65; padding-top: 32px; }
 article.read h2, article.read h3, article.read b { color: var(--paper); }
-article.read pre { font: 14px/1.55 ui-monospace, 'Cascadia Code', Consolas, monospace; }
+article.read pre { font: 14px/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 article.read ul, article.read ol { padding-left: 22px; margin: 0 0 18px; }
 article.read li { margin-bottom: 6px; }
 article.read li::marker { color: var(--soft); }
