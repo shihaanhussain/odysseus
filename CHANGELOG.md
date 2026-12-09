@@ -6,14 +6,8 @@
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
 
+
 ## 3.69.0
-
-- **blockout.mjs and series.mjs (new in 3.68.0) start through a linked folder too**: their start check now compares real paths, which the harness test asks of every script.
-- **Updates find main, not only the last tag**: `update.mjs` read only release tags, so a maker on 3.55.0 heard "newest" while main was at 3.66.0. It now reads main's VERSION too and installs from main when main is ahead. A copy installed by Claude Code's plugin manager is no longer overwritten in place: the updater prints the two `claude plugin` commands instead.
-- **A linked skill folder is tested on every system**: the harness test runs toolbox, captions, edit and ways through a symlink (a junction on Windows), and refuses any script whose start check compares paths without resolving links. It fails on the old bug.
-- **Prices are remembered**: every `spend.mjs --add` also goes into the brain's `prices.jsonl`; `spend.mjs --price "seedance 720p"` gives what a tool really cost before, across projects; `--quoted` says out loud when a quote missed by more than 20% (the storybook clip was quoted from a table and a video reference doubled it). guides/models.md points to both.
-
-## 3.68.0
 
 The storybook test shot (an 8 s orbit round a painted clockmaker, 2026-12-09) was made by hand around Odysseus. Its steps are now part of the skill:
 
@@ -21,6 +15,13 @@ The storybook test shot (an 8 s orbit round a painted clockmaker, 2026-12-09) wa
 - **The camera-reference route** (guides/ai-video.md, "Camera reference"; guides/blender.md): blockout, start frame painted over the first frame with the character sheet, Seedance 2.5 with image and video references and a prompt that says what each controls, the pillar-wipe join, and the real prices (4,160 credits for 8 s at 720p with one video reference, 8,640 at 1080p; 4,530 for the whole test shot).
 - **A fuller drafted breakdown** (brain.mjs study): the draft from 3.65.0 now also gives the shot rhythm (first third against last third), the held shot, a likely end card, shots that return to an earlier look, repeated phrases, the light key, the title, the like rate and how often something new happens, every line marked (auto).
 - **The series bible as one file** (scripts/series.mjs, guides/kits.md): series.json holds the style prompt, the character and location cards word for word, the approved reference pictures, the clip price and each episode's shot list. `check` refuses blank cards, unapproved or missing pictures and shots naming someone not in the bible; `budget` totals clips × price × expected retakes per episode; `episode` writes each episode's brief from the bible and refuses until the maker has said yes to the budget. `loop.mjs channel --kind series` now makes series.json.
+- **blockout.mjs and series.mjs start through a linked folder too**: their start check now compares real paths, which the harness test asks of every script.
+
+## 3.68.0
+
+- **Updates find main, not only the last tag**: `update.mjs` read only release tags, so a maker on 3.55.0 heard "newest" while main was at 3.66.0. It now reads main's VERSION too and installs from main when main is ahead. A copy installed by Claude Code's plugin manager is no longer overwritten in place: the updater prints the two `claude plugin` commands instead.
+- **A linked skill folder is tested on every system**: the harness test runs toolbox, captions, edit and ways through a symlink (a junction on Windows), and refuses any script whose start check compares paths without resolving links. It fails on the old bug.
+- **Prices are remembered**: every `spend.mjs --add` also goes into the brain's `prices.jsonl`; `spend.mjs --price "seedance 720p"` gives what a tool really cost before, across projects; `--quoted` says out loud when a quote missed by more than 20% (the storybook clip was quoted from a table and a video reference doubled it). guides/models.md points to both.
 
 ## 3.67.0
 
