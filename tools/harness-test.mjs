@@ -11,6 +11,8 @@ run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');
 run('mix', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--mix', 'film-noir', '--subject', 'a market');
 run('plan', /Accept it only/i, S('find.mjs'), '--video', 'stick-figure', '--subject', 'why the sky is blue', '--seconds', '30', '--shape', '9:16');
+run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
+run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
 run('still sheet', /wrote/, S('render.mjs'), 'a film/film.html', 'sheet.jpg', '--still', '0.5,1', '--shape', '640x360');
 run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12', '--shape', '640x360');

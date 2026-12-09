@@ -9,6 +9,7 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import { tells as humanTells, verdict as humanVerdict } from './humanize.mjs';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -141,6 +142,7 @@ if (o.check) {
     [/(^|\n)\s*(agree|thoughts)\?\s*($|\n)|\b(let that sink in|read that again)\b/, 'engagement bait ("Agree?", "Let that sink in"): end on the point or a real question'],
   ];
   for (const [re, why] of RULES) { const m = low.match(re); if (m) warn.push(`"${m[0].trim()}": ${why}.`); }
+  { const H = humanTells(s, { kind: 'post' }), V = humanVerdict(H, 'post'); for (const t of V.act) if (!warn.some(w => w.toLowerCase().includes(t.quote.toLowerCase()))) warn.push(`"${t.quote}": ${t.name.toLowerCase()} (humanize.mjs, pattern ${t.n}). ${t.fix}`); }
   if (/\u2014/.test(s)) warn.push('An em dash: AI-written posts are full of them. Use a full stop or a comma.');
   const lines = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lines.length >= 6 && lines.every(l => l.split(/\s+/).length <= 10 && !/[.!?].+[.!?]/.test(l))) warn.push('One short sentence per line for the whole post reads as a bot. Write paragraphs and break lines where a person would pause.');

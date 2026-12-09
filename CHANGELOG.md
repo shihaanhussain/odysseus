@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.73.0
+
+- **Words that do not sound AI-written** (guides/humanize.md, `scripts/humanize.mjs`): the 23 patterns of blader/humanizer 4.0.0 (MIT, by Siqi Chen, copied with its licence in `scripts/humanizer/`) for everything a viewer hears or reads: voiceover, dialogue, captions, titles, descriptions, posts and replies. `humanize.mjs check` finds them (not-X-but-Y, one-line closers, staged run-ups such as "here's the catch", arguing with no one, forced triads, dashes, stock words, inflated significance, borrowed authority, chatbot residue) and gives the humanizer's verdict: patterns 1 to 5 need a rewrite on one sighting, weak ones only beside another tell, dialogue and replies are informal. The guide is the rewrite method: around each point, every fact kept, read aloud, the maker's voice.md first.
+- **Made for spoken video:** reads SEE / HEAR scripts and screenplay dialogue; a contrast in the hook or a labelled snapback, headfake or rehook is allowed once a beat; a row of words each cut to its own picture, a list of names and short sentences with verbs are not flagged as fragments; `*emphasis*` marks are read as words; a habit in the maker's voice.md (dashes) is not a tell.
+- **Wired in:** `script.mjs --check`, `promote.mjs --check`, the watchdog's script review and the script stage's gate run it; the writer, packager, publisher and promoter briefs require it for scripts, titles, descriptions and replies. The harness now runs the humanize and Blender kit self-tests.
+
 ## 3.72.0
 
 - **The Blender kit** (`scripts/bkit.mjs`, guides/blender.md "The Blender kit"): 137 checked Blender tools in ten groups (check, render, shot, anim, gpencil, edit, track, rig, physics, build), from the MIT add-on of MifBlender 1.5.4, copied unchanged with its licence (`scripts/blender/SOURCE.md`). Each tool refuses a wrong value with the reason, reads the scene back after it writes, and is one undo step. They run in headless Blender (`run`, `calls`) or through a Blender connector (`connector` prints the Python); nothing is installed in Blender. The book (no edited copies allowed) and the non-open-source MCP server are left out.

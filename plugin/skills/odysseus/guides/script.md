@@ -32,6 +32,7 @@ No model writes an enjoyable script on its own: it writes a clean, forgettable a
 2. **The model shapes, never invents.** It finds the hook in their material, orders it on the method, cuts, tightens and times it, and keeps their words and phrasing wherever they work. It never makes up their experiences, opinions, results or jokes. Where only the maker can answer, it writes `[YOU: the question]` ("[YOU: what did you think when the door opened?]") and leaves it open.
 3. **Rounds led by the maker, at least two.** They read it aloud and mark lines `cut`, `flat`, `not me` or `love`; the model rewrites only the marked lines and keeps the loved ones untouched. A script nobody has read aloud is not ready.
 4. **The checker holds it to this.** `script.mjs --check` flags any `[YOU: ...]` left open and says how much of the script is the maker's own words (from `raw.md`); under about 15% it reads as the model's voice, not theirs.
+5. **No line sounds AI-written.** Last, every line goes through `guides/humanize.md`: `humanize.mjs check script.txt` finds the 23 patterns of the humanizer (a contrast nobody claimed, a closer that repeats, a staged "here's the catch", stock words) and the writer rewrites the passage around its point, keeping every fact. The maker's `voice.md` overrides it, and a labelled snapback, headfake or rehook may keep its contrast.
 
 A maker with no material yet still gets a draft, marked as a draft, full of `[YOU: ...]` questions instead of invented colour. A handwritten script from the maker skips step 1 and 2: the model only checks, times and labels it, and suggests cuts.
 
@@ -345,7 +346,7 @@ Each SEE must add something the HEAR does not say. If they say the same thing, c
 
 ### Labels
 
-Label each line with its beat (Context, Lean, Snapback, Stakes, Headfake...). The checker reads lines that start with `[Beat]` or `[0:12]` and checks the timing against your method.
+Label each line with its beat (Context, Lean, Snapback, Stakes, Headfake...). A `[Snapback]`, `[Headfake]` or `[Rehook]` label also tells `humanize.mjs` that the contrast in that line is meant (guides/humanize.md). The checker reads lines that start with `[Beat]` or `[0:12]` and checks the timing against your method.
 
 ## Step 4. Dialogue
 
