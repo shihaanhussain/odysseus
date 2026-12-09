@@ -1,20 +1,19 @@
 ---
-import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
-import Footer from '../components/Footer.astro';
-import { site, hero, films, road, cta } from '../content/home';
-import pageJs from '../scripts/page.js?raw';
-
-// the live style library (data/styles.json), so the count, numbers and names never go stale
+// The voyage home page, built with scroll-craft (engine in ../scripts/scrollcraft.*, untouched).
+// Words live in ../content/home.ts; pictures in docs/voyage/. `npm run build` publishes docs/index.html.
+import { site, films, road, cta, footer, nav, voyage } from '../content/home';
+import engineJs from '../scripts/scrollcraft.js?raw';
+import engineCss from '../scripts/scrollcraft.css?raw';
 import styles from '../../../data/styles.json';
 import config from '../../../config.json';
+
 const S = styles as { slug: string; name: string; section: string; look: string }[];
 const n = S.length.toLocaleString('en');
 const fill = (s: string) => s.replaceAll('{n}', n);
 const at = (slug: string) => {
-  const i = S.findIndex((x) => x.slug === slug);
-  if (i < 0) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
-  return { ...S[i], code: 'ODY ' + String(i + 1).padStart(4, '0') };
+  const s = S.find((x) => x.slug === slug);
+  if (!s) throw Error(`home.ts names a style that is not in data/styles.json: ${slug}`);
+  return s;
 };
 const base = config.domain ? `https://${config.domain}` : `https://${config.owner.toLowerCase()}.github.io/${config.repo}`;
 const ld = {
@@ -24,331 +23,441 @@ const ld = {
     { '@type': 'SoftwareSourceCode', name: 'Odysseus Claude skill', codeRepository: site.github, programmingLanguage: 'JavaScript', license: 'https://opensource.org/licenses/MIT' },
   ],
 };
-
-// the deck: every film style plus the extras, in library order, each with its film when it has one
-const filmOf = new Map(films.list.map((f) => [f.style, f.file]));
-const slugs = [...new Set([...films.list.map((f) => f.style), ...hero.extra])];
-const deck = slugs.map(at).sort((a, b) => a.code.localeCompare(b.code)).map((s) => ({ ...s, film: filmOf.get(s.slug) || '' }));
-const last = deck.length - 1;
-const angle = (i: number) => +(3 + (81 * i) / last).toFixed(2);
-const pulled = deck.findIndex((s) => s.slug === hero.pulled);
-const first = deck[pulled];
-
-const reel = [...films.specials, ...films.list].map((f) => ({ ...f, style: f.style ? at(f.style) : null }));
-const roadStyle = at(road.style);
+const short = (s: string) => { const t = (s || '').split(/[,.;]/)[0].trim(); return t.length > 70 ? t.slice(0, 68) + '…' : t; };
+const peak = [
+  { slug: '', file: 'odysseus', name: voyage.peak.first.name, look: voyage.peak.first.look },
+  ...voyage.peak.list.map((slug) => { const s = at(slug); return { slug, file: slug, name: s.name, look: short(s.look) }; }),
+];
+const reel = [
+  { file: '', video: road.video, poster: road.poster, name: 'The whole road', title: road.sentence, style: null as null | { slug: string; name: string } },
+  ...[...films.specials, ...films.list].map((f) => ({ file: f.file, video: `films/${f.file}.mp4`, poster: `films/${f.file}.jpg`, name: f.name, title: f.title, style: f.style ? at(f.style) : null })),
+];
+const crewPics = ['ukiyo-e-woodblock', 'thing-explainer', 'roman-mosaic', 'film-noir', 'comic-strip', 'synthwave', 'stained-glass', 'low-poly', 'cross-stitch', 'pop-art', 'tarot-card', 'cave-painting'];
+const links = nav.links.filter((l) => !l.href.startsWith('#'));
+const title = `Odysseus: ${n} animation, motion and image styles, and a Claude skill that makes the films`;
 ---
-<Base
-  title={`Odysseus: ${n} animation, motion and image styles, and a Claude skill that makes the films`}
-  description={fill(site.description)}
-  canonical={base + '/'}
-  image={base + '/cover.jpg'}
->
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
-  <script slot="head" is:inline>document.documentElement.classList.add('js')</script>
-  <Nav />
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="deck-wrap">
-        <div class="deck" data-deck role="listbox" aria-label={`A deck of ${n} styles. Pick a chip to pull it out.`}>
-          <a class="chip cover" href="gallery/" style="--fa:-3deg" aria-label={`Open all ${n} styles`}>
-            <span class="cover-n">{n}</span>
-            <span class="cover-w">styles</span>
-            <span class="cover-r">ODY 0001 to {String(S.length).padStart(4, '0')}</span>
-          </a>
-          {deck.map((s, i) => (
-            <button
-              class="chip"
-              type="button"
-              role="option"
-              aria-selected={i === pulled ? 'true' : 'false'}
-              tabindex={i === pulled ? 0 : -1}
-              style={`--fa:${angle(i)}deg;z-index:${i + 2}`}
-              data-i={i}
-              data-slug={s.slug}
-              data-name={s.name}
-              data-code={s.code}
-              data-section={s.section}
-              data-look={s.look}
-              data-film={s.film}
-            >
-              <span class="edge" aria-hidden="true">{s.code.replace('ODY ', '')} {s.name}</span>
-              <img src={`img/${s.slug}.jpg`} alt="" width="960" height="538" loading={i < 16 ? 'eager' : 'lazy'} decoding="async" />
-              <span class="band">
-                <span class="code">{s.code}</span>
-                <span class="name">{s.name}</span>
-                <span class="sec">{s.section}</span>
-              </span>
-            </button>
-          ))}
-          <span class="rivet" aria-hidden="true"></span>
-        </div>
-        <p class="deck-help">Drag the deck to fan it. Pick a chip to pull it out. <a href="gallery/">See all {n} as a list</a></p>
-      </div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content={fill(site.description)}>
+<link rel="canonical" href={base + '/'}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={fill(site.description)}>
+<meta property="og:image" content={base + '/cover.jpg'}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#120d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23120d12%22/%3E%3Cpath d=%22M16 5v17M16 6l8 13h-8z%22 stroke=%22%23d98b3a%22 stroke-width=%222%22 fill=%22%23d98b3a%22/%3E%3Cpath d=%22M6 23h20l-3 4H9z%22 fill=%22%23f2e8d6%22/%3E%3C/svg%3E">
+<meta name="author" content="Shihaan Hussain Irshad">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="preload" as="image" href="voyage/sea.webp" media="(min-width: 700px)">
+<link rel="preload" as="image" href="voyage/sea-m.webp" media="(max-width: 699px)">
+<script type="application/ld+json" set:html={JSON.stringify(ld)}></script>
+<style is:inline set:html={engineCss}></style>
+<style is:inline>
+:root {
+  --sc-canvas: #120d12;  --sc-surface: #1c1419;
+  --sc-ink: #f2e8d6;     --sc-ink-soft: #bdae98;
+  --sc-accent: #d98b3a;  --sc-accent-ink: #160f0a;
+  --sc-font-display: "IM Fell English", Georgia, serif;
+  --sc-font-text: "Alegreya Sans", system-ui, sans-serif;
+  --paper: #ece0c8; --paper-ink: #22180f; --paper-soft: #5c4a37; --bronze-deep: #8a4f1c;
+  --margin: clamp(0px, 7vw, 112px);
+}
+html { background: var(--sc-canvas); }
+body { color: var(--sc-ink); font-family: var(--sc-font-text); }
+a { color: inherit; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 99; background: var(--sc-ink); color: var(--sc-canvas); padding: 8px 12px; }
+.skip:focus { left: 8px; }
 
-      <div class="copy">
-        <h1 id="hero-title"><span>{hero.title[0]}</span> <span>{hero.title[1]}</span></h1>
-        <p class="lede">{fill(hero.note)}</p>
-        <div class="install">
-          <code>{site.install}</code>
-          <button class="copy-btn" type="button" data-copy={site.install} data-done={cta.copied}><span class="label">{cta.button}</span></button>
-        </div>
-        <p class="works">{hero.works}</p>
+/* the route: a sea-chart line in the margin, the ship marker rides it */
+.route { position: fixed; left: 0; top: 0; bottom: 0; width: var(--margin); z-index: 40; pointer-events: none; }
+.route__line { position: absolute; left: 50%; top: 14vh; bottom: 14vh; width: 1px; background: repeating-linear-gradient(to bottom, rgba(242,232,214,.42) 0 6px, transparent 6px 12px); }
+.route__ship { position: absolute; left: 50%; top: 14vh; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 2px 6px rgba(0,0,0,.45); transform: translateY(calc(var(--route, 0) * 72vh)); }
+.route ol { list-style: none; margin: 0; padding: 0; position: absolute; inset: 14vh 0; }
+.route li { position: absolute; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; }
+.route a { display: block; width: 28px; height: 28px; border-radius: 50%; position: relative; }
+.route a::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; border: 1px solid rgba(242,232,214,.7); background: var(--sc-canvas); }
+.route a span { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: italic 15px/1 var(--sc-font-display); color: var(--sc-ink); opacity: 0; transition: opacity 240ms; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.route a:hover span, .route a:focus-visible span, .route li.is-here a span { opacity: 1; }
+.route.on-paper .route__line { background: repeating-linear-gradient(to bottom, rgba(34,24,15,.45) 0 6px, transparent 6px 12px); }
+.route.on-paper a::before { border-color: var(--paper-ink); background: var(--paper); }
+.route.on-paper a span { color: var(--paper-ink); text-shadow: none; }
 
-        <div class="readout" aria-live="polite">
-          <img class="r-pic" src={`img/${first.slug}.jpg`} alt="" width="960" height="538" />
-          <div class="r-text">
-            <h2 class="r-name" data-r="name">{first.name}</h2>
-            <p class="r-code"><span data-r="code">{first.code}</span> · <span data-r="section">{first.section}</span></p>
-            <p class="r-look" data-r="look">{first.look}</p>
-            <p class="r-links">
-              <a data-r="link" href={`styles/${first.slug}/`}>Prompt, negative prompt and video plan</a>
-              <button type="button" class="r-play" data-r="play" data-film={first.film} hidden={!first.film}>
-                <svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M0 0l12 7-12 7z" /></svg>
-                Play its film
-              </button>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+.charts { position: fixed; top: 18px; right: clamp(16px, 3vw, 40px); z-index: 41; display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.charts a { text-decoration: none; padding: 8px 10px; border-radius: 3px; color: var(--sc-ink); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.charts a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.charts .take { background: var(--sc-accent); color: var(--sc-accent-ink); text-shadow: none; font-weight: 600; margin-left: 6px; }
+.charts.on-paper a:not(.take) { color: var(--paper-ink); text-shadow: none; }
 
-    <section class="films" id={films.id} aria-labelledby="films-title">
-      <div class="films-head">
-        <h2 id="films-title">{films.title}</h2>
-        <p>{films.note}</p>
-      </div>
-      <div class="stage">
-        <div class="screen">
-          <video id="player" controls playsinline preload="none" poster={`films/${reel[0].file}.jpg`} src={`films/${reel[0].file}.mp4`}></video>
-        </div>
-        <div class="now" aria-live="polite">
-          <h3 data-now="title">{reel[0].title}</h3>
-          <p class="now-style"><span data-now="name">{reel[0].name}</span> · <span data-now="code">Made with the skill</span></p>
-          <a class="now-link" data-now="link" href="gallery/#films">Every film with its style</a>
-        </div>
-      </div>
-      <ul class="reel">
-        {reel.map((f, i) => (
-          <li>
-            <button
-              type="button"
-              class="reel-chip"
-              aria-pressed={i === 0 ? 'true' : 'false'}
-              data-file={f.file}
-              data-title={f.title}
-              data-name={f.name}
-              data-code={f.style ? f.style.code : 'Made with the skill'}
-              data-slug={f.style ? f.style.slug : ''}
-            >
-              <img src={`films/${f.file}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />
-              <span class="band">
-                <span class="code">{f.style ? f.style.code : 'Made with the skill'}</span>
-                <span class="name">{f.title}</span>
-                <span class="sec">{f.name}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+/* 1 · set sail: four planes */
+.hero [data-sc-stage] { overflow: hidden; background: #1b1316; }
+.plane { position: absolute; left: 50%; max-width: none; pointer-events: none; user-select: none; }
+.plane--sea { top: -16vh; left: 0; width: 100vw; height: 145vh; }
+.plane--sea img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+.ship { position: absolute; left: 44%; bottom: 13vh; width: min(48vw, 860px); z-index: 3; }
+.ship__sail { transform: translateX(calc(var(--hero-p, 0) * 9vw)); }
+.ship img { display: block; width: 100%; height: auto; transform-origin: 60% 92%; animation: bob 7s ease-in-out infinite; }
+@keyframes bob { 0%,100% { transform: rotate(-.8deg) translateY(0) } 50% { transform: rotate(.9deg) translateY(-6px) } }
+.plane--wave { top: calc(80vh - var(--w) * 0.17); --w: max(116vw, 1500px); width: var(--w); margin-left: calc(var(--w) / -2); z-index: 4; }
+.plane--wave img { display: block; width: 100%; height: auto; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; background: linear-gradient(to bottom, rgba(18,13,18,0), var(--sc-canvas)); pointer-events: none; z-index: 5; }
+.hero-copy { position: absolute; left: calc(var(--margin) + 2vw); top: 15vh; max-width: min(760px, 62vw); z-index: 2; }
+.hero-copy h1 { font-family: var(--sc-font-display); font-weight: 400; font-size: clamp(44px, 6.4vw, 104px); line-height: .98; letter-spacing: -.01em; margin: 0; text-shadow: 0 2px 18px rgba(10,6,8,.55); }
+.hero-copy h1 em { display: block; font-style: italic; color: #f6d9a8; }
+.hero-copy p { margin: 26px 0 0; max-width: 46ch; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.55; color: #eadfcb; text-shadow: 0 1px 8px rgba(10,6,8,.8); }
+.hero-scrim { position: absolute; inset: 0 30% 25% 0; background: radial-gradient(ellipse at 22% 32%, rgba(14,9,12,.82), rgba(14,9,12,.5) 45%, rgba(14,9,12,0) 75%); z-index: 1; pointer-events: none; }
+.take-link { display: inline-block; margin-top: 30px; padding: 14px 22px; background: var(--sc-accent); color: var(--sc-accent-ink); font-weight: 600; text-decoration: none; border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.take-link:hover { background: #e9a05a; }
 
-    <section class="road" aria-labelledby="road-title">
-      <h2 id="road-title">{road.title}</h2>
-      <ol class="steps">
-        <li class="step said">
-          <span class="step-label">You say</span>
-          <p class="sentence">{road.sentence}</p>
-        </li>
-        <li class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M0 8h36M30 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg></li>
-        <li class="step look">
-          <span class="step-label">It picks a look</span>
-          <a class="mini-chip" href={`styles/${roadStyle.slug}/`}>
-            <img src={`img/${roadStyle.slug}.jpg`} alt="" width="960" height="538" loading="lazy" />
-            <span class="band"><span class="code">{roadStyle.code}</span><span class="name">{roadStyle.name}</span></span>
-          </a>
-        </li>
-        <li class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M0 8h36M30 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg></li>
-        <li class="step made">
-          <span class="step-label">You get the film</span>
-          <video class="tall" src={road.video} poster={road.poster} controls playsinline preload="none"></video>
-        </li>
-      </ol>
-      <p class="road-note">{road.note} <a href={road.files}>Every file behind this film</a> · <a href={road.guide}>The whole road</a></p>
-    </section>
+/* 2 · the flat sea: a hard cut to paper */
+.flat { background: var(--paper); color: var(--paper-ink); padding: clamp(110px, 18vh, 200px) 0 clamp(110px, 16vh, 180px); position: relative; }
+.flat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 20%, rgba(255,250,236,.6), transparent 60%), radial-gradient(ellipse at 10% 90%, rgba(120,84,40,.12), transparent 50%); pointer-events: none; }
+.flat .sc-wrap { padding-left: calc(var(--margin) + 4vw); position: relative; }
+.flat p { font-family: var(--sc-font-display); font-size: clamp(30px, 4.1vw, 64px); line-height: 1.08; max-width: 19ch; margin: 0 0 .9em; }
+.flat p:nth-child(2) { color: var(--paper-soft); font-style: italic; margin-left: clamp(0px, 10vw, 180px); }
+.flat p:last-child { margin: 0 0 0 auto; max-width: 17ch; text-align: right; margin-right: 4vw; }
 
-    <section class="close" id={cta.id} aria-labelledby="close-title">
-      <h2 id="close-title">{cta.title}</h2>
-      <p>{fill(cta.line)}</p>
-      <div class="install big">
-        <code>{site.install}</code>
-        <button class="copy-btn" type="button" data-copy={site.install} data-done={cta.copied}><span class="label">{cta.button}</span></button>
-      </div>
-    </section>
-  </main>
-  <Footer />
-  <script is:inline set:html={pageJs} />
-</Base>
+/* 3 · every style: the peak */
+.peak [data-sc-stage] { overflow: hidden; background: #0f0b0e; }
+.canvas { position: absolute; inset: 0; }
+.canvas img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.canvas .next { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+.brush { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.brush path { fill: none; stroke: #f6e3bf; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 1px rgba(0,0,0,.6)); }
+.peak-title { position: absolute; right: clamp(20px, 5vw, 80px); top: 12vh; text-align: right; z-index: 3; max-width: 30ch; }
+.peak-title h2 { font-family: var(--sc-font-display); font-weight: 400; font-size: clamp(40px, 5vw, 84px); line-height: 1; margin: 0; text-shadow: 0 2px 16px rgba(0,0,0,.6); }
+.peak-title p { margin: 14px 0 0 auto; max-width: 34ch; color: #efe3cd; text-shadow: 0 1px 8px rgba(0,0,0,.85); line-height: 1.5; }
+.peak-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,7,9,.82), rgba(10,7,9,0) 34%), radial-gradient(ellipse at 90% 14%, rgba(10,7,9,.78), rgba(10,7,9,.4) 30%, transparent 52%); z-index: 2; pointer-events: none; }
+.log { position: absolute; left: calc(var(--margin) + 2vw); bottom: 7vh; z-index: 3; max-width: min(560px, 80vw); }
+.log__kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #e9b27a; }
+.log__name { display: block; font-family: var(--sc-font-display); font-size: clamp(34px, 3.6vw, 60px); line-height: 1.02; margin: 6px 0 4px; }
+.log__look { color: #e4d6bf; margin: 0; line-height: 1.45; }
+.log__open { display: inline-block; margin-top: 12px; color: #f6d9a8; text-underline-offset: 4px; }
+.log__open[hidden] { display: none; }
+.wake { position: absolute; right: clamp(20px, 5vw, 80px); bottom: 7vh; z-index: 3; display: flex; gap: 5px; align-items: flex-end; }
+.wake button { width: 9px; height: 22px; border: 0; padding: 0; border-radius: 2px; background: rgba(242,232,214,.32); cursor: pointer; }
+.wake button.is-on { background: var(--sc-accent); height: 34px; }
+.wake button:focus-visible { outline: 2px solid var(--sc-ink); outline-offset: 2px; }
 
-<style>
-  main { --chip-stock: #f4f1ea; --chip-ink: #161616; }
-  .js main :where(h1, h2, h3, p, a, button, code) { -webkit-tap-highlight-color: transparent; }
+/* 4 · the crew: paper again, a manifest that travels sideways */
+.crew [data-sc-stage] { background: var(--paper); color: var(--paper-ink); overflow: hidden; display: flex; align-items: center; }
+.rail { display: flex; gap: 22px; align-items: stretch; padding-left: calc(var(--margin) + 3vw); padding-right: 12vw; }
+.rail__lead { flex: 0 0 min(420px, 78vw); align-self: center; padding-right: 30px; }
+.rail__lead h2 { font-family: var(--sc-font-display); font-weight: 400; font-size: clamp(38px, 4.4vw, 72px); line-height: 1; margin: 0 0 20px; }
+.rail__lead p { color: var(--paper-soft); line-height: 1.55; margin: 0; max-width: 40ch; }
+.hand { flex: 0 0 min(290px, 72vw); background: #f6eddb; border: 1px solid rgba(34,24,15,.16); box-shadow: 6px 8px 0 rgba(34,24,15,.08), 0 18px 30px -18px rgba(34,24,15,.35); display: flex; flex-direction: column; }
+.hand:nth-child(odd) { transform: translateY(18px) rotate(.4deg); }
+.hand:nth-child(even) { transform: translateY(-12px) rotate(-.5deg); }
+.hand img { display: block; width: 100%; height: 132px; object-fit: cover; }
+.hand div { padding: 16px 18px 20px; }
+.hand h3 { font-family: var(--sc-font-display); font-weight: 400; font-size: 28px; margin: 0; line-height: 1.05; }
+.hand .award { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--bronze-deep); margin: 8px 0 10px; }
+.hand p { margin: 0; color: var(--paper-soft); line-height: 1.45; font-size: 15px; }
 
-  /* ---------- hero: the fan deck beside the offer ---------- */
-  .hero {
-    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 72px);
-    min-height: calc(100svh - 60px); padding: clamp(20px, 3vw, 40px) var(--pad) clamp(28px, 4vw, 56px);
-    max-width: 1600px; margin: 0 auto;
-  }
-  .deck-wrap { container-type: inline-size; }
-  /* a fanned, pulled chip reaches about 1.3 chip-lengths to the right of the rivet */
-  .deck { --ch: min(64svh, 580px, 76cqi); --cw: calc(var(--ch) * 0.16); position: relative; height: calc(var(--ch) + var(--cw) * 0.4); width: calc(var(--ch) * 1.3); max-width: 100%; touch-action: pan-y; cursor: grab; user-select: none; }
-  .deck.dragging { cursor: grabbing; }
-  .chip {
-    position: absolute; left: 4%; bottom: 0; width: var(--cw); height: var(--ch);
-    display: flex; flex-direction: column; padding: 0; border: 0; border-radius: calc(var(--cw) * 0.14);
-    background: var(--chip-stock); color: var(--chip-ink); font: inherit; text-align: left; text-decoration: none; overflow: hidden;
-    transform-origin: 50% calc(100% - var(--cw) * 0.5);
-    transform: rotate(var(--fa));
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), -1px 0 0 rgba(0, 0, 0, 0.18);
-    cursor: inherit;
-  }
-  .js .chip { transform: rotate(-3deg); }
-  /* the tail below the rivet would swing out past the cover, so a resting chip ends at its rivet */
-  .chip:not(.cover):not([aria-selected='true']) { clip-path: inset(0 0 calc(var(--cw) * 0.5) 0 round calc(var(--cw) * 0.14) calc(var(--cw) * 0.14) 0 0); }
-  /* a fanned chip shows only its left edge near the tip, so its label runs there, outward from the rivet */
-  .chip .edge {
-    position: absolute; left: 0; top: 0; z-index: 1; width: calc(var(--ch) * 0.03); height: 46%; padding: calc(var(--ch) * 0.012) 0;
-    background: rgba(8, 8, 8, 0.62); color: #fff; font-size: max(7px, calc(var(--ch) * 0.019)); font-weight: 600; line-height: calc(var(--ch) * 0.03);
-    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    writing-mode: vertical-rl; transform: rotate(180deg); text-align: right;
-  }
-  .chip img { width: 100%; height: 56%; object-fit: cover; flex: none; pointer-events: none; }
-  .chip .band { display: grid; gap: 2px; padding: calc(var(--cw) * 0.1) calc(var(--cw) * 0.1) 0; }
-  .band .code { font-size: max(9px, calc(var(--cw) * 0.12)); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-  .band .name { font-size: max(10px, calc(var(--cw) * 0.14)); font-weight: 500; line-height: 1.1; }
-  .band .sec { font-size: max(8px, calc(var(--cw) * 0.1)); color: #5c5850; line-height: 1.15; }
-  .chip[aria-selected='true'] { box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55); }
-  .chip[aria-selected='true'] .band .code::after { content: ' · pulled'; font-weight: 500; color: #5c5850; }
-  .chip:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
-  .cover {
-    z-index: 200; background: #151515; color: #fff; justify-content: flex-start; gap: 4px;
-    padding: calc(var(--cw) * 0.16) calc(var(--cw) * 0.12); border: 1px solid #2a2a2a;
-  }
-  .cover-n { font-size: calc(var(--cw) * 0.3); font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .cover-w { font-size: calc(var(--cw) * 0.2); font-weight: 500; }
-  .cover-r { margin-top: auto; margin-bottom: calc(var(--cw) * 1.1); font-size: max(8px, calc(var(--cw) * 0.1)); color: #a6a6a6; writing-mode: vertical-rl; transform: rotate(180deg); align-self: flex-start; }
-  .cover:hover { border-color: #555; }
-  .rivet {
-    position: absolute; z-index: 300; left: calc(4% + var(--cw) * 0.5); bottom: calc(var(--cw) * 0.5);
-    width: calc(var(--cw) * 0.34); height: calc(var(--cw) * 0.34); translate: -50% 50%; border-radius: 50%;
-    background: var(--chip-stock); border: calc(var(--cw) * 0.07) solid #151515; box-shadow: 0 0 0 1px #3a3a3a; pointer-events: none;
-  }
-  .deck-help { margin-top: 18px; font-size: 14px; color: #a6a6a6; }
-  .deck-help a { color: #fff; text-underline-offset: 3px; }
+/* 5 · the films */
+.films { padding: clamp(90px, 14vh, 160px) 0; background: linear-gradient(to bottom, var(--sc-canvas), #170f14 60%, var(--sc-canvas)); }
+.films .sc-wrap { padding-left: calc(var(--margin) + 2vw); max-width: 1380px; }
+.films h2 { font-family: var(--sc-font-display); font-weight: 400; font-size: clamp(38px, 4.4vw, 72px); line-height: 1; margin: 0 0 14px; }
+.films > .sc-wrap > p { color: var(--sc-ink-soft); max-width: 56ch; margin: 0 0 40px; line-height: 1.55; }
+.screen { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 48px); align-items: start; }
+.screen figure { margin: 0; position: sticky; top: 12vh; }
+.screen video { display: block; width: 100%; aspect-ratio: 16/9; background: #000; box-shadow: 0 30px 60px -30px rgba(0,0,0,.8); }
+.screen figcaption { margin-top: 14px; color: var(--sc-ink-soft); }
+.screen figcaption b { color: var(--sc-ink); font-weight: 500; font-family: var(--sc-font-display); font-size: 22px; display: block; }
+.manifest { list-style: none; margin: 0; padding: 0; max-height: 72vh; overflow: auto; border-top: 1px solid rgba(242,232,214,.18); scrollbar-width: thin; }
+.manifest button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; width: 100%; padding: 10px 6px; border-bottom: 1px solid rgba(242,232,214,.1); }
+.manifest button:hover, .manifest button[aria-pressed="true"] { background: rgba(217,139,58,.12); }
+.manifest button:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
+.manifest img { width: 64px; height: 36px; object-fit: cover; display: block; }
+.manifest .t { display: block; color: var(--sc-ink); }
+.manifest .s { display: block; font-size: 13px; color: var(--sc-ink-soft); margin-top: 2px; }
 
-  .copy { display: grid; gap: 22px; align-content: center; }
-  h1 { font-size: clamp(40px, 5vw, 80px); font-weight: 500; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
-  h1 span { display: block; }
-  h1 span + span { color: #d9d4c8; }
-  .lede { max-width: 52ch; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; color: #d6d6d6; text-wrap: pretty; }
-  .install { display: flex; align-items: stretch; gap: 8px; padding: 8px; background: #101010; border: 1px solid #2a2a2a; border-radius: 16px; max-width: 640px; }
-  .install code { flex: 1; min-width: 0; align-self: center; padding: 6px 8px; font: 14px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #eaeaea; overflow-wrap: anywhere; user-select: all; }
-  .copy-btn {
-    flex: none; min-width: 92px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
-    background: var(--lime); color: var(--lime-ink); font: 600 16px var(--font); cursor: pointer; transition: background 0.2s;
-  }
-  .copy-btn:hover { background: #f1ff66; }
-  .copy-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  .works { font-size: 14px; color: #a6a6a6; margin-top: -10px; }
+/* 6 · landfall */
+.land [data-sc-stage] { overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.land__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.land__scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,8,10,.9) 0%, rgba(12,8,10,.72) 42%, rgba(12,8,10,0) 75%); }
+.land__inner { position: relative; z-index: 2; padding-left: calc(var(--margin) + 2vw); max-width: 760px; }
+.land h2 { font-family: var(--sc-font-display); font-weight: 400; font-size: clamp(48px, 6.6vw, 112px); line-height: .95; margin: 0 0 20px; }
+.land p { color: #e6d9c2; line-height: 1.55; max-width: 48ch; margin: 0 0 26px; }
+.cmd { display: flex; align-items: stretch; max-width: 680px; border: 1px solid rgba(242,232,214,.3); background: rgba(12,8,10,.75); }
+.cmd code { flex: 1; padding: 14px 16px; font: 13.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--sc-ink); overflow-x: auto; white-space: nowrap; }
+.cmd button { border: 0; background: var(--sc-accent); color: var(--sc-accent-ink); font: 600 15px var(--sc-font-text); padding: 0 22px; cursor: pointer; }
+.cmd button:focus-visible { outline: 2px solid var(--sc-ink); outline-offset: 2px; }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 18px calc(var(--margin) + 2vw); display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; font-size: 13px; color: var(--sc-ink-soft); }
+.foot nav { display: flex; gap: 16px; flex-wrap: wrap; }
+.foot small { flex: 1 1 380px; font-size: 12.5px; line-height: 1.5; }
 
-  .readout { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; padding-top: 22px; border-top: 1px solid #222; }
-  .r-pic { width: 132px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
-  .r-code { margin-top: 2px; font-size: 13px; color: #a6a6a6; font-variant-numeric: tabular-nums; }
-  .r-name { margin-top: 2px; font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
-  .r-look { margin-top: 4px; font-size: 15px; color: #cfcfcf; line-height: 1.4; }
-  .r-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 10px; font-size: 15px; }
-  .r-links a { color: #fff; text-underline-offset: 3px; }
-  .r-play {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
-    border: 1px solid #444; border-radius: 999px; background: none; color: #fff; font: 500 15px var(--font); cursor: pointer;
-  }
-  .r-play svg { fill: currentColor; }
-  .r-play:hover { border-color: #fff; }
-  .r-play[hidden] { display: none; }
+@media (max-width: 699px) {
+  :root { --margin: 0px; }
+  .route { display: none; }
+  .charts a:not(.take) { display: none; }
+  .plane--sea { top: -12vh; }
 
-  /* ---------- films: the held black void ---------- */
-  .films { max-width: 1600px; margin: 0 auto; padding: clamp(64px, 8vw, 120px) var(--pad) 0; scroll-margin-top: 60px; }
-  .films-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 28px; }
-  .films-head h2, .road h2, .close h2 { font-size: clamp(32px, 3.6vw, 56px); font-weight: 500; line-height: 1.05; letter-spacing: -0.025em; }
-  .films-head p { max-width: 44ch; font-size: 16px; line-height: 1.5; color: #bdbdbd; }
-  /* the film floats in the black: no box, and the letterbox bars melt into the page */
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: start; }
-  .screen { height: min(76svh, 760px); background: #000; }
-  .screen video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; color-scheme: dark; }
-  .now { display: grid; gap: 6px; padding-top: 8px; }
-  .now h3 { font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
-  .now-style { font-size: 15px; color: #cfcfcf; font-variant-numeric: tabular-nums; }
-  .now-link { margin-top: 8px; font-size: 15px; color: #fff; text-underline-offset: 3px; }
-  .reel { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .reel-chip {
-    display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
-    background: var(--chip-stock); color: var(--chip-ink); font: inherit; text-align: left; cursor: pointer;
-    transition: transform 0.35s var(--ease-out);
-  }
-  .reel-chip img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-  .reel-chip .band { display: grid; gap: 2px; padding: 8px 10px 12px; }
-  .reel-chip .code { font-size: 11px; }
-  .reel-chip .name { font-size: 14px; }
-  .reel-chip .sec { font-size: 12px; }
-  .reel-chip:hover { transform: translateY(-4px); }
-  .reel-chip[aria-pressed='true'] { outline: 2px solid #fff; outline-offset: 3px; }
-  .reel-chip:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
-
-  /* ---------- one sentence to film ---------- */
-  .road { max-width: 1600px; margin: 0 auto; padding: clamp(80px, 10vw, 150px) var(--pad) 0; }
-  .steps { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 20px; }
-  .step { display: grid; justify-items: center; gap: 14px; }
-  .step-label { font-size: 14px; color: #a6a6a6; }
-  .sentence {
-    width: min(100%, 300px); aspect-ratio: 9 / 13; display: grid; place-items: center; padding: 28px;
-    background: var(--chip-stock); color: var(--chip-ink); border-radius: 14px;
-    font-size: clamp(26px, 2.4vw, 36px); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; text-align: center;
-  }
-  .mini-chip { width: min(100%, 300px); aspect-ratio: 9 / 13; display: flex; flex-direction: column; background: var(--chip-stock); color: var(--chip-ink); border-radius: 14px; overflow: hidden; text-decoration: none; }
-  .mini-chip img { width: 100%; height: 72%; object-fit: cover; }
-  .mini-chip .band { display: grid; gap: 2px; padding: 14px 16px; }
-  .mini-chip .code { font-size: 13px; } .mini-chip .name { font-size: 20px; }
-  .mini-chip:hover { outline: 2px solid #fff; outline-offset: 3px; }
-  .tall { width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 14px; background: #000; object-fit: cover; }
-  .arrow { color: #6b6b6b; }
-  .road-note { max-width: 70ch; margin: 36px auto 0; font-size: 16px; line-height: 1.55; color: #bdbdbd; text-align: center; }
-  .road-note a { color: #fff; text-underline-offset: 3px; }
-
-  /* ---------- install ---------- */
-  .close { max-width: 900px; margin: 0 auto; padding: clamp(100px, 12vw, 180px) var(--pad) clamp(80px, 10vw, 140px); display: grid; justify-items: center; gap: 18px; text-align: center; scroll-margin-top: 60px; }
-  .close p { max-width: 54ch; font-size: 18px; line-height: 1.5; color: #d6d6d6; }
-  .install.big { width: 100%; margin-top: 10px; text-align: left; }
-
-  @media (max-width: 980px) {
-    .hero { grid-template-columns: 1fr; min-height: 0; }
-    .deck { --ch: min(74cqi, 460px, 64svh); }
-    .stage { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 760px) {
-    .steps { grid-template-columns: 1fr; justify-items: center; }
-    .arrow svg { rotate: 90deg; }
-    .readout { grid-template-columns: 96px minmax(0, 1fr); }
-    .r-pic { width: 96px; }
-    .install { flex-direction: column; }
-    .copy-btn { width: 100%; }
-    /* on a phone the reel is one swipeable strip, not fifteen rows */
-    .reel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin-inline: calc(var(--pad) * -1); padding: 4px var(--pad) 12px; scrollbar-width: none; }
-    .reel li { flex: 0 0 44%; scroll-snap-align: start; }
-    .reel-chip:hover { transform: none; }
-    .screen { height: auto; aspect-ratio: 9 / 12; }
-    .hero { gap: 16px; padding-top: 12px; }
-    .copy { gap: 16px; }
-    .deck { --ch: min(56cqi, 400px, 50svh); }
-    .deck-help { margin-top: 10px; }
-  }
+  .ship { left: 4vw; bottom: 16vh; width: 92vw; }
+  .plane--wave { --w: 220vw; }
+  .hero-copy { left: 20px; right: 20px; top: 11vh; max-width: none; }
+  .hero-scrim { inset: 0 0 35% 0; background: linear-gradient(to bottom, rgba(14,9,12,.86), rgba(14,9,12,.7) 55%, rgba(14,9,12,0)); }
+  .flat .sc-wrap { padding-left: 22px; padding-right: 22px; }
+  .flat p:nth-child(2) { margin-left: 0; }
+  .flat p:last-child { margin-right: 0; }
+  .peak-title { left: 20px; right: 20px; top: 9vh; text-align: left; }
+  .peak-title p { margin-left: 0; }
+  .peak-scrim { background: linear-gradient(to bottom, rgba(10,7,9,.85), rgba(10,7,9,.55) 26%, rgba(10,7,9,0) 42%), linear-gradient(to top, rgba(10,7,9,.85), rgba(10,7,9,0) 36%); }
+  .rail { padding-left: 24px; }
+  .rail__lead { padding-right: 12px; }
+  .canvas img { object-position: 50% 50%; }
+  .log { left: 20px; bottom: 12vh; }
+  .wake { left: 20px; right: 20px; bottom: 5vh; gap: 3px; }
+  .wake button { flex: 1; width: auto; height: 14px; }
+  .wake button.is-on { height: 22px; }
+  .screen { grid-template-columns: 1fr; }
+  .screen figure { position: relative; top: 0; }
+  .manifest { max-height: none; }
+  .films .sc-wrap { padding-left: 20px; padding-right: 20px; }
+  .land__scrim { background: linear-gradient(to top, rgba(12,8,10,.92) 30%, rgba(12,8,10,.55)); }
+  .land__inner { padding: 0 20px; }
+  .cmd { flex-direction: column; }
+  .cmd button { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ship img { animation: none; }
+  .crew .rail { transform: none !important; max-width: 100vw; overflow-x: auto; padding-bottom: 28px; scroll-snap-type: x proximity; }
+  .crew .hand { scroll-snap-align: start; }
+}
 </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<span data-sc-progress></span>
+<div class="sc-grain" aria-hidden="true"></div>
+
+<nav class="route" aria-label="The voyage">
+  <div class="route__line"></div>
+  <div class="route__ship" aria-hidden="true"></div>
+  <ol>
+    {voyage.ports.map((p, i) => (
+      <li style={`top:${(i / (voyage.ports.length - 1)) * 100}%`} data-port={i}><a href={`#port-${i}`}><span>{p}</span></a></li>
+    ))}
+  </ol>
+</nav>
+<div class="charts">
+  {links.map((l) => <a href={l.href}>{l.label}</a>)}
+  <a class="take" href="#port-5">{voyage.action}</a>
+</div>
+
+<main id="main">
+
+  <section id="port-0" class="hero" data-sc-act="pin" data-sc-span="1.7" aria-labelledby="hero-title">
+    <div data-sc-stage>
+      <picture class="plane plane--sea" data-sc-parallax="-1.6">
+        <source media="(max-width: 699px)" srcset="voyage/sea-m.webp">
+        <img src="voyage/sea.webp" width="2400" height="1029" alt="A storm sea at dusk, gold light breaking through the clouds">
+      </picture>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-copy" data-sc-cue="0 0.82 0">
+        <h1 id="hero-title">{voyage.hero.title[0]} <em>{voyage.hero.title[1]}</em></h1>
+        <p>{fill(voyage.hero.note)}</p>
+        <a class="take-link" href="#port-5">{voyage.action}</a>
+      </div>
+      <div class="ship" data-sc-parallax="-0.5"><div class="ship__sail"><img src="voyage/ship.webp" width="1400" height="788" alt="Odysseus's black-hulled ship under a terracotta sail, a cloaked figure at the prow"></div></div>
+      <div class="plane plane--wave" data-sc-parallax="-1.4" aria-hidden="true"><img src="voyage/wave.webp" width="2400" height="1029" alt=""></div>
+      <div class="floor" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="port-1" class="flat" data-sc-act="flow" data-paper aria-label="The flat sea">
+    <div class="sc-wrap">
+      {voyage.flat.map((line) => <p data-sc-in>{line}</p>)}
+    </div>
+  </section>
+
+  <section id="port-2" class="peak" data-sc-act="pin" data-sc-span="7.5" aria-labelledby="peak-title" data-peak>
+    <div data-sc-stage>
+      <div class="canvas">
+        <img class="cur" src="voyage/s/odysseus.webp" width="1600" height="900" alt="">
+        <img class="next" src={`voyage/s/${peak[1].file}.webp`} width="1600" height="900" alt="">
+        <svg class="brush" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="" vector-effect="non-scaling-stroke"></path></svg>
+      </div>
+      <div class="peak-scrim" aria-hidden="true"></div>
+      <div class="peak-title" data-sc-cue="0 0.16 0">
+        <h2 id="peak-title">{voyage.peak.title}</h2>
+        <p>{fill(voyage.peak.note)}</p>
+      </div>
+      <div class="log" aria-live="polite">
+        <span class="log__kicker">Log of styles</span>
+        <a class="log__name" data-log-name href="gallery/">{peak[0].name}</a>
+        <p class="log__look" data-log-look>{peak[0].look}</p>
+        <a class="log__open" data-log-open href="gallery/" hidden>{voyage.peak.open}</a>
+      </div>
+      <div class="wake" role="group" aria-label="Jump to a style">
+        {peak.map((p, i) => <button type="button" data-i={i} aria-label={p.name} class={i === 0 ? 'is-on' : ''}></button>)}
+      </div>
+    </div>
+    <script type="application/json" data-peak-list set:html={JSON.stringify(peak)}></script>
+  </section>
+
+  <section id="port-3" class="crew" data-sc-act="pan" data-sc-span="3.4" data-paper aria-labelledby="crew-title">
+    <div data-sc-stage>
+      <div class="rail" data-sc-pan="0.04">
+        <div class="rail__lead">
+          <h2 id="crew-title">{voyage.crew.title}</h2>
+          <p>{voyage.crew.note}</p>
+        </div>
+        {voyage.crew.list.map(([role, award, line], i) => (
+          <article class="hand">
+            <img src={`voyage/s/${crewPics[i % crewPics.length]}.webp`} width="1600" height="900" alt="" loading="lazy">
+            <div><h3>{role}</h3><p class="award">{award}</p><p>{line}</p></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="port-4" class="films" data-sc-act="flow" aria-labelledby="films-title">
+    <div class="sc-wrap">
+      <h2 id="films-title" data-sc-in>{voyage.films.title}</h2>
+      <p data-sc-in>{voyage.films.note}</p>
+      <div class="screen">
+        <figure data-sc-reveal="left" data-sc-reveal-at="0.12 0.4">
+          <video id="player" controls playsinline preload="none" poster={reel[1].poster} src={reel[1].video}></video>
+          <figcaption><b data-now="title">{reel[1].title}</b><span data-now="style">{reel[1].name}</span></figcaption>
+        </figure>
+        <ol class="manifest">
+          {reel.map((f, i) => (
+            <li><button type="button" data-video={f.video} data-poster={f.poster} data-title={f.title} data-name={f.style ? f.style.name : f.name} aria-pressed={i === 1 ? 'true' : 'false'}>
+              <img src={f.poster} width="64" height="36" alt="" loading="lazy">
+              <span><span class="t">{f.title}</span><span class="s">{f.style ? f.style.name : f.name}</span></span>
+            </button></li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="port-5" class="land" data-sc-act="pin" data-sc-span="1.3" aria-labelledby="land-title">
+    <div data-sc-stage>
+      <img class="land__bg" src="voyage/s/odysseus.webp" width="1600" height="900" alt="" loading="lazy">
+      <div class="land__scrim" aria-hidden="true"></div>
+      <div class="land__inner">
+        <h2 id="land-title" data-sc-cue="0 1 0 0">{voyage.close.title}</h2>
+        <p data-sc-cue="0 1 0 0">{fill(cta.line)}</p>
+        <div class="cmd" data-sc-cue="0 1 0 0"><code>{site.install}</code><button type="button" data-copy={site.install}>{cta.button}</button></div>
+      </div>
+      <footer class="foot">
+        <nav aria-label="More">{links.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+        <small>{footer.credit}</small>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script is:inline set:html={engineJs}></script>
+<script is:inline>
+ScrollCraft.mount(document.body);
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // the route: the ship marker follows the whole page; the port in view lights up; ink turns dark on paper
+  var route = document.querySelector('.route'), charts = document.querySelector('.charts');
+  var ports = [].slice.call(document.querySelectorAll('main > section'));
+  var marks = [].slice.call(route.querySelectorAll('li'));
+  function routeTick() {
+    var max = document.documentElement.scrollHeight - innerHeight, y = scrollY;
+    route.style.setProperty('--route', max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
+    var here = 0, probe = innerHeight * 0.45, paper = false;
+    ports.forEach(function (s, i) { var r = s.getBoundingClientRect(); if (r.top <= probe) here = i; if (r.top <= 40 && r.bottom > 40 && s.hasAttribute('data-paper')) paper = true; });
+    marks.forEach(function (m, i) { m.classList.toggle('is-here', i === here); });
+    route.classList.toggle('on-paper', ports[here] && ports[here].hasAttribute('data-paper'));
+    charts.classList.toggle('on-paper', paper);
+  }
+
+  // the peak: one scene repainted under the wheel; a wavy brush edge wipes each style over the last
+  var peak = document.querySelector('[data-peak]');
+  var list = JSON.parse(peak.querySelector('[data-peak-list]').textContent);
+  var cur = peak.querySelector('.cur'), nxt = peak.querySelector('.next'), path = peak.querySelector('.brush path');
+  var nameEl = peak.querySelector('[data-log-name]'), lookEl = peak.querySelector('[data-log-look]'), openEl = peak.querySelector('[data-log-open]');
+  var wake = [].slice.call(peak.querySelectorAll('.wake button'));
+  var shown = -1, seen = {};
+  function src(i) { return 'voyage/s/' + list[i].file + '.webp'; }
+  function warm(i) { if (i >= 0 && i < list.length && !seen[i]) { seen[i] = 1; var im = new Image(); im.src = src(i); } }
+  function edge(f, t) {
+    // a vertical line at x = f, rippled like a wave crest; points in 0..100 space
+    var pts = [], x0 = -12 + f * 124;
+    for (var k = 0; k <= 20; k++) { var y = k * 5; pts.push([x0 + Math.sin(k * 0.9 + t) * 3.2 + Math.sin(k * 0.37 + t * 1.7) * 2.2, y]); }
+    return pts;
+  }
+  function label(i) {
+    var s = list[i];
+    nameEl.textContent = s.name; lookEl.textContent = s.look;
+    var href = s.slug ? 'styles/' + s.slug + '/' : 'gallery/';
+    nameEl.href = href; openEl.href = href; openEl.hidden = !s.slug;
+    wake.forEach(function (b, j) { b.classList.toggle('is-on', j === i); });
+  }
+  function peakTick() {
+    var p = parseFloat(peak.style.getPropertyValue('--sc-p')) || 0;
+    var steps = list.length - 1, at = Math.max(0, Math.min(steps, p * 1.06 * steps - 0.15)); // a breath before the first wipe
+    var i = Math.min(steps - 1, Math.floor(at)), f = at - i;
+    f = Math.max(0, Math.min(1, (f - 0.18) / 0.64)); // each style holds, then the brush crosses
+    if (at >= steps) { i = steps - 1; f = 1; }
+    if (i !== shown) {
+      shown = i;
+      cur.src = src(i); nxt.src = src(i + 1); warm(i + 2); warm(i + 3);
+    }
+    var pts = edge(f, i * 1.3);
+    if (f <= 0) { nxt.style.clipPath = 'polygon(0 0,0 0,0 100%,0 100%)'; path.setAttribute('d', ''); }
+    else if (f >= 1) { nxt.style.clipPath = 'none'; path.setAttribute('d', ''); }
+    else {
+      nxt.style.clipPath = 'polygon(0 0,' + pts.map(function (q) { return q[0].toFixed(2) + '% ' + q[1] + '%'; }).join(',') + ',0 100%)';
+      path.setAttribute('d', 'M' + pts.map(function (q) { return q[0].toFixed(2) + ' ' + q[1]; }).join(' L'));
+    }
+    var named = f > 0.5 ? i + 1 : i;
+    if (named !== label.last) { label.last = named; label(named); }
+  }
+  wake.forEach(function (b, j) {
+    b.addEventListener('click', function () {
+      var steps = list.length - 1, at = j + 0.05;
+      var p = Math.min(1, (at + 0.15) / (1.06 * steps));
+      var top = peak.getBoundingClientRect().top + scrollY, travel = peak.offsetHeight - innerHeight;
+      scrollTo({ top: top + p * travel, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  });
+  warm(1); warm(2);
+
+  var ticking = false;
+  var hero = document.getElementById('port-0');
+  function frame() { ticking = false; routeTick(); peakTick(); hero.style.setProperty('--hero-p', hero.style.getPropertyValue('--sc-p') || 0); }
+  addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+  addEventListener('resize', frame);
+  frame();
+  // the engine writes --sc-p on its own frame; follow it for a moment after load
+  var k = 0; (function settle() { peakTick(); if (++k < 60) requestAnimationFrame(settle); })();
+
+  // films: pick one and it plays here
+  var player = document.getElementById('player'), reel = [].slice.call(document.querySelectorAll('.manifest button'));
+  var nowT = document.querySelector('[data-now="title"]'), nowS = document.querySelector('[data-now="style"]');
+  reel.forEach(function (b) {
+    b.addEventListener('click', function () {
+      reel.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      player.poster = b.dataset.poster; player.src = b.dataset.video; nowT.textContent = b.dataset.title; nowS.textContent = b.dataset.name;
+      player.play().catch(function () {});
+    });
+  });
+
+  // copy the install line
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var was = b.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Select and copy'; });
+      setTimeout(function () { b.textContent = was; }, 1800);
+    });
+  });
+})();
+</script>
+</body>
+</html>

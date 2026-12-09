@@ -1,12 +1,27 @@
 # Changelog
 
-## 3.72.0
+## 3.73.2
 
 - **The checks pass every time, not just most of the time.** Of the last 60 red checks, none was a broken test still on main: they were Mac jobs cancelled before a Mac machine was free (19), generated pages committed without a rebuild (20), and test failures already fixed in 3.69.0 and 3.71.0.
   - Checks now run on pull requests and on main only, not on every branch and backup push, so the Mac queue no longer overflows. A newer push to a pull request replaces its older run; runs on main always finish. Each test machine has a 30-minute limit.
   - `node tools/ready.mjs` rebuilds every generated file (the gallery, guides, plugin files, README and the home page) and runs the checks; `--full` adds the harness test. It names any file that changed when rebuilt.
   - A push hook (`.githooks/pre-push`, on with `git config core.hooksPath .githooks`) runs it and stops a push whose generated files are stale, so the build and site checks cannot go red for that reason.
   - CLAUDE.md: use `ready.mjs --full` before merging, turn on the hook once per clone, and open a pull request to have a branch checked.
+
+## 3.73.1
+
+- **The explainer curve's build beat names its twist** (scripts/methods.json, `script.mjs --method explainer-curve`): put the parts together, then the twist and the fix, with the twist stated itself (its number or picture), never a stock "But here's the catch". The same rule is now in the explainer house style (explainer-shorts/style.md), where the stock line had been written into 7 of 19 scripts.
+
+## 3.73.0
+
+- **Words that do not sound AI-written** (guides/humanize.md, `scripts/humanize.mjs`): the 23 patterns of blader/humanizer 4.0.0 (MIT, by Siqi Chen, copied with its licence in `scripts/humanizer/`) for everything a viewer hears or reads: voiceover, dialogue, captions, titles, descriptions, posts and replies. `humanize.mjs check` finds them (not-X-but-Y, one-line closers, staged run-ups such as "here's the catch", arguing with no one, forced triads, dashes, stock words, inflated significance, borrowed authority, chatbot residue) and gives the humanizer's verdict: patterns 1 to 5 need a rewrite on one sighting, weak ones only beside another tell, dialogue and replies are informal. The guide is the rewrite method: around each point, every fact kept, read aloud, the maker's voice.md first.
+- **Made for spoken video:** reads SEE / HEAR scripts and screenplay dialogue; a contrast in the hook or a labelled snapback, headfake or rehook is allowed once a beat; a row of words each cut to its own picture, a list of names and short sentences with verbs are not flagged as fragments; `*emphasis*` marks are read as words; a habit in the maker's voice.md (dashes) is not a tell.
+- **Wired in:** `script.mjs --check`, `promote.mjs --check`, the watchdog's script review and the script stage's gate run it; the writer, packager, publisher and promoter briefs require it for scripts, titles, descriptions and replies. The harness now runs the humanize and Blender kit self-tests.
+
+## 3.72.0
+
+- **The Blender kit** (`scripts/bkit.mjs`, guides/blender.md "The Blender kit"): 137 checked Blender tools in ten groups (check, render, shot, anim, gpencil, edit, track, rig, physics, build), from the MIT add-on of MifBlender 1.5.4, copied unchanged with its licence (`scripts/blender/SOURCE.md`). Each tool refuses a wrong value with the reason, reads the scene back after it writes, and is one undo step. They run in headless Blender (`run`, `calls`) or through a Blender connector (`connector` prints the Python); nothing is installed in Blender. The book (no edited copies allowed) and the non-open-source MCP server are left out.
+- **A check before every render** (`bkit.mjs check <shot>.blend --cast ... --key <key still>`, guides/blender.md "Test still, then render" step 2): an actor outside the frame or hidden behind a prop, anything floating or sunk, faces in one plane that flicker, a scene that would render black and why, an unwritable output folder, exposure far off, the render time against the three-hour budget, and a quarter-size still scored against the approved key still with an overlay. Exits 2 on a fault. `bkit.mjs test` builds a scene with five planted faults and fails unless all five are caught.
 
 ## 3.71.0
 

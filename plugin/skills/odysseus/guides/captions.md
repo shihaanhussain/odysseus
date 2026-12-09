@@ -130,6 +130,7 @@ Give `export.mjs` the `.srt` (or whisper JSON) with `--subs`, and it makes capti
 - No captions under the app's buttons, or over the speaker's mouth.
 - No highlighter box swiping behind a keyword on every line, no word in a red pill, no emoji in captions.
 - No captions that do not match the words said, and no wrong names.
+- No AI-sounding words in captions, titles or on-screen text (guides/humanize.md). Captions follow the voice word for word, so fix the script before recording, never the captions alone; check a title with `humanize.mjs check titles.txt --kind title`.
 - No subtitles faster than people can read.
 - No title that fades in, scales up and glows: the stock template move.
 - No export with the wrong shape, a black border, a stretched picture or another app's watermark.

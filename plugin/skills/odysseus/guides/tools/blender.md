@@ -6,6 +6,8 @@
 
 **How Claude drives it.** A Blender connector (MCP) runs Python inside the open Blender: the community Blender MCP add-on (https://github.com/ahujasid/mcp-for-blender, open source, GPL) or another connector the maker has; without one, Claude writes a script the maker pastes into the Scripting tab, or runs `blender -b file.blend --python build.py` from the command line.
 
+**The Blender kit** (`scripts/bkit.mjs`): 137 checked tools from the MIT add-on of MifBlender, run headless or through the connector. Before every render, `bkit.mjs check` (`guides/blender.md`, "Test still, then render").
+
 ## Method
 
 The full method for one filmed-looking shot, with the house rules, fixes, timing and render budget, is `guides/blender.md`. In short: approved key still, shot brief, build in small steps, one 4K test still, then a render under three hours under `watch.mjs`.
