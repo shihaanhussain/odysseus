@@ -4,11 +4,15 @@ The style decides how a video looks. The director decides everything else: what 
 
 If you make videos alone, you are the director. This guide shows how to direct on purpose, and how to borrow the method of a famous director without copying their films.
 
+You are also the cinematographer and the composer. Each of the 18 cinematographers has a "Shot like ..." style with a picture (Direction › Cinematographers) and a crew card; the 22 composers have crew cards only, because music has no picture. Brief a music tool with the sound and moves, never the composer's name.
+
 ```sh
 node scripts/find.mjs --director list
 node scripts/find.mjs --director nolan
 node scripts/find.mjs --video stick-figure --subject "why bridges collapse" --seconds 60 --director nolan
 node scripts/script.mjs --director villeneuve --seconds 60
+node scripts/crew.mjs --dp list          # 18 cinematographers: lens, light, colour, moves
+node scripts/crew.mjs --composer list    # 22 composers: sound, methods, moves
 node scripts/rank.mjs --idea "why bridges collapse" --for youtube --goal explain
 ```
 

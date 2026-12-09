@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.51.0
+
+- **Cinematographers** (Direction › Cinematographers, 5,017 styles): 16 new "Shot like ..." styles, each with its own picture, prompt, palette and video plan: Hoyte van Hoytema, Christopher Doyle, Vittorio Storaro, Gordon Willis, Janusz Kamiński, Greig Fraser, Bradford Young, Darius Khondji, Robert Richardson, Sven Nykvist, Conrad Hall, Rodrigo Prieto, Matthew Libatique, Harris Savides, Kazuo Miyagawa and Néstor Almendros. Roger Deakins silhouette and Emmanuel Lubezki roaming moved into the same group (same slugs).
+- **Crew cards** (scripts/crew.json, `crew.mjs`): what a cinematographer or composer is known for, as methods to borrow, not frames or melodies to copy. 18 cinematographers (camera, light, colour, moves, avoid) and 22 composers (sound, methods, moves, suits, avoid). Composers have no style picture, because music has none; brief a music tool with the sound and moves, never the name. The direction guide lists both commands.
+
 ## 3.50.0
 
 - **Four eye rows of guides/numbers.md are now measurements, free and local, each run by the watchdog and none installed without the maker's yes.** The Everest rule: every fault that can be measured is measured.
