@@ -100,7 +100,10 @@ export function rank(tools, job, score = () => 0) {
   const q = words(job).filter(w => w.length > 2 && !STOP.has(w)), qs = new Set(q), flatName = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
   const jobFlat = q.join('');
   const generic = new Set(Object.values(DEPTS).flatMap(x => x.w.split(' ')).concat('animate', 'video', 'short', 'shorts', 'design', 'graph', 'brand', 'slides', 'effects'));
-  const exact = tools.filter(t => { const n = flatName(t.name.split(':').pop()); return n.length > 3 && !generic.has(n) && (jobFlat.includes(n) || q.some(w => w.length > 3 && n.includes(w) && w.length >= n.length * 0.5)) });
+  const copyJob = /https?:\/\/|\b(study|copy|clone|recreate|reverse|remake)\b|\b(like|exactly like) (this|it|that)\b/i.test(job);
+  const exact = tools.filter(t => { const base = t.name.split(':').pop(), n = flatName(base), parts = base.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    if (copyJob && parts.some(x => /^(recreate|reverse|clone|reanimate)$/.test(x))) return true;   // a link or "make mine like it" goes to the skills built to rebuild a video
+    return n.length > 3 && !generic.has(n) && (jobFlat.includes(n) || q.some(w => w.length > 3 && !['video','videos','short','shorts','animate','design','graph','brand','slides','effects','style','like','make','mine'].includes(w) && parts.includes(w) && w.length >= n.length * 0.5)) });   // whole name parts only: "like" must not match "cli-keys"
   const hit = t => words(t.name + ' ' + t.about).filter(w => qs.has(w)).length;
   const want = [...new Set([...deptsOf(job), ...(/\b(video|short|shorts|reel|reels|film|explainer|tiktok|youtube|channel)\b/i.test(job) ? CORE : [])])];
   const per = want.map(d => ({ dept: d, tools: tools.filter(t => t.depts.includes(d)).map(t => ({ t, s: score(t.name) * 3 + hit(t) + (t.depts[0] === d ? 1 : 0) })).sort((a, b) => b.s - a.s).map(x => x.t) })).filter(x => x.tools.length);
@@ -118,7 +121,7 @@ export function judgeTip(claim, tools, guideText) {
 }
 
 // ---- command line
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
   const cmd = a[0];
   if (cmd === 'test') { selfTest(); process.exit(0) }
@@ -218,6 +221,7 @@ function selfTest() {
   ok(T.find(t => t.name === 'herk-cut-silences').about.startsWith('Removes silences'), 'folded descriptions are read');
   ok(T.find(t => t.name === 'herk-cut-silences').depts[0] === 'edit', 'sorted into departments');
   ok(!T.find(t => t.name === 'pdf').depts.length, 'non-video skills stay out');
+  { const r2 = rank([{ name: 'cli-keys', about: 'api keys', depts: [] }, { name: 'openmotion-recreate', about: 'recreate a video', depts: [] }], 'study this video and make mine like it'); ok(!r2.exact.some(x => x.name === 'cli-keys') && r2.exact.some(x => x.name === 'openmotion-recreate'), 'part of a word never matches a skill; a copy job finds the recreate skills') }
   const r = rank(T, 'mimic this zack d films short about volcanoes');
   ok(r.exact[0] && r.exact[0].name === 'zach-d-films', 'a skill made for the creator comes first');
   ok(r.per.some(p => p.dept === 'edit' && p.tools[0].name === 'herk-cut-silences'), 'one skill per department');

@@ -41,10 +41,11 @@ export const hero = {
 export const films = {
   id: 'films',
   title: 'Films made with the skill.',
-  note: 'Drawn in code from each style’s plan, with sound and no credits. Pick one and it plays here.',
+  note: 'Most are drawn in code from each style’s plan, with sound and no credits; the storybook shot used an AI video model. Pick one and it plays here.',
   specials: [
     { file: 'launch', style: '', name: 'Launch film', title: 'Odysseus, made with Odysseus' },
     { file: 'light', style: 'ukiyo-e-woodblock', name: 'Light mode', title: 'One command, a free voice, no credits' },
+    { file: 'storybook', style: '', name: 'AI video route', title: 'A Blender camera move, painted by Seedance 2.5' },
   ],
   list: [
     { file: 'stickman', style: 'stick-figure', name: 'Stick figure', title: 'Why you cannot tickle yourself' },
