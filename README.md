@@ -93,6 +93,8 @@ git clone --depth 1 -b agents https://github.com/shihaanhussain/odysseus ~/.agen
 
 **No skill support?** Any assistant that can run commands can use the scripts. Tell it to read `SKILL.md` in that folder.
 
+**A host that takes MCP servers (optional):** `plugin/mcp/server.mjs` offers six of the scripts as tools over stdio (search and prompts, the first look-around, project status, the agents, a brain note, the film checks). Nothing loads it by default and the skill works fully without it. To add it, run `npm install` once in `plugin/mcp`, then `claude mcp add odysseus -- node <full path>/plugin/mcp/server.mjs`, or the same entry in another host's MCP config. It spends no credits.
+
 Then just ask:
 
 | You say | You get |

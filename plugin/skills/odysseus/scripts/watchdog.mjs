@@ -82,7 +82,7 @@ function review(k, dir) {
     if (bl && bl !== 'none') bad.push('black parts: ' + bl); if (fz && fz !== 'none') { L.push('Held still over 3 s at: ' + fz + ' (name each in the notes as meant, or it is refused)'); toName.push(...fz.split(/,\s*/).map(x => 'HELD ' + x.trim())); }
     if (k !== 'edit') { const h = run('framegate.mjs', ['handover', film, '--project', d]); say('handover (framegate.mjs handover)', h); L.push(...h.stdout.split('\n').filter(l => l.startsWith('- '))); }
     // the sound lands where the picture moves (cues.mjs): checked on any film that carries sound
-    if (k !== 'edit' || fs.existsSync(path.join(d, 'sound'))) { const cu = run('cues.mjs', [film]); if (!/no sound track/.test(cu.stdout) || k !== 'edit') say('sound on the cuts (cues.mjs)', cu); L.push((cu.stdout.match(/^Sound cues:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); }
+    if (k !== 'edit' || fs.existsSync(path.join(d, 'sound'))) { const cu = run('cues.mjs', [film, ...(musicLed(d) ? ['--music-led'] : [])]); if (!/no sound track/.test(cu.stdout) || k !== 'edit') say('sound on the cuts (cues.mjs)', cu); L.push((cu.stdout.match(/^Sound cues:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); }
   }
   // the second opinion: a cut or an export is also watched blind by a second reviewer (another model, another person) before the yes
   if (['edit', 'finish', 'package'].includes(k)) { const sf = path.join(wd, `${k}-second.md`); if (!fs.existsSync(sf) || /SECOND VERDICT: pending/.test(fs.readFileSync(sf, 'utf8'))) second(k, d); ran.push(`second opinion: ${fs.existsSync(sf) && /SECOND VERDICT: (agree|disagree)/.test(fs.readFileSync(sf, 'utf8')) ? 'in' : 'waiting (watchdog/' + k + '-second.md)'}`); }
@@ -109,6 +109,10 @@ function review(k, dir) {
   // physics and the phone look (3.48.0), judged only in a camera's world: the scripts read project.json and the Look line and say "not judged" otherwise
   if (k === 'make' && fs.existsSync(path.join(d, 'make'))) { measured('pop-ins, measured; melting pointed at (physics.mjs)', 'physics.mjs', [path.join(d, 'make'), '--project', d], /^Physics:.*$/m, 'the eye check stands: the dailies sheet'); measured('the phone look, measured (real.mjs)', 'real.mjs', [path.join(d, 'make'), '--project', d], /^Phone look:.*$/m, 'the eye check stands: grain, soft edges, ordinary colours on the dailies sheet'); }
   if (k === 'finish' && film) measured('the phone look on the delivered file (real.mjs)', 'real.mjs', [film, '--project', d], /^Phone look:.*$/m, 'the eye check stands: grain and colour on the frame sheet');
+  // the numbers' eye rows, measured (3.50.0): retakes, fillers and gaps in talking footage; the loop seam; the stricter app safe zone
+  if (k === 'edit' && film && fs.existsSync(path.join(d, 'script.txt'))) measured('retakes, fillers and gaps (tighten.mjs --check)', 'tighten.mjs', [film, path.join(d, 'script.txt'), '--check', '--project', d], /^Tighten:.*$/m, 'the eye check stands: the cut watched for retakes, fillers and dead air');
+  if (['edit', 'finish'].includes(k) && film && wantsLoop(d)) { const lp = run('review.mjs', [film, '--loop']); say('the loop seam (review.mjs --loop)', lp); L.push((lp.stdout.match(/^Loop seam:.*$/m) || [''])[0]); }
+  if (k === 'finish' && film) { let wm = ''; try { wm = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).watermark || ''; } catch { } const qs = run('qc.mjs', [film, '--strict-safe', ...(wm ? ['--except', wm] : [])]); say('captions and titles in the app safe zone (qc.mjs --strict-safe)', qs); L.push((qs.stdout.match(/^(Strict safe zone|STRICT SAFE ZONE):.*$/m) || [''])[0]); }
   // the face, measured (face.mjs) on the make stage, when a reference face is in refs/ and the model is installed
   if (k === 'make') { const rf = fs.existsSync(path.join(d, 'refs')) ? fs.readdirSync(path.join(d, 'refs')).filter(f => /face|front|portrait/i.test(f) && /\.(jpg|jpeg|png)$/i.test(f)).map(f => path.join(d, 'refs', f))[0] : null; if (rf && fs.existsSync(path.join(d, 'make'))) { const fc = run('face.mjs', [rf, path.join(d, 'make')]); if (fc.status === 1 && /not installed/.test(fc.stderr || '')) ran.push('face gate, measured (face.mjs): not run, the face model is not installed (the eye check stands: gate.mjs face, the dailies sheet)'); else { say('face against the reference, every clip (face.mjs)', fc); L.push((fc.stdout.match(/^Face gate:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); } } else ran.push('face gate, measured: no reference face in refs/ (a drawn film, or add one: refs/face.jpg)'); }
   if (k === 'script') { const cr = run('coldread.mjs', ['check', path.join(d, 'script.txt')]); say('cold read by a stranger (coldread.mjs check)', cr); L.push((cr.stdout.match(/^Cold read:.*$/m) || [''])[0]); }
@@ -176,4 +180,8 @@ if (cmd === 'log') {
 }
 usage();
 
+// the brief or project.json says the film is a loop, or cut to the music: the stricter lines in guides/numbers.md apply
+function brief(d) { let b = ''; try { b = fs.readFileSync(path.join(d, 'brief.md'), 'utf8'); } catch { } let p = {}; try { p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); } catch { } return { b, p }; }
+function wantsLoop(d) { const { b, p } = brief(d); return !!p.loop || /^\**(Length and shape|Look|The idea in one sentence)\b[^\n]*\bloop(s|ing|ed)?\b/mi.test(b); }
+function musicLed(d) { const { b, p } = brief(d); return !!p.musicLed || /\b(music[- ]led|music video|cut to the (beat|music)|beat[- ]cut)\b/i.test(b); }
 function KEYS() { return ['purpose', 'idea', 'research', 'plan', 'finance', 'rights', 'crew', 'script', 'board', 'look', 'locations', 'camera', 'schedule', 'light', 'make', 'edit', 'sound', 'finish', 'screen', 'package', 'deliver', 'publish', 'promote', 'measure', 'money', 'archive']; }

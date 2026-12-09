@@ -1,6 +1,6 @@
 # VFX guide
 
-Visual effects are anything added to the picture after it was shot or drawn: a sign removed, a sky replaced, a label that sticks to a moving object, snow, a glow, a screen put into a phone, a whole creature. The best effects are the ones nobody notices. The worst are the ones added because they were easy. This guide covers what to use, how to make it sit in the shot, and how to plan it, at three levels.
+Visual effects are anything added to the picture after it was shot or drawn: a sign removed, a sky replaced, a label that sticks to a moving object, snow, a glow, a screen put into a phone, a whole creature. A viewer should notice what the effect shows, not the effect itself, and an effect earns its place only when the story needs it. This guide covers what to use, how to make it sit in the shot, and how to plan it, at three levels.
 
 ```sh
 node scripts/finish.mjs film.mp4 out.mp4 --finish grain        # a finish over the whole film: grain, film, print, vhs, crt, glow, pixel...
@@ -69,7 +69,7 @@ A code film draws its own effects, and they should be made of the same marks as 
 
 - **Atmosphere** from the kit's `hash`: each snowflake, spark or dust speck is placed and moved by a number, so every render is the same. The `anime.html` example's snow is a short loop.
 - **Glow** with `globalCompositeOperation = 'lighter'`, on lamps and screens only, never on everything.
-- **Weather and light** belong in the palette and the drawing, not a filter on top: a storm is darker paper and slanted marks, not a blur.
+- **Weather and light** belong in the palette and the drawing: draw a storm with darker paper and slanted marks rather than a blur filter over the frame.
 - **Screen finish** at the end with `finish.mjs --finish` (grain, paper, print, film, mono, silent, vhs, crt, pixel, glow): the one place a filter on the whole film is right, because it imitates the medium.
 
 ## Effects from AI tools
@@ -83,7 +83,7 @@ A code film draws its own effects, and they should be made of the same marks as 
 
 1. Mark every effect in the storyboard's shot list (`board.mjs` makes the list): what it is and why.
 2. Shoot for the effect: a locked or tracked camera, a clean plate (the shot with nothing in it), reference photos of the light, marks for tracking.
-3. Keep the number of effect shots small and the time per shot honest. One great effect beats ten weak ones.
+3. Keep the number of effect shots small and give each one the time it needs to be finished.
 4. Make a rough version first (a block that moves right), then the finished one.
 5. Grade the effect shots with the rest, never alone.
 
