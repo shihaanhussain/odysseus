@@ -28,6 +28,8 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **three.js (built in)** | Free and open source (MIT) | 3D in the browser rendered by this skill (`film.mjs`, `kit.js`) with no install: procedural shapes for drawn looks, and with free CC0 models, an HDRI sky, the Water example and a heightmap ground, near-real outdoor shots (a truck on a beach, a dragon over the sea) with no Blender (`guides/tools/threejs.md`, "Models and worlds") | Film-lit interiors with soft bounced light; near-real people; procedural shapes with default light read as a toy | Yes, it is what this skill already uses | Nothing to install |
 | **Unity** | Free (Personal) under $200,000 a year in revenue and funding; not open source | Real-time stylised 3D if the maker already knows it; Timeline and Recorder for frames | Not worth learning only for video when Blender or Unreal fit | Community MCP servers exist | Several GB |
 
+**Making a game, not a film:** the models still come from Blender, the game runs in Godot, Unity, Unreal or Bevy; budgets, LODs, collision and export settings are in `guides/game.md`.
+
 **Choosing:** a stylised, inked, toon or explainer 3D shot: **Blender**. Near-real people, big real-time worlds, many shots of one environment: **Unreal**. Something light or interactive: **Godot**. The maker writes Rust and wants it all in code: **Bevy**. No install at all, or an outdoor near-real shot of a vehicle, creature or landscape from free models: the built-in **three.js** route. Already a Unity user: Unity.
 
 ## 2D animation and motion graphics
@@ -36,6 +38,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 |---|---|---|
 | **Remotion** | Free for people and small companies; larger companies need a company licence | 2D motion, captions, maps, charts and explainers written as React, rendered exactly. `guides/remotion.md` |
 | **HyperFrames** | Free | HTML pages turned into video, quick motion graphics |
+| **A code model writes the film** | Free with the model you have | One HTML page per film written by a code model from `make.mjs --code` (one material, one idea per scene, cut to the bar), recorded to video: `guides/code-film.md` |
 | **Motion Canvas** | Open source (MIT) | Code-made explainer animation in TypeScript, precise timing to a voice |
 | **Manim** | Open source (MIT) | Maths and science diagrams that draw and transform |
 | **Synfig** | Open source (GPL) | Vector cut-out and tweened 2D characters |

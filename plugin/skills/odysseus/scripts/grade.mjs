@@ -7,6 +7,7 @@
 //   node scripts/grade.mjs --looks
 // Order inside one run: balance (or match), then the LUT, then the look. Correct before you add a look.
 import './oops.js'; // plain-English errors
+import { label } from './drawtext.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -118,7 +119,7 @@ if (a.sheet) {
   const f = a.sheet === true ? a._[0] : a.sheet, out = a._[a.sheet === true ? 1 : 0] || 'sheet.jpg'; need(f);
   const end = duration(f), edges = [0, ...cuts(f).filter(t => t > 0.3 && t < end - 0.3), end], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grade-'));
   const mids = edges.slice(0, -1).map((t, i) => (t + edges[i + 1]) / 2).slice(0, 48);
-  mids.forEach((t, i) => fail(ff(['-y', '-ss', String(t), '-i', f, '-frames:v', '1', '-vf', `scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2,drawtext=text='${i + 1}  ${t.toFixed(1)}s':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6`, path.join(dir, String(i).padStart(3, '0') + '.png')]), 'Frame'));
+  mids.forEach((t, i) => fail(ff(['-y', '-ss', String(t), '-i', f, '-frames:v', '1', '-vf', `scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2${label(`drawtext=text='${i + 1}  ${t.toFixed(1)}s':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6`)}`, path.join(dir, String(i).padStart(3, '0') + '.png')]), 'Frame'));
   const cols = Math.min(4, mids.length), rows = Math.ceil(mids.length / cols);
   fail(ff(['-y', '-framerate', '1', '-i', path.join(dir, '%03d.png'), '-vf', `tile=${cols}x${rows}:padding=6:color=0x222222`, '-frames:v', '1', '-q:v', '3', out]), 'Sheet');
   fs.rmSync(dir, { recursive: true, force: true });

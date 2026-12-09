@@ -4,6 +4,26 @@ Learned making three inked explainer Shorts, where this pass (jitters, dead fram
 
 The rule: **numbers say where to look, the eye decides.** Every flag gets looked at on a picture; every picture gets read against its words.
 
+## 0. Against the plan first: pins, cast sheets, order (guides/pins.md)
+
+The audit measures the film against what was planned, not against taste. The plan is `board/pins.md` (what the picture must be at each exact second), `cast/` (one sheet per main character, side character and recurring model) and `board/order.json` (the strict order of every shot and pin). No pins or no order means the film cannot be audited: make them first.
+
+```sh
+node scripts/pins.mjs check board/pins.md --cast cast        # every shot pinned, one camera move a shot, names on sheets
+node scripts/cast.mjs check .                                # every recurring character and model has its sheet and pictures
+node scripts/pins.mjs verify board/order.json film.mp4 --sheet pins-sheet.jpg   # each cut and pin lands, in order
+node scripts/score.mjs film.mp4 --order board/order.json     # sharpness, jitter, stutter, ghosts, dead air, shot length, timing, position
+node scripts/fit.mjs ghosts film.mp4                         # no blended or made-up frames anywhere
+node scripts/sync.mjs film.mp4 --voice sound/voice.wav       # the voice in sync start, middle and end (--mouth for lip sync)
+node scripts/soundcheck.mjs film.mp4                         # mastering, the bed under the voice, air under every shot, hits, clipping
+```
+
+- **Order is strict.** A shot or a pin playing in another order than `order.json` is a fix, whatever it looks like.
+- **Every pin is checked on the pin sheet:** the frame at each pin's second beside what the pin says (camera, who is where, body, face, eyes, mouth, background, objects, sound). One that does not match is a fix.
+- **Numbers decide.** Every line of `score.mjs` and `soundcheck.mjs` passes its threshold, or it is fixed and measured again. "Looks fine" is not a result.
+- **Timing fixes use real frames only** (`fit.mjs`): a shot that needs more than 1.35x either way is re-made or re-cut, never blended.
+- The watchdog runs all of this at the board, edit, finish and package stages and refuses a stage that fails any of it.
+
 ## 1. Frames, before the finish pass (fixes are cheapest here)
 ```sh
 node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg

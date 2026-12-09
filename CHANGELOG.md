@@ -1,5 +1,105 @@
 # Changelog
 
+## 3.70.1
+
+- **Crew cards on the craft heads**: the stunt, fight, costume, makeup, hair, prosthetics, VFX, composer and music editor roles carry their greats (Borrow a method), and the adaptation writer borrows from the writers. The costume designer now lives only in the costume craft and the special effects supervisor only in VFX, so neither is listed twice.
+
+## 3.70.0
+
+- **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
+- **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
+- **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+
+## 3.69.0
+
+The storybook test shot (an 8 s orbit round a painted clockmaker, 2026-12-09) was made by hand around Odysseus. Its steps are now part of the skill:
+
+- **Grey-box camera moves** (scripts/blockout.mjs): a small JSON (room and window, boxes, stand-ins, camera path, length, fps) becomes a headless Blender script, a camera-move mp4 for a video reference, and its first and last frames. Paths: orbit, push in, pull out, truck, pan, crane, static, keyed on every frame so an orbit keeps its arc. A foreground pillar is sized to fill the frame for a pillar wipe; the camera passes it at full speed and the script reports when the wipe starts and ends. It refuses what a reference video cannot be (under 24 fps, under 2 s or over 30 s).
+- **The camera-reference route** (guides/ai-video.md, "Camera reference"; guides/blender.md): blockout, start frame painted over the first frame with the character sheet, Seedance 2.5 with image and video references and a prompt that says what each controls, the pillar-wipe join, and the real prices (4,160 credits for 8 s at 720p with one video reference, 8,640 at 1080p; 4,530 for the whole test shot).
+- **A fuller drafted breakdown** (brain.mjs study): the draft from 3.65.0 now also gives the shot rhythm (first third against last third), the held shot, a likely end card, shots that return to an earlier look, repeated phrases, the light key, the title, the like rate and how often something new happens, every line marked (auto).
+- **The series bible as one file** (scripts/series.mjs, guides/kits.md): series.json holds the style prompt, the character and location cards word for word, the approved reference pictures, the clip price and each episode's shot list. `check` refuses blank cards, unapproved or missing pictures and shots naming someone not in the bible; `budget` totals clips × price × expected retakes per episode; `episode` writes each episode's brief from the bible and refuses until the maker has said yes to the budget. `loop.mjs channel --kind series` now makes series.json.
+- **blockout.mjs and series.mjs start through a linked folder too**: their start check now compares real paths, which the harness test asks of every script.
+
+## 3.68.0
+
+- **Updates find main, not only the last tag**: `update.mjs` read only release tags, so a maker on 3.55.0 heard "newest" while main was at 3.66.0. It now reads main's VERSION too and installs from main when main is ahead. A copy installed by Claude Code's plugin manager is no longer overwritten in place: the updater prints the two `claude plugin` commands instead.
+- **A linked skill folder is tested on every system**: the harness test runs toolbox, captions, edit and ways through a symlink (a junction on Windows), and refuses any script whose start check compares paths without resolving links. It fails on the old bug.
+- **Prices are remembered**: every `spend.mjs --add` also goes into the brain's `prices.jsonl`; `spend.mjs --price "seedance 720p"` gives what a tool really cost before, across projects; `--quoted` says out loud when a quote missed by more than 20% (the storybook clip was quoted from a table and a video reference doubled it). guides/models.md points to both.
+
+## 3.67.0
+
+- **Every award has a head, and every head has a tree.** Ten craft agents join the 28, each working inside a host stage: director (Best Director, and the cinematic designer who holds the overall feel), performance (lead, supporting, ensemble, voice and animation acting), stunts (Best Stunt Design, from 2028), choreography, costume, makeup and hair, VFX, score (Best Original Score, plus soundtrack and music supervision), voice (voice-over and motion capture) and song. A craft is listed only when the film needs it, judged from the script, the cast and the pins.
+- **Three levels, reporting up in a loop.** Every role (sub-agent) now has its tasks (sub-sub-agents): gather, do, measure, audit, then a review that reports to the head and is refused while any task under it is open. Sound is split into design, Foley, mixing and mastering, each with its own tasks. `agents.mjs tree <stage> <folder>` exits 2 until the stage's whole tree, and every craft it hosts, is closed; the watchdog refuses the stage on it.
+- **The awards map** (guides/departments.md): the 28 agents answer to Best Picture and the category rules (producer), Original and Adapted Screenplay (a new adaptation writer), Casting and Ensemble, Cinematography, Editing, Production Design, Sound, Poster and Trailer (the thumbnail, packager), Title Design (the release kit, publisher), and the Sci-Tech, Humanitarian and Thalberg awards.
+
+## 3.66.0
+
+- **The audit follows the plan**: the watchdog now holds every stage to the pins, the cast sheets and the strict order. At the board it runs `pins.mjs check` (with the cast folder), writes `order.json` and runs `cast.mjs check`; a missing pins.md is a refusal. At edit, finish and package it measures the film against `order.json` (`pins.mjs verify` with a pin sheet), grades it in numbers (`score.mjs --order`), refuses blended frames (`fit.mjs ghosts`), checks the voice is in sync (`sync.mjs`, when sound/voice.* is there) and measures the sound (`soundcheck.mjs`, finish and package). A missing order.json is a refusal, not a skip.
+- `guides/audit.md` gains step 0, *Against the plan first*: the same checks by hand, order is strict, every pin checked on the pin sheet, numbers decide.
+- **Sound design, planned and measured** (scripts/sounddesign.mjs, guides/sound.md "Sound design"): `spot` turns the pins into a spotting sheet (every action heard, footsteps on the walk rhythm, a whoosh before each fast move, the next place heard 0.5 s before its cut, a riser then silence on a reveal, three layers on impacts, the pan from where the cast stands, one palette, thin shots under 3 sounds named). `check` measures the film: planned sounds within 2 frames (90 %), impacts layered across low, mid and high (60 %), no sample repeated unchanged more than 3 times, sounds panned to their side (70 %), planned silences, the voice's pocket in the music (3 dB in 1-4 kHz) and music ending on a tail. The sound designer agent and the sound stage now require it.
+
+## 3.65.0
+
+- **The tool picker reads links**: `toolbox.mjs pick <link>` reads the link's title, channel, tags and description and picks from those, and says plainly when nothing installed is made for it.
+- **Studies no longer copy the wrong video**: `brain.mjs study` notices a video about another film (a tutorial, breakdown, making-of or reaction) and warns; `reverse` refuses to write targets from it until the film itself is studied with `--from`/`--to` (or `--whole` says the wrapper is the format).
+- **The crew runs by itself**: every study drafts its breakdown from the numbers, beat by beat (each line said, with its time and shot) and under every heading, then prints the crew steps. The Scout corrects the draft after watching instead of starting from empty.
+
+## 3.64.0
+
+- **Pins** (scripts/pins.mjs, guides/pins.md): every shot planned to the frame. Each pin is an exact second fixing camera, light, words, who is where, body, face (eyes, mouth), background, objects and sound. One camera move per shot. Pins are spaced by kind (talk every 3 s, normal every 1.5 s, action two a second) with a longest hold per kind (6, 4, 2.5 s; model-made 3 s). Two shots in a row may not share size and angle, and a spoken line needs a mouth shape. `order` stores the strict order; `verify` measures the delivered film against it (cuts within 2 frames, length, no extra cuts, edit order, a frame sheet per pin).
+- **Cast sheets, required** (scripts/cast.mjs): one sheet per main character, side character and recurring model, with a fixed name and ID used by the script, board and pins, plus its pictures. The board stage refuses without them, without full pins and without a fresh order.
+- **Timing fixer** (scripts/fit.mjs): stretches or squeezes a shot so events land on their planned frames by repeating or dropping real frames, never blending. It refuses speeds past 0.74-1.35x and holds that stutter; `ghosts` finds blended frames in any film.
+- **Measured, not judged**: score.mjs grades sharpness, jitter, stutter, blended frames, dead stretches, shot length, jump cuts, cut timing and position against thresholds; soundcheck.mjs checks loudness, peaks, digital silence, hit density and the bed under a voice (12-26 dB) or leading without one; sync.mjs measures the voice and lip offset and drift to the frame. The finish stage refuses on any of them.
+- **Clipping** (scripts/clips.mjs): ranks the best 20-60 s clips in a long video by numbers and cuts one frame-accurately, cropped to 9:16 on request.
+
+## 3.63.0
+
+- **Continuous-flight Shorts** (guides/flight.md, scripts/flight.mjs): the measured bar from a frame-by-frame study of 19 Ricks Clips Shorts (the free Ricks Clips style kit by @caesarscales, MIT). The targets: 95 % of frames moving, 4.5 % or fewer dead, 30 % of the picture moving, and a new composition every 2.2 s. Also seven motion layers, camera transitions, story-not-explainer titles, and sound blended under a voice (music about 20 dB down, foley and room tone always) or lifted without one. flight.mjs ports the kit's check to plain JavaScript with ffmpeg (block matching instead of optical flow).
+
+## 3.62.1
+
+- `make.mjs --code`: the prompt asks for movement on every beat (a held moment still breathes), after the delivery gate caught three dead holds in the test film.
+
+## 3.62.0
+
+- **make.mjs --code, tested on a real film.** A 16 s, 9:16 kinetic-type film about Chekhov's gun went from script to a clean frame audit (480 frames, no flags). The test found three faults, now fixed: [PLANT]/[PAYOFF] marks leaked into the voice lines and padded the timing (20 s instead of 16); a thin library style gave an empty design system (the prompt now adds the palette measured from the style's picture, its signature move and its avoid list from the film settings); and a figure built only from the material did not read, so the prompt now says a figure the viewer must recognise keeps a solid silhouette that the material marks. guides/code-film.md has a Tested section and the readable-figures pattern.
+
+## 3.61.0
+
+- **Making a game with Blender and Claude** (guides/game.md): pick the engine first (Godot by default: free, open source, plain-text scenes; Unity, Unreal, Bevy compared), grey box at true scale and walk it before modelling, one hero model through the whole pipeline first, then kits on a grid. Triangle and texture budgets by importance and distance, UVs and texel density, LOD steps, collision proxies, naming (SM_, SK_, MAT_, AN_, UCX_), export settings per engine with a 1 m reference cube, a Blender check to run before export, and what each genre stresses. The trailer comes from the same models through the film road. From the game half of arjun988/blender-skills (MIT), in our own words.
+
+## 3.60.0
+
+Compared with the 94 skills in arjun988/blender-skills (MIT). Odysseus already covered most of it (camera lenses, depth of field, AgX, bakes, turntables, the QA sheet, 21 of its 23 looks); its game-export skills (LOD, collision, Unity, Unreal, Godot) are out of scope for films. Taken over, in our own words:
+
+- **Matching a reference has a pass mark** (guides/references.md): ten parts scored Match, Close or Miss, a pass at 8 of 10, one fix per Miss, and after three rounds the remaining gaps are shown to the maker instead of a fourth round.
+- **guides/blender.md:** sets dressed in story clusters (3 to 7 props telling one small story, then stop; density by zone), Geometry Nodes scattering with a fixed seed, and the render passes to keep for the finish (Mist, Cryptomatte, Volume) with the compositor order.
+
+## 3.59.0
+
+- **4 new styles, 5,021 in all.** A list of 31 classic animation styles was checked against the library: 27 were already there. Added the four that were missing, each with its own picture (Magnific, Nano Banana 2, checked by eye), prompt, video note and measured palette: Erasure Animation (charcoal drawn, erased and redrawn on one sheet), Plexus (dots and lines), Chuckimation (toys tossed in from off-camera) and Animatronic Puppet Film (a practical robotic creature filmed in camera).
+
+## 3.58.0
+
+- **A film written as code by a model.** New `make.mjs --code script.txt --style <slug> [--bpm 120]` writes one prompt for a code model to write a whole film as one HTML page: one self-contained file drawn from render(t) with seeded randomness so it records frame by frame, a design system from the style, one material everything is made of, one idea per scene, each scene built out of the last (no crossfades), scenes timed from the script and rounded to whole bars with --bpm, text typed exactly, and a list of the choices made plus a frame strip at the end. The patterns come from reading the 703 prompts in awesome-opus5-5-videos (MIT). New guide guides/code-film.md; listed in guides/engines.md and the craft commands.
+
+## 3.57.0
+
+An audit compared what each stage promises with what the code enforces. Six promises were not enforced; now they are, each as a gate that a hand mark cannot skip:
+
+- **Idea:** when claims.md exists (a channel), it must pass `niche.mjs audit`.
+- **Board:** for model-made clips (prompts.md exists, or paid AI), every shot brief must pass `gate.mjs briefs`.
+- **Look:** the still prompts in prompts.md must pass `make.mjs --lint --still` before any paid picture. `make.mjs --lint` now reads a prompts.md (the Start still lines with --still, the Motion lines without).
+- **Make:** a clip that was never frame-audited keeps the stage open, not only a flagged one.
+- **Finish:** the delivered file must have a build record that still holds (`provenance.mjs check`).
+- **Publish and promote:** the file to post must pass `framegate.mjs handover`, and every file in out/ needs a fresh, clean frame audit before it goes out.
+- The story-rules check from 3.56.0 is now a gate too: marking the script stage done by hand no longer skips it.
+
+## 3.56.0
+
+- **The story rules now block the script stage.** `script.mjs --check --story` exits 2 while a story rule fails (a plant never paid off, a payoff never planted, no plant marks, an ending that does not echo the opening, an info-dump, an all-a-dream ending). The script stage stays open and the watchdog refuses the script until it passes. Length, reading level and the maker's-words check stay warnings, so light-mode scripts are not blocked by them.
+
 ## 3.55.0
 
 - **Reworded for today's models.** The model behind "sonnet" changed: the untouched 3.48.0 skill failed the same scenarios on it as the new one, so the rules are now stated more firmly. A returning maker gets three real style names; a missing tool always gets the two-way question (a cheaper tool online, or code) in that reply; a series gets its bible drafted in the first reply; a push to spend gets a real total through `spend.mjs --check` (with a rough price table in guides/models.md for a first quote); two hits never get a fresh-trend option; defaults are marked (default), never the maker's pick; the make agent names real shots, the plan agent invents no cap, call sheets carry real times, and a script with no notes is still drafted with [YOU: ...] gaps.

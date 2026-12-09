@@ -6,10 +6,11 @@ Video models can make shots nobody could film: the past, the impossible, places 
 node scripts/make.mjs --video script.txt --style <slug> --character card.txt --light "..." --shape 9:16 --cost 140 --tries 3 --out prompts.md
 node scripts/make.mjs --lint "the motion prompt"         # checks a prompt for what models do badly
 node scripts/camera.mjs --say "MCU, low, slow push in"   # one camera sentence
+node scripts/blockout.mjs shot01.blockout.json            # grey-box camera move for a video reference (Camera reference)
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
 <!-- /contents -->
 
 ## When to use a video model
@@ -76,6 +77,49 @@ Faces and clothes drifting between shots is the biggest problem with video model
 - **Few characters, simple clothes.** One or two people per shot; solid colours over patterns.
 - **Hide what drifts:** silhouettes, backs of heads, hands, wide shots and shadows carry story without a face.
 - **Same light, same lens** in a scene; a change of light changes faces.
+
+## Camera reference: a 3D move the model copies
+
+For a shot whose camera move must be exact (an orbit round a character, a push-in that ends on a face, a pass behind a pillar), block the room with grey boxes, record the camera in Blender and give that video to the model as a reference. The model copies the move; the picture comes from your start frame and character sheet. Tested on the storybook test shot (2026-12-09): an 8 s orbit round an old clockmaker in a painted attic, the maker's favourite result so far.
+
+**1. Blockout (free).** Write one JSON per shot: the room (walls and a window), boxes for the furniture, a stand-in for each character, a foreground pillar if the shot ends in a wipe, and a camera path. `node scripts/blockout.mjs example` prints a filled-in one; `node scripts/blockout.mjs paths` lists the paths (orbit, push in, pull out, truck, pan, crane, static).
+
+```sh
+node scripts/blockout.mjs shot01.blockout.json --out make/shot01
+# camera-move.mp4 (the video reference), first-frame.png, last-frame.png, blockout.py (rebuilds it), blockout.plan.json
+```
+
+Keep the camera slow and the move single (guides/camera.md). The script refuses what the model will not take: under 24 fps, or shorter than 2 s or longer than 30 s. Open the first and last frames before anything else: the first frame's framing becomes the start frame's.
+
+**2. Start frame (one picture).** Paint over first-frame.png with an image model that takes references: the blockout frame for the layout, the approved character sheet for the face and clothes, and a prompt made of the style prompt, the character card and the location card, all word for word from the bible. The boxes give the framing; the prompt gives everything else. Then the face gate: put the start frame's face beside the character sheet and get the maker's yes before any clip.
+
+**3. The clip (Seedance 2.5 with references).** A start frame cannot go with references on Magnific's Seedance 2.5, so the start frame goes in as an image reference, beside the character sheet, and camera-move.mp4 goes in as the video reference. The prompt says what each reference controls, in the order the tool lists them:
+
+```
+Image 1 is the first frame: the room, the layout, the light and the painted look. Start exactly on it.
+Image 2 is the character sheet: his face, hair, spectacles, clothes and hands stay like this in every frame.
+Video 1 controls only the camera: copy its path, speed and framing exactly. Ignore its grey boxes and colours.
+He lifts a tiny gear with tweezers and sets it into the clock movement. Dust drifts in the window light.
+Keep the same face, clothes, room and light as image 1.
+```
+
+One action, no hype words, under about 80 words; `make.mjs --lint` checks it. Name what the video must not lend: its grey look, its stand-ins, its flat light.
+
+**4. Joining shots with a pillar wipe.** Give shot A a pillar at the end (`"pillar": { "at": "end" }`) and shot B a pillar at the start; the script sizes each so it fills the whole frame and says when the wipe starts and ends. With a pillar the camera eases in only (or out only, at the start), so it passes the pillar at full speed: the wipe takes a few frames, not a second of plain wood. For shot B, paint the start frame over clear-frame.png, the first frame the pillar has left, because the first frame is all pillar. In the edit, cut on a frame where both clips show only the pillar; colour-match B to A first (`grade.mjs --match`), since the two painted pillars must read as one.
+
+**What it really cost** (Magnific, 2026-12-09; check the tool's own estimate before spending, prices move):
+
+| Step | Credits |
+|---|---|
+| Character design, 2 options (Nano Banana 2) | 150 |
+| Character sheet from the chosen design | 145 |
+| Start frame painted over the blockout (Nano Banana 2) | 75 |
+| Seedance 2.5, 720p, 8 s, one video reference | 4,160 |
+| The same at 1080p | 8,640 |
+
+A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a second of clip. Video references raise the price over plain image-to-video, so draft the move first with a cheaper model that takes references (Seedance 2.5 Flash or 2.0 Fast, guides/models.md) and pay for 2.5 only once the move is right. State the price, run `spend.mjs --check`, and log it with `spend.mjs --add`. For a series, `series.mjs budget` totals every episode before episode 1.
+
+**What still needs a person:** the face gate on every start frame, the audit of every clip at 4 frames a second (face drift, hands, things that appear from nowhere), and the choice of the cut frame in the wipe.
 
 ## What models do badly
 

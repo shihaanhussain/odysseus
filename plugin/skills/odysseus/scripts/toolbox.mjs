@@ -15,6 +15,7 @@
 //   node scripts/toolbox.mjs test
 // Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
 import './oops.js'; // plain-English errors
+import { spawnSync } from 'node:child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -99,7 +100,10 @@ export function rank(tools, job, score = () => 0) {
   const q = words(job).filter(w => w.length > 2 && !STOP.has(w)), qs = new Set(q), flatName = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
   const jobFlat = q.join('');
   const generic = new Set(Object.values(DEPTS).flatMap(x => x.w.split(' ')).concat('animate', 'video', 'short', 'shorts', 'design', 'graph', 'brand', 'slides', 'effects'));
-  const exact = tools.filter(t => { const n = flatName(t.name.split(':').pop()); return n.length > 3 && !generic.has(n) && (jobFlat.includes(n) || q.some(w => w.length > 3 && n.includes(w) && w.length >= n.length * 0.5)) });
+  const copyJob = /https?:\/\/|\b(study|copy|clone|recreate|reverse|remake)\b|\b(like|exactly like) (this|it|that)\b/i.test(job);
+  const exact = tools.filter(t => { const base = t.name.split(':').pop(), n = flatName(base), parts = base.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    if (copyJob && parts.some(x => /^(recreate|reverse|clone|reanimate)$/.test(x))) return true;   // a link or "make mine like it" goes to the skills built to rebuild a video
+    return n.length > 3 && !generic.has(n) && (jobFlat.includes(n) || q.some(w => w.length > 3 && !['video','videos','short','shorts','animate','design','graph','brand','slides','effects','style','like','make','mine'].includes(w) && parts.includes(w) && w.length >= n.length * 0.5)) });   // whole name parts only: "like" must not match "cli-keys"
   const hit = t => words(t.name + ' ' + t.about).filter(w => qs.has(w)).length;
   const want = [...new Set([...deptsOf(job), ...(/\b(video|short|shorts|reel|reels|film|explainer|tiktok|youtube|channel)\b/i.test(job) ? CORE : [])])];
   const per = want.map(d => ({ dept: d, tools: tools.filter(t => t.depts.includes(d)).map(t => ({ t, s: score(t.name) * 3 + hit(t) + (t.depts[0] === d ? 1 : 0) })).sort((a, b) => b.s - a.s).map(x => x.t) })).filter(x => x.tools.length);
@@ -117,7 +121,7 @@ export function judgeTip(claim, tools, guideText) {
 }
 
 // ---- command line
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
   const cmd = a[0];
   if (cmd === 'test') { selfTest(); process.exit(0) }
@@ -165,10 +169,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(x.slice(0, 8).map(s => '  ' + s.name).join('\n') + (x.length > 8 ? `\n  ... and ${x.length - 8} more (list ${dep})` : ''));
     }
   } else if (cmd === 'pick' || cmd === 'layers') {
-    const job = a.slice(1).join(' '); if (!job) { console.error('Say the job in a few words, e.g. pick "zack d films style short about volcanoes"'); process.exit(1) }
+    let job = a.slice(1).join(' '); if (!job) { console.error('Say the job in a few words, e.g. pick "zack d films style short about volcanoes"'); process.exit(1) }
+    // a link says nothing by itself: read what the platform says about it (title, channel, tags, description), then pick from those words
+    const link = (job.match(/https?:\/\/\S+/) || [])[0];
+    if (link) {
+      const r = spawnSync('yt-dlp', ['--skip-download', '--no-playlist', '--js-runtimes', 'node', '--print', '%(title)s | %(channel,uploader)s | %(tags)s | %(description).400s', link], { encoding: 'utf8', timeout: 60000, windowsHide: true });
+      const about = (r.stdout || '').trim();
+      if (about) { console.log('The link is: ' + about.slice(0, 300) + '\n'); job = job.replace(link, ' ') + ' ' + about; }
+      else console.log(`Could not read the link (${r.error ? 'yt-dlp is not installed' : 'private, removed or needs a login'}). Watch it with the host's video tools, then pick with its words: the creator, the format, the medium.\n`);
+    }
     const { exact, per } = rank(fresh(), job, score);
     if (cmd === 'pick') {
       if (exact.length) console.log('Made for exactly this (use it first, before any library style):\n' + exact.map(line).join('\n'));
+      else console.log('Nothing installed is made for exactly this' + (link ? ' link' : '') + '. Study it first (brain.mjs study <link>), then use the departments below; a style from find.mjs fills the look.');
       console.log('\nOne skill per department, best first:');
       for (const p of per) console.log(`  ${p.dept.padEnd(11)} ${p.tools[0].name}${p.tools.length > 1 ? '   (also: ' + p.tools.slice(1, 3).map(t => t.name).join(', ') + ')' : ''}`);
     }
@@ -208,6 +221,7 @@ function selfTest() {
   ok(T.find(t => t.name === 'herk-cut-silences').about.startsWith('Removes silences'), 'folded descriptions are read');
   ok(T.find(t => t.name === 'herk-cut-silences').depts[0] === 'edit', 'sorted into departments');
   ok(!T.find(t => t.name === 'pdf').depts.length, 'non-video skills stay out');
+  { const r2 = rank([{ name: 'cli-keys', about: 'api keys', depts: [] }, { name: 'openmotion-recreate', about: 'recreate a video', depts: [] }], 'study this video and make mine like it'); ok(!r2.exact.some(x => x.name === 'cli-keys') && r2.exact.some(x => x.name === 'openmotion-recreate'), 'part of a word never matches a skill; a copy job finds the recreate skills') }
   const r = rank(T, 'mimic this zack d films short about volcanoes');
   ok(r.exact[0] && r.exact[0].name === 'zach-d-films', 'a skill made for the creator comes first');
   ok(r.per.some(p => p.dept === 'edit' && p.tools[0].name === 'herk-cut-silences'), 'one skill per department');

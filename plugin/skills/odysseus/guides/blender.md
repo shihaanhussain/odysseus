@@ -3,7 +3,7 @@
 Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.**
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -85,6 +85,12 @@ A shot that needs what this method does badly (a realistic human performance, a 
 - **Project folder:** `<project>/blender/<shot>/` with the `.blend`, `stills/` (test stills), `frames/` (the sequence) and `<shot>_4K.mp4`. Save the `.blend` as soon as the scene exists and before every render.
 - **Order:** assets and layout, materials, lights, camera move, element animation, finish. Every move is a keyframe on the timeline so the maker can scrub it.
 - **Setup:** Cycles, 3840x2160 at 100%, 30 fps, adaptive sampling, denoising on (with albedo and normal passes), GPU when there is one, PNG frames (a stopped render keeps its finished frames; a movie file does not).
+
+- **Passes to keep** for the finish: Mist (a depth grade and fog), Cryptomatte object and material (to pick out one thing to grade or blur), and Volume when there is smoke or fire. In the compositor, fix the exposure first, then the colour balance, then a gentle Glare, a slight lens distortion and vignette.
+
+**Dress the set in story clusters.** Lock the layout, then place the hero props, then the clusters, then the background. A cluster is one small story told by 3 to 7 props (a meal left half-eaten, a bench mid-job, a bag packed in a hurry) plus one or two marks of wear, and then you stop: a set with every surface filled reads as noise. The zone the shot is about gets few props, each with a clear purpose. The middle distance gets the supporting clusters. The background gets shapes only, and the camera's path stays clear.
+
+**Scatter, not hand-place**, for grass, stones, leaves, debris or crowds of small things: Geometry Nodes, *Distribute Points on Faces* (density from a painted weight or vertex group, so paths and the hero zone stay clear) into *Instance on Points* with a random rotation and a 0.8 to 1.2 scale. Fix the seed so every render matches. Instances keep the file light; realise them only if a single one has to move on its own.
 
 **The maker's models.** Append a `.blend` with `bpy.data.libraries.load(path, link=False)`; import `.fbx` and `.glb` with their importers. Missing textures: look for a textures folder beside the model and relink; anything still missing gets a plain fitting material, never the pink one. No skeleton means it moves as one piece: tilt, turn, drift, no bending limbs. Pose a rigged character out of the arms-out pose first. Too dense: a decimated copy, the original untouched. Wrong scale or facing the wrong way: fix it once at import and apply. One solid mesh cannot be exploded or opened: say so.
 
@@ -200,6 +206,21 @@ A narrated Short of many cuts is still one `.blend`:
 - **Toon shading:** Principled into Shader to RGB, into a constant Color Ramp of three or four steps (the darkest never black), into Emission. Ink outline: a Solidify modifier with negative thickness, flipped normals and a dark outline material with backface culling.
 - **Pixel and voxel worlds:** make 16x16 textures in code with your own palette and set the Image Texture node to Closest, so the pixels stay sharp; never a game's textures or skins.
 - Voice, captions, mix and checks run through this skill as for any film (`say.mjs`, `sound.mjs`, `mix.mjs`, `qc.mjs`); watch the whole cut on a contact sheet (`sheet.mjs`) for props sinking into floors, a camera inside a head, a frame where nothing moves and captions over faces.
+
+## A camera reference for a video model
+
+Blender need not make the final picture. For the camera-reference route (guides/ai-video.md, "Camera reference"), it makes only the move: grey boxes for the room, a cylinder and a ball for each character, one camera on a path, rendered in Workbench in seconds. A video model copies that move and paints the world from the start frame and the character sheet.
+
+```sh
+node scripts/blockout.mjs example > shot01.blockout.json   # edit the room, the stand-ins, the pillar and the path
+node scripts/blockout.mjs shot01.blockout.json --out make/shot01
+```
+
+- **True scale,** in metres: a 1.6 m stand-in, a 0.9 m table, a 3 m ceiling. The model reads the size of the room from the move.
+- **One move per shot,** eased, from the paths in `blockout.mjs paths`. The script keys every frame on a real arc, so an orbit keeps its distance (two keys on a Bezier would cut a straight chord across the circle).
+- **A pillar wipe** hides the cut between two shots: the script puts the pillar 0.4 m in front of the camera, wide enough to fill the frame, and reports when it enters and when it covers.
+- **Colours only to tell things apart** (the one accent prop in its real colour helps the model place it); the look comes from the start frame, never from the blockout.
+- blockout.py is written beside the video with every number baked in, so the shot can be opened, changed and rendered again in Blender by hand.
 
 ## Blender 5 traps
 

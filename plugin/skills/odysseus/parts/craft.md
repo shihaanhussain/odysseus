@@ -120,6 +120,7 @@ For filmed parts read `guides/shooting.md` (gear by budget, settings, light and 
 node scripts/make.mjs --shoot script.txt --out shoot.md          # filming order by place and set-up
 node scripts/make.mjs --video script.txt --style <slug> --character card.txt --shape 9:16 --cost 140 --out prompts.md
 node scripts/make.mjs --lint "motion prompt"
+node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120   # one prompt for a code model to write the whole film (guides/code-film.md)
 ```
 
 ## Finish: colour, effects, captions, export

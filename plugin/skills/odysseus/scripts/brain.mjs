@@ -5,7 +5,7 @@
 //   node scripts/brain.mjs recall [words]                  read this first on every job: memory, approved lessons, taste
 //   node scripts/brain.mjs note <type> "text" [--about <slug|pick>] [--source x]
 //        types: loved, rejected (both vote on taste), lesson-seen, fact, decision, gap (a style the user wanted and the library lacks)
-//   node scripts/brain.mjs study <video file or link> [--title "..."] [--threshold 0.3] [--out <folder>]
+//   node scripts/brain.mjs study <video file or link> [--from s --to s] [--title "..."] [--threshold 0.3] [--out <folder>]
 //        downloads a link with its thumbnail and stats, cuts at every shot, transcribes every word with its time, measures pace,
 //        loudness and palette, and writes study.md: the numbers, the script back, shot by shot, and the breakdown to fill
 //   node scripts/brain.mjs analyze <video file or link>    the same as study: every frame, edit, sound hit and word
@@ -104,6 +104,7 @@ if (cmd === 'status' || !cmd) {
   crew(s);
 } else if (cmd === 'reverse') {
   const connected = opt('--connected') || '', look = opt('--look'), s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('Use: brain.mjs reverse <study id> [--connected "names"]');
+  const nn = JSON.parse(s.notes || '{}').spec || {}; if (nn.nested && !a.includes('--whole')) { console.log(`Study #${s.id} looks like a video about another film (${nn.nested}): its numbers are the wrong targets. Re-study only the film: brain.mjs study <source> --from <s> --to <s>. If the whole video really is the format you want, add --whole.`); process.exit(2); }
   const { KNOWN, reach } = await import('./ways.mjs'), f = path.join(s.folder, 'roadmap.md');
   fs.writeFileSync(f, roadmap(s, connected.split(',').map(x => x.trim()).filter(Boolean).map(nm => ({ nm, kind: (KNOWN.find(([re]) => re.test(nm)) || [])[1] })), look, reach));
   B.remember(d, 'study', `Roadmap written for study #${s.id}`, { source: 'reverse' });
@@ -193,25 +194,31 @@ function fail(m) { console.error(m); process.exit(1) }
 function ff(args) { return spawnSync('ffmpeg', ['-hide_banner', ...args], { encoding: 'buffer', maxBuffer: 1 << 28 }) }
 
 function study(src) {
-  const th = +(opt('--threshold') || 0.3), named = opt('--title'), outOpt = opt('--out');
+  const th = +(opt('--threshold') || 0.3), named = opt('--title'), outOpt = opt('--out'), from = opt('--from'), to = opt('--to');
   const id = Number(d.prepare('INSERT INTO studies(title, source, at) VALUES (?,?,?)').run(named || src, src, Date.now()).lastInsertRowid);
   const out = outOpt || B.dir('studies', String(id));
   let video = src, thumb = null, info = {};
   try {
     if (/^https?:\/\//.test(src)) ({ video, thumb, info } = S.fetchLink(src, out));
     else video = path.resolve(src);
+    if (from || to) { fs.mkdirSync(out, { recursive: true }); const part = path.join(out, 'part.mp4'); const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...(from ? ['-ss', from] : []), ...(to ? ['-to', to] : []), '-i', video, '-c:v', 'libx264', '-crf', '16', '-c:a', 'aac', part]); if (r.status) throw new Error('could not cut ' + (from || 0) + '-' + (to || 'end') + ': ' + String(r.stderr).slice(-200)); video = part; }
     var { spec, shots, lines, events } = S.measure(video, out, { threshold: th, grids: true });
   } catch (e) { d.prepare('DELETE FROM studies WHERE id = ?').run(id); fail(e.message) }
-  const title = named || info.title || path.basename(video).replace(/\.[^.]+$/, '');
+  const title = named || info.title || path.basename(from || to ? src : video).replace(/\.[^.]+$/, '');
+  const nested = !(from || to) && nestedFilm({ ...info, title: named || info.title }, lines);
+  spec.part = from || to ? `${from || 0}-${to || 'end'}` : null; spec.nested = nested || null;
   d.prepare('UPDATE studies SET title = ?, folder = ?, seconds = ?, shots = ?, cuts_per_min = ?, avg_shot = ?, palette = ?, notes = ? WHERE id = ?')
     .run(title, out, spec.seconds, spec.shots, spec.cuts_per_min, spec.avg_shot, spec.palette.join(' '), JSON.stringify({ spec, info, thumb, video }), id);
   const ins = d.prepare('INSERT INTO shots(study, n, start, end, colour, frame, note) VALUES (?,?,?,?,?,?,?)');
   for (const s of shots) ins.run(id, s.n, s.start, s.end, s.colour, s.frame || null, null);
   const k = (x, u = '') => x == null ? 'not measured' : x + u;
+  const draft = drafted(spec, shots, lines, { ...info, title: named || info.title });
   fs.writeFileSync(path.join(out, 'study.md'), [
     `# Study #${id}: ${title}`, '', `Source: ${src}` + (info.by ? `  by ${info.by}` : ''),
     info.views != null ? `Performance: ${info.views} views, ${k(info.likes)} likes, ${k(info.comments)} comments${info.followers ? ', channel ' + info.followers + ' followers' : ''}, posted ${k(info.date)}.` : '',
     thumb ? `Thumbnail: ${path.basename(thumb)}` : 'Thumbnail: none downloaded (take the cover frame from the post).', '',
+    spec.part ? `Measured: only ${spec.part} s of the source (the film itself, not what surrounds it).` : '',
+    nested ? `> WARNING: this looks like a video ABOUT another film (${nested}). Its numbers are the tutorial's, not the film's. Find where the film plays and study only that: brain.mjs study <source> --from <s> --to <s>. reverse refuses until then.` : '',
     '## Measured (a copy must hit these; brain.mjs compare checks them)', '',
     `- Length ${spec.seconds} s, ${spec.width}x${spec.height} (${spec.aspect}), ${spec.fps} fps.`,
     `- ${spec.shots} shots, ${spec.cuts_per_min} cuts a minute, average shot ${spec.avg_shot} s (shortest ${spec.shortest}, longest ${spec.longest}), first cut at ${k(spec.first_cut, ' s')}, ${spec.flash_cuts} flash cuts under 0.3 s.`,
@@ -227,22 +234,72 @@ function study(src) {
     ...shots.map(s => `| ${s.n} | ${s.start} | ${s.end} | ${s.colour} | ${s.bright ?? ''} | ${s.sat ?? ''} | ${s.motion ?? ''} | ${s.hits || ''} | ${(s.text || '').replace(/\|/g, '/')} | ${(s.said || '').replace(/\|/g, '/')} | |`), '',
     '## Frame by frame (every edit, sound hit and line in time order; every frame is in frames/grid-NNN.jpg with its time)', '',
     ...events.map(e => `- ${e.t.toFixed(2)} s: ${e.what}`), '',
-    '## Breakdown (the Scout fills every heading; each claim points at a time, a shot or a number above)', '',
-    '### Hook (0 to 3 s): the first picture, the first words, why a thumb stops', '',
-    '### Story technique: the shape (question, stakes, turns, payoff), each beat with its time, and the rehooks', '',
-    '### Words: sentence length, person (you, I, they), tense, the repeated phrases, how numbers are said', '',
-    '### Voice: who speaks, pace, tone, pauses, emphasis', '',
-    '### Music and sound effects: what plays, where it changes, which hits land on which cut or word', '',
-    '### Visual world: medium, characters, shapes, palette, light, camera size and moves, how a frame is built', '',
-    '### Effects and transitions: every kind used and how often (zooms, shakes, flashes, whips, slow motion, overlays)', '',
-    '### Text on screen: captions (font, size, words at a time, colour, position), labels, arrows', '',
-    '### Thumbnail and title: what they promise, the words, the faces or objects, the colours, how they match the hook', '',
-    '### Why it works: the three to five reasons, each tied to a time or a number, and what the comments say', '',
+    '## Breakdown (drafted from the numbers on every study; the Scout watches, then corrects and adds to each heading)', '',
+    '### Beats (one line per thing said, with its shot)', ...draft.beats, '',
+    '### Hook (0 to 3 s): the first picture, the first words, why a thumb stops', draft.hook, '',
+    '### Story technique: the shape (question, stakes, turns, payoff), each beat with its time, and the rehooks', draft.story, '',
+    '### Words: sentence length, person (you, I, they), tense, the repeated phrases, how numbers are said', draft.words, '',
+    '### Voice: who speaks, pace, tone, pauses, emphasis', draft.voice, '',
+    '### Music and sound effects: what plays, where it changes, which hits land on which cut or word', draft.sound, '',
+    '### Visual world: medium, characters, shapes, palette, light, camera size and moves, how a frame is built', draft.visual, '',
+    '### Effects and transitions: every kind used and how often (zooms, shakes, flashes, whips, slow motion, overlays)', draft.effects, '',
+    '### Text on screen: captions (font, size, words at a time, colour, position), labels, arrows', draft.text, '',
+    '### Thumbnail and title: what they promise, the words, the faces or objects, the colours, how they match the hook', draft.thumb, '',
+    '### Why it works: the three to five reasons, each tied to a time or a number, and what the comments say', draft.why, '',
     '### Copy exactly / change to make it ours', '', 'Copy exactly: the numbers above, the structure, the layers, the pacing. Change: the subject, the people (invented), the words. Never the footage, the music, the characters or the text.', '',
     `Next: node scripts/brain.mjs crew ${id}`].filter(x => x !== '').join('\n').replace(/\n(#+ )/g, '\n\n$1'));
   B.log(d, 'study', title, spec.shots + ' shots');
   say(`Study #${id}: ${title}`, `${spec.seconds} s, ${spec.shots} shots (${spec.cuts_per_min} cuts a minute), ${spec.wpm ? spec.wpm + ' words a minute, ' : ''}palette ${spec.palette.join(' ')}.`,
-    `Folder: ${out}  (study.md, sheet.jpg, strip.jpg, a frame per shot${spec.transcribed ? ', words.json' : ''}${thumb ? ', the thumbnail' : ''})`, `Next: node scripts/brain.mjs crew ${id}`);
+    `Folder: ${out}  (study.md, sheet.jpg, strip.jpg, a frame per shot${spec.transcribed ? ', words.json' : ''}${thumb ? ', the thumbnail' : ''})`, 'The breakdown is drafted from the numbers (beat by beat). The crew starts now:', '');
+  if (nested) say(`WARNING: a video about another film (${nested}). Re-study only the film: brain.mjs study ${src} --from <s> --to <s>`, '');
+  crew(d.prepare('SELECT * FROM studies WHERE id = ?').get(id));
+}
+
+// a tutorial, breakdown or reaction that shows a film inside it: its own numbers are the wrong targets
+function nestedFilm(info, lines) {
+  const head = [info.title, info.description, ...(info.tags || [])].join(' '), said = (lines || []).slice(0, 12).map(l => l.text).join(' ');
+  const re = /\b(tutorial|how i made|how to make|how i make|making of|behind the scenes|breakdown|workflow|step by step|in this video|let me show|i'?ll show you|here'?s how|reacting|reaction|my process|prompts? i used)\b/i;
+  const m = head.match(re) || said.match(re); return m ? `"${m[0]}" in the ${head.match(re) ? 'title or description' : 'first words'}` : null;
+}
+
+// the breakdown drafted from the measured numbers, so no study is left empty; the Scout corrects it after watching
+function drafted(x, shots, lines, info = {}) {
+  const t = v => (+v).toFixed(1) + ' s', shotAt = s => (shots.find(h => s >= h.start && s < h.end) || {}).n;
+  const sents = (lines || []).map(l => l.text), wc = sents.map(z => z.split(/\s+/).length), avg = wc.length ? (wc.reduce((p, q) => p + q, 0) / wc.length).toFixed(1) : null;
+  const person = ['you', 'i', 'we', 'they', 'he', 'she'].map(p => [p, sents.join(' ').toLowerCase().split(/[^a-z']+/).filter(w => w === p).length]).sort((p, q) => q[1] - p[1])[0];
+  const tag = s => '- ' + s + ' (auto)', tags = l => l.filter(Boolean).map(tag).join('\n');
+  const q = (lines || []).filter(l => /\?$/.test(l.text)).map(l => `${t(l.t)} "${l.text.slice(0, 60)}"`);
+  const nums = (lines || []).filter(l => /\d|hundred|thousand|million|billion/i.test(l.text)).length;
+  // shot rhythm, the held shot and a likely end card
+  const len = h => +(h.end - h.start).toFixed(2), L = shots.map(len), mean = a => a.reduce((p, r) => p + r, 0) / a.length, third = Math.floor(shots.length / 3);
+  const rhythm = third >= 2 ? (() => { const A = mean(L.slice(0, third)), C = mean(L.slice(-third)); return `shots run ${A.toFixed(2)} s in the first third and ${C.toFixed(2)} s in the last: the pace ${C < A * 0.8 ? 'speeds up' : C > A * 1.25 ? 'slows down' : 'holds steady'} toward the end` })() : null;
+  const held = shots.length >= 3 ? shots[L.indexOf(Math.max(...L))] : null, end = shots.at(-1);
+  const endSigns = end ? [end.motion != null && end.motion < 0.01 && 'barely moves', len(end) >= Math.max(1.5, (x.avg_shot || 0) * 1.5) && `holds ${len(end)} s`, end.text && `shows "${end.text}"`].filter(Boolean) : [];
+  // repeated phrases, and shots that return to an earlier look (the same set-up coming back)
+  const ws = sents.join(' ').toLowerCase().split(/[^a-z0-9']+/).filter(Boolean), grams = {};
+  for (let i = 0; i + 2 < ws.length; i++) { const g = ws.slice(i, i + 3).join(' '); grams[g] = (grams[g] || 0) + 1 }
+  const rep = Object.entries(grams).filter(([, c]) => c > 1).sort((p, r) => r[1] - p[1]).slice(0, 4);
+  const rgb = h => { const n = parseInt(String(h || '').slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255] }, near = (p, r) => /^#[0-9a-f]{6}$/i.test(p || '') && /^#[0-9a-f]{6}$/i.test(r || '') && Math.hypot(...rgb(p).map((v, i) => v - rgb(r)[i])) < 18;
+  const back = []; shots.forEach((h, i) => { const j = shots.slice(0, i - 1).findIndex(p => near(p.colour, h.colour)); if (j >= 0) back.push(`${h.n} like ${shots[j].n}`) });
+  const br = shots.map(h => h.bright).filter(v => v != null), key = br.length ? mean(br) : null;
+  return {
+    beats: (lines || []).length ? lines.map(l => `- ${t(l.t)} (shot ${shotAt(l.t) || '?'}): ${l.text}`) : ['- no words heard: the beats are the shots in the table above (auto)'],
+    hook: tag(`first shot ${shots[0] ? shots[0].start + '-' + shots[0].end + ' s' : '?'}, first cut at ${x.first_cut ?? '?'} s, ${x.hook_words_3s ?? 0} words in the first 3 s${x.hook ? ': "' + x.hook + '"' : ''}`),
+    story: tags([`${(lines || []).length} lines over ${x.seconds} s; questions at ${q.slice(0, 4).join(', ') || 'none'}; the last line at ${lines && lines.length ? t(lines.at(-1).t) + ': "' + lines.at(-1).text.slice(0, 80) + '"' : '?'}`, rhythm,
+      held && `the longest shot is shot ${held.n} (${len(held)} s from ${held.start} s): a held moment, often the turn or the payoff`,
+      end && (endSigns.length >= 2 ? `likely an end card: the last shot (shot ${end.n}, from ${end.start} s) ${endSigns.join(', ')}` : `the last shot (shot ${end.n}) runs ${len(end)} s; no clear end card in the numbers`)]),
+    words: tags([`${avg ?? '?'} words a sentence, mostly "${person && person[1] ? person[0] : '?'}", ${nums} lines with a number`, rep.length && `repeated phrases: ${rep.map(([g, c]) => `"${g}" x${c}`).join(', ')}`]),
+    voice: tag(x.audio ? `${x.wpm ?? '?'} words a minute, ${x.pauses} pauses, ${x.lufs ?? '?'} LUFS` : 'no sound'),
+    sound: tag(`${x.hits ?? '?'} hits (${x.hits_per_min ?? '?'} a minute), ${x.hits_on_cuts ?? '?'} on cuts, music ${x.music_heard ? 'heard' : 'not heard'}${x.bed_db != null ? ', bed about ' + x.bed_db + ' dB' : ''}`),
+    visual: tags([`${x.width}x${x.height}, palette ${(x.palette || []).join(' ')}, ${x.shots} shots averaging ${x.avg_shot} s, ${x.moves} camera moves`,
+      key != null && `average brightness ${Math.round(key)} (16 dark to 235 light): ${key < 80 ? 'low key, dark' : key > 160 ? 'high key, bright' : 'a middle key'}`,
+      back.length && `shots that return to an earlier look (the same set-up coming back): ${back.slice(0, 8).join(', ')}${back.length > 8 ? ', and more' : ''}`]),
+    effects: tag(`${x.fast_moves ?? 0} fast moves or whips, ${x.flashes ?? 0} flashes, ${x.dips ?? 0} dips, ${x.flash_cuts ?? 0} cuts under 0.3 s`),
+    text: tag(shots.some(h => h.text) ? `text in ${shots.filter(h => h.text).length} of ${shots.length} shots, e.g. "${(shots.find(h => h.text) || {}).text}"` : 'no text read on screen (check the frames)'),
+    thumb: info.title ? tag(`title: "${info.title}"`) : '',
+    why: tags([info.views != null && `${info.views} views${info.likes != null && info.views ? `, ${info.likes} likes (${(info.likes / info.views * 100).toFixed(1)} % of views)` : ''}${info.comments != null ? `, ${info.comments} comments` : ''}`,
+      x.new_per_10s && `something new every ${(10 / x.new_per_10s).toFixed(1)} s; the longest stretch with no change is ${x.longest_still} s`]),
+  };
 }
 
 function crew(s) {
@@ -340,6 +397,14 @@ async function selfTest() {
   const vr = St.verdictRows({ wpm: 166, new_per_10s: 8.4, longest_still: 3.3, motion: 0.011, hits_per_min: 9.5 }, { wpm: 173, new_per_10s: 6.4, longest_still: 3.2, motion: 0.0085, hits_per_min: 0, look_ok: false }, ['slow', 'boring', 'ugly']);
   ok(vr.filter(r => r[3] === false).length === 5 && vr.find(r => r[0].includes('look approved'))[3] === false, 'a slow, boring, unapproved build fails its verdict checks');
   const E = St.energy([{ s: 0.01 }, { s: 0.5 }], [2, 5], 10); ok(E.longest_still === 5 && E.new_per_10s === 2, 'energy finds the longest still stretch');
+  // the drafted breakdown names the rhythm, the held shot, repeats, the end card, repeated phrases and the key
+  const sh = [[0, 1.2, '#403020', 60, 0.03, ''], [1.2, 2.1, '#a0a0a0', 150, 0.02, ''], [2.1, 3.0, '#413121', 61, 0.03, ''], [3.0, 3.6, '#202020', 40, 0.03, ''], [3.6, 4.0, '#a1a1a1', 151, 0.03, ''], [4.0, 7.5, '#101010', 20, 0.002, 'SUBSCRIBE']].map(([start, end, colour, bright, motion, text], i) => ({ n: i + 1, start, end, colour, bright, motion, text }));
+  const ln = [{ t: 0.2, text: 'Why do clocks tick?' }, { t: 2, text: 'You wind it twice a day.' }, { t: 4, text: 'You wind it twice a day, every day.' }];
+  const Dr = drafted({ seconds: 7.5, avg_shot: 1.25, palette: ['#101010'], new_per_10s: 8, longest_still: 3.5 }, sh, ln, { title: 'Clocks', views: 1000, likes: 50 });
+  ok(/likely an end card/.test(Dr.story) && /SUBSCRIBE/.test(Dr.story) && /longest shot is shot 6/.test(Dr.story) && /slows down/.test(Dr.story), 'the draft finds the end card, the held shot and the rhythm');
+  ok(/3 like 1/.test(Dr.visual) && /5 like 2/.test(Dr.visual) && /middle key|low key/.test(Dr.visual), 'the draft names shots that return to an earlier look, and the key');
+  ok(/"you wind it" x2/.test(Dr.words) && /"Clocks"/.test(Dr.thumb) && /5\.0 % of views/.test(Dr.why), 'the draft finds repeated phrases, the title and the like rate');
+  ok(Dr.story.split('\n').every(l => l.endsWith('(auto)')), 'every drafted line is marked (auto) for the Scout');
   d.close(); fs.rmSync(tmp, { recursive: true, force: true });
   console.log('brain self-test: ok');
 }
