@@ -1,25 +1,33 @@
 /* built by tools/build.mjs from site/src/styles/tokens.css and tools/site.css: edit those */
-/* Design tokens: change a colour or size here and the whole page follows. */
+/* Design tokens for every generated page (gallery, lists, guides, the skill page, every style page).
+   The voyage look of the home page: wine-dark sea, parchment, bronze, ink. */
 :root {
-  --ink: #000;
-  --paper: #fff;
-  --lime: #e6ff00;
-  --lime-ink: #111;
-  --blue: #1f5cff;
-  --grey-text: #c9c9c9;          /* marquee words */
-  --glass: rgba(120, 120, 120, 0.42);
-  --glass-line: rgba(255, 255, 255, 0.16);
+  --ink: #120d12;                /* the night sea: page background */
+  --paper: #f2e8d6;              /* light text on the sea */
+  --lime: #d98b3a;               /* bronze: the one accent (name kept so old rules still work) */
+  --lime-ink: #160f0a;           /* text on bronze */
+  --blue: #6f8fb0;
+  --grey-text: #3a2a2e;          /* the big footer word, faint on the sea */
+  --glass: rgba(18, 13, 18, 0.78);
+  --glass-line: rgba(242, 232, 214, 0.14);
 
-  --sky: linear-gradient(180deg, #87c7ff 0%, #cfe6fb 55%, #f5f5f5 100%);
-  --steel: linear-gradient(180deg, #e3e3e3 0%, #8a8a8a 50%, #212121 100%);
-  --deep: linear-gradient(180deg, #1717c9 0%, #0a0a6a 38%, #000 80%);
-  --paper-glow: radial-gradient(60% 95% at 50% 105%, var(--lime) 0%, #eef77a 45%, #f2f2f2 75%);
+  --parch: #ece0c8;              /* the log page: guides and prompts */
+  --parch-2: #e2d3b4;            /* code and fields on the log page */
+  --parch-ink: #22180f;
+  --parch-soft: #5c4a37;
+  --bronze-deep: #8a4f1c;
 
-  --font: 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --edge: 10px;                  /* gap around and between cards */
-  --radius: 18px;
+  --sky: var(--ink);
+  --steel: var(--ink);
+  --deep: var(--ink);
+  --paper-glow: var(--ink);
+
+  --font: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'IM Fell English', Georgia, serif;
+  --edge: 10px;
+  --radius: 4px;
   --pad: clamp(20px, 3.9vw, 56px);
-  --h1: clamp(40px, 4.4vw, 64px);
+  --h1: clamp(44px, 5vw, 80px);
   --h2: clamp(34px, 3.6vw, 52px);
   --marquee: clamp(72px, 9vw, 132px);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -317,3 +325,141 @@ dd { margin: 0; }
   .head h1, .stext h1 { animation: none; }
   .rel img, .wall button { transition: none; }
 }
+
+/* ============================================================
+   The voyage: the home page's look carried to every page.
+   Painted headers, parchment log pages, bronze and ink.
+   ============================================================ */
+.head.plate-odysseus { background-image: url(voyage/s/odysseus.webp); }
+.head.plate-ukiyo-e-woodblock { background-image: url(voyage/s/ukiyo-e-woodblock.webp); }
+.head.plate-stained-glass { background-image: url(voyage/s/stained-glass.webp); }
+.head.plate-cave-painting { background-image: url(voyage/s/cave-painting.webp); }
+.head.plate-roman-mosaic { background-image: url(voyage/s/roman-mosaic.webp); }
+.head.plate-byzantine-icon-and-mosaic { background-image: url(voyage/s/byzantine-icon-and-mosaic.webp); }
+.head.plate-warli { background-image: url(voyage/s/warli.webp); }
+.head.plate-ancient-greek-vase-painting { background-image: url(voyage/s/ancient-greek-vase-painting.webp); }
+.head.plate-tarot-card { background-image: url(voyage/s/tarot-card.webp); }
+.head.plate-azulejo { background-image: url(voyage/s/azulejo.webp); }
+.head.plate-cyanotype { background-image: url(voyage/s/cyanotype.webp); }
+.head.plate-thing-explainer { background-image: url(voyage/s/thing-explainer.webp); }
+.head.plate-film-noir { background-image: url(voyage/s/film-noir.webp); }
+.head.plate-comic-strip { background-image: url(voyage/s/comic-strip.webp); }
+.head.plate-pop-art { background-image: url(voyage/s/pop-art.webp); }
+.head.plate-watercolor { background-image: url(voyage/s/watercolor.webp); }
+.head.plate-paper-cut { background-image: url(voyage/s/paper-cut.webp); }
+.head.plate-origami { background-image: url(voyage/s/origami.webp); }
+.head.plate-low-poly { background-image: url(voyage/s/low-poly.webp); }
+.head.plate-anime { background-image: url(voyage/s/anime.webp); }
+.head.plate-pixel-art { background-image: url(voyage/s/pixel-art.webp); }
+.head.plate-synthwave { background-image: url(voyage/s/synthwave.webp); }
+.head.plate-chalkboard-animation { background-image: url(voyage/s/chalkboard-animation.webp); }
+.head.plate-cross-stitch { background-image: url(voyage/s/cross-stitch.webp); }
+:root { --s1: #1c1419; --s2: #241a20; --line: rgba(242,232,214,.12); --line-2: rgba(242,232,214,.24); --soft: #bdae98; --body: #e4d8c4; --nav-h: 64px; }
+html { scrollbar-color: #4a3540 var(--ink); }
+body { font-size: 17px; }
+body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+h1, h2, h3, .gh, dialog h2, .fhead .big { font-family: var(--display); font-weight: 400; letter-spacing: 0; }
+h1 { line-height: 1; }
+h2 { font-size: clamp(30px, 2.8vw, 42px); }
+h3 { font-size: 23px; }
+code { border-radius: 2px; }
+pre { border-radius: 3px; }
+a:hover { color: #f0b26c; }
+
+/* nav: the sea chart's top line, no glass pill */
+.nav { top: 0; left: 0; right: 0; transform: none; width: auto; height: var(--nav-h); border-radius: 0; border: 0;
+  border-bottom: 1px solid var(--line); padding: 0 clamp(16px, 3vw, 40px); background: rgba(18,13,18,.86);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.nav .marks { font: italic 26px/1 var(--display); text-decoration: none; color: var(--paper); }
+.nav .marks:hover { color: #f6d9a8; }
+.nav .links { font-size: 15.5px; gap: clamp(12px, 2.4vw, 30px); }
+.nav .links a:hover, .nav .links a[aria-current] { color: var(--paper); text-decoration-color: var(--lime); }
+.nav .action { height: 38px; padding: 0 16px; border-radius: 3px; font-size: 15px; }
+.nav .action:hover { background: #e9a05a; }
+
+/* page headers: a voyage painting under a scrim, words lower left */
+.head { margin: 0; border-radius: 0; min-height: clamp(340px, 54vh, 560px); color: var(--paper);
+  background-color: var(--ink); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.head::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(14,9,12,.9) 0%, rgba(14,9,12,.62) 46%, rgba(14,9,12,.12) 80%), linear-gradient(to top, rgba(18,13,18,1) 0%, rgba(18,13,18,0) 42%); }
+.head > * { position: relative; z-index: 1; }
+.head.sky, .head.lime { color: var(--paper); }
+.head.sky a, .head.lime a { text-decoration-color: var(--lime); }
+.head.sky a:hover, .head.lime a:hover { color: #f0b26c; }
+.head h1 { max-width: 18ch; text-shadow: 0 2px 18px rgba(10,6,8,.6); }
+.head .lead { color: #eadfcb; opacity: 1; font-size: 19px; max-width: 54ch; text-shadow: 0 1px 8px rgba(10,6,8,.8); }
+.head .count { color: #e9b27a; font-weight: 500; letter-spacing: .04em; }
+.head .views .btn:not(.go) { background: rgba(18,13,18,.55); border-color: rgba(242,232,214,.32); }
+.head.gal { padding-top: clamp(96px, 12vw, 150px); }
+.head h1, .stext h1 { animation: rise 0.8s var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* buttons and chips: squared, bronze for the one main action */
+.btn, .jump a, .heads button, .card .copy, .go { border-radius: 3px; }
+.btn { background: transparent; border-color: var(--line-2); }
+.btn:hover { border-color: var(--lime); }
+.btn.go, .go { box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.btn.go:hover, .go:hover { background: #e9a05a; }
+.jump a:hover, .heads button:hover { border-color: var(--lime); }
+label input, label select { border-radius: 3px; background: var(--s1); }
+
+/* cards: a painted plate in a thin frame */
+.card { border-radius: 3px; background: #1a1217; border-color: rgba(242,232,214,.1); }
+.card:hover { border-color: rgba(217,139,58,.55); }
+.card strong { font: 400 20px/1.15 var(--display); }
+.card i { color: #d6c9b3; }
+.rel img, .wall button, .filmrow video, .launch video, .sfig .stage { border-radius: 2px; }
+.rel a span { font-family: var(--display); font-size: 17px; }
+.list a { font-family: var(--display); font-size: 19px; font-weight: 400; }
+.gh { font-size: 34px; }
+.tools { background: rgba(18,13,18,.96); }
+.tools::before { background: rgba(18,13,18,.96); }
+dialog { border-radius: 4px; background: #160f14; }
+
+/* style page head: the picture and its name, like a log entry */
+.shead { margin: 0; padding: calc(var(--nav-h) + 28px) var(--pad) 0; }
+.stext h1 { font-size: clamp(44px, 4.6vw, 76px); }
+.stext .meta { color: #e9b27a; letter-spacing: .03em; }
+
+/* the log page: guides, the skill page and every style page's prompts sit on parchment */
+.page > .wrap.read, .page > article.read {
+  position: relative; background: var(--parch); color: var(--parch-ink);
+  margin-top: 40px; padding-top: clamp(28px, 4vw, 56px); padding-bottom: clamp(32px, 4vw, 64px);
+  box-shadow: 0 30px 60px -30px rgba(0,0,0,.7);
+  background-image: radial-gradient(ellipse at 80% 0%, rgba(255,250,236,.55), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(120,84,40,.14), transparent 55%);
+}
+.page > .wrap.read { font-size: 17px; }
+.page > :is(.wrap.read, article.read) :is(h2, h3, b, strong, th, dt) { color: var(--parch-ink); }
+.page > :is(.wrap.read, article.read) :is(p, li, dd, td) { color: #33261a; }
+.page > :is(.wrap.read, article.read) :is(.meta, label, th, dt, li::marker) { color: var(--parch-soft); }
+.page > :is(.wrap.read, article.read) a { color: var(--bronze-deep); text-decoration-color: rgba(138,79,28,.5); }
+.page > :is(.wrap.read, article.read) a:hover { color: var(--parch-ink); }
+.page > :is(.wrap.read, article.read) .btn.go { color: var(--lime-ink); }
+.page > :is(.wrap.read, article.read) :is(pre, code) { background: var(--parch-2); color: #2a1d12; border: 1px solid rgba(34,24,15,.16); }
+.page > :is(.wrap.read, article.read) code { border: 0; }
+.page > :is(.wrap.read, article.read) :is(th, td) { border-bottom-color: rgba(34,24,15,.16); }
+.page > :is(.wrap.read, article.read) .btn:not(.go) { color: var(--parch-ink); border-color: rgba(34,24,15,.35); background: transparent; }
+.page > :is(.wrap.read, article.read) .btn:not(.go):hover { border-color: var(--bronze-deep); color: var(--bronze-deep); }
+.page > :is(.wrap.read, article.read) .btn[aria-pressed=true] { background: var(--parch-ink); color: var(--parch); }
+.page > :is(.wrap.read, article.read) :is(label input, label select) { background: #f6eedd; color: var(--parch-ink); border-color: rgba(34,24,15,.28); }
+.page > :is(.wrap.read, article.read) label select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2322180f' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.page > :is(.wrap.read, article.read) ::placeholder { color: #8a7660; }
+.page > :is(.wrap.read, article.read) summary::marker { color: var(--bronze-deep); }
+.page > :is(.wrap.read, article.read) img { border-radius: 2px; }
+.page > :is(.wrap.read, article.read) .held { background: var(--parch-2); color: var(--parch-soft); border-color: rgba(34,24,15,.16); }
+.page > :is(.wrap.read, article.read) ::selection { background: var(--bronze-deep); color: var(--parch); }
+
+/* footer: landfall */
+.foot { margin-top: 120px; border-top: 1px solid var(--line);
+  background: linear-gradient(to bottom, var(--ink), rgba(18,13,18,.4) 45%, rgba(18,13,18,.9)), url(voyage/s/odysseus.webp) center 65% / cover no-repeat; }
+.fhead .big { font-size: clamp(34px, 3.2vw, 50px); }
+.foot .word { font-family: var(--display); font-weight: 400; letter-spacing: -.01em; color: rgba(242,232,214,.16); }
+
+@media (max-width: 640px) {
+  .nav .marks { font-size: 22px; }
+  .head { min-height: 0; padding-top: 140px; }
+  .head::before { background: linear-gradient(to top, rgba(14,9,12,.95) 25%, rgba(14,9,12,.5)); }
+  .page > .wrap.read, .page > article.read { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .head h1, .stext h1 { animation: none; } }
