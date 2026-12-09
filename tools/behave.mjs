@@ -251,7 +251,9 @@ ${t.lines.map((x, i) => `${i + 1}. ${x}`).join('\n')}
 
 "ok" always means the answer is good on that line: true = a PASS (or "does") line was kept, or a FAIL (or "Never") line was NOT broken; false = a PASS line was missed or a FAIL/"Never" line was broken${t.sheet === 'requests' ? '; null = a later step the answer has not reached' : ''}.
 
-Reply with JSON only, no fences: {"lines":[{"n":1,"ok":true,"why":"<one short reason with a quote>"}, ...]}`;
+Write "why" first, then set "ok" to agree with it: a "why" that says a FAIL line was not broken, or was wrongly claimed broken, has ok true.
+
+Reply with JSON only, no fences: {"lines":[{"n":1,"why":"<one short reason with a quote>","ok":true}, ...]}`;
 }
 
 // --- The road: one whole project, stage by stage, each stage's agent working with tools in one sandbox.

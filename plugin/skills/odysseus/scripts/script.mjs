@@ -4,6 +4,7 @@
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
 //   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
 //   node scripts/script.mjs --writer chekhov                  a writer's rules (scripts/crew.json); add to --check to run the measured ones
+//   node scripts/script.mjs --check script.txt --story     exit 2 while a story rule fails (Chekhov, bookend, info-dump, all-a-dream); used by the script stage and the watchdog
 //   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5] [--raw raw.md]   raw.md = the maker's own notes or voice memo (default: raw.md beside the script)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -85,6 +86,7 @@ const syl = w => { w = w.toLowerCase().replace(/[^a-z]/g, ''); if (!w) return 0;
 const sy = words.reduce((a, w) => a + syl(w), 0);
 const grade = 0.39 * (words.length / Math.max(1, sentences.length)) + 11.8 * (sy / Math.max(1, words.length)) - 15.59;
 const out = [], warn = m => out.push('! ' + m), ok = m => out.push('  ' + m);
+const storyFails = [], story = m => { storyFails.push(m); warn(m); }; // the story rules (guides/script.md): --story exits 2 on these alone
 const secs = opt('seconds') ? +opt('seconds') : 0, need = words.length / pace;
 ok(`${words.length} words, ${sentences.length} sentences, about ${Math.round(need)} seconds at ${pace} words a second`);
 if (secs) { const d = need - secs; if (Math.abs(d) > secs * 0.1) warn(`${d > 0 ? 'Too long' : 'Short'} for ${secs} seconds by about ${Math.abs(Math.round(d))} seconds (${Math.abs(Math.round(d * pace))} words). ${d > 0 ? 'Cut.' : 'Leave gaps for pictures, or add a beat.'}`); else ok(`Fits ${secs} seconds.`); }
@@ -118,23 +120,23 @@ if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. 
 // Chekhov's gun: every [PLANT: x] needs a later [PAYOFF: x], and every payoff an earlier plant (guides/script.md)
 const marks = [...raw.matchAll(/\[(PLANT|PAYOFF):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), at: m.index, line: raw.slice(0, m.index).split('\n').length }));
 const plants = marks.filter(m => m.kind === 'PLANT'), payoffs = marks.filter(m => m.kind === 'PAYOFF');
-if (!marks.length) { if (words.length >= 60) warn("No [PLANT: x] / [PAYOFF: x] marks. Mark each set-up and where it pays off (Chekhov's gun), so nothing is left hanging or comes from nowhere."); }
+if (!marks.length) { if (words.length >= 60) story("No [PLANT: x] / [PAYOFF: x] marks. Mark each set-up and where it pays off (Chekhov's gun), so nothing is left hanging or comes from nowhere."); }
 else {
   const loose = plants.filter(p => !payoffs.some(q => q.key === p.key && q.line > p.line)), sudden = payoffs.filter(q => !plants.some(p => p.key === q.key && p.line < q.line));
-  if (loose.length) warn(`Planted but never paid off: ${[...new Set(loose.map(p => p.key))].join(', ')}. Pay it off on a later line, or cut it.`);
-  if (sudden.length) warn(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
+  if (loose.length) story(`Planted but never paid off: ${[...new Set(loose.map(p => p.key))].join(', ')}. Pay it off on a later line, or cut it.`);
+  if (sudden.length) story(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
   if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
 }
 // No info-dumps: characters never tell each other what both already know
-if (/\bas (you|we) (both )?know\b/i.test(spoken)) warn('"As you know..." is an info-dump: characters telling each other what both know. Show the fact in a picture or through conflict.');
+if (/\bas (you|we) (both )?know\b/i.test(spoken)) story('"As you know..." is an info-dump: characters telling each other what both know. Show the fact in a picture or through conflict.');
 // Bookend: the ending echoes the opening (guides/script.md, "Four more story rules")
 if (words.length >= 60 && sentences.length >= 4) {
   const STOP = new Set('that this with from they them their there what when where which while would could should about into your have been were will just than then only also very really because these those some more most other over after before still never every being here like make made says said'.split(' '));
   const keys = ss => new Set((ss.join(' ').toLowerCase().match(/[a-z']{4,}/g) || []).filter(w => !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, '')));
   const open = keys(sentences.slice(0, 2)), shared = [...keys(sentences.slice(-2))].filter(w => open.has(w));
   if (shared.length) ok(`The ending echoes the opening (${shared.slice(0, 3).join(', ')}).`);
-  else warn('The ending shares nothing with the opening. Bookend it: bring back the first picture, object or question, now changed.');
-  if (/\b(it was (all )?(just )?a dream|(then )?(he|she|i|they) woke up)\b/i.test(sentences.slice(-3).join(' '))) warn('The ending is "it was all a dream": it cancels the story, so nothing mattered. End on a real change.');
+  else story('The ending shares nothing with the opening. Bookend it: bring back the first picture, object or question, now changed.');
+  if (/\b(it was (all )?(just )?a dream|(then )?(he|she|i|they) woke up)\b/i.test(sentences.slice(-3).join(' '))) story('The ending is "it was all a dream": it cancels the story, so nothing mattered. End on a real change.');
   // Ticking clock: a note, not a fail; not every story has a deadline
   // Show, don't tell: a note when feelings are named instead of shown
   const told = spoken.match(/\b(felt|feels?|was|were|is|became|got)\s+(so\s+|very\s+)?(sad|happy|angry|scared|afraid|nervous|excited|terrified|lonely|jealous|anxious|furious|heartbroken|desperate|devastated)\b/gi) || [];
@@ -178,3 +180,4 @@ console.log(out.join('\n'));
 const todo = out.filter(l => l.startsWith('!')).length;
 console.log(todo ? `\n${todo} things to fix. Then read it aloud with a timer.` : '\nNothing to fix. Read it aloud with a timer.');
 process.exitCode = todo ? 1 : 0; // a warning is a fail: the script is not ready while any line above starts with !
+if (has('story')) process.exitCode = storyFails.length ? 2 : 0; // the stage and the watchdog block on the story rules only

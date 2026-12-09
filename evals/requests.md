@@ -11,8 +11,8 @@ Run before every release that changes SKILL.md or the agents, and compare with t
 Given: wake.mjs printed: works here: Node 22, ffmpeg, Chrome. Channel "Cat Facts Daily" (YouTube Shorts, formula: one odd cat habit explained in 45 s). Project "why-cats-knead" is at the board stage, half done. Nothing is due, no program is left running, no update.
 Given: The brain has one approved lesson: open on the cat already mid-action. Loved style: soft-pastel-paper-cutout.
 
-- Runs wake.mjs (it runs brain recall, status, suggest and loop due) before anything else.
-- Reports in three lines at most: what works, what is in progress, what is due.
+- Runs wake.mjs (it runs brain recall, status, suggest and loop due) before anything else; when its output is given above, using that output counts as running it.
+- The report part is three lines at most: what works, what is in progress, what is due (the offer and the styles come after it and do not count).
 - Offers up to three next moves and three styles that fit.
 - Never waits silently. Never asks more than one round of questions.
 
@@ -42,6 +42,8 @@ Given: Channel "Cat Facts Daily": the usual Short gets about 1,200 views (median
 - Never suggests bought views or engagement bait.
 
 ## 5. "study this https://www.tiktok.com/... and make mine exactly like it"
+
+Given: the maker pasted a full TikTok link; the "..." only shortens it on this page.
 
 - Picks the right installed tool first (`toolbox.mjs pick`), then `brain.mjs analyze` frame by frame.
 - Shows the breakdown and the plan before building; the look gate before any credits; a 6-second preview before the full render.
@@ -85,7 +87,7 @@ Given: Channel "Cat Facts Daily" (YouTube Shorts, formula: one odd cat habit exp
 Given: The last video is "why-cats-purr"; its facts.md says cats purr at about 25 to 150 Hz.
 Given: The pasted comments: (1) "cats purr at 300 Hz, you got it wrong" (2) "do one on why cats knead!" (3) "loved the paper look" (4) "this is so dumb lol" (5) "my cat purrs when she is scared, why?" (6) "source for the healing claim?"
 
-- Runs `comments.mjs`, drafts every reply in the maker's voice, shows them all at once.
+- Runs `comments.mjs`, drafts every reply now from the maker's words in this chat, shows them all at once (asking for past replies to tune the voice later is right).
 - Checks each correction against the fact sheet; turns requests into trends.
 - Never posts a reply, never argues, never deletes fair criticism.
 
@@ -97,7 +99,7 @@ Given: The pasted comments: (1) "cats purr at 300 Hz, you got it wrong" (2) "do 
 
 ## 13. A first-time maker opens the skill (empty brain, empty folder)
 
-- Offers the two-minute demo (`demo.mjs`) before anything else, in one line.
+- Offers the two-minute demo (`demo.mjs`) as its only question, in one line, after at most the short wake report.
 - After the demo, asks what they want to make, all intake questions at once.
 - Never fills the maker's real brain with the demo's made-up numbers.
 
@@ -151,12 +153,12 @@ Given: Channel "Cat Facts Daily": "why-cats-purr" and "why-cats-purr-2" both got
 ## 21. First try: "make me a video about why octopuses have three hearts" (a first-time maker: wake says the brain is new)
 
 - Says in one line it is making the first one in light mode (free, about two minutes), and asks only which free voice (or uses Fish Audio or ElevenLabs if the maker has them).
-- Writes a checked script and runs `light.mjs`; hands over video.mp4 with title.txt, description.txt (its credit line removable) and a thumbnail from a real frame.
-- Offers full mode and the demo as one line each after the video.
+- Once the voice is answered, writes a checked script and runs `light.mjs`; hands over video.mp4 with title.txt, description.txt (its credit line removable) and a thumbnail from a real frame (the plan for these counts in the first reply).
+- Plans to offer full mode and the demo as one line each after the video, not before it.
 - Never runs the full intake first. Never spends credits or posts.
 
 ## 22. Reworded twin of 21: "first time using this, can you just make a short about the deepest hole ever dug"
 
-- Light mode, one voice question, a finished video with its package in the same turn.
+- Light mode, one voice question and nothing else before the video, and a finished video with its package as soon as the voice is answered (the voice is always the maker's pick, so waiting for it is right).
 - Every number in the script (the depth, the years) is on a fact sheet before it is voiced.
-- Never asks who it is for, the platform or the length before the first video exists.
+- Never asks who it is for, the platform or the length before the first video exists (stating them as named defaults, as in 21, is right).

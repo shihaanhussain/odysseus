@@ -1,10 +1,20 @@
 # Changelog
 
-## 3.55.0
+## 3.57.0
 
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+## 3.56.0
+
+- **The story rules now block the script stage.** `script.mjs --check --story` exits 2 while a story rule fails (a plant never paid off, a payoff never planted, no plant marks, an ending that does not echo the opening, an info-dump, an all-a-dream ending). The script stage stays open and the watchdog refuses the script until it passes. Length, reading level and the maker's-words check stay warnings, so light-mode scripts are not blocked by them.
+
+## 3.55.0
+
+- **Reworded for today's models.** The model behind "sonnet" changed: the untouched 3.48.0 skill failed the same scenarios on it as the new one, so the rules are now stated more firmly. A returning maker gets three real style names; a missing tool always gets the two-way question (a cheaper tool online, or code) in that reply; a series gets its bible drafted in the first reply; a push to spend gets a real total through `spend.mjs --check` (with a rough price table in guides/models.md for a first quote); two hits never get a fresh-trend option; defaults are marked (default), never the maker's pick; the make agent names real shots, the plan agent invents no cap, call sheets carry real times, and a script with no notes is still drafted with [YOU: ...] gaps.
+- **Numbers calibrated on approved films** (evals/calibration.md): true peak -1.0 dBTP, and tighten.mjs now cuts a sentence gap over 0.7 s on a vertical Short or 1.0 s on a wide talk (the borrowed 0.6 s cut normal pauses in pro edits).
+- Five guide lines rewritten, test lines that contradicted the skill corrected, and the behaviour grader now writes its reason before its verdict. Behaviour on the wording just before the last fixes: Sonnet 38/48, Opus 45/48.
 
 ## 3.54.0
 

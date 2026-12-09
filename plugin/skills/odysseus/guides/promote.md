@@ -20,7 +20,7 @@ Production makes the film; distribution decides who ever sees it. Write the plan
 
 | Kind | What it is | Use it for |
 |---|---|---|
-| **Owned** | Yours: a newsletter or email list, a website, a Discord or community, your own playlist page | The viewers you keep. No algorithm between you and them. Every other channel should send people here |
+| **Owned** | Yours: a newsletter or email list, a website, a Discord or community, your own playlist page | The viewers you keep, reached directly without a platform deciding who sees the post. Every other channel should send people here |
 | **Rented** | Platforms: YouTube, TikTok, Instagram, Facebook, Reddit, X | Reach. Pick one or two where your viewer already is; the rules and the reach can change overnight |
 | **Borrowed** | Someone else's audience: a collaboration, a guest part, a newsletter feature, a podcast, a festival, a press piece | Being noticed by people who have never heard of you, with someone they trust vouching |
 

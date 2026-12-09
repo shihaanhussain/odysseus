@@ -49,7 +49,7 @@ With the five answers, get a ranked list for the whole road, from SS (best fit) 
 node scripts/rank.mjs --idea "why ships vanish in the Bermuda Triangle" --for shorts --goal explain --face no --budget free
 ```
 
-Read the reason on each line. The ranks come from rules and the style data, so they are a start, not a verdict. F means it reads as slop or fights the brief; one original choice that no list expected beats ten safe ones.
+Read the reason on each line. The ranks come from rules and the style data, so they are a start, not a verdict. F means it reads as slop or fights the brief. An original choice that no list expected is allowed to outrank the safe ones.
 
 ### Originality wins
 
@@ -237,7 +237,7 @@ Read `guides/sound.md`. Mix and check with `node scripts/mix.mjs`.
 **Job:** colour, effects, titles and captions.
 
 - **Colour:** match shots to each other first, then give the look.
-- **Effects:** only what the story needs. One clear effect beats ten.
+- **Effects:** only what the story needs, and few enough that each one is finished.
 - **Captions:** big, high on the screen for 9:16 (out of the buttons), short lines, checked spelling.
 - **Pro:** export once per platform, at its own shape and length.
 - **No slop:** captions that pop one word at a time in the middle of every video are the default look. Choose a caption style that fits the film.
@@ -369,7 +369,7 @@ In Claude Code the plugin ships one subagent per stage, named after the stage, t
 
 ## The short version
 
-Purpose, idea, research, plan, rights, script, boards, look, camera, light, make, edit, sound, finish, screening, package, publish, promote, measure, money, archive. Then again, better.
+Purpose, idea, research, plan, rights, script, boards, look, camera, light, make, edit, sound, finish, screening, package, publish, promote, measure, money, archive. Then the next video starts at purpose again, with what this one taught.
 
 ## The loop
 
