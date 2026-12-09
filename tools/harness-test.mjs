@@ -34,11 +34,18 @@ run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', 
   cue('beat good.mkv', '0.9*random(0)*lt(mod(t,1),0.03)*gte(t,0.5)'); cue('beat bad.mkv', '0.9*random(0)*(lt(mod(t,1),0.03)*gte(t,0.5)*lt(t,4.5)+between(t,4.05,4.08))+0.2*random(1)*between(t,1.9,1.999)*(t-1.9)/0.1');
   refuse('a music-led cut refuses missing hits, a short whoosh and a smear', /needs 70%[\s\S]*swells in under 0\.2 s[\s\S]*two hits within 80 ms/, S('cues.mjs'), 'beat bad.mkv', '--music-led');
   run('a music-led cut with a hit on every cut passes', /6 cuts with a sound/, S('cues.mjs'), 'beat good.mkv', '--music-led');
-  const font = process.platform === 'win32' ? 'C\\:/Windows/Fonts/arial.ttf' : '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
-  for (const [n, y] of [['safe good.mp4', 1000], ['safe bad.mp4', 1500]]) ff('-f', 'lavfi', '-i', 'color=c=0x334455:s=1080x1920:r=30:d=2', '-vf', `drawtext=fontfile='${font}':text='Bridges fall slowly':fontsize=80:fontcolor=white:x=(w-text_w)/2:y=${y}`, '-pix_fmt', 'yuv420p', n);
-  const qs = f => spawnSync(process.execPath, [S('qc.mjs'), f, '--strict-safe'], { cwd: root, encoding: 'utf8', timeout: 600000 }), g = qs('safe good.mp4'), b = qs('safe bad.mp4');
-  const ok = g.status === 0 && ((b.status === 2 && /below y 1426/.test(b.stdout)) || (b.status === 0 && /not measured/.test(b.stdout))) && !/\n\s+at /.test(b.stdout + b.stderr); if (!ok) bad++;
-  console.log((ok ? 'ok   ' : 'FAIL ') + 'the stricter app safe zone refuses a caption on the bottom rail (or says the OCR is missing)' + (ok ? '' : '\n' + g.stdout + b.stdout + b.stderr));
+  // a font file this runner really has (macOS has no DejaVu); ffmpeg's filter syntax needs a drive colon escaped
+  const font = ['C:/Windows/Fonts/arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Helvetica.ttc', '/Library/Fonts/Arial Unicode.ttf'].find(p => fs.existsSync(p));
+  if (!font) console.log('skip the stricter app safe zone: no known font file on this machine to draw the test caption');
+  else {
+    const drawn = [['safe good.mp4', 1000], ['safe bad.mp4', 1500]].map(([n, y]) => ff('-f', 'lavfi', '-i', 'color=c=0x334455:s=1080x1920:r=30:d=2', '-vf', `drawtext=fontfile='${font.replace(':', '\\:')}':text='Bridges fall slowly':fontsize=80:fontcolor=white:x=(w-text_w)/2:y=${y}`, '-pix_fmt', 'yuv420p', n));
+    if (drawn.some(q => q.status !== 0)) { bad++; console.log('FAIL the stricter app safe zone: ffmpeg could not draw the test caption with ' + font + '\n' + drawn.map(q => String(q.stderr)).join('')) }
+    else {
+      const qs = f => spawnSync(process.execPath, [S('qc.mjs'), f, '--strict-safe'], { cwd: root, encoding: 'utf8', timeout: 600000 }), g = qs('safe good.mp4'), b = qs('safe bad.mp4');
+      const ok = g.status === 0 && ((b.status === 2 && /below y 1426/.test(b.stdout)) || (b.status === 0 && /not measured/.test(b.stdout))) && !/\n\s+at /.test(b.stdout + b.stderr); if (!ok) bad++;
+      console.log((ok ? 'ok   ' : 'FAIL ') + 'the stricter app safe zone refuses a caption on the bottom rail (or says the OCR is missing)' + (ok ? '' : '\n' + g.stdout + b.stdout + b.stderr));
+    }
+  }
   // the purpose check: a first sentence that names the audience while Who is still a guess
   const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'cat brief', '--in', root], { cwd: root, encoding: 'utf8' }), cat = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1];
   if (cat) fs.writeFileSync(path.join(cat.trim(), 'brief.md'), 'A short for cat owners.\n\n**Who:** cat owners (guess)\n');
