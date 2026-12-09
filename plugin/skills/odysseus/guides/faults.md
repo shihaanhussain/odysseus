@@ -121,6 +121,15 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | Gloss words in a motion prompt (crisp, vibrant, pristine) | `make.mjs --lint` |
 | A Done line with nothing behind it | the watchdog's evidence check on the department sheet |
 | A second opinion that is the executive's own words | `critic.mjs run` (another model writes it); the signed last verdict line |
+| A retake kept, a filler shown, a gap over 0.6 s left in talking footage | `transcript.mjs` word times; `mix.mjs --check`; pace and rhythm (edit), to the lines in `guides/numbers.md` |
+| A caption over a face, or outside the stricter app safe zone (x 71 to 1027, y 347 to 1426 on 1080 by 1920) | `qc.mjs` safe area; caption designer; `guides/numbers.md` |
+| A loop whose last frame does not join its first (the seam jumps) | the frame sheet at frames 0, 1, last and last-but-one; `guides/numbers.md` seam rule |
+| A label on screen before its word, a number that reaches its value early | `match.mjs`; `captime.mjs`; `guides/numbers.md` |
+| Two shots in a row at the same size, a last shot over a quarter of the film, an end card held over 1.4 s | storyboard artist; pace and rhythm (edit); `guides/numbers.md` |
+| A hit that lands off its cut, a whoosh that starts under 0.2 s before it, two hits within 80 ms | `cues.mjs`; `guides/numbers.md` sound rows |
+| A phone copy over 29 MB, a clip that came back shorter than planned and was cut on anyway | `export.mjs --check`; `framegate.mjs edl` |
+| A plate or character sheet used as a start frame (the grey sheet shows) | dailies supervisor (make) |
+| A near-real 3D shot sent to Blender or a video model when free models in the browser would do it | `ways.mjs` reach lines; `guides/tools/threejs.md`, "Models and worlds" |
 
 ## How to use the catalogue
 

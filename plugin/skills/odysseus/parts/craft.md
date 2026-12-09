@@ -56,7 +56,7 @@ node scripts/edit.mjs podcast-clip --mock edit.html
 node scripts/render.mjs edit.html edit.mp4 --fps 30
 ```
 
-Follow its pace per section, cut rules, words and nevers. If the style's own video plan disagrees, the kind of video sets the pace and the style sets how each shot looks.
+Follow its pace per section, cut rules, words and nevers. If the style's own video plan disagrees, the kind of video sets the pace and the style sets how each shot looks. The lines a cut is checked against (retakes, fillers, gaps, trims, caption zones, loop seams, shot sizes, hits on cuts) are in `guides/numbers.md`; a row that says "eye" is checked on the department sheet, and a number the maker measures replaces the one there.
 
 Before the lock, in the same message that asks for it, never after: every shot where nothing changes for over 4 s is put to the maker as a trim with the seconds proposed, and every glitch (a melt, a pop-in, a hand gone wrong) goes to `reshoots.md` (shot, why, how) and back to make, or is cut around; speed never hides it. The lock comes only once the maker has answered both.
 

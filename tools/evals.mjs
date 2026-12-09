@@ -143,6 +143,8 @@ const RULES = [
   ['red-flags', 'names the thoughts that skip a step, and what to do instead', /Red flags: the thought that means stop/, 1],
   ['stage-agent-guard', 'a stage agent does its brief only, no wake-up', /A stage agent skips the wake-up/, 1],
   ['token-diet', 'few tokens without skipping a check', /Few tokens, same quality/, 1],
+  ['numbers-guide', 'the measured lines from other makers are linked by stage', /guides\/numbers\.md/, 1],
+  ['threejs-worlds', 'a near-real outdoor shot from free models in the browser is a known route, not a toy', /Models and worlds/, 0],
 ];
 // files the agent is pointed to: any file in the skill whose path or name SKILL.md mentions
 const all = []; (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/^(examples|node_modules)$/.test(f.name)) walk(p); } else if (/\.(md|mjs|js)$/.test(f.name)) all.push(p); } })(skill);

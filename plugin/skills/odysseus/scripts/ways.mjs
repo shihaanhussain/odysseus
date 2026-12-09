@@ -82,7 +82,7 @@ export const REACH = {
   remotion: { '2d': ['high', 'flat drawings, text, maps and stills moved exactly'], '3d': ['low', 'no 3D characters; only pre-rendered clips cut together'], real: ['low', 'edits real footage or AI clips, cannot make them'] },
   blender: { '2d': ['medium', 'grease pencil or inked toon shading, slow to set up'], '3d': ['high', 'real models, light and camera'], real: ['medium', 'near-real only with good models and textures and hours of rendering'] },
   unreal: { '2d': ['low', 'built for real-time 3D; 2D looks take work'], '3d': ['high', 'real-time worlds with film light, fast once built'], real: ['high', 'Lumen light and MetaHuman people: the free route closest to near-real'] },
-  kit: { '2d': ['high', 'what the kit was made for'], '3d': ['medium', 'simple procedural shapes in three.js: reads as a toy next to a polished 3D look'], real: ['low', 'cannot draw near-real people; it will look cheap next to the reference'] },
+  kit: { '2d': ['high', 'what the kit was made for'], '3d': ['medium', 'procedural shapes in three.js read as a toy; with free CC0 models, an HDRI sky and the Water example (guides/tools/threejs.md) an outdoor shot reads as real'], real: ['medium', 'near-real vehicles, creatures and landscapes from loaded models; cannot draw near-real people'] },
 };
 export const reach = (route, look) => REACH[route]?.[look] ? `Reaches a ${look} look: ${REACH[route][look][0].toUpperCase()} (${REACH[route][look][1]}).` : null;
 
