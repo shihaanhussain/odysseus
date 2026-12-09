@@ -5,8 +5,11 @@
 - **Zero tolerance for jitter, region by region** (`scripts/wobblecheck.mjs`, guides/audit.md 1c, the maker's rule: "even the tiniest should be fixed, then again big ones need it too"). The frame is checked tile by tile at 480 px: TILE-KICK (one region leaves its smooth path for a frame, limit 0.25 px) and TILE-TWOS (a region's lines or texture redrawn on twos against a camera on ones). A flag is never waved through as "sub-pixel" or "noise": the suspected cause is switched off on the same frames and both are measured. Learned when a Short passed the whole-frame checks while its kings' stools juddered from an outline boil on twos (proven: 3x smoother without it) and every strike word carried a 14.5 Hz shake that flipped every frame.
 - **Faults too small to see are measured** (`scripts/motioncheck.mjs`, guides/audit.md 1b): CADENCE (grain, a texture or an overlay stepping on 2s/3s/4s, every p-th frame changing 1.5x+ the rest), REPEAT (one frame shown twice in a move), POP (the set flashes before the cast, part of the frame changing 4x+ after a cut) and FREEZE, each with its number, planned moments in planned.json, exit 2 on anything unplanned. Learned when a Short's grain stepped on 3s across the whole film and passed the flash check, a 1 fps sheet and spot frames.
 - **Series that feel like one show** (`guides/series.md`, linked from kits.md and the skill's map): each episode pays the last one's open promise in its first 10 s, opens with a recap of 3 s at most from old frames, ends on a question, keeps the cast and say sheet locked, gives each main character a sound motif, carries one running map, and uses one cover layout. Epics get a bible, a world built once and a pilot first. **The quality ladder**: 1080p clean, 2K the characters act, 4K it is directed, IMAX a world, each with the test a viewer passes.
-- **A cold read that names a range counts it once**: `coldread.mjs check` read "0:20-0:26" as two lost moments; a range is now one moment, at its start.
-- **A new channel keeps the length the maker set**: `loop.mjs channel --seconds` puts that length first among the length options, so the first video (no results yet) is not tested at another length.
+
+## 3.70.2
+
+- **The cold read counts a time range once**: a stranger who writes `0:20-0:26` was lost at one moment, not two, so a reader lost at a range and one other point is no longer refused as lost three times.
+- **A channel's first video keeps the length the maker set**: `loop.mjs channel --seconds 90` puts that length (1-3 min) first in the options, so the first video, with no results yet to learn from, is not pushed to the platform's default.
 
 ## 3.70.1
 
