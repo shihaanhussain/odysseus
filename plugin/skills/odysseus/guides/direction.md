@@ -13,6 +13,7 @@ node scripts/find.mjs --video stick-figure --subject "why bridges collapse" --se
 node scripts/script.mjs --director villeneuve --seconds 60
 node scripts/crew.mjs --dp list          # 18 cinematographers: lens, light, colour, moves
 node scripts/crew.mjs --composer list    # 22 composers: sound, methods, moves
+node scripts/crew.mjs list               # every department's greats: writers, editors, designers, costume, sound, colour, stunts, effects
 node scripts/rank.mjs --idea "why bridges collapse" --for youtube --goal explain
 ```
 

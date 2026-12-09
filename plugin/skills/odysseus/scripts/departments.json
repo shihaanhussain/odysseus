@@ -5,7 +5,8 @@
    "role": "producer",
    "duty": "Who it is for, where it plays, what they do after, how long, what we already have: five answers from the maker, none a guess.",
    "light": true,
-   "catches": "a video for everyone, which is for no one"
+   "catches": "a video for everyone, which is for no one",
+   "greats": "producers"
   },
   {
    "role": "development executive",
@@ -74,7 +75,8 @@
    "role": "producer",
    "duty": "The way of making, the budget with a cap, the test that catches the cheapest failure, the backup plan.",
    "light": true,
-   "catches": "a budget that is a hope"
+   "catches": "a budget that is a hope",
+   "greats": "producers"
   },
   {
    "role": "production manager",
@@ -135,7 +137,8 @@
   {
    "role": "casting director",
    "duty": "Every role cast with a reason and a deal memo; shoot.mjs --check crew passes.",
-   "catches": "the wrong face for the part"
+   "catches": "the wrong face for the part",
+   "greats": "casting"
   },
   {
    "role": "character designer",
@@ -148,9 +151,16 @@
    "catches": "a shirt that changes colour between cuts"
   },
   {
+   "role": "costume designer",
+   "duty": "Each costume designed for who the character is: silhouette, colour and how it changes at the turning point; wardrobe then keeps it the same in every shot.",
+   "catches": "a costume that says nothing about the character",
+   "greats": "costume"
+  },
+  {
    "role": "hair and make-up",
    "duty": "Hair parting, length and state per scene; sweat, dust and marks that grow and never reset.",
-   "catches": "clean hands after an hour of plaster"
+   "catches": "clean hands after an hour of plaster",
+   "greats": "makeup"
   }
  ],
  "script": [
@@ -158,7 +168,8 @@
    "role": "writer",
    "duty": "The script from the maker's raw material, no [YOU:] left open, every fact sourced, every name in say.md.",
    "light": true,
-   "catches": "a model's words sold as the maker's"
+   "catches": "a model's words sold as the maker's",
+   "greats": "writers"
   },
   {
    "role": "script editor",
@@ -224,7 +235,14 @@
   {
    "role": "production designer",
    "duty": "The location card: walls, floor, fixtures, window, light source, pasted into every prompt; a new angle reads as the same room.",
-   "catches": "a room that changes between angles"
+   "catches": "a room that changes between angles",
+   "greats": "designers"
+  },
+  {
+   "role": "set decorator",
+   "duty": "Every set dressed with objects that belong to the people who live there, in layers (wall, shelf, table, hand), with wear on what gets used; the props list says where each one lives.",
+   "catches": "a dressed set that nobody lives in, or a prop from nowhere",
+   "greats": "decorators"
   },
   {
    "role": "colourist (look)",
@@ -254,7 +272,8 @@
    "role": "cinematographer",
    "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.",
    "light": true,
-   "catches": "a move with no reason"
+   "catches": "a move with no reason",
+   "greats": "cinematographers"
   },
   {
    "role": "camera operator",
@@ -270,6 +289,12 @@
    "role": "steadicam and grip",
    "duty": "How the camera is held: locked, slow push, hand-held with intent; no two-ease fight, no float.",
    "catches": "a jittering hold"
+  },
+  {
+   "role": "second unit director",
+   "duty": "Inserts, cutaways and action shot apart from the main shots, matched to the main lens, light and colour; a list of every insert the edit needs.",
+   "catches": "an insert that looks like another film",
+   "greats": "secondunit"
   },
   {
    "role": "data wrangler",
@@ -332,12 +357,20 @@
   {
    "role": "VFX supervisor",
    "duty": "Every effect on its own pass, checked at normal speed and frame by frame; nothing melts, floats, pops in or passes through.",
-   "catches": "fingers that merge, a wall that crumbles at a touch"
+   "catches": "fingers that merge, a wall that crumbles at a touch",
+   "greats": "effects"
+  },
+  {
+   "role": "special effects supervisor",
+   "duty": "Practical effects (rain, smoke, dust, fire, breakaway props) planned per shot: done for real where the tool allows, made safe, and repeatable for a retake; otherwise briefed to the VFX supervisor with a real reference.",
+   "catches": "fake-looking rain, smoke or debris with no cause",
+   "greats": "effects"
   },
   {
    "role": "stunt and physics",
    "duty": "Liquids, cloth, debris and bodies move with weight and resistance; a real person could do what is shown.",
-   "catches": "a grip nobody uses, a plank that weighs nothing"
+   "catches": "a grip nobody uses, a plank that weighs nothing",
+   "greats": "stunts"
   }
  ],
  "edit": [
@@ -345,7 +378,8 @@
    "role": "editor",
    "duty": "Cut to the arc; no dead stretch over 4 s; edit/edit.json passes framegate.mjs edl; every cut on the action.",
    "light": true,
-   "catches": "a piece that crosses a source cut"
+   "catches": "a piece that crosses a source cut",
+   "greats": "editors"
   },
   {
    "role": "assistant editor",
@@ -386,7 +420,8 @@
     "layer and shape: low, mid and high on impacts; low-pass, high-pass, reverse where the sheet says",
     "check: sounddesign.mjs check passes (coverage, layers, sameness, pan, silences)",
     "review: report to the head of sound"
-   ]
+   ],
+   "greats": "sound"
   },
   {
    "role": "voice director",
@@ -413,7 +448,8 @@
   {
    "role": "composer and music editor",
    "duty": "Music that serves the beat, ducked under the voice, cut on the arc's turns, never a loop that ignores the picture.",
-   "catches": "music that fights the voice"
+   "catches": "music that fights the voice",
+   "greats": "composers"
   },
   {
    "role": "mixing engineer",
@@ -426,7 +462,8 @@
     "pan and space: sides from the picture, one weight layer centred",
     "check: soundcheck.mjs bed under the voice 12 to 26 dB; sounddesign.mjs pocket >= 3 dB",
     "review: report to the head of sound"
-   ]
+   ],
+   "greats": "sound"
   },
   {
    "role": "mastering engineer",
@@ -438,7 +475,8 @@
     "measure: soundcheck.mjs passes (loudness, peaks, silence, hits)",
     "listen: phone speaker, earbuds, good headphones",
     "review: report to the head of sound"
-   ]
+   ],
+   "greats": "sound"
   }
  ],
  "finish": [
@@ -451,7 +489,8 @@
   {
    "role": "colourist",
    "duty": "Every clip matched to one hero clip; one frame rate; skin that is skin; no clip over-sharp or over-saturated.",
-   "catches": "two clips that look like two films"
+   "catches": "two clips that look like two films",
+   "greats": "colourists"
   },
   {
    "role": "caption and title designer",

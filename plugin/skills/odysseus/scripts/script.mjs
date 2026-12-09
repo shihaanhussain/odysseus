@@ -3,6 +3,7 @@
 //   node scripts/script.mjs --list
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
 //   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
+//   node scripts/script.mjs --writer chekhov                  a writer's rules (scripts/crew.json); add to --check to run the measured ones
 //   node scripts/script.mjs --check script.txt --story     exit 2 while a story rule fails (Chekhov, bookend, info-dump, all-a-dream); used by the script stage and the watchdog
 //   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5] [--raw raw.md]   raw.md = the maker's own notes or voice memo (default: raw.md beside the script)
 import './oops.js'; // plain-English errors
@@ -17,6 +18,17 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (ar
 const has = k => argv.includes('--' + k);
 const pace = +opt('pace', 2.5);
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+let writer = null;
+if (has('writer')) {
+  const WR = JSON.parse(fs.readFileSync(path.join(here, 'crew.json'), 'utf8')).writers, q = String(opt('writer')).toLowerCase();
+  writer = WR.find(x => x.id === q) || WR.find(x => x.name.toLowerCase().includes(q));
+  if (!writer) { console.error('No writer "' + q + '". See: node scripts/crew.mjs --writer list'); process.exit(1); }
+  if (!has('check')) {
+    console.log('Write like ' + writer.name + ' (' + writer.known + '):\n' + writer.rules.map(r => '  - ' + r.rule + (r.test ? '  [measured]' : '  [eye]')).join('\n') + '\nAvoid: ' + writer.avoid + '\n');
+    if (!has('method') && !has('director')) { console.log('Check a script against it: node scripts/script.mjs --check script.txt --writer ' + writer.id); process.exit(0); }
+  }
+}
 
 if (has('director') && !has('method')) {
   const DIR = JSON.parse(fs.readFileSync(path.join(here, 'directors.json'), 'utf8')).directors, q = String(opt('director')).toLowerCase();
@@ -139,6 +151,31 @@ if (fs.existsSync(rawFile)) {
   const mine = tri(fs.readFileSync(rawFile, 'utf8')), ours = [...tri(spoken)], share = ours.length ? ours.filter(t => mine.has(t)).length / ours.length : 0;
   (share < 0.15 ? warn : ok)(`About ${Math.round(share * 100)}% of the script is in the maker's own words (${path.basename(rawFile)})${share < 0.15 ? '. It reads like the model, not them: put their phrases, stories and opinions back in.' : '.'}`);
 } else warn("No raw.md from the maker (their notes or a voice memo transcript). A script with nothing of theirs in it is a draft, not the script.");
+if (writer) {
+  out.push('', 'Writer: ' + writer.name);
+  const last = sentences.slice(-2).join(' '), lw = words.map(w => w.toLowerCase().replace(/[^a-z'-]/g, ''));
+  const count = re => (spoken.match(re) || []).length;
+  const T = {
+    'late-start': () => /^(hi|hey|hello|welcome|so,? today|in this video|today (i|we)|once upon a time|let me tell you|have you ever wondered|before we (start|begin)|first,? let'?s)/i.test(first) ? 'The opening warms up. Cut to where something is already happening.' : null,
+    abstract: () => { const W = ['beautiful','amazing','incredible','wonderful','terrible','horrible','sad','happy','scary','interesting','fascinating','stunning','emotional','heartbreaking','awesome','nice','great']; const f = lw.filter(w => W.includes(w)); return f.length > 2 ? f.length + ' named feelings or judgments (' + [...new Set(f)].join(', ') + '). Show the detail that makes us feel it.' : null; },
+    'no-moral': () => /(the (lesson|moral|takeaway)|so remember|in conclusion|this (teaches|shows) us|we (should|must) all|never forget that)/i.test(last) ? 'The ending explains its meaning. Stop on the image or the event.' : null,
+    'short-sentences': () => mean > 15 ? 'Sentences average ' + mean.toFixed(1) + ' words. Bring it under 15.' : null,
+    adverbs: () => { const ok = ['only','early','family','really','likely','daily','holy','ugly','lonely','friendly','lovely','reply','fly','july','italy','supply','apply','belly','rely','ally','silly','jelly','bully','early','oily','hilly','chilly','curly','elderly','monthly','weekly','yearly']; const f = lw.filter(w => w.length > 4 && w.endsWith('ly') && !ok.includes(w)); return f.length / Math.max(1, lw.length) > 0.02 ? f.length + ' adverbs (' + [...new Set(f)].slice(0, 6).join(', ') + '). Find the stronger verb.' : null; },
+    passive: () => { const n = count(/\b(is|are|was|were|be|been|being)\s+(\w+ed|\w+en)\b/gi); return n > 2 ? n + ' passive phrases. Say who did it.' : null; },
+    cliche: () => { const L = ['at the end of the day','game changer','game-changer','think outside the box','only time will tell','in the blink of an eye','the tip of the iceberg','a perfect storm','needle in a haystack','against all odds','last but not least','push the envelope','light at the end of the tunnel','stood the test of time','paradigm shift','rabbit hole','buckle up','little did they know']; const f = L.filter(c => spoken.toLowerCase().includes(c)); return f.length ? 'Worn phrases: ' + f.join('; ') + '.' : null; },
+    filler: () => { const F = ['very','really','just','actually','basically','literally','quite','rather','somewhat','totally','simply']; const f = lw.filter(w => F.includes(w)); return f.length / Math.max(1, lw.length) > 0.01 ? f.length + ' filler words (' + [...new Set(f)].join(', ') + '). Cut them.' : null; },
+    'long-words': () => { const f = words.filter(w => syl(w) >= 4 && w.replace(/[^a-z]/gi, '').length >= 10); return f.length / Math.max(1, words.length) > 0.05 ? f.length + ' words of four syllables or more (' + [...new Set(f.map(w => w.toLowerCase().replace(/[^a-z]/g, '')))].slice(0, 6).join(', ') + '). Use the short word.' : null; },
+    exclaim: () => { const n = count(/!/g); return n > 1 ? n + ' exclamation marks. Let the words carry it.' : null; },
+    suddenly: () => /\b(suddenly|all of a sudden|all hell broke loose)\b/i.test(spoken) ? '"Suddenly" found. Just show the thing happening.' : null,
+    'weather-open': () => /\b(rain|raining|sun|sunny|wind|windy|snow|storm|weather|cloud|cloudy|fog)\b/i.test(first) ? 'Opens with the weather. Open with a person or an event.' : null,
+    vary: () => lens.length > 6 && sd < 3 ? 'Sentence lengths barely change. Put short against long.' : null,
+  };
+  for (const r of writer.rules) {
+    if (!r.test) { out.push('  eye: ' + r.rule); continue; }
+    if (r.test === 'plants') { out.push('  ' + writer.name + ': set-ups and payoffs are checked above for every script (Chekhov\'s gun).'); continue; }
+    const m = T[r.test](); (m ? warn : ok)(m ? writer.name + ': ' + m : writer.name + ' passes: ' + r.rule);
+  }
+}
 console.log(out.join('\n'));
 const todo = out.filter(l => l.startsWith('!')).length;
 console.log(todo ? `\n${todo} things to fix. Then read it aloud with a timer.` : '\nNothing to fix. Read it aloud with a timer.');

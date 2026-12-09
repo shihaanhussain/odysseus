@@ -1,0 +1,3 @@
+# One shot per block. See guides/script.md and guides/storyboard.md.
+# [0:00] SEE: what we see  SHOT: MS, eye level, still  AT: place  WHO: person
+# HEAR: the words
