@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.72.0
+
+- **The Blender kit** (`scripts/bkit.mjs`, guides/blender.md "The Blender kit"): 137 checked Blender tools in ten groups (check, render, shot, anim, gpencil, edit, track, rig, physics, build), from the MIT add-on of MifBlender 1.5.4, copied unchanged with its licence (`scripts/blender/SOURCE.md`). Each tool refuses a wrong value with the reason, reads the scene back after it writes, and is one undo step. They run in headless Blender (`run`, `calls`) or through a Blender connector (`connector` prints the Python); nothing is installed in Blender. The book (no edited copies allowed) and the non-open-source MCP server are left out.
+- **A check before every render** (`bkit.mjs check <shot>.blend --cast ... --key <key still>`, guides/blender.md "Test still, then render" step 2): an actor outside the frame or hidden behind a prop, anything floating or sunk, faces in one plane that flicker, a scene that would render black and why, an unwritable output folder, exposure far off, the render time against the three-hour budget, and a quarter-size still scored against the approved key still with an overlay. Exits 2 on a fault. `bkit.mjs test` builds a scene with five planted faults and fails unless all five are caught.
+
 ## 3.71.0
 
 - **Zero tolerance for jitter, region by region** (`scripts/wobblecheck.mjs`, guides/audit.md 1c, the maker's rule: "even the tiniest should be fixed, then again big ones need it too"). The frame is checked tile by tile at 480 px: TILE-KICK (one region leaves its smooth path for a frame, limit 0.25 px) and TILE-TWOS (a region's lines or texture redrawn on twos against a camera on ones). A flag is never waved through as "sub-pixel" or "noise": the suspected cause is switched off on the same frames and both are measured. Learned when a Short passed the whole-frame checks while its kings' stools juddered from an outline boil on twos (proven: 3x smoother without it) and every strike word carried a 14.5 Hz shake that flipped every frame.

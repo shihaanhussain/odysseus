@@ -3,7 +3,7 @@
 Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.**
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · The Blender kit · When it is not working · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -234,11 +234,31 @@ node scripts/blockout.mjs shot01.blockout.json --out make/shot01
 **Every new model gets an eight-view sheet first** (front, back, left, right and top square-on, plus three corner views in perspective, on a plain grey floor in flat light), and a measured check: no floating or detached parts, no gaps where parts should meet, no flipped faces, real-world size. Most AI-slop tells in 3D are visible on this sheet and invisible from the shot camera. Fix the model, then light the shot.
 
 1. Render one 4K still at the hero moment (one per state for a shot with a big change), plus the opening frame, the closing frame and the frame the Check line names. While building, iterate at a quarter of the size with the same frame numbers, so the timing never changes. Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
-2. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
-3. Show the still. No full render until the maker approves it.
-4. **Time one frame at final settings** and keep the whole render under three hours: 90 frames at most 120 s a frame, 120 at 90 s, 150 at 72 s, 180 at 60 s, 240 at 45 s. Over budget: lower samples (noise threshold 0.03 to 0.05 with the denoiser), fewer bounces, thinner or smaller volumes, hide what the camera never sees, persistent data on; lower the resolution last and only with a yes. Tell the maker the estimate.
-5. Render in a separate Blender under the watchdog, so the open Blender stays usable and a stall is restarted: `node scripts/watch.mjs --out <frames folder> --done <frames> -- blender -b <shot>.blend -o //frames/frame_#### -a`, with `use_overwrite = False` and `use_placeholder = True` saved in the file. Ask the maker to stop the computer sleeping for the length of the render. Open the first three or four frames; if they are wrong, stop, fix, restart.
-6. Encode only when the last frame exists: `ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 <shot>_4K.mp4`. Report the MP4, the frames folder and the `.blend` by full path, the render time, and anything that differs from the approved still.
+2. **Run the kit's check before showing it**: `node scripts/bkit.mjs check <shot>.blend --cast <actor names> --floor 0 --ignore <things hung on purpose> --key <approved key still>`. It finds what the eye misses at quarter size: an actor outside the frame or hidden behind a prop, something floating or sunk, two faces in one plane that will flicker in every frame, a scene that renders black and why, an output folder that cannot be written, exposure far off mid-grey, the render time against the budget below, and how far the still has moved from the approved key still (an overlay marks what is missing and what is extra). It exits 2 on a fault: fix those first. `--hours` changes the budget, `--seen` the share of an actor that must show (default 60%).
+3. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
+4. Show the still. No full render until the maker approves it.
+5. **Time one frame at final settings** and keep the whole render under three hours: 90 frames at most 120 s a frame, 120 at 90 s, 150 at 72 s, 180 at 60 s, 240 at 45 s. Over budget: lower samples (noise threshold 0.03 to 0.05 with the denoiser), fewer bounces, thinner or smaller volumes, hide what the camera never sees, persistent data on; lower the resolution last and only with a yes. Tell the maker the estimate.
+6. Render in a separate Blender under the watchdog, so the open Blender stays usable and a stall is restarted: `node scripts/watch.mjs --out <frames folder> --done <frames> -- blender -b <shot>.blend -o //frames/frame_#### -a`, with `use_overwrite = False` and `use_placeholder = True` saved in the file. Ask the maker to stop the computer sleeping for the length of the render. Open the first three or four frames; if they are wrong, stop, fix, restart.
+7. Encode only when the last frame exists: `ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 <shot>_4K.mp4`. Report the MP4, the frames folder and the `.blend` by full path, the render time, and anything that differs from the approved still.
+
+## The Blender kit
+
+`node scripts/bkit.mjs list` shows 137 checked Blender tools by group. Each refuses a wrong value with the reason, reads the scene back after it writes, and is one undo step. `run <shot.blend> <tool> '{json}' [--save]` runs one headless, `describe <tool>` says what it takes, and `connector <tool> '{json}'` prints the Python for a Blender connector, run on the open file.
+
+| Group | For |
+|---|---|
+| check | The pre-render check above, and each of its tools alone: frame, visibility, placement, flicker, exposure, why a render is black, a still against the key still |
+| render | Render time and noise measured, a preflight, batches |
+| shot | Measured camera shake, an orbit rig, framing on a third, sky, gradient sky, fog, HDRI grade, a gobo, sun from a real place and time, a light-power budget, a neutral look-dev studio |
+| anim | Smoothing keys, one-frame pose pops and twist flips, limbs passing into the body, foot slide, loops |
+| gpencil | Grease Pencil: layers, strokes, effects, a sketch traced into strokes, Line Art baked |
+| edit | Blender's video editor: strips, subtitles in and out, music ducked under the voice, gaps, sync, an EDL |
+| track | Camera tracking: a 3D camera solved from filmed footage, and the scene to composite in |
+| rig | Weight reports, a rig audit, weight repair |
+| physics | Rigid bodies, cloth, soft bodies, fluids, rope, ragdolls, settling, and whether a simulation stays stable |
+| build | Ready-made stairs, railings, signs, props, roads, rocks, plants, trees and a base human body |
+
+Where it comes from: `scripts/blender/SOURCE.md` (the MifBlender add-on, MIT).
 
 ## When it is not working
 
