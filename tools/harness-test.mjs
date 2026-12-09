@@ -131,5 +131,20 @@ refuse('missing picture is refused in plain words', /not found|no file|cannot fi
 refuse('missing film page is refused in plain words', /not found|no file|cannot find/i, S('render.mjs'), 'gone.html', 'z.mp4');
 refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4', 'z.mp4', '--style', 'warli');
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
+{ // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
+  // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
+  const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
+  let made = true; try { fs.symlinkSync(skill, linked, process.platform === 'win32' ? 'junction' : 'dir') } catch { made = false }
+  if (made) {
+    run('through a linked folder: the tool picker talks', /One skill per department|What a professional decides/, L('toolbox.mjs'), 'pick', 'a stick figure short');
+    run('through a linked folder: captions talk', /captions\.mjs|style/i, L('captions.mjs'), '--styles');
+    run('through a linked folder: the editor talks', /./, L('edit.mjs'), '--list');
+    run('through a linked folder: ways talks', /./, L('ways.mjs'));
+  } else console.log('skip  linked folder (this system will not make a link)');
+  // and no script may bring the bug back: a start check has to compare real paths
+  const unresolved = fs.readdirSync(path.join(skill, 'scripts')).filter(f => /\.m?js$/.test(f)).filter(f => fs.readFileSync(S(f), 'utf8').split('\n').some(l => /path\.resolve\(process\.argv\[1\]\)/.test(l) && /import\.meta\.url/.test(l) && !/realpathSync/.test(l)));
+  if (unresolved.length) bad++; console.log((unresolved.length ? 'FAIL' : 'ok  ') + ' every start check compares real paths' + (unresolved.length ? ': ' + unresolved.join(', ') : ''));
+  if (made) fs.rmSync(linked, { recursive: false, force: true });
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
