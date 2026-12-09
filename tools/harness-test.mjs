@@ -18,6 +18,9 @@ run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
 run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', '--sheet', 'flags.jpg');
+// review sheets label frames with drawtext; an ffmpeg without it (Homebrew's on a Mac) still makes them, unlabelled
+run('colour sheet (labelled, or unlabelled where ffmpeg has no drawtext)', /wrote .*shot/, S('grade.mjs'), '--sheet', 'o.mp4', 'grade sheet.jpg');
+run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /pages [1-9]/, '--input-type=module', '-e', `const u = await import('node:url'), { frameGrids } = await import(u.pathToFileURL(${JSON.stringify(S('study.js'))}).href), r = frameGrids('o.mp4', 'study out', 2, 12); console.log('pages ' + r.pages)`);
 { // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
   ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');

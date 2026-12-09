@@ -7,6 +7,7 @@
 //   node scripts/captions.mjs --demo demo.jpg [--pic frame.jpg] [--shape 9:16]   every style on one frame, to choose
 // Input: .srt, .vtt, or whisper-cli JSON (-oj). Word-level timings (whisper-cli -ml 1) give the best short-form captions.
 import './oops.js'; // plain-English errors
+import { label } from './drawtext.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -191,7 +192,7 @@ if (a.demo) {
     const r0 = spawnSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', '3', '-i', base, '-r', '25', '-pix_fmt', 'yuv420p', path.join(dir, 'base.mp4')]); if (r0.status) { console.error(String(r0.stderr)); process.exit(1); }
     burn(path.join(dir, 'base.mp4'), ass, path.join(dir, `v${i}.mp4`));
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', '1.2', '-i', path.join(dir, `v${i}.mp4`), '-frames:v', '1', path.join(dir, `s${i}.jpg`)]);
-    spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, `s${i}.jpg`), '-vf', `scale=-2:720,drawtext=text='${k}':x=16:y=16:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=8`, path.join(dir, `t${i}.jpg`)]);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, `s${i}.jpg`), '-vf', `scale=-2:720${label(`drawtext=text='${k}':x=16:y=16:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=8`)}`, path.join(dir, `t${i}.jpg`)]);
   });
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', path.join(dir, 't%d.jpg'), '-vf', `tile=${H > W ? names.length + 'x1' : '3x2'}:padding=8:color=0x111111`, '-frames:v', '1', '-q:v', '3', path.resolve(out)], { encoding: 'utf8' });
   fs.rmSync(dir, { recursive: true, force: true });
