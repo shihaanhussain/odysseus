@@ -131,6 +131,7 @@ The frame gates (`framegate.mjs`: skips, flashes, strobes), `pace.mjs` (pauses) 
 - Every pin's **Sound** line names what is heard: the effect, the foley (footsteps in the character's walk rhythm, cloth, a cup set down) and the room tone.
 - With a voice, the music and effects are blended under it.
 - Without a voice, the music and effects are lifted to lead.
+- `sounddesign.mjs spot` turns the Sound lines into a spotting sheet (layers, pan, pre-laps, invented sounds); `sounddesign.mjs check` measures it in the film (guides/sound.md, "Sound design").
 - `mix.mjs` mixes and masters; `soundcheck.mjs` measures the result.
 
 ## 8. Clipping a long video

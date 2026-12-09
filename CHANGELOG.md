@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.66.0
+
+- **The audit follows the plan**: the watchdog now holds every stage to the pins, the cast sheets and the strict order. At the board it runs `pins.mjs check` (with the cast folder), writes `order.json` and runs `cast.mjs check`; a missing pins.md is a refusal. At edit, finish and package it measures the film against `order.json` (`pins.mjs verify` with a pin sheet), grades it in numbers (`score.mjs --order`), refuses blended frames (`fit.mjs ghosts`), checks the voice is in sync (`sync.mjs`, when sound/voice.* is there) and measures the sound (`soundcheck.mjs`, finish and package). A missing order.json is a refusal, not a skip.
+- `guides/audit.md` gains step 0, *Against the plan first*: the same checks by hand, order is strict, every pin checked on the pin sheet, numbers decide.
+- **Sound design, planned and measured** (scripts/sounddesign.mjs, guides/sound.md "Sound design"): `spot` turns the pins into a spotting sheet (every action heard, footsteps on the walk rhythm, a whoosh before each fast move, the next place heard 0.5 s before its cut, a riser then silence on a reveal, three layers on impacts, the pan from where the cast stands, one palette, thin shots under 3 sounds named). `check` measures the film: planned sounds within 2 frames (90 %), impacts layered across low, mid and high (60 %), no sample repeated unchanged more than 3 times, sounds panned to their side (70 %), planned silences, the voice's pocket in the music (3 dB in 1-4 kHz) and music ending on a tail. The sound designer agent and the sound stage now require it.
+
 ## 3.65.0
 
 - **The tool picker reads links**: `toolbox.mjs pick <link>` reads the link's title, channel, tags and description and picks from those, and says plainly when nothing installed is made for it.

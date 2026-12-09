@@ -8,7 +8,7 @@ node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
 <!-- contents -->
-**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
+**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
 <!-- /contents -->
 
 ## The five layers
@@ -137,6 +137,28 @@ Look here before you generate or buy a sound. Licences change and differ from fi
 | BBC Sound Effects archive | Decades of real recordings: places, machines, history | Personal, educational and research use only, unless you buy a licence: not for a monetised channel |
 
 Generate an effect only when none of these has it, and price it first (a single generated effect can cost as much as a whole minute of voice). Most stories need a few exact sounds, such as a tank groaning or rivets popping, and many quiet common ones that are free.
+
+## Sound design: as important as the mix
+
+The mix makes the sound clean and loud. Sound design makes it tell the story. Play a film with only its music, then with only its sound design: both work, together they are a different film. Plan it before mixing, and measure it after.
+
+```
+node scripts/sounddesign.mjs spot order.json --palette "gritty bass hits, glitch whooshes" --out sound/spots.md
+node scripts/sounddesign.mjs check sound/spots.json film.mp4 --voice voice.wav --music music-as-mixed.wav
+```
+
+The spotting sheet comes from the pins. Every action heard, every place heard, every fast move with its whoosh, every reveal with its rise and the silence after. The check measures the film: planned sounds heard within 2 frames (90 %), impacts layered across low, mid and high (60 %), no sample repeated unchanged more than 3 times, sounds panned to their side (70 %), planned silences dropping 10 dB, the voice's pocket in the music (3 dB in 1 to 4 kHz), and the music ending on a tail. The sound stage will not finish without the sheet.
+
+- **Layer by frequency.** A big move or impact is three or more quiet sounds: a low thump under 150 Hz, a mid body, a high crack. One deeper whoosh still lacks weight; a stack has it.
+- **3 to 5 layers a shot.** The place (ambience), the action, an accent, a sound for what is not seen (a siren, radio chatter, a gun loading off screen), and the body close up (breathing inside a helmet, though no one could hear it from there). They tell a fuller story than the picture.
+- **Sound for what the cut hides.** A punch we never see, heard on the cut, sells the transition. A car heard before it enters the frame pulls the eye into the next shot (a pre-lap); the new place's ambience starts 0.5 s before its cut.
+- **One palette per video.** Take every effect from one family that fits the look: gritty bass hits for sport, clean bells for corporate, glitch for tech. Random sounds from mixed packs sound like nobody chose.
+- **Emotional realism (a choice, not the default).** Swap the literal sounds for one family that says how it feels: coffee grounds as cracking icebergs, a pour as an ocean wave. Say it in the sheet (--realism emotional:"nature sounds").
+- **Invent the impossible.** Things that make no real sound get two real sounds layered and shaped: an exploding strawberry is a man chewing plus bones breaking, both low-passed, for wet and mushy. A pool-ball hit made powerful is three impacts with a riser.
+- **Shape with filters.** Low-pass for underwater, far away or muffled; high-pass for small and thin; an EQ dip in the mids for hollow. No riser? Reverse an impact.
+- **Pan with the picture.** A thing on the right is heard on the right; a bird crossing left to right moves left to right. Keep one layer centred for weight. Check on headphones too.
+- **Carve the voice's pocket.** Do not only turn the music down under the voice: cut a dip in its mids (1 to 4 kHz, a dynamic EQ keyed to the voice) so the voice sits in it.
+- **Music in and out like a trailer.** In: the song's first beat reversed (or its tail reversed) as a riser, with a swell or a suck-back under it. Out: cut before the next beat, put a large-hall reverb on the last one so it rings, and an impact under it. Never a song that stops like slammed brakes.
 
 ## 5. The mix and loudness
 
