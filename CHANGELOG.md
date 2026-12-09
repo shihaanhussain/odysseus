@@ -1,10 +1,15 @@
 # Changelog
 
-## 3.54.0
+## 3.55.0
 
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+## 3.54.0
+
+- **Story rules: 20 more, about 80 in all.** Added MacGuffin, motif, running gag, cold open, central dramatic question, framing device, flashback and flash-forward, scene and sequel, dilemma (the crisis choice), parallel action, unreliable narrator, character introduction, point of view, status, subtext, comic relief, pathetic fallacy and direct address, and two traps: plot armour and "it was all a dream".
+- `script.mjs --check` warns when a script ends with "it was all a dream" or the hero waking up.
 
 ## 3.53.0
 

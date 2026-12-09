@@ -209,6 +209,9 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **Callback / bookend** *checked* | The ending echoes the opening, changed. The story feels closed and people loop back. | Same object, place, word or question in the first and last line, now changed. |
 | **Conservation of detail** | Only show what matters. Too many guns (Chekhov's armoury) blurs the one that fires. | Two or three plants in a Short, not ten. |
 | **Sanderson's first law** | A power, tool or trick can only solve the problem if its limits were shown first. | Show what the gadget cannot do before it saves them. |
+| **MacGuffin** | The thing everyone chases. What it is matters less than the chase it causes. | The treasure, the file, the key: name it early, keep everyone after it. |
+| **Motif** | An image, sound or word that comes back and gains meaning each time. | The same red thread in three shots; by the third the viewer feels it. |
+| **Running gag** | A joke set up once, then repeated with a twist; the funny callback. | Same line, worse situation each time; the last one pays it off. |
 
 #### 2. Shape (pick one, always have one)
 
@@ -229,6 +232,11 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **All is lost / dark night** | The lowest point just before the climax. | Make the viewer believe it fails. |
 | **Climax** | The hero faces the main problem with everything set up. | Where the plants pay off. |
 | **Denouement** | A short calm after the climax: what changed. | One or two lines, then the tease. Never a long goodbye. |
+| **Cold open** | A short scene before the title or intro that grabs the viewer, often the most intense moment. | The first 3 seconds of a Short; the pre-title scene of a long video. |
+| **Central dramatic question** | The one yes-or-no question the whole story answers: will they get home? | Ask it in the hook; the climax answers it. |
+| **Framing device** | A story told inside another story (someone telling it, a letter, a found tape). | An old sailor tells it; we return to him at the end (a bookend). |
+| **Non-linear: flashback and flash-forward** | Jump back to explain, or forward to tease. | Flash-forward to the crash in the hook, then "three hours earlier". Label every jump. |
+| **Scene and sequel** | Action, then reaction: a scene where something happens, a short beat where the character feels it and decides. | Fast beat, then a breath; the breath is where the viewer cares. |
 
 #### 3. Tension and curiosity (always: stakes, open loops; pick the rest)
 
@@ -248,6 +256,9 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **Recognition (anagnorisis)** | A character, or the viewer, suddenly sees the truth. | The reveal shot. |
 | **The gap (McKee)** | The result differs from what the character expected. | Every beat: they act, the world answers differently. |
 | **Value shift** | Every beat turns something from good to bad, or bad to good. | A beat where nothing changes gets cut. |
+| **Dilemma (the crisis choice)** | The hero must choose between two goods or two evils, and the choice shows who they are. | Put it just before the climax: "save the crew or the ship". |
+| **Parallel action (cross-cutting)** | Cut between two things happening at once so each raises the other's tension. | The rope fraying, cut with the rescue boat rowing. |
+| **Unreliable narrator** | The teller is wrong or lying, and the viewer finds out late. | Only with fair play: the clues that he lies are on screen. |
 
 #### 4. Character (always: want, agency; pick the rest)
 
@@ -263,6 +274,10 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **Character arc** | They are different at the end. | Show the change in the bookend shot. |
 | **Foil** | A second character who shows the hero by contrast. | The reckless crewman beside the careful captain. |
 | **The villain** | A force to push against: a person, a rule, the sea. | See "Five things every story needs online". |
+| **Character introduction** | The first moment we see a character shows who they are, in one action. | Introduce the captain mid-decision, not standing still. |
+| **Point of view** | Whose eyes we see the story through. One clear point of view per Short. | Decide it before the script; the camera and the words follow it. |
+| **Status** | Who has the upper hand in a moment, and how it shifts. Shifts make scenes alive. | The servant who ends the scene in charge. |
+| **Subtext** | People rarely say what they mean; the real meaning sits under the words. | See Step 4, Dialogue. Write what they say, show what they mean. |
 
 #### 5. Telling (always)
 
@@ -281,6 +296,9 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **Unity of action** | One main line. No subplots in a Short. | If a beat serves another story, cut it. |
 | **Catharsis** | Release the tension the story built. | The bookend shot gets time to breathe. |
 | **Kuleshov effect** | Two shots in a row make a meaning neither has alone. | Face, then the object: the viewer reads the feeling. Plan it on the board. |
+| **Comic relief** | A light moment after a heavy one lets the viewer breathe and feel the next blow harder. | One small joke after the darkest beat, never during it. |
+| **Pathetic fallacy** | Weather and setting mirror the mood. | Storm at the low point, clear sky at the ending; use it lightly, not every time. |
+| **Direct address** | The narrator or a character speaks to the viewer. | Works for faceless narrators and hooks ("you've seen this ship"); keep it consistent. |
 
 #### 6. Never
 
@@ -293,6 +311,8 @@ Every script, whatever its shape (triple hook, modern arc, a director's beats, a
 | **False ending** | It sounds over, then keeps going. Bridges in long form must not sound like endings. |
 | **Info-dump** | A wall of facts before the viewer cares. |
 | **Chekhov's armoury** | So many set-ups that none of them matters. |
+| **Plot armour / Mary Sue** | The hero cannot lose or has no flaw, so nothing is at stake. |
+| **"It was all a dream"** | The ending cancels everything that happened, so nothing mattered. |
 
 Before handing in, the writer adds one line to the notes: the shape used, the plants and their payoffs, the want and the need, the stakes, and which pick rules the script uses.
 
