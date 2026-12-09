@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.70.2
+
+- **The cold read counts a time range once**: a stranger who writes `0:20-0:26` was lost at one moment, not two, so a reader lost at a range and one other point is no longer refused as lost three times.
+- **A channel's first video keeps the length the maker set**: `loop.mjs channel --seconds 90` puts that length (1-3 min) first in the options, so the first video, with no results yet to learn from, is not pushed to the platform's default.
+
 ## 3.70.1
 
 - **Crew cards on the craft heads**: the stunt, fight, costume, makeup, hair, prosthetics, VFX, composer and music editor roles carry their greats (Borrow a method), and the adaptation writer borrows from the writers. The costume designer now lives only in the costume craft and the special effects supervisor only in VFX, so neither is listed twice.
