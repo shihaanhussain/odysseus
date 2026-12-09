@@ -23,6 +23,8 @@ A director changes the story beats (Nolan: the effect first, timelines cross-cut
 
 ## Script
 
+Every script, whatever its shape, holds Chekhov's gun: plant each set-up early and pay it off later, marked `[PLANT: x]` / `[PAYOFF: x]`, and cut any detail that goes nowhere. Then check it against the full Story rules list in `guides/script.md` (set-up and payoff, shape, tension, character, telling, traps) and note which ones it uses.
+
 Before any film with words, write the script with `guides/script.md`, from the maker's own raw material (`raw.md`: notes or a voice memo), never from nothing: the model shapes and times their words and leaves `[YOU: ...]` where only they can answer, and they lead at least two read-aloud rounds. Open with the triple hook, then pick a method:
 
 ```sh

@@ -603,7 +603,7 @@
    "known": "short stories and plays; the rule that a gun shown early must go off later",
    "rules": [
     {
-     "rule": "Nothing on stage that does not pay off: every thing, fact or promise set up early is used later, and nothing important arrives unannounced. Mark them in the script as [plant: name] and [payoff: name].",
+     "rule": "Nothing on stage that does not pay off: every thing, fact or promise set up early is used later, and nothing important arrives unannounced. Mark them in the script as [PLANT: name] and [PAYOFF: name]; every --check runs this.",
      "test": "plants"
     },
     {

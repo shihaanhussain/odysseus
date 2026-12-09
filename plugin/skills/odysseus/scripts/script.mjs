@@ -66,7 +66,7 @@ if (has('method')) {
   } else for (const [n, f, w] of m.beats) add(n, body * f, w);
   console.log(`${m.name}, ${secs} seconds, about ${Math.round(secs * pace)} words at ${pace} words a second\n`);
   for (const [s, d, n, w] of rows) console.log(`[${clock(s)}] ${n.padEnd(20)} ${String(Math.max(1, Math.round(d * pace))).padStart(4)} words${w ? '  ' + w : ''}`);
-  console.log('\nWrite each line as SEE (picture) and HEAR (words). Label lines with [Beat] so --check can read them.');
+  console.log('\nWrite each line as SEE (picture) and HEAR (words). Label lines with [Beat] so --check can read them.\nChekhov\'s gun: plant every set-up in the first half ([PLANT: x]) and pay it off later ([PAYOFF: x]); cut any detail that goes nowhere.');
   process.exit(0);
 }
 
@@ -115,6 +115,31 @@ if (/(thanks for watching|see you (next time|in the next)|that's (it|all) for)/i
 const lens = sentences.map(s => s.split(/\s+/).length), mean = lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length);
 const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, lens.length));
 if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. Mix very short ones with longer ones.');
+// Chekhov's gun: every [PLANT: x] needs a later [PAYOFF: x], and every payoff an earlier plant (guides/script.md)
+const marks = [...raw.matchAll(/\[(PLANT|PAYOFF):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), at: m.index, line: raw.slice(0, m.index).split('\n').length }));
+const plants = marks.filter(m => m.kind === 'PLANT'), payoffs = marks.filter(m => m.kind === 'PAYOFF');
+if (!marks.length) { if (words.length >= 60) warn("No [PLANT: x] / [PAYOFF: x] marks. Mark each set-up and where it pays off (Chekhov's gun), so nothing is left hanging or comes from nowhere."); }
+else {
+  const loose = plants.filter(p => !payoffs.some(q => q.key === p.key && q.line > p.line)), sudden = payoffs.filter(q => !plants.some(p => p.key === q.key && p.line < q.line));
+  if (loose.length) warn(`Planted but never paid off: ${[...new Set(loose.map(p => p.key))].join(', ')}. Pay it off on a later line, or cut it.`);
+  if (sudden.length) warn(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
+  if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
+}
+// No info-dumps: characters never tell each other what both already know
+if (/\bas (you|we) (both )?know\b/i.test(spoken)) warn('"As you know..." is an info-dump: characters telling each other what both know. Show the fact in a picture or through conflict.');
+// Bookend: the ending echoes the opening (guides/script.md, "Four more story rules")
+if (words.length >= 60 && sentences.length >= 4) {
+  const STOP = new Set('that this with from they them their there what when where which while would could should about into your have been were will just than then only also very really because these those some more most other over after before still never every being here like make made says said'.split(' '));
+  const keys = ss => new Set((ss.join(' ').toLowerCase().match(/[a-z']{4,}/g) || []).filter(w => !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, '')));
+  const open = keys(sentences.slice(0, 2)), shared = [...keys(sentences.slice(-2))].filter(w => open.has(w));
+  if (shared.length) ok(`The ending echoes the opening (${shared.slice(0, 3).join(', ')}).`);
+  else warn('The ending shares nothing with the opening. Bookend it: bring back the first picture, object or question, now changed.');
+  // Ticking clock: a note, not a fail; not every story has a deadline
+  // Show, don't tell: a note when feelings are named instead of shown
+  const told = spoken.match(/\b(felt|feels?|was|were|is|became|got)\s+(so\s+|very\s+)?(sad|happy|angry|scared|afraid|nervous|excited|terrified|lonely|jealous|anxious|furious|heartbroken|desperate|devastated)\b/gi) || [];
+  if (told.length) ok(`Note: feelings named, not shown: ${[...new Set(told.map(t => t.toLowerCase()))].slice(0, 3).join('; ')}. Show it in a picture or an action instead.`);
+  if (!/\b(before|until|deadline|countdown|running out|time left|left to|tonight|midnight|dawn|tomorrow|\d+\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?))\b/i.test(spoken)) ok('Note: no time limit said. If the story has one, say it early (a ticking clock).');
+}
 const slots = raw.match(/\[YOU:[^\]]*\]/gi) || [];
 if (slots.length) warn(`${slots.length} [YOU: ...] left open. Only the maker can answer these: ${slots.slice(0, 3).join(' ')}`);
 const rawFile = typeof opt('raw') === 'string' ? opt('raw') : path.join(path.dirname(file), 'raw.md');
@@ -128,10 +153,6 @@ if (writer) {
   const last = sentences.slice(-2).join(' '), lw = words.map(w => w.toLowerCase().replace(/[^a-z'-]/g, ''));
   const count = re => (spoken.match(re) || []).length;
   const T = {
-    plants: () => { const p = [...raw.matchAll(/\[plant:\s*([^\]]+)\]/gi)].map(m => [m[1].trim().toLowerCase(), m.index]), o = [...raw.matchAll(/\[payoff:\s*([^\]]+)\]/gi)].map(m => [m[1].trim().toLowerCase(), m.index]);
-      if (!p.length) return 'No [plant: name] marks. Mark each thing set up early, and its [payoff: name] where it returns.';
-      const lost = p.filter(([n, i]) => !o.some(([m, j]) => m === n && j > i)).map(x => x[0]), stray = o.filter(([n, j]) => !p.some(([m, i]) => m === n && i < j)).map(x => x[0]);
-      return [lost.length && 'Set up and never paid off: ' + lost.join(', '), stray.length && 'Paid off but never set up: ' + stray.join(', ')].filter(Boolean).join('. ') || null; },
     'late-start': () => /^(hi|hey|hello|welcome|so,? today|in this video|today (i|we)|once upon a time|let me tell you|have you ever wondered|before we (start|begin)|first,? let'?s)/i.test(first) ? 'The opening warms up. Cut to where something is already happening.' : null,
     abstract: () => { const W = ['beautiful','amazing','incredible','wonderful','terrible','horrible','sad','happy','scary','interesting','fascinating','stunning','emotional','heartbreaking','awesome','nice','great']; const f = lw.filter(w => W.includes(w)); return f.length > 2 ? f.length + ' named feelings or judgments (' + [...new Set(f)].join(', ') + '). Show the detail that makes us feel it.' : null; },
     'no-moral': () => /(the (lesson|moral|takeaway)|so remember|in conclusion|this (teaches|shows) us|we (should|must) all|never forget that)/i.test(last) ? 'The ending explains its meaning. Stop on the image or the event.' : null,
@@ -148,6 +169,7 @@ if (writer) {
   };
   for (const r of writer.rules) {
     if (!r.test) { out.push('  eye: ' + r.rule); continue; }
+    if (r.test === 'plants') { out.push('  ' + writer.name + ': set-ups and payoffs are checked above for every script (Chekhov\'s gun).'); continue; }
     const m = T[r.test](); (m ? warn : ok)(m ? writer.name + ': ' + m : writer.name + ' passes: ' + r.rule);
   }
 }

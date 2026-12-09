@@ -1,10 +1,20 @@
 # Changelog
 
-## 3.52.0
+## 3.54.0
 
-- **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's setups that never pay off (mark `[plant: x]` and `[payoff: x]`), a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
+- **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+## 3.53.0
+
+- **Story rules: the full list, in every script by default.** guides/script.md now has about 60 named story rules in six groups, each with what it does and how to use it in a video: set-up and payoff (Chekhov's gun, gunman and skill, foreshadowing, fair play, red herring, callback and bookend, conservation of detail, Sanderson's first law, no deus ex machina), shape (modern arc, three acts, Freytag, Fichtean curve, in medias res, hero's journey, Harmon's story circle, Save the Cat, Pixar story spine, kishōtenketsu, inciting incident, midpoint, all is lost, climax, denouement), tension (stakes, escalation, ticking clock, but and therefore, try-fail cycles, open loops, mystery box, Hitchcock's bomb, cliffhanger, rule of three, reversal, recognition, McKee's gap, value shift), character (want vs need, goal-motivation-conflict, the lie, flaw, agency, save the cat, arc, foil, villain), telling (show don't tell, iceberg, enter late leave early, Vonnegut's rules, kill your darlings, no info-dumps, promise of the premise, theme, contrast, unity of action, catharsis, Kuleshov) and the traps to avoid. Always rules hold for every script; pick rules are noted.
+- `script.mjs --check` now also warns when the ending shares nothing with the opening (bookend) and on "as you know" info-dumps, and notes feelings named instead of shown and a story with no time limit (ticking clock).
+- The writer agent, SKILL.md and parts/craft.md send every script through the list.
+
+## 3.52.0
+
+- **Chekhov's gun in every script, by default** (suggested by a maker whose first two scripts felt off until he asked for it). Whatever the shape (triple hook, modern arc, a director's beats), every detail the viewer is asked to notice must pay off later, and every payoff must be set up earlier. Writers mark them `[PLANT: x]` and `[PAYOFF: x]`; `script.mjs --check` names a plant that never pays off and a payoff that was never planted, and asks for marks on any script of 60 words or more. The writer agent, SKILL.md, parts/craft.md, the beat sheets (`script.mjs --method`) and guides/script.md all carry it.
 
 ## 3.51.0
 
