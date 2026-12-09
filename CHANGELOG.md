@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.61.0
+
+- **Making a game with Blender and Claude** (guides/game.md): pick the engine first (Godot by default: free, open source, plain-text scenes; Unity, Unreal, Bevy compared), grey box at true scale and walk it before modelling, one hero model through the whole pipeline first, then kits on a grid. Triangle and texture budgets by importance and distance, UVs and texel density, LOD steps, collision proxies, naming (SM_, SK_, MAT_, AN_, UCX_), export settings per engine with a 1 m reference cube, a Blender check to run before export, and what each genre stresses. The trailer comes from the same models through the film road. From the game half of arjun988/blender-skills (MIT), in our own words.
+
 ## 3.60.0
 
 Compared with the 94 skills in arjun988/blender-skills (MIT). Odysseus already covered most of it (camera lenses, depth of field, AgX, bakes, turntables, the QA sheet, 21 of its 23 looks); its game-export skills (LOD, collision, Unity, Unreal, Godot) are out of scope for films. Taken over, in our own words:
