@@ -29,7 +29,8 @@ if (cmd === 'check') {
   if (fs.statSync(af).mtimeMs < fs.statSync(file).mtimeMs - 1000) P.push('the script changed after the cold read: a fresh reader reads it again');
   const a = fs.readFileSync(af, 'utf8'), get = k => ((a.match(new RegExp('^' + k + ':[ \\t]*(.*)$', 'mi')) || [])[1] || '').trim();
   for (const k of Q.map(q => q.split(':')[0])) if (!get(k)) P.push(`${k} left blank`);
-  const secs = s => [...s.matchAll(/(\d+):(\d\d)/g)].map(m => +m[1] * 60 + +m[2]).concat([...s.replace(/\d+:\d\d/g, '').matchAll(/(\d+)\s*s\b/g)].map(m => +m[1]));
+  // a range "0:20-0:26" is one moment (its start), not two
+  const secs = s => [...s.matchAll(/(\d+):(\d\d)(?:\s*[-–]\s*\d+:\d\d)?/g)].map(m => +m[1] * 60 + +m[2]).concat([...s.replace(/\d+:\d\d/g, '').matchAll(/(\d+)\s*s\b/g)].map(m => +m[1]));
   const lost = /^none\b/i.test(get('LOST')) ? [] : secs(get('LOST')), bored = /^none\b/i.test(get('BORED')) ? [] : secs(get('BORED'));
   if (lost.some(t => t <= 15)) P.push(`the reader was lost in the first 15 seconds (${get('LOST').slice(0, 80)}): the opening does not set the scene`);
   if (lost.length > 2) P.push(`lost ${lost.length} times (${get('LOST').slice(0, 80)}): at most two`);

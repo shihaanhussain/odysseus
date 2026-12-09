@@ -40,6 +40,27 @@ node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
 
 Since 3.45.0 the scanner also flags JITTER (the frame rocks back and forth for 4 frames or more), DUP (one frame repeated inside motion: a dropped or doubled frame) and LAZY (a shot held over 2.5 s with nothing moving). Each is a place to look; the watchdog's verdict needs each named as meant, or the cut goes back.
 
+### 1b. Too small to see: measure it (motioncheck.mjs, every cut and the final)
+A one-frame fault does not show on a sheet, a strip or a few spot frames, and a full-frame flash check misses a fault that changes only part of the picture. So numbers decide, never the eye alone:
+```sh
+node scripts/motioncheck.mjs film.mp4 --planned film.planned.json     # exit 2 = an unplanned fault
+```
+- **CADENCE:** a layer stepping on 2s, 3s or 4s (grain, a texture, an overlay, a stepped camera): every p-th frame changes 1.5x+ the others for 1 s or more. Reads as flicker on flat walls and judder in every move. Fix: every overlay layer changes every frame, or not at all. Ramayana Part 1 shipped its first cut with grain on 3s across the whole film; it passed the flash check, a 1 fps sheet and 12 spot frames.
+- **REPEAT:** one frame shown twice in a moving shot (its change under 0.2x the shot's normal), often then a double jump. **POP:** 1-4 frames after a cut, part of the picture (1-60 %) changes 4x+ the shot's normal and stays: the set flashed before the cast. **FREEZE:** 3+ identical frames.
+- Run it on the render before the overlay and on the final: a fault only in the final came from the edit or overlay; a fault in both came from the scene.
+- Every flag is looked at (before, flagged, after). A light change or pose swap on a strike word, a hit shake or a slow-motion hold is planned: put its second in `planned.json`. Everything else is a fix. Then watch the whole film once at real speed, full size.
+
+### 1c. Zero tolerance: the tiniest jitter is fixed, then the big ones (maker's rule, 2026-12-09)
+"Even the tiniest should be fixed, then again big ones need it too." Nothing is waved through as "under a pixel", "threshold edge" or "measurement noise" until it has been tested by rendering the same frames with the suspected cause removed. `planned.json` holds only moments made on purpose (a hit shake, a flash, a cut, a strike), never a jitter someone decided was small.
+```sh
+node scripts/pathcheck.mjs film.mp4 --planned film.planned.json              # the whole frame's path, to 0.1 px
+node scripts/wobblecheck.mjs render.mp4 --planned film.planned.json          # each region alone: one object wobbling in a still frame
+node scripts/wobblecheck.mjs film.mp4 --planned film.planned.json --skip 0.66-0.84   # the final, caption band skipped
+```
+- **Why both:** pathcheck fits ONE move to the whole frame at 240 px, so a stool in one corner can judder while the frame reads smooth. Ramayana Part 1 shipped twice with jitter the maker saw at once (0:38 kings' stools, 1:01, 1:11): both full-frame checks passed.
+- **Anything on twos over a camera on ones is jitter on rigid things:** line boil (outline thickness), hatch or paper texture offsets, a texture stepping. Rigid sets and props hold still lines; a boil, if wanted at all, goes only on drawn cast and only on ones.
+- **To judge a flag, test, don't argue:** render the same 8 frames with the suspected cause switched off and run the same check on both. The cause is proven when the flag goes away; only then is it fixed in the full render.
+
 ## 2. Picture against line (the story)
 - Make a 1-per-second sheet of the cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" -frames:v 1 sheet.jpg` (16:9: `scale=256:144`).
 - Read every caption against its picture: is what we see true at this point of the story? Dead characters never come back; "alone" means alone; the place named is the place shown; one picture per line, in story order.

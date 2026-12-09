@@ -176,7 +176,8 @@ if (cmd === 'channel') {
   fs.mkdirSync(path.join(d, 'videos'), { recursive: true });
   const ch = { name: str('name') || path.basename(d), for: plat, seconds: +(str('seconds') || (short ? 30 : 600)), created: today(), test: ['hook', 'length', 'look', 'thumb', 'title'],
     options: { hook: list(str('hook')).length ? list(str('hook')) : ['question', 'shock number', 'contrarian', 'cold open in the middle of the action', 'direct promise'],
-      length: list(str('length')).length ? list(str('length')) : short ? ['up to 30 s', '31-60 s'] : ['3-10 min', 'over 10 min'],
+      // the channel's own length goes first, so the first video (no results yet) keeps the length the maker set
+      length: list(str('length')).length ? list(str('length')) : (l => [...new Set([band(+(str('seconds') || 0)), ...l].filter(Boolean))])(short ? ['up to 30 s', '31-60 s'] : ['3-10 min', 'over 10 min']),
       look: list(str('look')), thumb: list(str('thumb')).length ? list(str('thumb')) : ['yellow-box', 'big-word', 'number'], title: list(str('title')).length ? list(str('title')) : ['how', 'why', 'number', 'story'] },
     metrics: short ? ['retention', 'stayed'] : ['ctr', 'retention'], rules: [] };
   if (kind !== 'video') Object.assign(ch, { kind, metrics: K.metrics, test: K.test }), K.offer && (ch.options.offer = list(str('offer')).length ? list(str('offer')) : K.offer);
