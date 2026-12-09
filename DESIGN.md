@@ -1,6 +1,6 @@
 ---
 name: Odysseus
-description: 5,017 styles, one skill. A printer's swatch fan deck held up in a black room; lime marks the one thing to do.
+description: 5,021 styles, one skill. A printer's swatch fan deck held up in a black room; lime marks the one thing to do.
 colors:
   night: "#000000"
   chip-stock: "#f4f1ea"
@@ -235,7 +235,7 @@ Corners are soft and proportional. A deck chip's radius is 14% of its width, so 
 
 ### Chips
 - **Deck chip:** Chip Stock, a picture over the top 56%, then the label band (Chip Code, name 500, section in Chip Muted). The left edge carries a vertical label strip (rgba(8,8,8,0.62) behind white tabular text, running outward from the rivet) so the number and name read while fanned. The pulled chip adds "· pulled" to its code and takes the Pulled lift.
-- **Cover chip:** Cover Black with a Seam border. It shows the count large ("5,017"), "styles" under it, and the range running vertically. It links to the gallery and always sits on top.
+- **Cover chip:** Cover Black with a Seam border. It shows the count large ("5,021"), "styles" under it, and the range running vertically. It links to the gallery and always sits on top.
 - **Reel chip:** Chip Stock, a 16:9 poster, then the band (code 11px, title 14px, style name 12px). Hover lifts it 4px over 0.35s on the ease-out curve. The playing chip gets a 2px white outline. Focus is a 3px lime outline.
 - **Road chips:** the sentence card (Chip Stock, Chip Display type, centred) and the mini chip (picture over 72%, band below). Both are 9:13 and 14px rounded.
 

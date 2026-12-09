@@ -116,3 +116,4 @@ burning-steel-wool | a spinning shower draws a globe of sparks | orange arcs | s
 newton-s-cradle-and-physics-toys | click, and the far ball leaves | chrome, plain | magic
 bubble-macro | colours swirl in a planet of soap | macro | many bubbles
 glitter-macro | flecks tumble and each one flashes once | sharp, soft | powder
+plexus-network | points drift, and lines snap on whenever two come close, while the whole web turns slowly in depth | thin glowing lines, small bright nodes, dark background, depth fog, one accent colour | thick lines, clutter, particles that mean nothing

@@ -46,7 +46,7 @@ It reads the real colours (biggest areas first, as hex), the key, contrast, satu
 
 1. Write the prompt from the sheet (`find.mjs --prompt` for the closest library style is a good frame; replace its lines with what the reference shows).
 2. If the image tool takes reference pictures, give it the reference too, as a style reference only.
-3. Make one, put it beside the reference, list every difference, and fix only those. Repeat until the maker cannot tell the look apart.
+3. Make one and put it beside the reference, seen from the same angle. Score ten parts **Match**, **Close** or **Miss**: framing and angle, shapes and proportions, medium and marks, surface detail, palette, values (how dark the darks are), light direction, atmosphere, finish (grain, grade), and what the picture leaves out. It passes at 8 of 10 Match or Close. Give each Miss one fix and change only those. After three rounds, stop and show the maker the sheet with the gaps that remain, named honestly, rather than going round again.
 4. Save the prompt that matched with the project (and `brain.mjs note loved`), so the next video starts there.
 
 Several references of one look: fill the sheet for each and keep what they share; that is the look. Mixed references: ask which one wins.

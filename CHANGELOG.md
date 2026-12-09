@@ -1,10 +1,25 @@
 # Changelog
 
-## 3.59.0
+## 3.62.0
 
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+## 3.61.0
+
+- **Making a game with Blender and Claude** (guides/game.md): pick the engine first (Godot by default: free, open source, plain-text scenes; Unity, Unreal, Bevy compared), grey box at true scale and walk it before modelling, one hero model through the whole pipeline first, then kits on a grid. Triangle and texture budgets by importance and distance, UVs and texel density, LOD steps, collision proxies, naming (SM_, SK_, MAT_, AN_, UCX_), export settings per engine with a 1 m reference cube, a Blender check to run before export, and what each genre stresses. The trailer comes from the same models through the film road. From the game half of arjun988/blender-skills (MIT), in our own words.
+
+## 3.60.0
+
+Compared with the 94 skills in arjun988/blender-skills (MIT). Odysseus already covered most of it (camera lenses, depth of field, AgX, bakes, turntables, the QA sheet, 21 of its 23 looks); its game-export skills (LOD, collision, Unity, Unreal, Godot) are out of scope for films. Taken over, in our own words:
+
+- **Matching a reference has a pass mark** (guides/references.md): ten parts scored Match, Close or Miss, a pass at 8 of 10, one fix per Miss, and after three rounds the remaining gaps are shown to the maker instead of a fourth round.
+- **guides/blender.md:** sets dressed in story clusters (3 to 7 props telling one small story, then stop; density by zone), Geometry Nodes scattering with a fixed seed, and the render passes to keep for the finish (Mist, Cryptomatte, Volume) with the compositor order.
+
+## 3.59.0
+
+- **4 new styles, 5,021 in all.** A list of 31 classic animation styles was checked against the library: 27 were already there. Added the four that were missing, each with its own picture (Magnific, Nano Banana 2, checked by eye), prompt, video note and measured palette: Erasure Animation (charcoal drawn, erased and redrawn on one sheet), Plexus (dots and lines), Chuckimation (toys tossed in from off-camera) and Animatronic Puppet Film (a practical robotic creature filmed in camera).
 
 ## 3.58.0
 
