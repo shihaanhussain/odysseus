@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.56.0
+
+- **The story rules now block the script stage.** `script.mjs --check --story` exits 2 while a story rule fails (a plant never paid off, a payoff never planted, no plant marks, an ending that does not echo the opening, an info-dump, an all-a-dream ending). The script stage stays open and the watchdog refuses the script until it passes. Length, reading level and the maker's-words check stay warnings, so light-mode scripts are not blocked by them.
+
 ## 3.55.0
 
 - **Reworded for today's models.** The model behind "sonnet" changed: the untouched 3.48.0 skill failed the same scenarios on it as the new one, so the rules are now stated more firmly. A returning maker gets three real style names; a missing tool always gets the two-way question (a cheaper tool online, or code) in that reply; a series gets its bible drafted in the first reply; a push to spend gets a real total through `spend.mjs --check` (with a rough price table in guides/models.md for a first quote); two hits never get a fresh-trend option; defaults are marked (default), never the maker's pick; the make agent names real shots, the plan agent invents no cap, call sheets carry real times, and a script with no notes is still drafted with [YOU: ...] gaps.
