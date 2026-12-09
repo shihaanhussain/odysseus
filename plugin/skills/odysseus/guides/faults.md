@@ -116,6 +116,9 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | The voice buried under the music | `voiceclear.mjs` (ebur128 on the stems) |
 | A caption that leads or lags its word | `captime.mjs` (whisper word times against the .ass or .srt) |
 | A clip graded differently from the hero | `colourmatch.mjs` (signalstats against the hero clip) |
+| A pop-in or a vanish away from any tool (a camera's world) | `physics.mjs` (optical flow; melting is pointed at, not refused) |
+| Too clean, too sharp, too saturated for a phone shot (a camera's world) | `real.mjs` (noise, edge energy, saturation; `--fix` adds grain and sway) |
+| Gloss words in a motion prompt (crisp, vibrant, pristine) | `make.mjs --lint` |
 | A Done line with nothing behind it | the watchdog's evidence check on the department sheet |
 | A second opinion that is the executive's own words | `critic.mjs run` (another model writes it); the signed last verdict line |
 

@@ -27,4 +27,6 @@
 
 - **Measured eye checks:** face (insightface), hands (mediapipe), words on screen (RapidOCR), picture against line (OpenCLIP) and the words heard (whisper.cpp) are free open-source models called from this skill's scripts; none of their code is included, and each is installed only on the maker's yes.
 
+**Physics and the phone look** (3.48.0): optical flow, noise, edge energy and saturation through OpenCV (Apache 2.0) and ffmpeg; the thresholds were set on the maker's own AI reels, and the rule that what counts as physics depends on what is being made is the maker's.
+
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.

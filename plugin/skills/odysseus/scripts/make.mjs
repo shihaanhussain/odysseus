@@ -63,6 +63,7 @@ function lint(p) {
   const people = (t.match(/\b(man|woman|men|women|boy|girl|people|person|crowd|child|children|soldiers?|kids?)\b/g) || []).length; if (people > 2) w.push('several people: each extra character is a chance for faces to drift. One or two per shot.');
   if (/\b(hands?|fingers?)\b.*\b(writ|typ|play|sew|tie|count)/.test(t)) w.push('detailed hand work: models often break fingers. Frame wider, or film your own hands.');
   if (/\bin the style of [A-Z]|by [A-Z][a-z]+ [A-Z][a-z]+\b/.test(p)) w.push('names an artist: describe the look in plain words instead.');
+  const gloss = (t.match(/\b(sharp|crisp|pristine|flawless|perfect skin|smooth skin|high definition|ultra hd|hd quality|clean look|polished|glossy|vibrant|saturated|vivid)\b/g) || []); if (gloss.length) w.push(`asks for the clean look (${[...new Set(gloss)].join(', ')}): a phone shot has mild noise, soft edges and ordinary colours; those words pull it to the AI gloss that platforms and viewers flag. Say "ordinary phone footage, mild noise" instead, and real.mjs measures it after.`);
   if (/\b(fast|quickly|rapid|suddenly|explod|crash|smash)\w*/.test(t) && n < 15) w.push('fast action with little description: say exactly what moves, how far, and what stays still.');
   return w;
 }
