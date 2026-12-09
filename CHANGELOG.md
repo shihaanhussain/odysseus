@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.73.1
+
+- **The explainer curve's build beat names its twist** (scripts/methods.json, `script.mjs --method explainer-curve`): put the parts together, then the twist and the fix, with the twist stated itself (its number or picture), never a stock "But here's the catch". The same rule is now in the explainer house style (explainer-shorts/style.md), where the stock line had been written into 7 of 19 scripts.
+
 ## 3.73.0
 
 - **Words that do not sound AI-written** (guides/humanize.md, `scripts/humanize.mjs`): the 23 patterns of blader/humanizer 4.0.0 (MIT, by Siqi Chen, copied with its licence in `scripts/humanizer/`) for everything a viewer hears or reads: voiceover, dialogue, captions, titles, descriptions, posts and replies. `humanize.mjs check` finds them (not-X-but-Y, one-line closers, staged run-ups such as "here's the catch", arguing with no one, forced triads, dashes, stock words, inflated significance, borrowed authority, chatbot residue) and gives the humanizer's verdict: patterns 1 to 5 need a rewrite on one sighting, weak ones only beside another tell, dialogue and replies are informal. The guide is the rewrite method: around each point, every fact kept, read aloud, the maker's voice.md first.

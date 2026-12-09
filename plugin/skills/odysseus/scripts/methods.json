@@ -41,7 +41,7 @@
         ["Assess", 0.15, "Why it matters, with one exact number."],
         ["Isolate", 0.17, "Zoom in on the one part that explains it."],
         ["Process", 0.3, "The mechanism step by step. The longest and deepest part."],
-        ["Build", 0.2, "Put the parts back together; the picture grows."],
+        ["Build", 0.2, "Put the parts back together; the picture grows. Then the twist and the fix: state the twist itself, with its number or picture, never a stock line like \"But here's the catch\" (guides/humanize.md, pattern 4)."],
         ["Reveal", 0.13, "The payoff, then a yes or no question and the next video."]
       ]
     },
