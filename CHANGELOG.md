@@ -2,6 +2,7 @@
 
 ## 3.69.0
 
+- **blockout.mjs and series.mjs (new in 3.68.0) start through a linked folder too**: their start check now compares real paths, which the harness test asks of every script.
 - **Updates find main, not only the last tag**: `update.mjs` read only release tags, so a maker on 3.55.0 heard "newest" while main was at 3.66.0. It now reads main's VERSION too and installs from main when main is ahead. A copy installed by Claude Code's plugin manager is no longer overwritten in place: the updater prints the two `claude plugin` commands instead.
 - **A linked skill folder is tested on every system**: the harness test runs toolbox, captions, edit and ways through a symlink (a junction on Windows), and refuses any script whose start check compares paths without resolving links. It fails on the old bug.
 - **Prices are remembered**: every `spend.mjs --add` also goes into the brain's `prices.jsonl`; `spend.mjs --price "seedance 720p"` gives what a tool really cost before, across projects; `--quoted` says out loud when a quote missed by more than 20% (the storybook clip was quoted from a table and a video reference doubled it). guides/models.md points to both.

@@ -113,7 +113,7 @@ export function episodeText(S, n) {
 }
 
 const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
-const main = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (main) {
   const [cmd, dir] = a;
   if (cmd === 'test') selfTest();

@@ -241,7 +241,7 @@ const NEXT = P => [
 ];
 
 const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] }, flag = k => { const i = a.indexOf(k); if (i < 0) return false; a.splice(i, 1); return true };
-const main = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (main) {
   if (a[0] === 'test') await selfTest();
   else if (a[0] === 'example') console.log(JSON.stringify(EXAMPLE, null, 2));
