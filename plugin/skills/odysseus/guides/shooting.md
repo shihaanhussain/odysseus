@@ -24,7 +24,7 @@ Buy in this order; each step fixes the biggest remaining problem.
 | 4 | A small gimbal | Smooth walking shots |
 | 5 | A camera with a larger sensor and a fast lens | Background blur, low light, more control in the grade |
 
-A better camera is the last thing to buy, not the first.
+Buy a better camera last, after the sound and the light in this list.
 
 ## Camera settings
 

@@ -12,6 +12,10 @@
 | Last shot no more than 25% of the film | Multi-shot approved films: 1% to 17% | Holds |
 | Phone copy under 29 MB | The masters are 5 to 680 MB; the phone copies are not kept | Untested here: the line applies to the phone copy, which none of these folders keep |
 
-What this does not cover: the edit lines (retakes, fillers, trims), caption timing, safe zones and the loop seam need the project folders, not only the finished file, and are left to the scripts the 3.50 release adds. Two of the eleven films (the 30 s promo and a Herk Short) are single continuous shots, so their cut figures say nothing.
+## Talking footage: `tighten.mjs` on edited finals
+
+Run on three professionally edited talking-head finals from the Herk kit (a 40 s intro, a 2 min lesson, a vertical Short), where a correct check should find almost nothing. At the borrowed 0.6 s line, the lesson got 7 gap cuts, all natural pauses at the end of a sentence (0.61 to 0.94 s), and the Short got one (0.62 s). **The gap line is now 0.7 s on a vertical film and 1.0 s on a wide one**; with it the lesson keeps only one real restart ("trust trust") and the intro and Short come out clean. Retakes and fillers needed no change: none were invented. Three films is a thin base: re-check after the maker's own first talking-head edit.
+
+What this does not cover: the edit lines (trims), caption timing, safe zones and the loop seam need the project folders, not only the finished file, and are left to the scripts the 3.50 release adds. Two of the eleven films (the 30 s promo and a Herk Short) are single continuous shots, so their cut figures say nothing.
 
 Re-run this after every ten approved films, and when a line here and a line in numbers.md disagree, this file wins for this maker.

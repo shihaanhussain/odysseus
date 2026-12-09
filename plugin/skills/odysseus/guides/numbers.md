@@ -12,7 +12,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 |---|---|---|
 | A retake: the same sentence said twice in a row | The last take wins; the earlier ones go | `tighten.mjs --check` (a sentence said again within 10 s; a line the script repeats is kept) |
 | A filler (um, uh, a restart) | Cut; its caption is dropped, never shown | `tighten.mjs --check` (um, uh, er, a cut-off word, a doubled word the script does not double) |
-| A gap between sentences | Over 0.6 s is tightened to about 0.25 s; a comic beat or the pause before a number stays | `tighten.mjs --check` (keeps a pause before a number word and a `[beat]` the script marks); `mix.mjs --check` dead air |
+| A gap between sentences | Over 0.7 s on a vertical Short, over 1.0 s on a wide talk (calibrated on edited finals; the borrowed line was 0.6 s) is tightened to about 0.25 s; a comic beat or the pause before a number stays | `tighten.mjs --check` (keeps a pause before a number word and a `[beat]` the script marks); `mix.mjs --check` dead air |
 | A trim at a cut | 0.15 s of air on a vertical clip, 0.30 s on a wide one; the first word is never clipped | `tighten.mjs` cut list (the air after, 0.05 s before the next word) |
 | Speeding the audio to fit a length | Never; cut words instead | `provenance.mjs` (a re-timed voice re-opens the edit) |
 | A clip for a Short cut from a long talk | 20 to 60 s; it stands alone, has one idea, a hook in its first line and an ending that lands; ad reads and intros are dropped | eye, scored 1 to 5 on each of the four |

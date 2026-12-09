@@ -103,7 +103,7 @@ An AI music generator: read its terms. Some give you the rights, some do not, an
 
 ### Effects
 
-- **One sound per real event:** a swipe, an impact, a pop as a word lands. Not on every cut.
+- **One sound per real event:** a swipe, an impact, a pop as a word lands; a cut with no event under it gets no sound.
 - **Whoosh only for real fast movement** of the camera or a thing. A whoosh on every slide is the first sign of a cheap edit.
 - **Layer an impact:** a low thump, a mid hit, a high click. Three quiet sounds beat one loud one.
 - **Land it a frame early.** Sound that arrives with or just before the picture feels right; late sound feels broken.

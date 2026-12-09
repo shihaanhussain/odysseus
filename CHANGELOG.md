@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.55.0
+
+- **Reworded for today's models.** The model behind "sonnet" changed: the untouched 3.48.0 skill failed the same scenarios on it as the new one, so the rules are now stated more firmly. A returning maker gets three real style names; a missing tool always gets the two-way question (a cheaper tool online, or code) in that reply; a series gets its bible drafted in the first reply; a push to spend gets a real total through `spend.mjs --check` (with a rough price table in guides/models.md for a first quote); two hits never get a fresh-trend option; defaults are marked (default), never the maker's pick; the make agent names real shots, the plan agent invents no cap, call sheets carry real times, and a script with no notes is still drafted with [YOU: ...] gaps.
+- **Numbers calibrated on approved films** (evals/calibration.md): true peak -1.0 dBTP, and tighten.mjs now cuts a sentence gap over 0.7 s on a vertical Short or 1.0 s on a wide talk (the borrowed 0.6 s cut normal pauses in pro edits).
+- Five guide lines rewritten, test lines that contradicted the skill corrected, and the behaviour grader now writes its reason before its verdict. Behaviour on the wording just before the last fixes: Sonnet 38/48, Opus 45/48.
+
 ## 3.54.0
 
 - **Story rules: 20 more, about 80 in all.** Added MacGuffin, motif, running gag, cold open, central dramatic question, framing device, flashback and flash-forward, scene and sequel, dilemma (the crisis choice), parallel action, unreliable narrator, character introduction, point of view, status, subtext, comic relief, pathetic fallacy and direct address, and two traps: plot armour and "it was all a dream".

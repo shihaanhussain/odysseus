@@ -2,7 +2,7 @@
 // Tighten talking footage, measured: the retakes, the fillers and the dead gaps a viewer feels as a slow, unedited talk, found from
 // the words as they were heard and listed as cuts an editor can make. The lines are in guides/numbers.md (Edit, talking footage).
 //   node scripts/tighten.mjs film.mp4 script.txt [--check] [--shape vertical|wide] [--project <folder>] [--words words.json]
-//                                                [--gap 0.6] [--within 10] [--whisper exe] [--model ggml.bin] [--out cuts.json]
+//                                                [--gap 0.7 vertical | 1.0 wide] [--within 10] [--whisper exe] [--model ggml.bin] [--out cuts.json]
 //       retake: a sentence said again within --within seconds (the last take wins; a line the script itself repeats is kept)
 //       filler: um, uh, er, hmm, a word cut off half way (brid-), a word said twice in a row (the the) that the script does not double
 //       gap: a silence over --gap seconds inside the speech, kept when the next word is a number (the pause before a number) or the
@@ -25,12 +25,14 @@ const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [film, script] = pos;
 if (!film || !script || !fs.existsSync(film) || !fs.existsSync(script)) { console.log('node scripts/tighten.mjs film.mp4 script.txt [--check] [--shape vertical|wide] [--project <folder>] [--words words.json]'); process.exit(1); }
-const GAP = +(o.gap || 0.6), WITHIN = +(o.within || 10), PRE = 0.05;
+const WITHIN = +(o.within || 10), PRE = 0.05;
 
 // 1. the shape sets the air left at each cut
 let shape = o.shape && o.shape !== true ? String(o.shape) : '';
 if (!shape) { const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', film], { encoding: 'utf8' }); const [w, h] = (p.stdout || '').trim().split(',').map(Number); shape = h > w ? 'vertical' : 'wide'; }
 const AIR = shape === 'vertical' ? 0.15 : 0.30;
+// calibrated on edited talking-head finals (evals/calibration.md): a wide lesson keeps sentence-end pauses up to ~0.95 s, a vertical Short up to ~0.62 s
+const GAP = +(o.gap || (shape === 'vertical' ? 0.7 : 1.0));
 
 // 2. is this talking footage? the project's pipeline says; with no project the maker ran it on purpose
 let talking = true, why = 'no project given, so judged as talking footage';

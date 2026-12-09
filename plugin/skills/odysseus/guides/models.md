@@ -18,6 +18,18 @@ These are notes from making real videos, not from the makers' own claims. Each s
 | GPT Image 2 (stills, in chat apps and through APIs) | Editorial stock-style photos, boards, start stills, style pictures | Real skin, real light, readable layout, follows long prompts | Refuses some prompts that mix young people with horror or crime; avoid outfits and scenes that look like a famous film or show |
 | Grok and ChatGPT image makers in chat (stills) | Storyboard mock-ups and style tests | Free within a subscription you may already pay for | One picture at a time; download and rename each one (`shot01.png`) |
 
+## Rough prices, for a first quote only
+
+When the maker asks for a total before the tool's own estimate can run, quote from this table, say it is a rough figure from 2026-12, and run the tool's estimate before any spend. Never write a placeholder price.
+
+| Tool | Rough price (2026-12) |
+|---|---|
+| Wan 3, 720p, through Magnific | about 500 credits per 5 s clip |
+| Seedance 2.5 through Magnific | about 2,200 credits per 5 s clip |
+| Kling, 720p, through Magnific's connector | about 140 credits per clip |
+| Grok Imagine (SuperGrok subscription) | no extra cost within the plan's limit |
+| A dubbed voice (ElevenLabs or Fish Audio) | about $1 to $5 per minute of speech per language, by plan |
+
 ## Your own art as the reference
 
 For "redraw" (`parts/make.md`, "Bring your own art"), use an image model that takes a reference image and keeps its shapes: GPT Image 2 (in ChatGPT or through its API), Google's Nano Banana image model (in Gemini or Flow, which also takes several references), or a restyle tool that keeps the layout (Magnific's restyle, Flux Kontext). Give the maker's drawing as the reference, not as a loose "inspired by". Make one picture, compare it with the drawing side by side, and only then the rest. To move it, animate the approved picture with an image-to-video model from the table above, or cut it into parts and move them in code (free, and the shapes never drift).
