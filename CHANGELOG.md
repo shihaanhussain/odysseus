@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.73.2
+
+- **The checks pass every time, not just most of the time.** Of the last 60 red checks, none was a broken test still on main: they were Mac jobs cancelled before a Mac machine was free (19), generated pages committed without a rebuild (20), and test failures already fixed in 3.69.0 and 3.71.0.
+  - Checks now run on pull requests and on main only, not on every branch and backup push, so the Mac queue no longer overflows. A newer push to a pull request replaces its older run; runs on main always finish. Each test machine has a 30-minute limit.
+  - `node tools/ready.mjs` rebuilds every generated file (the gallery, guides, plugin files, README and the home page) and runs the checks; `--full` adds the harness test. It names any file that changed when rebuilt.
+  - A push hook (`.githooks/pre-push`, on with `git config core.hooksPath .githooks`) runs it and stops a push whose generated files are stale, so the build and site checks cannot go red for that reason.
+  - CLAUDE.md: use `ready.mjs --full` before merging, turn on the hook once per clone, and open a pull request to have a branch checked.
+
 ## 3.73.1
 
 - **The explainer curve's build beat names its twist** (scripts/methods.json, `script.mjs --method explainer-curve`): put the parts together, then the twist and the fix, with the twist stated itself (its number or picture), never a stock "But here's the catch". The same rule is now in the explainer house style (explainer-shorts/style.md), where the stock line had been written into 7 of 19 scripts.
