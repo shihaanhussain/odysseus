@@ -1,10 +1,22 @@
 # Changelog
 
-## 3.57.0
+## 3.58.0
 
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
+
+## 3.57.0
+
+An audit compared what each stage promises with what the code enforces. Six promises were not enforced; now they are, each as a gate that a hand mark cannot skip:
+
+- **Idea:** when claims.md exists (a channel), it must pass `niche.mjs audit`.
+- **Board:** for model-made clips (prompts.md exists, or paid AI), every shot brief must pass `gate.mjs briefs`.
+- **Look:** the still prompts in prompts.md must pass `make.mjs --lint --still` before any paid picture. `make.mjs --lint` now reads a prompts.md (the Start still lines with --still, the Motion lines without).
+- **Make:** a clip that was never frame-audited keeps the stage open, not only a flagged one.
+- **Finish:** the delivered file must have a build record that still holds (`provenance.mjs check`).
+- **Publish and promote:** the file to post must pass `framegate.mjs handover`, and every file in out/ needs a fresh, clean frame audit before it goes out.
+- The story-rules check from 3.56.0 is now a gate too: marking the script stage done by hand no longer skips it.
 
 ## 3.56.0
 

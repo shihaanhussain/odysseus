@@ -68,7 +68,7 @@ function lint(p) {
   return w;
 }
 if (o.lint) {
-  const list = fs.existsSync(String(o.lint)) ? fs.readFileSync(o.lint, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')) : [String(o.lint)];
+  const md = /\.md$/i.test(String(o.lint)), list = fs.existsSync(String(o.lint)) ? fs.readFileSync(o.lint, 'utf8').split(/\r?\n/).map(s => s.trim()).map(s => md ? ((s.match(o.still ? /^\*\*Start still:\*\*\s*(.+)/ : /^\*\*Motion:\*\*\s*(.+)/) || [])[1] || '') : s).filter(s => s && !s.startsWith('#')) : [String(o.lint)];
   let bad = 0;
   list.forEach((p, i) => { const w = (o.still ? lintStill : lint)(p); if (w.length) bad++; console.log(`${list.length > 1 ? `${i + 1}. ` : ''}${p.slice(0, 100)}${p.length > 100 ? '...' : ''}\n${w.length ? w.map(x => '   - ' + x).join('\n') : '   ok'}\n`); });
   process.exit(bad ? 2 : 0);
