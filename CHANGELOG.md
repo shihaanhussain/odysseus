@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.57.0
+
+An audit compared what each stage promises with what the code enforces. Six promises were not enforced; now they are, each as a gate that a hand mark cannot skip:
+
+- **Idea:** when claims.md exists (a channel), it must pass `niche.mjs audit`.
+- **Board:** for model-made clips (prompts.md exists, or paid AI), every shot brief must pass `gate.mjs briefs`.
+- **Look:** the still prompts in prompts.md must pass `make.mjs --lint --still` before any paid picture. `make.mjs --lint` now reads a prompts.md (the Start still lines with --still, the Motion lines without).
+- **Make:** a clip that was never frame-audited keeps the stage open, not only a flagged one.
+- **Finish:** the delivered file must have a build record that still holds (`provenance.mjs check`).
+- **Publish and promote:** the file to post must pass `framegate.mjs handover`, and every file in out/ needs a fresh, clean frame audit before it goes out.
+- The story-rules check from 3.56.0 is now a gate too: marking the script stage done by hand no longer skips it.
+
 ## 3.56.0
 
 - **The story rules now block the script stage.** `script.mjs --check --story` exits 2 while a story rule fails (a plant never paid off, a payoff never planted, no plant marks, an ending that does not echo the opening, an info-dump, an all-a-dream ending). The script stage stays open and the watchdog refuses the script until it passes. Length, reading level and the maker's-words check stay warnings, so light-mode scripts are not blocked by them.
