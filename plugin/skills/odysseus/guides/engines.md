@@ -36,6 +36,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 |---|---|---|
 | **Remotion** | Free for people and small companies; larger companies need a company licence | 2D motion, captions, maps, charts and explainers written as React, rendered exactly. `guides/remotion.md` |
 | **HyperFrames** | Free | HTML pages turned into video, quick motion graphics |
+| **A code model writes the film** | Free with the model you have | One HTML page per film written by a code model from `make.mjs --code` (one material, one idea per scene, cut to the bar), recorded to video: `guides/code-film.md` |
 | **Motion Canvas** | Open source (MIT) | Code-made explainer animation in TypeScript, precise timing to a voice |
 | **Manim** | Open source (MIT) | Maths and science diagrams that draw and transform |
 | **Synfig** | Open source (GPL) | Vector cut-out and tweened 2D characters |
