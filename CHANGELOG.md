@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.69.0
+
+The storybook test shot (an 8 s orbit round a painted clockmaker, 2026-12-09) was made by hand around Odysseus. Its steps are now part of the skill:
+
+- **Grey-box camera moves** (scripts/blockout.mjs): a small JSON (room and window, boxes, stand-ins, camera path, length, fps) becomes a headless Blender script, a camera-move mp4 for a video reference, and its first and last frames. Paths: orbit, push in, pull out, truck, pan, crane, static, keyed on every frame so an orbit keeps its arc. A foreground pillar is sized to fill the frame for a pillar wipe; the camera passes it at full speed and the script reports when the wipe starts and ends. It refuses what a reference video cannot be (under 24 fps, under 2 s or over 30 s).
+- **The camera-reference route** (guides/ai-video.md, "Camera reference"; guides/blender.md): blockout, start frame painted over the first frame with the character sheet, Seedance 2.5 with image and video references and a prompt that says what each controls, the pillar-wipe join, and the real prices (4,160 credits for 8 s at 720p with one video reference, 8,640 at 1080p; 4,530 for the whole test shot).
+- **A fuller drafted breakdown** (brain.mjs study): the draft from 3.65.0 now also gives the shot rhythm (first third against last third), the held shot, a likely end card, shots that return to an earlier look, repeated phrases, the light key, the title, the like rate and how often something new happens, every line marked (auto).
+- **The series bible as one file** (scripts/series.mjs, guides/kits.md): series.json holds the style prompt, the character and location cards word for word, the approved reference pictures, the clip price and each episode's shot list. `check` refuses blank cards, unapproved or missing pictures and shots naming someone not in the bible; `budget` totals clips × price × expected retakes per episode; `episode` writes each episode's brief from the bible and refuses until the maker has said yes to the budget. `loop.mjs channel --kind series` now makes series.json.
+
 ## 3.68.0
 
 - **Updates find main, not only the last tag**: `update.mjs` read only release tags, so a maker on 3.55.0 heard "newest" while main was at 3.66.0. It now reads main's VERSION too and installs from main when main is ahead. A copy installed by Claude Code's plugin manager is no longer overwritten in place: the updater prints the two `claude plugin` commands instead.

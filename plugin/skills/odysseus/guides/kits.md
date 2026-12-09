@@ -18,6 +18,10 @@ Kinds: `video` (the default), `ad`, `campaign`, `film`, `series`. The kind sets 
 
 Log money with any result: `--spent` and `--earned` are totals so far. Something that earns more than it costs is never scrapped; it is rebooted instead. `loop.mjs money <folder>` shows profit per project.
 
+<!-- contents -->
+**Contents:** Ad · UGC ad (an AI creator holding the product) · Campaign · Film · Series · Universe bible
+<!-- /contents -->
+
 ## Ad
 
 - **Stage 0 (what is it for):** one product, one buyer, one action (buy, sign up, book). Write the offer in one line and the single thing the buyer must believe.
@@ -83,6 +87,18 @@ A campaign is a set of pieces on one idea, run over weeks.
 ## Series
 
 - **Before episode 1:** the series bible: the premise, the characters (characters.md), the world and its rules (world.md), the fixed format (length, opening, how an episode ends) and the arc of the season.
+- **series.json, the one file every episode reads:** the style prompt, each character card and location card (the exact words pasted into every prompt), the approved reference pictures, the price of a clip and every episode's shot list. `loop.mjs channel --kind series` makes it; `series.mjs new` makes one for a folder that has none.
+
+```sh
+node scripts/series.mjs check <series>                  # refuses a blank card, a character or place with no approved picture, a shot naming someone not in the bible
+node scripts/series.mjs approve <series> C1 refs/c1-sheet.png   # after the maker's yes on that picture
+node scripts/series.mjs budget <series> --have 30000     # clips x price x expected retakes, per episode and in all
+node scripts/series.mjs budget-ok <series>               # the maker said yes to that total
+node scripts/series.mjs episode <series> 1 --out <episode project>   # episode.md: cards word for word, pictures, shots and prompts, the cost
+```
+
+- **The budget comes before episode 1.** `episode` refuses until the maker has seen `budget` and said yes, and again if the bible grows more than a tenth past that yes. Episodes with no shot list yet are priced from the planned ones. Real numbers change the plan: eight 60-second episodes of Seedance 2.5 at 720p with a video reference and two tries a clip come to about half a million credits, so most series mix a few camera-reference shots with cheaper ones (stills with a camera move, a cheaper model, shots held longer).
+- **A card changes in the bible, never in an episode.** Every episode.md is copied out of series.json; a fix made in one episode is lost in the next.
 - **One project per episode**, made with `loop.mjs next <series> --from <last episode> --as keep`, so characters and world carry over.
 - **Watch the drop between episodes:** if views fall by more than half from one episode to the next, the opening of the series is the problem, not the episode.
 - **The call:** renew for a new season, spin off a favourite character into its own series, or end it well.

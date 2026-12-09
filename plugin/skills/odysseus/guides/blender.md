@@ -3,7 +3,7 @@
 Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.**
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · When it is not working · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -206,6 +206,21 @@ A narrated Short of many cuts is still one `.blend`:
 - **Toon shading:** Principled into Shader to RGB, into a constant Color Ramp of three or four steps (the darkest never black), into Emission. Ink outline: a Solidify modifier with negative thickness, flipped normals and a dark outline material with backface culling.
 - **Pixel and voxel worlds:** make 16x16 textures in code with your own palette and set the Image Texture node to Closest, so the pixels stay sharp; never a game's textures or skins.
 - Voice, captions, mix and checks run through this skill as for any film (`say.mjs`, `sound.mjs`, `mix.mjs`, `qc.mjs`); watch the whole cut on a contact sheet (`sheet.mjs`) for props sinking into floors, a camera inside a head, a frame where nothing moves and captions over faces.
+
+## A camera reference for a video model
+
+Blender need not make the final picture. For the camera-reference route (guides/ai-video.md, "Camera reference"), it makes only the move: grey boxes for the room, a cylinder and a ball for each character, one camera on a path, rendered in Workbench in seconds. A video model copies that move and paints the world from the start frame and the character sheet.
+
+```sh
+node scripts/blockout.mjs example > shot01.blockout.json   # edit the room, the stand-ins, the pillar and the path
+node scripts/blockout.mjs shot01.blockout.json --out make/shot01
+```
+
+- **True scale,** in metres: a 1.6 m stand-in, a 0.9 m table, a 3 m ceiling. The model reads the size of the room from the move.
+- **One move per shot,** eased, from the paths in `blockout.mjs paths`. The script keys every frame on a real arc, so an orbit keeps its distance (two keys on a Bezier would cut a straight chord across the circle).
+- **A pillar wipe** hides the cut between two shots: the script puts the pillar 0.4 m in front of the camera, wide enough to fill the frame, and reports when it enters and when it covers.
+- **Colours only to tell things apart** (the one accent prop in its real colour helps the model place it); the look comes from the start frame, never from the blockout.
+- blockout.py is written beside the video with every number baked in, so the shot can be opened, changed and rendered again in Blender by hand.
 
 ## Blender 5 traps
 
