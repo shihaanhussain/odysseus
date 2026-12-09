@@ -190,6 +190,112 @@ Read your beats with "and then" between them. If that sounds right, the story is
 
 Most scripts need two or three: one for the hook's question, one for the headfake, one for the ending.
 
+### Story rules: the full list
+
+Every script, whatever its shape (triple hook, modern arc, a director's beats, a 15-second Short), goes through this list before it is handed in. **Always** rules hold for every script. **Pick** rules are tools: use the ones the story needs and say which in the notes. Rules marked *checked* are tested by `script.mjs --check`.
+
+#### 1. Set-up and payoff (always)
+
+| Rule | What it does | In a video |
+|---|---|---|
+| **Chekhov's gun** *checked* | Anything the viewer is asked to notice must matter later. | `[PLANT: x]` early, `[PAYOFF: x]` later; cut what never returns. |
+| **Chekhov's gunman** | A person shown early, in passing, who turns out to matter. | The bystander in shot 3 is the one who saves the day. |
+| **Chekhov's skill** | A skill shown early, used to win at the end. | Show the knot she ties in the hook; it holds in the climax. Mark it as a plant. |
+| **Foreshadowing** | A hint of what is coming, felt more than noticed. | A crack in the wall before the collapse; a line said lightly that comes true. |
+| **No deus ex machina** *checked* | The ending never comes from something unseen. Luck may get the hero into trouble, never out of it. | A payoff with no plant is flagged. |
+| **Fair play** | Every clue to the twist is on screen before the reveal, so the viewer could have guessed. | Freeze-frame test: pause before the reveal; the clue is there. |
+| **Twist on rewatch** | The clues look like scenery the first time and obvious the second. | Hide the plant in a wide shot or a throwaway line. |
+| **Red herring** | A fair false clue that points the wrong way, then is explained. | Mark it `[PLANT: x]` and resolve it with `[PAYOFF: x]` when you show why it was wrong. |
+| **Callback / bookend** *checked* | The ending echoes the opening, changed. The story feels closed and people loop back. | Same object, place, word or question in the first and last line, now changed. |
+| **Conservation of detail** | Only show what matters. Too many guns (Chekhov's armoury) blurs the one that fires. | Two or three plants in a Short, not ten. |
+| **Sanderson's first law** | A power, tool or trick can only solve the problem if its limits were shown first. | Show what the gadget cannot do before it saves them. |
+
+#### 2. Shape (pick one, always have one)
+
+| Rule | What it does | In a video |
+|---|---|---|
+| **Modern story arc + triple hook** | Odysseus's default for online video: hook, then loops of stakes, question, headfake, rehook. | `script.mjs --method modern-arc` |
+| **Three acts** | Set-up, confrontation, resolution, about 25 / 50 / 25. | Long form and stories with one big problem. |
+| **Freytag's pyramid** | Exposition, rising action, climax, falling action, ending. | Tragedies, history, true crime. |
+| **Fichtean curve** | Start in a crisis and climb through many small peaks to the big one. | Best for Shorts: no slow set-up. |
+| **In medias res** | Start in the middle of the action, explain later. | The payoff picture first, then "how did we get here?" |
+| **Hero's journey** | Ordinary world, call, refusal, mentor, threshold, tests, ordeal, reward, return changed. | Long journeys (The Odyssey, LOTR). |
+| **Story circle (Dan Harmon)** | You, need, go, search, find, take, return, change: eight steps in a loop. | Any character story; fits 60 s with one line per step. |
+| **Save the Cat beats** | Opening image, theme stated, catalyst, debate, break into two, fun and games, midpoint, bad guys close in, all is lost, dark night, finale, final image. | Long form; the opening and final image make a bookend. |
+| **Pixar story spine** | Once upon a time... Every day... Until one day... Because of that... Because of that... Until finally... And ever since... | The fastest way to draft any story in seven lines. |
+| **Kishōtenketsu** | Introduce, develop, twist, reconcile: a story without a fight. | Calm, wonder and "how it works" videos. |
+| **Inciting incident** | The moment the ordinary world breaks and the story starts. | Inside the first 10% of the video. |
+| **Midpoint reversal** | Halfway, the situation flips: a win becomes a loss, or the goal changes. | The biggest rehook of a long video. |
+| **All is lost / dark night** | The lowest point just before the climax. | Make the viewer believe it fails. |
+| **Climax** | The hero faces the main problem with everything set up. | Where the plants pay off. |
+| **Denouement** | A short calm after the climax: what changed. | One or two lines, then the tease. Never a long goodbye. |
+
+#### 3. Tension and curiosity (always: stakes, open loops; pick the rest)
+
+| Rule | What it does | In a video |
+|---|---|---|
+| **Stakes** | What is lost if they fail. Personal beats global. | Say it in the first 10 s. |
+| **Raising the stakes / escalation** | Each problem is bigger than the last. | Every loop costs more than the one before. |
+| **Ticking clock** *noted* | A deadline the viewer can count. | "He had 40 minutes of air." Say it early, remind once. |
+| **But and therefore** | Beats join by cause, never "and then". | See above. |
+| **Try-fail cycles (yes-but, no-and)** | Each attempt fails or wins at a cost. | "He made it to shore, but the boat was gone." |
+| **Open loops (Zeigarnik effect)** | An unanswered question keeps people watching. | Open the next question before closing the last. |
+| **Mystery box** | Show something without explaining it. | A locked box, a strange sound; answer it late. |
+| **Dramatic irony (Hitchcock's bomb)** | The viewer knows what the character does not. Suspense beats surprise. | Show the bomb under the table, then let them chat. |
+| **Cliffhanger** | Stop at the moment of highest tension. | End of Part 1; a mid-video rehook. |
+| **Rule of three** | Show a pattern twice, break it the third time. | "The first ship sank, the second sank, the third sailed home." Two sets the rhythm, the third surprises; never a fourth. |
+| **Reversal (peripeteia)** | Fortune turns the other way. | Each headfake is a small reversal. |
+| **Recognition (anagnorisis)** | A character, or the viewer, suddenly sees the truth. | The reveal shot. |
+| **The gap (McKee)** | The result differs from what the character expected. | Every beat: they act, the world answers differently. |
+| **Value shift** | Every beat turns something from good to bad, or bad to good. | A beat where nothing changes gets cut. |
+
+#### 4. Character (always: want, agency; pick the rest)
+
+| Rule | What it does | In a video |
+|---|---|---|
+| **Want vs need** | The hero chases one thing (gold, home, the record) but needs another (to trust, to let go, to ask for help). The want drives the plot; getting the need is the emotional payoff. | Write both in one line each before the script. Even a 60-second story lands harder when the ending gives the need, not only the want. |
+| **Everyone wants something (Vonnegut)** | Every character wants something, even a glass of water. | Give even a side character one want. |
+| **Goal, motivation, conflict** | What they want, why, and what stops them. | Three lines for the hero before writing. |
+| **The lie they believe** | The false belief the story breaks. | "He thought the sea could be beaten." |
+| **Flaw** | The weakness that causes trouble. | Pride, fear, greed: show it early, pay it off. |
+| **Agency** | The hero's own choices cause the ending, not luck. | No rescue from nowhere. |
+| **Save the cat** | An early kind act makes us root for the hero. | A small good deed in the first loop. |
+| **Character arc** | They are different at the end. | Show the change in the bookend shot. |
+| **Foil** | A second character who shows the hero by contrast. | The reckless crewman beside the careful captain. |
+| **The villain** | A force to push against: a person, a rule, the sea. | See "Five things every story needs online". |
+
+#### 5. Telling (always)
+
+| Rule | What it does | In a video |
+|---|---|---|
+| **Show, don't tell** *noted* | Let pictures and actions carry feeling; don't name it. | Not "he was scared": his hand shakes on the rope. |
+| **Iceberg theory (Hemingway)** | Leave out what the viewer can feel without words. | Cut the line the picture already says. |
+| **Enter late, leave early** | Start each scene as late as possible, end it as soon as the point lands. | Trim the first and last second of every beat. |
+| **Start close to the end (Vonnegut)** | Begin as near to the climax as you can. | The hook is the best moment, not the first one. |
+| **Every line earns its place (Vonnegut)** | Each sentence reveals character or moves the story. | Cut anything that does neither. |
+| **Kill your darlings** | Cut the line you love if the story does not need it. | Read it aloud without it; if nothing is lost, it goes. |
+| **No info-dumps ("As you know, Bob")** *checked* | Characters never tell each other what both know, for the viewer's sake. | Give facts in a picture, or through conflict. |
+| **Promise of the premise** | Deliver what the hook and title promised. | The payoff answers the hook's question. |
+| **Theme stated** | Say the deeper point once, early and lightly. | One line in the first third; the ending proves it. |
+| **Contrast** | Put opposites side by side so both show more. | Calm before chaos; tiny beside huge. |
+| **Unity of action** | One main line. No subplots in a Short. | If a beat serves another story, cut it. |
+| **Catharsis** | Release the tension the story built. | The bookend shot gets time to breathe. |
+| **Kuleshov effect** | Two shots in a row make a meaning neither has alone. | Face, then the object: the viewer reads the feeling. Plan it on the board. |
+
+#### 6. Never
+
+| Trap | Why it fails |
+|---|---|
+| **Deus ex machina** | The ending comes from nowhere, so it feels cheap. |
+| **Coincidence that saves the hero** | Luck may cause trouble, never solve it. |
+| **Shaggy-dog story** | A long build to no payoff. |
+| **Idiot plot** | It only works because everyone acts stupid. |
+| **False ending** | It sounds over, then keeps going. Bridges in long form must not sound like endings. |
+| **Info-dump** | A wall of facts before the viewer cares. |
+| **Chekhov's armoury** | So many set-ups that none of them matters. |
+
+Before handing in, the writer adds one line to the notes: the shape used, the plants and their payoffs, the want and the need, the stakes, and which pick rules the script uses.
+
 ## Step 3. Write the lines
 
 ### Rules for every line

@@ -113,6 +113,21 @@ else {
   if (sudden.length) warn(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
   if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
 }
+// No info-dumps: characters never tell each other what both already know
+if (/\bas (you|we) (both )?know\b/i.test(spoken)) warn('"As you know..." is an info-dump: characters telling each other what both know. Show the fact in a picture or through conflict.');
+// Bookend: the ending echoes the opening (guides/script.md, "Four more story rules")
+if (words.length >= 60 && sentences.length >= 4) {
+  const STOP = new Set('that this with from they them their there what when where which while would could should about into your have been were will just than then only also very really because these those some more most other over after before still never every being here like make made says said'.split(' '));
+  const keys = ss => new Set((ss.join(' ').toLowerCase().match(/[a-z']{4,}/g) || []).filter(w => !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, '')));
+  const open = keys(sentences.slice(0, 2)), shared = [...keys(sentences.slice(-2))].filter(w => open.has(w));
+  if (shared.length) ok(`The ending echoes the opening (${shared.slice(0, 3).join(', ')}).`);
+  else warn('The ending shares nothing with the opening. Bookend it: bring back the first picture, object or question, now changed.');
+  // Ticking clock: a note, not a fail; not every story has a deadline
+  // Show, don't tell: a note when feelings are named instead of shown
+  const told = spoken.match(/\b(felt|feels?|was|were|is|became|got)\s+(so\s+|very\s+)?(sad|happy|angry|scared|afraid|nervous|excited|terrified|lonely|jealous|anxious|furious|heartbroken|desperate|devastated)\b/gi) || [];
+  if (told.length) ok(`Note: feelings named, not shown: ${[...new Set(told.map(t => t.toLowerCase()))].slice(0, 3).join('; ')}. Show it in a picture or an action instead.`);
+  if (!/\b(before|until|deadline|countdown|running out|time left|left to|tonight|midnight|dawn|tomorrow|\d+\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?))\b/i.test(spoken)) ok('Note: no time limit said. If the story has one, say it early (a ticking clock).');
+}
 const slots = raw.match(/\[YOU:[^\]]*\]/gi) || [];
 if (slots.length) warn(`${slots.length} [YOU: ...] left open. Only the maker can answer these: ${slots.slice(0, 3).join(' ')}`);
 const rawFile = typeof opt('raw') === 'string' ? opt('raw') : path.join(path.dirname(file), 'raw.md');
