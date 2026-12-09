@@ -20,7 +20,7 @@ if (fs.existsSync(path.join(root, 'site/node_modules'))) run('Building the home 
 else console.log('Home page not rebuilt: run "npm ci" in site/ once, then this again. (The site check on the pull request will catch it otherwise.)');
 run('Checking the styles and links', process.execPath, ['tools/check.mjs']);
 if (full) run('Running the harness test', process.execPath, ['tools/harness-test.mjs']);
-const changed = spawnSync('git', ['status', '--porcelain', '--', 'docs', 'plugin', 'README.md', '.claude-plugin'], { cwd: root, encoding: 'utf8' }).stdout.replace(/s+$/, '');
+const changed = spawnSync('git', ['status', '--porcelain', '--', 'docs', 'plugin', 'README.md', '.claude-plugin'], { cwd: root, encoding: 'utf8' }).stdout.trimEnd();
 if (!changed) { console.log('\nReady: every generated file matches what is committed.'); process.exit(0); }
 console.log('\nThese generated files changed when rebuilt:\n' + changed.split('\n').slice(0, 15).join('\n') + (changed.split('\n').length > 15 ? '\n...' : ''));
 if (hook) { console.log('\nPush stopped: commit the rebuilt files, then push again. (The checks on GitHub would fail on them.)'); process.exit(1); }
