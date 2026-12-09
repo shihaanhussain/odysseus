@@ -5,6 +5,7 @@
 //       each, the reference face in the first column when given. Writes dailies/<date>.jpg and .md, remembers what it saw in dailies.json.
 //       Exit 2 when any new clip has an unplanned flag: it does not go to the edit.
 import './oops.js'; // plain-English errors
+import { label } from './drawtext.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -25,7 +26,7 @@ clips.forEach((f, i) => {
   const a = spawnSync(process.execPath, [path.join(here, 'framegate.mjs'), 'audit', f], { encoding: 'utf8' }), line = (a.stdout.match(/^Frame audit:.*$/m) || ['frame audit could not run'])[0].replace(/ Written:.*$/, '');
   const n = (a.stdout.match(/(\d+) unplanned flag/) || [])[1]; if (a.status) flagged.push(path.basename(f));
   const D = dur(f), ins = [0.05, 0.5, 0.95].map(x => (D * x).toFixed(2)), row = path.join(dd, `.row${i}.jpg`); tmp.push(row);
-  const fc = (o.ref ? '[0:v]scale=-2:240[r];' : '') + ins.map((_, j) => `[${j + (o.ref ? 1 : 0)}:v]scale=-2:240[f${j}]`).join(';') + ';' + (o.ref ? '[r]' : '') + ins.map((_, j) => `[f${j}]`).join('') + `hstack=inputs=${ins.length + (o.ref ? 1 : 0)},drawtext=text='${path.basename(f).replace(/[':]/g, ' ')}  ${(n || '?')} flags':x=8:y=8:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.5`;
+  const fc = (o.ref ? '[0:v]scale=-2:240[r];' : '') + ins.map((_, j) => `[${j + (o.ref ? 1 : 0)}:v]scale=-2:240[f${j}]`).join(';') + ';' + (o.ref ? '[r]' : '') + ins.map((_, j) => `[f${j}]`).join('') + `hstack=inputs=${ins.length + (o.ref ? 1 : 0)}${label(`drawtext=text='${path.basename(f).replace(/[':]/g, ' ')}  ${(n || '?')} flags':x=8:y=8:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.5`)}`;
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...(o.ref ? ['-i', String(o.ref)] : []), ...ins.flatMap(t => ['-ss', t, '-i', f]), '-filter_complex', fc, '-frames:v', '1', '-q:v', '3', row]);
   if (r.status) spawnSync('ffmpeg', ['-v', 'error', '-y', ...(o.ref ? ['-i', String(o.ref)] : []), ...ins.flatMap(t => ['-ss', t, '-i', f]), '-filter_complex', fc.replace(/,drawtext=[^;]*$/, ''), '-frames:v', '1', '-q:v', '3', row]); // no font for drawtext: the row without its label
   rows.push(`- ${path.basename(f)}: ${line}${a.status ? '  FLAGGED' : ''}`);

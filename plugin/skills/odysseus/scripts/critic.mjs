@@ -9,6 +9,7 @@
 //       writes its review into watchdog/<stage>-second.md with its SECOND VERDICT and a Signed line. Exit 2 when it disagrees.
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
+import { label } from './drawtext.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -32,7 +33,7 @@ function sheet() {
   const out = path.join(wd, `${k}-critic-sheet.jpg`);
   const dur = +(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', film], { encoding: 'utf8' }).stdout || 0) || 30;
   const n = Math.min(120, Math.ceil(dur)), step = dur / n;
-  spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-vf', `fps=1/${step.toFixed(4)},scale=240:-2,drawtext=text='%{pts\\:hms}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.6,tile=8x${Math.ceil(n / 8)}`, '-frames:v', '1', '-q:v', '4', out]);
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-vf', `fps=1/${step.toFixed(4)},scale=240:-2${label(`drawtext=text='%{pts\\:hms}':x=4:y=4:fontsize=14:fontcolor=white:box=1:boxcolor=black@0.6`)},tile=8x${Math.ceil(n / 8)}`, '-frames:v', '1', '-q:v', '4', out]);
   if (!fs.existsSync(out)) spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-vf', `fps=1/${step.toFixed(4)},scale=240:-2,tile=8x${Math.ceil(n / 8)}`, '-frames:v', '1', '-q:v', '4', out]); // no font for the timecodes
   return fs.existsSync(out) ? out : null;
 }
