@@ -282,6 +282,17 @@ Run `node scripts/script.mjs --check script.txt --seconds <length>`. It prints:
 - the reading level (aim for school year 6 to 8)
 - chatbot phrases and how many "and then" joins
 
+### Check it against a writer
+
+Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:
+
+- **Chekhov:** mark everything set up early as `[plant: the key]` and where it returns as `[payoff: the key]`. The check fails a plant that never pays off and a payoff that was never set up. It also fails a warm-up opening, feelings named instead of shown, and an ending that explains its moral.
+- **Hemingway:** sentences averaging over 15 words, too many adverbs, named feelings.
+- **Orwell:** worn phrases, long words, filler words, the passive.
+- **Elmore Leonard:** opening on the weather, exclamation marks, "suddenly", adverbs.
+
+Borrow the rules, never the writer's lines, plots or characters, and do not say a script is "by" them.
+
 Then ask yourself:
 
 1. Read only the first two sentences. Clear topic? Curious?

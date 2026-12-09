@@ -1,7 +1,7 @@
 {
   "_": "Every department behind every agent. An agent is a department head: it carries every role listed here, does each duty or writes why it is not needed (agents.mjs department <stage> <folder> makes the sheet; the watchdog refuses a blank). light: true marks the skeleton crew that stays on in light mode (light.mjs); everyone else is on sabbatical there. In full mode every role is present. catches: the sins this role exists to stop (guides/faults.md).",
   "purpose": [
-    { "role": "producer", "duty": "Who it is for, where it plays, what they do after, how long, what we already have: five answers from the maker, none a guess.", "light": true, "catches": "a video for everyone, which is for no one" },
+    { "role": "producer", "duty": "Who it is for, where it plays, what they do after, how long, what we already have: five answers from the maker, none a guess.", "light": true, "catches": "a video for everyone, which is for no one", "greats": "producers" },
     { "role": "development executive", "duty": "Say in one line why this is worth making now and what it costs if it fails.", "catches": "a project that should have been a note" },
     { "role": "legal counsel", "duty": "Flag anything that will need a release, a licence, a disclosure or an age gate before a cent is spent.", "catches": "a finished film that cannot be posted" }
   ],
@@ -18,7 +18,7 @@
     { "role": "archivist", "duty": "Where every reference picture, clip and quote came from, with its licence or its claim to fair use.", "catches": "a borrowed thing nobody can account for" }
   ],
   "plan": [
-    { "role": "producer", "duty": "The way of making, the budget with a cap, the test that catches the cheapest failure, the backup plan.", "light": true, "catches": "a budget that is a hope" },
+    { "role": "producer", "duty": "The way of making, the budget with a cap, the test that catches the cheapest failure, the backup plan.", "light": true, "catches": "a budget that is a hope", "greats": "producers" },
     { "role": "production manager", "duty": "Every tool and account the film needs, which are here, which are missing, and the free fallback for each.", "catches": "a stage that stops for a tool nobody checked" },
     { "role": "risk assessor", "duty": "The three most likely failures (a face that drifts, a render that takes all night, a fact that is wrong) and the gate that catches each before it costs.", "catches": "the eight-hour render of a broken film" },
     { "role": "insurance and safety", "duty": "Anything that can hurt a person, a machine or an account (flashing, loud peaks, a drive filling, a ban for AI content unlabelled).", "catches": "a film that harms a viewer or an account" }
@@ -35,13 +35,14 @@
     { "role": "trademark and likeness", "duty": "No real brand, logo, character or living person's likeness used as if it were ours.", "catches": "a lawsuit letter" }
   ],
   "crew": [
-    { "role": "casting director", "duty": "Every role cast with a reason and a deal memo; shoot.mjs --check crew passes.", "catches": "the wrong face for the part" },
+    { "role": "casting director", "duty": "Every role cast with a reason and a deal memo; shoot.mjs --check crew passes.", "catches": "the wrong face for the part", "greats": "casting" },
     { "role": "character designer", "duty": "For a drawn or AI character: the character card (one fixed paragraph) and the three-view reference sheet given on every still.", "catches": "a face that changes between shots" },
     { "role": "wardrobe", "duty": "The outfit written once and worn in every shot; its dirt level per scene.", "catches": "a shirt that changes colour between cuts" },
-    { "role": "hair and make-up", "duty": "Hair parting, length and state per scene; sweat, dust and marks that grow and never reset.", "catches": "clean hands after an hour of plaster" }
+    { "role": "costume designer", "duty": "Each costume designed for who the character is: silhouette, colour and how it changes at the turning point; wardrobe then keeps it the same in every shot.", "catches": "a costume that says nothing about the character", "greats": "costume" },
+    { "role": "hair and make-up", "duty": "Hair parting, length and state per scene; sweat, dust and marks that grow and never reset.", "catches": "clean hands after an hour of plaster", "greats": "makeup" }
   ],
   "script": [
-    { "role": "writer", "duty": "The script from the maker's raw material, no [YOU:] left open, every fact sourced, every name in say.md.", "light": true, "catches": "a model's words sold as the maker's" },
+    { "role": "writer", "duty": "The script from the maker's raw material, no [YOU:] left open, every fact sourced, every name in say.md.", "light": true, "catches": "a model's words sold as the maker's", "greats": "writers" },
     { "role": "script editor", "duty": "Read the first eight seconds aloud: do they earn the ninth? The triple hook present; the arc labelled line by line.", "catches": "a dead first line" },
     { "role": "cold reader", "duty": "A stranger reads it with no context (coldread.mjs brief); their answers pass coldread.mjs check.", "catches": "a story only its writer follows" },
     { "role": "big-picture reader", "duty": "Cover every line but the first and last: do they alone tell what the video is and why it matters? A viewer who leaves after one line should know what they are leaving.", "catches": "a script that tells everything and says nothing" },
@@ -56,7 +57,8 @@
   ],
   "look": [
     { "role": "art director", "duty": "A real library slug; the key frame beside the three nearest styles; the no-slop read.", "light": true, "catches": "a generic AI picture wearing a style's name" },
-    { "role": "production designer", "duty": "The location card: walls, floor, fixtures, window, light source, pasted into every prompt; a new angle reads as the same room.", "catches": "a room that changes between angles" },
+    { "role": "production designer", "duty": "The location card: walls, floor, fixtures, window, light source, pasted into every prompt; a new angle reads as the same room.", "catches": "a room that changes between angles", "greats": "designers" },
+    { "role": "set decorator", "duty": "Every set dressed with objects that belong to the people who live there, in layers (wall, shelf, table, hand), with wear on what gets used; the props list says where each one lives.", "catches": "a dressed set that nobody lives in, or a prop from nowhere", "greats": "decorators" },
     { "role": "colourist (look)", "duty": "The palette, the grade and the grain decided before the first picture, written where the finish can read it.", "catches": "a grade invented at the end" },
     { "role": "face gate keeper", "duty": "For any character: the first still's face beside the reference, shown to the maker; no clip before their yes.", "catches": "a face that is not the character" }
   ],
@@ -65,10 +67,11 @@
     { "role": "location sound scout", "duty": "The room's noise at the shooting hour (traffic, fridge, air) and how it is beaten.", "catches": "dialogue under a hum" }
   ],
   "camera": [
-    { "role": "cinematographer", "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.", "light": true, "catches": "a move with no reason" },
+    { "role": "cinematographer", "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.", "light": true, "catches": "a move with no reason", "greats": "cinematographers" },
     { "role": "camera operator", "duty": "Each move one a person could make; the point of contact always in frame; speed such that repeated objects take 4 frames or more.", "catches": "a fly-through that strobes" },
     { "role": "focus puller", "duty": "What is sharp in every shot and what is soft, written; the subject never softer than the background.", "catches": "a face out of focus" },
     { "role": "steadicam and grip", "duty": "How the camera is held: locked, slow push, hand-held with intent; no two-ease fight, no float.", "catches": "a jittering hold" },
+    { "role": "second unit director", "duty": "Inserts, cutaways and action shot apart from the main shots, matched to the main lens, light and colour; a list of every insert the edit needs.", "catches": "an insert that looks like another film", "greats": "secondunit" },
     { "role": "data wrangler", "duty": "Every take and render named, dated and backed up before the next starts.", "catches": "the lost take" }
   ],
   "schedule": [
@@ -85,11 +88,12 @@
     { "role": "dailies supervisor", "duty": "dailies.mjs after every batch: the new clips on one sheet with the reference face, watched the same day; a flagged clip never goes to the edit.", "catches": "a drifting face found a week late" },
     { "role": "continuity assistant", "duty": "Each clip's start and end state checked against the ledger and the previous clip's last frame; a still kept from every approved clip.", "catches": "a scrap that vanishes, a mark that appears early" },
     { "role": "render supervisor", "duty": "estimate.mjs before any long render; nothing over 30 minutes starts without a ten-frame test the maker saw and their yes; every render under watch.mjs with resume.", "catches": "eight hours spent on a broken film" },
-    { "role": "VFX supervisor", "duty": "Every effect on its own pass, checked at normal speed and frame by frame; nothing melts, floats, pops in or passes through.", "catches": "fingers that merge, a wall that crumbles at a touch" },
-    { "role": "stunt and physics", "duty": "Liquids, cloth, debris and bodies move with weight and resistance; a real person could do what is shown.", "catches": "a grip nobody uses, a plank that weighs nothing" }
+    { "role": "VFX supervisor", "duty": "Every effect on its own pass, checked at normal speed and frame by frame; nothing melts, floats, pops in or passes through.", "catches": "fingers that merge, a wall that crumbles at a touch", "greats": "effects" },
+    { "role": "special effects supervisor", "duty": "Practical effects (rain, smoke, dust, fire, breakaway props) planned per shot: done for real where the tool allows, made safe, and repeatable for a retake; otherwise briefed to the VFX supervisor with a real reference.", "catches": "fake-looking rain, smoke or debris with no cause", "greats": "effects" },
+    { "role": "stunt and physics", "duty": "Liquids, cloth, debris and bodies move with weight and resistance; a real person could do what is shown.", "catches": "a grip nobody uses, a plank that weighs nothing", "greats": "stunts" }
   ],
   "edit": [
-    { "role": "editor", "duty": "Cut to the arc; no dead stretch over 4 s; edit/edit.json passes framegate.mjs edl; every cut on the action.", "light": true, "catches": "a piece that crosses a source cut" },
+    { "role": "editor", "duty": "Cut to the arc; no dead stretch over 4 s; edit/edit.json passes framegate.mjs edl; every cut on the action.", "light": true, "catches": "a piece that crosses a source cut", "greats": "editors" },
     { "role": "assistant editor", "duty": "Every source's cuts in the edit list (framegate.mjs cuts); every piece named by shot; the edit list is the only truth.", "catches": "a piece nobody can trace" },
     { "role": "continuity checker", "duty": "Both sides of every cut: outfit, direction, stage of work, light side agree, or the jump is one a viewer can account for.", "catches": "a cut that flips the room" },
     { "role": "pace and rhythm", "duty": "Shot lengths varied; the first stroke at normal speed, the repeat sped up, back to normal for checks; the muted test passes.", "catches": "a timelapse that hides a broken motion" },
@@ -97,16 +101,16 @@
     { "role": "re-time guard", "duty": "Any change of voice, script or edit list re-opens every cut, not only the moved ones (project.mjs editPrint).", "catches": "the re-timed film that shipped with skips" }
   ],
   "sound": [
-    { "role": "sound designer", "duty": "Voice, music and a Foley sound for every move; mix.mjs --check passes.", "light": true, "catches": "a move with no sound" },
+    { "role": "sound designer", "duty": "Voice, music and a Foley sound for every move; mix.mjs --check passes.", "light": true, "catches": "a move with no sound", "greats": "sound" },
     { "role": "voice director", "duty": "voice-direction.md: pace, stressed word, pause, feeling per line (direct.mjs check); the take matched to it, retaken where it is not.", "catches": "a reader, not a narrator" },
     { "role": "dialogue editor", "duty": "Breaths, clicks and room changes cleaned; every word on its frame; names said as say.md says.", "catches": "a name said wrong" },
     { "role": "Foley artist", "duty": "Each action's own sound, recorded or chosen, landing on the frame of contact (cues.mjs).", "catches": "a hammer that lands in silence" },
-    { "role": "composer and music editor", "duty": "Music that serves the beat, ducked under the voice, cut on the arc's turns, never a loop that ignores the picture.", "catches": "music that fights the voice" },
-    { "role": "re-recording mixer", "duty": "Loudness for the platform, true peak safe, voice clear on a phone speaker; room tone under every shot; never the model's audio.", "catches": "a mix too quiet on a phone" }
+    { "role": "composer and music editor", "duty": "Music that serves the beat, ducked under the voice, cut on the arc's turns, never a loop that ignores the picture.", "catches": "music that fights the voice", "greats": "composers" },
+    { "role": "re-recording mixer", "duty": "Loudness for the platform, true peak safe, voice clear on a phone speaker; room tone under every shot; never the model's audio.", "catches": "a mix too quiet on a phone", "greats": "sound" }
   ],
   "finish": [
     { "role": "finisher", "duty": "Grade, captions, the export per platform; qc.mjs passes on the exact delivered file.", "light": true, "catches": "a file nobody audited" },
-    { "role": "colourist", "duty": "Every clip matched to one hero clip; one frame rate; skin that is skin; no clip over-sharp or over-saturated.", "catches": "two clips that look like two films" },
+    { "role": "colourist", "duty": "Every clip matched to one hero clip; one frame rate; skin that is skin; no clip over-sharp or over-saturated.", "catches": "two clips that look like two films", "greats": "colourists" },
     { "role": "caption and title designer", "duty": "Captions readable over the brightest and darkest frame on a phone, inside the safe area, spelled as the fact sheet spells; every on-screen word checked against the picture.", "catches": "a caption that contradicts the picture" },
     { "role": "mastering", "duty": "Codec, colour tags, loudness and faststart per platform (export.mjs --check); the build record written (provenance.mjs).", "catches": "a hand-patched export" },
     { "role": "accessibility", "duty": "No seizure risk, nothing told apart by red against green alone, captions for every spoken word.", "catches": "a viewer harmed or left out" }
