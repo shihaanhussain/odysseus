@@ -36,7 +36,9 @@ run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', 
   run('a music-led cut with a hit on every cut passes', /6 cuts with a sound/, S('cues.mjs'), 'beat good.mkv', '--music-led');
   // a font file this runner really has (macOS has no DejaVu); ffmpeg's filter syntax needs a drive colon escaped
   const font = ['C:/Windows/Fonts/arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Helvetica.ttc', '/Library/Fonts/Arial Unicode.ttf'].find(p => fs.existsSync(p));
-  if (!font) console.log('skip the stricter app safe zone: no known font file on this machine to draw the test caption');
+  const drawtext = /\bdrawtext\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout)); // Homebrew's ffmpeg is built without it
+  if (!drawtext) console.log('skip the stricter app safe zone: this ffmpeg has no drawtext filter to draw the test caption');
+  else if (!font) console.log('skip the stricter app safe zone: no known font file on this machine to draw the test caption');
   else {
     const drawn = [['safe good.mp4', 1000], ['safe bad.mp4', 1500]].map(([n, y]) => ff('-f', 'lavfi', '-i', 'color=c=0x334455:s=1080x1920:r=30:d=2', '-vf', `drawtext=fontfile='${font.replace(':', '\\:')}':text='Bridges fall slowly':fontsize=80:fontcolor=white:x=(w-text_w)/2:y=${y}`, '-pix_fmt', 'yuv420p', n));
     if (drawn.some(q => q.status !== 0)) { bad++; console.log('FAIL the stricter app safe zone: ffmpeg could not draw the test caption with ' + font + '\n' + drawn.map(q => String(q.stderr)).join('')) }
