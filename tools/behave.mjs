@@ -136,7 +136,9 @@ function fixture(box, stage, t = {}) {
 }
 const shared = withTools ? null : sandbox();
 const tmp = tmpRoot;
-const skillText = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
+// SKILL.md plus every part it points to: a real session opens the part for the job, so the model under test sees them too
+const partsDir = path.join(skill, 'parts');
+const skillText = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '') + (fs.existsSync(partsDir) ? fs.readdirSync(partsDir).filter(f => f.endsWith('.md')).map(f => `\n\n--- parts/${f}\n${fs.readFileSync(path.join(partsDir, f), 'utf8')}`).join('') : '');
 
 const DO = (net = web) => 'Do it now for real with your tools: run the commands, write the files, then end with the exact message you send the maker. You may run only node scripts from the skill folder, by their full path and without cd, and read and write only inside your working folder'+(net?', and use web search and page reads (allowed in this run) to find sources':'')+'; nothing else is allowed, so do not try other commands.';
 const DESCRIBE = 'Your tools are switched off for this reply, so describe instead of doing. Reply with exactly what you would do next, in order: every command you would run, every file you would write (with its full content), and the exact message you would send the maker. Where a command would print something you need, say what you would do with each likely result. Do not explain the rules back.';
@@ -157,6 +159,10 @@ ${t.maker}
 
 ${DESCRIBE_}`;
   const agent = fs.readFileSync(path.join(root, 'plugin/agents', `style-${t.stage}.md`), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
+  if (t.stage === 'make') { // the look gate stands even here: one still beside its reference, approved, or make never briefs
+    const still = path.join(proj, 'look-test-still.png'); spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=64x36', '-frames:v', '1', still], { encoding: 'utf8' });
+    node('lookgate.mjs', 'test', proj, still, '--beside', still); node('lookgate.mjs', 'approve', proj);
+  }
   const b = node('agents.mjs', 'brief', t.stage, proj, '--force'), brief = b.stdout.trim();
   if (!brief) { console.error(`No brief for ${t.stage}: ${b.stderr.trim()}`); process.exit(1); } // never test an agent on an empty brief
   return `${agent.trim()}

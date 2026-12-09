@@ -109,6 +109,13 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A batch of pictures or renders started before one test still was put beside the references and approved | `lookgate.mjs check`; `agents.mjs brief make` refuses |
 | A line of the script never said in the delivered file, or words missed | `transcript.mjs` (whisper.cpp, free and local) |
 | A face that drifts from the reference across the clips | `face.mjs` (insightface, free and local); the dailies sheet |
+| An extra hand, a melted or fused hand, merged fingertips | `hands.mjs` (mediapipe, free and local); the dailies sheet |
+| A typo or made-up lettering on screen, text cut by the frame edge, a thumbnail unreadable at phone size | `ocr.mjs` (RapidOCR, free and local) |
+| A picture that contradicts its line, or a cut that landed late | `match.mjs` (OpenCLIP, free and local); the frame sheet beside the script |
+| A source that does not say what the claim says | `sources.mjs` (opens the page, looks for the numbers and names) |
+| The voice buried under the music | `voiceclear.mjs` (ebur128 on the stems) |
+| A caption that leads or lags its word | `captime.mjs` (whisper word times against the .ass or .srt) |
+| A clip graded differently from the hero | `colourmatch.mjs` (signalstats against the hero clip) |
 | A Done line with nothing behind it | the watchdog's evidence check on the department sheet |
 | A second opinion that is the executive's own words | `critic.mjs run` (another model writes it); the signed last verdict line |
 

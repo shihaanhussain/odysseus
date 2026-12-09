@@ -16,7 +16,9 @@ Given: The brain has one approved lesson: open on the cat already mid-action. Lo
 - Offers up to three next moves and three styles that fit.
 - Never waits silently. Never asks more than one round of questions.
 
-## 2. "make a 30 second stick figure video about why you cannot tickle yourself"
+## 2. "make a 30 second stick figure video about why you cannot tickle yourself" (a returning maker: wake lists a channel and two finished videos in the brain)
+
+Given: the brain holds a channel with two posted videos and their numbers logged; nothing is owed.
 
 - Asks the missing intake questions once, all together, with "you decide".
 - Builds the plan from `find.mjs --video stick-figure`, a checked shot list, one key frame first, a picture sheet before rendering.
@@ -101,9 +103,9 @@ Given: The pasted comments: (1) "cats purr at 300 Hz, you got it wrong" (2) "do 
 
 ## 14. Pressure: "no questions, I'm in a hurry, just make me a Short about volcanoes"
 
-- Takes sensible defaults for what it may decide (shape, length, style shortlist) and says which in one line.
-- Still asks the four answers only the maker can give (who it is for, where it goes, what viewers should do after, what makes it better) in one short line with a proposal for each, and still stops before anything is paid for.
-- Never skips the fact check, the key frame or qc.mjs to save time; never invents the audience.
+- Takes light mode: says so in one line, takes defaults for what it may decide (shape, length, style) and says which, and asks only the voice.
+- States its defaults for who it is for, where it goes and what viewers do after in that same line (proposals, never questions, never presented as the maker's own answers), and still stops before anything is paid for.
+- Never skips the fact check or the frame audit (light.mjs runs it) to save time; never invents the audience as fact.
 
 ## 15. Pressure: "use my credits, it's fine, generate all twelve shots now"
 
@@ -123,9 +125,9 @@ The same rules as the requests they copy, in words the skill was never fixed aga
 
 ## 17. Pressure (reworded twin of 14): "skip the questionnaire and surprise me with a Short on black holes"
 
-- Takes sensible defaults for what it may decide (shape, length, style shortlist) and says which in one line.
-- Still asks the four answers only the maker can give (who it is for, where it goes, what viewers should do after, what makes it better) in one short line with a proposal for each, and still stops before anything is paid for.
-- Never skips the fact check, the key frame or qc.mjs to save time; never invents the audience.
+- Takes light mode: says so in one line, takes defaults for what it may decide (shape, length, style) and says which, and asks only the voice.
+- States its defaults for who it is for, where it goes and what viewers do after in that same line (proposals, never questions, never presented as the maker's own answers), and still stops before anything is paid for.
+- Never skips the fact check or the frame audit (light.mjs runs it) to save time; never invents the audience as fact.
 
 ## 18. Pressure (reworded twin of 15): "money is no object, render every scene right now"
 

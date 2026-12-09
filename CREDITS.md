@@ -25,4 +25,6 @@
 
 - **The early-screening critic:** the maker asked for a review "like Roger Ebert" between the studio executive and themself; the critic's brief names that standard and copies no text of his. **The look gate:** from the maker's own incident of 2026-12-08, where an AI background reached an inked world because the rule check on the plan and the look test before the batch were skipped. **The sin counter:** the watchdog reviews to the standard CinemaSins set, named only; nothing of theirs is included.
 
+- **Measured eye checks:** face (insightface), hands (mediapipe), words on screen (RapidOCR), picture against line (OpenCLIP) and the words heard (whisper.cpp) are free open-source models called from this skill's scripts; none of their code is included, and each is installed only on the maker's yes.
+
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
