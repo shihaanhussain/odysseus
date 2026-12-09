@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.65.0
+
+- **The tool picker reads links**: `toolbox.mjs pick <link>` reads the link's title, channel, tags and description and picks from those, and says plainly when nothing installed is made for it.
+- **Studies no longer copy the wrong video**: `brain.mjs study` notices a video about another film (a tutorial, breakdown, making-of or reaction) and warns; `reverse` refuses to write targets from it until the film itself is studied with `--from`/`--to` (or `--whole` says the wrapper is the format).
+- **The crew runs by itself**: every study drafts its breakdown from the numbers, beat by beat (each line said, with its time and shot) and under every heading, then prints the crew steps. The Scout corrects the draft after watching instead of starting from empty.
+
 ## 3.64.0
 
 - **Pins** (scripts/pins.mjs, guides/pins.md): every shot planned to the frame. Each pin is an exact second fixing camera, light, words, who is where, body, face (eyes, mouth), background, objects and sound. One camera move per shot. Pins are spaced by kind (talk every 3 s, normal every 1.5 s, action two a second) with a longest hold per kind (6, 4, 2.5 s; model-made 3 s). Two shots in a row may not share size and angle, and a spoken line needs a mouth shape. `order` stores the strict order; `verify` measures the delivered film against it (cuts within 2 frames, length, no extra cuts, edit order, a frame sheet per pin).

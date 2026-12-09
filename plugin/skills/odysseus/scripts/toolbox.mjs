@@ -15,6 +15,7 @@
 //   node scripts/toolbox.mjs test
 // Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
 import './oops.js'; // plain-English errors
+import { spawnSync } from 'node:child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -165,10 +166,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(x.slice(0, 8).map(s => '  ' + s.name).join('\n') + (x.length > 8 ? `\n  ... and ${x.length - 8} more (list ${dep})` : ''));
     }
   } else if (cmd === 'pick' || cmd === 'layers') {
-    const job = a.slice(1).join(' '); if (!job) { console.error('Say the job in a few words, e.g. pick "zack d films style short about volcanoes"'); process.exit(1) }
+    let job = a.slice(1).join(' '); if (!job) { console.error('Say the job in a few words, e.g. pick "zack d films style short about volcanoes"'); process.exit(1) }
+    // a link says nothing by itself: read what the platform says about it (title, channel, tags, description), then pick from those words
+    const link = (job.match(/https?:\/\/\S+/) || [])[0];
+    if (link) {
+      const r = spawnSync('yt-dlp', ['--skip-download', '--no-playlist', '--js-runtimes', 'node', '--print', '%(title)s | %(channel,uploader)s | %(tags)s | %(description).400s', link], { encoding: 'utf8', timeout: 60000, windowsHide: true });
+      const about = (r.stdout || '').trim();
+      if (about) { console.log('The link is: ' + about.slice(0, 300) + '\n'); job = job.replace(link, ' ') + ' ' + about; }
+      else console.log(`Could not read the link (${r.error ? 'yt-dlp is not installed' : 'private, removed or needs a login'}). Watch it with the host's video tools, then pick with its words: the creator, the format, the medium.\n`);
+    }
     const { exact, per } = rank(fresh(), job, score);
     if (cmd === 'pick') {
       if (exact.length) console.log('Made for exactly this (use it first, before any library style):\n' + exact.map(line).join('\n'));
+      else console.log('Nothing installed is made for exactly this' + (link ? ' link' : '') + '. Study it first (brain.mjs study <link>), then use the departments below; a style from find.mjs fills the look.');
       console.log('\nOne skill per department, best first:');
       for (const p of per) console.log(`  ${p.dept.padEnd(11)} ${p.tools[0].name}${p.tools.length > 1 ? '   (also: ' + p.tools.slice(1, 3).map(t => t.name).join(', ') + ')' : ''}`);
     }
