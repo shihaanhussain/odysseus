@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.60.0
+
+Compared with the 94 skills in arjun988/blender-skills (MIT). Odysseus already covered most of it (camera lenses, depth of field, AgX, bakes, turntables, the QA sheet, 21 of its 23 looks); its game-export skills (LOD, collision, Unity, Unreal, Godot) are out of scope for films. Taken over, in our own words:
+
+- **Matching a reference has a pass mark** (guides/references.md): ten parts scored Match, Close or Miss, a pass at 8 of 10, one fix per Miss, and after three rounds the remaining gaps are shown to the maker instead of a fourth round.
+- **guides/blender.md:** sets dressed in story clusters (3 to 7 props telling one small story, then stop; density by zone), Geometry Nodes scattering with a fixed seed, and the render passes to keep for the finish (Mist, Cryptomatte, Volume) with the compositor order.
+
 ## 3.59.0
 
 - **4 new styles, 5,021 in all.** A list of 31 classic animation styles was checked against the library: 27 were already there. Added the four that were missing, each with its own picture (Magnific, Nano Banana 2, checked by eye), prompt, video note and measured palette: Erasure Animation (charcoal drawn, erased and redrawn on one sheet), Plexus (dots and lines), Chuckimation (toys tossed in from off-camera) and Animatronic Puppet Film (a practical robotic creature filmed in camera).

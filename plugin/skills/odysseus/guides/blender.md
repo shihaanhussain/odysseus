@@ -86,6 +86,12 @@ A shot that needs what this method does badly (a realistic human performance, a 
 - **Order:** assets and layout, materials, lights, camera move, element animation, finish. Every move is a keyframe on the timeline so the maker can scrub it.
 - **Setup:** Cycles, 3840x2160 at 100%, 30 fps, adaptive sampling, denoising on (with albedo and normal passes), GPU when there is one, PNG frames (a stopped render keeps its finished frames; a movie file does not).
 
+- **Passes to keep** for the finish: Mist (a depth grade and fog), Cryptomatte object and material (to pick out one thing to grade or blur), and Volume when there is smoke or fire. In the compositor, fix the exposure first, then the colour balance, then a gentle Glare, a slight lens distortion and vignette.
+
+**Dress the set in story clusters.** Lock the layout, then place the hero props, then the clusters, then the background. A cluster is one small story told by 3 to 7 props (a meal left half-eaten, a bench mid-job, a bag packed in a hurry) plus one or two marks of wear, and then you stop: a set with every surface filled reads as noise. The zone the shot is about gets few props, each with a clear purpose. The middle distance gets the supporting clusters. The background gets shapes only, and the camera's path stays clear.
+
+**Scatter, not hand-place**, for grass, stones, leaves, debris or crowds of small things: Geometry Nodes, *Distribute Points on Faces* (density from a painted weight or vertex group, so paths and the hero zone stay clear) into *Instance on Points* with a random rotation and a 0.8 to 1.2 scale. Fix the seed so every render matches. Instances keep the file light; realise them only if a single one has to move on its own.
+
 **The maker's models.** Append a `.blend` with `bpy.data.libraries.load(path, link=False)`; import `.fbx` and `.glb` with their importers. Missing textures: look for a textures folder beside the model and relink; anything still missing gets a plain fitting material, never the pink one. No skeleton means it moves as one piece: tilt, turn, drift, no bending limbs. Pose a rigged character out of the arms-out pose first. Too dense: a decimated copy, the original untouched. Wrong scale or facing the wrong way: fix it once at import and apply. One solid mesh cannot be exploded or opened: say so.
 
 **Faceted statue:** a copy with a Decimate modifier down to about 2,000 faces, flat shading and mirror-bright metal. **Tiny background figures:** a decimated copy is enough.
