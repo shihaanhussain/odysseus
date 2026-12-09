@@ -126,6 +126,7 @@ Never stop and never fake a result for a missing tool (stats, image or video mod
 | The departments behind every agent and the two modes, the sin catalogue (everything that can be wrong and who catches it) | `guides/departments.md`, `guides/faults.md` |
 | The watchdog, the audit, the kits for ads and series, Remotion films, remaking a video, the QA checklist | `guides/watchdog.md`, `guides/audit.md`, `guides/kits.md`, `guides/remotion.md`, `guides/remake.md`, `guides/qa-checklist.md` |
 | A whole film written as code by a model (one HTML page, recorded): the prompt that works, from `make.mjs --code` | `guides/code-film.md` |
+| Planning every shot to the frame and checking it in numbers: character sheets (`cast.mjs`), pins at exact seconds with one camera move per shot (`pins.mjs`), the strict order, timing with real frames only (`fit.mjs`), sync (`sync.mjs`), the measured grade (`score.mjs`), the sound numbers (`soundcheck.mjs`) and clipping a long video into Shorts (`clips.mjs`) | `guides/pins.md` |
 | A continuous-flight cartoon Short (2D cast in an inked 3D world): the measured motion bar, seven motion layers, camera moves, and sound blended under a voice; `flight.mjs` checks a preview | `guides/flight.md` |
 | Making a game with Blender and Claude: the engine (Godot by default), grey box first, budgets, LODs, collision, UVs, names, export settings and a model check before export | `guides/game.md` |
 | Everything | open every file above |

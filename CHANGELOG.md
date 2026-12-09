@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.64.0
+
+- **Pins** (scripts/pins.mjs, guides/pins.md): every shot planned to the frame. Each pin is an exact second fixing camera, light, words, who is where, body, face (eyes, mouth), background, objects and sound. One camera move per shot. Pins are spaced by kind (talk every 3 s, normal every 1.5 s, action two a second) with a longest hold per kind (6, 4, 2.5 s; model-made 3 s). Two shots in a row may not share size and angle, and a spoken line needs a mouth shape. `order` stores the strict order; `verify` measures the delivered film against it (cuts within 2 frames, length, no extra cuts, edit order, a frame sheet per pin).
+- **Cast sheets, required** (scripts/cast.mjs): one sheet per main character, side character and recurring model, with a fixed name and ID used by the script, board and pins, plus its pictures. The board stage refuses without them, without full pins and without a fresh order.
+- **Timing fixer** (scripts/fit.mjs): stretches or squeezes a shot so events land on their planned frames by repeating or dropping real frames, never blending. It refuses speeds past 0.74-1.35x and holds that stutter; `ghosts` finds blended frames in any film.
+- **Measured, not judged**: score.mjs grades sharpness, jitter, stutter, blended frames, dead stretches, shot length, jump cuts, cut timing and position against thresholds; soundcheck.mjs checks loudness, peaks, digital silence, hit density and the bed under a voice (12-26 dB) or leading without one; sync.mjs measures the voice and lip offset and drift to the frame. The finish stage refuses on any of them.
+- **Clipping** (scripts/clips.mjs): ranks the best 20-60 s clips in a long video by numbers and cuts one frame-accurately, cropped to 9:16 on request.
+
 ## 3.63.0
 
 - **Continuous-flight Shorts** (guides/flight.md, scripts/flight.mjs): the measured bar from a frame-by-frame study of 19 Ricks Clips Shorts (the free Ricks Clips style kit by @caesarscales, MIT). The targets: 95 % of frames moving, 4.5 % or fewer dead, 30 % of the picture moving, and a new composition every 2.2 s. Also seven motion layers, camera transitions, story-not-explainer titles, and sound blended under a voice (music about 20 dB down, foley and room tone always) or lifted without one. flight.mjs ports the kit's check to plain JavaScript with ffmpeg (block matching instead of optical flow).

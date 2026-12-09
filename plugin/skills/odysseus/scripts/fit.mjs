@@ -1,0 +1,75 @@
+// The timing fixer: stretch or squeeze a shot so it lasts exactly its planned time and each event lands on its planned frame,
+// using REAL frames only. A frame is repeated or dropped, never blended or made up between two others (blended and
+// interpolated frames smear and read slow). The ghost check finds blended frames in any film.
+//   node scripts/fit.mjs clip.mp4 --to 2.40 [--anchors "0.80>1.00,1.62>1.90"] [--fps 30] [--max 1.35] [--out clip.fit.mp4]
+//       --to: the planned length (from pins.md or order.json); --anchors: source second > planned second for each event that must land
+//       (the hand hits the table at 0.80 s in the clip, the pins want it at 1.00 s). Between anchors the speed is even.
+//       Refuses (exit 2) any stretch slower than 1/--max or faster than --max: past that the motion reads as slow motion or
+//       fast-forward, so re-make or re-cut the shot instead. Prints each stretch's speed, the frames held twice, the frames dropped,
+//       and where every anchor landed (frame exact). The clip's own sound is dropped: sound is laid in the mix.
+//   node scripts/fit.mjs ghosts film.mp4 [--planned 12.3,40.1] [--fps 30]
+//       a frame that sits between its neighbours (closer to their average than to either) while they differ is a blended frame:
+//       a crossfade, frame blending or interpolation. Exit 2 on any not listed in --planned (a planned dissolve). Needs ffmpeg.
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+
+const argv = process.argv.slice(2);
+const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
+const usage = 'node scripts/fit.mjs clip.mp4 --to 2.40 [--anchors "0.8>1.0"] [--max 1.35] [--out x.mp4] | ghosts film.mp4 [--planned 12.3]';
+const probe = f => { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=r_frame_rate,nb_read_frames,width,height', '-of', 'json', f], { encoding: 'utf8' }); const s = JSON.parse(r.stdout || '{}').streams?.[0]; if (!s) return null; const [a, b] = s.r_frame_rate.split('/').map(Number); return { fps: a / (b || 1), n: +s.nb_read_frames, w: s.width, h: s.height }; };
+
+if (argv[0] === 'ghosts') {
+  const film = argv[1]; if (!film || !fs.existsSync(film)) { console.log(usage); process.exit(1); }
+  const fps = +(opt('fps') || probe(film)?.fps || 30), W = 64, H = 112;
+  const planned = (opt('planned') || '').split(',').filter(Boolean).map(Number);
+  const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', film, '-vf', `scale=${W}:${H}:flags=area`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 }).stdout;
+  const n = Math.floor(raw.length / (W * H)), F = i => raw.subarray(i * W * H, (i + 1) * W * H);
+  const dist = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) s += Math.abs(a[k] - b[k]); return s / a.length; };
+  const ghosts = [];
+  for (let i = 1; i < n - 1; i++) {
+    const a = F(i - 1), f = F(i), b = F(i + 1), ab = dist(a, b); if (ab < 6) continue;
+    let mid = 0; for (let k = 0; k < f.length; k++) mid += Math.abs(f[k] - (a[k] + b[k]) / 2); mid /= f.length;
+    const da = dist(f, a), db = dist(f, b);
+    if (mid < 0.35 * Math.min(da, db) && Math.min(da, db) > 0.25 * ab) ghosts.push(i);
+  }
+  const unplanned = ghosts.filter(i => !planned.some(p => Math.abs(p - i / fps) <= 0.5));
+  console.log(`${film}: ${n} frames, ${ghosts.length} blended frame(s), ${unplanned.length} not planned.`);
+  if (unplanned.length) { console.log('  at ' + unplanned.slice(0, 20).map(i => `${(i / fps).toFixed(2)} s (frame ${i})`).join(', ')); console.log('Blended frames smear and slow the picture. Re-time with fit.mjs (repeats and drops real frames) or cut on a real frame; list a wanted dissolve with --planned.'); process.exit(2); }
+  console.log('No blended frames: every frame is a real one.'); process.exit(0);
+}
+
+const clip = argv[0]; if (!clip || !fs.existsSync(clip) || !opt('to')) { console.log(usage); process.exit(1); }
+const P = probe(clip); if (!P) { console.log('Not a video: ' + clip); process.exit(1); }
+const fps = +(opt('fps') || Math.round(P.fps)), srcDur = P.n / P.fps, to = +opt('to'), max = +(opt('max') || 1.35);
+// the time map: planned seconds -> source seconds, through (0,0), every anchor, and (to, end of clip)
+const anchors = (opt('anchors') || '').split(',').filter(Boolean).map(s => s.split('>').map(Number)).sort((a, b) => a[1] - b[1]);
+const knots = [[0, 0], ...anchors.map(([src, dst]) => [dst, src]), [to, srcDur]];
+const bad = [], speeds = [];
+for (let i = 1; i < knots.length; i++) {
+  const [t0, s0] = knots[i - 1], [t1, s1] = knots[i];
+  if (t1 <= t0 || s1 <= s0) { bad.push(`anchors out of order between ${t0}s and ${t1}s: an event cannot land before the one that comes before it`); continue; }
+  const sp = (s1 - s0) / (t1 - t0); speeds.push({ from: t0, to: t1, speed: sp });
+  if (sp > max || sp < 1 / max) bad.push(`${t0.toFixed(2)}-${t1.toFixed(2)} s needs speed ${sp.toFixed(2)}x: past ${(1 / max).toFixed(2)}-${max}x it reads as ${sp > 1 ? 'fast-forward' : 'slow motion'}. Re-make or re-cut this shot instead`);
+}
+speeds.forEach(s => console.log(`  ${s.from.toFixed(2)}-${s.to.toFixed(2)} s: speed ${s.speed.toFixed(3)}x`));
+if (bad.length) { bad.forEach(b => console.log('  - ' + b)); process.exit(2); }
+const srcAt = t => { for (let i = 1; i < knots.length; i++) if (t <= knots[i][0] + 1e-9) { const [t0, s0] = knots[i - 1], [t1, s1] = knots[i]; return s0 + (t - t0) * (s1 - s0) / (t1 - t0); } return srcDur; };
+const outN = Math.round(to * fps), pick = [];
+for (let k = 0; k < outN; k++) pick.push(Math.min(P.n - 1, Math.max(0, Math.floor(srcAt(k / fps) * P.fps + 1e-6))));
+// every source frame, then the chosen real frames in order
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fit-'));
+spawnSync('ffmpeg', ['-v', 'error', '-i', clip, '-fps_mode', 'passthrough', path.join(tmp, 's%05d.png')]);
+const seq = path.join(tmp, 'o'); fs.mkdirSync(seq);
+pick.forEach((s, k) => fs.copyFileSync(path.join(tmp, `s${String(s + 1).padStart(5, '0')}.png`), path.join(seq, `o${String(k).padStart(5, '0')}.png`)));
+const out = opt('out') || clip.replace(/\.[^.]+$/, '') + '.fit.mp4';
+const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', path.join(seq, 'o%05d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', out]);
+fs.rmSync(tmp, { recursive: true, force: true });
+if (r.status) { console.log('ffmpeg failed: ' + r.stderr); process.exit(1); }
+let held = 0, longest = 1, run = 1, dropped = 0;
+for (let k = 1; k < pick.length; k++) { if (pick[k] === pick[k - 1]) { held++; run++; longest = Math.max(longest, run); } else { run = 1; if (pick[k] - pick[k - 1] > 1) dropped += pick[k] - pick[k - 1] - 1; } }
+console.log(`Wrote ${out}: ${outN} frames = ${(outN / fps).toFixed(3)} s (planned ${to} s). Source ${P.n} frames. ${held} held twice, ${dropped} dropped, longest hold ${longest} frames, 0 blended.`);
+for (const [src, dst] of anchors) { const k = Math.round(dst * fps); console.log(`  event at source ${src.toFixed(2)} s now lands on frame ${k} (${(k / fps).toFixed(2)} s): shows source frame ${pick[k] ?? '-'} of ${Math.round(src * P.fps)}`); }
+if (longest > 2) { console.log(`A frame is held ${longest} times in a row: it will stutter. Ease the anchors or re-make the shot.`); process.exit(2); }
+process.exit(0);
