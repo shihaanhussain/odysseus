@@ -136,7 +136,10 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
   let made = true; try { fs.symlinkSync(skill, linked, process.platform === 'win32' ? 'junction' : 'dir') } catch { made = false }
   if (made) {
-    run('through a linked folder: the tool picker talks', /One skill per department|What a professional decides/, L('toolbox.mjs'), 'pick', 'a stick figure short');
+    // the picker needs Node 22.5 (node:sqlite); on older Node it must still speak, with its plain refusal, not exit silently
+    const [nmaj, nmin] = process.versions.node.split('.').map(Number);
+    if (nmaj > 22 || (nmaj === 22 && nmin >= 5)) run('through a linked folder: the tool picker talks', /One skill per department|What a professional decides/, L('toolbox.mjs'), 'pick', 'a stick figure short');
+    else refuse('through a linked folder: the tool picker talks (its Node refusal)', /needs Node 22.5/, L('toolbox.mjs'), 'pick', 'a stick figure short');
     run('through a linked folder: captions talk', /captions\.mjs|style/i, L('captions.mjs'), '--styles');
     run('through a linked folder: the editor talks', /./, L('edit.mjs'), '--list');
     run('through a linked folder: ways talks', /./, L('ways.mjs'));
