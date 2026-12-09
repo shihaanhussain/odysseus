@@ -297,6 +297,7 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
     console.log(`Next for "${p.title}": stage ${i} ${next.title}${next.note ? ` (${next.note})` : ''}\nRead: ${next.guide}${web(next.guide) ? `  (online: ${web(next.guide)})` : ''}\n\n${next.cmds.map(c => '  ' + c).join('\n')}\n${brainFor(d, next.k)}\nThen: ${S('project.mjs')} status ${rel(d)}`);
     process.exit(0);
   }
+  if (o.json) { console.log(JSON.stringify({ title: p.title, for: p.for, shape: p.shape, seconds: p.seconds, post: p.post || '', stages: st.map(({ k, title, state, note }) => ({ k, title, state, note: note || '' })), skipped: p.skip || {} })); process.exit(0); } // for the progress page (agents.mjs show)
   const mark = { done: 'done   ', started: 'started', todo: 'to do  ' };
   console.log(`${p.title} · ${p.for} ${p.shape} · ${p.seconds} s${p.post ? ' · post ' + p.post : ''}\n`);
   st.forEach((s, i) => console.log(`${String(i).padStart(2)}  ${mark[s.state]}  ${s.title.padEnd(18)} ${s.note || ''}`));
