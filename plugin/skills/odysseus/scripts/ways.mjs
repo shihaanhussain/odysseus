@@ -134,7 +134,7 @@ function report({ look = 'any', connected = '', job = '' }) {
   return out.join('\n');
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = args(process.argv.slice(2));
   if (a.say) { console.log('Wrote ' + say(a.say, a._[0] || 'vo.wav')) }
   else console.log(report(a));

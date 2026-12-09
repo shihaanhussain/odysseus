@@ -158,7 +158,7 @@ async function still(t, file, at) {
   const b = await open(pathToFileURL(page).href, 1920, 1080); try { await b.run(`film.draw(${at}),1`); await b.run('paint()'); fs.writeFileSync(file, await b.shot()) } finally { await b.close(); fs.rmSync(dir, { recursive: true, force: true }) }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (isMain) {
   const a = { _: [] }; const L = process.argv.slice(2); for (let i = 0; i < L.length; i++) L[i].startsWith('--') ? (a[L[i].slice(2)] = L[i + 1] && !L[i + 1].startsWith('--') ? L[++i] : true) : a._.push(L[i]);
   if (a.list) { let g = ''; for (const t of [...EDITS].sort((x, y) => x.group.localeCompare(y.group))) { if (t.group !== g) console.log('\n' + (g = t.group)); console.log(`  ${t.id.padEnd(16)} ${t.name} (${t.shape}, ${t.length})`) } process.exit(0) }
