@@ -83,6 +83,7 @@ A campaign is a set of pieces on one idea, run over weeks.
 ## Series
 
 - **Before episode 1:** the series bible: the premise, the characters (characters.md), the world and its rules (world.md), the fixed format (length, opening, how an episode ends) and the arc of the season.
+- **Between episodes** (`guides/series.md`): the last episode's open promise paid in the first 10 s, a recap of 3 s at most, every episode ending on a question, the cast locked, a sound per main character, the running map, covers in one layout, and the quality ladder (1080p clean, 2K acting, 4K directed, IMAX a world) climbed one rung a season.
 - **One project per episode**, made with `loop.mjs next <series> --from <last episode> --as keep`, so characters and world carry over.
 - **Watch the drop between episodes:** if views fall by more than half from one episode to the next, the opening of the series is the problem, not the episode.
 - **The call:** renew for a new season, spin off a favourite character into its own series, or end it well.
