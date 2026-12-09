@@ -151,12 +151,6 @@
    "catches": "a shirt that changes colour between cuts"
   },
   {
-   "role": "costume designer",
-   "duty": "Each costume designed for who the character is: silhouette, colour and how it changes at the turning point; wardrobe then keeps it the same in every shot.",
-   "catches": "a costume that says nothing about the character",
-   "greats": "costume"
-  },
-  {
    "role": "hair and make-up",
    "duty": "Hair parting, length and state per scene; sweat, dust and marks that grow and never reset.",
    "catches": "clean hands after an hour of plaster",
@@ -199,7 +193,8 @@
   {
    "role": "adaptation writer",
    "duty": "For an adapted script (a book, a play, an article, an earlier film): the source named with its rights, what is kept, cut and changed and why, nothing invented as if it were the source.",
-   "catches": "a story claimed as the source that the source never told"
+   "catches": "a story claimed as the source that the source never told",
+   "greats": "writers"
   }
  ],
  "board": [
@@ -358,12 +353,6 @@
    "role": "VFX supervisor",
    "duty": "Every effect on its own pass, checked at normal speed and frame by frame; nothing melts, floats, pops in or passes through.",
    "catches": "fingers that merge, a wall that crumbles at a touch",
-   "greats": "effects"
-  },
-  {
-   "role": "special effects supervisor",
-   "duty": "Practical effects (rain, smoke, dust, fire, breakaway props) planned per shot: done for real where the tool allows, made safe, and repeatable for a retake; otherwise briefed to the VFX supervisor with a real reference.",
-   "catches": "fake-looking rain, smoke or debris with no cause",
    "greats": "effects"
   },
   {
@@ -761,7 +750,8 @@
    "role": "stunt coordinator",
    "duty": "Every action broken into beats (anticipation, contact, recoil), pinned two a second; each beat physically possible.",
    "catches": "a fall that does not land",
-   "light": true
+   "light": true,
+   "greats": "stunts"
   },
   {
    "role": "safety",
@@ -771,7 +761,8 @@
   {
    "role": "fight choreographer",
    "duty": "Moves read on camera: wide for where everyone is, cut on the impact, the hit sold by the reaction and the sound.",
-   "catches": "a fight nobody can follow"
+   "catches": "a fight nobody can follow",
+   "greats": "stunts"
   }
  ],
  "costume": [
@@ -779,7 +770,8 @@
    "role": "costume designer",
    "duty": "Every outfit per character per scene on the cast sheet; it fits the era, the place and the palette; one memorable detail.",
    "catches": "a costume from the wrong film",
-   "light": true
+   "light": true,
+   "greats": "costume"
   },
   {
    "role": "costume continuity",
@@ -792,17 +784,20 @@
    "role": "makeup artist",
    "duty": "The face per scene: sweat, dust, wounds and age that grow with the story and never reset.",
    "catches": "a clean face after the fight",
-   "light": true
+   "light": true,
+   "greats": "makeup"
   },
   {
    "role": "hair stylist",
    "duty": "Parting, length and state per scene, the same across cuts; flyaways where the work is hard.",
-   "catches": "a parting that swaps sides"
+   "catches": "a parting that swaps sides",
+   "greats": "makeup"
   },
   {
    "role": "prosthetics and character effects",
    "duty": "Ageing, creatures and injuries checked frame by frame against the face gate.",
-   "catches": "a wound that moves"
+   "catches": "a wound that moves",
+   "greats": "makeup"
   }
  ],
  "vfx": [
@@ -810,7 +805,14 @@
    "role": "VFX supervisor",
    "duty": "Each effect is a plan before it is a picture: what is real, what is added, the plate, the pass; nothing melts, floats or pops in.",
    "catches": "an effect that looks pasted on",
-   "light": true
+   "light": true,
+   "greats": "effects"
+  },
+  {
+   "role": "special effects supervisor",
+   "duty": "Practical effects (rain, smoke, dust, fire, breakaway props) planned per shot: done for real where the tool allows, made safe, and repeatable for a retake; otherwise briefed to the VFX supervisor with a real reference.",
+   "catches": "fake-looking rain, smoke or debris with no cause",
+   "greats": "effects"
   },
   {
    "role": "compositor",
@@ -828,12 +830,14 @@
    "role": "composer",
    "duty": "Original music written for this film: a theme per character or idea, the tempo set by the cut, the feeling of each scene.",
    "catches": "stock music that could be under anything",
-   "light": true
+   "light": true,
+   "greats": "composers"
   },
   {
    "role": "music editor",
    "duty": "Cuts on the beat and the arc's turns; in like a trailer (a reversed riser), out on a tail (reverb), never a slammed brake (sounddesign.mjs ending).",
-   "catches": "a song that stops dead"
+   "catches": "a song that stops dead",
+   "greats": "composers"
   },
   {
    "role": "music supervisor",

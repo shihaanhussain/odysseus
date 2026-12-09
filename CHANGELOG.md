@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.70.1
+
+- **Crew cards on the craft heads**: the stunt, fight, costume, makeup, hair, prosthetics, VFX, composer and music editor roles carry their greats (Borrow a method), and the adaptation writer borrows from the writers. The costume designer now lives only in the costume craft and the special effects supervisor only in VFX, so neither is listed twice.
+
 ## 3.70.0
 
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
