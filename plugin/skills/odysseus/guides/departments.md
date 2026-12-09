@@ -11,6 +11,52 @@ A film's credits run to thousands of names because every one of them stops a fau
 
 Nobody is skipped in silence. A role on a job it is not needed for is marked so, by name, and the watchdog can see the reason.
 
+## Three levels, and nothing moves until the tree is closed
+
+Every award exists because its craft decides whether a film works, so every craft has a head. A head is an agent. Under the head are its roles (sub-agents), and under every role are its tasks (sub-sub-agents). Each level reports up in a loop:
+
+1. **Tasks** do the work in order: gather, do, measure, audit. Each closes with evidence (a file, a number, a timecode) or "not needed: why".
+2. **Review** is each role's last task. It is the report to the head, and it is refused if any task under it is still open.
+3. **The head** closes when every role's review has closed.
+4. **The stage** passes only when its own head and every craft it hosts have closed. `agents.mjs tree <stage> <folder>` exits 2 until then, and the watchdog refuses the stage on it.
+
+Some roles carry their own tasks. Sound is split into design, Foley, mixing and mastering: gather sounds, spot, insert, layer and shape, check, then review; balance, carve the voice's pocket, pan, check; master to the platform, measure, listen three ways. Every other role gets the standard five.
+
+```
+node scripts/agents.mjs department <stage or craft> <folder>   the sheet: every role, every task, a Done line on each
+node scripts/agents.mjs tree <stage or craft> <folder>         what is still open, and anything reported out of order
+```
+
+## Every award has a head
+
+The 28 agents, plus craft agents that work inside a host stage. A craft agent is listed only when the film needs it, judged from the script, the cast and the pins (a song only when there is one). A craft that does not apply closes its tasks with "not needed: why".
+
+| Award | Head | Where |
+|---|---|---|
+| Best Picture; category rules (animated, documentary, international, live action, short or feature) | producer (purpose), with a category-rules role | purpose |
+| Best Director; the cinematic designer (the overall feel) | **director** (craft) | inside board |
+| Best Actor, Actress, Supporting Actor, Supporting Actress; Best Ensemble (SAG) | **performance** director (craft), with lead, supporting, ensemble, voice and animation-acting roles | inside make |
+| Best Original and Adapted Screenplay | writer (script), with an adaptation writer | script |
+| Best Casting | casting director (crew) | crew |
+| Best Stunt Design (from 2028) | **stunts** coordinator (craft) | inside board |
+| Best Choreography | **choreography** (craft) | inside board |
+| Best Cinematography | cinematographer (camera) and gaffer (light) | camera, light |
+| Best Film Editing | editor | edit |
+| Best Production Design | art director and production designer (look) | look |
+| Best Costume Design | **costume** designer (craft) | inside look |
+| Best Makeup and Hairstyling | **makeup** and hair designer (craft) | inside look |
+| Best Sound | sound designer, with design, Foley, mixing and mastering | sound |
+| Best Voice-Over and Motion Capture | **voice** director (craft): how every line is said, its sync, captured performances | inside sound |
+| Best Original Score; Best Soundtrack and Music Supervision | **score**: composer, music editor, music supervisor (every track fits its scene and is licensed) | inside sound |
+| Best Original Song | **song** writer (craft), only when there is a song | inside sound |
+| Best Visual Effects | **vfx** supervisor (craft): plan, composite, simulation | inside make |
+| Best Poster and Trailer | packager: the thumbnail is the poster, plus the trailer or teaser | package |
+| Best Title Design | publisher: the release kit (title, description, tags, title and end cards) | publish |
+| Scientific and Technical Awards | planner: the tools and the pipeline | plan |
+| Jean Hersholt Humanitarian Award | rights clearer: consent, people first | rights |
+| Irving G. Thalberg Award | archivist: a body of work, kept | archive |
+| The Academy's yes | watchdog, and the critic's second opinion | every stage |
+
 ## Two modes, one crew
 
 Odysseus has two modes (SKILL.md, "Routes by job"). The question is decided at the start, from the maker's words or asked once:

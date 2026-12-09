@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.67.0
+
+- **Every award has a head, and every head has a tree.** Ten craft agents join the 28, each working inside a host stage: director (Best Director, and the cinematic designer who holds the overall feel), performance (lead, supporting, ensemble, voice and animation acting), stunts (Best Stunt Design, from 2028), choreography, costume, makeup and hair, VFX, score (Best Original Score, plus soundtrack and music supervision), voice (voice-over and motion capture) and song. A craft is listed only when the film needs it, judged from the script, the cast and the pins.
+- **Three levels, reporting up in a loop.** Every role (sub-agent) now has its tasks (sub-sub-agents): gather, do, measure, audit, then a review that reports to the head and is refused while any task under it is open. Sound is split into design, Foley, mixing and mastering, each with its own tasks. `agents.mjs tree <stage> <folder>` exits 2 until the stage's whole tree, and every craft it hosts, is closed; the watchdog refuses the stage on it.
+- **The awards map** (guides/departments.md): the 28 agents answer to Best Picture and the category rules (producer), Original and Adapted Screenplay (a new adaptation writer), Casting and Ensemble, Cinematography, Editing, Production Design, Sound, Poster and Trailer (the thumbnail, packager), Title Design (the release kit, publisher), and the Sci-Tech, Humanitarian and Thalberg awards.
+
 ## 3.66.0
 
 - **The audit follows the plan**: the watchdog now holds every stage to the pins, the cast sheets and the strict order. At the board it runs `pins.mjs check` (with the cast folder), writes `order.json` and runs `cast.mjs check`; a missing pins.md is a refusal. At edit, finish and package it measures the film against `order.json` (`pins.mjs verify` with a pin sheet), grades it in numbers (`score.mjs --order`), refuses blended frames (`fit.mjs ghosts`), checks the voice is in sync (`sync.mjs`, when sound/voice.* is there) and measures the sound (`soundcheck.mjs`, finish and package). A missing order.json is a refusal, not a skip.
