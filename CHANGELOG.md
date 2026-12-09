@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.62.1
+
+- `make.mjs --code`: the prompt asks for movement on every beat (a held moment still breathes), after the delivery gate caught three dead holds in the test film.
+
 ## 3.62.0
 
 - **make.mjs --code, tested on a real film.** A 16 s, 9:16 kinetic-type film about Chekhov's gun went from script to a clean frame audit (480 frames, no flags). The test found three faults, now fixed: [PLANT]/[PAYOFF] marks leaked into the voice lines and padded the timing (20 s instead of 16); a thin library style gave an empty design system (the prompt now adds the palette measured from the style's picture, its signature move and its avoid list from the film settings); and a figure built only from the material did not read, so the prompt now says a figure the viewer must recognise keeps a solid silhouette that the material marks. guides/code-film.md has a Tested section and the readable-figures pattern.

@@ -136,7 +136,7 @@ Make a ${Math.round(t)}-second ${shape} film as one self-contained HTML file, dr
 
 **Design system, kept in every scene.** ${design} At most two typefaces (a system stack or one embedded), one palette of 3 to 5 colours, one grid and one margin. [YOU: the one material everything is made of, e.g. paper cut-outs, gold mosaic tiles, ink on wet paper; figures and text are made of it too.] A thing the viewer must recognise (a gun, a face, a glass) keeps a solid, readable silhouette; the material marks it and builds around it, it does not replace the shape.
 
-**One continuous film.** Each scene is made out of the one before: shapes change into the next thing. One strong visual idea per scene, never a pile of effects. Motion has weight: things ease in and settle, a few overshoot, nothing floats at constant speed.
+**One continuous film.** Each scene is made out of the one before: shapes change into the next thing. One strong visual idea per scene, never a pile of effects. Motion has weight: things ease in and settle, a few overshoot, nothing floats at constant speed, and nothing freezes: something moves on every beat, and a held moment still breathes (a swing that settles, a slow drift).
 
 **Scenes, in order:**
 ${rows.join('\n')}
