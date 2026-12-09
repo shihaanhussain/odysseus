@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+- **Faults too small to see are measured** (`scripts/motioncheck.mjs`, guides/audit.md 1b): CADENCE (grain, a texture or an overlay stepping on 2s/3s/4s, every p-th frame changing 1.5x+ the rest), REPEAT (one frame shown twice in a move), POP (the set flashes before the cast, part of the frame changing 4x+ after a cut) and FREEZE, each with its number, planned moments in planned.json, exit 2 on anything unplanned. Learned when a Short's grain stepped on 3s across the whole film and passed the flash check, a 1 fps sheet and spot frames.
+- **Series that feel like one show** (`guides/series.md`, linked from kits.md and the skill's map): each episode pays the last one's open promise in its first 10 s, opens with a recap of 3 s at most from old frames, ends on a question, keeps the cast and say sheet locked, gives each main character a sound motif, carries one running map, and uses one cover layout. Epics get a bible, a world built once and a pilot first. **The quality ladder**: 1080p clean, 2K the characters act, 4K it is directed, IMAX a world, each with the test a viewer passes.
+
 ## 3.67.0
 
 - **Every award has a head, and every head has a tree.** Ten craft agents join the 28, each working inside a host stage: director (Best Director, and the cinematic designer who holds the overall feel), performance (lead, supporting, ensemble, voice and animation acting), stunts (Best Stunt Design, from 2028), choreography, costume, makeup and hair, VFX, score (Best Original Score, plus soundtrack and music supervision), voice (voice-over and motion capture) and song. A craft is listed only when the film needs it, judged from the script, the cast and the pins.

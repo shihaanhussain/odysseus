@@ -40,6 +40,16 @@ node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
 
 Since 3.45.0 the scanner also flags JITTER (the frame rocks back and forth for 4 frames or more), DUP (one frame repeated inside motion: a dropped or doubled frame) and LAZY (a shot held over 2.5 s with nothing moving). Each is a place to look; the watchdog's verdict needs each named as meant, or the cut goes back.
 
+### 1b. Too small to see: measure it (motioncheck.mjs, every cut and the final)
+A one-frame fault does not show on a sheet, a strip or a few spot frames, and a full-frame flash check misses a fault that changes only part of the picture. So numbers decide, never the eye alone:
+```sh
+node scripts/motioncheck.mjs film.mp4 --planned film.planned.json     # exit 2 = an unplanned fault
+```
+- **CADENCE:** a layer stepping on 2s, 3s or 4s (grain, a texture, an overlay, a stepped camera): every p-th frame changes 1.5x+ the others for 1 s or more. Reads as flicker on flat walls and judder in every move. Fix: every overlay layer changes every frame, or not at all. Ramayana Part 1 shipped its first cut with grain on 3s across the whole film; it passed the flash check, a 1 fps sheet and 12 spot frames.
+- **REPEAT:** one frame shown twice in a moving shot (its change under 0.2x the shot's normal), often then a double jump. **POP:** 1-4 frames after a cut, part of the picture (1-60 %) changes 4x+ the shot's normal and stays: the set flashed before the cast. **FREEZE:** 3+ identical frames.
+- Run it on the render before the overlay and on the final: a fault only in the final came from the edit or overlay; a fault in both came from the scene.
+- Every flag is looked at (before, flagged, after). A light change or pose swap on a strike word, a hit shake or a slow-motion hold is planned: put its second in `planned.json`. Everything else is a fix. Then watch the whole film once at real speed, full size.
+
 ## 2. Picture against line (the story)
 - Make a 1-per-second sheet of the cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" -frames:v 1 sheet.jpg` (16:9: `scale=256:144`).
 - Read every caption against its picture: is what we see true at this point of the story? Dead characters never come back; "alone" means alone; the place named is the place shown; one picture per line, in story order.
