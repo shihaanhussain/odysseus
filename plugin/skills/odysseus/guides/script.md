@@ -179,6 +179,17 @@ Check every video climbs these steps: **catch** the eye (colour, motion, light, 
 
 Read your beats with "and then" between them. If that sounds right, the story is a list. Rewrite so each beat joins the last with "but" (something goes wrong) or "therefore" (so they do something). Lists bore; causes pull.
 
+### Chekhov's gun: plant it, then fire it
+
+"If a gun hangs on the wall in the first act, it must go off by the last." Every detail the viewer is asked to notice must matter later, and everything that matters at the end must have been shown earlier.
+
+- **No loose guns.** A name, an object, a number or a strange picture that never comes back is padding. Pay it off, or cut it.
+- **No guns from nowhere.** If the twist, the answer or the ending needs something, show it early, small and in passing, so the payoff feels earned, not random.
+- **Hide it in plain sight.** The plant should look like scenery the first time and like the key the second time. Plant early, pay late: never in the same line.
+- **Mark them in the script.** Put `[PLANT: rope]` on the line that sets it up and `[PAYOFF: rope]` on the line where it matters. The marks are not spoken. `script.mjs --check` flags a plant that never pays off and a payoff that was never planted.
+
+Most scripts need two or three: one for the hook's question, one for the headfake, one for the ending.
+
 ## Step 3. Write the lines
 
 ### Rules for every line

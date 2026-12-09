@@ -54,7 +54,7 @@ if (has('method')) {
   } else for (const [n, f, w] of m.beats) add(n, body * f, w);
   console.log(`${m.name}, ${secs} seconds, about ${Math.round(secs * pace)} words at ${pace} words a second\n`);
   for (const [s, d, n, w] of rows) console.log(`[${clock(s)}] ${n.padEnd(20)} ${String(Math.max(1, Math.round(d * pace))).padStart(4)} words${w ? '  ' + w : ''}`);
-  console.log('\nWrite each line as SEE (picture) and HEAR (words). Label lines with [Beat] so --check can read them.');
+  console.log('\nWrite each line as SEE (picture) and HEAR (words). Label lines with [Beat] so --check can read them.\nChekhov\'s gun: plant every set-up in the first half ([PLANT: x]) and pay it off later ([PAYOFF: x]); cut any detail that goes nowhere.');
   process.exit(0);
 }
 
@@ -103,6 +103,16 @@ if (/(thanks for watching|see you (next time|in the next)|that's (it|all) for)/i
 const lens = sentences.map(s => s.split(/\s+/).length), mean = lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length);
 const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, lens.length));
 if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. Mix very short ones with longer ones.');
+// Chekhov's gun: every [PLANT: x] needs a later [PAYOFF: x], and every payoff an earlier plant (guides/script.md)
+const marks = [...raw.matchAll(/\[(PLANT|PAYOFF):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), at: m.index, line: raw.slice(0, m.index).split('\n').length }));
+const plants = marks.filter(m => m.kind === 'PLANT'), payoffs = marks.filter(m => m.kind === 'PAYOFF');
+if (!marks.length) { if (words.length >= 60) warn("No [PLANT: x] / [PAYOFF: x] marks. Mark each set-up and where it pays off (Chekhov's gun), so nothing is left hanging or comes from nowhere."); }
+else {
+  const loose = plants.filter(p => !payoffs.some(q => q.key === p.key && q.line > p.line)), sudden = payoffs.filter(q => !plants.some(p => p.key === q.key && p.line < q.line));
+  if (loose.length) warn(`Planted but never paid off: ${[...new Set(loose.map(p => p.key))].join(', ')}. Pay it off on a later line, or cut it.`);
+  if (sudden.length) warn(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
+  if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
+}
 const slots = raw.match(/\[YOU:[^\]]*\]/gi) || [];
 if (slots.length) warn(`${slots.length} [YOU: ...] left open. Only the maker can answer these: ${slots.slice(0, 3).join(' ')}`);
 const rawFile = typeof opt('raw') === 'string' ? opt('raw') : path.join(path.dirname(file), 'raw.md');

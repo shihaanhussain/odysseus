@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.52.0
+
+- **Chekhov's gun in every script, by default** (suggested by a maker whose first two scripts felt off until he asked for it). Whatever the shape (triple hook, modern arc, a director's beats), every detail the viewer is asked to notice must pay off later, and every payoff must be set up earlier. Writers mark them `[PLANT: x]` and `[PAYOFF: x]`; `script.mjs --check` names a plant that never pays off and a payoff that was never planted, and asks for marks on any script of 60 words or more. The writer agent, SKILL.md, parts/craft.md, the beat sheets (`script.mjs --method`) and guides/script.md all carry it.
+
 ## 3.51.0
 
 - **Cinematographers** (Direction › Cinematographers, 5,017 styles): 16 new "Shot like ..." styles, each with its own picture, prompt, palette and video plan: Hoyte van Hoytema, Christopher Doyle, Vittorio Storaro, Gordon Willis, Janusz Kamiński, Greig Fraser, Bradford Young, Darius Khondji, Robert Richardson, Sven Nykvist, Conrad Hall, Rodrigo Prieto, Matthew Libatique, Harris Savides, Kazuo Miyagawa and Néstor Almendros. Roger Deakins silhouette and Emmanuel Lubezki roaming moved into the same group (same slugs).
