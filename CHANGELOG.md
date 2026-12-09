@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.63.0
+
+- **Continuous-flight Shorts** (guides/flight.md, scripts/flight.mjs): the measured bar from a frame-by-frame study of 19 Ricks Clips Shorts (the free Ricks Clips style kit by @caesarscales, MIT). The targets: 95 % of frames moving, 4.5 % or fewer dead, 30 % of the picture moving, and a new composition every 2.2 s. Also seven motion layers, camera transitions, story-not-explainer titles, and sound blended under a voice (music about 20 dB down, foley and room tone always) or lifted without one. flight.mjs ports the kit's check to plain JavaScript with ffmpeg (block matching instead of optical flow).
+
 ## 3.62.1
 
 - `make.mjs --code`: the prompt asks for movement on every beat (a held moment still breathes), after the delivery gate caught three dead holds in the test film.
