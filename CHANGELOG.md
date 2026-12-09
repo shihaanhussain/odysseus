@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.59.0
+
+- **4 new styles, 5,021 in all.** A list of 31 classic animation styles was checked against the library: 27 were already there. Added the four that were missing, each with its own picture (Magnific, Nano Banana 2, checked by eye), prompt, video note and measured palette: Erasure Animation (charcoal drawn, erased and redrawn on one sheet), Plexus (dots and lines), Chuckimation (toys tossed in from off-camera) and Animatronic Puppet Film (a practical robotic creature filmed in camera).
+
 ## 3.58.0
 
 - **A film written as code by a model.** New `make.mjs --code script.txt --style <slug> [--bpm 120]` writes one prompt for a code model to write a whole film as one HTML page: one self-contained file drawn from render(t) with seeded randomness so it records frame by frame, a design system from the style, one material everything is made of, one idea per scene, each scene built out of the last (no crossfades), scenes timed from the script and rounded to whole bars with --bpm, text typed exactly, and a list of the choices made plus a frame strip at the end. The patterns come from reading the 703 prompts in awesome-opus5-5-videos (MIT). New guide guides/code-film.md; listed in guides/engines.md and the craft commands.
