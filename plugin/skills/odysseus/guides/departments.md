@@ -9,6 +9,8 @@ A film's credits run to thousands of names because every one of them stops a fau
 3. Before handing in, it fills every `Done:` line with what was done (a file, a number, a timecode) or `not needed: <why>` (one line; a real reason, not "small video").
 4. The watchdog's review reads the sheet. A missing sheet or a blank `Done:` is a refusal: the hand-in goes back.
 
+Some roles name the greats of their craft: the sheet and the brief add "Borrow a method: crew.mjs --<kind> list" under them (editor, cinematographer, writer, production designer, set decorator, costume designer, hair and make-up, sound designer, re-recording mixer, composer, colourist, stunt and physics, VFX and special effects supervisors, second unit director, casting director, producer). `node scripts/crew.mjs list` shows every kind. A card is a method to borrow (Murch's rule of six for a cut, Rydstrom's drop to near-silence), never a shot, design or line to copy.
+
 Nobody is skipped in silence. A role on a job it is not needed for is marked so, by name, and the watchdog can see the reason.
 
 ## Three levels, and nothing moves until the tree is closed
