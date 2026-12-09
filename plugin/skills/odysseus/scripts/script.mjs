@@ -10,6 +10,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tells as humanTells, verdict as humanVerdict } from './humanize.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const M = JSON.parse(fs.readFileSync(path.join(here, 'methods.json'), 'utf8'));
@@ -105,6 +106,11 @@ if (long.length) { warn(`${long.length} sentences over 20 words. Split them:`); 
 const low = ' ' + spoken.toLowerCase().replace(/[’]/g, "'") + ' ';
 const found = M.slop.filter(p => low.includes(p));
 if (found.length) warn(`Chatbot phrases: ${found.join('; ')}. Say it the way you would to a friend.`); else ok('No chatbot phrases found.');
+{ // the humanizer's 23 patterns (guides/humanize.md); the maker's voice.md beside the script overrides a habit it shares
+  const vf = path.join(path.dirname(file), 'voice.md'), H = humanTells(raw, { kind: 'script', sample: fs.existsSync(vf) ? fs.readFileSync(vf, 'utf8') : '' }), V = humanVerdict(H, 'script');
+  if (V.rewrite) warn(`AI-sounding lines (${V.act.length}): ${V.act.slice(0, 4).map(t => `line ${t.line} "${t.quote}" (${t.name})`).join('; ')}. Rewrite them: node scripts/humanize.mjs check ${file}, then guides/humanize.md.`);
+  else ok('No AI-sounding lines (humanize.mjs).');
+}
 const andThen = (low.match(/\band then\b/g) || []).length;
 if (andThen > 1) warn(`"and then" ${andThen} times. Join beats with "but" or "therefore".`);
 const dash = (raw.match(/—/g) || []).length;
