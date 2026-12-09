@@ -15,7 +15,7 @@ Beginners and experienced makers weigh the same in every decision.
 
 ## Product Purpose
 
-Odysseus is a free Claude skill (also for Codex, OpenCode and others) and a library of 5,001 animation, motion and image styles. Each style has an image prompt, a negative prompt and a video plan. Say one sentence and it makes a finished video with its title, description and thumbnail. "Full mode" runs 21 agents from idea to results, stopping for the maker's yes twice.
+Odysseus is a free Claude skill (also for Codex, OpenCode and others) and a library of 5,017 animation, motion and image styles. Each style has an image prompt, a negative prompt and a video plan. Say one sentence and it makes a finished video with its title, description and thumbnail. "Full mode" runs 21 agents from idea to results, stopping for the maker's yes twice.
 
 The website, odysseus.click, exists to get people to install the skill. The gallery, guides and films show what it can do; installing it is the goal.
 
@@ -33,7 +33,7 @@ It is a whole road, not one more skill: idea, research, plan, script, board, loo
 
 ## Capabilities and Constraints
 
-- 5,001 styles, each with a picture, a prompt, a negative prompt and a video plan; 28 guides; 18 style lists; films drawn in code.
+- 5,017 styles, each with a picture, a prompt, a negative prompt and a video plan; 28 guides; 18 style lists; films drawn in code.
 - Free by default: every step runs with free, open-source tools. Paid image, voice or video tools only plug in when the maker already has them, and it asks before spending a credit.
 - Code is MIT; content is CC BY 4.0.
 - Style names that reference creators, characters or brands are references only, with no affiliation.
@@ -54,7 +54,7 @@ The name is Odysseus. Made by Shihaan Hussain Irshad.
 - The launch film: `docs/films/launch.mp4` (35 s, made with the skill).
 - Films drawn in code from style plans: `docs/films/` (31 videos with the launch film; 28 are shown in the gallery).
 - A finished Short made on the full road, with every file behind it: `docs/demo/why-isnt-the-sky-purple.mp4` and `plugin/skills/odysseus/examples/project-sky`.
-- 5,001 style pictures: `docs/img/`.
+- 5,017 style pictures: `docs/img/`.
 - The maker's own notes on what it is for: `VISION.md`.
 - No testimonials, user counts, reviews or press exist yet. Do not invent them.
 

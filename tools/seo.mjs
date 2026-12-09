@@ -89,7 +89,7 @@ export const siteMap = gh => ({
 const href = (root, h) => /^https?:/.test(h) ? h : h[0] === '#' ? root + h : root + h;
 const marks = '<svg viewBox="0 0 54 16" width="54" height="16" aria-hidden="true"><path d="M5 0h4v5h5v4H9v5H5V9H0V5h5z"/><path d="M25 0l7 7-7 7-7-7z"/><path d="M40 14V7a7 7 0 0 1 7-7h6v7a7 7 0 0 1-7 7z"/></svg>';
 export const navBar = (root, gh, here = '') => `<header class="nav" aria-label="Site"><a class="marks" href="${root || './'}" aria-label="Odysseus home">${marks}</a><nav class="links">${[['Styles', 'gallery/'], ['Lists', 'animation-styles/'], ['Guides', 'lifecycle-guide/'], ['Skill', 'claude-skills/'], ['GitHub', gh]].map(([l, h]) => `<a href="${href(root, h)}"${h === here ? ' aria-current="true"' : ''}>${l}</a>`).join('')}</nav><a class="action" href="${root}claude-skills/#install">Install<span aria-hidden="true">→</span></a></header>`;
-// short = style pages (5,001 of them): the guides column lists the first stages and links to the whole road
+// short = style pages (5,017 of them): the guides column lists the first stages and links to the whole road
 export const footBar = (root, gh, n, short = false) => {
   const M = siteMap(gh), col = (t, L) => `<nav aria-label="${t}"><h2>${t}</h2><ul>${L.map(([l, h]) => `<li><a href="${href(root, h)}">${esc(l)}</a></li>`).join('')}</ul></nav>`;
   const G = short ? [...M.guides.slice(0, 8), [`All ${guides.length} guides`, 'lifecycle-guide/#guides']] : M.guides;

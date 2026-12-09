@@ -237,7 +237,7 @@ plugin/            the skill, for Claude Code, Codex and others
 tools/             build script and templates
 ```
 
-The grid pictures in `docs/sprites/` follow the order of `data/styles.json`, so add styles only together with rebuilt sprites.
+The grid pictures in `docs/sprites/` are found by each style's `slot`. After adding styles and their pictures, run `node tools/sprites.mjs` (it gives new styles the next free slots and builds any missing grid picture), then `node tools/build.mjs`.
 
 ## Licence and credits
 
