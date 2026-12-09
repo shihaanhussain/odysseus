@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.72.0
+
+- **The checks pass every time, not just most of the time.** Of the last 60 red checks, none was a broken test still on main: they were Mac jobs cancelled before a Mac machine was free (19), generated pages committed without a rebuild (20), and test failures already fixed in 3.69.0 and 3.71.0.
+  - Checks now run on pull requests and on main only, not on every branch and backup push, so the Mac queue no longer overflows. A newer push to a pull request replaces its older run; runs on main always finish. Each test machine has a 30-minute limit.
+  - `node tools/ready.mjs` rebuilds every generated file (the gallery, guides, plugin files, README and the home page) and runs the checks; `--full` adds the harness test. It names any file that changed when rebuilt.
+  - A push hook (`.githooks/pre-push`, on with `git config core.hooksPath .githooks`) runs it and stops a push whose generated files are stale, so the build and site checks cannot go red for that reason.
+  - CLAUDE.md: use `ready.mjs --full` before merging, turn on the hook once per clone, and open a pull request to have a branch checked.
+
 ## 3.71.0
 
 - **Zero tolerance for jitter, region by region** (`scripts/wobblecheck.mjs`, guides/audit.md 1c, the maker's rule: "even the tiniest should be fixed, then again big ones need it too"). The frame is checked tile by tile at 480 px: TILE-KICK (one region leaves its smooth path for a frame, limit 0.25 px) and TILE-TWOS (a region's lines or texture redrawn on twos against a camera on ones). A flag is never waved through as "sub-pixel" or "noise": the suspected cause is switched off on the same frames and both are measured. Learned when a Short passed the whole-frame checks while its kings' stools juddered from an outline boil on twos (proven: 3x smoother without it) and every strike word carried a 14.5 Hz shake that flipped every frame.

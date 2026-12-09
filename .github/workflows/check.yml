@@ -1,5 +1,15 @@
 name: Check
-on: [push, pull_request]
+# Runs on main and on pull requests only: a run for every branch push (backups included) ran
+# the account out of Mac machines, and those jobs were cancelled before they started.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  # a newer push to the same pull request replaces the older run; runs on main always finish
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -10,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: node tools/build.mjs
-      - name: Built files are up to date
+      - name: Built files are up to date (if not, run node tools/ready.mjs and commit)
         run: git diff --exit-code --stat
       - run: node tools/check.mjs
   site:
@@ -24,7 +34,7 @@ jobs:
         working-directory: site
       - run: npm run build
         working-directory: site
-      - name: Published home page is up to date
+      - name: Published home page is up to date (if not, run node tools/ready.mjs and commit)
         run: git diff --exit-code --stat docs/index.html
   harness:
     # the skill alone, on every system, as any assistant would run it
@@ -37,6 +47,7 @@ jobs:
           - {os: macos-latest, node: 22}
           - {os: windows-latest, node: 22}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:

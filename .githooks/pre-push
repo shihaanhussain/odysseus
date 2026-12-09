@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a push whose generated files are stale (docs/, plugin files, README, home page).
+# Turn on once per clone: git config core.hooksPath .githooks
+exec node tools/ready.mjs --hook
