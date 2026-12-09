@@ -46,6 +46,8 @@ Checked 2026-12-09 in the connectors' own model lists. This is the "block it wit
 | Runway (seedance-2.5, seedance-2.5-flash, minimax-h3, happywan) | Yes | Same models; check the workspace has credits (`whoami`) |
 | vidIQ `vidiq_generate_video` | Only minimax-h3 (up to 3) and gemini-omni-flash (1, no images) | Not Seedance: use Magnific or Runway for this method |
 
+The whole route, step by step with its real prices: guides/ai-video.md, "Camera reference"; the move itself comes from `scripts/blockout.mjs`.
+
 Without a reference video, the fallback is a start frame plus one written camera move (Seedance's `cameraMotion` values such as `orbitLeft` or `pushIn`), which is less exact.
 
 ## Before you pick a model, every time

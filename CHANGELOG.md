@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.68.0
+
+The storybook test shot (an 8 s orbit round a painted clockmaker, 2026-12-09) was made by hand around Odysseus. Its steps are now part of the skill:
+
+- **Grey-box camera moves** (scripts/blockout.mjs): a small JSON (room and window, boxes, stand-ins, camera path, length, fps) becomes a headless Blender script, a camera-move mp4 for a video reference, and its first and last frames. Paths: orbit, push in, pull out, truck, pan, crane, static, keyed on every frame so an orbit keeps its arc. A foreground pillar is sized to fill the frame for a pillar wipe; the camera passes it at full speed and the script reports when the wipe starts and ends. It refuses what a reference video cannot be (under 24 fps, under 2 s or over 30 s).
+- **The camera-reference route** (guides/ai-video.md, "Camera reference"; guides/blender.md): blockout, start frame painted over the first frame with the character sheet, Seedance 2.5 with image and video references and a prompt that says what each controls, the pillar-wipe join, and the real prices (4,160 credits for 8 s at 720p with one video reference, 8,640 at 1080p; 4,530 for the whole test shot).
+- **A fuller drafted breakdown** (brain.mjs study): the draft from 3.65.0 now also gives the shot rhythm (first third against last third), the held shot, a likely end card, shots that return to an earlier look, repeated phrases, the light key, the title, the like rate and how often something new happens, every line marked (auto).
+- **The series bible as one file** (scripts/series.mjs, guides/kits.md): series.json holds the style prompt, the character and location cards word for word, the approved reference pictures, the clip price and each episode's shot list. `check` refuses blank cards, unapproved or missing pictures and shots naming someone not in the bible; `budget` totals clips × price × expected retakes per episode; `episode` writes each episode's brief from the bible and refuses until the maker has said yes to the budget. `loop.mjs channel --kind series` now makes series.json.
+
 ## 3.67.0
 
 - **Every award has a head, and every head has a tree.** Ten craft agents join the 28, each working inside a host stage: director (Best Director, and the cinematic designer who holds the overall feel), performance (lead, supporting, ensemble, voice and animation acting), stunts (Best Stunt Design, from 2028), choreography, costume, makeup and hair, VFX, score (Best Original Score, plus soundtrack and music supervision), voice (voice-over and motion capture) and song. A craft is listed only when the film needs it, judged from the script, the cast and the pins.
