@@ -119,7 +119,11 @@ if (o.code) {
   const shots = readScript(o.code), shape = o.shape || '16:9', fps = +(o.fps || 30), bpm = +(o.bpm || 0);
   const tech = { canvas: 'Canvas 2D', svg: 'SVG', threejs: 'three.js (one import from a CDN is allowed)', webgl2: 'WebGL2 and plain JavaScript' }[o.tech || 'canvas'] || String(o.tech);
   const r = spawnSync(process.execPath, [path.join(here, 'find.mjs'), '--prompt', o.style, '--subject', 'x', '--shape', shape, '--short', 'yes'], { encoding: 'utf8' });
-  const design = ((r.stdout || '').match(/Visual style:[^]*?(?=Make the style|$)/) || [st.look])[0].trim();
+  let design = ((r.stdout || '').match(/Visual style:[^]*?(?=Make the style|$)/) || [st.look])[0].trim();
+  // the film settings know more than a thin library line: the palette measured from the style's own picture, its signature move and what it avoids
+  try { const L = (await import('./looks.mjs')).look(o.style); if (L) { const pl = L.plan || {}; design += `${pl.move ? ` Signature move: ${pl.move}${pl.own ? ' (' + pl.own + ')' : ''}.` : ''}${!/Palette:/.test(design) && L.palette?.length ? ` Palette, measured from the style's own picture: ${L.palette.slice(0, 5).join(', ')}.` : ''}${pl.avoid && !/Avoid:/.test(design) ? ` Avoid: ${pl.avoid}.` : ''}`; } } catch { /* the library line alone */ }
+  const unmark = x => String(x || '').replace(/\s*\[(PLANT|PAYOFF):[^\]]*\]/gi, '').trim();
+  shots.forEach(s => { s.hear = unmark(s.hear); s.see = unmark(s.see); s.text = unmark(s.text).replace(/[.\s]+$/, ''); });
   let t = 0; const beat = bpm ? 60 / bpm : 0;
   const rows = shots.map((s, i) => { let secs = Math.max(2, Math.round(words(s.hear) / 2.5 + 0.5)); if (beat) secs = Math.max(beat * 4, Math.round(secs / (beat * 4)) * beat * 4); const a = t; t += secs; return `${i + 1}. ${a.toFixed(1)}–${t.toFixed(1)} s. Shows: ${(s.see || s.hear || '').replace(/[.\s]+$/, '')}.${s.text ? ` On-screen text, exactly: "${s.text}".` : ''}${s.hear ? ` Voice line: "${s.hear}"` : ''}\n   The one idea of this scene: [YOU: one visual idea${i ? "" : ", e.g. the numbers stack into the glass"}].${i ? ' It is built out of the last frame of scene ' + i + ' (a shape grows, a mask wipes, a mark becomes the next object), never a crossfade or a cut to black.' : ''}`; });
   const md = `# Prompt: a ${Math.round(t)}-second film written as code
@@ -130,7 +134,7 @@ Paste everything below into a model that writes code (one go, no questions). Fil
 
 Make a ${Math.round(t)}-second ${shape} film as one self-contained HTML file, drawn with ${tech}. No other files: no images, fonts, video or libraries except what is named here. Every frame comes from one function of time, render(t), with seeded random numbers, so the film looks the same every time and can be recorded frame by frame at ${fps} fps. Add a play/pause key and a ?t= link to jump to any second.
 
-**Design system, kept in every scene.** ${design} At most two typefaces (a system stack or one embedded), one palette of 3 to 5 colours, one grid and one margin. [YOU: the one material everything is made of, e.g. paper cut-outs, gold mosaic tiles, ink on wet paper; figures and text are made of it too.]
+**Design system, kept in every scene.** ${design} At most two typefaces (a system stack or one embedded), one palette of 3 to 5 colours, one grid and one margin. [YOU: the one material everything is made of, e.g. paper cut-outs, gold mosaic tiles, ink on wet paper; figures and text are made of it too.] A thing the viewer must recognise (a gun, a face, a glass) keeps a solid, readable silhouette; the material marks it and builds around it, it does not replace the shape.
 
 **One continuous film.** Each scene is made out of the one before: shapes change into the next thing. One strong visual idea per scene, never a pile of effects. Motion has weight: things ease in and settle, a few overshoot, nothing floats at constant speed.
 

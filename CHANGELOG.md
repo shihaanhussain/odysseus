@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.62.0
+
+- **make.mjs --code, tested on a real film.** A 16 s, 9:16 kinetic-type film about Chekhov's gun went from script to a clean frame audit (480 frames, no flags). The test found three faults, now fixed: [PLANT]/[PAYOFF] marks leaked into the voice lines and padded the timing (20 s instead of 16); a thin library style gave an empty design system (the prompt now adds the palette measured from the style's picture, its signature move and its avoid list from the film settings); and a figure built only from the material did not read, so the prompt now says a figure the viewer must recognise keeps a solid silhouette that the material marks. guides/code-film.md has a Tested section and the readable-figures pattern.
+
 ## 3.61.0
 
 - **Making a game with Blender and Claude** (guides/game.md): pick the engine first (Godot by default: free, open source, plain-text scenes; Unity, Unreal, Bevy compared), grey box at true scale and walk it before modelling, one hero model through the whole pipeline first, then kits on a grid. Triangle and texture budgets by importance and distance, UVs and texel density, LOD steps, collision proxies, naming (SM_, SK_, MAT_, AN_, UCX_), export settings per engine with a 1 m reference cube, a Blender check to run before export, and what each genre stresses. The trailer comes from the same models through the film road. From the game half of arjun988/blender-skills (MIT), in our own words.
