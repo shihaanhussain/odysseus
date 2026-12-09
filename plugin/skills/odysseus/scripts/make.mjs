@@ -6,6 +6,8 @@
 //        For each shot of a board script: a start-still prompt, a motion prompt, how many clips, and the credits.
 //   node scripts/make.mjs --lint "the motion prompt"      (or --lint prompts.txt, one prompt per line)
 //   node scripts/make.mjs --lint "the still prompt" --still   checks a realistic start still (gear words, hype, golden light, the edge-to-edge ending)
+//   node scripts/make.mjs --code script.txt --style <slug> [--shape 9:16] [--bpm 120] [--fps 30] [--tech canvas|svg|threejs|webgl2] [--out code-prompt.md]
+//        One prompt for a model that writes the whole film as code: one HTML file, render(t), scenes timed (to the bar with --bpm). guides/code-film.md
 //   node scripts/make.mjs --shoot script.txt [--out shoot.md]
 //        Filming order grouped by place (AT: field) and camera set-up, widest first, with a checklist.
 import './oops.js'; // plain-English errors
@@ -109,6 +111,42 @@ if (o.video) {
 }
 
 // ---- shooting order
+// ---- one prompt for a model that writes the whole film as code (guides/code-film.md)
+if (o.code) {
+  if (!o.style) { console.error('Add --style <slug> (find one with node scripts/find.mjs "words")'); process.exit(1); }
+  const { S } = await (await import('./brain-store.js')).withBrain(JSON.parse(fs.readFileSync(path.join(here, '..', 'styles.json'), 'utf8')));
+  const st = S.find(x => x.slug === o.style); if (!st) { console.error(`No style "${o.style}". Find one with node scripts/find.mjs`); process.exit(1); }
+  const shots = readScript(o.code), shape = o.shape || '16:9', fps = +(o.fps || 30), bpm = +(o.bpm || 0);
+  const tech = { canvas: 'Canvas 2D', svg: 'SVG', threejs: 'three.js (one import from a CDN is allowed)', webgl2: 'WebGL2 and plain JavaScript' }[o.tech || 'canvas'] || String(o.tech);
+  const r = spawnSync(process.execPath, [path.join(here, 'find.mjs'), '--prompt', o.style, '--subject', 'x', '--shape', shape, '--short', 'yes'], { encoding: 'utf8' });
+  const design = ((r.stdout || '').match(/Visual style:[^]*?(?=Make the style|$)/) || [st.look])[0].trim();
+  let t = 0; const beat = bpm ? 60 / bpm : 0;
+  const rows = shots.map((s, i) => { let secs = Math.max(2, Math.round(words(s.hear) / 2.5 + 0.5)); if (beat) secs = Math.max(beat * 4, Math.round(secs / (beat * 4)) * beat * 4); const a = t; t += secs; return `${i + 1}. ${a.toFixed(1)}–${t.toFixed(1)} s. Shows: ${(s.see || s.hear || '').replace(/[.\s]+$/, '')}.${s.text ? ` On-screen text, exactly: "${s.text}".` : ''}${s.hear ? ` Voice line: "${s.hear}"` : ''}\n   The one idea of this scene: [YOU: one visual idea${i ? "" : ", e.g. the numbers stack into the glass"}].${i ? ' It is built out of the last frame of scene ' + i + ' (a shape grows, a mask wipes, a mark becomes the next object), never a crossfade or a cut to black.' : ''}`; });
+  const md = `# Prompt: a ${Math.round(t)}-second film written as code
+
+Paste everything below into a model that writes code (one go, no questions). Fill every [YOU: ...] first.
+
+---
+
+Make a ${Math.round(t)}-second ${shape} film as one self-contained HTML file, drawn with ${tech}. No other files: no images, fonts, video or libraries except what is named here. Every frame comes from one function of time, render(t), with seeded random numbers, so the film looks the same every time and can be recorded frame by frame at ${fps} fps. Add a play/pause key and a ?t= link to jump to any second.
+
+**Design system, kept in every scene.** ${design} At most two typefaces (a system stack or one embedded), one palette of 3 to 5 colours, one grid and one margin. [YOU: the one material everything is made of, e.g. paper cut-outs, gold mosaic tiles, ink on wet paper; figures and text are made of it too.]
+
+**One continuous film.** Each scene is made out of the one before: shapes change into the next thing. One strong visual idea per scene, never a pile of effects. Motion has weight: things ease in and settle, a few overshoot, nothing floats at constant speed.
+
+**Scenes, in order:**
+${rows.join('\n')}
+
+${bpm ? `**Music: ${bpm} BPM.** One beat is ${(beat * 1000).toFixed(0)} ms; every scene above is a whole number of bars. Big changes land on a downbeat, the biggest on the drop at [YOU: second of the drop]. Small movements follow the beats in between.\n\n` : ''}**Text and numbers** are typed exactly as written above, never invented. Keep them inside the safe area of a ${shape} frame.
+
+**Avoid** the marks of a generic AI film: soft gradient blobs, glassy cards for no reason, emoji, random particles that mean nothing, a logo spinning in space, everything fading in at once, text that is hard to read.
+
+**When done,** say in a short list which choices you made (timing, typefaces, colours, the idea per scene), and render a strip of one frame every 2 seconds so the whole film can be checked at a glance.
+`;
+  if (o.out && o.out !== true) { fs.writeFileSync(o.out, md); console.log(`Wrote ${o.out}: ${shots.length} scenes, ${Math.round(t)} s.`); } else console.log(md);
+  process.exit(0);
+}
+
 if (o.shoot) {
   const shots = readScript(o.shoot);
   const size = s => { const w = ' ' + s.toLowerCase().replace(/[,;]/g, ' ') + ' '; return /\b(ews|extreme wide|establishing)\b/.test(w) ? 0 : /\b(ws|wide)\b/.test(w) ? 1 : /\b(fs|full)\b/.test(w) ? 2 : /\b(ecu|extreme close|insert|ins|macro)\b/.test(w) ? 6 : /\b(mcu|medium close)\b/.test(w) ? 4 : /\b(cu|close|bcu)\b/.test(w) ? 5 : /\b(ms|medium|mid)\b/.test(w) ? 3 : 3; };

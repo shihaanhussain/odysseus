@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.58.0
+
+- **A film written as code by a model.** New `make.mjs --code script.txt --style <slug> [--bpm 120]` writes one prompt for a code model to write a whole film as one HTML page: one self-contained file drawn from render(t) with seeded randomness so it records frame by frame, a design system from the style, one material everything is made of, one idea per scene, each scene built out of the last (no crossfades), scenes timed from the script and rounded to whole bars with --bpm, text typed exactly, and a list of the choices made plus a frame strip at the end. The patterns come from reading the 703 prompts in awesome-opus5-5-videos (MIT). New guide guides/code-film.md; listed in guides/engines.md and the craft commands.
+
 ## 3.57.0
 
 An audit compared what each stage promises with what the code enforces. Six promises were not enforced; now they are, each as a gate that a hand mark cannot skip:

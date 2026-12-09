@@ -125,6 +125,7 @@ Never stop and never fake a result for a missing tool (stats, image or video mod
 | The optional MCP server, for a host that takes MCP servers but will not run the skill's commands: the six tools, how to add it (the skill works fully without it) | `guides/mcp.md` |
 | The departments behind every agent and the two modes, the sin catalogue (everything that can be wrong and who catches it) | `guides/departments.md`, `guides/faults.md` |
 | The watchdog, the audit, the kits for ads and series, Remotion films, remaking a video, the QA checklist | `guides/watchdog.md`, `guides/audit.md`, `guides/kits.md`, `guides/remotion.md`, `guides/remake.md`, `guides/qa-checklist.md` |
+| A whole film written as code by a model (one HTML page, recorded): the prompt that works, from `make.mjs --code` | `guides/code-film.md` |
 | Everything | open every file above |
 
 ## Names
