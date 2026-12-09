@@ -18,6 +18,9 @@ run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
 run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', '--sheet', 'flags.jpg');
+// review sheets label frames with drawtext; an ffmpeg without it (Homebrew's on a Mac) still makes them, unlabelled
+run('colour sheet (labelled, or unlabelled where ffmpeg has no drawtext)', /wrote .*shot/, S('grade.mjs'), '--sheet', 'o.mp4', 'grade sheet.jpg');
+run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /pages [1-9]/, '--input-type=module', '-e', `const u = await import('node:url'), { frameGrids } = await import(u.pathToFileURL(${JSON.stringify(S('study.js'))}).href), r = frameGrids('o.mp4', 'study out', 2, 12); console.log('pages ' + r.pages)`);
 { // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
   ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');
@@ -97,8 +100,8 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   { const bf = path.join(d, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' }; let t = fs.readFileSync(bf, 'utf8'); for (const [k, v] of Object.entries(F)) t = t.replace(new RegExp('\\*\\*' + k + ':\\*\\*[^\\n]*'), '**' + k + ':** ' + v); fs.writeFileSync(bf, t); }
   refuse('the maker cannot approve before the watchdog', /watchdog has not approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   refuse('a blank department sheet is refused', /department sheet/, S('agents.mjs'), 'gate', 'purpose', d);
-  run('department sheet', /3 roles/, S('agents.mjs'), 'department', 'purpose', d);
-  { const f = path.join(d, 'departments', 'purpose.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^Done: $/gm, 'Done: checked against brief.md')); }
+  run('department sheet', /4 roles/, S('agents.mjs'), 'department', 'purpose', d);
+  { const f = path.join(d, 'departments', 'purpose.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked against brief.md')); }
   run('hand-in goes to the watchdog', /Handed to the watchdog/, S('agents.mjs'), 'gate', 'purpose', d);
   fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
@@ -128,5 +131,20 @@ refuse('missing picture is refused in plain words', /not found|no file|cannot fi
 refuse('missing film page is refused in plain words', /not found|no file|cannot find/i, S('render.mjs'), 'gone.html', 'z.mp4');
 refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4', 'z.mp4', '--style', 'warli');
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
+{ // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
+  // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
+  const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
+  let made = true; try { fs.symlinkSync(skill, linked, process.platform === 'win32' ? 'junction' : 'dir') } catch { made = false }
+  if (made) {
+    run('through a linked folder: the tool picker talks', /One skill per department|What a professional decides/, L('toolbox.mjs'), 'pick', 'a stick figure short');
+    run('through a linked folder: captions talk', /captions\.mjs|style/i, L('captions.mjs'), '--styles');
+    run('through a linked folder: the editor talks', /./, L('edit.mjs'), '--list');
+    run('through a linked folder: ways talks', /./, L('ways.mjs'));
+  } else console.log('skip  linked folder (this system will not make a link)');
+  // and no script may bring the bug back: a start check has to compare real paths
+  const unresolved = fs.readdirSync(path.join(skill, 'scripts')).filter(f => /\.m?js$/.test(f)).filter(f => fs.readFileSync(S(f), 'utf8').split('\n').some(l => /path\.resolve\(process\.argv\[1\]\)/.test(l) && /import\.meta\.url/.test(l) && !/realpathSync/.test(l)));
+  if (unresolved.length) bad++; console.log((unresolved.length ? 'FAIL' : 'ok  ') + ' every start check compares real paths' + (unresolved.length ? ': ' + unresolved.join(', ') : ''));
+  if (made) fs.rmSync(linked, { recursive: false, force: true });
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

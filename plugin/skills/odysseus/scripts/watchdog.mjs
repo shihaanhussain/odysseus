@@ -94,6 +94,8 @@ function review(k, dir) {
       ran.push(`department sheet: ${blank ? blank + ' duties blank' : weak.length ? weak.length + ' duties without evidence' : 'every duty answered with evidence'}`);
       if (blank) bad.push(`departments/${k}.md: ${blank} duties with no Done line (what was done, or "not needed: why")`);
       if (weak.length) bad.push(`departments/${k}.md: ${weak.length} Done line${weak.length > 1 ? 's' : ''} with no evidence (${weak[0].slice(0, 60)}): name the file, the number or the timecode that shows it was done, or write "not needed: <why>"`); } }
+  // the whole tree: every role's tasks closed, each review after the work under it, and every craft this stage hosts (agents.mjs tree)
+  { const t = run('agents.mjs', ['tree', k, d]); if (t.status === 2) { bad.push('the tree is not closed (agents.mjs tree ' + k + '): ' + ((t.stdout.match(/^Not closed:.*$/m) || [''])[0]).slice(0, 160)); ran.push('tree: open'); } else if (t.status === 0) ran.push('tree: closed (' + ((t.stdout.match(/closed: (.*).$/m) || [, k])[1]) + ')'); }
   // the delivered file says what the script says: the transcript diff (transcript.mjs) on a finish, package or publish, when whisper.cpp is here
   if (['finish', 'package', 'publish'].includes(k) && film && fs.existsSync(path.join(d, 'script.txt'))) { const tr = run('transcript.mjs', [film, path.join(d, 'script.txt')]); if (tr.status === 1 && /No whisper/.test(tr.stderr || '')) ran.push('transcript diff (transcript.mjs): not run, no whisper.cpp on this machine (the words are checked by ear: say.mjs, the muted and the sound pass)'); else { say('the words heard against the script (transcript.mjs)', tr); L.push((tr.stdout.match(/^Transcript:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); } }
   // measured eye checks (3.47.0): each skips with a note when its free model is not installed, and never installs it
@@ -124,6 +126,27 @@ function review(k, dir) {
   if (k === 'sound') { const mix = newest(d, 'sound', /mix\.(wav|mp3|flac|m4a)$/i); if (mix) say('mix check (mix.mjs --check)', run('mix.mjs', ['--check', mix])); else bad.push('no sound/mix.* to check'); }
   if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)) { const t = fs.readFileSync(f, 'utf8'); const hype = (t.match(/\b(cinematic|epic|8k|masterpiece|hyperrealistic|stunning|breathtaking|mind-blowing|insane)\b/gi) || []); ran.push(`hype words in the script: ${hype.length}`); if (hype.length) bad.push('hype words: ' + [...new Set(hype.map(x => x.toLowerCase()))].join(', ')); const own = run('script.mjs', ['--check', f]); if (run('script.mjs', ['--check', f, '--story']).status === 2) bad.push('a story rule fails (Chekhov, bookend, info-dump or all-a-dream): script.mjs --check script.txt --story'); ran.push(`script check: ${(own.stdout.match(/\d+%[^\n]*/) || [own.status === 0 ? 'pass' : 'see script.mjs --check'])[0]}`); } }
   if (k === 'package') { const th = newest(d, 'out', /thumb|cover/i); if (!th) bad.push('no thumbnail in out/'); else ran.push('thumbnail: ' + path.basename(th)); }
+  // the plan is the audit's yardstick (3.66.0): pins, cast sheets and the strict order are checked at the board, and every cut and
+  // export is measured against them, never against an opinion: verify against order.json, the graded numbers, no blended frames,
+  // the voice in sync, the sound measured. A missing pins.md or order.json is a refusal, not a skip (guides/pins.md).
+  const pinsF = ['board/pins.md', 'pins.md'].map(f => path.join(d, f)).find(fs.existsSync), orderF = ['board/order.json', 'order.json'].map(f => path.join(d, f)).find(fs.existsSync);
+  if (k === 'board') {
+    if (!pinsF) bad.push('no pins: node scripts/pins.mjs sheet script.txt --out ' + path.join(d, 'board', 'pins.md') + ' (a pin for every state of every shot: camera, light, words, who is where, body, face, background, objects, sound)');
+    else { say('pins: every shot, every state, one camera move a shot (pins.mjs check)', run('pins.mjs', ['check', pinsF, '--cast', path.join(d, 'cast')])); const o = run('pins.mjs', ['order', pinsF, '--out', path.join(path.dirname(pinsF), 'order.json')]); say('the strict order written (pins.mjs order)', o); }
+    say('cast sheets, one per main, side and recurring model (cast.mjs check)', run('cast.mjs', ['check', d]));
+  }
+  if (['edit', 'finish', 'package'].includes(k) && film) {
+    if (!orderF) bad.push('no order.json: the board stage writes it (pins.mjs order board/pins.md); without it the cut cannot be held to the plan');
+    else {
+      const v = run('pins.mjs', ['verify', orderF, film, '--sheet', path.join(wd, `${k}-pins.jpg`)]); say('the film against the pins and the order (pins.mjs verify)', v); L.push((v.stdout.match(/^Pin sheet:.*$/m) || [''])[0]);
+      measured('measured grade, every number against its threshold (score.mjs --order)', 'score.mjs', [film, '--order', orderF, '--json', path.join(wd, `${k}-score.json`)], /^Grade:.*$/m, 'the numbers are the check: install ffmpeg');
+    }
+    measured('no blended or made-up frames (fit.mjs ghosts)', 'fit.mjs', ['ghosts', film], /^(No blended frames|.*blended frame).*$/m, 'the eye check stands: step through every cut frame by frame');
+    const sd = path.join(d, 'sound'), voice = fs.existsSync(sd) ? fs.readdirSync(sd).filter(f => /^voice.*\.(wav|mp3|flac|m4a)$/i.test(f)).map(f => path.join(sd, f))[0] : null;
+    if (voice) measured('the voice in sync with the picture, start to end (sync.mjs)', 'sync.mjs', [film, '--voice', voice], /^In sync:.*$/m, 'the eye check stands: the strike words watched against their pins');
+    else ran.push('voice sync (sync.mjs): no sound/voice.* stem (a film with no voice, or name the stem voice.wav)');
+    if (k !== 'edit') measured('the sound, measured: mastering, bed under the voice, air, hits, clipping (soundcheck.mjs)', 'soundcheck.mjs', [film, '--json', path.join(wd, `${k}-sound.json`)], /^.*(with a voice|no voice):.*$/m, 'the ear check stands: the sound pass with good headphones');
+  }
   // 3. write the review page
   const fresh = latestChange(d, stage.files || []), now = Date.now();
   const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), ...(toName.length ? ['', '## Frames to account for (each timecode named in the notes as meant, with why, or it is refused)', ...toName.map(x => '- ' + x)] : []), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : 'pending'}`, ''];

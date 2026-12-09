@@ -1,5 +1,6 @@
 // Measures a video the same way every time, so a reference and the maker's own version can be compared number by number.
 // Needs ffmpeg; yt-dlp for links; whisper.cpp for the words (WHISPER_CLI and WHISPER_MODEL, or the usual install places).
+import { label } from './drawtext.mjs';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -48,7 +49,7 @@ export function measure(video, out, { threshold = 0.3, frames = true, grids = fa
   const palette = [...new Set([0, 1, 2, 3, 4, 5].map(i => cols[Math.round(i * (cols.length - 1) / 5)]).filter(Boolean))];
   if (frames && shots.length) ff(['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(out, 'shot-%03d.jpg'), '-vf', `scale=320:-2,pad=iw+6:ih+6:3:3:white,tile=6x${Math.ceil(shots.length / 6)}`, '-frames:v', '1', '-q:v', '4', path.join(out, 'sheet.jpg')]);
   // the strip: a frame every half second (every second past 90 s) with its time, so moves and captions show, not only cuts
-  if (frames) { const step = seconds > 90 ? 1 : 0.5, n = Math.min(200, Math.ceil(seconds / step)), cols = 10; ff(['-y', '-loglevel', 'error', '-i', video, '-vf', `fps=${1 / step},scale=150:-2,drawtext=text='%{pts\\:hms}':x=2:y=2:fontsize=13:fontcolor=yellow:box=1:boxcolor=black,tile=${cols}x${Math.ceil(n / cols)}`, '-frames:v', '1', '-q:v', '4', path.join(out, 'strip.jpg')]) }
+  if (frames) { const step = seconds > 90 ? 1 : 0.5, n = Math.min(200, Math.ceil(seconds / step)), cols = 10; ff(['-y', '-loglevel', 'error', '-i', video, '-vf', `fps=${1 / step},scale=150:-2${label(`drawtext=text='%{pts\\:hms}':x=2:y=2:fontsize=13:fontcolor=yellow:box=1:boxcolor=black`)},tile=${cols}x${Math.ceil(n / cols)}`, '-frames:v', '1', '-q:v', '4', path.join(out, 'strip.jpg')]) }
   const lens = shots.map(s => s.end - s.start);
 
   // sound: loudness, pauses, every word with its time
@@ -170,7 +171,7 @@ export function soundHits(video, words, cuts) {
 export function frameGrids(video, out, seconds, fps) {
   const dir = path.join(out, 'frames'); fs.mkdirSync(dir, { recursive: true });
   const step = Math.max(1, Math.ceil(seconds * (fps || 30) / 1800)), sel = step > 1 ? `select='not(mod(n\\,${step}))',` : '';
-  ff(['-y', '-loglevel', 'error', '-i', video, '-vf', `${sel}scale=180:-2,drawtext=text='%{pts\\:hms}':x=2:y=2:fontsize=12:fontcolor=yellow:box=1:boxcolor=black,tile=8x6`, '-q:v', '5', path.join(dir, 'grid-%03d.jpg')]);
+  ff(['-y', '-loglevel', 'error', '-i', video, '-vf', `${sel}scale=180:-2${label(`drawtext=text='%{pts\\:hms}':x=2:y=2:fontsize=12:fontcolor=yellow:box=1:boxcolor=black`)},tile=8x6`, '-q:v', '5', path.join(dir, 'grid-%03d.jpg')]);
   return { dir, step, pages: fs.readdirSync(dir).filter(f => f.startsWith('grid-')).length };
 }
 // A cut is a frame whose change score spikes above its neighbours. A fixed threshold misses cuts between shots that share

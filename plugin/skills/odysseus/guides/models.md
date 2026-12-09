@@ -34,12 +34,26 @@ When the maker asks for a total before the tool's own estimate can run, quote fr
 
 For "redraw" (`parts/make.md`, "Bring your own art"), use an image model that takes a reference image and keeps its shapes: GPT Image 2 (in ChatGPT or through its API), Google's Nano Banana image model (in Gemini or Flow, which also takes several references), or a restyle tool that keeps the layout (Magnific's restyle, Flux Kontext). Give the maker's drawing as the reference, not as a loose "inspired by". Make one picture, compare it with the drawing side by side, and only then the rest. To move it, animate the approved picture with an image-to-video model from the table above, or cut it into parts and move them in code (free, and the shapes never drift).
 
+## A camera-reference video (a recorded 3D move the model copies)
+
+Checked 2026-12-09 in the connectors' own model lists. This is the "block it with cubes, record the camera, let the model copy the move" method (study #6).
+
+| Route | Takes a reference video? | Notes |
+|---|---|---|
+| Seedance 2.5 through Magnific (`bytedance-seedance-pro-2.5`) | Yes, up to 10 videos (2 to 30 s, mp4 or mov, at least 24 fps), plus up to 30 images | The best route. A start frame cannot go with references, so give the start picture as an image reference and say in the prompt what each reference controls. Video references raise the price: estimate first. |
+| Seedance 2.5 Flash, 2.0, 2.0 Fast, 2.0 Mini through Magnific | Yes, up to 3 to 5 videos | Cheaper drafts of the same method |
+| MiniMax H3 Max through Magnific | Yes, up to 3 | Fast drafts; Magnific itself prefers Seedance for the final look |
+| Runway (seedance-2.5, seedance-2.5-flash, minimax-h3, happywan) | Yes | Same models; check the workspace has credits (`whoami`) |
+| vidIQ `vidiq_generate_video` | Only minimax-h3 (up to 3) and gemini-omni-flash (1, no images) | Not Seedance: use Magnific or Runway for this method |
+
+Without a reference video, the fallback is a start frame plus one written camera move (Seedance's `cameraMotion` values such as `orbitLeft` or `pushIn`), which is less exact.
+
 ## Before you pick a model, every time
 
 1. **Make the still first** and approve it (`guides/ai-video.md`). The still decides the face, the light and the framing; the model only moves it.
 2. **Run one pilot clip** of the hardest shot before a batch.
-3. **Estimate the whole batch** with the tool's own calculator, times the tries you expect (`brief.mjs --budget`).
-4. **Write down what happened** in the project's `budget.txt` (tries and cost per shot), so the next video's budget is real.
+3. **Estimate the whole batch** with the tool's own calculator, times the tries you expect (`brief.mjs --budget`). Check what the same tool really cost before: `spend.mjs --price "seedance 720p"` reads every past spend across projects. A table price can be far off (a video reference doubled a Seedance clip).
+4. **Write down what happened**: `spend.mjs <project> --add <real> --tool "<tool and resolution>" --quoted <what you said>` logs it to the project and to the price memory, and says out loud when the quote missed by more than 20%. Tries per shot go in the project's `budget.txt`.
 
 ## Refreshing this file
 
