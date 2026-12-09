@@ -3,3 +3,6 @@ Thumbs.db
 node_modules/
 tmpfilm/
 .reanimate/
+
+# scroll-craft build workspace (briefs, raw art, screenshots)
+scrollcraft/

@@ -102,3 +102,48 @@ export const cta = {
 export const footer = {
   credit: 'Made by Shihaan Hussain Irshad. Pictures are AI-generated. Names of creators, characters and brands are references only, with no affiliation.',
 };
+
+// ---------------------------------------------------------------------------
+// The voyage home page (scroll-craft, 2026-12-09). Pictures live in docs/voyage/.
+// Words for each act; the films, the sky demo and the install line above are reused.
+export const voyage = {
+  action: 'Take the skill',
+  ports: ['Set sail', 'The flat sea', 'Every style', 'The crew', 'The films', 'Landfall'],
+  hero: {
+    title: ['Every style there is.', 'One voyage to the finished film.'],
+    note: '{n} animation, motion and image styles, each with an image prompt, a negative prompt and a video plan. Odysseus is a free Claude skill that sails one sentence all the way to a finished film.',
+  },
+  flat: [
+    'Most AI video is the same video.',
+    'The same glossy light. The same drifting camera. The same face.',
+    'Odysseus starts with a look, then builds the whole film around it.',
+  ],
+  peak: {
+    title: 'Same ship, every style.',
+    note: 'One scene, repainted from the cave wall to the arcade. {n} more wait in the library.',
+    open: 'Open the prompt',
+    // in order: odysseus is the house painting; the rest run roughly through art history
+    first: { slug: '', name: 'The Odysseus painting', look: 'ink and weathered oil, the look of this site' },
+    list: ['cave-painting', 'warli', 'ancient-greek-vase-painting', 'roman-mosaic', 'byzantine-icon-and-mosaic', 'stained-glass', 'tarot-card', 'ukiyo-e-woodblock', 'azulejo', 'watercolor', 'cyanotype', 'thing-explainer', 'film-noir', 'comic-strip', 'pop-art', 'chalkboard-animation', 'cross-stitch', 'paper-cut', 'origami', 'low-poly', 'anime', 'pixel-art', 'synthwave'],
+  },
+  crew: {
+    title: 'A crew for every award.',
+    note: 'Thirty-eight agents, each answering to the craft an award honours. Under every head are roles, under every role are tasks, and a stage only moves on when its whole tree is closed.',
+    list: [
+      ['Director', 'Best Director', 'Holds the vision and the overall feel; every shot gets one job.'],
+      ['Writer', 'Original and Adapted Screenplay', 'A hook in the first line, a turn every ten seconds, the source named.'],
+      ['Casting', 'Best Casting, and the Ensemble', 'One sheet per character, so the face never drifts between shots.'],
+      ['Cinematographer', 'Best Cinematography', 'Lens, move and light chosen per beat, never the same drift.'],
+      ['Editor', 'Best Film Editing', 'Cuts on the word, frame-checked, no blended or frozen frames.'],
+      ['Sound designer', 'Best Sound', 'Design, Foley, mixing and mastering, each sound on its frame.'],
+      ['Composer', 'Original Score and Music Supervision', 'Music in like a trailer, out on a tail, every licence on file.'],
+      ['VFX supervisor', 'Best Visual Effects', 'Nothing melts, floats or pops in.'],
+      ['Costume and makeup', 'Costume, Makeup and Hairstyling', 'Same outfit across cuts; dirt and wear grow, never reset.'],
+      ['Stunts', 'Best Stunt Design, from 2028', 'Anticipation, contact, recoil: a fall that lands.'],
+      ['Packager and publisher', 'Poster, Trailer and Title Design', 'The thumbnail is the poster; the title and tags are the release kit.'],
+      ['Watchdog', 'The Academy itself', 'Runs every check again. Nothing reaches you without its yes.'],
+    ],
+  },
+  films: { title: 'Films made on the voyage.', note: 'Drawn in code from each style’s plan, with sound and no credits; the storybook shot used an AI video model. Pick one and it plays here.' },
+  close: { title: 'Make landfall.' },
+};
