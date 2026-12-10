@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Upscale last · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Upscale last · Recast a person · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -125,6 +125,19 @@ Upscale once, at the very end, on the finished cut. Never upscale a draft and th
 
 Built from: [numz/ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) (Apache-2.0), video upscale; [whmc76/ComfyUI-NVIDIA-RTX-VSR-Pro](https://github.com/whmc76/ComfyUI-NVIDIA-RTX-VSR-Pro) (Apache-2.0), the fast route; [hashu786/ComfyUI-Tessera](https://github.com/hashu786/ComfyUI-Tessera) (MIT), [Merserk/ComfyUI-PiD](https://github.com/Merserk/ComfyUI-PiD) (MIT) and [tensorforger/ComfyUI-Steppe](https://github.com/tensorforger/ComfyUI-Steppe) (MIT), adding detail back; [alaintural/synctile-h3](https://github.com/alaintural/synctile-h3) (MIT), seam-free tiles; [slmonker/ComfyUI-OpenH3Regenerate2KIC](https://github.com/slmonker/ComfyUI-OpenH3Regenerate2KIC) (Apache-2.0) and [rdh9616/ComfyUI-Open-H3-Regenerate](https://github.com/rdh9616/ComfyUI-Open-H3-Regenerate) (Apache-2.0), a low draft made again at full size; [ModelTC/ComfyUI-Lightx2vWrapper](https://github.com/ModelTC/ComfyUI-Lightx2vWrapper) (MIT), faster SeedVR2; [porfeng/ComfyUI-PhotoDeblur](https://github.com/porfeng/ComfyUI-PhotoDeblur) (MIT), start frames; ideas only: [yuvraj108c/ComfyUI_InvSR](https://github.com/yuvraj108c/ComfyUI_InvSR) (no licence stated), [PedroMarinhoDev/ComfyUI-KandinskySR](https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR) (GPL-3.0), [Deno2026/comfyui-deno-custom-nodes](https://github.com/Deno2026/comfyui-deno-custom-nodes) (GPL-3.0), [Blueforcer/ComfyUI-DLSS5-Enhancer](https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer) (no licence stated).
 
+## Recast a person
+
+`node scripts/local.mjs swap dance.mp4 --image new-look.png --project . --who "Dee Mara"` replaces the person in a clip with a new character, shot by shot, keeping their moves. The clip is cut at its hard cuts, each shot runs through the maker's swap template, and the shots are joined at their own lengths with the original sound. A report gives the seconds each shot took on the card.
+
+It refuses, before anything runs:
+
+- **Footage not listed as the maker's own or licensed** in the rights sheet. Recasting someone else's music video or dance clip breaks its copyright, whatever the new face.
+- **No consent from the person in the footage,** and with `--as`, from a real person whose likeness goes in.
+
+Check the new face on every shot with `face.mjs`, and label the film as AI-altered where the platform asks (guides/rights.md, "AI labels").
+
+Built from: [garycaogan/gary-mv-swap](https://github.com/garycaogan/gary-mv-swap) (MIT), shot-by-shot recasting with a cost report.
+
 ## Faster and smaller
 
 The same model can run on a smaller card, or faster on a big one. Try these in this order and check one still or clip after each, because every step trades a little quality. `node scripts/local.mjs check` lists the speed add-ons a ComfyUI folder already has.
@@ -166,6 +179,18 @@ A LoRA has its own licence too, and so does any face in it: a LoRA of a real per
 - Model files: prefer `.safetensors` and `.gguf`. A `.ckpt`, `.pt` or `.bin` from an unknown uploader can run code when loaded.
 - Workflows downloaded from the web can pull in add-ons: open them, read the node list, then decide.
 - Never a model sold as "uncensored", and never a workflow that strips watermarks.
+
+### Models from Civitai
+
+`node scripts/local.mjs fetch <civitai link or id>` shows everything before anything comes down: the file, its size and format, the base model, the uploader, the licence (commercial use allowed or not, credit needed or not) and Civitai's scans. It refuses:
+
+- **Pickle files** (`.ckpt`, `.pt`, `.bin`), which can run code when loaded.
+- **Files that have not passed the scans.**
+- **Models that forbid commercial use,** on a project that earns money (`--money yes`).
+
+It downloads only with `--yes yes`, after the maker has seen the list. The file goes into the right ComfyUI models folder, and its SHA-256 is checked against Civitai's listing; a mismatch is not kept. Every download is logged for the rights sheet. Models that need a sign-in use the maker's own key in `CIVITAI_TOKEN`, never typed by an assistant. An AI agent fetching models follows the same steps: show, wait for the yes, check.
+
+Built from: [fth1905-bot/ComfyUI-Civitai-Browser](https://github.com/fth1905-bot/ComfyUI-Civitai-Browser) (MIT) and [timoncool/civitai-mcp-ultimate](https://github.com/timoncool/civitai-mcp-ultimate) (MIT), browsing and fetching Civitai models.
 
 ## No graphics card
 

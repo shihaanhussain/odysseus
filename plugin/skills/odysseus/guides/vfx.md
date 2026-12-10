@@ -78,7 +78,7 @@ A code film draws its own effects, and they should be made of the same marks as 
 
 - **Remove and fill** (an object, a sign, a person in the background): check every frame, AI fills shimmer and change between frames.
 - **AI video shots** inserted into real footage: match grade, grain and frame rate (`finish.mjs` steps them to the style's rate), and keep them short. Note what the model did wrong and fix it before showing anyone.
-- **Upscaling and frame interpolation** cannot add real detail; they invent it. Do not use them on faces you need to trust, or on archive footage you present as real.
+- **Upscaling and frame interpolation** cannot add real detail; they invent it. Interpolation is off by default and made only on request, with a reason (guides/pins.md; `fit.mjs smooth`). Do not use them on faces you need to trust, or on archive footage you present as real.
 - Say so where the platform asks when a realistic shot was made or changed by AI.
 
 ## Planning effects

@@ -261,6 +261,35 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     const ok = Math.abs(dur - 20) <= 0.05 && /audio/.test(pr) && synced; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` talk: the joined clip lasts 20 s (${dur}), carries the voice and went through the lip-sync check`);
     fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_SYNC_SCRIPT; delete process.env.ODYSSEUS_HOME;
   }
+  { // consented swap: a person in the maker's own footage recast shot by shot, keeping the motion; refused without consent or rights
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    const sp = path.join(root, 'swap project'); fs.mkdirSync(sp, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:size=320x240:rate=25:d=2', '-f', 'lavfi', '-i', 'color=c=blue:size=320x240:rate=25:d=2', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=4', '-filter_complex', '[0][1]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', path.join(sp, 'dance.mp4')]);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'swap wf.json'), JSON.stringify({ 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'swap' } } }));
+    run('swap: the maker adds a swap template', /added template swap/, S('local.mjs'), 'templates', 'add', 'swap', 'swap wf.json', '--slots', 'video=10.file,image=11.image');
+    const args = ['swap', path.join(sp, 'dance.mp4'), '--image', 'start.png', '--project', sp, '--who', 'Dee Mara', '--out', path.join(sp, 'dance.swap.mp4'), '--url', url, '--poll', '50'];
+    refuse('swap: footage not listed in the rights sheet is refused', /rights sheet/, S('local.mjs'), ...args);
+    fs.writeFileSync(path.join(sp, 'rights.md'), '## Assets\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| dance.mp4 | footage | shot by the maker | my own | - | - |\n');
+    refuse('swap: the person in the footage with no consent row is refused', /consent for Dee Mara/, S('local.mjs'), ...args);
+    fs.appendFileSync(path.join(sp, 'rights.md'), '\n## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Dee Mara | dance | signed release 2026-12-10 |\n');
+    run('swap: with rights and consent, two shots are recast and joined with a cost report', /2 shots[\s\S]*cost/, S('local.mjs'), ...args);
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'csv=p=0', path.join(sp, 'dance.swap.mp4')], { encoding: 'utf8' }).stdout, dur = Number((pr.match(/^[\d.]+$/m) || [0])[0]);
+    const ok = Math.abs(dur - 4) <= 0.05 && /audio/.test(pr) && fs.existsSync(path.join(sp, 'dance.swap.mp4.shots', 'swap-report.json')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` swap: the recast film keeps its 4 s (${dur}) and its sound, with a report`);
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
+  }
+  { // checked model download: everything listed before anything comes down, unsafe formats and wrong licences refused, the hash checked
+    process.env.CIVITAI_API = url + '/api/v1'; const cd = path.join(root, 'comfy for fetch'); fs.mkdirSync(path.join(cd, 'models'), { recursive: true });
+    run('fetch: a model is listed with its file, format, licence, uploader and scan, and nothing comes down without a yes', /a\.safetensors[\s\S]*SafeTensor[\s\S]*uploader123[\s\S]*scanned clean[\s\S]*Nothing downloaded/, S('local.mjs'), 'fetch', '123', '--dir', cd);
+    refuse('fetch: a pickle file that can run code is refused', /can run code/, S('local.mjs'), 'fetch', '124', '--dir', cd, '--yes', 'yes');
+    refuse('fetch: a model that forbids commercial use is refused for a channel that earns', /commercial/, S('local.mjs'), 'fetch', '125', '--dir', cd, '--money', 'yes', '--yes', 'yes');
+    run('fetch: with the maker\'s yes it is saved in the right folder and its hash checked', /hash matches/, S('local.mjs'), 'fetch', '123', '--dir', cd, '--yes', 'yes');
+    { const ok = fs.existsSync(path.join(cd, 'models', 'loras', 'a.safetensors')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' fetch: the LoRA landed in models/loras'); }
+    fs.rmSync(path.join(cd, 'models', 'loras'), { recursive: true, force: true });
+    refuse('fetch: a file whose hash does not match is refused and not kept', /hash/, S('local.mjs'), 'fetch', '126', '--dir', cd, '--yes', 'yes');
+    { const ok = !fs.existsSync(path.join(cd, 'models', 'loras', 'a.safetensors')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' fetch: the bad file was not kept'); }
+    delete process.env.CIVITAI_API;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }
@@ -268,7 +297,7 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
   const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
   const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
-  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 open/, C, '--file', cf, '--skill', skill);
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 finds: \d+ open/, C, '--file', cf, '--skill', skill);
   refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
@@ -331,6 +360,14 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   { const o = fs.existsSync(path.join(G, 'px.obj')) ? fs.readFileSync(path.join(G, 'px.obj'), 'utf8') : '', v = (o.match(/^v /gm) || []).length, f = (o.match(/^f /gm) || []).length, ok = v === 13 * 8 && f === 13 * 6; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` game look: the voxel model has 8 corners and 6 faces per cube (${v}, ${f})`); }
   ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(G, 'tile.png'));
   run('game look: a square tile turned into an isometric diamond twice as wide as tall', /isometric tile: 9\d+x45/, S('sprites.mjs'), 'iso', path.join(G, 'tile.png'), '--out', path.join(G, 'tile-iso.png'));
+}
+{ // made-up in-between frames: refused by default, made only with a stated reason, and the reason becomes the planned list the ghost check reads
+  const I = path.join(root, 'smooth'); fs.mkdirSync(I, { recursive: true });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(I, 'shot.mp4')]);
+  refuse('smooth: made-up frames without a reason are refused', /--why/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50');
+  refuse('smooth: a vague reason is refused', /why|reason|vague|say/i, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--why', 'ok');
+  run('smooth: with a real reason the shot is made at 50 fps and its planned list written', /50 frames[\s\S]*planned/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--at', '12', '--why', 'slow-motion splash in the rain beat, the maker asked for smooth motion, strip checked', '--out', path.join(I, 'shot.smooth.mp4'));
+  { const p = path.join(I, 'shot.smooth.mp4.planned.txt'), ok = fs.existsSync(p) && /^12(\.0+)?-13(\.0+)? .*slow-motion/m.test(fs.readFileSync(p, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' smooth: the planned list covers the shot where it sits in the film'); }
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.

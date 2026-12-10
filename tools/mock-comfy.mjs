@@ -9,7 +9,13 @@ const crc=b=>{let c,t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0x
 const chunk=(ty,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(ty),d]);const c=Buffer.alloc(4);c.writeUInt32BE(crc(td));return Buffer.concat([l,td,c])};
 const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(16,0);ihdr.writeUInt32BE(16,4);ihdr[8]=8;ihdr[9]=0;
 const PNG=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(Buffer.alloc(16*17,128).map((v,i)=>i%17===0?0:v))),chunk('IEND',Buffer.alloc(0))]);
-const s=http.createServer((q,r)=>{let b=[];q.on('data',c=>b.push(c));q.on('end',()=>{const j=(c,o)=>{r.writeHead(c,{'content-type':'application/json'});r.end(JSON.stringify(o))};
+const s=http.createServer((q,r)=>{let b=[];q.on('data',c=>b.push(c));q.on('end',async()=>{const j=(c,o)=>{r.writeHead(c,{'content-type':'application/json'});r.end(JSON.stringify(o))};
+ { const cm=/^\/api\/v1\/models\/(\d+)/.exec(q.url); if(cm){ const host='http://'+q.headers.host, body='LORA-BYTES', sha=(await import('node:crypto')).createHash('sha256').update(body).digest('hex').toUpperCase(), id=cm[1];
+   const f=(n,fmt,h)=>({name:n,sizeKB:0.01,type:'Model',metadata:{format:fmt},pickleScanResult:'Success',virusScanResult:'Success',hashes:{SHA256:h},downloadUrl:host+'/dl/'+n});
+   const base={id:+id,name:'Mock '+id,type:'LORA',creator:{username:'uploader'+id},allowCommercialUse:id==='125'?'None':['Image','Rent','Sell'],allowNoCredit:true};
+   const file=id==='124'?f('old.ckpt','PickleTensor',sha):id==='126'?f('a.safetensors','SafeTensor','00'):f('a.safetensors','SafeTensor',sha);
+   return j(200,{...base,modelVersions:[{id:9,name:'v1',baseModel:'SDXL 1.0',files:[file]}]}) }
+  if(q.url.startsWith('/dl/'))return r.end('LORA-BYTES') }
  if(q.url==='/system_stats')return j(200,{system:{comfyui_version:'mock'},devices:[{name:'cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync',type:'cuda',vram_total:24*1024**3,vram_free:20*1024**3}]});
  if(q.url==='/upload/image')return j(200,{name:'start.png'});
  if(q.url==='/mock/extra'){extra=JSON.parse(Buffer.concat(b)||'{}');return j(200,{})}

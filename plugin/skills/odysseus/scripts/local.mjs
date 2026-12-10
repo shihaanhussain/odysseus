@@ -215,6 +215,72 @@ async function talk(o) {
   else console.log('Check the lips: node scripts/sync.mjs ' + out + ' --mouth x,y,w,h (the mouth box)');
 }
 
+// where the shots of a clip change (hard cuts), in seconds
+export function shotCuts(clip, threshold = 0.3) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', clip, '-vf', `select='gt(scene,${threshold})',showinfo`, '-f', 'null', '-'], { encoding: 'utf8' });
+  return [...(r.stderr || '').matchAll(/pts_time:([\d.]+)/g)].map(m => +(+m[1]).toFixed(3)).filter(t => t > 0.2);
+}
+// recast a person in the maker's own footage, shot by shot, keeping the motion; the footage and the person need the rights sheet first
+async function swap(o) {
+  const clip = o._[1]; if (!clip || !fs.existsSync(clip) || !o.image) throw Error('node scripts/local.mjs swap clip.mp4 --image new-look.png --project <folder> --who "<person in the footage>" [--as "<new person>"] [--template swap]');
+  if (!o.project) throw Error('A swap needs --project <folder>, whose rights.md lists the footage and the consent of the person in it');
+  const rights = path.join(o.project, 'rights.md'), sheet = fs.existsSync(rights) ? fs.readFileSync(rights, 'utf8') : '';
+  if (!sheet.split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(path.basename(clip).toLowerCase()) && /my own|own|licen[cs]ed|permission|cc0|public domain/i.test(l)))
+    throw Error(`${path.basename(clip)} is not in the rights sheet (${rights}) as your own or licensed footage. Recasting someone else's video breaks its copyright: add it under Assets with its licence first`);
+  if (!o.who) throw Error('Say who is in the footage: --who "<their name>" (their consent must be in rights.md)');
+  if (!consented(o.project, o.who)) throw Error(`No consent for ${o.who} in ${rights}: the person in the footage must agree to being replaced. Add their row under People and voices`);
+  if (o.as && !consented(o.project, o.as)) throw Error(`${o.as} is a real person: add their consent under People and voices before putting their likeness in the film`);
+  const name = o.template || 'swap', t = loadTemplate(name), out = o.out || clip.replace(/(\.\w+)$/, '.swap$1'), work = out + '.shots', fps = Number(o.fps || probeClip(clip).fps || 25);
+  const dur = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', clip], { encoding: 'utf8' }).stdout), cuts = shotCuts(clip, Number(o.scene || 0.3));
+  const shots = [0, ...cuts].map((a, i) => [a, cuts[i] ?? dur]); fs.mkdirSync(work, { recursive: true });
+  const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
+  console.log(`${shots.length} shots, cut at ${cuts.map(c => c.toFixed(2) + ' s').join(', ') || 'none'}`);
+  const parts = [], report = [];
+  for (const [i, [a, b]] of shots.entries()) {
+    const n = String(i + 1).padStart(2, '0'), len = +(b - a).toFixed(3), piece = path.join(work, n + '-in.mp4'); ff('-ss', String(a), '-t', String(len), '-i', clip, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', piece);
+    const so = { ...o, video: piece, image: o.image, out: path.join(work, n), quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+    const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name);
+    const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`shot ${n}: the ${name} template saved no video`);
+    const part = path.join(work, n + '.mp4'); ff('-i', path.join(rec.out, got), '-vf', `fps=${fps},tpad=stop_mode=clone:stop_duration=${len},trim=duration=${len},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', part);
+    parts.push(part); report.push({ shot: n, from: a, to: b, seconds_on_card: rec.seconds, seed: rec.seed });
+  }
+  fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+  ff('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), '-i', clip, '-map', '0:v', '-map', '1:a?', '-c:v', 'copy', '-c:a', 'aac', '-t', String(dur), out);
+  const gpu = report.reduce((x, r) => x + r.seconds_on_card, 0);
+  fs.writeFileSync(path.join(work, 'swap-report.json'), JSON.stringify({ clip: path.resolve(clip), who: o.who, as: o.as || null, template: name, shots: report, seconds_on_card: gpu }, null, 2));
+  console.log(`recast film: ${path.resolve(out)} (${dur.toFixed(1)} s, the original sound kept)\ncost: ${gpu} s on the graphics card for ${shots.length} shots, no credits (${path.join(work, 'swap-report.json')})\nCheck the new face in every shot: node scripts/face.mjs ${o.image} ${out}. Label the film as AI-altered where the platform asks.`);
+}
+
+// a model from Civitai, checked before it comes down: file, size, format, licence, uploader, scans; downloaded only on the maker's yes,
+// into the right models folder, its SHA-256 checked. Pickle formats (.ckpt, .pt, .bin) can run code when loaded and are refused.
+const KIND_DIR = { LORA: 'loras', LoCon: 'loras', DoRA: 'loras', Checkpoint: 'checkpoints', TextualInversion: 'embeddings', VAE: 'vae', Controlnet: 'controlnet', Upscaler: 'upscale_models' };
+async function fetchModel(o) {
+  const ref = String(o._[1] || ''), id = (/models\/(\d+)/.exec(ref) || /^(\d+)$/.exec(ref) || [])[1];
+  if (!id) throw Error('node scripts/local.mjs fetch <civitai model link or id> [--version <id>] [--money yes] [--yes yes] [--dir <ComfyUI folder>]');
+  const api = (process.env.CIVITAI_API || 'https://civitai.com/api/v1').replace(/\/$/, ''), headers = process.env.CIVITAI_TOKEN ? { Authorization: 'Bearer ' + process.env.CIVITAI_TOKEN } : {};
+  const r = await fetch(`${api}/models/${id}`, { headers }); if (!r.ok) throw Error(`Civitai would not give model ${id}: ${r.status}`);
+  const m = await r.json(), v = (m.modelVersions || []).find(x => !o.version || String(x.id) === String(o.version)); if (!v) throw Error(`Model ${id} has no version ${o.version || ''}`);
+  const f = (v.files || []).find(x => x.type === 'Model' && x.primary) || (v.files || []).find(x => x.type === 'Model') || v.files?.[0]; if (!f) throw Error(`Model ${id} has no file`);
+  const fmt = f.metadata?.format || path.extname(f.name).slice(1), commercial = [].concat(m.allowCommercialUse ?? []).filter(x => x && x !== 'None');
+  const scanned = f.pickleScanResult === 'Success' && f.virusScanResult === 'Success';
+  console.log([`${m.name} (${m.type}), version ${v.name}, for ${v.baseModel || 'an unnamed base model'}`,
+    `  file: ${f.name}, ${(f.sizeKB / 1024).toFixed(1)} MB, format ${fmt}`, `  uploader: ${m.creator?.username || 'unknown'}`,
+    `  licence: commercial use ${commercial.length ? commercial.join(', ') : 'NOT allowed'}${m.allowNoCredit === false ? ', credit required' : ''}`,
+    `  scans: ${scanned ? 'scanned clean' : `pickle ${f.pickleScanResult || 'not scanned'}, virus ${f.virusScanResult || 'not scanned'}`}`].join('\n'));
+  if (!/safetensor|gguf/i.test(fmt) || /\.(ckpt|pt|pth|bin|pkl)$/i.test(f.name)) throw Error(`${f.name} is a ${fmt} file, which can run code when it is loaded. Take a .safetensors or .gguf version of it, or another model`);
+  if (!scanned) throw Error(`${f.name} has not passed Civitai's scans: leave it`);
+  if (o.money === 'yes' && !commercial.length) throw Error(`${m.name} forbids commercial use, and this project earns money: pick another model`);
+  if (o.yes !== 'yes') return console.log('Nothing downloaded. Show the maker the lines above; on their yes, run this again with --yes yes');
+  const dirs = comfyDirs(o.dir), base = dirs[0]; if (!base) throw Error('No ComfyUI folder found: give it with --dir');
+  const to = path.join(base, 'models', KIND_DIR[m.type] || 'checkpoints'); fs.mkdirSync(to, { recursive: true });
+  const d = await fetch(f.downloadUrl, { headers }); if (!d.ok) throw Error(`The download stopped: ${d.status}${d.status === 401 ? ' (this model needs a Civitai sign-in: set CIVITAI_TOKEN to your own key)' : ''}`);
+  const buf = Buffer.from(await d.arrayBuffer()), sha = crypto.createHash('sha256').update(buf).digest('hex').toUpperCase(), want = String(f.hashes?.SHA256 || '').toUpperCase();
+  if (!want || sha !== want) throw Error(`${f.name}: the hash does not match what Civitai lists, so the file was changed on the way or is not the one listed. It was not kept`);
+  const dest = path.join(to, path.basename(f.name)); fs.writeFileSync(dest, buf);
+  fs.appendFileSync(path.join(to, 'odysseus-models.md'), `| ${path.basename(f.name)} | civitai.com/models/${id} | ${m.creator?.username || '?'} | commercial: ${commercial.join(', ') || 'no'} | ${new Date().toISOString().slice(0, 10)} |\n`);
+  console.log(`saved ${dest}, hash matches (${sha.slice(0, 12)}...). Logged in ${path.join(to, 'odysseus-models.md')} for the rights sheet.`);
+}
+
 async function upscale(o) {
   const clip = o._[1]; if (!clip || !fs.existsSync(clip)) throw Error('node scripts/local.mjs upscale <clip.mp4> [--template upscale-video] [--out clip.up.mp4] [--ref face.jpg]');
   const name = o.template || 'upscale-video', before = probeClip(clip), out = o.out || clip.replace(/(\.\w+)$/, '.up$1');
@@ -356,7 +422,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'sweep') await sweep(o);
     else if (cmd === 'upscale') await upscale(o);
     else if (cmd === 'talk') await talk(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk or sd (node scripts/local.mjs check)`);
+    else if (cmd === 'swap') await swap(o);
+    else if (cmd === 'fetch') await fetchModel(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk, swap, fetch or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));
