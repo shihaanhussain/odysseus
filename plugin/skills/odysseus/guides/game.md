@@ -2,6 +2,8 @@
 
 Claude builds the models in Blender through the Blender connector (`guides/blender.md`, "The route"), and the game itself runs in an engine. A model for a game has rules a film shot never has. It is seen from every side, at any distance, many times a second, so it needs a size budget, simpler copies for far away, invisible shapes to bump into, and a clean export. This guide covers that road. The look still comes from a library style, so the game and its trailer match.
 
+For everything around the models (picking the genre from data, the story bible, set-ups and payoffs across a whole game, the fun test, a browser-first engine, and the release road to web, phones and Steam), read `guides/game-design.md` first.
+
 ## Pick the engine first
 
 | Engine | Cost | Pick it when | Format from Blender |
