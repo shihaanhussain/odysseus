@@ -160,7 +160,7 @@ const rules = RULES.map(([id, what, re, isCore]) => ({ id, what, core: !!isCore,
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-evals-')), env = { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'brain') };
 fs.mkdirSync(env.ODYSSEUS_BRAIN);
 const fillDept = (p, k) => { run('agents.mjs', ['department', k, p]); const f = path.join(p, 'departments', k + '.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked, see brief.md')); };
-const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 120000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 600000 }); // the Lab self-test alone takes about 2 min return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 let proj = '';
 const CMDS = [
   ['find a style by name', () => run('find.mjs', ['warli']), r => /warli/i.test(r.out)],
@@ -260,6 +260,8 @@ const CMDS = [
   ['the brain is backed up', () => run('brain.mjs', ['status']), r => fs.existsSync(path.join(env.ODYSSEUS_BRAIN, 'backups')) && fs.readdirSync(path.join(env.ODYSSEUS_BRAIN, 'backups')).length > 0],
   ['the after-release call', () => run('loop.mjs', ['test']), r => /ok/.test(r.out) && r.code === 0],
   ['the brain', () => run('brain.mjs', ['test']), r => r.code === 0],
+  ['megamind', () => run('megamind.mjs', ['test']), r => r.code === 0],
+  ['lab', () => run('lab.mjs', ['test-self']), r => r.code === 0],
   ['the toolbox', () => run('toolbox.mjs', ['test']), r => r.code === 0],
   ['an ad channel scores clicks and sales', () => { const r = run('loop.mjs', ['channel', path.join(tmp, 'ads'), '--name', 'Eval ads', '--for', 'reels', '--kind', 'ad']); r.ch = fs.existsSync(path.join(tmp, 'ads/channel.json')) ? read(path.join(tmp, 'ads/channel.json')) : ''; return r; }, r => /"conv"/.test(r.ch) && /"offer"/.test(r.ch)],
   ['the board', () => run('loop.mjs', ['board', tmp]), r => fs.existsSync(path.join(tmp, 'board.html'))],

@@ -7,6 +7,7 @@
 //   styles   styles the brain proposes (new, or an improvement of one); active ones join the library
 //   tools    every skill installed on this machine, sorted by department (scripts/toolbox.mjs)
 //   runs     every job, its input and outcome, so the brain can see what repeats
+//   nodes, edges, aliases, tray, ratings   Megamind: the graph that grows as Odysseus works (guides/megamind.md)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -33,7 +34,14 @@ export async function open() {
     CREATE TABLE IF NOT EXISTS shots(study INTEGER NOT NULL, n INTEGER NOT NULL, start REAL, end REAL, colour TEXT, frame TEXT, note TEXT, PRIMARY KEY(study, n));
     CREATE TABLE IF NOT EXISTS styles(slug TEXT PRIMARY KEY, like TEXT, fields TEXT NOT NULL, why TEXT, status TEXT NOT NULL DEFAULT 'proposed', at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS tools(name TEXT PRIMARY KEY, path TEXT, about TEXT, depts TEXT, at INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, input TEXT, outcome TEXT, at INTEGER NOT NULL);`);
+    CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, input TEXT, outcome TEXT, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS nodes(id TEXT PRIMARY KEY, kind TEXT NOT NULL, key TEXT NOT NULL, label TEXT, data TEXT, n INTEGER NOT NULL DEFAULT 1, first INTEGER, last INTEGER, UNIQUE(kind, key));
+    CREATE TABLE IF NOT EXISTS edges(src TEXT NOT NULL, rel TEXT NOT NULL, dst TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first INTEGER, last INTEGER, how TEXT, score REAL, source TEXT, superseded_by TEXT, UNIQUE(src, rel, dst));
+    CREATE INDEX IF NOT EXISTS edges_dst ON edges(dst);
+    CREATE TABLE IF NOT EXISTS aliases(alias TEXT PRIMARY KEY, id TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS tray(id INTEGER PRIMARY KEY, project TEXT, stage TEXT, op TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
+    CREATE TABLE IF NOT EXISTS ratings(id INTEGER PRIMARY KEY, node TEXT NOT NULL, rating TEXT NOT NULL, correction TEXT, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS mega_meta(k TEXT PRIMARY KEY, v TEXT);`);
   backup();
   return db;
 }
@@ -88,6 +96,9 @@ export function taste(d, now = Date.now()) {
 // ---- lessons: proposed by the Archivist, approved by the maker
 export function propose(d, text, source) {
   d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
+  // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
+  try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
+    if (L && best) link(d, L, 'learned_from', best.id, { how: 'unsure', score: 0.3, source: 'brain-store.js propose' }); } catch { }
 }
 export const lessons = (d, status = 'approved') => d.prepare('SELECT * FROM lessons WHERE status = ? ORDER BY at DESC').all(status);
 
@@ -133,4 +144,174 @@ export async function withBrain(S, P) {
     if (plan) { const p = [...plan]; if (f.move || i < 0) p[2] = f.move || f.look; if (f.own || i < 0) p[4] = f.own || f.look; if (f.not) p[5] = f.not; P.styles[slug] = p }
   }
   return { S, P };
+}
+
+// ---- Megamind: the graph (guides/megamind.md). Faults, fixes, checks, taste, lessons and results, written from the pipeline's
+// own outputs (no model, no tokens). Every edge says how it is known: seen (a tool's real output, 1.0), inferred (Megamind
+// linked it, 0.95-0.55) or unsure (0.1-0.3), and which script wrote it. Nodes are never deleted; superseded edges stay as history.
+export const RUNGS = ['240p', '480p', '720p', '1080p', '2K', '4K', '8K', '16K', 'IMAX', 'Sphere'];
+export const rungOf = avg => RUNGS[Math.max(0, Math.min(9, Math.floor(avg / 10)))];
+const TEXT_KINDS = new Set(['fault', 'fix', 'taste', 'lesson']), INFERRED = [0.95, 0.85, 0.75, 0.65, 0.55];
+export const FAULT_RELS = ['had', 'sent_back', 'shipped_with'];
+// nothing private reaches the graph: emails go, and full paths (they carry user names) become <file>
+export const clean = s => String(s ?? '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '').replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/"'`]+){2,}[\\/]?/g, '<file>').replace(/\s+/g, ' ').trim().slice(0, 240);
+// deterministic keys: text kinds lose numbers, times and paths, so "jitter at 12.3 s" and "jitter at 40 s" are one fault
+export function keyOf(kind, s) {
+  let k = clean(s).toLowerCase();
+  if (TEXT_KINDS.has(kind)) k = k.replace(/<file>/g, ' ').replace(/\d{1,2}:\d\d(:\d\d)?(\.\d+)?/g, ' ').replace(/\d+([.,]\d+)?/g, ' ').replace(/[^\p{L}\s-]+/gu, ' ').replace(/(^|\s)-+/g, '$1').replace(/-+(?=\s|$)/g, '');
+  return k.replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+export function idOf(d, kind, key) { const id = kind + ':' + keyOf(kind, key); return d.prepare('SELECT id FROM aliases WHERE alias = ?').get(id)?.id || id; }
+export function getNode(d, id) { const r = id && d.prepare('SELECT * FROM nodes WHERE id = ?').get(id); return r ? { ...r, data: JSON.parse(r.data || '{}') } : null; }
+export function setData(d, id, patch) { const n = getNode(d, id); if (n) d.prepare('UPDATE nodes SET data = ? WHERE id = ?').run(JSON.stringify({ ...n.data, ...patch }), id); }
+// node: upsert, a repeat bumps n and last (a fault seen three times outweighs one seen once); ensure: the same without the bump
+export function node(d, kind, key, label, data = {}, at = Date.now()) {
+  if (!keyOf(kind, key)) return null;
+  const id = idOf(d, kind, key), old = getNode(d, id);
+  if (old) d.prepare('UPDATE nodes SET n = n + 1, last = MAX(last, ?), data = ? WHERE id = ?').run(at, JSON.stringify({ ...old.data, ...data }), id);
+  else d.prepare('INSERT INTO nodes(id, kind, key, label, data, n, first, last) VALUES (?,?,?,?,?,1,?,?)').run(id, kind, id.slice(kind.length + 1), clean(label || key), JSON.stringify(data), at, at);
+  return id;
+}
+export function ensure(d, kind, key, label) { const id = idOf(d, kind, key); return getNode(d, id) ? id : node(d, kind, key, label || key); }
+// link: never a self-loop, never an edge to a node that is not there
+export function link(d, a, rel, b, { how = 'seen', score, source = null, at = Date.now() } = {}) {
+  if (!a || !b || a === b || !getNode(d, a) || !getNode(d, b)) return false;
+  if (!['seen', 'inferred', 'unsure'].includes(how)) how = 'unsure';
+  const sc = how === 'seen' ? 1 : how === 'inferred' ? INFERRED.reduce((p, x) => Math.abs(x - (score ?? 0.75)) < Math.abs(p - (score ?? 0.75)) ? x : p) : Math.min(0.3, Math.max(0.1, score ?? 0.2));
+  d.prepare(`INSERT INTO edges(src, rel, dst, n, first, last, how, score, source) VALUES (?,?,?,1,?,?,?,?,?) ON CONFLICT(src, rel, dst) DO UPDATE SET
+    n = n + 1, last = MAX(last, excluded.last), how = CASE WHEN excluded.score > score THEN excluded.how ELSE how END, score = MAX(score, excluded.score), source = COALESCE(source, excluded.source)`).run(a, rel, b, at, at, how, sc, source ? clean(source) : null);
+  return true;
+}
+export const neighbours = (d, id, all = false) => d.prepare(`SELECT *, CASE WHEN src = ? THEN dst ELSE src END AS nid, CASE WHEN src = ? THEN 'out' ELSE 'in' END AS dir FROM edges WHERE (src = ? OR dst = ?)${all ? '' : ' AND superseded_by IS NULL'}`).all(id, id, id, id);
+
+// a fault: project -had|sent_back|shipped_with-> fault -at-> stage, check -caught-> fault. The same open fault on the same project is not counted twice.
+export function fault(d, { project, stage, text, check, rel = 'had', source = null, how = 'seen', type, at = Date.now() }) {
+  const t = clean(text); if (!keyOf('fault', t)) return null;
+  const p = project ? ensure(d, 'project', project) : null, old = getNode(d, idOf(d, 'fault', t));
+  if (p && old && (old.data.open_in || []).includes(p) && d.prepare('SELECT 1 FROM edges WHERE src = ? AND rel = ? AND dst = ?').get(p, rel, old.id)) return old.id;
+  const f = node(d, 'fault', t, t, type ? { type } : {}, at);
+  if (p) { setData(d, f, { open_in: [...new Set([...(getNode(d, f).data.open_in || []), p])], resolved: false }); link(d, p, rel, f, { how, source, at }); }
+  if (stage) link(d, f, 'at', ensure(d, 'stage', stage), { how, source, at });
+  if (check) link(d, ensure(d, 'check', check), 'caught', f, { how, source, at });
+  return f;
+}
+// a fix: every fault still open for this project at this stage (or the faults named) -fixed_by-> the fix; an older fix is superseded, kept as history
+export function fixFaults(d, { project, stage, note, faults, source = null, how = 'seen', at = Date.now() }) {
+  const p = project ? idOf(d, 'project', project) : null, s = stage ? idOf(d, 'stage', stage) : null;
+  const open = (faults || (p ? d.prepare(`SELECT dst FROM edges WHERE src = ? AND rel IN ('had','sent_back','shipped_with')`).all(p).map(r => r.dst) : []))
+    .filter(f => getNode(d, f) && (faults || ((!s || d.prepare("SELECT 1 FROM edges WHERE src = ? AND rel = 'at' AND dst = ?").get(f, s)) && (getNode(d, f).data.open_in || []).includes(p))));
+  if (!open.length) return [];
+  const fx = node(d, 'fix', note || 'passed on rerun', note || 'passed on rerun', {}, at);
+  for (const f of open) {
+    d.prepare("UPDATE edges SET superseded_by = ? WHERE src = ? AND rel = 'fixed_by' AND dst != ? AND superseded_by IS NULL").run(fx, f, fx);
+    link(d, f, 'fixed_by', fx, { how, source, at });
+    const left = p ? (getNode(d, f).data.open_in || []).filter(x => x !== p) : [];
+    setData(d, f, { open_in: left, resolved: !left.length, fixed: at });
+  }
+  return open;
+}
+export function markFinished(d, project, at = Date.now()) { const p = ensure(d, 'project', project); if (p && !getNode(d, p).data.finished) setData(d, p, { finished: at }); return p; }
+
+// the tray: what a stage learned waits here, out of recall, until the watchdog's yes (or the maker's) commits it
+export function trayAdd(d, project, stage, op) {
+  const j = JSON.stringify(op), last = d.prepare("SELECT op FROM tray WHERE project = ? AND stage = ? AND status = 'pending' ORDER BY id DESC LIMIT 1").get(project, stage);
+  // the same pending fault once; the same fix never twice in a row (a new fault between two passes needs its own fix)
+  if (op.t === 'fix' ? last && last.op === j : d.prepare("SELECT 1 FROM tray WHERE project = ? AND stage = ? AND op = ? AND status = 'pending'").get(project, stage, j)) return 0;
+  d.prepare('INSERT INTO tray(project, stage, op, at) VALUES (?,?,?,?)').run(project, stage, j, Date.now()); return 1;
+}
+export const trayRows = (d, status = 'pending') => d.prepare('SELECT * FROM tray WHERE status = ? ORDER BY id').all(status).map(r => ({ ...r, op: JSON.parse(r.op) }));
+export function commitTray(d, project, stage, source = 'watchdog yes') {
+  healthWarn(d);
+  const rows = trayRows(d).filter(r => r.project === project && r.stage === stage);
+  for (const { id, op, at } of rows) {
+    const src = op.src ? `${op.src} (${source})` : source;
+    if (op.t === 'fault') fault(d, { project, stage, text: op.text, check: op.check, type: op.type, source: src, at });
+    else if (op.t === 'fix') fixFaults(d, { project, stage, note: op.note, source: src, at });
+    else if (op.t === 'taste') { const t = node(d, 'taste', op.text, op.text, { loved: !!op.loved }, at); link(d, ensure(d, 'project', project), op.loved ? 'approved' : 'redo', t, { source: src, at }); link(d, t, 'at', ensure(d, 'stage', stage), { source: src, at }); }
+    else if (op.t === 'used') link(d, ensure(d, 'project', project), 'used', ensure(d, op.kind, op.key), { source: src, at });
+    else if (op.t === 'link') link(d, ensure(d, op.a[0], op.a[1]), op.rel, ensure(d, op.b[0], op.b[1]), { how: op.how || 'seen', source: src, at }); // the Lab: study -shows-> technique -made_with-> tool, technique -worked_in|failed_in-> result
+    d.prepare("UPDATE tray SET status = 'committed' WHERE id = ?").run(id);
+  }
+  return rows.length;
+}
+
+// health before every write batch, and the shrink guard: the graph only grows; fewer nodes than ever before is a fault
+export function health(d) {
+  const c = q => d.prepare(q).get().c;
+  const h = { nodes: c('SELECT COUNT(*) c FROM nodes'), edges: c('SELECT COUNT(*) c FROM edges'), dangling: c('SELECT COUNT(*) c FROM edges WHERE src NOT IN (SELECT id FROM nodes) OR dst NOT IN (SELECT id FROM nodes)'),
+    loops: c('SELECT COUNT(*) c FROM edges WHERE src = dst'), missing: c('SELECT COUNT(*) c FROM edges WHERE superseded_by IS NOT NULL AND superseded_by NOT IN (SELECT id FROM nodes)') + c('SELECT COUNT(*) c FROM aliases WHERE id NOT IN (SELECT id FROM nodes)') };
+  const was = +(d.prepare("SELECT v FROM mega_meta WHERE k = 'most_nodes'").get()?.v || 0);
+  h.shrank = was > h.nodes ? was : 0;
+  if (h.nodes > was) d.prepare("INSERT INTO mega_meta(k, v) VALUES ('most_nodes', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(String(h.nodes));
+  h.ok = !h.dangling && !h.loops && !h.missing && !h.shrank; return h;
+}
+export function healthWarn(d) { try { const h = health(d); if (!h.ok) console.error(`(Megamind health: ${h.dangling} dangling, ${h.loops} self-loops, ${h.missing} missing${h.shrank ? `, shrank from ${h.shrank} to ${h.nodes} nodes` : ''}; see megamind.mjs health)`); } catch { } }
+
+// rated recall: each rating weighs 0.5^(age/30 days); preferred after two useful ratings, contested when rated both ways
+export function rating(d, id, now = Date.now()) {
+  const R = d.prepare('SELECT * FROM ratings WHERE node = ? ORDER BY at').all(id), w = k => R.filter(r => r.rating === k).reduce((s, r) => s + Math.pow(0.5, (now - r.at) / HALF_LIFE), 0);
+  const u = R.filter(r => r.rating === 'useful').length, x = R.filter(r => r.rating === 'dead_end').length;
+  return { useful: w('useful'), dead: w('dead_end'), contested: u > 0 && x > 0, preferred: u >= 2 && !x, corrections: R.filter(r => r.correction).map(r => r.correction) };
+}
+
+// recall: words against the graph's own vocabulary (BM25), 1-3 start nodes, a 2-hop walk from them and from the stage, project,
+// style and tool, ranked by match + nearness + repeats, faded by a 30-day half-life unless it recurs, cut to a token budget
+export function megaRecall(d, { words = '', stage, project, style, tool, budget = 1500, now = Date.now() } = {}) {
+  const at = (k, v) => { const id = v && idOf(d, k, v); return id && getNode(d, id) ? id : null; };
+  const bonus = new Map(), add = (id, b) => bonus.set(id, (bonus.get(id) || 0) + b);
+  const walk = (from, b1, b2) => { for (const e of neighbours(d, from)) { if (e.rel === 'recalled') continue; add(e.nid, b1); if (b2) for (const e2 of neighbours(d, e.nid)) if (e2.nid !== from && e2.rel !== 'recalled') add(e2.nid, b2); } };
+  const S = at('stage', stage), P = at('project', project), Y = at('style', style), T = at('tool', tool);
+  if (S) walk(S, 2, 0); if (P) walk(P, 1, 0); if (Y) walk(Y, 0, 1.5); if (T) walk(T, 0, 1.5);
+  const starts = words ? rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','fix','lesson','taste','check')").all(), words, x => x.label, 3) : [];
+  starts.forEach((x, i) => { add(x.id, 3 - i); walk(x.id, 1, 0.5); });
+  const got = [...bonus.keys()].map(id => getNode(d, id)).filter(Boolean), fade = n => 0.25 + 0.75 * Math.pow(0.5, (now - n.last) / HALF_LIFE);
+  const faults = got.filter(n => n.kind === 'fault');
+  if (words) rank(faults, words, f => f.label, faults.length).forEach((f, i, a) => add(f.id, 2 * (1 - i / a.length)));
+  const scored = faults.map(f => { const r = rating(d, f.id, now); return { f, s: (bonus.get(f.id) + Math.log2(1 + f.n)) * fade(f) + r.useful - r.dead }; }).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  const out = [], cap = budget * 4; let used = 0;
+  for (const { f, s } of scored) {
+    const E = neighbours(d, f.id), fx = E.find(e => e.rel === 'fixed_by' && e.dir === 'out'), chk = E.filter(e => e.rel === 'caught' && e.dir === 'in').map(e => getNode(d, e.nid).label), st = E.filter(e => e.rel === 'at').map(e => getNode(d, e.nid).key);
+    const src = (E.find(e => FAULT_RELS.includes(e.rel)) || E[0] || {}).source || 'megamind';
+    const line = `- ${st.length ? '[' + st.join(', ') + '] ' : ''}${f.label} (seen ${f.n}x${f.data.resolved === false ? ', still open' : ''})${fx ? ' -> fix: ' + getNode(d, fx.nid).label : ' -> no fix yet'}${chk.length ? '; caught by ' + chk.join(', ') : ''} [${src}]`;
+    if (used + line.length > cap) break; used += line.length; out.push({ id: f.id, label: f.label, score: s, line });
+  }
+  const taste = got.filter(n => n.kind === 'taste').map(n => ({ n, s: bonus.get(n.id) * fade(n) })).sort((a, b) => b.s - a.s).map(({ n }) => `- ${n.data.loved ? 'loved' : 'sent back'}: ${n.label}`);
+  const L0 = lessons(d), lessonLines = (words ? rank(L0, words, l => l.text, 3) : L0.slice(0, 3)).map(l => '- lesson (approved, never fades): ' + l.text);
+  return { faults: out, taste, lessons: lessonLines, lines: out.map(x => x.line) };
+}
+// the "Megamind remembers" section of every stage brief: at most 12 lines, and the recall is logged so an avoided fault counts
+export function megaBrief(d, ctx) {
+  const r = megaRecall(d, { ...ctx, budget: 700 }), L = [...r.lines.slice(0, 7), ...r.taste.slice(0, 2), ...r.lessons.slice(0, 2)];
+  try { const m = fs.readFileSync(dir('MEGAMIND-LESSONS.md'), 'utf8').split('\n## ').filter(s => /^(Preferred|Corrections)/.test(s)).flatMap(s => s.split('\n').slice(1).filter(l => l.startsWith('- ') && !/nothing yet/i.test(l))); L.push(...m.slice(0, Math.max(0, 12 - L.length))); } catch { }
+  if (ctx.project) { const p = ensure(d, 'project', ctx.project); for (const f of r.faults.slice(0, 7)) link(d, p, 'recalled', f.id, { how: 'inferred', score: 0.85, source: 'agents.mjs brief ' + (ctx.stage || '') }); }
+  return L.length ? L.slice(0, 12) : ['- Nothing yet: Megamind starts small and grows with every check, watchdog note and maker OK.'];
+}
+
+// the film score, measured from the graph: 100, minus 3 a check refusal, 4 a watchdog send-back, 8 an unplanned fault at the
+// delivery gate, 10 a maker redo; a fault an earlier project already had (so it was in the brief) costs double
+export function filmScore(d, pid) {
+  const COST = { had: 3, sent_back: 4, shipped_with: 8, redo: 10 }, NAME = { had: 'check refusals', sent_back: 'watchdog send-backs', shipped_with: 'unplanned faults at the delivery gate', redo: 'maker redos' };
+  const parts = {}; let lost = 0, known = 0;
+  for (const e of d.prepare("SELECT * FROM edges WHERE src = ? AND rel IN ('had','sent_back','shipped_with','redo')").all(pid)) {
+    const k = e.rel !== 'redo' && d.prepare("SELECT 1 FROM edges WHERE dst = ? AND src != ? AND rel IN ('had','sent_back','shipped_with') AND first < ?").get(e.dst, pid, e.first) ? 2 : 1;
+    const p = parts[e.rel] ||= { what: NAME[e.rel], count: 0, known: 0, points: 0 }; p.count++; p.known += k - 1; p.points += COST[e.rel] * k; lost += COST[e.rel] * k; known += k - 1;
+  }
+  const rec = d.prepare("SELECT * FROM edges WHERE src = ? AND rel = 'recalled'").all(pid);
+  const avoided = rec.filter(r => !d.prepare("SELECT 1 FROM edges WHERE src = ? AND dst = ? AND rel IN ('had','sent_back','shipped_with') AND last >= ?").get(pid, r.dst, r.first) && !(getNode(d, r.dst)?.data.open_in || []).includes(pid)).length;
+  return { score: Math.max(0, Math.min(100, 100 - lost)), parts: Object.values(parts).sort((a, b) => b.points - a.points), known, recalled: rec.length, avoided };
+}
+// every finished project scored in order; what each used (style, tool, check, voice) carries that film's score
+export function ladder(d) {
+  const P = d.prepare("SELECT id FROM nodes WHERE kind = 'project'").all().map(r => getNode(d, r.id)).filter(p => p.data.finished).sort((a, b) => a.data.finished - b.data.finished);
+  for (const p of P) {
+    p.film = filmScore(d, p.id); setData(d, p.id, { score: p.film.score, breakdown: p.film.parts, recalled: p.film.recalled, avoided: p.film.avoided });
+    for (const e of neighbours(d, p.id).filter(e => e.rel === 'used' && e.dir === 'out')) { const U = getNode(d, e.nid); setData(d, U.id, { films: { ...(U.data.films || {}), [p.key]: p.film.score } }); }
+  }
+  const last3 = P.slice(-3).map(p => p.film.score), avg = last3.length ? last3.reduce((a, b) => a + b, 0) / last3.length : null, rung = avg == null ? null : rungOf(avg);
+  if (P.length >= 3) link(d, P.at(-1).id, 'reached', ensure(d, 'rung', rung), { source: 'megamind.mjs ladder' });
+  return { films: P, avg, rung, enough: P.length >= 3 };
+}
+export function megaLine(d) {
+  const c = q => d.prepare(q).get().c, l = ladder(d);
+  return `${c('SELECT COUNT(*) c FROM nodes')} nodes, ${c('SELECT COUNT(*) c FROM edges')} links, ${c("SELECT COUNT(*) c FROM nodes WHERE kind = 'fault' AND json_extract(data, '$.resolved') = 0")} open faults, ${c("SELECT COUNT(*) c FROM tray WHERE status = 'pending'")} waiting in the tray; ${l.rung ? `rung ${l.rung} (${Math.round(l.avg)} average${l.enough ? '' : ', fewer than 3 films'})` : 'no finished film scored yet'}.`;
 }
