@@ -42,7 +42,11 @@ function v360(o) {
   ff('-i', pano, '-vf', `v360=e:flat:yaw=${yaw}:pitch=${pitch}:h_fov=${fov}:v_fov=${vfov}:w=${W}:h=${H},format=yuv420p`, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx264', '-crf', '16', '-c:a', 'copy', out);
   console.log(`flat shot: ${W}x${H}, looking ${yaw} degrees across and ${pitch} up, ${fov} degrees wide: ${path.resolve(out)}`);
 }
+// HDR and ACES need ffmpeg's zscale filter (libzimg); some builds (Homebrew's) leave it out
+export const hasZscale = () => / zscale /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+const needZscale = what => { if (!hasZscale()) throw Error(`${what} needs ffmpeg's zscale filter, and this ffmpeg was built without it: install a full build (gyan.dev on Windows, the static builds from johnvansickle.com on Linux, or ffmpeg from the official macOS builds), then run this again`) };
 function hdr(o) {
+  needZscale('An HDR master');
   const film = o._[1]; need(film, 'Film'); const p = probe(film), out = o.out || film.replace(/(\.\w+)$/, '.hdr.mp4'), from = o.from || 'sdr';
   const toPQ = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=2020:t=smpte2084:m=2020_ncl:r=tv,format=yuv420p10le';
   const to = from === 'pq' ? 'format=yuv420p10le' : from === 'hlg' ? 'setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc:range=tv,' + toPQ : 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,' + toPQ;
@@ -57,6 +61,7 @@ function hdr(o) {
   }
 }
 function aces(o) {
+  needZscale('Turning EXR frames into a film');
   const src = o._[1]; need(src, 'Frames folder'); const files = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(f => /\.exr$/i.test(f)).sort() : [path.basename(src)];
   const dir = fs.statSync(src).isDirectory() ? src : path.dirname(src); if (!files.length) throw Error(`No .exr frames in ${src}`);
   const m = /^(.*?)(\d+)(\.exr)$/i.exec(files[0]); if (!m) throw Error(`${files[0]}: name EXR frames with a number (f0001.exr) so their order is known`);

@@ -350,7 +350,7 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     delete process.env.ODYSSEUS_HOME;
   }
   { // prompts, takes and provenance: settings read back from a ComfyUI picture, takes side by side, one approved, a sentence per frame
-    const T = path.join(root, 'takes'), { crc32 } = await import('node:zlib'), ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+    const T = path.join(root, 'takes'), crc32 = buf => { let c = ~0; for (const x of buf) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)) } return ~c >>> 0 }, ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
     const withText = (png, pairs) => { const b = fs.readFileSync(png), end = 8 + 8 + b.readUInt32BE(8) + 4, chunks = pairs.map(([k, v]) => { const d = Buffer.from(k + '\0' + v, 'latin1'), h = Buffer.alloc(8); h.writeUInt32BE(d.length, 0); h.write('tEXt', 4); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(Buffer.concat([h.subarray(4), d])) >>> 0, 0); return Buffer.concat([h, d, c]) }); return Buffer.concat([b.subarray(0, end), ...chunks, b.subarray(end)]) };
     for (const d of ['shotA/t1', 'shotA/t2', 'shotB']) fs.mkdirSync(path.join(T, d), { recursive: true });
     ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(T, 'plain.png'));
@@ -470,10 +470,14 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x512:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'pano.mp4'));
   run('masters: a 360 clip reframed into a flat 9:16 shot', /flat shot: 540x960/, S('masters.mjs'), '360', path.join(M, 'pano.mp4'), '--view', '90,0,80', '--size', '540x960', '--out', path.join(M, 'flat.mp4'));
   refuse('masters: a clip that is not 2:1 is not taken for 360', /not a 360/, S('masters.mjs'), '360', path.join(M, 'film.mp4'), '--out', path.join(M, 'y.mp4'));
+  const zs = / zscale /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+  if (!zs) { refuse('masters: an ffmpeg without zscale is named plainly (HDR and ACES need it)', /zscale/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4')); console.log('NOT RUN: HDR and ACES masters (this ffmpeg has no zscale)') }
+  else {
   run('masters: an HDR10 master and its SDR copy', /HDR10 master[\s\S]*SDR copy/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4'), '--sdr', path.join(M, 'film.sdr.mp4'));
   { const p = probe(path.join(M, 'film.hdr.mp4')), ok = /smpte2084/.test(p) && /bt2020/.test(p) && /10le/.test(p) && /"nb_read_frames": "25"/.test(p); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' masters: the HDR master is 10-bit, BT.2020, PQ, every frame kept'); }
   fs.mkdirSync(path.join(M, 'exr'), { recursive: true }); ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '0.4', '-pix_fmt', 'gbrpf32le', path.join(M, 'exr', 'f%04d.exr'));
   run('masters: linear EXR frames become a Rec. 709 film', /10 frames[\s\S]*Rec\. 709/, S('masters.mjs'), 'aces', path.join(M, 'exr'), '--fps', '25', '--out', path.join(M, 'from exr.mp4'));
+  }
 }
 { // game look: frames packed into a sprite sheet and cut back, pixel art raised into voxels, a square tile turned isometric
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), G = path.join(root, 'game look'); fs.mkdirSync(path.join(G, 'run'), { recursive: true });
