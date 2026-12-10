@@ -66,7 +66,7 @@ export const JOBS = [
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
-  ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],
+  ['music', 'free libraries (YouTube Audio Library, Pixabay), a simple bed made in code with sound.mjs, or a score written as notes with compose.mjs (MIDI, WAV and stems, chiptune too)', 'a music generator (ElevenLabs, Suno)'],
   ['music on your own graphics card', 'ACE-Step through ComfyUI (local.mjs, guides/local-ai.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],

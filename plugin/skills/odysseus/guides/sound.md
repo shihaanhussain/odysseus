@@ -93,6 +93,23 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 4. **Leave room for the voice:** music with a lot of energy in the middle frequencies (guitars, synth pads) muddies speech. Simple music works best.
 5. **Silence is music too.** Drop it out one beat before the big reveal.
 
+### A score in notes
+
+A score written as notes, free and offline, that stays editable: change a chord, not a whole song.
+
+```
+node scripts/compose.mjs make score.json --out score
+```
+
+- **The score:** `score.json` holds the tempo, the beats a bar and the parts: chords (one symbol a bar, such as `C G Am F`), a melody (`C5 1, E5 1, G5 2`: note and beats, `r` for a rest) and a drum bar (`k.s.k.s.`). Waves: sine, triangle, square, saw, pulse (chiptune) and pluck.
+- **What comes out:** `score.mid` for any DAW or notation program, `score.wav` on the built-in instruments, one stem a part in `stems/`, and the loudness (`mix.mjs` sets it under the voice).
+- **Hits:** `"hits": [3.0, 7.5]` adds a low boom and a crash on the film's big moments, by the second; the rest of the track is untouched.
+- **Read a MIDI file:** `node scripts/compose.mjs read theme.mid` gives its tempo, length, notes, range and key.
+- **Hum it:** `node scripts/compose.mjs hear hum.wav` hears a sung, hummed or played single line as notes and writes a MIDI file.
+- **Real instruments:** open `score.mid` in a DAW (see "Driving a DAW") or a free one such as MuseScore, and play it on its instruments.
+
+Built from: [owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill) (MIT), a score as editable notes with stems; [claw-works/muser](https://github.com/claw-works/muser) (Apache-2.0), JSON to WAV and MIDI with a loudness report; [djgene01/ChipTuneStudio](https://github.com/djgene01/ChipTuneStudio) and [uilianks/chirp](https://github.com/uilianks/chirp) (MIT), chip waves; [Metacreation-Lab/MIDI-GPT](https://github.com/Metacreation-Lab/MIDI-GPT) (MIT) and [asigalov61/tegridy-tools](https://github.com/asigalov61/tegridy-tools) (Apache-2.0), multitrack MIDI; [tskovlund/mcp-score](https://github.com/tskovlund/mcp-score) and [ghchen99/mcp-musescore](https://github.com/ghchen99/mcp-musescore) (MIT), notation; [brightlikethelight/music21-mcp-server](https://github.com/brightlikethelight/music21-mcp-server) (MIT), reading keys and chords; [emicklei/melrose](https://github.com/emicklei/melrose) (MIT), a melody written in code; [cloudoyx/any-audio](https://github.com/cloudoyx/any-audio) (MIT), a multitrack score; [DECRUX9812/hermes-plugin-gameforge](https://github.com/DECRUX9812/hermes-plugin-gameforge) (MIT), mood to chords, melody and stems; ideas only: [vkfolio/tonefold](https://github.com/vkfolio/tonefold), [the0cp/beatflow-skill](https://github.com/the0cp/beatflow-skill), [micooz/ossia](https://github.com/micooz/ossia), [4321ba/MeloMIDI](https://github.com/4321ba/MeloMIDI) and [rrampoldi/PDida](https://github.com/rrampoldi/PDida) (GPL-3.0); [renoise/pattrns](https://github.com/renoise/pattrns), [linxule/mcp-music-studio](https://github.com/linxule/mcp-music-studio) and [p-poss/dj-claude](https://github.com/p-poss/dj-claude) (AGPL-3.0); [jjazzboss/JJazzLab](https://github.com/jjazzboss/JJazzLab) and [monetjoe/EMelodyGen](https://github.com/monetjoe/EMelodyGen) (LGPL); [xiaoyang111222/timeline-bgm](https://github.com/xiaoyang111222/timeline-bgm) and [YuriSizov/gdsion](https://github.com/YuriSizov/gdsion) (no clear licence).
+
 ### Where it is allowed
 
 | Source | Safe for | Watch out for |

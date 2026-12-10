@@ -530,6 +530,22 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
   refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
 }
+{ // a score in notes: MIDI and WAV on built-in instruments, stems, a hit accented, the key read, a melody heard back
+  const Q = path.join(root, 'compose'); fs.mkdirSync(Q, { recursive: true });
+  const wavPcm = f => { const b = fs.readFileSync(f); let at = 12, d = null, ch = 1, sr = 48000; while (at < b.length) { const id = b.toString('latin1', at, at + 4), n = b.readUInt32LE(at + 4); if (id === 'fmt ') { ch = b.readUInt16LE(at + 10); sr = b.readUInt32LE(at + 12) } if (id === 'data') { d = b.subarray(at + 8, at + 8 + n); break } at += 8 + n + (n & 1) } const x = new Float32Array(d.length / 2 / ch); for (let i = 0; i < x.length; i++) x[i] = d.readInt16LE(i * 2 * ch) / 32768; return { x, sr } };
+  const rms = (w, a, b) => { let s = 0, n = 0; for (let i = Math.floor(a * w.sr); i < b * w.sr && i < w.x.length; i++) { s += w.x[i] ** 2; n++ } return Math.sqrt(s / Math.max(1, n)) };
+  const score = { tempo: 120, beats: 4, parts: [{ name: 'chords', wave: 'triangle', chords: ['C', 'G', 'Am', 'F'] }, { name: 'melody', wave: 'square', notes: 'C5 1, D5 1, E5 1, F5 1, G5 1, A5 1, B5 1, C6 1, G5 2, E5 2, C5 4' }, { name: 'drums', drums: 'k.s.k.s.' }] };
+  fs.writeFileSync(path.join(Q, 'score.json'), JSON.stringify(score));
+  run('compose: a score becomes MIDI, a WAV and a stem per part', /4 bars at 120 bpm: 8\.0 s[\s\S]*3 stems/, S('compose.mjs'), 'make', path.join(Q, 'score.json'), '--out', path.join(Q, 'out'));
+  { const w = fs.existsSync(path.join(Q, 'out', 'score.wav')) ? wavPcm(path.join(Q, 'out', 'score.wav')) : { x: [], sr: 1 }, d = w.x.length / w.sr, ok = Math.abs(d - 8) < 0.05 && ['chords', 'melody', 'drums'].every(p => fs.existsSync(path.join(Q, 'out', 'stems', p + '.wav'))); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` compose: the WAV is exactly 4 bars (${d.toFixed(2)} s) and every stem is there`); }
+  run('compose: the MIDI file reads back with its notes and tempo', /tempo 120[\s\S]*notes: 23\b/, S('compose.mjs'), 'read', path.join(Q, 'out', 'score.mid'));
+  run('compose: the key of a C major melody is C major', /key: C major/, S('compose.mjs'), 'read', path.join(Q, 'out', 'score.mid'));
+  fs.writeFileSync(path.join(Q, 'hit.json'), JSON.stringify({ ...score, hits: [3] }));
+  run('compose: a film hit is accented on its time', /accent at 3\.0 s/, S('compose.mjs'), 'make', path.join(Q, 'hit.json'), '--out', path.join(Q, 'hit'));
+  { const a = wavPcm(path.join(Q, 'out', 'score.wav')), b = fs.existsSync(path.join(Q, 'hit', 'score.wav')) ? wavPcm(path.join(Q, 'hit', 'score.wav')) : a, ok = rms(b, 3, 3.25) > rms(a, 3, 3.25) * 1.3 && Math.abs(rms(b, 5, 5.25) - rms(a, 5, 5.25)) < 0.01; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' compose: louder at the hit, unchanged elsewhere'); }
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=0.5', '-f', 'lavfi', '-i', 'sine=f=523.25:d=0.5', '-f', 'lavfi', '-i', 'sine=f=659.26:d=0.5', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(Q, 'hum.wav')]);
+  run('compose: a hummed line is heard back as notes', /3 notes: A4 C5 E5/, S('compose.mjs'), 'hear', path.join(Q, 'hum.wav'), '--out', path.join(Q, 'hum.mid'));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
