@@ -2,6 +2,10 @@
 
 A described look comes out generic; a shown look comes out right. When a maker says "I want this exact look" and gives a picture, a prompt written from every detail of that picture (medium, marks, the real colours, the light, what it leaves out) gets far closer than any style name. The same holds for every department: a voice they love, a track, a thumbnail they would click, a video whose pace they want. So every stage asks for references, and every agent works from them.
 
+<!-- contents -->
+**Contents:** When to ask · What to ask for, stage by stage · Keep them · Match a picture · Image inputs and their roles · Build to a target picture · Match a sound · A moodboard · Rules
+<!-- /contents -->
+
 ## When to ask
 
 - **At the intake,** in the same message as the other questions: "Send as many references as you like, for any part: pictures or videos of the look, thumbnails you would click, a story or video you love, voices, music, sound effects." More is better: three pictures of one look pin it down far better than one.

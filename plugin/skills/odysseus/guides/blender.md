@@ -330,18 +330,6 @@ Weather sells only in layers: fog for the air, streaks in the middle, splashes a
 - **Lightning** (`lightning-flash`, `storm-light`). A strike is up to three strokes about 50 ms apart (at least 2 frames apart), each a peak falling over 2 frames, keyed Linear. The flash is a cool soft sun of about 8,000 K from the strike's side at about 2.5 times the key, with the sky flashing too; the bolt is a branching emissive curve far off. Our rule wins: never more than three flashes in any second (`qc.mjs` refuses more). Count each stroke as a flash, keep strikes at least a second apart, one to three strikes a shot.
 - **Check** with a render at final size, never the viewport: rain counts, fog and bloom show only in the render.
 
-## Weather and atmosphere shots
-
-Weather sells only in layers: fog for the air, streaks in the middle, splashes and ripples on the ground, wet reflections. Any one alone looks fake. Work at real scale; speeds and sizes are in metres.
-
-- **Rain** (`backlit-rain`, `rain-night-light`). Drops fall 2 to 9 m/s by size: use 7, or 9 for a storm. Draw each as a thin streak as long as its travel in half a frame: about 12 cm at 30 fps, cheaper than motion blur and the same look. Visible drops per cubic metre: 5 light, 15 moderate, 40 heavy, 80 storm; a storm reads better with fog and wind than with more drops. Wind 2 to 5 m/s slants it; 10 or more is a storm. Hide drops within 1.5 m of the lens. At each hit, a splash crown of 2 to 4 cm living about 80 ms. Rain shows only lit from behind or the side against something darker; front-lit rain disappears.
-- **A loop with no simulation:** give every particle a lifetime that divides the loop length exactly, so frame N+1 equals frame 1 and any frame renders on its own.
-- **Wet ground** (`wet-down-reflections`). Porous surfaces (asphalt, concrete, brick, wood, cloth) darken 20 to 50 % and lose roughness; metal, glass, plastic and car paint only gain a water film (add it as Coat). Puddles sit on low, flat, up-facing ground: coat roughness 0.02 and a flattened base normal inside, a slightly darker rim round each. Ripples are expanding rings driven by the frame; wet walls get thin vertical runs. Every object sharing a material gets wet with it: duplicate the material first. EEVEE needs ray tracing for puddle reflections.
-- **Snow** (`snow-in-backlight`) covers up-facing surfaces with a noisy edge. Albedo: fresh 0.8 to 0.9, settled 0.6 to 0.8, dirty 0.4 to 0.6; roughness 0.5 to 0.7 with a little blue subsurface. Give roofs, ledges and the ground real thickness (extrude up-facing faces by a noise height that is never zero), so nothing z-fights. Flakes fall 0.5 to 1.5 m/s, 2 to 10 mm across.
-- **Dust, ash, embers.** Dust is tiny and slow and shows only in a beam (pair it with haze). Ash is flat and tumbles down. Embers glow (emission 10 to 50), rise about 1.5 m/s and sway; add a warm point light near the fire.
-- **Lightning** (`lightning-flash`, `storm-light`). A strike is up to three strokes about 50 ms apart (at least 2 frames apart), each a peak falling over 2 frames, keyed Linear. The flash is a cool soft sun of about 8,000 K from the strike's side at about 2.5 times the key, with the sky flashing too; the bolt is a branching emissive curve far off. Our rule wins: never more than three flashes in any second (`qc.mjs` refuses more). Count each stroke as a flash, keep strikes at least a second apart, one to three strikes a shot.
-- **Check** with a render at final size, never the viewport: rain counts, fog and bloom show only in the render.
-
 ## Product shots
 
 Product numbers checked against the kevinbadi/blender-skills repo (no licence stated, so numbers and facts only, in our own words).
