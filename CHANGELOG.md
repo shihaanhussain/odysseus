@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.84.0
+## 3.85.0
 
 79 new styles, 5,100 in all. Each one a look the repo audits found missing, checked against the whole library for near-duplicates, with its own gallery picture, prompt and video plan line (`data/video/styles-repos.txt`).
 
@@ -11,7 +11,7 @@
 - **3D widgets for explainers:** front-page reveal, evidence board, route trace, logo reveal, lower third, radar scan and radar instrument, counted objects, mechanism, line graph, in-shot transition, miniature gag, product with one action, unlit data field.
 - **Picture looks:** bobblehead, colouring-book page, seek and find, keycap diorama, product-shaped shop, half wireframe, object doodle ad, silk-wrapped, fur-covered, age grid, torn-paper reveal, frosted glass, camera screen, typogram, accidental snapshot, and more.
 
-## 3.83.2
+## 3.84.1
 
 Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
 
@@ -20,6 +20,17 @@ Five more repos by one maker checked against Odysseus. MIT ones brought over in 
 - **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
 - **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
 - **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
+
+## 3.84.0
+
+- **The engine is picked by the machine, and every new open tool is routed in code.** New `scripts/engines.mjs`:
+  - `pick` reads the graphics card, its memory, the CPU and RAM and suggests the render route with the reason: a strong card (NVIDIA, 12 GB or more) Cycles for finals, a mid card Eevee, a weak machine three.js. A stylised look points to the hybrid route on any machine. Heavy tools the machine cannot run are named (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB).
+  - `bench` renders the same small scene a few frames in Blender Cycles, Blender Eevee, three.js in software and three.js on the card, prints seconds a frame and the projected time for `--seconds` and `--fps`, skips an engine that is not installed (never a made-up number), deletes its frames and saves the timings to `bench.json` in the brain. Measured numbers override the guess.
+  - `route "<job>"` picks the tool for the job: maths Manim; explainers Remotion, HyperFrames, Motion Canvas, Revideo; icons and UI Lottie and dotLottie; interactive vector characters Rive; a real place, FPV or 360 of a real location nerfstudio then SuperSplat then Spark; act it yourself MediaPipe or FreeMoCap; weighted keyframes Cascadeur; hand-drawn OpenToonz, Krita, Pencil2D, Synfig; glass and caustics LuxCoreRender, Mitsuba 3; textures Material Maker; big real-time worlds Unreal, O3DE; toon 3D with many frames the hybrid route; browser physics Babylon.js; product viewers Filament; compositing Natron. A tool the machine cannot run is held back with the reason; a licence not verified is never picked on its own. Nothing is installed: the install line is printed for the maker's yes.
+- **Licences checked on 2026-12-10** on each official repository or site, in `guides/engines.md` ("New open tools and when Odysseus picks them"): Rive's editor is paid (free tier puts a splash on exports), Cascadeur is proprietary (free tier non-commercial, no FBX or glTF export), FreeMoCap is AGPL (its motion is yours), Natron's last stable release was 2022, and the original Inria splatting code is non-commercial and never used (gsplat is Apache-2.0).
+- **The hybrid route** in `guides/engines.md`: model in Blender, animate and render in three.js; when to use it, what is lost (bounced light, soft area shadows, real glass, volumetrics, Freestyle lines) and how to fake each, Eevee as the middle option, and the GLB export recipe. The gain is a large constant factor per frame, not exponential.
+- New guides `guides/tools/gaussian-splat.md` (capture, train, clean, render in the film) and `guides/tools/mocap.md` (act it yourself onto a character). The FPV and 360 orbit signature shots name the splat route for a real place (`camera.mjs --shot`, the make brief). `ways.mjs` shows the machine's suggestion and, with `--job`, the picked tool; the camera, look and make briefs show the suggestion. Five splat finds in `data/coverage.json` are now built but not yet tried.
+- Harness: the engines self-test, the splat route on a strong and a weak machine, the weak-machine pick, a bench with no Blender, the FPV real-place line and `ways.mjs --job`.
 
 ## 3.83.1
 
@@ -37,6 +48,7 @@ Twelve more open-source repos checked against Odysseus. What was missing is now 
 - **From the film work:** a fault row for a painted cut-out that flickers where it passes through another surface, a caption contrast check on the brightest frame, pixel flashes recoloured for films that are not pixel art, and depth on a cut-out card from the layered holo recipe.
 
 ## 3.83.0
+
 - **Music, songs and sound you can see: 111 finds built, free and offline.** Eight abilities, each with a guide section and credits:
   - **A score in notes** (`scripts/compose.mjs`): a plain score (chords, melody, drums) to a MIDI file, a 48 kHz WAV on built-in instruments (sine, triangle, square, saw, pulse, pluck) and a stem a part, with hits accented by the second; `read` gives a MIDI file's tempo map, notes, range and key; `hear` turns a hummed or played line into notes. `guides/sound.md`, "A score in notes".
   - **Songs on your own machine** (`scripts/music.mjs`): takes from any music engine (a ComfyUI song template such as ACE-Step, YuE or HeartMuLa, or a program in `ODYSSEUS_MUSIC_CMD`, such as acestep.cpp) ranked by length, silence, loudness and clipping, with a song card; `stems` splits vocals with Demucs; `find` picks a licence-safe track from the maker's own library by tempo and length, never one without a licence row.
