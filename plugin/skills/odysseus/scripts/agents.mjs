@@ -3,6 +3,8 @@
 // See guides/lifecycle.md ("Run it with agents").
 //   node scripts/agents.mjs list                         the agents (21 core, 5 film-set), what each reads, does and hands on
 //   node scripts/agents.mjs go [folder] [--every]        the whole road in one command: every checked stage moves on, one line each; stops for the next agent, the maker's two OKs and posting (--every: the maker OKs every stage)
+//   node scripts/agents.mjs team <stage> [folder]       the stage's agent and every craft that applies, started at once, each locking its own sheet;
+//        the gate waits until the whole tree is closed (go --team prints it when the next stage has crafts)
 //   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
 //   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
@@ -174,6 +176,7 @@ if (cmd === 'run' || cmd === 'go') {
       console.log(`${STOPS[k][0]}: the maker reviews it now.\n  ${S('agents.mjs')} gate ${k} ${dir || ''}`);
     } else if (go) {
       if (busy(p, k)) console.log('\nwait  ' + busy(p, k));
+      if (o.team && CRAFTS.some(c => c[2] === k && c[5](s.folder))) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'team', k, s.folder], { encoding: 'utf8' }); console.log(`\nnext  ${k} (${name}) works now, as a team.\n${r.stdout.trim()}`); process.exit(0); }
       console.log(`\nnext  ${k} (${name}) works now.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again.)`);
     } else {
       console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code or OpenCode: the style-${k} agent), or follow it yourself.`);
@@ -203,6 +206,19 @@ if (cmd === 'brief' && rest[0] === 'watchdog') {
 
 // the department sheet: every role behind this agent (scripts/departments.json), each with a Done line to fill or to mark "not needed: why"
 const DEPT = JSON.parse(fs.readFileSync(path.join(here, 'departments.json'), 'utf8'));
+if (cmd === 'team') {
+  // a team for one stage: its own agent and every craft that applies, each started at once in its own chat or subagent, each
+  // locking only its own department sheet; the stage is handed in only when the whole tree is closed (gate waits for all)
+  const k = rest[0]; if (!k || !DEPT[k] || CRAFT[k]) { console.error(`${S('agents.mjs')} team <stage> <folder>  (a stage, such as board, look, make or sound)`); process.exit(1); }
+  const s = stage(k, rest[1]), d = s.folder, heads = [k, ...CRAFTS.filter(c => c[2] === k && c[5](d)).map(c => c[0])];
+  save(d, p => { p.team = { ...(p.team || {}), [k]: heads }; });
+  const L = [`Team for the ${k} stage of "${s.project.title}": ${heads.length} department(s). Start them at the same time, one chat or subagent each:`, ''];
+  for (const h of heads) L.push(`  ${h} (${agentOf(h)[1]}): ${S('agents.mjs')} brief ${h} ${rel(d)}`);
+  L.push('', `Each takes only its own department sheet (${S('agents.mjs')} department <name> ${rel(d)}); a second chat on the same department is refused, the others stay free.`,
+    `The stage is handed in once, when every sheet is closed: ${S('agents.mjs')} tree ${k} ${rel(d)}, then ${S('agents.mjs')} gate ${k} ${rel(d)}. The watchdog reviews once, after all of them.`);
+  if (k === 'make') L.push('', 'Renders: the pilot shot goes first and alone, and the maker approves it. After that, free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time: say the price and run spend.mjs <project> --check <amount> on the total of the batch before the first one.');
+  console.log(L.join('\n')); process.exit(0);
+}
 if (cmd === 'tree') {
   // the whole tree of a stage: its own department and every craft it hosts that applies; exit 2 until every branch is closed
   const k = rest[0]; if (!k || !(DEPT[k] || CRAFT[k])) { console.error(`${S('agents.mjs')} tree <stage or craft> <folder>`); process.exit(1); }
@@ -220,6 +236,11 @@ if (cmd === 'tree') {
 }
 if (cmd === 'brief' && CRAFT[rest[0]]) {
   const [k, name, host, award, role] = CRAFT[rest[0]], s = stage(host, rest[1]);
+  { // one chat per department: another chat holding this craft's sheet is refused; the other departments of the team stay free
+    const lk = (s.project.deptWork || {})[k];
+    if (lk && lk.by !== me && Date.now() - lk.since < LOCK_MS && !o.force) { console.error(`Another chat took the ${k} department of this project ${Math.round((Date.now() - lk.since) / 60000)} min ago. Work on another department, or wait (--force only if that chat is gone).`); process.exit(2); }
+    save(s.folder, p => { p.deptWork = { ...(p.deptWork || {}), [k]: { since: Date.now(), by: me } }; });
+  }
   const L = [`# Craft agent: ${name} (${k}), for ${award}`, '', `Works inside the ${host} stage of "${s.project.title}". Folder: ${s.folder}`, '', '## Your job', role, '', `Applies to this film: ${CRAFT[k][5](s.folder) ? 'yes' : 'no (write "not needed: why" on each task and close the tree)'}`, '', '## Your department: every role, and each role\'s tasks in order',
     ...DEPT[k].flatMap(r => [`- ${r.role}: ${r.duty} (catches: ${r.catches})`, ...tasksOf(r).map(t => '    - ' + t)]), '',
     '## The loop', `1. ${S('agents.mjs')} department ${k} ${rel(s.folder)} writes the sheet.`, '2. Each task: do it, then its Done line gets the evidence (a file, a number, a timecode) or "not needed: why".', '3. The review task of each role closes last; it is the report to you, the head. A review closed over an open task is refused.', `4. ${S('agents.mjs')} tree ${k} ${rel(s.folder)} must exit 0. The ${host} stage cannot pass until it does.`];
@@ -319,6 +340,10 @@ if (cmd === 'gate') {
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     await mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'taste', text: String(o.redo), loved: false, src: 'agents.mjs gate --redo' }));
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
+  }
+  if ((s.project.team || {})[k]) { // a team stage waits for every department: the whole tree closed before one hand-in
+    const tr = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'tree', k, d], { encoding: 'utf8' });
+    if (tr.status) { console.log(`Not handed in: the ${k} team (${s.project.team[k].join(', ')}) is not finished; every department sheet closes first.\n${tr.stdout.trim()}`); process.exit(2); }
   }
   // a stage that fails its own check is not handed in: nothing built on it slips through to the next stop
   if (!STOPS[k] && s.stage.state !== 'done') { await trayFaults(d, k, s.stage.note || s.stage.state); console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }

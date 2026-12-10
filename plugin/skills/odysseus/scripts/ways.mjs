@@ -68,6 +68,7 @@ export const JOBS = [
   ['a score in a DAW', 'REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
   ['sung lyric captions', 'lyrics.mjs time: your lyric words on the sung vocal, karaoke .ass and .srt (guides/captions.md)', 'a paid lyric-sync service'],
   ['a diagram that builds on the words', 'diagram.mjs: a small spec drawn as an SVG in the style\'s palette, checked for overlaps and one highlight, revealed node by node on the voice words (guides/vfx.md, Diagrams)', 'Figma or Illustrator, by hand'],
+  ['a small playable game', 'play.mjs: a one-page browser game in the film\'s look, every brief line checked by pressing keys headless, real play recorded for the trailer (guides/game.md, Make the game)', 'Godot or Unity, by hand'],
   ['real footage for each line', 'stock.mjs: search Wikimedia Commons, the Internet Archive and NASA (free keys add Pexels and Pixabay), take a pick with its rights row written (guides/editing.md, Documentary montage)', 'Storyblocks or Artgrid (paid subscriptions)'],
   ['cutting to the music', 'beats.mjs: the beats, the song sections (--sections) and a first cut on the beats (beats.mjs cut), free and offline', 'an editor with auto beat sync (CapCut, Premiere)'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],

@@ -805,6 +805,43 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   fs.writeFileSync(path.join(P, 'page.md'), '# Ink that moves\n\nUsed by 10,000 studios worldwide. Twenty-four brushes from real ink scans.\n');
   refuse('sell: a number on the page that the product file does not back is refused', /10,000[\s\S]*(proof|not in)/i, S('sell.mjs'), 'check', SL);
 }
+{ // a team per stage: the stage head and every craft that applies work at once, each locking its own sheet; the gate waits for all
+  const TM = path.join(root, 'team'); fs.mkdirSync(TM, { recursive: true });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'team film', '--in', TM], { cwd: root, encoding: 'utf8' });
+  const d = path.join(TM, fs.readdirSync(TM).find(f => fs.existsSync(path.join(TM, f, 'project.json'))) || '');
+  fs.writeFileSync(path.join(d, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
+  const ag = (sess, ...a) => { const q = spawnSync(process.execPath, [S('agents.mjs'), ...a], { encoding: 'utf8', cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: sess } }); return { code: q.status, out: q.stdout + q.stderr } };
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const t1 = ag('chat-a', 'team', 'sound', d);
+  T('team: lists the stage head and each craft that applies, one brief each, to start at once', () => t1.code === 0 && /brief sound/.test(t1.out) && /brief voice/.test(t1.out) && /brief song/.test(t1.out) && /at once|same time|parallel/i.test(t1.out));
+  T('team: the project remembers the team, so the gate waits for every sheet', () => { const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); return (p.team?.sound || []).includes('voice') && (p.team.sound || []).includes('song') });
+  const b1 = ag('chat-b', 'brief', 'voice', d), b2 = ag('chat-c', 'brief', 'voice', d), b3 = ag('chat-c', 'brief', 'song', d);
+  T('team: each department is locked by the chat that took it, other departments stay free', () => b1.code === 0 && b2.code === 2 && /another chat/i.test(b2.out) && b3.code === 0);
+  const g = ag('chat-a', 'gate', 'sound', d);
+  T('team: the stage is not handed in while a department\'s tree is open', () => g.code === 2 && /team|tree|department/i.test(g.out) && /voice|song/.test(g.out));
+  const mk = ag('chat-a', 'team', 'make', d);
+  T('team: in make, free renders may run side by side after the pilot; paid shots stay one at a time with the price checked', () => /pilot/i.test(mk.out) && /one at a time/i.test(mk.out) && /spend\.mjs/.test(mk.out));
+}
+{ // the playable route: a game brief whose every line is checked by pressing keys in a headless browser, and real play recorded for the trailer
+  const { findBrowser } = await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url));
+  if (!findBrowser()) console.log('ok   play: skipped, no Chrome, Edge or Chromium on this machine');
+  else {
+    const PG = path.join(root, 'play'); fs.mkdirSync(path.join(PG, 'game'), { recursive: true });
+    fs.writeFileSync(path.join(PG, 'project.json'), JSON.stringify({ title: 'Lantern run', stage: 'make' }));
+    run('play: brief writes the game brief with one checkable line per promise', /brief\.md/, S('play.mjs'), 'brief', PG, '--title', 'Lantern run', '--genre', 'side-scroller', '--goal', 'carry the lantern to the door', '--controls', 'arrows move, space jumps', '--lose', 'the lantern goes out');
+    fs.writeFileSync(path.join(PG, 'game', 'index.html'), `<!doctype html><canvas id=c width=320 height=180></canvas><script>
+const s={x:10,y:150,vy:0,keys:{}};onkeydown=e=>s.keys[e.key]=1;onkeyup=e=>s.keys[e.key]=0;
+const g=document.getElementById('c').getContext('2d');(function f(){if(s.keys.ArrowRight)s.x+=2;g.fillStyle='#1b1a2e';g.fillRect(0,0,320,180);g.fillStyle='#f2b134';g.fillRect(s.x,s.y,8,8);requestAnimationFrame(f)})();
+window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</script>`);
+    fs.writeFileSync(path.join(PG, 'game', 'brief.md'), '# Game brief: Lantern run\n\n- [ ] Right arrow moves the hero right | keys: ArrowRight x20 | expect: s.x > s0.x\n- [ ] Space makes the hero jump | keys: Space | expect: s.y < s0.y\n- [ ] Reaching the door wins\n');
+    const q = spawnSync(process.execPath, [S('play.mjs'), 'test', PG], { encoding: 'utf8', cwd: root, timeout: 240000 }), t = q.stdout + q.stderr;
+    const T = (n, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) { bad++; console.log(t.slice(0, 600)) } console.log((ok ? 'ok  ' : 'FAIL') + ' ' + n) };
+    T('play: test marks each line built, broken or missing, and exits 2 while one is not built', () => q.status === 2 && /BUILT\s+Right arrow/.test(t) && /BROKEN\s+Space/.test(t) && /MISSING\s+Reaching the door/.test(t));
+    T('play: the brief is ticked and each check leaves a screenshot', () => /- \[x\] Right arrow/.test(fs.readFileSync(path.join(PG, 'game', 'brief.md'), 'utf8')) && fs.readdirSync(path.join(PG, 'game', 'playtest')).filter(f => f.endsWith('.jpg')).length >= 2);
+    const r = spawnSync(process.execPath, [S('play.mjs'), 'record', PG, '--keys', 'ArrowRight x30', '--out', path.join(PG, 'game', 'play.mp4')], { encoding: 'utf8', cwd: root, timeout: 240000 });
+    T('play: record captures real play as a video for the trailer', () => r.status === 0 && fs.existsSync(path.join(PG, 'game', 'play.mp4')) && fs.statSync(path.join(PG, 'game', 'play.mp4')).size > 1000);
+  }
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
