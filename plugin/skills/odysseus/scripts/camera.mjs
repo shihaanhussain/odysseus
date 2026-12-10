@@ -5,11 +5,65 @@
 //   node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   the shorthand as a plain sentence for an AI video model
 //   node scripts/camera.mjs --check script.txt          camera grammar of a board script (SHOT: lines, see guides/storyboard.md)
 //   node scripts/camera.mjs --card                      a blank camera card for one scene
+//   node scripts/camera.mjs --shot <name|list|a,b>      a signature shot's full recipe (scripts/shots.json): framing, fps, lens, light, move, how we make it, who does what, reject if
+//   node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   the dolly-zoom end distance (or --to 5m for the end focal)
+//   node scripts/camera.mjs --test                      self-test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import { SHOTS, findShot, plannedShots } from './shots.js';
 
 const argv = process.argv.slice(2), o = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
+
+// ---- dolly zoom: subject height in frame goes with focal / distance, so keep f/d constant
+function dollyZoom(from, to) {
+  const m = String(from).match(/^\s*(\d+(?:\.\d+)?)\s*mm\s*@\s*(\d+(?:\.\d+)?)\s*m\s*$/i); if (!m) return { err: `--from wants focal@distance, e.g. 24mm@2m (got "${from}")` };
+  const f0 = +m[1], d0 = +m[2], t = String(to).trim(), fm = t.match(/^(\d+(?:\.\d+)?)\s*mm$/i), dm = t.match(/^(\d+(?:\.\d+)?)\s*m$/i);
+  if (!f0 || !d0) return { err: 'Focal and distance must be above zero.' };
+  if (fm) return { f0, d0, f1: +fm[1], d1: d0 * +fm[1] / f0 };
+  if (dm) return { f0, d0, d1: +dm[1], f1: f0 * +dm[1] / d0 };
+  return { err: `--to wants a focal (70mm) or a distance (5m) (got "${to}")` };
+}
+const r2 = x => Math.round(x * 100) / 100, fovV = f => r2(2 * Math.atan(12 / f) * 180 / Math.PI); // vertical view on a 36x24 frame
+const dzText = z => `Dolly zoom: start ${z.f0} mm at ${z.d0} m, end ${r2(z.f1)} mm at ${r2(z.d1)} m (f/d stays ${r2(z.f0 / z.d0)} mm per m, so the subject keeps its size).
+  The camera ${z.d1 > z.d0 ? 'moves back' : 'moves in'} ${r2(Math.abs(z.d1 - z.d0))} m while the lens goes ${z.f1 > z.f0 ? 'longer (zooms in)' : 'wider (zooms out)'}; the view goes from ${fovV(z.f0)} to ${fovV(z.f1)} degrees tall: the background ${z.f1 > z.f0 ? 'grows and closes in (dread)' : 'stretches away (shock)'}.
+  Blender: driver on lens = ${z.f0} * d / ${z.d0} (d = camera to subject). three.js: camera.setFocalLength(${z.f0} * d / ${z.d0}). Check the subject height on the first, middle and last frame: within 3 percent.`;
+
+if (o.test) {
+  const bad = [], z = dollyZoom('24mm@2m', '70mm'), y = dollyZoom('70mm@5.833m', '2m');
+  if (r2(z.d1) !== 5.83) bad.push('24mm@2m to 70mm should end at 5.83 m, got ' + z.d1);
+  if (Math.round(y.f1) !== 24) bad.push('70mm@5.833m to 2m should end near 24 mm, got ' + y.f1);
+  if (!dollyZoom('24@2', '70mm').err || !dollyZoom('24mm@2m', 'far').err) bad.push('bad dolly-zoom input was not refused');
+  if (findShot('vertigo') !== 'dolly-zoom' || findShot('Bullet Time') !== 'bullet-time' || findShot('nonsense-shot')) bad.push('shot names or aliases not found right');
+  for (const [k, e] of Object.entries(SHOTS)) for (const f of ['group', 'says', 'use', 'not', 'frame', 'fps', 'lens', 'light', 'move', 'reject', 'dept']) if (e[f] === undefined) bad.push(`${k}: no ${f}`);
+  const p = plannedShots('[1] SHOT: MCU, dolly zoom, sig: vertigo\n[2] SHOT: WS, sig: bullet time SEE: x\n[3] SHOT: CU, sig: moonwalk-cam');
+  if (p.map(x => x.key).join() !== 'dolly-zoom,bullet-time,' || p[2].n !== 3) bad.push('plannedShots misread: ' + JSON.stringify(p));
+  console.log(bad.length ? 'camera self-test FAILED:\n- ' + bad.join('\n- ') : `camera self-test: ok (${Object.keys(SHOTS).length} signature shots)`); process.exit(bad.length ? 1 : 0);
+}
+
+if (o.shot) {
+  const q = String(o.shot).toLowerCase();
+  if (q === 'list' || q === true || q === 'true') {
+    const G = { time: 'Time', optical: 'Optical and lens', movement: 'Movement', framing: 'Framing and angle', edit: 'Edit', light: 'Light' };
+    for (const [g, t] of Object.entries(G)) { const ks = Object.keys(SHOTS).filter(k => SHOTS[k].group === g); if (ks.length) console.log(`${t}:\n` + ks.map(k => `  ${k}${SHOTS[k].big ? ' (big)' : ''}: ${SHOTS[k].says}`).join('\n')); }
+    console.log(`\n${Object.keys(SHOTS).length} shots. (big) = a trick the viewer notices: one per video unless the style is built on it. Name one in a SHOT line with sig: <name>.`); process.exit(0);
+  }
+  const names = q.split(',').map(s => s.trim()).filter(Boolean), miss = names.filter(n => !findShot(n));
+  if (miss.length) { console.error(`No signature shot "${miss.join('", "')}". See: node scripts/camera.mjs --shot list`); process.exit(1); }
+  for (const n of names) {
+    const k = findShot(n), e = SHOTS[k], v = x => x && x !== '-' ? x : '';
+    const L = [`${k}${e.big ? ' (big: one per video unless the style is built on it)' : ''}${(e.aka || []).length ? '  also: ' + e.aka.join(', ') : ''}`, `  Says:    ${e.says}`, `  Use:     ${e.use}`, `  Not:     ${e.not}`];
+    for (const [lab, f] of [['Framing', 'frame'], ['Fps', 'fps'], ['Lens', 'lens'], ['Light', 'light'], ['Move', 'move']]) if (v(e[f])) L.push(`  ${(lab + ':').padEnd(9)}${e[f]}`);
+    L.push('  How we make it:'); for (const [lab, f] of [['Blender', 'blender'], ['Code film', 'code'], ['ffmpeg', 'ffmpeg'], ['AI video', 'ai']]) if (v(e[f])) L.push(`    ${(lab + ':').padEnd(11)}${e[f]}`);
+    L.push('  Who does what:', ...Object.entries(e.dept || {}).map(([d, t]) => `    ${(d + ':').padEnd(11)}${t}`), `  Reject if: ${e.reject}`);
+    if (e.fits) L.push(`  Fits: ${e.fits.join(', ')}`);
+    if (e.styles) L.push(`  Read: ${e.styles.split(' ').map(s => 'node scripts/find.mjs --prompt ' + s).join('\n        ')}`);
+    console.log(L.join('\n'));
+    if (k === 'dolly-zoom' && o.from) { const z = dollyZoom(o.from, o.to || ''); if (z.err) { console.error(z.err); process.exit(1); } console.log('\n' + dzText(z)); }
+    if (names.length > 1) console.log('');
+  }
+  process.exit(0);
+}
 
 // ---- recipes: size, angle, lens, move, rig, why, styles
 const R = {
@@ -52,7 +106,8 @@ if (o.pick) {
   const r = R[k] || R[ALIAS[k]];
   if (!r) { console.error(`No recipe for "${o.pick}". Try: node scripts/camera.mjs --pick list`); process.exit(1); }
   const [size, angle, lens, move, rig, why, styles] = r;
-  console.log(`Camera for ${R[k] ? k : ALIAS[k]}\n  Size:  ${size}\n  Angle: ${angle}\n  Lens:  ${lens}\n  Move:  ${move}\n  Rig:   ${rig}\n  Why:   ${why}\n  Read:  ${styles.split(' ').map(s => 'node scripts/find.mjs --prompt ' + s).join('\n         ')}`);
+  const key = R[k] ? k : ALIAS[k], sig = Object.keys(SHOTS).filter(s => (SHOTS[s].fits || []).includes(key));
+  console.log(`Camera for ${key}\n  Size:  ${size}\n  Angle: ${angle}\n  Lens:  ${lens}\n  Move:  ${move}\n  Rig:   ${rig}\n  Why:   ${why}\n  Read:  ${styles.split(' ').map(s => 'node scripts/find.mjs --prompt ' + s).join('\n         ')}${sig.length ? `\n  Signature shots that fit (at most one big one per video): ${sig.map(s => s + (SHOTS[s].big ? ' (big)' : '')).join(', ')}\n         node scripts/camera.mjs --shot <name> for the full recipe` : ''}`);
   process.exit(0);
 }
 
@@ -128,6 +183,12 @@ if (o.check) {
   if (n > 6 && used < 3) warn.push(`Only ${used} shot size${used === 1 ? '' : 's'} used. Use at least a wide, a medium and a close.`);
   const close = (sizes.cu || 0) + (sizes.ecu || 0);
   if (n > 6 && !close) warn.push('No close-up. The feeling lives in the face or a detail; give the peak a close shot.');
+  // signature shots named with sig: <name>: unknown names refused, more than one big trick needs a reason (# signature: why)
+  const raw = fs.readFileSync(f, 'utf8'), sigs = plannedShots(raw);
+  for (const p of sigs.filter(x => !x.key)) warn.push(`Shot ${num(p.n - 1)}: no signature shot called "${p.name}". Use a name from node scripts/camera.mjs --shot list, or describe the move in plain words without sig:.`);
+  const bigs = [...new Set(sigs.filter(x => x.key && SHOTS[x.key].big).map(x => x.key))];
+  if (bigs.length > 1 && !/^#\s*signature:\s*\S/mi.test(raw)) warn.push(`${bigs.length} big signature shots planned (${bigs.join(', ')}). Keep one per video, or add a line "# signature: <why this film needs more>" (for a style built on the trick).`);
+  if (sigs.some(x => x.key)) note.push(`Signature shots: ${sigs.filter(x => x.key).map(x => `${x.key} (shot ${num(x.n - 1)})`).join(', ')}. Recipes: node scripts/camera.mjs --shot ${[...new Set(sigs.filter(x => x.key).map(x => x.key))].join(',')}`);
   note.push(`Shots ${n}. Sizes: ${SZ.map(([k]) => sizes[k] ? `${k.toUpperCase()} ${sizes[k]}` : '').filter(Boolean).join(', ') || 'none written'}. Moving: ${moving}. Still: ${n - moving}.`);
   console.log(note.join('\n'));
   if (warn.length) { console.log('\nCamera checks:\n- ' + warn.join('\n- ')); process.exit(2); }
@@ -138,4 +199,6 @@ if (o.check) {
 console.log(`node scripts/camera.mjs --pick <feeling|job|list>
 node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"
 node scripts/camera.mjs --check script.txt
-node scripts/camera.mjs --card`);
+node scripts/camera.mjs --card
+node scripts/camera.mjs --shot <name|list>
+node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm`);

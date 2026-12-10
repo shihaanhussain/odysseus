@@ -1,9 +1,18 @@
 # Changelog
 
-## 3.82.0
+## 3.83.0
 
 - **BLINK: a flicker in part of the picture.** `frames.mjs` watches the frame as 16 x 28 patches and flags a patch that changes for one frame and changes back while the rest holds: an object flickering, a cutout card turned edge-on, a caption dipping to blank between two lines. FLASH averages the whole frame and missed all of these. Found on Ramayana Part 1 (a falling crown flickered as its card rolled edge-on; 20 caption swaps blinked out for a frame), where every other check passed. `guides/audit.md` and `guides/faults.md` say how to judge each one on the sheet.
 - **More free tools in `guides/engines.md`:** Gaussian splatting (nerfstudio, SuperSplat) for flying a camera through a real place, never in a drawn world; Material Maker for procedural set textures; MediaPipe, FreeMoCap, Cascadeur and Rive for characters, with a note that capture tools need a rigged character and do nothing for flat cutouts. Licences noted, with FreeMoCap's AGPL and Rive's paid editor called out.
+- **`score.mjs --planned film.planned.json`:** blended frames that fall on a planned moment with a written reason (a flash, a light fade between moods) are no longer counted as blends. Without it, every planned flash failed the score on Ramayana Part 1.
+
+## 3.82.0
+
+- **Signature shots: 83 named camera, lens, time, framing, edit and light tricks, each written the way Odysseus makes it.** `scripts/shots.json` holds the dolly zoom, bullet time, super-speed, speed ramp, freeze frame, slow motion, step print, time-lapse, hyperlapse, stop-motion, split diopter, SnorriCam, forced perspective, rack focus, tilt-shift, fisheye, anamorphic, shallow focus, silhouette, probe lens, oner with hidden cuts, whip pan, 360 orbit, arc, crash zoom, push and pull, trucking, reveals, handheld, Steadicam, crane, Russian arm, cable cam, FPV fly-through, motion control, glambot, product splash, Dutch angle, top-down, worm's-eye, POV, frame within a frame, thirds and symmetry, match, smash, J and L cuts, and more the maker's list did not name (establishing, insert, over-the-shoulder, shot-reverse-shot, one-point perspective, planimetric, Demme close-up, Spielberg face, mirror shot, 9:16 framing, barrel roll, push-through, foreground wipe, 2.5D parallax, impact shake, lens whack, snap focus, punch-in, jump cut, cross-cut, montage, cutaway, cut on action, eye-trace cut, split screen, iris wipe, invisible cut, dissolve, practicals, light sweep, lightning, god rays, colour shift, light leaks). Each entry: what it says and when not to use it, framing, frame rate and blur, lens, light, the move as numbers, how to make it in Blender, a code film, ffmpeg and an AI prompt, each department's part, and what to reject.
+  - `camera.mjs --shot <name|list>` prints a recipe; `--shot dolly-zoom --from 24mm@2m --to 70mm` gives the end distance (5.83 m) so the subject keeps its size; `--pick <feeling>` lists the signature shots that fit.
+  - A SHOT line names one with `sig: <name>`. `camera.mjs --check` refuses an unknown name and more than one big shot without a `# signature:` reason.
+  - Agents: the cinematographer's brief points to the library; the light, make, VFX, edit, sound and finish briefs list their part of every named shot with its reject-if. `guides/camera.md` has a "Signature shots" table; editing, lighting and VFX guides point to it.
+  - `camera.mjs --test` and three harness tests.
 
 ## 3.81.0
 
