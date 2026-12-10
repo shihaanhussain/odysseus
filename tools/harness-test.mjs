@@ -842,6 +842,51 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('play: record captures real play as a video for the trailer', () => r.status === 0 && fs.existsSync(path.join(PG, 'game', 'play.mp4')) && fs.statSync(path.join(PG, 'game', 'play.mp4')).size > 1000);
   }
 }
+{ // harvest: the maker's corrections and decisions from a chat log, proposed as lessons; nothing is used until the maker says yes
+  const HV = path.join(root, 'harvest'), brain = path.join(root, 'harvest-brain'); fs.mkdirSync(HV, { recursive: true });
+  const J = (role, content, extra = {}) => JSON.stringify({ type: role, message: { role, content }, ...extra });
+  const log = path.join(HV, 's.jsonl');
+  fs.writeFileSync(log, [J('user', 'make the reel for the odysseus project'), J('assistant', [{ type: 'text', text: 'Running node scripts/agents.mjs go' }]),
+    J('user', 'no, slower. the cuts are too fast in the hook'), J('user', [{ type: 'tool_result', content: 'no, this is tool output, never a lesson' }]),
+    J('user', 'use the Fish voice, not Kokoro'), J('user', '<system-reminder>never harvest this</system-reminder>'), J('user', 'ok thanks'),
+    J('user', 'from now on never put a whoosh on every cut')].join('\n') + '\n');
+  const env = { ...process.env, ODYSSEUS_BRAIN: brain };
+  const hv = (a, input) => { const q = spawnSync(process.execPath, [S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const l1 = hv([log]);
+  T('harvest: picks out the maker\'s corrections and decisions, not tool output, reminders or small talk', () => l1.code === 0 && /slower/.test(l1.out) && /Fish voice/.test(l1.out) && /whoosh/.test(l1.out) && !/tool output/.test(l1.out) && !/never harvest/.test(l1.out) && !/ok thanks/.test(l1.out));
+  const p1 = hv([log, '--propose']);
+  const st = spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root });
+  T('harvest: --propose puts them in the brain as proposed lessons, waiting for the maker', () => p1.code === 0 && /3 proposed/.test(p1.out) && /whoosh/.test(st.stdout + st.stderr) && /yes/i.test(st.stdout + st.stderr));
+  T('harvest: a second run on the same log proposes nothing new', () => /0 proposed/.test(hv([log, '--propose']).out));
+  fs.appendFileSync(log, J('user', 'too chubby, she must look fit') + '\n');
+  const h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
+  T('harvest: the Stop hook reads only what is new, proposes quietly and never blocks', () => h.code === 0 && h.out.trim() === '' && /too chubby/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+  const other = path.join(HV, 'o.jsonl'); fs.writeFileSync(other, J('user', 'no, use tabs not spaces in this python file') + '\n');
+  T('harvest: a chat that never touched Odysseus is left alone by the hook', () => { hv(['--hook'], JSON.stringify({ transcript_path: other })); return !/tabs not spaces/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout) });
+  T('harvest: a broken hook input exits 0', () => hv(['--hook'], 'not json').code === 0);
+  T('harvest: the plugin hooks run it at Stop', () => { const k = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (k.hooks.Stop || []).some(e => e.hooks.some(x => /harvest\.mjs/.test(x.command))) });
+}
+{ // the status line and the recap: where the project stands, one line or a short block, read from project.json, never a chat
+  const HU = path.join(root, 'hud'), hb = path.join(root, 'hud-brain'); fs.mkdirSync(HU, { recursive: true }); fs.mkdirSync(hb, { recursive: true });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'lantern film', '--in', HU], { cwd: root, encoding: 'utf8' });
+  const d = path.join(HU, fs.readdirSync(HU).find(f => fs.existsSync(path.join(HU, f, 'project.json'))) || '');
+  const pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); pj.tokens = { script: { fresh: 120000 }, board: { fresh: 30500 } }; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(pj));
+  fs.writeFileSync(path.join(hb, 'progress.json'), JSON.stringify({ out: path.join(d, 'frames'), files: 180, done: 720, try: 1, at: Date.now() }));
+  const env = { ...process.env, ODYSSEUS_BRAIN: hb };
+  const sh = (s, a, input, cwd = root) => { const q = spawnSync(process.execPath, [S(s), ...a], { encoding: 'utf8', env, cwd, input }); return { code: q.status, out: q.stdout + q.stderr } };
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const h = sh('hud.mjs', [], JSON.stringify({ cwd: d, model: { display_name: 'Opus' } }));
+  T('hud: one line with the project, its stage, the render progress and the tokens so far', () => h.code === 0 && h.out.trim().split('\n').length === 1 && /lantern film/i.test(h.out) && /purpose/.test(h.out) && /180\/720/.test(h.out) && /151k/.test(h.out));
+  T('hud: outside a project it prints a short line and never fails', () => { const r = sh('hud.mjs', [], JSON.stringify({ cwd: root })); return r.code === 0 && r.out.trim().split('\n').length <= 1 });
+  T('hud: setup prints the settings line for the maker to add, and changes nothing', () => { const r = sh('hud.mjs', ['setup']); return r.code === 0 && /statusLine/.test(r.out) && /yes/i.test(r.out) });
+  const rc = sh('recap.mjs', ['--hook'], JSON.stringify({ hook_event_name: 'SessionStart', cwd: d }));
+  T('recap: at session start inside a project, the stage and the next command come back into the chat', () => rc.code === 0 && /lantern film/i.test(rc.out) && /purpose/.test(rc.out) && /agents\.mjs|project\.mjs/.test(rc.out) && rc.out.split('\n').length <= 25);
+  { const nx = path.join(root, 'nx-repo'); fs.mkdirSync(nx, { recursive: true }); fs.writeFileSync(path.join(nx, 'project.json'), JSON.stringify({ name: 'app', sourceRoot: 'src', targets: {} }));
+    T('recap: another tool\'s project.json (Nx) is not an Odysseus project', () => { const r = sh('recap.mjs', ['--hook'], JSON.stringify({ cwd: nx })); return r.code === 0 && r.out.trim() === '' }); }
+  T('recap: outside a project it says nothing', () => { const r = sh('recap.mjs', ['--hook'], JSON.stringify({ hook_event_name: 'SessionStart', cwd: root })); return r.code === 0 && r.out.trim() === '' });
+  T('recap: ODYSSEUS_RECAP=off and a broken input stay silent and exit 0', () => { const q = spawnSync(process.execPath, [S('recap.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ cwd: d }), env: { ...env, ODYSSEUS_RECAP: 'off' } }); const b = sh('recap.mjs', ['--hook'], 'x'); return q.status === 0 && !q.stdout.trim() && b.code === 0 });
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

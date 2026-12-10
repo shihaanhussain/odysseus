@@ -35,6 +35,7 @@ export async function watch(command, out, { idleMs, tries, done, pollMs, minFree
     const r = await new Promise(res => {
       let seen = Math.max(started, scan(out).last);
       const tick = setInterval(() => { const s = scan(out); if (s.last > seen) seen = s.last;
+        try { fs.writeFileSync(path.join(path.dirname(jobsFile), 'progress.json'), JSON.stringify({ out: path.resolve(out), files: s.n, done: done || null, try: t, at: Date.now() })) } catch { } // hud.mjs shows it
         if (done && s.n >= done) { clearInterval(tick); killTree(child.pid); res('done'); }
         else if (Date.now() - seen > idleMs) { clearInterval(tick); killTree(child.pid); res('stalled'); } }, pollMs);
       child.on('exit', code => { clearInterval(tick); res(code === 0 ? 'done' : 'failed ' + code); });

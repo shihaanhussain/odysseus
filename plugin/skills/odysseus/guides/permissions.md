@@ -52,6 +52,15 @@ The plugin ships one hook (`plugin/hooks/hooks.json`): before each shell command
 - **Test it on your own history:** `node scripts/guard.mjs --replay commands.txt` (one command a line) lists what it would have asked about. A safe command on the list is a false alarm, a harmful one missing is a miss: both are worth reporting.
 - The hook works in Claude Code. In other hosts the same rules stay in the stage briefs and in `spend.mjs`.
 
+The plugin ships two more hooks, both read only and silent when they have nothing to say:
+
+- **Harvest, at the end of each reply** (`scripts/harvest.mjs`): in a chat that worked on Odysseus, the maker's corrections and decisions ("no, slower", "use the Fish voice, not Kokoro") become proposed lessons. Nothing is used until the maker says yes (`brain.mjs status`). Only the new part of the chat log is read; nothing leaves the machine. `node scripts/harvest.mjs <session.jsonl>` lists them by hand. `ODYSSEUS_HARVEST=off` turns it off.
+- **Recap, when a chat starts and before it is compacted** (`scripts/recap.mjs`): inside an Odysseus project folder, the stage and the next command come back into the chat from the project files. `ODYSSEUS_RECAP=off` turns it off.
+
+**A status line, if the maker wants one:** `node scripts/hud.mjs setup` prints the line to add to Claude Code's settings (project, stage, render progress, tokens so far). It changes nothing: adding it is the maker's choice.
+
+Built from: [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (Apache-2.0) and [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) (MIT) for the harvest; [OthmanAdi/planning-with-files](https://github.com/OthmanAdi/planning-with-files) (MIT) for the recap; [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude-hud) (MIT) for the status line.
+
 Built from: [garrytan/gstack](https://github.com/garrytan/gstack) (MIT), a hook that asks before destructive commands, measured on real past commands; [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official), hooks shipped inside a plugin.
 
 ## Vetting a tool before you trust it
