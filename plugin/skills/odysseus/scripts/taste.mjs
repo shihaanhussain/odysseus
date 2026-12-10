@@ -9,7 +9,8 @@
 //   node scripts/taste.mjs check script.txt [--answers taste/answers.md]
 //       refuses: no review, a review older than the script, a quality under 3, an average under 3.5, a score with no quote
 //       or a quote not in the script, a viewer who stops in the first fifth, a REWRITE verdict; in A/B mode, a new draft
-//       that loses the hook or wins fewer than four of the six qualities
+//       that loses the hook or wins fewer than four of the six qualities (when both open with the same two lines,
+//       the hook is a tie and the new draft needs three of the other five)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,9 +43,10 @@ if (cmd === 'brief') {
   if (against) {
     if (!fs.existsSync(against)) { console.error('No such file: ' + against); process.exit(1); }
     const newIsA = Math.random() < 0.5, A = newIsA ? mine : spokenLines(against), B = newIsA ? spokenLines(against) : mine;
-    fs.writeFileSync(path.join(path.dirname(out), 'key.json'), JSON.stringify({ A: newIsA ? 'new' : 'other', B: newIsA ? 'other' : 'new', script: path.resolve(file), other: path.resolve(against) }, null, 1) + '\n');
+    const n2 = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), sameOpen = A.length > 1 && B.length > 1 && n2(A.slice(0, 2).join(' ')) === n2(B.slice(0, 2).join(' ')); // a rewrite that keeps the opening: the hook is a tie, not a vote
+    fs.writeFileSync(path.join(path.dirname(out), 'key.json'), JSON.stringify({ A: newIsA ? 'new' : 'other', B: newIsA ? 'other' : 'new', sameOpen, script: path.resolve(file), other: path.resolve(against) }, null, 1) + '\n');
     L.push('Two scripts, A and B, for the same kind of video. Read both once at speaking pace (about 2.5 words a second).', '', '## Script A', '', '```', numbered(A), '```', '', '## Script B', '', '```', numbered(B), '```', '',
-      '## For each quality, name the better script and quote the line that decided it', ...Q.map(([k, q]) => `- ${k}: A or B | "the deciding line, copied exactly" | why, in one line. (${q})`),
+      '## For each quality, name the better script and quote the line that decided it', ...Q.map(([k, q]) => k === 'HOOK' && sameOpen ? '- HOOK: tie (both open with the same lines; write "HOOK: tie")' : `- ${k}: A or B | "the deciding line, copied exactly" | why, in one line. (${q})`),
       '- VERDICT: A or B, the one you would post, and why in one line', '', `Write the answers to ${path.join(path.dirname(out), 'answers.md')}, one line per item, starting with its word (HOOK:, SPECIFIC:, ...).`);
   } else {
     fs.rmSync(path.join(path.dirname(out), 'key.json'), { force: true }); // a plain review is not an A/B
@@ -70,16 +72,18 @@ if (cmd === 'check') {
   if (ab) {
     const newL = ab.A === 'new' ? 'A' : 'B', wins = [];
     for (const [k] of Q) {
+      if (k === 'HOOK' && ab.sameOpen) continue; // same opening: nothing to choose
       const v = get(k), pick = (v.match(/^\s*([AB])\b/i) || [])[1], q = quoteOf(v);
       if (!pick) { P.push(`${k}: no A or B named`); continue; }
       if (!q) P.push(`${k}: no line quoted for the choice`);
       else if (!inText(q, ab[pick.toUpperCase()] === 'new' ? file : ab.other)) P.push(`${k}: the quoted line is not in script ${pick.toUpperCase()} ("${q.slice(0, 60)}"): the critic did not read closely`);
       if (pick.toUpperCase() === newL) wins.push(k);
     }
-    if (!wins.includes('HOOK')) P.push('the other script has the better hook: the new draft loses the first line');
-    if (wins.length < 4) P.push(`the new draft wins only ${wins.length} of ${Q.length} qualities (${wins.join(', ') || 'none'}): at least four`);
+    const voted = ab.sameOpen ? Q.length - 1 : Q.length, need = ab.sameOpen ? 3 : 4;
+    if (!ab.sameOpen && !wins.includes('HOOK')) P.push('the other script has the better hook: the new draft loses the first line');
+    if (wins.length < need) P.push(`the new draft wins only ${wins.length} of ${voted} qualities (${wins.join(', ') || 'none'}): at least ${need}${ab.sameOpen ? ' (the hook is a tie: same opening)' : ''}`);
     for (const p of P) console.log('REFUSED ' + p);
-    console.log(P.length ? `Taste (A/B): ${P.length} problem${P.length > 1 ? 's' : ''}. Keep the better draft or rewrite where it lost, then a fresh blind read.` : `Taste (A/B): the new draft wins ${wins.length} of ${Q.length} (${wins.join(', ')}). Verdict: ${get('VERDICT')}`);
+    console.log(P.length ? `Taste (A/B): ${P.length} problem${P.length > 1 ? 's' : ''}. Keep the better draft or rewrite where it lost, then a fresh blind read.` : `Taste (A/B): the new draft wins ${wins.length} of ${voted} (${wins.join(', ')})${ab.sameOpen ? ', the hook a tie (same opening)' : ''}. Verdict: ${get('VERDICT')}`);
     process.exit(P.length ? 2 : 0);
   }
   const lines = spokenLines(file), scores = {};

@@ -25,6 +25,14 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
   refuse('taste: a quote that is not in the script is refused', /not in the script/, S('taste.mjs'), 'check', sc);
   fs.writeFileSync(an, good.map(l => l.startsWith('STOP') ? 'STOP: L1' : l.startsWith('VERDICT') ? 'VERDICT: REWRITE | flat' : l).join('\n') + '\n');
   refuse('taste: a swipe in the first fifth and a REWRITE are refused', /first fifth[\s\S]*REWRITE/, S('taste.mjs'), 'check', sc);
+  { // a rewrite that keeps the opening: the hook is a tie, the new draft needs three of the other five
+    const old = path.join(td, 'old.txt'); fs.writeFileSync(old, 'The keeper locks the lighthouse door for the last time.\nHe hangs the brass key on a nail by the stove.\nIt was very sad and really amazing.\nThe end.\n');
+    run('taste: an A/B with the same opening makes the hook a tie', /Wrote/, S('taste.mjs'), 'brief', sc, '--against', old);
+    const key = JSON.parse(fs.readFileSync(path.join(td, 'taste', 'key.json'), 'utf8')), N = key.A === 'new' ? 'A' : 'B';
+    if (!key.sameOpen) { bad++; console.log('FAIL taste: same opening not detected'); }
+    fs.writeFileSync(an, ['HOOK: tie', `SPECIFIC: ${N} | "In spring, a girl finds the key on the nail." | x`, `SURPRISE: ${N} | "She climbs the stairs. The lamp still turns." | x`, `VOICE: ${N} | "Two lines. No thanks." | x`, `EARNED: ${N === 'A' ? 'B' : 'A'} | "The end." | x`, `TIGHT: ${N === 'A' ? 'B' : 'A'} | "It was very sad and really amazing." | x`, 'VERDICT: ' + N].join('\n') + '\n');
+    run('taste: a rewrite that wins three of five with a tied hook passes', /wins 3 of 5[\s\S]*hook a tie/, S('taste.mjs'), 'check', sc);
+  }
 }
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');

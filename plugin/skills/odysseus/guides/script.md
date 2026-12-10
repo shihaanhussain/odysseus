@@ -433,7 +433,7 @@ The checks above catch rule-breaking and the cold read catches confusion. Neithe
 
 They also name the line where they would swipe away, the best line, the weakest line with a rewrite, and SHIP or REWRITE. `node scripts/taste.mjs check script.txt` refuses a quality under 3, an average under 3.5, a swipe in the first fifth, a REWRITE, and any score whose quoted line is not really in the script (a review written without reading is caught like a weak script). The watchdog runs it at the script stage.
 
-For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
+For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. If the rewrite keeps the opening (the same first two sentences), the hook is a tie and the new draft needs three of the other five. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
 
 ### Check it against a writer
 
