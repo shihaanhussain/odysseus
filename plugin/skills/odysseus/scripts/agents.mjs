@@ -322,6 +322,10 @@ if (cmd === 'gate') {
   }
   // a stage that fails its own check is not handed in: nothing built on it slips through to the next stop
   if (!STOPS[k] && s.stage.state !== 'done') { await trayFaults(d, k, s.stage.note || s.stage.state); console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
+  if (k === 'look' || k === 'edit') { // the slop check: the default AI look found in a code film's CSS and JS (guides/no-slop.md); a film with no code files passes
+    const sc = spawnSync(process.execPath, [path.join(here, 'slopcheck.mjs'), d], { encoding: 'utf8' });
+    if (sc.status === 2) { await trayFaults(d, k, 'slop check'); console.log(`Not handed in: the slop check found the default AI look.\n${sc.stdout.trim()}`); process.exit(2); }
+  }
   if (!wdOk(s.project, k, s)) { // nothing is handed in until the watchdog approved this exact version
     const r = wdReview(k, d); process.stdout.write(r.stdout);
     if (r.status) { console.log(`Not handed in: the watchdog refused ${k}. Fix what it lists in watchdog/${k}.md and hand it in again.`); process.exit(2); }

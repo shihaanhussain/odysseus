@@ -134,6 +134,7 @@ Most good videos keep finding viewers for months, mostly through search, suggest
 
 - No "new video out now!!!" posts with nothing in them.
 - No hashtag walls.
+- No landing page that looks machine-made: a campaign page goes to the installed Hallmark skill (`toolbox.mjs pick "landing page"`); a page built in code for a film gets `slopcheck.mjs`.
 - No generic AI-written captions and replies: they read as a bot.
 - No posting the same cut on every platform the same day with the same words.
 - **No AI tells in posts, captions and replies** (`promote.mjs --check` flags them): "It's not X, it's Y" and "not just X, but Y"; "The result?" or "The best part:" reveals; stock phrases ("say goodbye to", "unlock the power of", "take it to the next level", "here's the thing", "X, reimagined"); em dashes; "Agree?", "Thoughts?", "Let that sink in"; one short sentence per line for a whole post; emoji as bullets. Say the fact plainly, with the number or the story. It also runs the 23 patterns of guides/humanize.md (stock words, inflated significance, borrowed authority, chatbot residue); a reply is informal, so check one with `humanize.mjs check reply.txt --kind reply`.

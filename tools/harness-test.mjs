@@ -713,6 +713,22 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   run('toolbox: a tip pointing at a never-use repo says so', /never use/i, S('toolbox.mjs'), 'tip', 'https://github.com/Wei-Shaw/sub2api');
   { let n = []; try { n = JSON.parse(fs.readFileSync(S('never.json'), 'utf8')).repos } catch {} const ok = n.length >= 9 && n.every(r => r.repo && r.why && r.why.length > 15); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` vet: the never-use list holds every deal breaker with its reason (${n.length})`); }
 }
+{ // the slop check for code films: the default AI look found in the CSS and JS before anyone watches
+  const D = path.join(root, 'slop'), clean = path.join(D, 'clean'), sloppy = path.join(D, 'sloppy'), why = path.join(D, 'why'); for (const f of [clean, sloppy, why]) fs.mkdirSync(f, { recursive: true });
+  fs.writeFileSync(path.join(clean, 'film.html'), '<style>body{background:#1d3b2a;color:#f2e6c9;font-family:"Courier Prime",monospace}.ink{animation:a 1.2s cubic-bezier(.2,.7,.1,1)}.map{animation:b .4s linear}.title{animation:c 2s ease-in}</style><div class="ink">Ithaca</div>');
+  const slop = '<style>body{background:#f7f1e3}h1{font-weight:900;font-family:Inter,sans-serif}h1 em{font-style:italic;font-family:"Instrument Serif",serif}.hero{background:linear-gradient(135deg,#7c3aed,#2563eb)}.glow{background:radial-gradient(circle,rgba(255,140,0,.45),transparent 70%)}' + ['a', 'b', 'c', 'd', 'e'].map(x => `.${x}{animation:${x} .6s cubic-bezier(.34,1.56,.64,1)}`).join('') + '</style><h1>Make <em>magic</em> 🚀</h1>';
+  fs.writeFileSync(path.join(sloppy, 'film.html'), slop);
+  refuse('slopcheck: a purple-to-blue gradient and an emoji are floor tells', /FLOOR[\s\S]*purple[\s\S]*FLOOR[\s\S]*emoji/i, S('slopcheck.mjs'), sloppy);
+  { const q = spawnSync(process.execPath, [S('slopcheck.mjs'), sloppy], { encoding: 'utf8' }), t = q.stdout + q.stderr, ok = q.status === 2 && /cream/i.test(t) && /radial glow/i.test(t) && /italic serif/i.test(t) && /same easing/i.test(t); if (!ok) { bad++; console.log(t.slice(0, 600)) } console.log((ok ? 'ok  ' : 'FAIL') + ' slopcheck: cream page, radial glow, italic serif word and one easing everywhere are named'); }
+  run('slopcheck: a film in its own palette and timing passes', /no tells found/i, S('slopcheck.mjs'), clean);
+  // a reflex tell passes when project.json says why the style calls for it; a floor tell never does
+  fs.writeFileSync(path.join(why, 'film.html'), '<style>body{background:#f7f1e3;font-family:Georgia,serif}</style><p>Recipe card</p>');
+  fs.writeFileSync(path.join(why, 'project.json'), JSON.stringify({ title: 'Recipe', slop_ok: { cream: 'the style is a 1950s recipe card printed on cream stock' } }));
+  run('slopcheck: a reflex tell with a reason in project.json passes, and the reason is printed', /allowed: .*recipe card/i, S('slopcheck.mjs'), why);
+  fs.writeFileSync(path.join(why, 'project.json'), JSON.stringify({ title: 'Recipe', slop_ok: { cream: 'x', 'purple-blue': 'brand colours' } }));
+  fs.writeFileSync(path.join(why, 'film.html'), '<style>.a{background:linear-gradient(90deg,purple,blue)}</style>');
+  refuse('slopcheck: a floor tell is refused even with a reason', /FLOOR[\s\S]*purple/i, S('slopcheck.mjs'), why);
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
