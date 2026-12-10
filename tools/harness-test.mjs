@@ -161,6 +161,19 @@ refuse('missing picture is refused in plain words', /not found|no file|cannot fi
 refuse('missing film page is refused in plain words', /not found|no file|cannot find/i, S('render.mjs'), 'gone.html', 'z.mp4');
 refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4', 'z.mp4', '--style', 'warli');
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
+{ // the summit coverage file: every gap-report find and the ability that covers it (tools/coverage.mjs)
+  const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
+  const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
+  const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 open/, C, '--file', cf, '--skill', skill);
+  refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ licence: 'GPL-3.0' }))); refuse('coverage: code taken from a GPL repo fails', /GPL/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ status: 'skipped', reason: 'breaks the service terms', abilities: [] }))); refuse('coverage: a skip without the maker\'s signoff fails', /signoff/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({}), row({}))); refuse('coverage: a find listed twice fails', /twice/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [] }))); refuse('coverage: a built find with no ability fails', /no ability/, C, '--file', cf, '--skill', skill);
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

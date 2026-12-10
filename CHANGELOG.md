@@ -2,6 +2,10 @@
 
 ## 3.76.0
 
+- **The summit has a check.** `data/coverage.json` lists every find from the December 2026 gap report that Odysseus must build (175 show stoppers, 229 gaps, 4 old but valuable, 2,008 partly covered: 2,416 repos), each with its status (open, built, built but not yet tried, skipped) and the ability that covers it. `node tools/coverage.mjs` counts them and refuses a built find whose script or guide heading does not exist, code taken from a GPL or unlicensed repo, a skip without the maker's signoff, and a repo listed twice; `--summit` also refuses while any find is open, and `--theme <name>` lists a theme's open finds. `ready.mjs` runs it. Every theme of the summit plan fills its rows; the summit is `coverage.mjs --summit` passing.
+
+## 3.76.0
+
 Five lessons from finishing the Ramayana Part 1 Short, made generic:
 
 - **A path flag gets a second opinion from the source** (`scripts/pathcheck.mjs --source render.mp4`, guides/audit.md 1c). Every final frame is matched to its own source-render frame by sub-pixel phase correlation (crop row picked where the two agree best, the first frame after a seek skipped, cuts and unreadable frames split out, each reading the median of 5 frames). Source clean and a smooth drift with no step of 0.15 px a frame: "checker misread", with the numbers and a line ready for the planned list. A step: a REAL SLIP made after the render. The flag in the source too: fix the render. It also says when final and source cut on different frames. On the delivered Part 1 it returns "checker misread" for both the 27.8 s and 71.57 s flags, the verdicts that took hours by hand. Self-test: `node scripts/pathcheck.mjs test`.
