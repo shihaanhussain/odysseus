@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.87.0
+
+- **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
+  - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
+  - **LMMS** (guides/tools/lmms.md): your own score on a piano roll; plays `compose.mjs`'s `score.mid` and renders without a window.
+  - **Blockbench** (guides/tools/blockbench.md): quick low-poly props in minutes, out as glTF to Blender or three.js.
+  - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
+  - `engines.mjs` routes "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
+- **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
+
 ## 3.86.0
 
 - **One take, four methods: multicam, kinetic supers, a collage reel and a lookbook ad.** New `guides/talking-head-ai.md`, `scripts/multicam.mjs`, `scripts/lookbook.mjs` and `scripts/lookbook.json`. Credit: rewritten in our own words from The Creator Stack by Paulo Shimas (the multicam, kinetic-multicam, motion-hack and lookbook-ad Claude Code skills, github.com/aipauloshimas, MIT licence, checked 2026-12-10); none of their templates, prompts or code is included.
