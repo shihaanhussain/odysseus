@@ -21,3 +21,5 @@ Scaling by a fraction (blurred, uneven pixels: scale by 2, 3 or 4); light painte
 ## Styles it makes best
 
 `pixel-art`, `pixel-game-explainer`, `pixel-dither-light`, `dithered-pixel-illustration`, `8-bit-pixel-nes`, `snes-rpg-village`, `arcade-fighter-sprites`, `pixel-farming`, `zelda-style-16-bit-overworld`, `undertale-minimal-pixel`, `celeste-mountain-pixel`, `dead-cells-pixel-action`, `nes-godzilla`.
+
+For the pixel science explainer look (360x640 ×3, a 22-level Bayer-dithered finish, captions on a fixed layer, chiptune sounds in code), see `guides/style-kits.md`.

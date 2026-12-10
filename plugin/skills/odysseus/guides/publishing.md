@@ -129,6 +129,19 @@ The first second is the thumbnail of a vertical video. In a study of breakout ed
 
 Formats that broke out again and again: a map that moves, a 3D cutaway of an object, stick figure animation, archive pictures over a speaker, a split screen. Most had fast cuts, moving captions and sound effects, and several were built to loop.
 
+### A thumbnail brief in fixed fields
+
+Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; each prompt credited to its own author there). Before making a thumbnail, fill these fields:
+
+- **Layout:** split, scale (a tiny person at the foot of something huge), buried-in (one repeated item to the neck), cutaway (lit rooms in dark earth), grip close-up, danger point of view, stunt peak, or waterline split.
+- **The one contrast it sells:** size, quantity, value, danger, or before and after.
+- **The subject's place and expression.**
+- **The light split:** the "bad" side dim and desaturated, the "good" side bright.
+- **The words:** three at most (the rule above wins over two-line hook templates).
+- **One arrow or circle,** on a detail that is really in the video.
+
+For the maker's own face, give their photo as the reference and never describe the face in words instead. No real brand badges, and saturation stays inside the no-slop rules.
+
 ### No slop in thumbnails
 
 - No AI faces with wax skin and too many teeth. Use a real frame, your own face, or an illustrated character in the video's own style.

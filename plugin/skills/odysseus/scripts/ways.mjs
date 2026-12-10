@@ -65,10 +65,14 @@ export function say(textFile, out) {
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
+  ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
+  ['a score in a DAW', 'REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
+  ['sung lyric captions', 'lyrics.mjs time: your lyric words on the sung vocal, karaoke .ass and .srt (guides/captions.md)', 'a paid lyric-sync service'],
+  ['cutting to the music', 'beats.mjs: the beats, the song sections (--sections) and a first cut on the beats (beats.mjs cut), free and offline', 'an editor with auto beat sync (CapCut, Premiere)'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
-  ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],
-  ['music on your own graphics card', 'ACE-Step through ComfyUI (local.mjs, guides/local-ai.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
+  ['music', 'free libraries (YouTube Audio Library, Pixabay), a simple bed made in code with sound.mjs, or a score written as notes with compose.mjs (MIDI, WAV and stems, chiptune too)', 'a music generator (ElevenLabs, Suno)'],
+  ['music on your own graphics card', 'music.mjs make: ACE-Step, YuE or HeartMuLa through ComfyUI, or acestep.cpp with no Python; takes ranked, stems split, a song card (guides/sound.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],

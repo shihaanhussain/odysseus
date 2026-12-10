@@ -2,7 +2,7 @@
 
 **Use it for** a hand-drawn look in a world the camera can move through: drawn characters in a 3D set, 2D effects over 3D, storyboards and animatics drawn in 3D space, comic-book hybrids. **Not for** plain flat 2D (OpenToonz, Synfig) or near-real 3D (Unreal).
 
-**Licence and install.** Part of Blender, free and open source. Blender 4.3 and later have the rewritten Grease Pencil (v3); scripts from older versions need changes. See `guides/blender.md` for the render method.
+**Licence and install.** Part of Blender, free and open source. Blender 4.3 and later have the rewritten Grease Pencil (v3); scripts from older versions need changes. See `guides/blender.md` for the render method. For 2.5D characters in a 3D world, flat curve or mesh cut-outs on an empty rig are more stable than v3 Grease Pencil scripts (`guides/blender-recipes.md`).
 
 **How Claude drives it.** Through the Blender connector or Python: Claude can build sets, cameras, line art and strokes in code; hand-drawn strokes are drawn by the maker or generated from curves.
 

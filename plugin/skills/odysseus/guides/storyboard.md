@@ -36,6 +36,8 @@ Start from the two-column script (`guides/script.md`). Every SEE line is at leas
 - **How long is it?** The words decide: about 2.5 spoken words per second. A shot with no words needs at least 1.5 seconds to read, 3 seconds if there is text on screen.
 - **How fast should it feel?** Shorts change the picture about every 1.5 to 3 seconds. Calm long films hold 4 to 10 seconds. Change the rhythm on purpose: fast in the chase, a long hold after the big line.
 
+**A story told in still pictures.** A 60 to 90 s story made from AI stills needs about 20 to 30 scenes, one every 3 s or so. Each scene is a picture that works alone, good enough to start a clip from. Write every scene prompt in full and in one pass: the number and title, who is in it (with their sheet ID), the action and body language, the face, the place, period-correct clothes and objects, the shot size and angle, the light, the near, middle and far layers, and the style text pasted whole. Never stop halfway, and never let later scenes get shorter than the first ones.
+
 ## Step 2. What each box holds
 
 ```
@@ -44,12 +46,14 @@ SIZE: close-up   ANGLE: low   MOVE: slow push in
 SEE: Mara's hands stop drying the plate.
 HEAR: "Till two?"            SOUND: rain stops
 TEXT: none                   CUT: hard cut to 08
+CHECK: f384 [0:16.00] her hands are still, the plate not yet down
 ```
 
 - **Number** every shot. Numbers never change; a shot added later is 07A.
 - **Size, angle, move** in the short words below.
 - **What changes** inside the shot. A shot where nothing changes is a photo; make sure that is the point.
 - **Arrows** in the drawing: a thick arrow for the camera, a thin one for people and things. A frame drawn inside the frame shows where a push in ends.
+- **A Check** for every animated shot: one frame and one thing anyone pausing there can count or see ("at f72 only the teal seat is still down"). Write it before the shot is made; the maker pauses on it after.
 
 ## Step 2b. The action sheet: what every object does, and when
 
@@ -71,6 +75,8 @@ SHOT 06  0:10.42 to 0:13.92 (3.5 s, f250 to f334)  HEADFAKE  intensity 90
 - **Every object has a row,** even when it holds still. Then you can see a gap: if no row changes for 4 seconds, the shot is dead.
 - **Never cheap.** Every move has anticipation, an arc, overshoot, follow-through and settle; every shot has one focal light (or, in flat styles, one point of contrast) and contact shadows; every hit, whoosh and arrival has a Foley sound. `pace.mjs` flags shots that miss any of these.
 - **Things carry across the cut.** An object starts the next shot in the pose it ended on, unless the shot opens a new place.
+- **One action ends before the next begins** when a shot holds several (shutter up, then sign turned, then crate out). Overlap only on purpose.
+- **A repeat is faster.** When an action happens twice (a reach, an attempt), the second is quicker; a third breaks the pattern.
 
 You do not have to write it from nothing. `find.mjs --video` prints a full sheet for every shot; `sheet.mjs` saves it as `sheet.json`, which film.html can read with `K.cue(sheet, 'subject')` from kit.js. Rename subject and prop to your own things and add a row for anything else that moves. After you change a shot's times or role, `node scripts/sheet.mjs sheet.json --json sheet.json` moves every key to fit, and `node scripts/pace.mjs sheet.json` checks the pace. Once the voice is recorded, let the tool time everything to it: write one line per shot in `lines.txt`, mark each line's stressed word *like this* (unmarked lines get a guess: a turn word such as not or never, else a number, else the last word that matters), and run `node scripts/sheet.mjs <style> --lines lines.txt --voice vo.mp3 --json sheet.json`. It finds every word's time with whisper.cpp (or reads `--words words.json`), cuts each shot just before its line, and puts every release, hit sound and camera punch on the stressed word. You can also set a shot's `strike` (in seconds) by hand and rebuild; your own fields are kept. Add `--director <id>` and every shot also carries that director's camera, light and sound. Under 20 s the plan uses a short arc: the hook in 3 s, one question and one headfake, then the payoff and a tease. A full 2-minute example is in `examples/bridges-2min.md`.
 
@@ -163,6 +169,21 @@ Faces, outfits and rooms drift when every panel is made apart. Make one grid pic
 For a manga look, a screentone template turns flat grey into dot patterns.
 
 Built from: [ketle-man/comfyui-comic-creator](https://github.com/ketle-man/comfyui-comic-creator) (MIT), comic pages; [sepiablue-ai/ComfyUI-MossPanelDataset](https://github.com/sepiablue-ai/ComfyUI-MossPanelDataset) (MIT) and [ZenHG/ComfyUI-MOSS-Storyboard](https://github.com/ZenHG/ComfyUI-MOSS-Storyboard) (MIT), grids of panels; [ashukae/ComfyUI-MangaScreen](https://github.com/ashukae/ComfyUI-MangaScreen) (MIT), screentone; ideas only: [mdyjsg09-crypto/Niko-s-comic-maker](https://github.com/mdyjsg09-crypto/Niko-s-comic-maker) (non-commercial).
+
+### Which picture is which scene: a numbered contact grid
+
+A batch tool gives pictures back in its own order, and some fail. Before naming anything, lay every returned picture on one numbered grid (ffmpeg `tile=6x4`, or `panels.mjs page`). Put the grid next to the scene list, match each tile to its scene by what it shows, and write down the scenes with no tile. Make those again. Then rename the files `shot01.png`, `shot02.png`… in story order. Never guess the order from file dates.
+
+### One picture to a keyframe sheet
+
+Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; each prompt credited to its own author there). When you have one good still and need a short sequence from it, plan before you make panels:
+
+1. **Read the picture.** List every subject (A, B, C) with what it wears or is made of, where it stands, which way it faces and what it does. Then the place, the light's direction and quality, and the time of day. Do not guess real names, places or brands.
+2. **Pick 3 to 6 anchors** that never change: the palette, one signature prop, the key light, the weather, the grain.
+3. **Write a 4-beat arc**, one line each: setup, build, turn, payoff, filling 10 to 20 s.
+4. **List 9 to 12 keyframes.** Each gets its number, seconds, shot size, composition, one action, camera (height, angle, one small move), lens in mm with depth of field, and one sound line. Include one establishing wide, one close-up, one extreme close-up of a detail and one low or high power angle. Keep the axis and eyelines so the cuts match.
+5. **Nothing new enters.** Only action, expression, framing and camera change. If the story needs a threat, show it off screen: a shadow, a sound, a reflection, a look.
+6. **Make one grid** (3x3, or 4x3 for 12) with every frame labelled in the margin, never over the subject. Shallow depth of field in close-ups, deep in wides, one grade across all panels. Rebuild any weak panel alone from its text with `panels.mjs paste`.
 
 ## Step 5. The animatic
 
