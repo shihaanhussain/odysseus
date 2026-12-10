@@ -125,7 +125,7 @@ def add(kind, name, loc, scale=(1,1,1), rot=(0,0,0)):
     getattr(bpy.ops.mesh, "primitive_%s_add" % kind)(location=loc, rotation=rot); o=bpy.context.object; o.name=name; o.scale=scale
 add("plane","Floor",(0,0,0),(10,10,1))
 add("cube","Cast_A",(0,0,1),(0.4,0.4,1)); add("cube","Cast_B",(0,4,1),(0.4,0.4,1)); add("cube","Pillar",(0,2,1.5),(0.8,0.8,1.5))
-add("cube","Cast_C",(30,0,1),(0.4,0.4,1)); add("cube","Cup",(2,0,0.6),(0.15,0.15,0.15))
+add("cube","Cast_C",(30,0,1),(0.4,0.4,1)); add("cube","Cup",(2,0,0.6),(0.15,0.15,0.15)); add("cube","Mug",(0,2,3.15),(0.15,0.15,0.15))
 add("plane","SignA",(-2,0,1.5),(0.5,0.5,1),(1.5708,0,0)); add("plane","SignB",(-1.8,0,1.5),(0.5,0.5,1),(1.5708,0,0))
 bpy.ops.object.camera_add(location=(0,-9,2.2), rotation=(1.47,0,0)); bpy.context.scene.camera=bpy.context.object
 bpy.ops.object.light_add(type='SUN', location=(0,0,6))
@@ -139,6 +139,7 @@ bpy.ops.wm.save_as_mainfile(filepath="${blend}")
     const v = verdict(blender(blend, { stopOnError: false, calls: checkCalls(o, blend) }), o), all = v.faults.join('\n');
     for (const [want, re] of [['the actor off frame', /Cast_C is outside/], ['the hidden actor', /Cast_B is 0% seen/], ['the floating cup', /Cup floats/], ['the flickering signs', /flicker: SignA \+ SignB|flicker: SignB \+ SignA/], ['the missing world light', /no world/i]]) if (!re.test(all)) fail.push(`missed ${want}`);
     if (/Cast_A is/.test(all)) fail.push('flagged Cast_A, which is fine');
+    if (/Mug floats/.test(all)) fail.push('flagged the mug resting on the pillar as floating');
   }
   fs.rmSync(tmp, { recursive: true, force: true });
   if (fail.length) { console.log('bkit self-test: FAIL\n- ' + fail.join('\n- ')); process.exit(1); }

@@ -2933,6 +2933,19 @@ def op_audit_placement(params):
         overlaps.sort(key=lambda d: -d["aabbVolume"])
 
     outside.sort(key=lambda d: -max(d["outsideBy"].values()))
+    # RESTING IS NOT FLOATING (2026-12-10, from sculta's contact graph, whose clean lint passed a lamp handle hung 5 mm
+    # over its cap). A cup on a table read as floating above the floor, so callers put it in 'ignore', and a lid that
+    # really hovers over its box went out with it. An object whose bottom sits within floorTolerance of another audited
+    # object's top, with their footprints overlapping, rests on it; whatever is left floats on nothing. AABB, so a
+    # rotated or hollow support can still be wrong: confirm with objects_overlap.
+    resting, still = [], []
+    by_name = {n: (lo, hi) for n, lo, hi in entries}
+    for f in floating:
+        lo, hi = by_name[f["object"]]
+        on = [n for n, l2, h2 in entries if n != f["object"] and abs(lo.z - h2.z) <= ftol
+              and lo.x < h2.x and hi.x > l2.x and lo.y < h2.y and hi.y > l2.y]
+        (resting if on else still).append(dict(f, restsOn=on[:5]) if on else f)
+    floating = still
     floating.sort(key=lambda d: -d["gap"])
     sunken.sort(key=lambda d: -d["depth"])
 
@@ -2943,6 +2956,8 @@ def op_audit_placement(params):
         "outsideBoundsTotal": len(outside),
         "floating": floating[:cap],
         "floatingTotal": len(floating),
+        "resting": resting[:cap],
+        "restingTotal": len(resting),
         "sunken": sunken[:cap],
         "sunkenTotal": len(sunken),
         "overlaps": overlaps[:cap],

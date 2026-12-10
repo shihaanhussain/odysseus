@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.75.0
+
+- **What we took from make-the-film (JamesDimachkie, 2026).** Studied end to end; its five-step loop mostly matches ours (two-sentence causal story = "but and therefore", proof the biggest doubt = the hardest-shot test, workprint = the animatic). The gaps it showed, now filled:
+  - **`delivercheck.mjs`: the delivered file, measured.** Decodes every packet (`-xerror`), compares the picture with the planned length, checks the sound starts and ends with the picture within a frame, and measures true peak on the encoded sound (AAC peaks above the WAV it came from: a phone copy of the BTK Short went from -1.4 to -1.1 dBTP). Always prints that numbers cannot hear balance or feel. Caught a planted sound track 4.3 s short that every other check passed.
+  - **Audit guide:** full-length sheets (`sheet-%03d.jpg`; one 12x12 sheet silently stops at 2:24 of a long form), the places films break looked at on purpose (first and last frame, both sides of every cut, fastest motion at full delivery size, small text; a sharp still hides motion faults), the seams where two ways of making meet, keeping the first workprint to judge later passes, and saying what was checked and what was unheard at hand-over.
+- **What we took from sculta (wrong-nebula, GPL 3).** Ideas only, never its code (GPL would bind Odysseus). The Blender placement audit (`audit_placement`, used by `bkit.mjs check`) now lists an object whose bottom sits on another object's top, footprints overlapping, as `resting` with what it rests on, not as floating: a cup on a table no longer has to be put in `--ignore`, where a lid really hovering above its box used to go out with it. Self-test adds a mug on a pillar. New `guides/tools/sculta.md`: when to reach for it (an exact mechanical prop: gears, a lock, a threaded part), when not (everything else; Blender stays the pipeline), and that its clean lint passed a lamp handle hung 5 mm over its cap.
+  - **`tools/check.mjs`:** every relative link in the skill opens (beside the file or under `docs/img`), and no Windows user folder, GitHub token, API key or private key ships in it.
+
 ## 3.74.2
 
 - **A/B taste check: a kept opening makes the hook a tie.** Tried for real: the Odyssey Short rewritten on two blind critics' notes, then judged blind against the posted version. Both critics picked the rewrite (6 of 6 and 4 of 6) and both said the hook was really a tie, since the two open with the same lines. When both scripts open with the same two sentences, the brief now asks for "HOOK: tie" and a rewrite needs three of the other five qualities.
