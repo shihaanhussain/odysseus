@@ -11,6 +11,21 @@
 - New guides `guides/tools/gaussian-splat.md` (capture, train, clean, render in the film) and `guides/tools/mocap.md` (act it yourself onto a character). The FPV and 360 orbit signature shots name the splat route for a real place (`camera.mjs --shot`, the make brief). `ways.mjs` shows the machine's suggestion and, with `--job`, the picked tool; the camera, look and make briefs show the suggestion. Five splat finds in `data/coverage.json` are now built but not yet tried.
 - Harness: the engines self-test, the splat route on a strong and a weak machine, the weak-machine pick, a bench with no Blender, the FPV real-place line and `ways.mjs --job`.
 
+## 3.83.1
+
+Twelve more open-source repos checked against Odysseus. What was missing is now in the guides: permissive licences (MIT, Apache-2.0, BSD) brought over in our own words with a credit line, the rest as ideas and numbers only.
+
+- **Blender packs** (EL4CTEO/blender-skills, arjun988/blender-skills, kevinbadi done earlier, dsh-blender-plugin): real sizes, a hard-surface stack with bevel widths, real material values, wear and variation, scatter densities, true isometric and Shift Y, timing rows for hits, walks and idles, gears and hinge limits, fog from visibility, weather and atmosphere shots (rain, snow, dust, lightning), toon details and measured outlines, a sun-and-sky table, matching a 3D camera to footage, modelling checks that numbers can make, and more than twenty new Blender 5 traps. `guides/blender-recipes.md` gains mood passes, a layered holo foil card and a lenticular flip card.
+- **Holo Card Studio** (MIT): tool page and advisor entry.
+- **pixelfx** (MIT): pixel effects that hit, hit-stop, checks for code-drawn effects, sprite import; tool page and advisor entry.
+- **Stickman video director** (MIT): what video models do badly, what counts as movement, recompose for the shape, pixel stick theater, live whiteboard and minimal line-art kits, a phone check for captions; tool page and advisor entry.
+- **huashu-design** (MIT) and **OpenMotion** (Apache-2.0): recording code films without surprises, GSAP pitfalls, a camera budget, grey-box key frames, the time shape of an action, effects that stay out of the way, freeze and cut-frame checks, oklch palettes, text size floors; OpenMotion tool page and advisor entry. Motion graphics now route to openmotion-director (original films) or openmotion-recreate ("make it like this") instead of the cloud-only connector.
+- **dream-loop** (MIT): build to a target picture with a blind judge; tool page and advisor entry.
+- **Scenario skills** (MIT; the service is paid): start frames, lengths, drafts, references with one job each, extending clips, lip sync, refusals, moodboards, fair model comparisons, kinetic type, music videos, look recipes, caption ladders, ad sizes; tool page marked paid.
+- **3dviz-pro-max** (MIT): three.js light rigs by hour and mood, shadow fitting, area lights, glass, transparency, an inspection light, unlit data colour, frame-index output, an unusable-frame check, value plans for 3D looks; tool page and advisor entry.
+- **GameFactory-3A** (Apache-2.0; its generators are paid and some weights non-commercial, both flagged): starting materials so code scenes stop looking like programmer art, levels that read, checks for generated or downloaded models, game cutscene clips, game effects, motion that reads as physical, impact shake numbers; tool page and advisor entry.
+- **From the film work:** a fault row for a painted cut-out that flickers where it passes through another surface, a caption contrast check on the brightest frame, pixel flashes recoloured for films that are not pixel art, and depth on a cut-out card from the layered holo recipe.
+
 ## 3.83.0
 
 - **Music, songs and sound you can see: 111 finds built, free and offline.** Eight abilities, each with a guide section and credits:

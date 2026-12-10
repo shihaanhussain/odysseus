@@ -5,7 +5,7 @@ Creators share and sell small kits for one look each. This page keeps what they 
 The Ricks Clips continuous-flight look has its own page: `guides/flight.md`.
 
 <!-- contents -->
-**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Clipping someone else's stream · Faceless stick-figure reels · Hand-inked caricature story (five pictures per clip) · Vox-like map explainer (five looks)
+**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Clipping someone else's stream · Faceless stick-figure reels · Pixel stick theater, live whiteboard and minimal line art (code-drawn stick figures) · Hand-inked caricature story (five pictures per clip) · Vox-like map explainer (five looks)
 <!-- /contents -->
 
 ## Flat-ink 2D world, 3D camera (pinned keyframes for AI video)
@@ -121,6 +121,28 @@ Nearest library styles: `stick-figure`, `isolated-in-a-crowd`. Plan line: a blin
 - **The ask.** One comment prompt with a one-word or one-number answer, about two thirds in, held 1.5 to 1.8 s inside a voice pause. One ask per video.
 - **Text cards.** One big key phrase every 8 to 10 s in voiced videos, 0.6 to 1.4 s, only in pauses.
 - **Effects.** 4 to 8 per video, at most one impact and four pops, never on the first word of a line.
+- **On video models.** The figure card says: hollow round head, no face, no clothes, uniform medium lines, exactly two arms and two legs, each limb only in its current pose, figure one colour, accents only on props. Paste it word for word into every clip. For the light version: flat pure white, no texture, gradient or depth. From stickman-video-director (MIT).
+
+## Pixel stick theater, live whiteboard and minimal line art (code-drawn stick figures)
+
+From stickman-video-director (MIT). Its music (CC BY 4.0) and fonts keep their own licences; none are copied. Made in code: `guides/tools/directing-stickman-videos.md`, or the built-in kit.
+
+**Pixel stick theater.** Nearest library styles: `stick-figure`, `pixel-game-explainer`, `8-bit-pixel-nes`. Plan line: a white pixel stick figure presses a giant button and the years flip while his feet stay planted | 1 px white limbs with a dark offset shadow, bitmap captions, whole-number scaling | blurred pixels, rotated sprites, smooth vector edges.
+- **Canvas.** 320x180 scaled 6x to 1920x1080; portrait recomposed at 180x320, also 6x. Lines and circles on whole pixels; zoom only by nearest neighbour.
+- **Body.** Head outer radius 5, white inner radius 4. Torso 12; shoulder to head 8; each leg segment 9; each arm segment 7.3. Solve the pose with fixed bone lengths, then round to the grid. Resting feet within 2 px of the hips; the ground 17.85 below the hip.
+- **Colour.** White 1 px limbs; a 1 px shadow to the right (#0c101c); far limbs #c7cbd2; head outline #080e1c. One or two small job accessories per figure (a chef's hat and apron, a courier's cap and satchel).
+- **Type.** A 7-row bitmap font, 1 px between letters, shadow offset 1 px right and 1 down. Cream #fff0cc, teal #71c4c0 for emphasis. Landscape captions: baseline top at y 165 of 180, one line. Portrait: about 60 % of the width, at most 65 %, at least 17.5 % margin each side; never shrink the letters to fit.
+- **Ending.** A typewriter line in the sky; each line's start stays fixed while it types.
+
+**Live whiteboard.** Nearest library styles: `whiteboard`, `corporate-whiteboard-hand`. Plan line: one black pen draws a figure, labels it, then a cursor drags the label to its cause | one pen at a time, strokes drawing on, visible select and drag | typed text appearing whole, several pens at once.
+- 1280x720: letters 26 px tall, stroke 1.45 px, baseline at y 664. 1080x1920 from a 360x640 canvas: letters 39 px tall, stroke 2 px.
+- The drag has to read at phone size: start, middle and end positions clear, the cursor holding what it moves.
+
+**Minimal line art.** Nearest library styles: `stick-figure`, `whiteboard`. Plan line: a slender ink figure reaches for a step icon as the step's words write themselves beside it | near-white paper with a faint grid, thin ink, one line of captions | beige parchment, heavy texture, full-screen pictures with a slow zoom.
+- Paper #FDFDFC with a faint 64 px grid (rgba(76,90,105,0.036), 0.8 px lines); a plain band across the bottom 110 px for captions. At 1280x720: Noto Sans 600, 34 px, baseline at y 660. Portrait captions at 64 units on a 1080-wide frame, which is about 16 px on a 320 px phone.
+- Music very low, under the voice; Odysseus's music level (15 to 20 dB under the voice) still decides.
+
+**Rules for all three.** Never a slideshow of full-screen pictures with a slow zoom: everything is drawn and moves. Nothing important sits still for more than 2.5 s (a caption change or a whole-frame zoom does not count). Watch the whole portrait cut at 1x in a window 320 to 480 px wide before calling it done.
 
 ## Hand-inked caricature story (five pictures per clip)
 

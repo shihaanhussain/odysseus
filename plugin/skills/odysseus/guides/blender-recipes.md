@@ -7,7 +7,7 @@ Shots and numbers also checked against two PDFs: The Blender Shot Book (51 promp
 Read with `guides/blender.md`, which holds the method, house rules, fixes and budgets. This page holds the build for each named shot: what it shows, length, the key still, build steps, light, the move with frame beats at 30 fps, checks and pitfalls. Swap in the maker's subject and words. Every logo, masthead, seal, note, card frame and name is invented. Finish values are bloom then vignette, compositor amounts from 0 to 1 (for example 0.25 / 0.25). Haze is the density of a thin volume round the set (bkit world_fog_volume, or a cube). A key still names what a renderer can build; never write "cinematic", "epic" or "premium" in it.
 
 <!-- contents -->
-**Contents:** Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Story-Short formats
+**Contents:** Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Mood passes · Story-Short formats
 <!-- /contents -->
 
 ## Objects
@@ -332,7 +332,7 @@ Read with `guides/blender.md`, which holds the method, house rules, fixes and bu
 - **Key still:** a low view of a long curving line of dominoes falling one after another on a dark polished floor, the last one huge, warm key, shallow focus.
 - **Build:**
   - dominoes along a curve (Array plus Curve, then apply), growing toward a huge last one;
-  - a rigid-body sim **baked to keys** (Object > Rigid Body > Bake To Keyframes), or keyed rotations offset per tile.
+  - a rigid-body sim **baked to keys** (Object > Rigid Body > Bake To Keyframes, a UI step; headless, step the frames in order and key each tile's `matrix_world`), or keyed rotations offset per tile.
 - **Light:** warm low key, rims on the edges. Finish 0.2 / 0.3.
 - **Move:** track along the fall. The last giant tile falls in slow motion.
 - **Pitfall:** an unbaked sim that renders differently in the background.
@@ -363,6 +363,41 @@ Read with `guides/blender.md`, which holds the method, house rules, fixes and bu
 - **Light:** a moving rim. Finish 0.3 / 0.3.
 - **Move:** spins in f0–40 and settles facing the camera, then a slow tilt shows the sheen f40–150.
 - **Pitfalls:** a blank back; a real card brand's frame.
+
+**Holo foil card, layered** (`collectible-card-reveal`, `trading-card`, `holographic-print`)
+- **Shows:** a collectible card tilting in the hand, its art floating at different depths, a rainbow foil sweeping across it. 4 s, 96 f at 24 fps (120 f at 30).
+- **Key still:** the card square-on, slightly tilted, a foil band across the art, a few cold sparkles, the edge catching gold.
+- **Layers first:** four aligned PNGs of exactly the same size, at least 256 px: subject (real transparency), background, lineart (black lines on white), text (real transparency). Check them before building: at least 1 % of the subject and text pixels transparent and at least 0.1 % solid; the lineart's darkest value 80 or less and its brightest 230 or more.
+- **Build:**
+  - card body: a rounded rectangle 6.3 × 9.45 units, corner radius 0.20, thickness 0.045. Black metal edge (roughness 0.32), a thin gold ring (base colour 0.63, 0.37, 0.10, roughness 0.29), a dark navy back. Design the back; never leave it blank.
+  - one shared parallax node group for every layer: take the UV, subtract 0.5, scale, add 0.5; add the object-space view vector with Z zeroed, times depth × 0.14 divided by the larger of |facing| and 0.35 (the floor stops the art sliding off at grazing angles). Subject scale 1.25 and depth 0.4, background depth −0.25, text depth 0, so it stays put and readable.
+  - foil group: the view vector × 2.4 added to the UV, a Mapping turned 32°, a Wave texture (bands, scale 0.55, distortion 7, detail scale 1.5) multiplied by Noise (scale 94, detail 2) at 0.55, plus 0.12, into a ramp: magenta (0.7, 0.10, 0.34) at 0, gold (1, 0.68, 0.16) at 0.35, blue (0.10, 0.48, 1) at 0.68, white at 1. A second ramp from 0.76 to 0.94 makes the bright sweep mask.
+  - subject: Principled, metallic 1, roughness 1, the foil overlaid at about 0.14 and the sweep as emission at about 0.10. Stronger and the face goes chrome.
+  - lineart glow: the lineart thresholded (white at 0.06, black at 0.25), times the sweep mask, as a faint emission (about 0.006 of strength 40). Lines light up only where the foil passes.
+  - sparkles: Voronoi distance-to-edge at scale 105 through a ramp from 0.012 to 0.04, gated by 4D Noise at scale 165 through a ramp from 0.70 to 0.79, with the Noise W keyed 0 to 2 over the loop so the flecks twinkle and the loop closes. Cold white (0.70, 0.88, 1), strength 5.
+  - text: a plane in front at zero parallax with a small emission, kept inside a safe area (scale 1.12, offset −0.06, −0.085) so it never touches the edge.
+  - pack the images into the .blend so it opens anywhere.
+- **Light:** three disk area lights of about 1000, 800 and 380 W, sizes 9, 8 and 5. Dim navy world (0.045, 0.065, 0.10), strength 0.4. AgX Medium High Contrast. Fog Glow, high quality, threshold 1.5.
+- **Camera:** orthographic, scale 11.25, square-on from 20 units away. 1080 × 1500 is the card's own shape; for a Short, set it in a 1080 × 1920 frame.
+- **Move:** a pivot empty keyed (tilt X, roll Z) at frame 1 (−3°, −14°), 25 (2°, 0°), 49 (4°, 14°), 73 (−2°, 0°) and 96 back to (−3°, −14°). The seamless loop rules apply (`guides/blender.md`, Special shots).
+- **Pitfalls:** text that drifts with the art (give it zero depth); foil so strong it hides the face; sparkles everywhere (keep the gate ramp narrow); a real card game's frame, logo or set symbol; mirrored text on the back.
+
+**Lenticular flip card** (`lenticular-print`, `trading-card`)
+- **Shows:** a card that changes from picture A to picture B as it tilts, fine ribs catching the light. 4 s, 96 f.
+- **Key still:** the card at the half-way angle, both pictures faintly there, the ribs as thin highlights.
+- **Pair first:** A and B the same size, longest side 2048 at most, fitted the same way (cover, or contain on a blurred copy of itself, blur radius = size / 40). Check they line up: edge maps at 64 × 96, Pearson correlation 0.25 or more is lined up, 0.15 to 0.25 is a strong change to check by eye, below 0.15 the subject drifts and the flip reads as a cut. A mean difference under 0.02 means the flip will not show.
+- **Build:**
+  - flip angle from the view vector: atan2 of view X over the larger of view Z and 0.05, in degrees, plus (u − 0.5) × sweep so the change runs across the card. p = |angle| / flip angle; the blend factor is a smoothstep around 0.5 ± softness, with a stripe term (lens × stripe × 0.5) so the change comes in thin bands.
+  - starting values: flip 14°, softness 0.30, pitch 120 ribs across the card, stripe 0.35, sweep 6, refraction 0.3, ridge 0.5, depth 0.08. For a crisp showpiece: 18°, 0.22, 120, 0.22, 4, 0.3, 0.5, 0.03.
+  - refraction: shift the UV by lens × refraction / pitch, so each rib bends the picture a little.
+  - ghost dip: darken by up to 6 % in the middle of the change (1 − 0.06 × (1 − |2m − 1|)), as real lenticulars do.
+  - ribs: a bump with height 1 − 4c² across each rib, strength min(1, 0.5 × ridge), distance 0.012, fed into the **Coat Normal only** (coat weight 0.3, roughness 0.12, IOR 1.5). The picture stays sharp; only the clear coat ripples. Face: metallic 0.15, roughness 0.38.
+  - optional effects (foil, lines, particles) on their own planes a few millimetres in front (about −0.008, −0.017 and −0.027), each with a small coverage.
+- **Light:** key about 520 W, fill 360 W, back 180 W, plus a 240 W light from the side to bring out the ribs. Cycles at about 48 samples, transparent bounces 32.
+- **Camera:** perspective, 75 mm, 24 units away. Tilt the card to the larger of flip × 1.6 and 18°, keys at frames 1, 24, 48, 72 and 96, eased in and out. Test stills at frame 1 (one side), 24 (A) and 48 (the flip).
+- **Pitfalls:** two pictures that do not line up (run the pair check first); stripes that shimmer (in a web viewer, fade them by their width on screen); a face cut in half by the change (keep an oval round the face out of the stripes); a tilt too small to reach B.
+
+From holo-card-studio (MIT): the two card recipes above, rewritten in our own words.
 
 **Puppet strings** (`puppet-master-hand`)
 - **Shows:** control, "who pulls the strings". 6 s, 180 f.
@@ -448,6 +483,19 @@ Six seconds each, one thing that breaks a pattern. The method, the four kinds an
 - **The corner shop wakes up.** A shallow shop diorama: roller shutter, hanging sign, crate of oranges, camera just above the pavement. The shutter rises first, the sign turns from Closed to Open second, the crate slides out third; end on the open door with warm light spilling out. Check: each action finishes before the next starts, and Open faces the lens at the end.
 - **Postcard parallax.** A beach postcard from flat coloured meshes at three depths (a railing in front, a row of beach huts, a far hill), perspective camera. Start exactly head-on so it reads as a flat print; truck right just far enough to show the depth; come back to the exact start. Check: the railing shifts more than the hill, and the first and last frames match.
 - **One circle, three worlds.** Three sets, coffee on a table, a bike against tile, a moon over roofs, each with its own camera; the cup rim, wheel rim and moon share one screen centre and diameter. Cut at 2 s and 4 s (frames 48/49 and 96/97 at 24 fps; 60/61 and 120/121 at 30). One small motion in each: steam, a highlight passing over a spoke, a drifting cloud. Check: overlaid at both cuts, the circles line up with no jump.
+
+## Mood passes
+
+Apply a mood after the set is lit and before the weather. A rainy night goes in this order: night light and fog (visibility 200 to 500 m), rain, wet surfaces and puddles, then lightning. Wet surfaces reflect every practical; that is what sells it. Numbers for fog, rain and lightning: `guides/blender.md`, Making it look filmed and Weather and atmosphere shots.
+
+- **Neon night** (`cyberpunk`, `neon-sign-light`). Moonless; a magenta and cyan rim pair; fog at 150 m visibility hugging 10 m height; a magenta city glow. Grade AgX - Punchy, bloom 0.6, saturation 1.1. Wet streets are half the look (wetness 0.7, puddles 0.5). Neon signs at emission 10 to 30, their spill on a light linked to the street. Check: every sign shows in a puddle.
+- **Horror** (`horror-low-key`, `fog-light`). Night; a low moon at 12° in a sickly cyan; fog at 35 m visibility hugging the ground (1.5 m). Grade AgX - High Contrast, saturation 0.55. One motivated source, such as a bulb whose strength is keyed with noise, within the three-flashes-a-second rule. Fog between the lens and the subject, the threat in silhouette. Check: one light source you can name.
+- **Underwater** (`underwater-sun-rays`). Sun at 70° through the surface; an even teal volume at 30 m visibility (8 m when murky), anisotropy 0.85. Grade AgX - Base Contrast, saturation 0.9. Fake caustics: an animated Voronoi driven by the frame, added as brightness on the floor or on a gobo in front of a spot. Floating dust and a blurred background. Check: the caustics move and the far wall fades to teal.
+- **Desert.** Sun at 45°, warm haze at 3 km, sand albedo 0.4 to 0.6 (sRGB). Grade AgX - Medium High Contrast with a warm white point. Heat shimmer: a Displace node in the compositor driven by small animated noise. Check: the shimmer sits only over hot ground, low in the frame.
+- **Grade order** (5.x compositor; options are input sockets): Render Layers, Glare (Bloom or Fog Glow, threshold 1), Color Balance (white point), Hue/Saturation, optionally Lens Distortion dispersion 0.01 to 0.03, Group Output.
+- **Pitfalls:** below the horizon the sky texture draws a dark ground: extend the ground or keep the horizon out of frame. Judge every mood on a render, not the viewport.
+
+Mood passes checked against EL4CTEO/blender-skills (MIT, v1.2.0), rewritten in our own words.
 
 ## Story-Short formats
 

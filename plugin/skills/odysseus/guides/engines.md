@@ -152,6 +152,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
 | **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
+| **dream-loop** (achimala) | MIT | Not films on its own: the build-to-a-target-picture loop with a blind judge, for any built 3D or code shot (`guides/tools/dream-loop.md`) |
 
 ## Connectors and helper skills around the film
 
