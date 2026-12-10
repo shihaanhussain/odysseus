@@ -3,7 +3,7 @@
 Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.** The build for each named shot (32 recipes) and six story-Short formats are in `guides/blender-recipes.md`.
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Product shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · The Blender kit · When it is not working · When what the maker sent is not enough · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Weather and atmosphere shots · Product shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Running Blender from a script · Blender 5 traps · Modelling checks that numbers can make · Test still, then render · The Blender kit · When it is not working · When what the maker sent is not enough · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -428,6 +428,7 @@ From scenario-labs/skills (MIT).
 - From 5.0 the compositor is a node group on `scene.compositing_node_group`, not `scene.node_tree`; look the setup up before adding bloom or a grade. Glare settings are input sockets there (`inputs["Type"]`, `inputs["Strength"]`), not properties, and a colour mix is a Mix node set to RGBA, not MixRGB. The full per-version build is in `guides/tools/scales-blender-mcp.md`.
 - The video editor's strips are `sequence_editor.strips` on 5.x (`sequences` on 4.x).
 - Grease Pencil was rewritten in 4.3 (v3) and old scripts break. For 2.5D characters, use flat curve or mesh cut-outs instead (`guides/blender-recipes.md`, 2.5D cartoon story).
+- **Depth on a cut-out card.** Split a painted card into 2 to 4 layers (subject, background, lines) a few centimetres apart, or give one card the shared parallax node group from the layered holo card (`guides/blender-recipes.md`, Holo foil card, layered) so its parts shift as the camera moves. From holo-card-studio (MIT).
 - Version-specific code branches on `bpy.app.version >= (5, 0, 0)`. For an unfamiliar call, list its real names (`print([p.identifier for p in bpy.types.<Type>.bl_rna.properties])`) or read a node's `inputs`.
 - Principled inputs were renamed in 4.0 ("Emission Color", "Transmission Weight"): read socket names from the node. AgX replaced Filmic in 4.0.
 - An attribute error is almost always one of these. Look it up; do not guess a second spelling.

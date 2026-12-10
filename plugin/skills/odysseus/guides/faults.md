@@ -60,6 +60,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | Camera shake that keeps growing or drifts the shot | one camera writer; shake added on top of the base pose, never fed back into it (`guides/camera.md`, Camera in code films) |
 | A hit effect or shake on a swing that missed | fire impact cues only on a confirmed hit (`guides/tools/mixamo.md`, Motion feel for action) |
 | A generated model walking backwards, or standing on a grey sheet | its facing and its invented floor checked on import (`guides/game.md`, A generated or downloaded model) |
+| A painted cut-out that flickers, or loses part of itself, as it sways | it passes through another surface (a seat box, a wall, the floor) and the two faces fight. Check every card at both ends of its sway and keep it clear of other meshes, or take the box away; blender-asset-qa finds the z-fighting (`guides/tools/blender.md`) |
 
 ## Continuity (the ledger finds these)
 

@@ -11,6 +11,7 @@
 1. **Pick the style first, then the tool.** The style's plan line sets the palette; pass it as the effect's `palette` ramp, dark to bright.
 2. **Look for an existing effect first.** Most requests are an existing effect with another palette, seed, size or direction.
 3. **Size to the film's pixel grid.** Render at the film's logical resolution and scale by whole numbers only (2, 3, 4 or 6).
+   **In a film that is not pixel art** (an inked or painted explainer), take only the hit flashes, sparks and dust puffs, recolour them through `palette` to the film's own grade colours, keep them small and on screen for a few frames, and put the film's grain over them, so the hard pixel edges do not read as a different film.
 4. **Act it out.** Use the effect's act timing (wind-up, hit, freeze) for the character, and log every freeze and shake in `planned.mjs`.
 5. **Check, then finish like any film.** `node tools/check.mjs` must pass clean; then sound, captions, `frames.mjs`, `review.mjs` and the audit.
 
