@@ -9,7 +9,7 @@
 //     --strict-safe (a vertical film): every caption and title the OCR reads on the frames (ocr.mjs, RapidOCR) sits inside the
 //       stricter app safe zone, on 1080 by 1920: x 71 to 1027, y 347 to 1426, and below y 868 only x 71 to 886 (the like and share
 //       buttons). Reads film.mp4.ocr.json when it is newer than the film, else runs ocr.mjs; --except @SuppA,logo skips a watermark.
-//       Without the OCR model it says so and the eye check stands (the caption designer on the frame sheet).
+//       Without the OCR model it prints "strict-safe NOT RUN: no OCR" and fails: a check asked for and not run is not a pass.
 //   With --project it writes out/qc.txt; the finish stage is done only when it says PASS.
 //   node scripts/qc.mjs test
 import './oops.js'; // plain-English errors
@@ -99,7 +99,7 @@ if (o['strict-safe']) {
       const r = spawnSync(process.execPath, [decodeURIComponent(new URL('./ocr.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), video, ...(o.project && o.project !== true ? ['--project', o.project] : ['--words', tmpWords]), '--out', jf], { encoding: 'utf8', timeout: 1800000 });
       fs.rmSync(tmpWords, { force: true }); if (r.status === 1) { note = (r.stderr || '').split('\n')[0].slice(0, 160); jf = ''; }
     }
-    if (!jf) L.push(`Strict safe zone: not measured (${note}); the eye check stands: every caption and title on the frame sheet against x 71 to 1027, y 347 to 1426, x under 886 below y 868.`);
+    if (!jf) { L.push(`strict-safe NOT RUN: no OCR (${note}). A check that did not run is not a pass: install the OCR (ocr.mjs) or drop --strict-safe and check every caption and title by eye against x 71 to 1027, y 347 to 1426, x under 886 below y 868.`); fail.push('strict safe zone not run'); }
     else {
       const J = JSON.parse(fs.readFileSync(jf, 'utf8')), skip = new Set(String(o.except && o.except !== true ? o.except : '').toLowerCase().split(',').filter(Boolean)), out = [];
       let n = 0; for (const c of Object.values(J.clips || {})) for (const f of c.frames_ || []) for (const w of f.words || []) {

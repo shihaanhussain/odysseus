@@ -18,6 +18,21 @@
         ["Next", 0.08, "One line: what to watch next, or a question to answer in the comments."]
       ]
     },
+    "open-close": {
+      "name": "Open and close loops",
+      "level": "getting good",
+      "for": "Shorts, Reels and TikTok that must hold every line; talking heads, podcasts, stories told in short lines (guides/script.md, \"Open and close loops\")",
+      "loop": [
+        ["Open", 0.45, "One short line that makes them go 'wait, what?': a fact with a piece missing. Mark it [OPEN: x]."],
+        ["Close and reopen", 0.55, "Answer it in one line, and let that answer itself open the next 'wait, what?'. Mark [CLOSE: x] [OPEN: y]."]
+      ],
+      "loopSeconds": 3.5,
+      "end": [
+        ["Payoff", 0.7, "Close the last loop with the biggest answer, or turn it on the viewer: they stayed, so it worked."],
+        ["Next", 0.3, "One line: follow, or the next video's open question."]
+      ],
+      "endShare": 0.2
+    },
     "modern-arc": {
       "name": "Modern story arc (loops)",
       "level": "getting good",

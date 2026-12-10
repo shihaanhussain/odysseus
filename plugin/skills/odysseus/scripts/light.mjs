@@ -1,6 +1,6 @@
 // Light mode: one command from a script to a finished video. One question (which voice), no uploads.
 //   node scripts/light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16] [--still a.png,b.png]
-//        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold] [--title "..."] [--thumb "..."] [--credit no]
+//        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold|none] [--title "..."] [--thumb "..."] [--credit no]
 //   The maker always picks the voice; never pick for them. Ask which: a voice tool they have (Fish Audio, ElevenLabs: voice it there,
 //   quote the credits, pass the file with --vo), or a free one:
 //   computer = the voice built into Windows or macOS (instant, nothing to install); kokoro = free and more natural, one install.
@@ -89,8 +89,9 @@ run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String
 // Burning captions needs an ffmpeg built with libass (the subtitles filter); some builds, like Homebrew's, leave it out.
 const burner = /\bsubtitles\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
 let capped = path.join(dir, 'captions.mp4'), capNote = a.captions || 'bold';
-if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape, '--video', pic]);
-else { capped = pic; capNote = `not burned in (this ffmpeg has no subtitles filter; install one built with libass). The timed words are in ${path.join(dir, 'words.srt')}`; }
+if (capNote === 'none') { capped = pic; capNote = 'none (--captions none)'; }
+else if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape, '--video', pic]);
+else { console.error(`REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). Nothing is shipped without the captions it promised. The timed words are in ${path.join(dir, 'words.srt')}; to make it with no captions on purpose, run again with --captions none.`); process.exit(2); }
 const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
 else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
@@ -115,10 +116,14 @@ try {
 // the watchdog in light mode: the skeleton crew (guides/departments.md). The whole department is on sabbatical except the sin counter,
 // who still watches the delivered file every frame: a skip or a flash is refused even here; the rest is reported for the maker to see.
 { const wd = (s, a) => spawnSync(node, [here(s), ...a], { encoding: 'utf8' });
-  const fa = wd('framegate.mjs', ['audit', out]), fr = wd('frames.mjs', [out]), cu = wd('cues.mjs', [out]);
+  const fa = wd('framegate.mjs', ['audit', out]), fr = wd('frames.mjs', [out]), cu = wd('cues.mjs', [out]), qc = wd('qc.mjs', [out]);
   const line = (r, re) => (r.stdout.match(re) || [''])[0].replace(/ Written:.*$/, '');
-  console.log(`\nWatchdog (light mode, sin counter only): ${line(fa, /^Frame audit:.*$/m)}; frames.mjs: ${line(fr, /^\d+ frames, \d+ cuts, \d+ flags/m) || 'ran'}; ${line(cu, /^Sound cues:.*$|^REFUSED.*$/m) || 'cues: ran'}.`);
-  if (fa.status === 2) { console.log(`REFUSED by the watchdog: the film has a skip or a flash (see above). It is written at ${path.resolve(out)} but is not to be sent; run again, or fix the stills and run again.`); process.exit(2); } }
+  console.log(`\nWatchdog (light mode, sin counter only): ${line(fa, /^Frame audit:.*$/m) || 'Frame audit: could not run'}; frames.mjs: ${line(fr, /^\d+ frames, \d+ cuts, \d+ flags/m) || 'ran'}; ${line(cu, /^Sound cues:.*$|^REFUSED.*$/m) || 'cues: ran'}; ${line(qc, /^(Flashing|FLASHING):.*$/m) || 'flashing: could not run'}.`);
+  // any non-zero is a refusal: a frame audit that could not run (ffprobe failed) has not passed
+  if (fa.status !== 0) { console.log(`REFUSED by the watchdog: ${fa.status === 2 ? 'the film has a skip or a flash (see above)' : 'the frame audit could not run (' + ((fa.stderr || '').trim().split('\n')[0] || 'no reason given').slice(0, 120) + ')'}. It is written at ${path.resolve(out)} but is not to be sent; run again, or fix the stills and run again.`); process.exit(2); }
+  if (qc.status !== 0) { console.log(`REFUSED by the watchdog: qc.mjs fails (flashing that can cause seizures, or its frame audit): ${line(qc, /^(FLASHING|Flashing):.*$/m)}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
+  // a film made with a voice carries its sound track; only --voice none is silent on purpose
+  if (used !== 'none' && !/audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout || '')) { console.log(`REFUSED by the watchdog: ${path.resolve(out)} has no sound track, but a voice was made (${used}). It is not to be sent.`); process.exit(2); } }
 console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
 console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its last line is the "Made with Odysseus" credit: keep it or delete it, your call; --credit no leaves it out)' : ''}, thumbnail: ${thumbNote}. Check the title says what the video shows before posting.`);

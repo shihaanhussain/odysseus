@@ -7,6 +7,7 @@
 //   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
+//        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
@@ -279,9 +280,14 @@ if (cmd === 'gate') {
   save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
   if (o.approve) {
     const opn = (s.project.notes || []).filter(n => !n.done);
+    if (o.force && (!wdOk(s.project, k, s) || opn.length)) { // a forced yes says why; the reason is logged where the maker sees it (watchdog/overrides.md, project.mjs status)
+      if (!o.because || o.because === true) { console.error(`--force needs a reason: --because "what was refused and why it goes on anyway". It is logged in watchdog/overrides.md and shown in project.mjs status.`); process.exit(2); }
+      fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${today()} ${k} (agents.mjs gate --approve --force): ${o.because}\n`);
+      save(d, p => { p.overrides = [...(p.overrides || []), { date: today(), stage: k, by: 'agents.mjs gate --approve --force', because: String(o.because) }]; });
+    }
     if (!wdOk(s.project, k, s) && !o.force) { console.error(`Not approved: the watchdog has not approved ${k} on this version. The maker sees a stage only after the watchdog's yes: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} (hand it in), then ${S('agents.mjs')} brief watchdog ${k} ${rest[1] || ''}.`); process.exit(2); }
     if (opn.length && !o.force) { console.error(`Not approved: ${opn.length} review note(s) still open, first: "${opn[0].note}". Fix them and mark each done: ${S('notes.mjs')} ${d}`); process.exit(2); }
-    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     if (k === 'edit') proj(['done', 'edit', d]); // remembers what the picture was locked against, so a re-time re-opens it
     const nx = s.road[s.road.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);

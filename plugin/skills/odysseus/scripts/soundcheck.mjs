@@ -1,7 +1,7 @@
 // The sound of a finished film, measured, not judged by ear: is it mastered, does the bed sit right, is there air under every shot,
 // do effects land often enough, and does anything clip.
 //   node scripts/soundcheck.mjs film.mp4 [--voice | --no-voice] [--words film.mp4.transcript.json] [--for youtube|reels|tiktok|podcast]
-//                                       [--json out.json]
+//                                       [--json out.json] [--silent-ok]
 //   With a voice (default when a transcript with words is found): the music and effects are BLENDED under it. Measured in the gaps
 //     between words (where only the bed plays) against the words themselves: the bed sits 12 to 26 dB under the voice. Closer and it
 //     fights the words; further and it has dropped out.
@@ -9,7 +9,7 @@
 //     than 10 LU below it for over 2 s.
 //   Always: integrated loudness within 1 LU of the platform target, true peak at or under its limit, no sample at full scale,
 //     no digital silence (under -60 dBFS for over 0.25 s: add room tone or air), sound hits (effects, accents) at least 4 per 10 s.
-// Exit 2 on any failure, 1 when the file has no sound. Needs ffmpeg.
+// Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -22,7 +22,7 @@ const TARGET = { youtube: [-14, -1], reels: [-14, -1], tiktok: [-14, -1], shorts
 // 1. loudness: integrated, range, true peak, and momentary loudness every 100 ms
 const eb = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const log = eb.stderr || '';
-if (!/Stream.*Audio/.test(log)) { console.log(`${file}: no sound track.`); process.exit(1); }
+if (!/Stream.*Audio/.test(log)) { if (argv.includes('--silent-ok')) { console.log(`${file}: no sound track, silent on purpose (--silent-ok).`); process.exit(0); } console.log(`${file}: no sound track. FAIL: a film with no sound is not passed; pass --silent-ok only when it is silent on purpose.`); process.exit(2); }
 const sum = log.slice(log.lastIndexOf('Summary:'));
 const num = re => { const m = sum.match(re); return m ? +m[1] : NaN; };
 const I = num(/I:\s+(-?[\d.]+) LUFS/), LRA = num(/LRA:\s+(-?[\d.]+) LU/), TP = num(/Peak:\s+(-?[\d.]+) dBFS/);

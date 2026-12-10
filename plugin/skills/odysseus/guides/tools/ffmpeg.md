@@ -21,7 +21,7 @@ Use the scripts first (`render.mjs`, `finish.mjs`, `mix.mjs`, `export.mjs`, `qc.
 
 ## Pitfalls
 
-`yuv444p` or 10-bit H.264 that phones will not play (always `-pix_fmt yuv420p`); `-c copy` across clips with different sizes or codecs (re-encode); a frame rate change that drops or doubles frames (keep the source rate).
+`yuv444p` or 10-bit H.264 that phones will not play (always `-pix_fmt yuv420p`); `-c copy` across clips with different sizes or codecs (re-encode); a frame rate change that drops or doubles frames (keep the source rate). Sound that starts with pure digital silence (an `adelay` or a padded start): ffmpeg 9.1's AAC encoder hung forever on it three times in a row on 2026-12-10; lay a -90 dB noise floor or room tone under the start instead of zeros, and give any encode a time limit.
 
 ## Styles it makes best
 
