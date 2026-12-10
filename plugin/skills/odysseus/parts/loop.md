@@ -22,6 +22,8 @@ Once a week per channel (the newest trend in `loop.mjs trend <channel>` is over 
 
 Jobs the maker sets once and Odysseus runs on a cadence by itself, in `loops.json` in the channel or project folder: a weekly trend digest, a daily results check-in, a comment sweep, or a closed loop with a goal ("this Short reaches 10k views"). `loops.mjs starters <channel>` offers three; add one only with the maker's yes. Wake lists due loops, briefs waiting, paused loops and steps held for the maker; `loops.mjs run <name>` does one run. A loop never spends credits or posts (those steps are held), stops cleanly on nothing new, pauses after three failures in a row, and never reschedules itself faster than once a day. `loops.mjs schedule` prints, never installs, the line for a scheduler. Read `guides/loops.md` before adding one.
 
+**Long runs** (`guides/long-runs.md`, `guard.mjs`): a stage brief or a loop run takes a lease, so a second chat on the same stage is refused with who holds it and until when; `agents.mjs go <project> --wake` and a loop with `--watch` work only when something changed and the maker owes no answer (one `skip:` line otherwise); `card.md` in the project (and `loops/<name>/card.md`) says the goal, done-when, last evidence, next step, who it waits on and the lease, and wake and every brief print it first.
+
 ## The brain
 
 One SQLite file per maker (`~/.odysseus/brain.sqlite`, or the folder in `ODYSSEUS_BRAIN`) that outlives every chat, project and update of this skill. Needs Node 22.5 or newer; everything else works without it. `node scripts/brain.mjs` with no words shows what it holds.

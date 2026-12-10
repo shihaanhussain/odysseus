@@ -65,7 +65,23 @@ run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, he
   run('loops: nothing owed is a clean stop', /results-check-in: nothing new/, S('loops.mjs'), 'run', 'results-check-in', '--in', lc);
   refuse('loops: evolve cannot go faster than daily', /cannot reschedule itself/, S('loops.mjs'), 'evolve', 'results-check-in', '--in', lc, '--every', '2h');
   run('loops: the scheduler line is printed, never installed', /installs none[\s\S]*schtasks[\s\S]*crontab/, S('loops.mjs'), 'schedule', lc);
+  // the guarded heartbeat and the lease on a loop (guides/long-runs.md)
+  fs.writeFileSync(path.join(lc, 'notes.txt'), 'one');
+  run('loops: a guarded loop is added', /Added watched/, S('loops.mjs'), 'add', lc, '--name', 'watched', '--every', '1d', '--watch', 'notes.txt', '--job', 'guard.mjs card {folder}');
+  run('loops: a guarded loop runs the first time', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: then skips when nothing changed', /skip: nothing changed \(watched\)/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  fs.writeFileSync(path.join(lc, 'notes.txt'), 'one and two');
+  run('loops: a changed watched file runs it', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: --force runs it unchanged', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc, '--force');
+  run('loops: a held job is added', /Added spender/, S('loops.mjs'), 'add', lc, '--name', 'spender', '--every', '1d', '--job', 'spend.mjs {folder} --add 5');
+  run('loops: the credit step is held, not run', /held for the maker/, S('loops.mjs'), 'run', 'spender', '--in', lc);
+  run('loops: then it waits on the maker', /skip: waiting on the maker for the job spends credits/, S('loops.mjs'), 'run', 'spender', '--in', lc);
+  run('loops: the card says so', /Waiting on:\*\* the maker for the job spends credits/, S('guard.mjs'), 'card', lc, '--loop', 'spender');
+  run('loops: a loop lease is taken by another chat', /Took loop-watched for other-chat/, S('guard.mjs'), 'lease', 'take', lc, 'loop-watched', '--holder', 'other-chat');
+  refuse('loops: a second run is refused while another chat runs it', /other-chat holds loop-watched until/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: the other chat releases it', /Released loop-watched/, S('guard.mjs'), 'lease', 'release', lc, 'loop-watched', '--holder', 'other-chat');
 }
+run('guard: leases refused, renewed, taken over when expired and logged; heartbeat skips; the card', /guard self-test: ok/, S('guard.mjs'), '--test');
 run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
 { // design.md from a project's look, refused while blank; versions by direction, never by colour
   const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
@@ -184,6 +200,27 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
+  { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
+    const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';
+    run('card: go rewrites card.md', /next  idea/, S('agents.mjs'), 'go', d);
+    { const c = fs.readFileSync(path.join(d, 'card.md'), 'utf8'), ok = ['Goal', 'Done when', 'Last evidence', 'Next step', 'Waiting on', 'Lease'].every(f => c.includes(`**${f}:**`)) && c.trim().split('\n').length <= 15 && /Last evidence:\*\* purpose: approved/.test(c) && /Next step:\*\* the ideas works the idea stage/.test(c); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' card: every field, under 15 lines' + (ok ? '' : '\n' + c)); }
+    run('heartbeat: go --wake skips when nothing changed', /skip: nothing changed/, S('agents.mjs'), 'go', d, '--wake');
+    run('lease: a brief takes the stage and prints the card first', /Where the project stands[\s\S]*Goal:[\s\S]*Lease:\*\* idea by chat-a[\s\S]*# Agent 1: ideas/, S('agents.mjs'), 'brief', 'idea', d);
+    process.env.ODYSSEUS_HOLDER = 'chat-b';
+    refuse('lease: a second chat on the same stage is refused with who and until when', /chat-a holds idea until/, S('agents.mjs'), 'brief', 'idea', d);
+    run('heartbeat: go --wake skips while another chat holds a stage', /skip: chat-a is working idea until/, S('agents.mjs'), 'go', d, '--wake');
+    { const lf = path.join(d, '.leases', 'idea.json'), L = JSON.parse(fs.readFileSync(lf, 'utf8')); L.expires = new Date(Date.now() - 6e4).toISOString(); fs.writeFileSync(lf, JSON.stringify(L)); }
+    run('lease: an expired lease is taken over', /Took over the idea lease from chat-a/, S('agents.mjs'), 'brief', 'idea', d);
+    { const ok = /chat-b took over idea from chat-a/.test(fs.readFileSync(path.join(d, '.leases', 'log.txt'), 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lease: the takeover is logged'); }
+    process.env.ODYSSEUS_HOLDER = 'chat-a'; refuse('lease: only the holder releases a live lease', /chat-b holds idea/, S('guard.mjs'), 'lease', 'release', d, 'idea');
+    process.env.ODYSSEUS_HOLDER = 'chat-b'; run('lease: release', /Released idea/, S('guard.mjs'), 'lease', 'release', d, 'idea');
+    run('lease: none left', /No leases/, S('guard.mjs'), 'lease', 'list', d);
+    fs.writeFileSync(path.join(d, 'notes.txt'), 'a new note');
+    run('heartbeat: a changed file runs go --wake', /next  idea/, S('agents.mjs'), 'go', d, '--wake');
+    run('heartbeat: then it skips again', /skip: nothing changed/, S('agents.mjs'), 'go', d, '--wake');
+    run('heartbeat: --force runs', /next  idea/, S('agents.mjs'), 'go', d, '--wake', '--force');
+    if (env0 === undefined) delete process.env.ODYSSEUS_HOLDER; else process.env.ODYSSEUS_HOLDER = env0;
+  }
   // 3.0.0: the intake, and the four stages most makers skip
   run('intake questions with links', /better than the rest[\s\S]*Not sure\? https:/, S('project.mjs'), 'questions');
   run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01');
