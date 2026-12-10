@@ -92,6 +92,22 @@ The safe place is the middle band, a little above centre or a little below the s
 - **Numbers and facts** big and simple; say the source on screen when it matters ("Source: WHO, 2024").
 - **Callouts** point at one thing at a time and leave when the voice moves on.
 - **Animate on purpose:** the text arrives when the voice says it, in the film's own motion (see `guides/no-slop.md`), and leaves cleanly.
+- **Label size in 3D:** capital letters at least 1.8 percent of the frame height at 4K, and still readable on a phone.
+- **Lower third timing (30 fps):** accent stripe 0 to 10 f, bar 6 to 20 f, words 12 to 26 f, hold, and the same moves in reverse over the last 12 f. Over footage it is delivered with alpha (PNG or ProRes 4444), never an MP4.
+- **Word by word:** each word arrives on the voice, 5 to 8 frames apart; the attribution comes last.
+- **Cards along a moving camera:** 1.5 to 2 s per card, or they cannot be read.
+- **Counting numbers:** ease out as they count; the last value is the exact figure and holds.
+
+### Map labels and number panels
+
+On-screen cards, not captions (from the free finn-vox-maps kit; no licence stated, so ideas and numbers only).
+
+- Country names: 900-weight capitals at 42 px, white #f7f4ec on a black strip #17181c, 54 px tall with 18 px side padding, tilted −6° to +4°.
+- Panel words: 64 px bold, tracking −0.025 em, line height 1.13. Each word fades in over 0.22 s with a cubic ease-out and a 10 px rise, on its spoken word.
+- Only the 2 or 3 key numbers and nouns of a panel get an ivory box (#f6f2e8 with crimson #b52b27 text). A big number is 132 px at weight 900 and scales 0.86 → 1. Boxing every line breaks the no-slop rule.
+- Closing number: 218 px at weight 900, tracking −0.045 em, rising 0.90 → 1 over 0.36 s, with two boxed tags under it at 30 to 34 px, each on its own word. Source line top left at 15 px and 74 % opacity.
+- Photo frame: 920 × 590 with a 6 px ivory #f4f1ea edge; the photo drifts in scale 1.02 → 1.10 over the cut. Caption strip: 15 px capitals, 0.08 em tracking, a 4 px #f5d142 rule on the left.
+- Never HUD clocks, fake coordinates or corner data on a map.
 
 ## Export
 
@@ -112,6 +128,7 @@ What every export gets, and why:
 - **H.264, high profile, yuv420p:** plays everywhere. Other pixel formats can play wrong or be refused.
 - **Rec. 709 colour tags, TV range:** without tags, players guess, and the video looks darker or washed out than it did in the editor.
 - **The frame rate you made it at,** up to 60. Never convert 24 to 30 or the motion stutters.
+- **A master with room to spare:** H.264 at CRF 17 to 18 rather than a fixed bitrate, AAC at 320 kbps and 48 kHz. No frame interpolation, no added sharpening. The platform compresses again, and a clean master survives it better.
 - **A high bitrate** (8 to 12 Mbps at 1080p): the platform compresses again, and a better source survives it.
 - **AAC, 48 kHz, -14 LUFS:** the platforms' loudness. For the best result, mix and set loudness with `mix.mjs` first.
 - **Fast start:** the video plays before the whole file has downloaded.
@@ -178,3 +195,5 @@ Built from: [Yari-tuber/mv-director](https://github.com/Yari-tuber/mv-director),
 **Getting good.** Word timings (`-ml 1`) for short-form, your brand font and colour, titles and labels drawn in the film's style, a real vertical edit instead of a crop, and a check of every export. Upload SRTs everywhere they are accepted, and translate them for your biggest other-language audiences.
 
 **Pro.** Caption design as part of the film's look, from the storyboard on. Subtitles made to broadcast rules (timing to shot changes, speaker labels, sound descriptions for the deaf and hard of hearing), versions per language and platform from one master and stems, and every export checked before it goes out.
+
+Caption presets measured from style kits (golden lowercase, block-font one word, phrase captions at y 1330, keyword-only boxes, stream clip seams) are in `guides/style-kits.md`. Block-town, voxel, 2.5D cartoon and stickman-survival caption presets are in `guides/blender-recipes.md`, Story-Short formats.

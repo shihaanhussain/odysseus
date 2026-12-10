@@ -188,10 +188,11 @@ Code films (`film.mjs`, `kit.js`) have a virtual camera:
 - Parallax sells depth: layers farther away move less (`parallax-slide`).
 - A slow push on the thing the voice names is the explainer's best move; hold still for the rest.
 - Use real lens rules: wide perspective for rooms, flat (long lens) for maps and diagrams.
+- **Show the mechanism square-on.** For gears, belts, hinges and latches, use a square-on or orthographic camera at the height of the moving part, with painted dots so turning shows. For counted objects, use a locked overhead camera.
 
 ## Signature shots
 
-A signature shot is a known trick with a name: the dolly zoom, bullet time, a whip pan, a oner. The library in `scripts/shots.json` holds 83 of them, each written the way this skill makes it, never with rented gear:
+A signature shot is a known trick with a name: the dolly zoom, bullet time, a whip pan, a oner. The library in `scripts/shots.json` holds 90 of them, each written the way this skill makes it, never with rented gear:
 
 - **what it says,** when to use it and when not;
 - **framing** (size, place in frame, what stays fixed), **frame rate and blur** (timeline fps, render fps for slow motion, shutter), **lens** and focus, **light**;
@@ -221,6 +222,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Time | time-lapse | Hours pass in seconds: growth, work, a day turning to night. | Blender, code film, ffmpeg, AI prompt |
 | Time | hyperlapse (big) | We travel a long way in seconds: a journey, a city, a path. | Blender, code film, ffmpeg, AI prompt |
 | Time | stop-motion (big) | Hand-made, playful, a little uncanny: real things moving the way they cannot. | Blender, code film, ffmpeg, AI prompt |
+| Time | shatter-reveal (big) | A barrier breaks and what was behind it is shown: a chapter opens with a crack. | Blender, code film, ffmpeg, AI prompt |
 | Optical and lens | dolly-zoom (big) | The ground drops away: a realisation, dread, the world stretching around someone who stays fixed. | Blender, code film |
 | Optical and lens | split-diopter (big) | Two people or things sharp at once, near and far: they are connected, or one threatens the other. | Blender, code film, ffmpeg |
 | Optical and lens | snorricam (big) | Locked to their body: drunk, panicked, out of control, the world swinging around them. | Blender, code film, ffmpeg, AI prompt |
@@ -234,6 +236,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Optical and lens | probe-lens | Inside the tiny world: down a bottle neck, along a circuit, among the ingredients. | Blender, code film, AI prompt |
 | Optical and lens | lens-whack | Dreamy, hand-made, intimate: light pours in and focus drifts. | Blender, code film, ffmpeg, AI prompt |
 | Optical and lens | snap-focus | Suddenly this: a shock or a gag, focus jumps in a few frames. | Blender, code film, ffmpeg |
+| Optical and lens | x-ray-reveal (big) | Look inside: the outside fades to glass and the working parts glow. | Blender, code film, ffmpeg |
 | Movement | oner (big) | No escape, no cheat: we live every second with them. | Blender, code film, ffmpeg |
 | Movement | whip-pan | Snap to there: energy, comedy, a link between two places or two people. | Blender, code film, ffmpeg |
 | Movement | orbit-360 (big) | The world spins around them: a kiss, a victory, a mind turning. | Blender, code film |
@@ -257,6 +260,10 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Movement | parallax-2-5d | A still photo comes alive with depth. | Blender, code film, ffmpeg |
 | Movement | impact-shake | That hit was heavy. | Blender, code film, ffmpeg |
 | Movement | punch-in | This word matters; and a fresh frame for the eye. | code film, ffmpeg |
+| Movement | scale-reveal (big) | It was a model all along: the place we believed was full size sits on a table. | Blender, code film |
+| Movement | reflection-reveal | We meet the place upside down in water or glass, then the real thing. | Blender, code film, ffmpeg, AI prompt |
+| Movement | exploded-view | This is how it goes together: every part in its place, in order. | Blender, code film |
+| Movement | turntable | Here it is, all round: a calm product hero. | Blender, code film, AI prompt |
 | Framing and angle | dutch-angle | The world has gone wrong. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | top-down | A map, a pattern, fate watching. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | worms-eye | Huge and strong; the trunk shot: we are the thing they are looking down at (Tarantino). | Blender, code film, AI prompt |
@@ -275,6 +282,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Framing and angle | spielberg-face | They see something amazing before we do: wonder on a face. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | mirror-shot | Two selves: doubt, identity, a secret. | Blender, code film, AI prompt |
 | Framing and angle | vertical-framing | On a phone: the face big and clear, nothing under the buttons. | Blender, code film, ffmpeg |
+| Framing and angle | odd-one-out | Everything does the same thing except one: look at that one. | Blender, code film |
 | Edit | match-cut | These two things are linked: a shape, a move or a sound carries us across time or place. | Blender, code film, ffmpeg, AI prompt |
 | Edit | smash-cut | A jolt: calm to loud, or loud to silence; often the punchline. | ffmpeg |
 | Edit | j-cut | We hear the next scene before we see it: pulled forward. | ffmpeg |
@@ -295,6 +303,16 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Light | god-rays | Holy, quiet, a place with air in it. | Blender, code film, ffmpeg, AI prompt |
 | Light | colour-shift | The story has turned: warm to cold, safe to lost. | Blender, code film, ffmpeg |
 | Light | light-leaks | Film, warmth, memory. | code film, ffmpeg |
+
+### A speed ramp made in the move, not the edit
+
+When the clip cannot be rendered at a high frame rate, space the keys unevenly: close keys with a small change make a slow dwell, wide keys with a big change make a fast swing. A measured product pattern at 24 fps: dwell 10° over 30 frames on each face, then swing 80° over 15 frames to the next face, all the way round in 240 frames (10 s). A real whip is shorter (4 to 8 frames, see `whip-pan`) and needs motion blur. Check the curve in the Graph Editor: auto Bezier on many keys can overshoot backwards between faces.
+
+**Not a dolly zoom.** A camera that zooms in while it pushes in only doubles the enlargement. A dolly zoom zooms in while it moves away, keeping focal length ÷ distance fixed.
+
+### Tilted map moves
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words). Pitch 36 to 50 degrees, field of view 36. One move per cut, eased in and out (cubic); over a 5.9 s cut, for example, distance 7.8 → 5.2 and height 4.8 → 3.0 plane units while drifting sideways about 1.6 units. Wide ocean shots look almost straight down (height 18 to 19, distance 4 to 5). **Tilt-shift band:** blur the top 300 px at 6.5 px and the bottom 250 px at 5.5 px, each fading to sharp through a gradient (top 100 % → 60 % at 44 % → 0; bottom 100 % → 55 % at 38 % → 0), so only the middle band is crisp; 85 % strength on the closing shot.
 
 ## Phones and cheap cameras
 

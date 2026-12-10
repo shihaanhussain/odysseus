@@ -67,6 +67,8 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Licence every asset.** Public domain (many government and very old works), Creative Commons with the right terms, licensed stock, or your own. Record each in the fact sheet with its credit line. Fair use is narrow and depends on the country; do not rely on it for whole clips or music.
 - **Maps:** borders and names change. Use a map from the period, or say the map shows today's borders.
 
+**Map tiles and searched photos.** Satellite or relief tiles (Esri World Imagery, World Shaded Relief) go on the fact sheet with the service and its terms. An archive photo from a search counts only once its file page's author and licence are written down.
+
 ## Chatbots and AI search
 
 - **Use them for leads,** never as a source. Ask "where could I find the original record of X?", then go there.

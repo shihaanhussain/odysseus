@@ -52,6 +52,9 @@ A weak card: *"an old woman with a kind face in warm clothes"*. Every word is a 
 - Shoot rooms at a three-quarter angle with two walls in view. Head-on flattens the space and hides half of it.
 - Keep one set per story day, like the outfit, and save it beside the character as `assets/sets/<name>.jpg`.
 
+- **Give each sheet an ID** (C1, C2, C3, C4) and use the ID in every scene prompt next to the card.
+- **Fewer people than sheets?** Make the same person at another age (C1 at 20, C1 at 60). Never invent a person the story does not have.
+
 ## 3. Keeping it the same, by way of making
 
 **Made locally (open models on the maker's own card):** train a LoRA on the approved pictures (`guides/local-ai.md`, "Character LoRA"; `lora.mjs`) so the face holds in every local shot.

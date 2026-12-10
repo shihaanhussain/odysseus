@@ -16,6 +16,8 @@
 
 Feet sliding (match the walk's speed to the path, or use "In Place" and move the root); hands through the body on bulky characters (adjust the arm spacing slider); everyone using the same idle in step (offset the start frames). More free motions: the Quaternius Universal Animation Library (CC0). A creature or object that is not a humanoid: rig it with UniRig instead (`guides/tools/blender.md`, "Rigging something that is not a person").
 
+**Check the bone map before trusting it.** Download with Keyframe Reduction set to none. Count the nine key bones the automatic map found: hips, spine, head, both arms, both legs, both hands. 8 or 9 can go straight through; 6 or 7 need a quick look; 4 or 5 need a careful check; under 4, write the map by hand. Twisted or reversed limbs are almost always a left/right swap or a bone roll. Test with an idle or a walk before anything complex. The installed blender-animation skill's `retarget.py --show-map` does the mapping.
+
 ## Styles it makes best
 
 `game-engine-scenes`, `machinima-real-time-engine`, `low-poly`, `giant-set-tiny-figures`.
