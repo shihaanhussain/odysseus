@@ -78,6 +78,14 @@ export async function findServer(url) {
   return null;
 }
 
+// add-ons and packages that make the same model faster or smaller (guides/local-ai.md, "Faster and smaller")
+const SPEED = [[/nunchaku/i, 'nunchaku (4-bit models)'], [/gguf/i, 'GGUF loader'], [/sage-?attention/i, 'SageAttention'], [/wavespeed|teacache|first-?block-?cache/i, 'step cache (WaveSpeed or TeaCache)'], [/cache-?dit/i, 'cache-dit'], [/tensorrt/i, 'TensorRT'], [/piflow|hyperflow/i, 'few-step sampler (piFlow or HyperFlow)'], [/skimmed/i, 'Skimmed CFG'], [/multigpu|netdist/i, 'second GPU or PC']];
+export function speedAddons(dir) {
+  const names = [];
+  for (const d of [path.join(dir, 'custom_nodes'), ...['.venv', 'venv', 'python_embeded'].flatMap(v => [path.join(dir, v, 'Lib', 'site-packages'), path.join(dir, v, 'lib', 'site-packages')])]) { try { names.push(...fs.readdirSync(d)) } catch { } }
+  return [...new Set(SPEED.filter(([re]) => names.some(n => re.test(n))).map(([, label]) => label))];
+}
+
 function sdBin(given) {
   for (const b of [given, process.env.SD_CPP, 'sd-cli', 'sd'].filter(Boolean)) { const r = sh(b, ['--help']); if (!r.error && /usage|--prompt|-p,/i.test(r.stdout + r.stderr)) return b }
   return null;
@@ -86,6 +94,8 @@ function sdBin(given) {
 async function check(o) {
   const g = gpu(), srv = await findServer(o.url), dirs = comfyDirs(o.dir), sd = sdBin(o.bin), lines = ['THIS COMPUTER, FOR LOCAL AI'];
   lines.push(g ? `- Graphics card: ${g.name}, ${gb(g.vram)} of memory. Fits: ${tier(g.vram / GB)}.` : '- Graphics card: no NVIDIA card found by nvidia-smi. An AMD or Intel card can run stable-diffusion.cpp (its Vulkan build); a Mac runs ComfyUI on Apple silicon. Without one, use a rented GPU (guides/local-ai.md, "No graphics card").');
+  const dev = srv?.stats?.devices?.[0];
+  if (o.url && dev?.vram_total) lines.push(`- Card at ${srv.url}: ${String(dev.name).replace(/^cuda:\d+\s*/, '').replace(/\s*:.*$/, '')}, ${gb(dev.vram_total)} of memory. Fits: ${tier(dev.vram_total / GB)}.`);
   lines.push(srv ? `- ComfyUI: running at ${srv.url}${srv.stats?.system?.comfyui_version ? ' (version ' + srv.stats.system.comfyui_version + ')' : ''}. Ready for: node scripts/local.mjs run <workflow.json> --out <folder>` : '- ComfyUI: not running (looked at $COMFY_URL, port 8188 and port 8000). Open the ComfyUI app, or start it, then run this check again.');
   if (!dirs.length) lines.push('- ComfyUI folder: none found (looked in Documents\\ComfyUI, Comfy-Desktop\\ComfyUI-Shared, ~/ComfyUI and $COMFY_DIR; give another with --dir).');
   for (const d of dirs) {
@@ -94,6 +104,7 @@ async function check(o) {
     lines.push(m.length ? `  models: ${m.map(x => `${x.file} (${x.kind}, ${gb(x.size)})`).join('; ')}` : '  models: none yet. guides/local-ai.md, "First model", says which to get for this card.');
     const big = g ? m.filter(x => /checkpoints|diffusion_models|unet/.test(x.kind) && x.size > g.vram) : [];
     if (big.length) lines.push(`  bigger than the card's ${gb(g.vram)}: ${big.map(x => x.file).join(', ')}. These run only by offloading to system memory: many times slower, and they may run out of memory. A smaller or GGUF version of the same model is the fix (guides/local-ai.md).`);
+    const fast = speedAddons(d); lines.push(fast.length ? `  speed add-ons: ${fast.join(', ')}.` : '  speed add-ons: none (guides/local-ai.md, "Faster and smaller", says which fit this card).');
     if (nodes.length) lines.push(`  add-ons (custom nodes): ${nodes.join(', ')}. Add-ons run code with your rights: install only ones you trust (guides/local-ai.md, "Safety").`);
   }
   lines.push(sd ? `- stable-diffusion.cpp: found (${sd}).` : '- stable-diffusion.cpp: not found (set SD_CPP to its sd-cli.exe, or pass --bin). Optional: one program, no Python, pictures and some video.');
@@ -199,7 +210,7 @@ async function batch(o) {
   let shots; try { shots = JSON.parse(fs.readFileSync(list, 'utf8')) } catch (e) { throw Error(e.code === 'ENOENT' ? 'File not found: ' + path.resolve(list) : `${list} is not a shot list (JSON: [{ "shot": "01", "prompt": "...", "image": "stills/01.png", "seed": 42, "approved": false }])`) }
   if (!Array.isArray(shots)) throw Error(`${list} must be a list of shots: [{ "shot": "01", "prompt": "..." }]`);
   const t = loadTemplate(o.template); let made = 0, kept = 0;
-  for (const sh of shots) {
+  try { for (const sh of shots) {
     if (!sh.shot) throw Error(`A shot in ${list} has no "shot" name`);
     if (sh.approved) { kept++; continue }
     const out = path.join(o.out, String(sh.shot)), last = path.join(out, 'local-run.json');
@@ -207,6 +218,8 @@ async function batch(o) {
     const so = { ...o, ...sh, out, quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
     const rec = await runGraph(t.graph, { ...so, set, upload, seed: Number(seed) }, 'template ' + o.template);
     console.log(`shot ${sh.shot}: ${rec.files.length} file${rec.files.length === 1 ? '' : 's'}, seed ${seed}, ${rec.seconds} s`); made++;
+  } } finally { // a rented GPU bills while idle: the maker's own stop command runs once, after success or failure
+    if (o.stop) { const r = spawnSync(o.stop, { shell: true, stdio: 'inherit' }); console.log(r.status === 0 ? `stop command ran: ${o.stop}` : `THE STOP COMMAND FAILED (${o.stop}). Stop the rented machine by hand now: it bills while idle.`) }
   }
   console.log(`${made} shot${made === 1 ? '' : 's'} made, ${kept} already approved and left alone, in ${path.resolve(o.out)}`);
 }

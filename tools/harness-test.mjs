@@ -186,6 +186,14 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: batch keeps each shot\'s seed, records a new one, and leaves the approved shot alone'); }
   run('local AI: a batch run again keeps the seed it recorded for a shot', /2 shots made/, S('local.mjs'), 'batch', 'shots.json', '--template', 'sdxl-still', '--out', 'batch out', '--url', url, '--poll', '100');
   run('local AI: a sweep makes one labelled folder per setting', /steps-4[\s\S]*steps-8/, S('local.mjs'), 'sweep', '--template', 'sdxl-still', '--prompt', 'a lighthouse', '--vary', '3.steps=4,8', '--out', 'sweep out', '--url', url, '--poll', '100');
+  run('local AI: check --url reads a rented card and says what fits it', /RTX 4090[\s\S]*24\.0 GB[\s\S]*every open model/, S('local.mjs'), 'check', '--url', url);
+  { const cd = path.join(root, 'comfy fixture'); for (const d of ['models/checkpoints', 'custom_nodes/ComfyUI-nunchaku', 'custom_nodes/ComfyUI-GGUF', '.venv/Lib/site-packages/sageattention']) fs.mkdirSync(path.join(cd, d), { recursive: true });
+    run('local AI: check lists the speed add-ons a ComfyUI folder has', /speed add-ons[^\n]*nunchaku[^\n]*GGUF[^\n]*SageAttention/i, S('local.mjs'), 'check', '--dir', cd); }
+  fs.writeFileSync(path.join(root, 'stop.mjs'), "require('fs').appendFileSync('stopped.txt', 'x')".replace('require', "(await import('node:fs')).default.appendFileSync('stopped.txt','x');//"));
+  fs.writeFileSync(path.join(root, 'one shot.json'), JSON.stringify([{ shot: 's1', prompt: 'a gull' }])); fs.writeFileSync(path.join(root, 'bad shot.json'), JSON.stringify([{ shot: 's1', prompt: '' }]));
+  run('local AI: batch --stop runs the stop command after a batch', /stop command ran/, S('local.mjs'), 'batch', 'one shot.json', '--template', 'sdxl-still', '--out', 'stop out', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
+  refuse('local AI: batch --stop still runs the stop command when the batch fails', /refused/, S('local.mjs'), 'batch', 'bad shot.json', '--template', 'sdxl-still', '--out', 'stop out 2', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
+  { const t = fs.existsSync(path.join(root, 'stopped.txt')) ? fs.readFileSync(path.join(root, 'stopped.txt'), 'utf8') : ''; const ok = t === 'xx'; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the stop command ran exactly once per batch, success and failure (' + JSON.stringify(t) + ')'); }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

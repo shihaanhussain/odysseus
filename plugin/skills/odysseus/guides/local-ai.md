@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Licences · Safety · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -93,6 +93,21 @@ node scripts/local.mjs sd --model models/z_image_turbo.safetensors --prompt "...
 
 Everything after `--` goes to sd-cli as it is: the separate text encoder and VAE files a model needs (its page in the stable-diffusion.cpp docs names the flags), `--cfg-scale`, or `-M vid_gen` for video. It also writes `still.png.local-run.json`.
 
+## Faster and smaller
+
+The same model can run on a smaller card, or faster on a big one. Try these in this order and check one still or clip after each, because every step trades a little quality. `node scripts/local.mjs check` lists the speed add-ons a ComfyUI folder already has.
+
+1. **A smaller copy of the model.** GGUF (Q8 is close to the original, Q4 fits small cards) or fp8. Needs the GGUF loader add-on for GGUF files.
+2. **Tiled decoding.** ComfyUI's VAE Decode (Tiled) node decodes a clip in pieces. It is slower, but long clips stop running out of memory at the last step.
+3. **Fewer steps.** Step-distilled LoRAs and few-step samplers (piFlow, HyperFlow) make a clip in 4 to 8 steps instead of 20 to 30. Watch for flat light and smeared motion.
+4. **Reuse work between steps.** Step caches (WaveSpeed first-block cache, TeaCache, cache-dit) skip work that barely changes from one step to the next. Typically 1.5 to 2 times faster, with slight softening.
+5. **4-bit models.** nunchaku runs 4-bit versions of FLUX and Qwen-Image much faster on NVIDIA cards.
+6. **Faster attention.** SageAttention speeds up every model. Its installers change ComfyUI's Python setup, so read the installer before running it, and run it only after the maker says yes.
+
+On a 4 to 6 GB card: GGUF Q4, tiled decoding, short clips at 480p, and the small-card presets the Wan 2.2 community publishes. A second graphics card or a second PC can share the work (NetDist), and ComfyUI's own `--lowvram` setting moves parts to system memory.
+
+Built from: [nunchux-ai/ComfyUI-nunchaku](https://github.com/nunchux-ai/ComfyUI-nunchaku) (Apache-2.0), [vipshop/cache-dit](https://github.com/vipshop/cache-dit) (Apache-2.0), [chengzeyi/Comfy-WaveSpeed](https://github.com/chengzeyi/Comfy-WaveSpeed) (MIT), [zaochuan5854/ComfyUI-TensorRT-Reforge](https://github.com/zaochuan5854/ComfyUI-TensorRT-Reforge) (MIT), [DazzleML/comfyui-triton-and-sageattention-installer](https://github.com/DazzleML/comfyui-triton-and-sageattention-installer) (MIT, read before running), [Lakonik/ComfyUI-piFlow](https://github.com/Lakonik/ComfyUI-piFlow) (Apache-2.0), [Saganaki22/ComfyUI-Hyperflow](https://github.com/Saganaki22/ComfyUI-Hyperflow) (Apache-2.0), [Extraltodeus/Skimmed_CFG](https://github.com/Extraltodeus/Skimmed_CFG) (Apache-2.0), [veda-sparse/Veda-on-ComfyUI](https://github.com/veda-sparse/Veda-on-ComfyUI) (MIT), [city96/ComfyUI_NetDist](https://github.com/city96/ComfyUI_NetDist) (Apache-2.0), [alexturkey/wan22-pascal-4gb](https://github.com/alexturkey/wan22-pascal-4gb) and [alexturkey/VideoTurko](https://github.com/alexturkey/VideoTurko) (MIT, small-card presets); ideas only: [ModelTC/LightVAE](https://github.com/ModelTC/LightVAE), [QuantFunc/ComfyUI-QuantFunc](https://github.com/QuantFunc/ComfyUI-QuantFunc), [Video-Rebirth/ComfyUI-HyperFlow-Flash](https://github.com/Video-Rebirth/ComfyUI-HyperFlow-Flash) (GPL-3.0), [sepiablue-ai/ComfyUI-H3-X2-Stream](https://github.com/sepiablue-ai/ComfyUI-H3-X2-Stream) (GPL-3.0), [alinuo666/ComfyUI-Banzhang-All](https://github.com/alinuo666/ComfyUI-Banzhang-All) (GPL-3.0).
+
 ## Licences
 
 The program is free; the model has its own licence, and the licence follows the video. Check the model card before a monetised or client video, and keep `local-run.json` as the record. Checked 2026-12-10:
@@ -122,7 +137,17 @@ A LoRA has its own licence too, and so does any face in it: a LoRA of a real per
 
 ## No graphics card
 
-The same workflow runs on a rented GPU: start ComfyUI there and pass its address with `--url`. Quote the hourly price and get a yes first, and stop the machine when the batch is done (it bills while idle). A Mac with Apple silicon runs ComfyUI and stable-diffusion.cpp directly, slower than NVIDIA.
+The same workflows run on a rented GPU, start to stop:
+
+1. **Quote the price first.** Give the hourly price and the expected hours for the batch, run them through `spend.mjs --check`, and wait for the maker's yes.
+2. **Start** a machine with ComfyUI on it, from the provider's own page or command line.
+3. **Check it:** `node scripts/local.mjs check --url <its address>` names the card and its memory, and says what fits it.
+4. **Run** the batch against it, with the maker's stop command on the end: `node scripts/local.mjs batch shots.json --template <name> --out shots --url <address> --stop "<the provider's stop command>"`. The stop command runs once, whether the batch finishes or fails. If the stop command itself fails, the script says so in capitals: stop the machine by hand straight away.
+5. **Log the spend** with `spend.mjs --add`. A machine left running bills by the hour while idle.
+
+A Mac with Apple silicon runs ComfyUI and stable-diffusion.cpp directly, slower than NVIDIA.
+
+Built from: [neuregex/freefield](https://github.com/neuregex/freefield) (MIT), rent, run and stop in one flow; [LJMStark/Colab-Tools](https://github.com/LJMStark/Colab-Tools) (MIT), cost per clip; ideas only: [mini-yifan/open-source-video-gen-skill](https://github.com/mini-yifan/open-source-video-gen-skill), [caru-ini/modal-comfyui](https://github.com/caru-ini/modal-comfyui), [runpod-workers/worker-comfyui](https://github.com/runpod-workers/worker-comfyui) (AGPL-3.0).
 
 ## What it does not fix
 
