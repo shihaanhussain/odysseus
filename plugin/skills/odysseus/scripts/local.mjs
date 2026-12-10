@@ -335,6 +335,57 @@ async function chain(o) {
   if (jumps.length) throw Error(`The picture jumps at ${jumps.map(x => x.t + ' s').join(', ')}: make the segment after it again with --redo <its number>`);
 }
 
+// the settings ComfyUI writes into every picture it saves (PNG text chunks "prompt" and "workflow")
+export function pngText(file) {
+  const b = fs.readFileSync(file), out = {}; if (b.length < 8 || b.readUInt32BE(0) !== 0x89504e47) return out;
+  for (let at = 8; at + 8 <= b.length;) { const len = b.readUInt32BE(at), type = b.toString('latin1', at + 4, at + 8), d = b.subarray(at + 8, at + 8 + len);
+    if (type === 'tEXt') { const z = d.indexOf(0); out[d.toString('latin1', 0, z)] = d.toString('utf8', z + 1) }
+    else if (type === 'iTXt') { const z = d.indexOf(0), rest = d.subarray(z + 3), z2 = rest.indexOf(0), z3 = rest.indexOf(0, z2 + 1); if (!d[z + 1]) out[d.toString('latin1', 0, z)] = rest.toString('utf8', z3 + 1) }
+    if (type === 'IEND') break; at += 12 + len }
+  return out;
+}
+// seed, prompt and model from an API graph (a picture's "prompt" chunk, or a run's workflow)
+export function graphSettings(g) {
+  const nodes = Object.values(g || {}), pick = (cls, key) => nodes.filter(n => cls.test(n?.class_type || '')).map(n => n.inputs?.[key]).filter(v => v !== undefined && typeof v !== 'object');
+  return { seed: pick(/Sampler|Noise/, 'seed').concat(pick(/Sampler|Noise/, 'noise_seed'))[0], prompt: pick(/TextEncode|Prompt/, 'text').filter(t => String(t).trim())[0], models: [...pick(/Loader/, 'ckpt_name'), ...pick(/Loader/, 'unet_name'), ...pick(/Lora/, 'lora_name')] };
+}
+// every take under a folder: runs (local-run.json) and ComfyUI pictures with settings inside, grouped by shot, oldest first
+function findTakes(root) {
+  const takes = [], walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p);
+    else if (e.name === 'local-run.json') { const r = JSON.parse(fs.readFileSync(p, 'utf8')), pr = (r.changes || []).map(c => /^\d+\.text=(.*)$/.exec(c)?.[1]).find(Boolean); takes.push({ shot: r.shot || path.basename(path.dirname(d)), take: path.relative(root, d) || '.', when: r.when || '', seed: r.seed, prompt: pr || '', model: r.workflow || '', approved: !!r.approved, run: p }) }
+    else if (/\.png$/i.test(e.name) && !fs.existsSync(path.join(d, 'local-run.json'))) { const t = pngText(p); if (!t.prompt) continue; let g = {}; try { g = JSON.parse(t.prompt) } catch {} const st = graphSettings(g); takes.push({ shot: path.basename(d), take: path.relative(root, p), when: fs.statSync(p).mtime.toISOString(), seed: st.seed, prompt: st.prompt || '', model: st.models.join(', '), approved: false }) } } };
+  walk(root); return takes.sort((a, b) => a.shot.localeCompare(b.shot) || a.when.localeCompare(b.when));
+}
+function takesCmd(o) {
+  const root = o._[1]; if (!root || !fs.existsSync(root)) throw Error('node scripts/local.mjs takes <folder> [--promote <take folder>]');
+  if (o.promote) {
+    const dir = path.resolve(o.promote), f = path.join(dir, 'local-run.json'); if (!fs.existsSync(f)) throw Error(`No local-run.json in ${dir}: promote the folder of a run`);
+    const all = findTakes(root), me = all.find(t => t.run && path.resolve(t.run) === f); if (!me) throw Error(`${dir} is not under ${path.resolve(root)}`);
+    for (const t of all.filter(t => t.shot === me.shot && t.run)) { const r = JSON.parse(fs.readFileSync(t.run, 'utf8')); if (t.run === me.run) r.approved = true; else delete r.approved; fs.writeFileSync(t.run, JSON.stringify(r, null, 2)) }
+    console.log(`approved: ${me.shot} take ${me.take} (seed ${me.seed}); the other takes of ${me.shot} are not`);
+  }
+  const all = findTakes(root), shots = [...new Set(all.map(t => t.shot))];
+  const md = ['# Takes', '', `${all.length} takes of ${shots.length} shots, oldest first. Approve one with: node scripts/local.mjs takes <folder> --promote <take folder>`, ''];
+  for (const sh of shots) { md.push(`## ${sh}`, '', '| Take | When | Seed | Prompt | Model | Approved |', '|---|---|---|---|---|---|'); for (const t of all.filter(t => t.shot === sh)) md.push(`| ${t.take} | ${t.when.slice(0, 16).replace('T', ' ')} | ${t.seed ?? ''} | ${String(t.prompt).replace(/\|/g, '/')} | ${t.model} | ${t.approved ? 'yes' : ''} |`); md.push('') }
+  fs.writeFileSync(path.join(root, 'takes.md'), md.join('\n'));
+  console.log(`${all.length} takes of ${shots.length} shots: ${path.resolve(root, 'takes.md')}`);
+}
+// one plain sentence per sampled frame from a local vision-language template, for checking captions against pictures
+async function describe(o) {
+  const clip = o._[1]; if (!clip || !fs.existsSync(clip)) throw Error('node scripts/local.mjs describe clip.mp4 [--every 1] [--template describe] --out <folder>');
+  const name = o.template || 'describe', every = Number(o.every || 1), out = o.out || clip + '.describe', pc = probeClip(clip), dur = pc.frames / (pc.fps || 25); fs.mkdirSync(out, { recursive: true }); loadTemplate(name);
+  const lines = [];
+  for (let t = 0; t < dur - 1e-6; t += every) {
+    const png = path.join(out, `frame-${t.toFixed(1)}.png`); ffv('-ss', String(t), '-i', clip, '-frames:v', '1', png);
+    const rec = await runTemplate(name, { ...o, image: png, out: path.join(out, 'runs', t.toFixed(1)), quiet: true });
+    const said = (rec.text || []).join(' ').replace(/\s+/g, ' ').trim(); if (!said) throw Error(`The ${name} template gave no text for ${t.toFixed(1)} s: end it with a node that shows text (ShowText) or saves it`);
+    lines.push(`${t.toFixed(1)} s: ${said}`);
+  }
+  fs.writeFileSync(path.join(out, 'describe.txt'), lines.join('\n') + '\n');
+  console.log(`${lines.length} frames described: ${path.resolve(out, 'describe.txt')}\nRead it against the captions and the voice: a line that says what the picture does not show is a fix (guides/captions.md)`);
+}
+
 async function upscale(o) {
   const clip = o._[1]; if (!clip || !fs.existsSync(clip)) throw Error('node scripts/local.mjs upscale <clip.mp4> [--template upscale-video] [--out clip.up.mp4] [--ref face.jpg]');
   const name = o.template || 'upscale-video', before = probeClip(clip), out = o.out || clip.replace(/(\.\w+)$/, '.up$1');
@@ -412,7 +463,9 @@ async function runGraph(raw, o, file) {
     if (!r.ok) continue;
     const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + f.filename); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
   }
+  const text = Object.values(h.outputs || {}).flatMap(x => Array.isArray(x.text) ? x.text.filter(v => typeof v === 'string') : []);
   const rec = { out: o.out, when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
+  if (text.length) rec.text = text;
   fs.writeFileSync(path.join(o.out, 'local-run.json'), JSON.stringify(rec, null, 2));
   if (o.line) lengthCheck(o, rec.files);
   if (!o.quiet) console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
@@ -490,8 +543,10 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'swap') await swap(o);
     else if (cmd === 'fetch') await fetchModel(o);
     else if (cmd === 'chain') await chain(o);
+    else if (cmd === 'takes') takesCmd(o);
+    else if (cmd === 'describe') await describe(o);
     else if (cmd === 'seams') seamsCmd(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk, swap, fetch, chain, seams or sd (node scripts/local.mjs check)`);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk, swap, fetch, chain, seams, takes, describe or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));

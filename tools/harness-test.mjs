@@ -337,6 +337,32 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     { const r = JSON.parse(fs.readFileSync(path.join(root, 'cam', 'local-run.json'), 'utf8')), u = r.uploads || [], ok = u.some(x => x.startsWith('10.file=') && x.endsWith('camera-move.mp4')) && u.some(x => x.startsWith('12.image=')) && u.some(x => x.startsWith('11.image=')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' camera: the camera move, the still and the mask each reached their node'); }
     delete process.env.ODYSSEUS_HOME;
   }
+  { // prompts, takes and provenance: settings read back from a ComfyUI picture, takes side by side, one approved, a sentence per frame
+    const T = path.join(root, 'takes'), { crc32 } = await import('node:zlib'), ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+    const withText = (png, pairs) => { const b = fs.readFileSync(png), end = 8 + 8 + b.readUInt32BE(8) + 4, chunks = pairs.map(([k, v]) => { const d = Buffer.from(k + '\0' + v, 'latin1'), h = Buffer.alloc(8); h.writeUInt32BE(d.length, 0); h.write('tEXt', 4); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(Buffer.concat([h.subarray(4), d])) >>> 0, 0); return Buffer.concat([h, d, c]) }); return Buffer.concat([b.subarray(0, end), ...chunks, b.subarray(end)]) };
+    for (const d of ['shotA/t1', 'shotA/t2', 'shotB']) fs.mkdirSync(path.join(T, d), { recursive: true });
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(T, 'plain.png'));
+    fs.writeFileSync(path.join(T, 'shotB', 'made.png'), withText(path.join(T, 'plain.png'), [['prompt', JSON.stringify({ 3: { class_type: 'KSampler', inputs: { seed: 4242, steps: 20 } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'a lighthouse at dusk' } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'zimage.safetensors' } } })], ['workflow', '{"nodes":[]}']]));
+    fs.unlinkSync(path.join(T, 'plain.png'));
+    run('provenance: a ComfyUI picture\'s seed, prompt and model read back', /seed 4242, model zimage\.safetensors[\s\S]*a lighthouse at dusk/, S('refs.mjs'), 'match', path.join(T, 'shotB', 'made.png'));
+    fs.writeFileSync(path.join(T, 'shotA', 't1', 'local-run.json'), JSON.stringify({ when: '2026-12-10T10:00:00Z', seed: 11, workflow: 'template still', changes: ['6.text=first try'], files: [] }));
+    fs.writeFileSync(path.join(T, 'shotA', 't2', 'local-run.json'), JSON.stringify({ when: '2026-12-10T11:00:00Z', seed: 22, workflow: 'template still', changes: ['6.text=second try'], files: [] }));
+    run('takes: every take found, grouped by shot, oldest first', /3 takes of 2 shots/, S('local.mjs'), 'takes', T);
+    { const md = fs.existsSync(path.join(T, 'takes.md')) ? fs.readFileSync(path.join(T, 'takes.md'), 'utf8') : '', ok = md.indexOf('first try') > 0 && md.indexOf('first try') < md.indexOf('second try') && /4242/.test(md); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: takes.md lists each take\'s seed and prompt in order'); }
+    run('takes: one take approved', /approved: shotA/, S('local.mjs'), 'takes', T, '--promote', path.join(T, 'shotA', 't2'));
+    { const r = f => JSON.parse(fs.readFileSync(path.join(T, 'shotA', f, 'local-run.json'), 'utf8')), ok = r('t2').approved === true && !r('t1').approved; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: only the promoted take is approved in its shot'); }
+    refuse('prompts: an H3 prompt with no subject block is flagged', /Subject/, S('make.mjs'), '--lint', 'Camera: slow push in. Action: she opens the door.', '--model', 'h3');
+    run('prompts: a full H3 prompt passes', /ok/, S('make.mjs'), '--lint', 'Subject: a woman in a grey coat. Action: she opens the door. Camera: slow push in.', '--model', 'h3');
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    fs.writeFileSync(path.join(root, 'describe wf.json'), JSON.stringify({ 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 13: { class_type: 'ShowText', inputs: { text: '' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'describe', 'describe wf.json', '--slots', 'image=10.image'], { cwd: root, env: process.env });
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(T, 'walk.mp4'));
+    await fetch(url + '/mock/extra', { method: 'POST', body: JSON.stringify({ 13: { text: ['a man walks to the door'] } }) });
+    run('describe: one sentence per sampled frame', /2 frames described/, S('local.mjs'), 'describe', path.join(T, 'walk.mp4'), '--every', '1', '--out', path.join(T, 'desc'), '--url', url, '--poll', '50');
+    await fetch(url + '/mock/extra', { method: 'POST', body: '{}' });
+    { const f = path.join(T, 'desc', 'describe.txt'), l = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split(/\r?\n/) : [], ok = l.length === 2 && /^0\.0 s: a man walks to the door$/.test(l[0]) && /^1\.0 s:/.test(l[1]); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' describe: describe.txt has a timed line per frame'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

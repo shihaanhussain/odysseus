@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Recast a person · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Recast a person · Faster and smaller · Licences · Safety · Takes, prompts and where a picture came from · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -223,6 +223,15 @@ A LoRA has its own licence too, and so does any face in it: a LoRA of a real per
 It downloads only with `--yes yes`, after the maker has seen the list. The file goes into the right ComfyUI models folder, and its SHA-256 is checked against Civitai's listing; a mismatch is not kept. Every download is logged for the rights sheet. Models that need a sign-in use the maker's own key in `CIVITAI_TOKEN`, never typed by an assistant. An AI agent fetching models follows the same steps: show, wait for the yes, check.
 
 Built from: [fth1905-bot/ComfyUI-Civitai-Browser](https://github.com/fth1905-bot/ComfyUI-Civitai-Browser) (MIT) and [timoncool/civitai-mcp-ultimate](https://github.com/timoncool/civitai-mcp-ultimate) (MIT), browsing and fetching Civitai models.
+
+## Takes, prompts and where a picture came from
+
+- **Every take side by side:** `node scripts/local.mjs takes <folder>` finds every run (local-run.json) and every ComfyUI picture under the folder and writes `takes.md`: per shot, each take's seed, prompt and model, oldest first. `--promote <take folder>` marks the one you approve; the other takes of that shot stop being approved.
+- **Where a picture came from:** ComfyUI writes its settings into every picture it saves. `node scripts/refs.mjs match <picture>` gives back the seed, the prompt and the model before it reads the colours, and dragging the picture into ComfyUI opens the whole workflow.
+- **Prompts in each model's own form:** `node scripts/make.mjs --lint "<prompt>" --model h3|ltx|wan|zimage` adds that model's checks to the usual ones: H3 wants Subject:, Action: and Camera: fields; LTX one long present-tense paragraph; Wan one paragraph; Z-Image plain descriptive sentences.
+- **A sentence per frame:** `node scripts/local.mjs describe clip.mp4 --every 1` runs a local vision-language template (its last node shows text) on a frame each second and writes `describe.txt`. Read it against the captions and the voice: a line that says what the picture does not show is a fix.
+
+Built from: [d4N-87/ComfyUI-Workflow-Inspector](https://github.com/d4N-87/ComfyUI-Workflow-Inspector) (MIT), settings inside pictures; [ruashots/open-h3-ir](https://github.com/ruashots/open-h3-ir), [AI-KSK/aiksk-minimax-h3-local-prompt](https://github.com/AI-KSK/aiksk-minimax-h3-local-prompt) and [WayneJin0918/Omni-Rewriter](https://github.com/WayneJin0918/Omni-Rewriter) (Apache-2.0), prompts in each model's form; [SkyNotSilent/awesome-MiniMax-H3-cases](https://github.com/SkyNotSilent/awesome-MiniMax-H3-cases) and [xianyu110/awesome-minimax-h3-prompts](https://github.com/xianyu110/awesome-minimax-h3-prompts) (MIT), prompt examples; [phasyn/phasyn-studio](https://github.com/phasyn/phasyn-studio) (Apache-2.0), comparing takes; [gokayfem/ComfyUI_VLM_nodes](https://github.com/gokayfem/ComfyUI_VLM_nodes) (Apache-2.0), describing frames; ideas only: [chenthedesignmaker/ComfyUI-Picky](https://github.com/chenthedesignmaker/ComfyUI-Picky), [Pikselkroken/pixlstash](https://github.com/Pikselkroken/pixlstash) and [SonderSaid/ComfyUI-Sonder-Editor](https://github.com/SonderSaid/ComfyUI-Sonder-Editor) (GPL-3.0), [erroralex/Latent-Library](https://github.com/erroralex/Latent-Library) and [BeatAPI/awesome-minimax-h3-prompts](https://github.com/BeatAPI/awesome-minimax-h3-prompts) (no licence).
 
 ## No graphics card
 
