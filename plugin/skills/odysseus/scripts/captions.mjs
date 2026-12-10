@@ -127,6 +127,13 @@ if (a.check) {
     if (ls.length === 2 && SMALL.has(ls[0].split(' ').pop().toLowerCase())) problems.push(`${at}: the first line ends on "${ls[0].split(' ').pop()}"; break the line before it.`);
     if (c.text.length > 12 && c.text === c.text.toUpperCase() && /[A-Z]/.test(c.text) && !short) problems.push(`${at}: all capitals; harder to read in subtitles.`);
     const n = cues[i + 1];
+    if (n) { // break by meaning: a number keeps its unit, a name keeps its other half
+      const tail = c.text.replace(/\n/g, ' ').trim(), head = n.text.replace(/\n/g, ' ').trim(), lw = tail.split(/\s+/).pop(), fw = head.split(/\s+/)[0] || '';
+      if (/\d$/.test(tail) && /^(%|percent\b|per\b|km|kg|mph|m\b|cm|mm|g\b|lb|lbs|ft|in\b|mi\b|miles?\b|metres?\b|meters?\b|kilo\w*|pounds?\b|dollars?\b|euros?\b|years?\b|days?\b|hours?\b|minutes?\b|seconds?\b|degrees?\b|°|million\b|billion\b|thousand\b|times\b|x\b)/i.test(fw)) problems.push(`${at}: the number "${lw}" ends the caption and its unit "${fw}" starts the next; keep them together.`);
+      const prev = tail.split(/\s+/).slice(-2, -1)[0] || '';
+      const fw0 = fw.replace(/[,.!?;:]$/, '');
+      if (/^[A-Z][a-z]+$/.test(lw) && prev && !/[.!?:]$/.test(prev) && /^[A-Z][a-z]+$/.test(fw0) && !/^(I|The|A|An|But|And|So|Then|It|He|She|We|They|You|This|That|What|When)$/.test(fw0)) problems.push(`${at}: the name "${lw} ${fw0}" is split across two captions; keep it in one.`);
+    }
     if (n) { const gap = n.start - c.end; if (gap < 0) problems.push(`${at}: overlaps the next one by ${(-gap).toFixed(2)} s.`); else if (gap > 0 && gap < 0.08) problems.push(`${at}: a ${Math.round(gap * 1000)} ms gap before the next one makes the text flicker; join them or leave 2 frames or more.`); }
   });
   console.log(`${f}: ${cues.length} captions, ${words} words, ${short ? 'short-form (word or phrase captions)' : 'subtitles'}, ${(words / Math.max(1, secs / 60)).toFixed(0)} words a minute on screen`);

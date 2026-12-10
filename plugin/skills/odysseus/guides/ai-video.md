@@ -332,6 +332,9 @@ From scenario-labs/skills (MIT).
 
 Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.md`): voice, music, and effects added in the edit, with room tone and ambience under every shot.
 
+- **One music master for the whole film.** Never the music a model made for each clip: it changes key, tempo and mood at every cut.
+- **After a recut, recompute every cue.** A sound tied to an event inside a clip moves when the clip is trimmed. Its time in the film = where the kept range starts on the timeline + the event's time in the clip − the clip's in point. Then run `sounddesign.mjs verify` again. From stickman-video-director (MIT).
+
 ### Model sound that fails the job
 
 From scenario-labs/skills (MIT). The model's audio is never kept, so switch it off wherever there is a switch. Where there is none, its sound filter still screens the clip: writing "no music", or naming an instrument or a genre, can fail the whole job. Name two or three sounds the scene makes instead (footsteps, cloth, room tone), never what to leave out. A clip refused only for its audio passes again with the audio off. End every prompt with on-screen talking in "no subtitles, no on-screen text"; some avatar models still write captions no prompt removes, so check a frame. Leave any lyrics field empty: it burns subtitles in.

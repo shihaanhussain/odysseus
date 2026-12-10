@@ -45,6 +45,8 @@ This list comes from reading the 703 prompts collected in [awesome-opus5-5-video
 
 From huashu-design (MIT)
 
+- **Keep a list of every drawn word.** Draw all text through one helper that registers each piece: its box after the camera moves it, its opacity and its role (title, label, caption, stamp). The list can be asked for at any time t, so a check can find words on words, words off the edge and words shown before they are said without reading pixels. From explainer-video (MIT).
+
 ## Tested
 
 A 16 s, 9:16 film about Chekhov's gun (kinetic type, 120 BPM) went from script to a clean frame audit in one sitting: `make.mjs --code` wrote the prompt, the film was one HTML file drawn from render(t), and a Playwright script recorded it frame by frame into an MP4. Three faults the test found are fixed in the writer: [PLANT]/[PAYOFF] marks leaked into the voice lines and padded the timing, thin library styles gave an empty design system (it now adds the palette measured from the style's picture, its signature move and its avoid list), and a figure made only of the material did not read (the readable-figures rule). The delivery gate then caught dead holds (half a second with nothing moving), so the prompt now asks for movement on every beat. Check a strip of frames before the full recording: that is where all three showed.

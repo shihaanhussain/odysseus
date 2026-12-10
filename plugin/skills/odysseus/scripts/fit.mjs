@@ -7,6 +7,7 @@
 //       Refuses (exit 2) any stretch slower than 1/--max or faster than --max: past that the motion reads as slow motion or
 //       fast-forward, so re-make or re-cut the shot instead. Prints each stretch's speed, the frames held twice, the frames dropped,
 //       and where every anchor landed (frame exact). The clip's own sound is dropped: sound is laid in the mix.
+//       Refuses (exit 2) the voice (sound/voice*, vo*, narration*) and any sound file: speech is never retimed; pictures move to it.
 //   node scripts/fit.mjs ghosts film.mp4 [--planned "12.3=dissolve into the hall, strip checked"] [--fps 30]
 //       a frame that sits between its neighbours (closer to their average than to either) while they differ is a blended frame:
 //       a crossfade, frame blending or interpolation. Exit 2 on any not listed in --planned (a planned dissolve). Needs ffmpeg.
@@ -58,6 +59,8 @@ if (argv[0] === 'ghosts') {
 }
 
 const clip = argv[0]; if (!clip || !fs.existsSync(clip) || !opt('to')) { console.log(usage); process.exit(1); }
+// the voice is never retimed: one take, and the pictures move to it (guides/sound.md, "Voice first"). The project keeps it as sound/voice*.
+if (/^(voice|vo|narration)\b/i.test(path.basename(clip)) || /^(wav|mp3|flac|m4a|aac|ogg|opus)$/i.test(path.extname(clip).slice(1))) { console.log(`REFUSED ${path.basename(clip)} is the voice or other sound: speech is never slowed, sped up or padded to fit a shot. Move the pictures to the voice instead (fit the clip, cut the shot, or hold a frame).`); process.exit(2); }
 const P = probe(clip); if (!P) { console.log('Not a video: ' + clip); process.exit(1); }
 const fps = +(opt('fps') || Math.round(P.fps)), srcDur = P.n / P.fps, to = +opt('to'), max = +(opt('max') || 1.35);
 // the time map: planned seconds -> source seconds, through (0,0), every anchor, and (to, end of clip)

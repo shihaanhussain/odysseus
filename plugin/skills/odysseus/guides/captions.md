@@ -74,6 +74,18 @@ The best captions look like they belong to the film's world: chalk words in a ch
 - **Phone check.** Watch the finished portrait cut at normal speed in a window 320 to 480 px wide. A caption designed at 64 to 72 units on a 1080-wide frame lands at about 16 to 18 px there; smaller is too small. From stickman-video-director (MIT).
 - **Contrast check.** A caption keeps 4.5:1 or more against the picture behind it. Check it on the brightest frame under each caption, not a typical one, and add a shadow or a plate where it fails (size floors in `guides/numbers.md`; from huashu-design, MIT).
 
+### Break by meaning
+
+A caption ends where a thought ends, not where the line runs out of room.
+
+- Keep together: a name (Captain Nemo), a number and its unit (42 km, 30 %), a verb and its object, and a phrasal verb (pick up, give in).
+- Never end a caption on "a", "the", "of" or "to".
+- Each caption starts on its own first word: no word carried over from the last one.
+- Too wide? Break somewhere else or split the caption in two. Never shrink the type to fit.
+- Check the burned-in frame at phone size, not the caption file.
+
+`captions.mjs --check` warns when a number ends one caption and its unit starts the next, and when a two-word name is split across two captions. From stickman-video-director (MIT).
+
 ### Size, casing and other languages
 
 From scenario-labs/skills (MIT).
