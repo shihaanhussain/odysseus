@@ -88,10 +88,72 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 ### Choosing
 
 1. **Pick the feeling for each section,** not one song for the whole video. The music changes when the story turns.
-2. **Tempo fits the cutting.** Fast cuts: 110 to 140 beats per minute. Calm explainers: 70 to 100. Find the beats with `node scripts/beats.mjs song.mp3` and cut on them.
+2. **Tempo fits the cutting.** Fast cuts: 110 to 140 beats per minute. Calm explainers: 70 to 100. Find the beats with `node scripts/beats.mjs song.mp3` and cut on them (see "Song sections and cutting to the beat").
 3. **No singing under narration.** Words fight words. Use songs with vocals only where nobody speaks.
 4. **Leave room for the voice:** music with a lot of energy in the middle frequencies (guitars, synth pads) muddies speech. Simple music works best.
 5. **Silence is music too.** Drop it out one beat before the big reveal.
+
+### Songs on your own machine
+
+A song with vocals, a score or a bed, made free on the maker's own computer, with nothing uploaded:
+
+```
+node scripts/music.mjs make --prompt "warm lo-fi bed, soft drums, no vocals" --seconds 60 --takes 3 --out music
+```
+
+- **The engine:** a ComfyUI template named `song` (ACE-Step 1.5, YuE, HeartMuLa: export the workflow, then `local.mjs templates add song <file> --slots prompt=...,lyrics=...,seconds=...,seed=...`), or any music program set in `ODYSSEUS_MUSIC_CMD` as a JSON list with `{out}`, `{prompt}`, `{lyrics}`, `{seconds}` and `{seed}` in it (acestep.cpp needs no Python). `--lyrics lyrics.txt` for a song with words.
+- **Takes, ranked:** each take is measured for length against the ask, long silences, loudness and clipping. `best.wav` is kept and `song-card.md` says why each other take lost. Listen to the best before it goes under the film.
+- **Stems:** `node scripts/music.mjs stems best.wav` splits the vocals from the rest with Demucs (free, Python; ask before installing), for lyric timing and for a bed under a voice.
+- **A track from your own library:** `node scripts/music.mjs find <folder> --bpm 120 --seconds 30 --money yes` picks the track nearest the tempo that is long enough and that `licences.csv` (file, licence, source, commercial) allows. A track with no row is never picked.
+- **Licences:** each music model has its own; check its row in guides/local-ai.md before money is made, and keep the song card with the rights sheet.
+
+Built from: [AgriciDaniel/claude-music](https://github.com/AgriciDaniel/claude-music), [kanaworksai-hue/audio-studio-mcp](https://github.com/kanaworksai-hue/audio-studio-mcp), [HamSanders/soundbox](https://github.com/HamSanders/soundbox), [inikolax/remiqora](https://github.com/inikolax/remiqora), [rabbitfiremediacreation/music-generator](https://github.com/rabbitfiremediacreation/music-generator) (acestep.cpp, no Python), [scragnog/HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP), [timoncool/YuE2-Studio](https://github.com/timoncool/YuE2-Studio), [barbarabax/sonora-studio](https://github.com/barbarabax/sonora-studio), [victorcampeanu/OpenSuno-YuE2](https://github.com/victorcampeanu/OpenSuno-YuE2), [strnad/HeartMuse](https://github.com/strnad/HeartMuse), [DamaizLabs/lanternist](https://github.com/DamaizLabs/lanternist), [hamen/app-promo-reel](https://github.com/hamen/app-promo-reel) (ranking takes), [rsxdalv/TTS-WebUI](https://github.com/rsxdalv/TTS-WebUI), [adambenhassen/minimax-music-ui](https://github.com/adambenhassen/minimax-music-ui), [aivrar/LocalSoundsAPI](https://github.com/aivrar/LocalSoundsAPI), [AaronZ345/VersBand](https://github.com/AaronZ345/VersBand) and [js713-lab/sonic-match-mcp](https://github.com/js713-lab/sonic-match-mcp) (licence-safe picks) (MIT); [leemysw/yovoice](https://github.com/leemysw/yovoice), [multimodal-art-projection/YuE](https://github.com/multimodal-art-projection/YuE), [HeartMuLa/heartlib](https://github.com/HeartMuLa/heartlib), [prabal-rje/latentscore](https://github.com/prabal-rje/latentscore) and [NoizAI/YuE2-Turbo](https://github.com/NoizAI/YuE2-Turbo) (Apache-2.0); ideas only: [pierrecinema/ai-music-studio](https://github.com/pierrecinema/ai-music-studio) (GPL-3.0), [calesthio/Resonant](https://github.com/calesthio/Resonant), [igrbible/Ruach_Studio](https://github.com/igrbible/Ruach_Studio) and [MAz-Codes/Fragmenta](https://github.com/MAz-Codes/Fragmenta) (AGPL-3.0), [fspecii/ace-step-ui](https://github.com/fspecii/ace-step-ui), [derek-zhuolin/motion-skill](https://github.com/derek-zhuolin/motion-skill), [yeufonic/yeufonic](https://github.com/yeufonic/yeufonic), [Akillll-DuoHe/fy-code-animation](https://github.com/Akillll-DuoHe/fy-code-animation), [innermost47/obsidian-neural](https://github.com/innermost47/obsidian-neural) and [mainza-ai/milimomusic](https://github.com/mainza-ai/milimomusic) (no clear licence).
+
+### A score in notes
+
+A score written as notes, free and offline, that stays editable: change a chord, not a whole song.
+
+```
+node scripts/compose.mjs make score.json --out score
+```
+
+- **The score:** `score.json` holds the tempo, the beats a bar and the parts: chords (one symbol a bar, such as `C G Am F`), a melody (`C5 1, E5 1, G5 2`: note and beats, `r` for a rest) and a drum bar (`k.s.k.s.`). Waves: sine, triangle, square, saw, pulse (chiptune) and pluck.
+- **What comes out:** `score.mid` for any DAW or notation program, `score.wav` on the built-in instruments, one stem a part in `stems/`, and the loudness (`mix.mjs` sets it under the voice).
+- **Hits:** `"hits": [3.0, 7.5]` adds a low boom and a crash on the film's big moments, by the second; the rest of the track is untouched.
+- **Read a MIDI file:** `node scripts/compose.mjs read theme.mid` gives its tempo, length, notes, range and key.
+- **Hum it:** `node scripts/compose.mjs hear hum.wav` hears a sung, hummed or played single line as notes and writes a MIDI file.
+- **Real instruments:** open `score.mid` in a DAW (see "Driving a DAW") or a free one such as MuseScore, and play it on its instruments.
+
+Built from: [owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill) (MIT), a score as editable notes with stems; [claw-works/muser](https://github.com/claw-works/muser) (Apache-2.0), JSON to WAV and MIDI with a loudness report; [djgene01/ChipTuneStudio](https://github.com/djgene01/ChipTuneStudio) and [uilianks/chirp](https://github.com/uilianks/chirp) (MIT), chip waves; [Metacreation-Lab/MIDI-GPT](https://github.com/Metacreation-Lab/MIDI-GPT) (MIT) and [asigalov61/tegridy-tools](https://github.com/asigalov61/tegridy-tools) (Apache-2.0), multitrack MIDI; [tskovlund/mcp-score](https://github.com/tskovlund/mcp-score) and [ghchen99/mcp-musescore](https://github.com/ghchen99/mcp-musescore) (MIT), notation; [brightlikethelight/music21-mcp-server](https://github.com/brightlikethelight/music21-mcp-server) (MIT), reading keys and chords; [emicklei/melrose](https://github.com/emicklei/melrose) (MIT), a melody written in code; [cloudoyx/any-audio](https://github.com/cloudoyx/any-audio) (MIT), a multitrack score; [DECRUX9812/hermes-plugin-gameforge](https://github.com/DECRUX9812/hermes-plugin-gameforge) (MIT), mood to chords, melody and stems; ideas only: [vkfolio/tonefold](https://github.com/vkfolio/tonefold), [the0cp/beatflow-skill](https://github.com/the0cp/beatflow-skill), [micooz/ossia](https://github.com/micooz/ossia), [4321ba/MeloMIDI](https://github.com/4321ba/MeloMIDI) and [rrampoldi/PDida](https://github.com/rrampoldi/PDida) (GPL-3.0); [renoise/pattrns](https://github.com/renoise/pattrns), [linxule/mcp-music-studio](https://github.com/linxule/mcp-music-studio) and [p-poss/dj-claude](https://github.com/p-poss/dj-claude) (AGPL-3.0); [jjazzboss/JJazzLab](https://github.com/jjazzboss/JJazzLab) and [monetjoe/EMelodyGen](https://github.com/monetjoe/EMelodyGen) (LGPL); [xiaoyang111222/timeline-bgm](https://github.com/xiaoyang111222/timeline-bgm) and [YuriSizov/gdsion](https://github.com/YuriSizov/gdsion) (no clear licence).
+
+### Driving a DAW
+
+For a score that needs real instruments, mixing by hand or a producer's polish, hand it to a DAW, and let an assistant drive it where the DAW has an MCP server.
+
+- **The hand-off:** `compose.mjs make` writes `score.mid` (one track a part) and `stems/`; open the MIDI in the DAW and put instruments on each track.
+- **Free first:** REAPER (a free, full trial; reaper-mcp drives it), Bitwig's open alternative openwig, or MuseScore for notation. **Paid, opt-in:** Ableton Live (ableton-mcp servers, AbletonBridge), Logic Pro (logic-pro-mcp), the Serum synth (serum-mcp). Odysseus only plugs into what the maker already has.
+- **Back to the film:** export stems from the DAW, then `mix.mjs` sets them under the voice and `beats.mjs` checks the cuts still land.
+
+Built from: [xiaolaa2/ableton-copilot-mcp](https://github.com/xiaolaa2/ableton-copilot-mcp), [Goldwaterfung/Stratawright](https://github.com/Goldwaterfung/Stratawright), [TwelveTake-Studios/reaper-mcp](https://github.com/TwelveTake-Studios/reaper-mcp), [MongLong0214/logic-pro-mcp](https://github.com/MongLong0214/logic-pro-mcp), [wstierhout/ableton-live-mcp](https://github.com/wstierhout/ableton-live-mcp), [glincker/ableton-skills](https://github.com/glincker/ableton-skills), [Celian-mrc/serum-mcp](https://github.com/Celian-mrc/serum-mcp) (MIT); ideas only: [miskibin/synkopa](https://github.com/miskibin/synkopa) (AGPL-3.0), [Conceptual-Machines/magda-core](https://github.com/Conceptual-Machines/magda-core), [Axyom/openwig](https://github.com/Axyom/openwig) (GPL-3.0), [hidingwill/AbletonBridge](https://github.com/hidingwill/AbletonBridge) (no clear licence).
+
+### Prompting a music model
+
+A song prompt is a style line and, for a song with words, lyrics marked in sections:
+
+```
+warm indie pop, 120 bpm, piano and soft drums, breathy female voice
+[Verse]
+I walked the road alone
+[Chorus]
+I kept your letter close
+```
+
+- **The style line:** genre, tempo (bpm), two or three instruments, the voice and the mood. ACE-Step reads it as comma-separated tags.
+- **Sections:** `[Verse]`, `[Chorus]`, `[Bridge]`, `[Outro]` give the song a shape and bring the chorus back.
+- **No artist names:** models refuse or copy them; describe the sound instead. What to leave out goes in Suno's Exclude styles box, not in the prompt.
+- **Check it:** `node scripts/make.mjs --lint prompt.txt --model suno` (or `acestep`) flags missing sections, artist names, no tempo and no instruments. Keep the prompt on the song card (`music.mjs make` writes one).
+
+Built from: [bitwize-music-studio/claude-ai-music-skills](https://github.com/bitwize-music-studio/claude-ai-music-skills) (CC0), [Vocaler-AI/music-skills](https://github.com/Vocaler-AI/music-skills) (MIT); ideas only: [mttkllr/suno-field-guide](https://github.com/mttkllr/suno-field-guide) (no clear licence).
 
 ### Where it is allowed
 
@@ -105,11 +167,30 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 
 An AI music generator: read its terms. Some give you the rights, some do not, and some songs come out close to real ones.
 
+### A song that is the film (music videos)
+
+From scenario-labs/skills (MIT).
+
+- Measure the tempo yourself with `beats.mjs`. A label can be wrong: one "130 BPM" track measured 98, because the drums ran at double time.
+- For sung words, split out the vocal first, then time the words on the vocal alone. Run it twice, once plain and once with the lyric words as hints, then fix by hand. A held note pulls the next word early. Move any start that sits in silence (0.1 s or more) to where the voice really begins.
+- Song models mangle names. Spell a hard name the way it sounds in the sung sheet, and keep the real spelling in the captions.
+- A song model treats length as a hint: 2:00 asked can come back as 3:04. Read the real length with ffprobe before you plan cuts.
+- Cut a song between downbeats. Trim inside the filter, then fade (0.02 s in, 0.6 s out). An output-side seek can leave a silent file.
+- Edit audio in WAV, never mp3 (mp3 adds a delay at the start). Make the smallest edit, with 10 to 30 ms crossfades, and match the level locally. Give a lip-sync model vocal slices of 9.9 s or less.
+- The final mix still meets −14 LUFS and −1 dBTP (`mix.mjs --check`).
+
 ### Mixing music under a voice
 
 - About **15 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
 - Fade in over half a second, never a hard start unless it is a hit.
 - End the music on the end of a phrase, not in the middle of a bar.
+
+### Song sections and cutting to the beat
+
+- **Sections:** `node scripts/beats.mjs song.mp3 --sections` marks the intro, verse, chorus (or drop) and outro from each bar's loudness and colour, and draws an energy line per bar. Land the film's peak on the chorus or the drop; keep the hook out of a quiet intro. `--json beats.json` keeps the sections and the energy for the edit.
+- **Cut on the beat:** `node scripts/beats.mjs cut song.wav clips/ --every 4 --out cut.mp4` cuts the clips every 4 beats (`--every 2` for a fast montage, 8 for a calm one), the stillest clips on the quiet parts and the most moving on the loudest, and lays the song under it. It is a first cut: watch it once, since a cut on the beat that lands on the wrong action is still wrong.
+
+Built from: [chosuicide/beatscope](https://github.com/chosuicide/beatscope), [JohnBreault/xlights-mcp-server](https://github.com/JohnBreault/xlights-mcp-server) and [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) (MIT); ideas only: [dennisvdang/chorus-detection](https://github.com/dennisvdang/chorus-detection) and [gustavomenani/editing-gameplay-montages](https://github.com/gustavomenani/editing-gameplay-montages) (no clear licence).
 
 ## 4. Effects, foley and ambience
 
@@ -130,6 +211,19 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - Every place has a sound: a room hum, birds, traffic, the sea. Put one under each scene, quietly.
 - Change it when the place changes; it tells the viewer you moved before the picture does.
 - Room tone fills every gap in the voice track, so the silence never sounds like a dropout.
+
+### Effects that stay out of the way
+
+- Keep the bed and the effects apart: low-pass the music around 4 kHz and high-pass effects around 800 Hz.
+- Calm films carry 0 to 3 effects per 10 s, busy ones 6 to 9; then cut a third to a half of the first cue list. No more than two effects at once; leave 0.2 s of quiet before a logo hit.
+- Effects stay under half a second and at least 0.2 s apart; impacts land 1 to 2 frames after contact. (A whoosh into a cut still follows `guides/numbers.md`: it starts 0.2 to 0.6 s before.)
+- Rank the cues: clicks, typing, focus changes and logos first; entrances, exits, success and scene changes next; hovers, ticks and ambience last.
+- Match the sound to the material on screen: paper looks get wood and soft sounds, dark tech gets metal, hand-drawn gets cartoon. A film under 10 s usually needs no music.
+- Sync a sound to the moment the viewer feels (contact, settle), not the frame the code starts the animation.
+- Let one continuous stretch of the music run across cuts; cut inside the music only at a chapter change or a deliberate stop, and on a phrase.
+- An effect prompt describes the physical event, then the style, then what to leave out ("no reverb").
+
+From huashu-design (MIT); from OpenMotion (Apache-2.0)
 
 ### Free effects before paid ones
 
@@ -157,6 +251,19 @@ From the free finn-vox-maps kit (no author or licence stated, so ideas and numbe
 - **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
 - **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 15 to 20 dB under the voice.
 - **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
+
+### Asking a tool for sound or music
+
+From scenario-labs/skills (MIT). State the price before each paid generation.
+
+- **An effect:** name the source, the material, the action and the space, then what to leave out ("no music, no reverb"). One event per clip. Use physical words (hollow, muffled, punchy), not moods. Make variations as separate runs.
+- **A music bed:** give the genre, mood, tempo and instruments. Use the tool's own tempo and key fields when it has them. A bed comes back at its own length (10 s asked, 19 s back), so ask for a few seconds more and trim. Start it in a part with energy. Shift it so its lift lands within 0.3 s of the payoff, and end it on a bar. Each hit's peak should sit at least 4 dB over the music's peak in the same 50 ms.
+- **A song:** the style goes in the style field and the words in the lyric field, never mixed. Section tags go on their own line: [Intro], [Verse], [Chorus], [Bridge], [Inst], [Outro]. Two to four lines per section; a blank line is a pause; performance cues go in brackets. End on [Outro] so the song resolves. Use the tool's instrumental switch, not "no vocals" in the prompt.
+- **Voice tags:** each tool reads its own spelling ([whispers], <sigh>, (sighs)), and some read none. A wrong tag is spoken aloud. Never write "say this angrily" in the text. A tag is a request: listen to the take.
+- **Takes:** the same seed and settings give the same take; change the seed for a new one. At most two speakers per take.
+- **Video-to-sound tools:** the picture sets the timing. A music pass that keeps only speech also wipes the foley and the ambience. Make the effects and the music as separate tracks and mix them yourself.
+- **Dubbing** replaces the sound, not the lips. Give it the names that must not change.
+- **Sample rate:** keep every file at 48 kHz. One master came out at 44.1 kHz, and a 192 kHz source made a 96 kHz one.
 
 ## Sound design: as important as the mix
 
@@ -205,6 +312,8 @@ Platforms turn every video to the same loudness. Too loud and they turn it down,
 
 `mix.mjs` sets this in two passes. `--check` measures a finished file and lists problems: too loud or quiet, peaks over the limit, too squashed or too uneven, silence at the start, long dead gaps.
 
+TV apps and streaming ads (CTV) are a separate audio pass: −24 LKFS ±2, true peak −2 dBTP. The picture must be at least 1920x1080 at a constant frame rate. Social and web stay at −14 LUFS and −1 dBTP. (From scenario-labs/skills, MIT.)
+
 ### Listen three ways
 
 1. **Phone speaker:** can you hear every word? Bass disappears here.
@@ -212,6 +321,8 @@ Platforms turn every video to the same loudness. Too loud and they turn it down,
 3. **Good headphones:** clicks, hum, cut breaths, music edits.
 
 Then watch once with the sound **off**: many people do. The captions and pictures must still tell the story.
+
+To compare two mixes, match their loudness first, play them one after the other from the same spot, and keep the original untouched: the louder one always seems better. Waveforms that line up prove timing, not feeling; if nobody has listened, write "not listened". From OpenMotion (Apache-2.0)
 
 ## Sound per platform
 

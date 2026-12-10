@@ -315,7 +315,7 @@ function drawMotion(V, cuts, fps, file) {
 // one character or one reel format (diy-reel-rules, reel-gates) for a generic technique
 const FAMILY = [
   [/burned-in text|caption|on-screen text|typography/i, ['kinetic-reel', 'hyperframes'], 'node scripts/captions.mjs --demo demo.jpg'],
-  [/motion-graphics|layer|designed layout|card|pictogram/i, ['hyperframes', 'motion-doctrine', 'openmotion'], 'node scripts/make.mjs --code (a film written as code: guides/code-film.md)'],
+  [/motion-graphics|layer|designed layout|card|pictogram/i, ['hyperframes', 'motion-doctrine', 'openmotion-director', 'openmotion-recreate'], 'node scripts/make.mjs --code (a film written as code: guides/code-film.md)'],
   [/depth of field|key light|dolly|push in|pull out|camera move|handheld|camera-shake|locked-off camera/i, ['blender-animation', 'blender-rendering', 'blender-lighting-lookdev'], 'node scripts/camera.mjs --pick list'],
   [/grade|blacks|highlights|contrast|desaturated|saturated|vignette|grain/i, [], 'guides/colour.md'],
   [/whoosh|riser|sound effect|sound accent/i, ['sound-effects'], 'node scripts/mix.mjs --check film.mp4'],
