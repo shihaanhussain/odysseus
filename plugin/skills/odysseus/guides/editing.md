@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -117,6 +117,16 @@ A cut the ear does not feel is a cut that is not there. `cues.mjs film.mp4` find
 ## Transitions
 
 A straight cut is a transition. Most good videos use cuts and one or two kinds of transition, kept consistent: a dissolve for time passing, a fade to black between acts, one number card in a list, a whip pan between places in travel. A different spin, glitch or slide on every cut is the clearest sign of a template edit.
+
+## Signature edits
+
+Some tricks are made in the edit. Each has a full recipe (`node scripts/camera.mjs --shot <name>`, see "Signature shots" in `guides/camera.md`), and the edit agent's brief lists the ones the camera plan names:
+
+- **Cuts:** match-cut (the shape sits in the same place on both sides), smash-cut (sound changes on the same frame, no fade), j-cut and l-cut (sound leads or trails by 0.5 to 2 s), jump-cut, cross-cut, montage, cut-on-action, eye-trace-cut, split-screen, dissolve (rare).
+- **Whip pan as a transition:** 4 to 8 frames, both whips the same direction, the cut hidden on the blurriest frame, a whoosh peaking on the cut.
+- **Speed ramp:** render 2 to 5 times the timeline rate, ramp 1x to 0.25x to 1x, the slowest frame on the contact.
+- **Freeze frame:** pick a sharp frame with eyes open, hold 1 to 3 s; room tone drops out.
+- **Hidden cuts in a oner:** join only where the whole frame is dark, blurred or covered by something passing, with one sound bed across.
 
 ## Zoom and camera in the edit
 
