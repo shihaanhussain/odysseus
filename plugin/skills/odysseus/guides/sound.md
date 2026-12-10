@@ -88,7 +88,7 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 ### Choosing
 
 1. **Pick the feeling for each section,** not one song for the whole video. The music changes when the story turns.
-2. **Tempo fits the cutting.** Fast cuts: 110 to 140 beats per minute. Calm explainers: 70 to 100. Find the beats with `node scripts/beats.mjs song.mp3` and cut on them.
+2. **Tempo fits the cutting.** Fast cuts: 110 to 140 beats per minute. Calm explainers: 70 to 100. Find the beats with `node scripts/beats.mjs song.mp3` and cut on them (see "Song sections and cutting to the beat").
 3. **No singing under narration.** Words fight words. Use songs with vocals only where nobody speaks.
 4. **Leave room for the voice:** music with a lot of energy in the middle frequencies (guitars, synth pads) muddies speech. Simple music works best.
 5. **Silence is music too.** Drop it out one beat before the big reveal.
@@ -143,6 +143,13 @@ An AI music generator: read its terms. Some give you the rights, some do not, an
 - About **15 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
 - Fade in over half a second, never a hard start unless it is a hit.
 - End the music on the end of a phrase, not in the middle of a bar.
+
+### Song sections and cutting to the beat
+
+- **Sections:** `node scripts/beats.mjs song.mp3 --sections` marks the intro, verse, chorus (or drop) and outro from each bar's loudness and colour, and draws an energy line per bar. Land the film's peak on the chorus or the drop; keep the hook out of a quiet intro. `--json beats.json` keeps the sections and the energy for the edit.
+- **Cut on the beat:** `node scripts/beats.mjs cut song.wav clips/ --every 4 --out cut.mp4` cuts the clips every 4 beats (`--every 2` for a fast montage, 8 for a calm one), the stillest clips on the quiet parts and the most moving on the loudest, and lays the song under it. It is a first cut: watch it once, since a cut on the beat that lands on the wrong action is still wrong.
+
+Built from: [chosuicide/beatscope](https://github.com/chosuicide/beatscope), [JohnBreault/xlights-mcp-server](https://github.com/JohnBreault/xlights-mcp-server) and [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) (MIT); ideas only: [dennisvdang/chorus-detection](https://github.com/dennisvdang/chorus-detection) and [gustavomenani/editing-gameplay-montages](https://github.com/gustavomenani/editing-gameplay-montages) (no clear licence).
 
 ## 4. Effects, foley and ambience
 

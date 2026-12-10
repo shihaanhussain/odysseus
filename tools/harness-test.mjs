@@ -565,6 +565,18 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   run('music: a licence-safe track picked from the library for the tempo and length', /pick: b\.wav[\s\S]*CC0[\s\S]*1 track has no licence row/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '30', '--money', 'yes');
   refuse('music: nothing picked when no listed track may be used', /no track/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '60', '--money', 'yes');
 }
+{ // song sections and cutting to the beat: intro, chorus and verse marked from each bar's energy; clips cut on the beats, the most moving on the loudest part
+  const B = path.join(root, 'sections'); fs.mkdirSync(path.join(B, 'clips'), { recursive: true }); const ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+  const part = (amp, d) => `aevalsrc=${amp}*if(lt(mod(t\\,0.5)\\,0.06)\\,sin(2*PI*90*t)\\,0)+${amp / 3}*sin(2*PI*330*t):s=22050:d=${d}`;
+  ff('-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-filter_complex', '[0][1][2][3]concat=n=4:v=0:a=1', path.join(B, 'song.wav'));
+  run('sections: quiet and loud halves marked, the loud repeat named chorus', /4 sections: intro 0\.0, chorus 8\.0, verse 16\.0, chorus 24\.0[\s\S]*chorus at 8\.0 s/, S('beats.mjs'), path.join(B, 'song.wav'), '--sections');
+  ff('-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-filter_complex', '[0][1]concat=n=2:v=0:a=1', path.join(B, 'short.wav'));
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=30:d=6', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'still.mp4'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=30:d=6', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'slow.mp4'));
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=30:d=6', '-vf', 'noise=alls=90:allf=t', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'fast.mp4'));
+  run('cut: clips cut on the beats, the most moving on the loud half', /8 cuts[\s\S]*0\.0 s: still\.mp4[\s\S]*8\.0 s: fast\.mp4/, S('beats.mjs'), 'cut', path.join(B, 'short.wav'), path.join(B, 'clips'), '--every', '4', '--out', path.join(B, 'cut.mp4'));
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(B, 'cut.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 16) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` cut: the cut is as long as the song (${d} s)`); }
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
