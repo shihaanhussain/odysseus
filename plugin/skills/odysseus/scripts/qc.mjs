@@ -75,7 +75,7 @@ if (process.argv[2] === 'test') {
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
-const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass] [--planned 12.3,45.1] [--strict-safe] [--except @name]'); process.exit(1); }
+const video = pos[0]; if (!video || !fs.existsSync(video)) { console.error('node scripts/qc.mjs film.mp4 [--project <folder>] [--thumb thumb.jpg] [--ass captions.ass] [--planned "12.3=why"] [--strict-safe] [--except @name]'); process.exit(1); }
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
 const [fr, dur] = probe.stdout.trim().split(/\r?\n/), [n1, n2] = fr.split('/').map(Number), fps = n1 / (n2 || 1), secs = +dur;
 // every frame shrunk to a 4 x 4 grid of average colours: enough to see what changes over each quarter of the screen

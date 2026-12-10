@@ -132,6 +132,14 @@ You do not need to draw well.
 - **Pro:** a value sketch: just three greys, so the eye goes where you want. Board the light too (where is the brightest spot).
 - **Vertical video:** keep faces and text in the middle 70 percent; the top and bottom are covered by buttons and captions.
 
+### Boards made in code from the cutouts (free)
+
+When the cast already exists as cutouts (transparent PNGs from an earlier part, a cast sheet, a kit), board the film from them before any picture is paid for:
+```sh
+node scripts/cutboard.mjs pins.md --cutouts assets/cast --props assets/props --shape 9:16
+```
+One frame per shot of `pins.md` (`board/shot01.png`...): a colour per set, the cast of the shot's first pin in its pose (the cast line's own words pick `rama_kneel.png` for "kneeling") and position (`@left`, `@centre`, `@right`), and the shot's number, time, place and words. Plus `sheet.jpg` (every shot on one page) and `board.html` to read and correct shot by shot ("shot 12: Sita stands"). `--colours sets.json` sets a colour per place, `--alias "army=crowd_soldiers"` maps a cast name to a cutout folder; cast with no cutout is named. It checks order, cast and staging, not the look. Ramayana Part 2 was boarded this way, 51 shots in under 10 seconds.
+
 ### Boards made with an image model
 
 Boards can be quick pictures, which also become the first frames for a video model.
