@@ -1,0 +1,25 @@
+# Odysseus
+
+> An agent skill that runs any video project (a Short, an explainer, an ad, a series) from the idea to release and results, with 5,021 animation, motion and image styles. Free, open-source tools first; every stage has a gate that refuses work below the bar. Node 18+, works offline; films also need ffmpeg and a Chromium browser.
+
+## Start here
+- [SKILL.md](plugin/skills/odysseus/SKILL.md): the core rules, the wake-up, and a map of every part and guide. Read it whole: it ends with the line "End of SKILL.md."
+- [parts/start.md](plugin/skills/odysseus/parts/start.md): the intake questions and the project folder
+- [parts/routes.md](plugin/skills/odysseus/parts/routes.md): what to do for each kind of job
+- [guides/lifecycle.md](plugin/skills/odysseus/guides/lifecycle.md): the whole road, stage by stage
+
+## Run
+- `node plugin/skills/odysseus/scripts/wake.mjs <folder>`: what works on this machine, what is in progress, what is due (reads only)
+- `node plugin/skills/odysseus/scripts/doctor.mjs`: tools found and missing
+- `node plugin/skills/odysseus/scripts/find.mjs "<topic mood>"`: search the styles
+- `node plugin/skills/odysseus/scripts/agents.mjs go <project>`: run the road until a stop needs the maker
+- `node plugin/skills/odysseus/scripts/rebuild.mjs plan|run <rebuild.json>`: rebuild only the steps a revision touched
+
+## Checks
+- [guides/audit.md](plugin/skills/odysseus/guides/audit.md): the frame-by-frame audit every film passes before anyone sees it
+- [guides/watchdog.md](plugin/skills/odysseus/guides/watchdog.md): the reviewer that approves every stage
+- [guides/no-slop.md](plugin/skills/odysseus/guides/no-slop.md): what makes a film look generic, and how to avoid it
+
+## Optional
+- [guides/mcp.md](plugin/skills/odysseus/guides/mcp.md): the MCP server, for hosts that will not run the skill's commands
+- [CONTRIBUTING.md](CONTRIBUTING.md): working on the repo

@@ -84,12 +84,16 @@ node scripts/wobblecheck.mjs film.mp4 --planned film.planned.json --skip 0.66-0.
   Source clean and the final-to-source offset drifting smoothly (no step of 0.15 px a frame, each reading the median of 5 frames, cuts and unreadable frames split out) prints "checker misread" with the numbers and a line ready for the planned list. A step in the offset is a REAL SLIP made after the render (overlay, grain, re-time, re-encode); the flag in the source too is a fault of the render. It also says when final and source cut on different frames. Ramayana Part 1: the 27.8 s and 71.4 s flags cost hours before this comparison proved both were misreads.
 
 ## 2. Picture against line (the story)
-- Make a 1-per-second sheet of the cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" -frames:v 1 sheet.jpg` (16:9: `scale=256:144`).
+- Make 1-per-second sheets of the whole cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" sheet-%03d.jpg` (16:9: `scale=256:144`). One sheet holds 144 seconds; with `-frames:v 1` a longer film silently stops at 2:24, so let it write as many sheets as the film needs and read them all.
+- **Where films break, looked at on purpose** (make-the-film, step 4): the first frame, the last frame, both sides of every cut, the fastest motion at full delivery size, and anything small that has to be read. A sharp still hides motion faults (doubled edges from too few motion-blur samples, smears, ghosting): judge fast moves on frames decoded from the delivered file, at full size, never on a still render. For each thing that bothers you, name what a viewer would miss or misread at that moment, change the part that causes it, and look at the same place again.
+- **Two ways of making in one film** (a code layer and a Blender pass, a model clip beside a drawn shot): they differ in scale, edges and colour. Look at the frames on both sides of every place the means change.
+- **Keep the first workprint** (the whole film end to end with its sound, at any quality) and compare each later pass with it at the same timecodes: a pass that is sharper but reads worse is not progress.
 - Read every caption against its picture: is what we see true at this point of the story? Dead characters never come back; "alone" means alone; the place named is the place shown; one picture per line, in story order.
 - A picture that contradicts its line is a fix, never "close enough". Tell the maker if the fix is a judgement call, as one question.
 
 ## 3. The finished file
 ```sh
+node scripts/delivercheck.mjs film.mp4 --seconds <planned length>      # decodes to the end, right length, sound in sync, true peak after encoding
 ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,r_frame_rate,width,height:format=duration film.mp4
 ffmpeg -i film.mp4 -af "silencedetect=n=-40dB:d=0.3" -f null -        # no silence over 0.3 s = no awkward pauses
 ffmpeg -i film.mp4 -af "ebur128=framelog=quiet:peak=true" -f null -    # about -14 LUFS, true peak about -1 dBFS
@@ -98,14 +102,19 @@ node scripts/pace.mjs film.mp4                                          # freeze
 node scripts/qc.mjs film.mp4 --project <folder>                         # flashing, captions
 ```
 - Frame count = the edit's frames; the right size and frame rate; the ending lands (title card or last line finished, not cut off).
+- Measure the delivered file, not its sources: an AAC track peaks higher than the WAV it was made from, and a sound track a little shorter or later than the picture drifts every cue after it. `delivercheck.mjs` decodes every packet (`-xerror`), compares the picture with the planned length and the sound's start and end with the picture's, and measures true peak on the encoded sound.
 - Every hold longer than 2.5 s must move (camera or cast); check it on the sheet.
+- The picture itself: `node scripts/picturecheck.mjs film.mp4 --planned film.planned.json` (exit 2 = fault) flags DARK (0.5 s+ nearly black and empty: a cast that warped out), VOID (2 s+ flat top third: a missing sky), EDGE (black bars or a shake strip at an edge) and TINT (the whole frame's colour leaps and back inside one shot). Before render, `node scripts/picturecheck.mjs --fringe cutouts/` flags cutouts with a white halo inside the alpha edge. Look at every flag's frame; a meant blackout goes in `planned.json`.
 
 ## 4. Words and sound
 - Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.
 - Every big story beat has its sound (a god's thunder, a door, a splash), under the voice, never over it. Flashes stay under 3 a second.
+- Names heard, not trusted: `node scripts/transcript.mjs film.mp4 script.txt` reads `say.md` and fails (`NAME "x" not heard`, exit 2) when a name the script uses is not heard near its place, by spelling or by its sound.
+- Captions against the script: `node scripts/captions.mjs --check out.ass --script script.txt` fails (`CAPTION "x" shown as "y"`, exit 2) on any name or number missing or misspelt; other word differences are warnings.
+- Bands: `node scripts/bandcheck.mjs film.mp4 [--watermark "@name"]` fails when the watermark is not read in its band every 5 s (`channel.json` "watermark", "watermarkBand"; no OCR is a fail, never a pass) or the caption band goes soft against the picture at its edges (CAPTIONBAND).
 
 ## 5. Hand-over
-Show the maker the film with a plain list: what the audit found, what was fixed, the numbers (frames, longest silence, loudness), and any judgement call as one question. A "no" reopens that part; run the audit again after the fix.
+Show the maker the film with a plain list: what the audit found, what was fixed, the numbers (frames, longest silence, loudness), what you checked and what you could not, and any judgement call as one question. Most assistants cannot hear: the numbers show that cues land and levels are safe, never whether an impact feels right or one sound buries another. If nobody listened, say the balance and feel are unheard. A "no" reopens that part; run the audit again after the fix.
 
 ## Full shot-by-shot checklist
 Also run `guides/qa-checklist.md`: every real flaw from three finished explainers, the OK / WEAK / WRONG table, and the package steps (title, cover, description, posting).

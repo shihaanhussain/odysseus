@@ -48,7 +48,7 @@ if (cmd === 'status' || !cmd) {
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
 } else if (cmd === 'recall') {
-  const q = a.slice(1).join(' '), mem = B.recall(d, q), L = B.lessons(d), T = B.taste(d);
+  const q = a.slice(1).join(' '), mem = B.recall(d, q), L0 = B.lessons(d), hit = q ? B.rank(L0, q, l => l.text, 99) : [], L = [...hit, ...L0.filter(l => !hit.includes(l))], T = B.taste(d);
   say('# What the brain knows' + (q ? ' about: ' + q : ''));
   if (L.length) say('\nApproved lessons (follow them):', ...L.slice(0, 15).map(l => '  - ' + l.text));
   if (T.length) say('\nTaste (decays over 30 days):', '  loved: ' + (T.filter(t => t.score > 0).slice(0, 8).map(t => t.key).join(', ') || 'nothing yet'), '  rejected: ' + (T.filter(t => t.score < 0).slice(-8).map(t => t.key).join(', ') || 'nothing yet'));
@@ -151,6 +151,8 @@ if (cmd === 'status' || !cmd) {
   const borrow = opt('--borrow');
   d.prepare('UPDATE studies SET matches = ?, borrow = COALESCE(?, borrow) WHERE id = ?').run(a[2] || '', borrow, +a[1]);
   B.remember(d, 'study', `Study #${a[1]} matches ${a[2]}` + (borrow ? '; borrow ' + borrow : ''), { source: 'study ' + a[1] });
+  try { const st = d.prepare('SELECT title FROM studies WHERE id = ?').get(+a[1]), sn = B.node(d, 'study', '#' + a[1], `study #${a[1]}: ${st ? st.title : ''}`); // Megamind: the study and the styles it matched
+    for (const x of (a[2] || '').split(',').map(y => y.trim()).filter(Boolean)) B.link(d, sn, 'matched', B.ensure(d, 'style', x), { source: 'brain.mjs match' }); } catch { }
   say('Saved. Build it with: node scripts/brain.mjs crew ' + a[1]);
 } else if (cmd === 'lesson') {
   const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');
@@ -373,6 +375,9 @@ async function selfTest() {
   const B = await import('./brain-store.js?test'), d = await B.open(), ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exit(1) } };
   B.remember(d, 'loved', 'the tintype border', { about: 'tintype' }); B.remember(d, 'rejected', 'globe hid the lighthouse', { about: 'snow-globe' }); B.remember(d, 'rejected', 'again', { about: 'snow-globe' });
   ok(B.recall(d, 'lighthouse')[0].about === 'snow-globe', 'recall finds by words');
+  for (let i = 0; i < 30; i++) B.remember(d, 'fact', 'the render was fine on frame ' + i);
+  B.remember(d, 'fact', 'render jitter came from a camera clamp in blender'); B.remember(d, 'fact', 'the cutout fringe showed on the render');
+  ok(B.recall(d, 'rendering jitter')[0].text.startsWith('render jitter'), 'recall ranks the rare word first and meets rendering with render');
   const T = B.taste(d); ok(T[0].key === 'tintype' && T.at(-1).key === 'snow-globe' && T.at(-1).score <= -1.9, 'taste ranks');
   B.vote(d, 'old-pick', true, Date.now() - 60 * 86400000); ok(B.taste(d).find(t => t.key === 'old-pick').yes < 0.3, 'taste decays');
   B.propose(d, 'Keep the subject inside the globe.', 'test'); B.propose(d, 'Keep the subject inside the globe.', 'test');

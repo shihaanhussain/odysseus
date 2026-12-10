@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Captions and subtitles: check them, restyle them, burn them in. See guides/captions.md. Needs ffmpeg (with libass) to burn.
 //   node scripts/captions.mjs --styles
-//   node scripts/captions.mjs --check subs.srt [--for shorts]          reading speed, line length, timing, bad line breaks
+//   node scripts/captions.mjs --check subs.srt|out.ass [--for shorts] [--script script.txt|lines.txt]
+//        reading speed, line length, timing, bad line breaks (advice), then the words against the script (script.txt or lines.txt
+//        beside the captions or one folder up): a name or number missing or misspelt -> CAPTION "<script word>" shown as "<caption
+//        word>" at t s, exit 2; other words that differ are warnings
 //   node scripts/captions.mjs words.srt out --style bold --shape 9:16 [--video film.mp4] [--font "Arial Black"] [--accent #ffd400] [--words 3]
 //        writes out.ass (styled), out.srt (clean subtitles to upload) and, with --video, out.mp4 burned in
 //   node scripts/captions.mjs --demo demo.jpg [--pic frame.jpg] [--shape 9:16]   every style on one frame, to choose
@@ -37,6 +40,16 @@ if (a.styles) { for (const [k, s] of Object.entries(STYLES)) console.log(k.padEn
 const toS = t => { const m = String(t).trim().match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)/); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] + +('0.' + m[4]) : NaN; };
 export function readCues(file) {
   const txt = fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+  if (/\.ass$/i.test(file)) { // our own styled file: one Dialogue per caption (karaoke writes one per word with the same text: keep the first)
+    const out = [];
+    for (const l of txt.split(/\r?\n/)) {
+      const m = l.match(/^Dialogue:\s*[^,]*,([^,]+),([^,]+),(?:[^,]*,){6}(.*)$/); if (!m) continue;
+      const text = m[3].replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').trim(), prev = out[out.length - 1];
+      if (prev && prev.text === text && Math.abs(prev.end - toS(m[1])) < 0.05) { prev.end = toS(m[2]); continue; }
+      if (text) out.push({ start: toS(m[1]), end: toS(m[2]), text });
+    }
+    return out;
+  }
   if (/\.json$/i.test(file)) {
     const j = JSON.parse(txt), segs = j.transcription || j.segments || [];
     return segs.map(s => ({ start: s.offsets ? s.offsets.from / 1000 : s.start, end: s.offsets ? s.offsets.to / 1000 : s.end, text: String(s.text).trim() })).filter(c => c.text);
@@ -117,9 +130,42 @@ if (a.check) {
     if (n) { const gap = n.start - c.end; if (gap < 0) problems.push(`${at}: overlaps the next one by ${(-gap).toFixed(2)} s.`); else if (gap > 0 && gap < 0.08) problems.push(`${at}: a ${Math.round(gap * 1000)} ms gap before the next one makes the text flicker; join them or leave 2 frames or more.`); }
   });
   console.log(`${f}: ${cues.length} captions, ${words} words, ${short ? 'short-form (word or phrase captions)' : 'subtitles'}, ${(words / Math.max(1, secs / 60)).toFixed(0)} words a minute on screen`);
-  console.log(problems.length ? `\n${problems.length} thing(s) to fix:\n- ` + problems.slice(0, 60).join('\n- ') + (problems.length > 60 ? `\n... and ${problems.length - 60} more` : '') : '\nNo timing or layout problems. Now read every name and number against the script: auto captions get them wrong.');
-  process.exit(0);
+  console.log(problems.length ? `\n${problems.length} thing(s) to fix:\n- ` + problems.slice(0, 60).join('\n- ') + (problems.length > 60 ? `\n... and ${problems.length - 60} more` : '') : '\nNo timing or layout problems.');
+  // the words against the script: --script file, else script.txt or lines.txt beside the captions or one folder up
+  const sf = a.script && a.script !== true ? a.script : [path.dirname(path.resolve(f)), path.dirname(path.dirname(path.resolve(f)))].flatMap(dd => ['script.txt', 'lines.txt'].map(n => path.join(dd, n))).find(fs.existsSync);
+  if (!sf || !fs.existsSync(sf)) { console.log('\nNo script.txt or lines.txt found (give --script): names and numbers NOT checked against the script. Read each one by eye: auto captions get them wrong.'); process.exit(0); }
+  const faults = compareToScript(cues, fs.readFileSync(sf, 'utf8'));
+  const hard = faults.filter(x => x.hard), soft = faults.filter(x => !x.hard);
+  for (const x of hard) console.log(`CAPTION "${x.want}" shown as "${x.got}" at ${x.t.toFixed(1)} s`);
+  if (soft.length) console.log(`\nwarning: ${soft.length} plain word(s) differ from ${path.basename(sf)}: ` + soft.slice(0, 12).map(x => `"${x.want}" as "${x.got}" at ${x.t.toFixed(1)} s`).join(', '));
+  console.log(hard.length ? `\n${hard.length} name(s) or number(s) in the captions do not match ${sf}. Fix the caption text (the script's spelling wins), rebuild, check again.` : `\nEvery name and number in ${path.basename(sf)} is in the captions as written.`);
+  process.exit(hard.length ? 2 : 0);
 }
+// caption words against the script's said words: a name (capitalised, not only because it starts a sentence) or a number that is
+// missing or spelled differently is a fault (hard); any other word that differs is a warning
+export function compareToScript(cues, scriptText) {
+  const said = /\bHEAR:/i.test(scriptText) ? scriptText.split(/\r?\n/).map(l => (l.match(/\bHEAR:\s*(.*)$/i) || [])[1]).filter(Boolean) : scriptText.split(/\r?\n/).filter(l => l.trim() && !/^\s*#/.test(l));
+  const key = w => w.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const S = [];
+  for (const l of said) { const ws = l.replace(/\[[^\]]*\]/g, ' ').replace(/\*/g, '').split(/\s+/).filter(w => key(w)); ws.forEach((w, i) => S.push({ raw: w.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, ''), k: key(w), start: i === 0 || /[.!?…]["”’)]?$/.test(ws[i - 1]) })); }
+  const midCaps = new Set(S.filter(x => !x.start && /^\p{Lu}/u.test(x.raw)).map(x => x.k));
+  for (const x of S) x.name = /\p{N}/u.test(x.raw) || (/^\p{Lu}/u.test(x.raw) && x.raw.toLowerCase() !== 'i' && (!x.start || midCaps.has(x.k) || (x.raw.length > 1 && x.raw === x.raw.toUpperCase() && /\p{L}/u.test(x.raw))));
+  const C = toWords(cues).map(w => ({ raw: w.text.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, ''), k: key(w.text), t: w.start })).filter(w => w.k);
+  const n = S.length, m = C.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = S[i].k === C[j].k ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0; while (i < n && j < m) { if (S[i].k === C[j].k) { S[i].at = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const out = [];
+  S.forEach((x, i2) => {
+    if (x.at !== undefined) return;
+    // what the captions show in its place: the caption words between the matched neighbours
+    let a = i2 - 1, b = i2 + 1; while (a >= 0 && S[a].at === undefined) a--; while (b < n && S[b].at === undefined) b++;
+    const lo = a >= 0 ? S[a].at + 1 : 0, hi = b < n ? S[b].at : m, gap = C.slice(lo, hi);
+    const got = gap.length ? gap.reduce((p, c) => { const s = sharedChars(x.k, c.k); return s > p.s ? { s, c } : p; }, { s: -1, c: gap[0] }).c : null;
+    out.push({ want: x.raw, got: got ? got.raw : '(missing)', t: got ? got.t : (C[Math.min(lo, m - 1)] || { t: 0 }).t, hard: x.name });
+  });
+  return out;
+}
+function sharedChars(a, b) { const c = {}; for (const ch of a) c[ch] = (c[ch] || 0) + 1; let s = 0; for (const ch of b) if (c[ch] > 0) { c[ch]--; s++; } return s - Math.abs(a.length - b.length) * 0.5; }
 
 // ---- writing ASS ------------------------------------------------------------------
 const assTime = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t - h * 3600 - m * 60; return `${h}:${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`; };

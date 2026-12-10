@@ -7,6 +7,7 @@
 //   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
+//        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
@@ -33,6 +34,10 @@ async function mind(type, text, why) {
     if (why) { const { verdictKeys } = await import('./study.js'); for (const x of verdictKeys(why)) B.remember(d, 'rule', x, { source: 'redo: ' + why }); }
   } catch (e) { console.error('(brain not updated: ' + e.message + ')'); }
 }
+// Megamind (guides/megamind.md): refusals, fixes and taste wait in the tray until the watchdog's (or the maker's) yes; never blocks a gate
+async function mega(f) { try { const B = await import('./brain-store.js'); if (B.sqliteOk()) f(B, await B.open()); } catch (e) { console.error('(Megamind not updated: ' + e.message + ')'); } }
+const trayFaults = (d, k, text) => mega((B, db) => { for (const l of String(text || '').split(/;\s+|\n/).map(x => x.trim()).filter(Boolean)) B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'fault', text: l, check: 'project.mjs stage ' + k, src: 'agents.mjs gate' }); });
+const trayFix = (d, k, note) => mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'fix', note: note || 'passed on rerun', src: 'agents.mjs gate' }));
 
 // [stage, agent name, role, what it must hand in, what the maker approves]
 const AGENTS = [
@@ -162,7 +167,7 @@ if (cmd === 'run' || cmd === 'go') {
       console.log(`\nnext  watchdog (studio executive) reviews ${k}: its checks pass; now its own look, and nothing reaches the maker before its yes.\n${wdNext(k, dir)}`); process.exit(0);
     }
     if (early && go) { console.log(`\nnext  ${k} (${name}) works now: the look "${lookLine(s.folder)}" was set before its agent ran, so the ${name} checks it against the idea and the library.\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again. To skip the ${name}, ask the maker first and wait for a clear yes; only then ${S('agents.mjs')} gate ${k} ${dir || ''} --approve.)`); process.exit(0); }
-    if (handed && s.stage.state !== 'done' && !STOPS[k]) { console.log(`\nstop  ${k} (${name}): handed in, but its check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}).\n(For the agent, not the maker: fix it and hand it in again with ${S('agents.mjs')} gate ${k} ${dir || ''}; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${dir || ''}.)`); process.exit(2); }
+    if (handed && s.stage.state !== 'done' && !STOPS[k]) { await trayFaults(s.folder, k, s.stage.note || s.stage.state); console.log(`\nstop  ${k} (${name}): handed in, but its check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}).\n(For the agent, not the maker: fix it and hand it in again with ${S('agents.mjs')} gate ${k} ${dir || ''}; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${dir || ''}.)`); process.exit(2); }
     if (handed && !STOPS[k] && !every) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); if (k === 'edit') proj(['done', 'edit', s.folder]); if (go) console.log(`done  ${k} (${name}): handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`); continue; }
     if (handed && go) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', k, ...(dir ? [dir] : []), ...(every ? ['--every'] : [])], { encoding: 'utf8' }); process.stdout.write('\n' + r.stdout + r.stderr); process.exit(r.status || 0); }
     if (handed) {
@@ -254,6 +259,10 @@ if (cmd === 'brief') {
   if (DEPT[k]) L.push('', '## Your department (guides/departments.md): you are every one of these', ...DEPT[k].map(r => `- ${r.role}: ${r.duty} (catches: ${r.catches})${r.greats ? `; borrow a method: ${S('crew.mjs')} --${r.greats} list` : ''}`), `Make the sheet (${S('agents.mjs')} department ${k} ${s.folder}) and fill every Done line with what was done, or "not needed: why". The watchdog refuses a blank.`);
   { const R = (() => { try { return JSON.parse(fs.readFileSync(path.join(s.folder, 'refs', 'refs.json'), 'utf8')); } catch { return []; } })().filter(r => r.stage === k || (k === 'make' && r.stage === 'look'));
     L.push('', '## The maker\'s references (guides/references.md)', ...(R.length ? [...R.map(r => '- ' + r.ref + (r.note ? ': ' + r.note : '')), 'Match them: list what each shows (refs.mjs match for a picture), work from that, and compare your result side by side before handing in.'] : ['None yet. In your one message of questions, ask for ' + (REF_ASK[k] || 'anything they love for this stage') + ' (as many as they like; save each with ' + S('refs.mjs') + ' add ' + s.folder + ' <file or link> --for ' + k + ' --note "what they love"). With none, go on from the library and the brain.'])); }
+  { // Megamind: what went wrong before at this stage and with this style or voice, with its fix and the check that catches it (guides/megamind.md)
+    let M = ['- Nothing yet: Megamind starts small and grows with every check, watchdog note and maker OK.'];
+    try { const B = await import('./brain-store.js'); if (B.exists() && B.sqliteOk()) M = B.megaBrief(await B.open(), { stage: k, project: path.basename(s.folder), style: s.picks.look || s.picks.style, tool: s.picks.voice, words: [k, s.brief['The idea in one sentence'] || p.title].join(' ') }); } catch (e) { M = ['- (Megamind not read: ' + e.message + ')']; }
+    L.push('', '## Megamind remembers (avoid these; a fault it already knew costs double on the film score)', ...M); }
   if (k === 'look') { // close matches from the library, so the art director picks a real slug, not free text
     const q = s.brief['The idea in one sentence'] || p.title, f = spawnSync(process.execPath, [path.join(here, 'find.mjs'), ...q.split(/\s+/), '--limit', '30'], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(l => / \| /.test(l) && !/^(Direction|Video editing|Camera and shots|Lighting|Storytelling|Thumbnails)/.test(l.split(' | ')[2] || '')).slice(0, 6).map(l => '- ' + l.split(' | ').slice(0, 4).join(' | ')); // looks only: camera moves, light and editing styles are other stages' picks
     if (f.length) L.push('', `## Close matches in the library for "${q}" (slug | name | section | what it looks like)`, ...f, 'Pick from these or search further with find.mjs; the slug goes into project.mjs pick look.');
@@ -279,12 +288,22 @@ if (cmd === 'gate') {
   save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
   if (o.approve) {
     const opn = (s.project.notes || []).filter(n => !n.done);
+    if (o.force && (!wdOk(s.project, k, s) || opn.length)) { // a forced yes says why; the reason is logged where the maker sees it (watchdog/overrides.md, project.mjs status)
+      if (!o.because || o.because === true) { console.error(`--force needs a reason: --because "what was refused and why it goes on anyway". It is logged in watchdog/overrides.md and shown in project.mjs status.`); process.exit(2); }
+      fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${today()} ${k} (agents.mjs gate --approve --force): ${o.because}\n`);
+      save(d, p => { p.overrides = [...(p.overrides || []), { date: today(), stage: k, by: 'agents.mjs gate --approve --force', because: String(o.because) }]; });
+    }
     if (!wdOk(s.project, k, s) && !o.force) { console.error(`Not approved: the watchdog has not approved ${k} on this version. The maker sees a stage only after the watchdog's yes: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} (hand it in), then ${S('agents.mjs')} brief watchdog ${k} ${rest[1] || ''}.`); process.exit(2); }
     if (opn.length && !o.force) { console.error(`Not approved: ${opn.length} review note(s) still open, first: "${opn[0].note}". Fix them and mark each done: ${S('notes.mjs')} ${d}`); process.exit(2); }
-    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     if (k === 'edit') proj(['done', 'edit', d]); // remembers what the picture was locked against, so a re-time re-opens it
     const nx = s.road[s.road.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
+    const watched = wdOk(s.project, k, s);
+    await mega((B, db) => { const pn = path.basename(path.resolve(d)), src = 'agents.mjs gate --approve';
+      if (watched) B.commitTray(db, pn, k, "the maker's yes"); // a forced yes past the watchdog commits nothing to memory
+      const t = B.node(db, 'taste', k + ' approved', `${k} approved: ${ok}`, { loved: true }); B.link(db, B.ensure(db, 'project', pn), 'approved', t, { source: src }); B.link(db, t, 'at', B.ensure(db, 'stage', k), { source: src });
+      if (k === 'package' || k === 'publish') B.markFinished(db, pn); });
     console.log(`${k} approved.${nx ? ` (For whoever runs the road: next agent ${S('agents.mjs')} brief ${nx} ${rest[1] || ''})` : ' Every gate is done.'}`); process.exit(0);
   }
   if (o.redo) {
@@ -292,13 +311,15 @@ if (cmd === 'gate') {
     // a redo reopens that stage and every stage after it, so nothing built on the old version slips through
     save(d, p => { p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of KEYS.slice(KEYS.indexOf(k))) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
+    await mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'taste', text: String(o.redo), loved: false, src: 'agents.mjs gate --redo' }));
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
   // a stage that fails its own check is not handed in: nothing built on it slips through to the next stop
-  if (!STOPS[k] && s.stage.state !== 'done') { console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
+  if (!STOPS[k] && s.stage.state !== 'done') { await trayFaults(d, k, s.stage.note || s.stage.state); console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
   if (!wdOk(s.project, k, s)) { // nothing is handed in until the watchdog approved this exact version
     const r = wdReview(k, d); process.stdout.write(r.stdout);
     if (r.status) { console.log(`Not handed in: the watchdog refused ${k}. Fix what it lists in watchdog/${k}.md and hand it in again.`); process.exit(2); }
+    await trayFix(d, k, s.stage.note); // the stage passes now: what it was refused for is fixed (committed with the watchdog's yes)
     save(d, p => { p.pendingWatchdog = { ...(p.pendingWatchdog || {}), [k]: today() }; });
     console.log(`Handed to the watchdog: ${k} (${out}). Its checks pass; its own review comes next, and nothing reaches the maker before its yes.\n${wdNext(k, rest[1])}`); process.exit(0);
   }

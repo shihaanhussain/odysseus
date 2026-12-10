@@ -2,15 +2,24 @@
 import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
+process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
 let bad = 0;
 const run = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status === 0 && want.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
-const refuse = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 60000 }), t = q.stdout + q.stderr, ok = q.status !== 0 && want.test(t) && !/\n\s+at /.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
+const refuse = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status !== 0 && want.test(t) && !/\n\s+at /.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');
 run('mix', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--mix', 'film-noir', '--subject', 'a market');
 run('plan', /Accept it only/i, S('find.mjs'), '--video', 'stick-figure', '--subject', 'why the sky is blue', '--seconds', '30', '--shape', '9:16');
+// Megamind and the Lab need Node 22.5 (node:sqlite); on older Node they must refuse plainly, not crash
+const sqliteOk = (([a, b]) => a > 22 || (a === 22 && b >= 5))(process.versions.node.split('.').map(Number));
+if (!sqliteOk) { refuse('megamind on old Node: a plain refusal', /needs Node 22\.5/, S('megamind.mjs'), 'test'); refuse('the Lab on old Node: a plain refusal', /needs Node 22\.5/, S('lab.mjs'), 'test-self'); }
+else {
+run('megamind: capture, tray till the yes, broken promise sent back, recall, ladder, graph', /megamind self-test: ok/, S('megamind.mjs'), 'test');
+// the Lab renders and studies a dozen clips (about 2 min alone), so it gets 10 min, not run()'s 4
+{ const q = spawnSync(process.execPath, [S('lab.mjs'), 'test-self'], { cwd: root, encoding: 'utf8', timeout: 600000 }), t = q.stdout + q.stderr, ok = q.status === 0 && /lab self-test: ok/.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'lab: ease-in read, grade, hit offset, wrong attempt exits 2, tray till the yes, layers, tool pick', ok ? '' : '\n' + t.slice(-800)) }
+}
 run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
 { // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
   const td = path.join(root, 'taste test'), sc = path.join(td, 'script.txt'), an = path.join(td, 'taste', 'answers.md');
@@ -34,6 +43,7 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
     run('taste: a rewrite that wins three of five with a tied hook passes', /wins 3 of 5[\s\S]*hook a tie/, S('taste.mjs'), 'check', sc);
   }
 }
+run('rebuild: only changed steps and what follows them run, hand patches and failures caught', /rebuild self-test: ok/, S('rebuild.mjs'), 'test');
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('planned lists: a bare time or a vague reason is refused, checked moments are read', /planned self-test: ok/, S('planned.mjs'), 'test');
 run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
@@ -77,8 +87,9 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
     if (drawn.some(q => q.status !== 0)) { bad++; console.log('FAIL the stricter app safe zone: ffmpeg could not draw the test caption with ' + font + '\n' + drawn.map(q => String(q.stderr)).join('')) }
     else {
       const qs = f => spawnSync(process.execPath, [S('qc.mjs'), f, '--strict-safe'], { cwd: root, encoding: 'utf8', timeout: 600000 }), g = qs('safe good.mp4'), b = qs('safe bad.mp4');
-      const ok = g.status === 0 && ((b.status === 2 && /below y 1426/.test(b.stdout)) || (b.status === 0 && /not measured/.test(b.stdout))) && !/\n\s+at /.test(b.stdout + b.stderr); if (!ok) bad++;
-      console.log((ok ? 'ok   ' : 'FAIL ') + 'the stricter app safe zone refuses a caption on the bottom rail (or says the OCR is missing)' + (ok ? '' : '\n' + g.stdout + b.stdout + b.stderr));
+      // with no OCR the check did not run, so it fails both files and says so: a check that did not run is not a pass
+      const ok = ((g.status === 0 && b.status === 2 && /below y 1426/.test(b.stdout)) || (g.status === 2 && b.status === 2 && /strict-safe NOT RUN: no OCR/.test(g.stdout) && /strict-safe NOT RUN: no OCR/.test(b.stdout))) && !/\n\s+at /.test(b.stdout + b.stderr); if (!ok) bad++;
+      console.log((ok ? 'ok   ' : 'FAIL ') + 'the stricter app safe zone refuses a caption on the bottom rail (or fails as NOT RUN when the OCR is missing)' + (ok ? '' : '\n' + g.stdout + b.stdout + b.stderr));
     }
   }
   // the purpose check: a first sentence that names the audience while Who is still a guess
@@ -87,7 +98,8 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
-run('light mode', /Done:[\s\S]*captions: (bold|not burned in)[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
+if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
+else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
 fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');
 run('logic gate passes', /pass|every second/i, S('logic.mjs'), 'logic ok.md', '--seconds', '4');

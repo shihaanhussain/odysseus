@@ -37,6 +37,7 @@ console.log(`Folder: ${root}\nBrain: ${BRAIN}\n`);
 run('Brain: lessons to follow', 'brain.mjs', 'recall');
 run('Brain: waiting for the maker', 'brain.mjs', 'status');
 run('Brain: suggestions', 'brain.mjs', 'suggest');
+try { const B = await import('./brain-store.js'); if (B.exists() && B.sqliteOk()) console.log(`== Megamind ==\n${B.megaLine(await B.open())} (megamind.mjs status, ladder, graph)\n`); } catch { }
 run('This machine', 'doctor.mjs');
 run('Updates (checks only, installs nothing)', 'update.mjs');
 run('Programs left running (closes nothing)', 'watch.mjs', '--clean');
