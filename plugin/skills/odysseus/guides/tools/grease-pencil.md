@@ -18,6 +18,14 @@
 
 Smooth 3D camera with drawings on ones (looks like a filter, not drawn); line thickness changing with distance (set thickness to screen space); code written for the old Grease Pencil API.
 
+## Numbers that break v3 renders
+
+From scenario-labs/skills (MIT).
+
+- New Grease Pencil objects take the scene light, and with the default dark world they render at about 25% brightness. Turn lights off on the material for a drawn look.
+- Line width on screen in px = 2 × radius ÷ pixel size, where pixel size = ortho scale ÷ the larger render side. Keep lines at least 1.5 px.
+- Use one Grease Pencil object per moving part, animated by object transforms rather than armature weights. Interpolate only stroke pairs that match.
+
 ## Styles it makes best
 
 `2d-in-3d-grease-pencil-blender`, `2d-characters-in-3d`, `comic-book-2d-3d-hybrid-spider-verse`, `storybook-2d-painterly-3d`, `painterly-drama-comic-hybrid`.

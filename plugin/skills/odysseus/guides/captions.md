@@ -71,6 +71,22 @@ The best captions look like they belong to the film's world: chalk words in a ch
 
 `captions.mjs --check` tests all of these, and `--for shorts` uses the vertical line length.
 
+- **Phone check.** Watch the finished portrait cut at normal speed in a window 320 to 480 px wide. A caption designed at 64 to 72 units on a 1080-wide frame lands at about 16 to 18 px there; smaller is too small. From stickman-video-director (MIT).
+
+### Size, casing and other languages
+
+From scenario-labs/skills (MIT).
+
+- On vertical video, set the caption size by hand: 60 to 90 px on a 1920-tall frame. Automatic sizes came out near 30 px, which is unreadable on a phone. Judge one frame at phone size.
+- Styles can change the casing, for example to all capitals. Check product names and mixed-case words ("LoRA") on a real frame.
+- Keep body text white. Spend the accent colour on one thing.
+- Chinese, Japanese and Korean fit about a third as many characters per line. Set the line length again for each language.
+- Never end a word-reveal caption on a one-letter word ("I", "a"): it flashes for about 70 ms.
+- Set the music level under the voice before transcribing. The transcriber hears the music too.
+- Give whisper the names and jargon as a hint (`--prompt`), then still check every name. Use a larger model for noisy audio or strong accents.
+- A one-word-per-line SRT made for karaoke is re-chunked before it is uploaded as subtitles.
+- Legal lines, prices and offers are cards, not captions. They have locked wording, size and time on screen. A subtitle track the viewer can turn off does not count as shown.
+
 ## Where captions go
 
 **Vertical video (Shorts, Reels, TikTok, Facebook):** the app puts buttons down the right side and the caption, name and music across the bottom. Keep words out of:
@@ -98,6 +114,19 @@ The safe place is the middle band, a little above centre or a little below the s
 - **Cards along a moving camera:** 1.5 to 2 s per card, or they cannot be read.
 - **Counting numbers:** ease out as they count; the last value is the exact figure and holds.
 
+### Burst words, hook lines and cards
+
+From scenario-labs/skills (MIT).
+
+- **Burst word:** heavy rounded or condensed type, 250 px or more. Keep it under 800 px wide on a 1080 frame and out of the right-hand buttons.
+- **Hook line:** two lines tilted 2 to 4 degrees. Key words at 150 to 190 px, the second line at 70 px or more. It is gone by 2.5 s.
+- **Outline plus gradient:** stack two copies of the word in the same box. The back copy is solid in the outline colour and carries a stroke about 8 to 10 percent of the type size (at least 5 px) and the shadows (a hard offset first, then a soft one). The front copy has the gradient fill and no stroke. A stroke on the gradient copy paints over the fill; a text-shadow shows through a clear fill; a fixed 12 px stroke fills in words under about 90 px.
+- **Crop:** cut the PNG tight with 24 px of padding, so a grow-in starts from the word's own centre.
+- **Fonts by meaning:** heavy condensed sans shouts (hooks, prices, calls to action). Light geometric sans reads neutral and premium (legal lines, lower thirds). Serif reads editorial or old. Rounded reads friendly. One family per card; build the hierarchy with weight and size.
+- **Other languages:** keep every changeable word in a variable. German runs about 30 percent longer than English. Right-to-left languages mirror the alignment and the direction of motion.
+- **Render and preview:** render cards at the final canvas size; scaling them later makes them soft. Inline the fonts and pictures so the card renders the same offline. Preview light text over a dark backdrop, because on a transparent preview it looks blank.
+- **Plan the space:** ask the picture or clip for a plain, text-free zone where the card will sit, for as long as it is up.
+
 ### Map labels and number panels
 
 On-screen cards, not captions (from the free finn-vox-maps kit; no licence stated, so ideas and numbers only).
@@ -108,6 +137,8 @@ On-screen cards, not captions (from the free finn-vox-maps kit; no licence state
 - Closing number: 218 px at weight 900, tracking −0.045 em, rising 0.90 → 1 over 0.36 s, with two boxed tags under it at 30 to 34 px, each on its own word. Source line top left at 15 px and 74 % opacity.
 - Photo frame: 920 × 590 with a 6 px ivory #f4f1ea edge; the photo drifts in scale 1.02 → 1.10 over the cut. Caption strip: 15 px capitals, 0.08 em tracking, a 4 px #f5d142 rule on the left.
 - Never HUD clocks, fake coordinates or corner data on a map.
+
+Caption timing comes only from measured speech: the voice tool's own timing data, or the voice made one sentence at a time and measured with ffprobe and silencedetect. Never guess the split points inside one long take. Leave captions off where big on-screen words already carry the same line. From OpenMotion (Apache-2.0)
 
 ## Export
 
@@ -136,6 +167,18 @@ What every export gets, and why:
 ### Changing the shape
 
 A 16:9 film made into 9:16 loses two thirds of the picture. `export.mjs` crops around `--focus` (0 is the left edge, 1 the right), or with `--fit pad` puts the whole frame on a blurred copy of itself. Both are second best: a real vertical edit (reframed shot by shot, words placed for the vertical safe area) always wins. Watch every cropped export from start to end.
+
+### Shape ladder, alpha and colour tags
+
+From scenario-labs/skills (MIT).
+
+- **The ladder.** Take the first step that fits: (1) the same shape: resize; (2) a tighter shape whose edges can go: crop; (3) more canvas: expand; (4) recomposed around the subject: a generative reframe; (5) a far shape (16:9 to 9:16, banners): make it again for that shape, with the master as the reference.
+- **Order.** Never stretch. Make every shape from the master, never from another copy. Reshape first, then grade, then grain. Reframe before any upscale. Put lettering on last, per shape.
+- **Measure the output.** A 4:5 request came back 29:36. Measure it and land the exact size with a resize.
+- **Alpha.** WebM alpha is lost by ffmpeg's built-in VP9 decoder: put `-c:v libvpx-vp9` before `-i shot.webm`. ffprobe reports such a file as yuv420p with alpha_mode=1. Crop each moving overlay to the box it moves in: an 8 s hand track fell from 24.5 MB to 6.6 MB.
+- **Colour tags.** End the filter chain with `setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`. The flags alone left primaries untagged on ffmpeg 7.
+- **Thin lines.** Thin saturated lines lose the most in 4:2:0. Thicken them.
+- **`-shortest`.** With sound slightly shorter than the picture, `-shortest` drops the last frame and breaks a loop. Pad the sound instead.
 
 ### Captions per shape
 
@@ -170,6 +213,9 @@ Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/Comfy
 3. Watch once with the sound off: the story still makes sense.
 4. `node scripts/export.mjs --check file.mp4 --for <platform>` says ready.
 5. The subtitle file is uploaded with the video (YouTube, Facebook).
+6. On a real frame at phone size, captions are readable (60 to 90 px on a 1920-tall frame), and product names and mixed-case words keep their casing.
+7. Every legal line, price and offer is a card with its locked wording, never only a caption the viewer can turn off.
+8. Every shape was made from the master and measured to its exact size, with the colour tags set and nothing cut off by `-shortest`.
 
 ## Levels
 

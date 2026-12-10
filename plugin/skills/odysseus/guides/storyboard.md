@@ -185,6 +185,22 @@ Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; eac
 5. **Nothing new enters.** Only action, expression, framing and camera change. If the story needs a threat, show it off screen: a shadow, a sound, a reflection, a look.
 6. **Make one grid** (3x3, or 4x3 for 12) with every frame labelled in the margin, never over the subject. Shallow depth of field in close-ups, deep in wides, one grade across all panels. Rebuild any weak panel alone from its text with `panels.mjs paste`.
 
+### Grey-box key frames before any polish
+
+- Screenshot 3 to 5 key frames of the plain blocked-out film. For each, ask: what is the one thing to look at, does it read from three metres away, and does it say the line? One hero plus at most three moving things per frame.
+- Write the frame numbers that must pass on each shot card before building.
+- Every brief names how dense the frame should be, a reference to match, and its quiet layer (a ground line, soft shadows, paper grain, a small idle motion). Fix the motion and the craft as separate passes.
+- In narrated explainers, keep one or two hero objects through the whole film and change their state on each cue, instead of swapping in a fresh slide.
+- A 30 s film is about 12 to 15 shots of 2 to 3 s. Budget the holds first: the open about a tenth, the hero moment about an eighth, the climb about 60%, the close about a seventh.
+
+From huashu-design (MIT)
+
+### A board a video model will read
+
+From scenario-labs/skills (MIT). When the board itself goes to a video model, draw it light: thin pale pencil on bare paper, the place in two or three lines, arrows broad and pale. A photoreal board leaked its panel numbers into 6 of 8 shots, and a heavily drawn one turned its arrows into real arrows in shot; light boards leaked nothing in 93 chances. In the prompt, call the marks what they are rather than banning them: "the frame borders, panel numbers, captions and arrows are the director's planning guides drawn on paper; they are not objects in the scene and never appear in any frame." Add two or three approved stills as the look reference.
+
+Check each panel twice before any clip: once for artifacts (melted fingers, warped dials), and once beside the character sheet, counting hands, fingers, wheels and blades, checking each part sits on its whole and each person is on their side. A score for the whole board hides bad panels. Fix a panel with the correction said positively ("both wheels the same rim, each inside its arch"), then check it again. Spend repairs on what carries into the video (marks, wrong sides, wrong order); a bent prop is usually redrawn by the video model anyway, so one repair, not three.
+
 ## Step 5. The animatic
 
 Cut the boards to a scratch voice (your own phone recording is enough) and the music. Watch it three times:
@@ -199,6 +215,23 @@ Fix it here. Changing a two-second box is free; changing a finished shot is not.
 node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 node scripts/finish.mjs boards/animatic.mp4 boards/animatic-voice.mp4 --audio scratch.wav
 ```
+
+## Comics and many-panel boards
+
+From scenario-labs/skills (MIT).
+
+- **Same blocks every panel.** The character, place and style blocks are pasted the same, byte for byte. A change that lasts (a scar, new clothes) means a new sheet, never a note added to one panel.
+- **Never make a panel from the last panel.** Every panel starts from the sheets.
+- **Ask for the whole page** when the story reads as pages; a panel at a time for a webtoon or anything to be animated.
+- **Fix the clause, not the history.** Rewrite the line that failed; never add a list of past corrections. Two failed rewrites: write the fault down and move on.
+- **Proof first:** proofs at the middle quality (about a tenth of the price), then a fresh final. Never edit a proof into a final.
+- **A page holds** 3 to 5 panels, one dominant panel, and a grid that changes from page to page.
+- **Clear pages:** 40 to 70 words a page (under 25 explains nothing, over 90 shrinks the lettering), 15 words or fewer a balloon, 2 balloons or fewer a panel, captions in fewer than half the panels. Cover the art: do the words still make sense? Cover the words: does the art?
+- **Plain twin test:** make the same page from a plain prompt. Yours must differ at a glance in at least 4 of line, palette, value, composition, surface and acting.
+- **Caps:** at most 4 top-quality tries a page. Capped runs dropped from 3.9 tries a page to 0.6, and from 199 to 43 minutes.
+- **Review in three piles:** obvious faults, worth a look, small. Mark hands, grip, gaze, counts and scale as pass, fail or cannot tell.
+- **For print:** a page count in multiples of 4, nothing important across the fold, a checksum list of every page, a full-quality and a light PDF.
+- **Board sheets:** size the sheet so its smallest caption can still be read. A 1920 px board left captions about 10 px tall.
 
 ## No slop in boards
 

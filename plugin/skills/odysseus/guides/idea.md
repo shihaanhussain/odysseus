@@ -120,6 +120,18 @@ A topic is not an idea. "Octopuses" is a topic; "why octopuses die right after t
 
 Write five or six angles for your topic, then pick the one that only you can make best.
 
+## Options that are really different
+
+From scenario-labs/skills (MIT). Before showing choices, write the obvious answer down, and the answer that only dodges the obvious. Neither goes on the list.
+
+- **Keep the plain version** as a control, so each option is judged against it.
+- **Ways to move away from it:** flip a limit, add a limit, join two unrelated worlds, keep the purpose and change the surface, follow a chain of associations a few links out.
+- **Write 5 to 10, drop the most likely ones,** and keep options from near, middle and far.
+- **Show 3 or 4 that rule each other out,** on a named axis, with labels of the same form. No filler option.
+- **Each option:** a title, what it aims for, when it wins, when it fails, and how likely it is to work.
+- **Show what you threw away,** offer "none of these", and ask for the pick before the reason. Ask what they would steal from the others.
+- **Change the order** of options each round, so the first is not always picked.
+
 ## Sharpen the idea
 
 A first idea is usually too broad. Make it:
