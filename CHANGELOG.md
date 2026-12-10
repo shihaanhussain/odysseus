@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.75.0
+
+- **Pixel and paper styles get a free way to be made in code.** Two open-source (MIT) skills by xikhar join the tool advisor with a guide each: **pixelcore** (`guides/tools/pixelcore.md`), a WebGL2 engine that makes lit, layered pixel loops, playable levels and character sheets, light computed and snapped to a palette, for the 13 pixel styles; and **papercraft** (`guides/tools/papercraft.md`), pop-up paper dioramas built in three.js and rendered to a Reel, square or 4K with paper sounds, for the 12 paper, pop-up and diorama styles. **Papertrails**, the playable paper world papercraft was distilled from, is the quality bar for those styles and, with its licence line, a source of background plates. `advise.mjs` offers all three when the job names pixel or paper work.
+- **The launch film says 5,021.** The opening line was re-voiced in the same Fish voice, the old line lifted out of the mix with voice separation so the music under it stays, and the counter re-rendered (`docs/films/launch.mp4`).
+
 ## 3.74.2
 
 - **A/B taste check: a kept opening makes the hook a tie.** Tried for real: the Odyssey Short rewritten on two blind critics' notes, then judged blind against the posted version. Both critics picked the rewrite (6 of 6 and 4 of 6) and both said the hook was really a tie, since the two open with the same lines. When both scripts open with the same two sentences, the brief now asks for "HOOK: tie" and a rewrite needs three of the other five qualities.
