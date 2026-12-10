@@ -13,7 +13,8 @@ run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "q
 run('mix', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--mix', 'film-noir', '--subject', 'a market');
 run('plan', /Accept it only/i, S('find.mjs'), '--video', 'stick-figure', '--subject', 'why the sky is blue', '--seconds', '30', '--shape', '9:16');
 run('megamind: capture, tray till the yes, broken promise sent back, recall, ladder, graph', /megamind self-test: ok/, S('megamind.mjs'), 'test');
-run('lab: ease-in read, grade, hit offset, wrong attempt exits 2, tray till the yes', /lab self-test: ok/, S('lab.mjs'), 'test-self');
+// the Lab renders and studies a dozen clips (about 2 min alone), so it gets 10 min, not run()'s 4
+{ const q = spawnSync(process.execPath, [S('lab.mjs'), 'test-self'], { cwd: root, encoding: 'utf8', timeout: 600000 }), t = q.stdout + q.stderr, ok = q.status === 0 && /lab self-test: ok/.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'lab: ease-in read, grade, hit offset, wrong attempt exits 2, tray till the yes, layers, tool pick', ok ? '' : '\n' + t.slice(-800)) }
 run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
 { // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
   const td = path.join(root, 'taste test'), sc = path.join(td, 'script.txt'), an = path.join(td, 'taste', 'answers.md');

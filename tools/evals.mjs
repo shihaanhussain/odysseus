@@ -160,7 +160,7 @@ const rules = RULES.map(([id, what, re, isCore]) => ({ id, what, core: !!isCore,
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-evals-')), env = { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'brain') };
 fs.mkdirSync(env.ODYSSEUS_BRAIN);
 const fillDept = (p, k) => { run('agents.mjs', ['department', k, p]); const f = path.join(p, 'departments', k + '.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked, see brief.md')); };
-const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 120000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+const run = (s, args) => { const r = spawnSync(process.execPath, [path.join(skill, 'scripts', s), ...args], { encoding: 'utf8', env, cwd: skill, timeout: 600000 }); // the Lab self-test alone takes about 2 min return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 let proj = '';
 const CMDS = [
   ['find a style by name', () => run('find.mjs', ['warli']), r => /warli/i.test(r.out)],
