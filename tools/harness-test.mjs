@@ -252,6 +252,11 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     refuse('voices: a cloned voice with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--out', 'vo2', '--url', url, '--poll', '50');
     const vp = path.join(root, 'voice project'); fs.mkdirSync(vp, { recursive: true }); fs.writeFileSync(path.join(vp, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Sam Hale | narration | signed release 2026-12-10 |\n');
     run('voices: the same clone with a consent row is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo3', '--url', url, '--poll', '50');
+    // a singing voice: a guide vocal fed to a singer or voice-conversion model is the singer's voice, so the same consent applies
+    fs.writeFileSync(path.join(root, 'sing wf.json'), JSON.stringify({ 6: { class_type: 'DiffSingerInference', inputs: { lyrics: 'x' } }, 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'vo' } } }));
+    run('voices: the maker adds a singer template', /added template singer/, S('local.mjs'), 'templates', 'add', 'singer', 'sing wf.json', '--slots', 'prompt=6.lyrics,guide=10.audio');
+    refuse('voices: a guide vocal sung through a singer model with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'singer', '--prompt', 'la la', '--guide', 'sam.wav', '--out', 'vo5', '--url', url, '--poll', '50');
+    run('voices: with the singer\'s consent row the song is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'singer', '--prompt', 'la la', '--guide', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo6', '--url', url, '--poll', '50');
     refuse('voices: a 6 s take for a 30-word line is flagged short', /short/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'x', '--line', Array(30).fill('word').join(' '), '--out', 'vo4', '--url', url, '--poll', '50');
     for (const s of ['dialogue', 'music', 'effects']) sine(s + '.wav', 2);
     await extra({ 13: { audio: ['dialogue', 'music', 'effects'].map(s => ({ filename: s + '.wav', subfolder: '', type: 'output' })) } });
@@ -590,6 +595,28 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(V, 'piano.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 2) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` viz: the piano video runs as long as its audio (${d} s)`); }
   run('viz: note keys for Blender at the frame rate asked', /5 notes at 24 fps/, S('viz.mjs'), 'keys', path.join(V, 'tune', 'score.mid'), '--out', path.join(V, 'keys.json'));
   { let ok = false; try { const k = JSON.parse(fs.readFileSync(path.join(V, 'keys.json'), 'utf8')).notes, g = k.find(n => n.name === 'G4'), kick = k.find(n => n.name === 'kick'); ok = g.frame_on === 24 && g.frame_off === 36 && kick && kick.frame_on === 0; } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' viz: G4 keyed on at frame 24 and off at 36, the kick named'); }
+}
+{ // sung lyrics: the known words aligned to what a recogniser heard, missing words timed by their neighbours, a line with nothing heard flagged
+  const Y = path.join(root, 'lyrics'); fs.mkdirSync(Y, { recursive: true });
+  fs.writeFileSync(path.join(Y, 'lyrics.txt'), 'The sun is rising slow\nOver the silver sea\n\n[chorus]\nHold on to me tonight\n');
+  const w = (t, s, d = 0.3) => { const f = x => `00:00:${String(Math.floor(x)).padStart(2, '0')},${String(Math.round((x % 1) * 1000)).padStart(3, '0')}`; return { text: ' ' + t, timestamps: { from: f(s), to: f(s + d) } } };
+  // heard: "son" for "sun", "is" missed, line 2 heard with an extra word, line 3 never heard (only a hum)
+  fs.writeFileSync(path.join(Y, 'heard.json'), JSON.stringify({ transcription: [w('The', 1.0), w('son', 1.4), w('rising', 2.2), w('slow', 2.8, 0.6), w('oh', 4.0), w('Over', 5.0), w('the', 5.5), w('silver', 6.0), w('sea', 6.6, 0.8), w('mm', 9.0)] }));
+  run('lyrics: timed to the voice, the unheard line flagged', /3 lines, 14 words: 8 heard, 6 timed by their neighbours[\s\S]*line 3 \("Hold on to me tonight"\): nothing heard/, S('lyrics.mjs'), 'time', path.join(Y, 'lyrics.txt'), '--words', path.join(Y, 'heard.json'), '--out', path.join(Y, 'song.ass'), '--srt', path.join(Y, 'song.srt'));
+  { const a = fs.existsSync(path.join(Y, 'song.ass')) ? fs.readFileSync(path.join(Y, 'song.ass'), 'utf8') : '', d = a.split('\n').filter(l => l.startsWith('Dialogue:')), srt = fs.existsSync(path.join(Y, 'song.srt')) ? fs.readFileSync(path.join(Y, 'song.srt'), 'utf8') : '';
+    const ok = d.length === 3 && /^Dialogue: 0,0:00:01\.00,/.test(d[0]) && /\\k\d+\}sun/.test(d[0]) && /\\k\d+\}is/.test(d[0]) && /^Dialogue: 0,0:00:05\.00,/.test(d[1]) && !/chorus/.test(a) && /00:00:01,000 --> /.test(srt);
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lyrics: an ASS with a karaoke beat per word from the true lyrics, and an SRT'); }
+  refuse('lyrics: no words heard and no recogniser is a plain refusal', /whisper|words/, S('lyrics.mjs'), 'time', path.join(Y, 'lyrics.txt'), '--words', path.join(Y, 'none.json'));
+}
+{ // music prompt craft: a song prompt with lyrics but no section tags, or one that names an artist, is flagged; a full one passes
+  const P = path.join(root, 'musicprompt'); fs.mkdirSync(P, { recursive: true });
+  fs.writeFileSync(path.join(P, 'bad.txt'), 'pop song in the style of Taylor Swift, piano\nI walked the road alone\nthe night was cold and long\nI kept your letter close\nand sang our only song\n');
+  fs.writeFileSync(path.join(P, 'good.txt'), 'warm indie pop, 120 bpm, piano and soft drums, breathy female voice\n[Verse]\nI walked the road alone\nthe night was cold and long\n[Chorus]\nI kept your letter close\nand sang our only song\n');
+  refuse('music prompt: lyrics with no section tags and an artist name are flagged', /section tags[\s\S]*artist[\s\S]*tempo/, S('make.mjs'), '--lint', path.join(P, 'bad.txt'), '--model', 'suno');
+  run('music prompt: a full Suno prompt passes', /ok/, S('make.mjs'), '--lint', path.join(P, 'good.txt'), '--model', 'suno');
+  run('music prompt: a full ACE-Step prompt passes', /ok/, S('make.mjs'), '--lint', path.join(P, 'good.txt'), '--model', 'acestep');
+  fs.writeFileSync(path.join(P, 'nocomma.txt'), 'a warm indie pop song at 120 bpm with piano\n');
+  refuse('music prompt: ACE-Step wants comma tags', /comma/, S('make.mjs'), '--lint', path.join(P, 'nocomma.txt'), '--model', 'acestep');
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.

@@ -126,6 +126,35 @@ node scripts/compose.mjs make score.json --out score
 
 Built from: [owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill) (MIT), a score as editable notes with stems; [claw-works/muser](https://github.com/claw-works/muser) (Apache-2.0), JSON to WAV and MIDI with a loudness report; [djgene01/ChipTuneStudio](https://github.com/djgene01/ChipTuneStudio) and [uilianks/chirp](https://github.com/uilianks/chirp) (MIT), chip waves; [Metacreation-Lab/MIDI-GPT](https://github.com/Metacreation-Lab/MIDI-GPT) (MIT) and [asigalov61/tegridy-tools](https://github.com/asigalov61/tegridy-tools) (Apache-2.0), multitrack MIDI; [tskovlund/mcp-score](https://github.com/tskovlund/mcp-score) and [ghchen99/mcp-musescore](https://github.com/ghchen99/mcp-musescore) (MIT), notation; [brightlikethelight/music21-mcp-server](https://github.com/brightlikethelight/music21-mcp-server) (MIT), reading keys and chords; [emicklei/melrose](https://github.com/emicklei/melrose) (MIT), a melody written in code; [cloudoyx/any-audio](https://github.com/cloudoyx/any-audio) (MIT), a multitrack score; [DECRUX9812/hermes-plugin-gameforge](https://github.com/DECRUX9812/hermes-plugin-gameforge) (MIT), mood to chords, melody and stems; ideas only: [vkfolio/tonefold](https://github.com/vkfolio/tonefold), [the0cp/beatflow-skill](https://github.com/the0cp/beatflow-skill), [micooz/ossia](https://github.com/micooz/ossia), [4321ba/MeloMIDI](https://github.com/4321ba/MeloMIDI) and [rrampoldi/PDida](https://github.com/rrampoldi/PDida) (GPL-3.0); [renoise/pattrns](https://github.com/renoise/pattrns), [linxule/mcp-music-studio](https://github.com/linxule/mcp-music-studio) and [p-poss/dj-claude](https://github.com/p-poss/dj-claude) (AGPL-3.0); [jjazzboss/JJazzLab](https://github.com/jjazzboss/JJazzLab) and [monetjoe/EMelodyGen](https://github.com/monetjoe/EMelodyGen) (LGPL); [xiaoyang111222/timeline-bgm](https://github.com/xiaoyang111222/timeline-bgm) and [YuriSizov/gdsion](https://github.com/YuriSizov/gdsion) (no clear licence).
 
+### Driving a DAW
+
+For a score that needs real instruments, mixing by hand or a producer's polish, hand it to a DAW, and let an assistant drive it where the DAW has an MCP server.
+
+- **The hand-off:** `compose.mjs make` writes `score.mid` (one track a part) and `stems/`; open the MIDI in the DAW and put instruments on each track.
+- **Free first:** REAPER (a free, full trial; reaper-mcp drives it), Bitwig's open alternative openwig, or MuseScore for notation. **Paid, opt-in:** Ableton Live (ableton-mcp servers, AbletonBridge), Logic Pro (logic-pro-mcp), the Serum synth (serum-mcp). Odysseus only plugs into what the maker already has.
+- **Back to the film:** export stems from the DAW, then `mix.mjs` sets them under the voice and `beats.mjs` checks the cuts still land.
+
+Built from: [xiaolaa2/ableton-copilot-mcp](https://github.com/xiaolaa2/ableton-copilot-mcp), [Goldwaterfung/Stratawright](https://github.com/Goldwaterfung/Stratawright), [TwelveTake-Studios/reaper-mcp](https://github.com/TwelveTake-Studios/reaper-mcp), [MongLong0214/logic-pro-mcp](https://github.com/MongLong0214/logic-pro-mcp), [wstierhout/ableton-live-mcp](https://github.com/wstierhout/ableton-live-mcp), [glincker/ableton-skills](https://github.com/glincker/ableton-skills), [Celian-mrc/serum-mcp](https://github.com/Celian-mrc/serum-mcp) (MIT); ideas only: [miskibin/synkopa](https://github.com/miskibin/synkopa) (AGPL-3.0), [Conceptual-Machines/magda-core](https://github.com/Conceptual-Machines/magda-core), [Axyom/openwig](https://github.com/Axyom/openwig) (GPL-3.0), [hidingwill/AbletonBridge](https://github.com/hidingwill/AbletonBridge) (no clear licence).
+
+### Prompting a music model
+
+A song prompt is a style line and, for a song with words, lyrics marked in sections:
+
+```
+warm indie pop, 120 bpm, piano and soft drums, breathy female voice
+[Verse]
+I walked the road alone
+[Chorus]
+I kept your letter close
+```
+
+- **The style line:** genre, tempo (bpm), two or three instruments, the voice and the mood. ACE-Step reads it as comma-separated tags.
+- **Sections:** `[Verse]`, `[Chorus]`, `[Bridge]`, `[Outro]` give the song a shape and bring the chorus back.
+- **No artist names:** models refuse or copy them; describe the sound instead. What to leave out goes in Suno's Exclude styles box, not in the prompt.
+- **Check it:** `node scripts/make.mjs --lint prompt.txt --model suno` (or `acestep`) flags missing sections, artist names, no tempo and no instruments. Keep the prompt on the song card (`music.mjs make` writes one).
+
+Built from: [bitwize-music-studio/claude-ai-music-skills](https://github.com/bitwize-music-studio/claude-ai-music-skills) (CC0), [Vocaler-AI/music-skills](https://github.com/Vocaler-AI/music-skills) (MIT); ideas only: [mttkllr/suno-field-guide](https://github.com/mttkllr/suno-field-guide) (no clear licence).
+
 ### Where it is allowed
 
 | Source | Safe for | Watch out for |
