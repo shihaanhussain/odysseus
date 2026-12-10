@@ -85,6 +85,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 |---|---|
 | A hook that sells a different video than the ending pays | story analyst (idea); `coldread.mjs check` PROMISE vs PAID |
 | A stranger lost in the first 15 seconds | `coldread.mjs check` (refuses) |
+| A script that is understood and breaks no rule, but is not good | `taste.mjs check` (a blind critic's scores, each with its quoted line) |
 | A dead stretch over 4 s, a bored viewer at 10 s | `pace.mjs`; `coldread.mjs check` BORED |
 | A script that tells everything and says nothing | big-picture reader: the first and last line alone tell what it is |
 | A skipped step the result depends on | subject expert (research); the stranger (screen) explains the order of work |

@@ -420,6 +420,21 @@ Run `node scripts/script.mjs --check script.txt --seconds <length>`. It prints:
 - the reading level (aim for school year 6 to 8)
 - chatbot phrases and how many "and then" joins
 
+### Check its taste with a blind critic
+
+The checks above catch rule-breaking and the cold read catches confusion. Neither can tell a good script from a dull one: that takes a reader. `node scripts/taste.mjs brief script.txt` writes a brief for a critic who has seen nothing else (a fresh subagent, another model, or a person who has not read it). They score six qualities from 1 to 5 and quote the line behind each score:
+
+- **HOOK:** would you keep watching after the first line?
+- **SPECIFIC:** exact, picturable detail rather than general talk.
+- **SURPRISE:** a turn you did not see coming.
+- **VOICE:** one real person talking, not a template.
+- **EARNED:** the ending pays off the start without explaining itself.
+- **TIGHT:** nothing could be cut without loss.
+
+They also name the line where they would swipe away, the best line, the weakest line with a rewrite, and SHIP or REWRITE. `node scripts/taste.mjs check script.txt` refuses a quality under 3, an average under 3.5, a swipe in the first fifth, a REWRITE, and any score whose quoted line is not really in the script (a review written without reading is caught like a weak script). The watchdog runs it at the script stage.
+
+For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
+
 ### Check it against a writer
 
 Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:
