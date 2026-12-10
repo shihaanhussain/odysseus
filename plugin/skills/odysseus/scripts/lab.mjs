@@ -564,7 +564,7 @@ async function selfTest() {
 // ---------------------------------------------------------------- the command (last, so every helper above is defined)
 const cmd = (() => { try { return fs.realpathSync(path.resolve(process.argv[1] || '')) === fs.realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })() ? pos[0] || '' : null;   // null when imported
 if (cmd === null) { /* imported: the exports only */ }
-else if (cmd === 'test-self') { await selfTest(); process.exit(0); }
+else if (cmd === 'test-self') { if (!(await import('./brain-store.js')).sqliteOk()) fail('The Lab needs Node 22.5 or newer (node:sqlite).'); await selfTest(); process.exit(0); }
 else if (cmd === 'test') await test(pos[1], pos[2], pos[3]);
 else if (cmd === 'better') await better(pos[1]);
 else if (cmd === 'plan') await plan(pos[1]);
