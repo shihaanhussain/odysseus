@@ -151,6 +151,8 @@ if (cmd === 'status' || !cmd) {
   const borrow = opt('--borrow');
   d.prepare('UPDATE studies SET matches = ?, borrow = COALESCE(?, borrow) WHERE id = ?').run(a[2] || '', borrow, +a[1]);
   B.remember(d, 'study', `Study #${a[1]} matches ${a[2]}` + (borrow ? '; borrow ' + borrow : ''), { source: 'study ' + a[1] });
+  try { const st = d.prepare('SELECT title FROM studies WHERE id = ?').get(+a[1]), sn = B.node(d, 'study', '#' + a[1], `study #${a[1]}: ${st ? st.title : ''}`); // Megamind: the study and the styles it matched
+    for (const x of (a[2] || '').split(',').map(y => y.trim()).filter(Boolean)) B.link(d, sn, 'matched', B.ensure(d, 'style', x), { source: 'brain.mjs match' }); } catch { }
   say('Saved. Build it with: node scripts/brain.mjs crew ' + a[1]);
 } else if (cmd === 'lesson') {
   const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');

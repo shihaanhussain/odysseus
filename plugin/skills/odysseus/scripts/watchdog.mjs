@@ -11,6 +11,8 @@
 //   node scripts/watchdog.mjs log <folder>                                 every verdict so far
 // Every flagged frame (frames.mjs: flash, stub, freeze, jitter, dup, lazy) and every held still must be named in the notes with why it is meant,
 // or the verdict refuses. So must every check that did not run (UNCHECKED: its tool missing or offline): "<tool> not run: <why>".
+// Every review also runs the promise check (what project.json and the brief chose is what was made: "promised X, made Y" goes back),
+// and feeds Megamind: the yes commits the stage's tray into memory (guides/megamind.md).
 // A cut or an export also needs the second opinion (watchdog/<stage>-second.md: SECOND VERDICT: agree, signed, quoting a timestamp or a line).
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -161,6 +163,14 @@ function review(k, dir) {
     else ran.push('voice sync (sync.mjs): no sound/voice.* stem (a film with no voice, or name the stem voice.wav)');
     if (k !== 'edit') measured('the sound, measured: mastering, bed under the voice, air, hits, clipping (soundcheck.mjs)', 'soundcheck.mjs', [film, '--json', path.join(wd, `${k}-sound.json`), ...(pj(d).silent ? ['--silent-ok'] : [])], /^.*(with a voice|no voice):.*$/m, 'the ear check stands: the sound pass with good headphones');
   }
+  // the promise check: what was chosen is what was made (guides/megamind.md)
+  const pr = promises(k, d); bad.push(...pr.bad); for (const [key, why] of pr.open) notRun(key, why);
+  if (pr.kept.length) ran.push('promises kept: ' + pr.kept.join(', '));
+  // Megamind: a broken promise is stored at once (the watchdog's finding); the other refusals and the checks that ran wait in the tray
+  mega((B, db) => { const pn = path.basename(d);
+    for (const l of pr.bad) B.fault(db, { project: pn, stage: k, text: l, check: 'promise check', rel: 'sent_back', type: 'promise', source: 'watchdog.mjs review' });
+    for (const l of bad.filter(x => !pr.bad.includes(x))) B.trayAdd(db, pn, k, { t: 'fault', text: l, check: (l.match(/\(([\w-]+\.mjs[^)]*)\)/) || [, 'watchdog.mjs review'])[1], src: 'watchdog.mjs review' });
+    for (const r of ran) { const c = (r.match(/\(([\w-]+\.mjs[^)]*)\)/) || [])[1]; if (c) B.trayAdd(db, pn, k, { t: 'used', kind: 'check', key: c, src: 'watchdog.mjs review' }); } });
   // 3. write the review page
   const fresh = latestChange(d, stage.files || []), now = Date.now();
   const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), ...(toName.length ? ['', '## Frames to account for (each timecode named in the notes as meant, with why, or it is refused)', ...toName.map(x => '- ' + x)] : []), ...(unchecked.length ? ['', '## UNCHECKED (a check that did not run is not a pass: install the tool and review again, or write a notes line "<tool> not run: <why>" in the maker\'s words)', ...unchecked.map(x => '- ' + x)] : []), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : 'pending'}`, ''];
@@ -170,6 +180,42 @@ function review(k, dir) {
   if (bad.length) { console.log(`REFUSED: ${bad.length} problem(s). Sent back to the ${k} agent; fix them and hand in again. Nothing reaches the maker.`); process.exit(2); }
   console.log(`The checks that ran pass${unchecked.length ? `; ${unchecked.length} did not run (UNCHECKED above): each needs its "not run: <why>" line in the notes before the yes` : ''}. Now the executive's own look: answer the hard questions in ${path.join('watchdog', k + '.md')}, then node scripts/watchdog.mjs verdict ${k} ${d} --approve, or --back "notes".`);
   process.exit(0);
+}
+
+// Megamind (guides/megamind.md): the review's refusals and the checks it ran wait in the tray; a send-back and a broken promise are the
+// watchdog's own finding and are stored at once; the yes commits the tray. A failure here never stops the watchdog.
+let MB = null, MD = null;
+if (cmd === 'review' || cmd === 'verdict') try { MB = await import('./brain-store.js'); MD = MB.sqliteOk() ? await MB.open() : null; } catch { MD = null; }
+const mega = f => { try { if (MD) f(MB, MD); } catch (e) { console.error('(Megamind not updated: ' + e.message + ')'); } };
+
+// the promise check: what was chosen (project.json picks, the brief) is what was made. A mismatch goes back as "promised X, made Y";
+// a promise no code can check is listed UNCHECKED, never passed. A pick changed without the maker's yes is a suggestion, and goes back too.
+function promises(k, d) {
+  const { b, p } = brief(d), picks = p.picks || {}, bad = [], open = [], kept = [], line = re => ((b.match(re) || [])[1] || '').trim();
+  for (const [w, s] of Object.entries(p.suggested || {})) if (!s.yes) bad.push(`promised ${w} "${s.from}", made "${s.to}": a suggestion with no yes from the maker (once they agree: node scripts/project.mjs pick ${w} ${s.to} --yes; or go back to ${s.from})`);
+  const method = picks.method || p.method || line(/^\**(?:Story method|Method|Viral style):?\**:?\s*([a-z0-9-]+)/mi);
+  if (k === 'script' && method) { const f = path.join(d, 'script.txt'), t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    if (method !== 'open-close') open.push(['promise method', `the method "${method}" has no code check yet; read script.txt against its beats (script.mjs --method ${method})`]);
+    else if (!/\[OPEN:/.test(t) || !/\[CLOSE:/.test(t)) bad.push('promised method open-close, made a script with no [OPEN]/[CLOSE] chain');
+    else if (run('script.mjs', ['--check', f, '--story']).status === 2) bad.push('promised method open-close, made a script that fails script.mjs --check script.txt --story');
+    else kept.push('method open-close'); }
+  const style = picks.style || picks.look, made = (line(/^\**Look:?\**:?\s*(.+)$/mi).match(/[a-z0-9]+(?:-[a-z0-9]+)+/) || [])[0];
+  if (k === 'look' && style) { if (!made) bad.push(`promised style ${style}, made a Look line with no library slug`); else if (made !== style) bad.push(`promised style ${style}, made ${made}`); else kept.push('style ' + style); }
+  if (k === 'sound' && picks.voice) { const sd = path.join(d, 'sound'), txt = [...(fs.existsSync(sd) ? fs.readdirSync(sd).filter(f => /\.(md|txt|json)$/i.test(f)).map(f => path.join(sd, f)) : []), path.join(d, 'say.md')].filter(fs.existsSync).map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    if (txt.toLowerCase().includes(String(picks.voice).toLowerCase())) kept.push('voice ' + picks.voice); else open.push(['promise voice', `the voice "${picks.voice}" is named in no file in sound/ (say which voice made the take in sound/voice-direction.md)`]); }
+  const film = ['finish', 'package'].includes(k) ? newest(d, 'out', VIDEO) : null;
+  if (film) {
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', film], { encoding: 'utf8' });
+    if (pr.status !== 0) open.push(['promise length', 'ffprobe could not read the film, so its length and shape are not checked']);
+    else { const j = JSON.parse(pr.stdout), dur = +j.format.duration, st = (j.streams || [])[0], sh = String(p.shape || '').match(/(\d+)\s*[:x]\s*(\d+)/);
+      if (p.seconds && Math.abs(dur - p.seconds) > Math.max(3, p.seconds * 0.2)) bad.push(`promised about ${p.seconds} s, made ${dur.toFixed(1)} s`); else if (p.seconds) kept.push('length');
+      if (sh && st && Math.abs(st.width / st.height - sh[1] / sh[2]) > 0.02) bad.push(`promised shape ${sh[1]}:${sh[2]}, made ${st.width}x${st.height}`); }
+    let sid = picks.study || p.study; try { if (!sid && p.channel) sid = JSON.parse(fs.readFileSync(path.join(path.resolve(d, p.channel), 'channel.json'), 'utf8')).reference?.study; } catch { }
+    if (sid) { const c = run('brain.mjs', ['compare', String(sid), film]);
+      if (c.status === 2) bad.push(`promised the format of study #${sid}, made a film that misses it (brain.mjs compare ${sid}: ${(c.stdout.match(/^\| [^|]+ \| [^|]+ \| [^|]+ \| NO \|$/gm) || []).map(l => l.split('|')[1].trim()).join(', ') || 'see its table'})`);
+      else if (c.status === 0) kept.push('study #' + sid); else open.push(['promise study', `brain.mjs compare ${sid} could not run: ${(c.stdout + c.stderr).trim().split('\n')[0].slice(0, 120)}`]); }
+  }
+  return { bad, open, kept };
 }
 
 // the second opinion is the critic's (critic.mjs, the 28th agent): a reviewer who has seen nothing else, another model or a person
@@ -187,6 +233,8 @@ if (cmd === 'verdict') {
     if (o.back === true) { console.error('Say what is wrong: --back "0:42 the cut lands two frames late; the hook promises X and the picture shows Y"'); process.exit(1); }
     save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...(w || {}), verdict: 'sent back', notes: String(o.back), decided: Date.now() } }; q.redo = { ...(q.redo || {}), [k]: 'The watchdog sent it back: ' + o.back }; const i = KEYS().indexOf(k); for (const x of KEYS().slice(i)) for (const f of ['approved', 'done', 'auto', 'handedIn', 'pendingWatchdog']) if (q[f]) delete q[f][x]; });
     const f = path.join(d, 'watchdog', k + '.md'); if (fs.existsSync(f)) fs.appendFileSync(f, `\nVERDICT: sent back (${new Date().toISOString().slice(0, 10)})\n${o.back}\n`);
+    // the watchdog's reasons are already reviewed: each line is a fault at this stage, stored at once; the tray stays pending
+    mega((B, db) => { for (const l of String(o.back).split(/\n|;\s+/).map(x => x.trim()).filter(Boolean)) B.fault(db, { project: path.basename(d), stage: k, text: l, check: 'watchdog', rel: 'sent_back', source: 'watchdog.mjs verdict --back' }); });
     console.log(`Sent back to the ${k} agent with the watchdog's notes. It comes back here after the fix: node scripts/agents.mjs brief ${k} ${d}`); process.exit(0);
   }
   if (o.approve) {
@@ -208,6 +256,9 @@ if (cmd === 'verdict') {
     if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (!/^(Signed|By):\s*\S/m.test(s)) { console.error(`The second opinion is not signed: who gave it? critic.mjs run signs it with the model's name; a person writes "By: <name>" under their verdict. An unsigned agreement is the first reviewer agreeing with themselves.`); process.exit(2); } { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
     save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now() } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
+    // the yes commits this stage's tray into memory, and links the project to what it used (project.json picks)
+    if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; B.commitTray(db, pn, k, 'watchdog yes');
+      for (const [w, kind] of [['look', 'style'], ['style', 'style'], ['voice', 'tool'], ['music', 'tool'], ['tool', 'tool'], ['skill', 'tool']]) if (P[w]) B.link(db, B.ensure(db, 'project', pn), 'used', B.ensure(db, kind, P[w]), { source: 'watchdog.mjs verdict (project.json picks)' }); });
     console.log(`The watchdog approved ${k}. It may now reach the maker: node scripts/agents.mjs go ${d}`); process.exit(0);
   }
   usage();

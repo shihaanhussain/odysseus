@@ -260,6 +260,8 @@ const CMDS = [
   ['the brain is backed up', () => run('brain.mjs', ['status']), r => fs.existsSync(path.join(env.ODYSSEUS_BRAIN, 'backups')) && fs.readdirSync(path.join(env.ODYSSEUS_BRAIN, 'backups')).length > 0],
   ['the after-release call', () => run('loop.mjs', ['test']), r => /ok/.test(r.out) && r.code === 0],
   ['the brain', () => run('brain.mjs', ['test']), r => r.code === 0],
+  ['megamind', () => run('megamind.mjs', ['test']), r => r.code === 0],
+  ['lab', () => run('lab.mjs', ['test-self']), r => r.code === 0],
   ['the toolbox', () => run('toolbox.mjs', ['test']), r => r.code === 0],
   ['an ad channel scores clicks and sales', () => { const r = run('loop.mjs', ['channel', path.join(tmp, 'ads'), '--name', 'Eval ads', '--for', 'reels', '--kind', 'ad']); r.ch = fs.existsSync(path.join(tmp, 'ads/channel.json')) ? read(path.join(tmp, 'ads/channel.json')) : ''; return r; }, r => /"conv"/.test(r.ch) && /"offer"/.test(r.ch)],
   ['the board', () => run('loop.mjs', ['board', tmp]), r => fs.existsSync(path.join(tmp, 'board.html'))],

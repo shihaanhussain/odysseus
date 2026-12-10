@@ -11,7 +11,8 @@
 //        make, edit and sound once their checks pass). A failing check passes by hand only with --because, shown in status as "passed by hand"; a gate never does
 //   node scripts/project.mjs undo <stage> [folder]
 //   node scripts/project.mjs log [folder] --views 12000 --ctr 6.1 --retention 54 [--earned 42] [--note "..."]   record results (measure, money)
-//   node scripts/project.mjs pick <what> <value> [folder]   remember a choice: look, director, hook, thumb, music, voice, title (any word)
+//   node scripts/project.mjs pick <what> <value> [folder] [--yes]   remember a choice: look, director, hook, thumb, music, voice, title, method, study (any word);
+//        changing a choice already made is a suggestion until the maker says yes (--yes), and the watchdog holds it till then
 //   node scripts/project.mjs stage <stage> [folder]   one stage as JSON (used by agents.mjs)
 //   node scripts/project.mjs files [folder]           every stage's files in this video's folder
 //   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
@@ -235,9 +236,13 @@ if (cmd === 'done' || cmd === 'undo') {
 // ---- pick / files / learn
 if (cmd === 'pick') {
   const [what, value, dir] = rest; if (!what || !value) { console.error(`${S('project.mjs')} pick <what> <value> [folder]   e.g. pick look film-noir, pick hook question, pick thumb face-and-word`); process.exit(1); }
-  const d = find(dir), p = JSON.parse(read(d, 'project.json'));
-  p.picks = { ...(p.picks || {}), [what.toLowerCase()]: value };
+  const d = find(dir), p = JSON.parse(read(d, 'project.json')), w = what.toLowerCase(), was = (p.picks || {})[w];
+  p.picks = { ...(p.picks || {}), [w]: value };
+  // changing what was already chosen is a suggestion until the maker says yes (--yes): the watchdog's promise check holds it (guides/megamind.md)
+  if (was && was !== value && !o.yes) p.suggested = { ...(p.suggested || {}), [w]: { from: (p.suggested || {})[w]?.from || was, to: value } };
+  else if (p.suggested && (o.yes || (p.suggested[w] && p.suggested[w].from === value))) { delete p.suggested[w]; if (!Object.keys(p.suggested).length) delete p.suggested; }
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  if (p.suggested && p.suggested[w]) console.log(`This changes the ${w} chosen before ("${p.suggested[w].from}"): it is a suggestion until the maker says yes. With their yes: ${S('project.mjs')} pick ${w} ${value} ${rel(d)} --yes`);
   console.log(`Picked ${what}: ${value}. Picks: ${Object.entries(picksOf(d)).map(([k, v]) => k + ' ' + v).join(', ')}`); process.exit(0);
 }
 if (cmd === 'stage') {
