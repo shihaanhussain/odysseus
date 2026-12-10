@@ -410,6 +410,7 @@
     "code": "angle = a0 + speed*t; position on a circle; lookAt the subject.",
     "ffmpeg": "Not from a flat clip.",
     "ai": "Weak: faces warp on the far side. 'The camera circles slowly once around the couple at the same distance.'",
+    "real": "A real place or object: a Gaussian splat (nerfstudio splatfacto trains it on an NVIDIA 8 GB card, SuperSplat cleans it, Spark renders it in a three.js film; guides/tools/gaussian-splat.md, engines.mjs route). The camera circles on a fixed radius inside what the phone video saw.",
     "dept": { "camera": "Radius and speed.", "light": "No stands; light from above or practicals.", "sound": "Music swells; sound pans with the turn." },
     "reject": "A light stand or crew in frame, the subject drifts off centre, or the face warps.",
     "fits": ["love", "wonder", "power"], "styles": "360-orbit"
@@ -608,6 +609,7 @@
     "code": "Spline path with banking.",
     "ffmpeg": "Join clips with hidden cuts (see oner).",
     "ai": "'One continuous flight through the open window, across the kitchen, and out the back door.' Check for melting walls.",
+    "real": "A real location: a Gaussian splat of the place (nerfstudio splatfacto to train on an NVIDIA 8 GB card, SuperSplat to clean, Spark to render in a three.js film; guides/tools/gaussian-splat.md, engines.mjs route). Fly only where the phone video went.",
     "dept": { "camera": "Path and speed.", "light": "Exposure across indoor and outdoor.", "edit": "Hide joins as in a oner.", "sound": "Whoosh at each gap, a bed through." },
     "reject": "A strobe of repeated objects, a visible join, or walls warping.",
     "fits": ["energy", "wonder", "ad"], "styles": "drone-fpv-one-take"
