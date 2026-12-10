@@ -34,6 +34,7 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
     run('taste: a rewrite that wins three of five with a tied hook passes', /wins 3 of 5[\s\S]*hook a tie/, S('taste.mjs'), 'check', sc);
   }
 }
+run('rebuild: only changed steps and what follows them run, hand patches and failures caught', /rebuild self-test: ok/, S('rebuild.mjs'), 'test');
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('planned lists: a bare time or a vague reason is refused, checked moments are read', /planned self-test: ok/, S('planned.mjs'), 'test');
 run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
