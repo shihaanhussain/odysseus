@@ -210,6 +210,34 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   put(r => r.push(row({}), row({}))); refuse('coverage: a find listed twice fails', /twice/, C, '--file', cf, '--skill', skill);
   put(r => r.push(row({ abilities: [] }))); refuse('coverage: a built find with no ability fails', /no ability/, C, '--file', cf, '--skill', skill);
 }
+{ // character LoRA: a dataset from a character's pictures (repeats and blurred ones dropped), a config sized to the card, the face check
+  const pj = path.join(root, 'lora project'), pics = path.join(pj, 'cast', 'M1-mara-vell'); fs.mkdirSync(pics, { recursive: true });
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  for (let i = 0; i < 18; i++) ff('-f', 'lavfi', '-i', 'testsrc2=size=256x256:rate=1', '-frames:v', '1', '-vf', `hue=h=${i * 19},rotate=${i * 0.05}`, path.join(pics, `front-${i}.png`));
+  fs.copyFileSync(path.join(pics, 'front-0.png'), path.join(pics, 'copy-a.png')); fs.copyFileSync(path.join(pics, 'front-1.png'), path.join(pics, 'copy-b.png'));
+  ff('-i', path.join(pics, 'front-2.png'), '-vf', 'boxblur=8', path.join(pics, 'soft.png'));
+  fs.writeFileSync(path.join(pj, 'cast', 'M1-mara-vell.md'), '# Mara Vell\n\n- Name: Mara Vell\n- ID: M1\n');
+  run('lora: the dataset keeps 18 of 21 pictures, captioned with the trigger word', /18 pictures kept, 3 dropped[\s\S]*trigger word "maravell"/, S('lora.mjs'), 'dataset', pj, 'M1', '--trigger', 'maravell');
+  { const d = path.join(pj, 'lora', 'M1', 'dataset'), caps = fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.txt')) : [];
+    const ok = caps.length === 18 && caps.every(f => fs.readFileSync(path.join(d, f), 'utf8').startsWith('maravell, ')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lora: one caption per kept picture, each starting with the trigger word'); }
+  run('lora: the config is sized to a 16 GB card', /rank 16, 2000 steps, 768 px/, S('lora.mjs'), 'config', pj, 'M1', '--base', 'flux-schnell', '--vram', '16');
+  { const y = fs.existsSync(path.join(pj, 'lora', 'M1', 'config.yaml')) ? fs.readFileSync(path.join(pj, 'lora', 'M1', 'config.yaml'), 'utf8') : '';
+    const ok = /linear: 16/.test(y) && /steps: 2000/.test(y) && /resolution: \[768\]/.test(y) && /trigger_word: "maravell"/.test(y); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lora: the config carries the rank, steps, resolution and trigger word'); }
+  run('lora: training is only printed without the maker\'s yes', /not installed|Ask the maker/, S('lora.mjs'), 'train', pj, 'M1');
+  const few = path.join(root, 'lora few'); fs.mkdirSync(path.join(few, 'cast', 'M2-tom'), { recursive: true });
+  for (let i = 0; i < 10; i++) fs.copyFileSync(path.join(pics, `front-${i}.png`), path.join(few, 'cast', 'M2-tom', `p${i}.png`));
+  refuse('lora: ten pictures are refused, a LoRA needs fifteen', /Only 10 usable pictures/, S('lora.mjs'), 'dataset', few, 'M2');
+  fs.writeFileSync(path.join(pj, 'cast', 'M1-mara-vell.md'), '# Mara Vell\n\n- Look: a real person, the maker\'s friend\n');
+  refuse('lora: a real person with no consent row is refused', /real person[\s\S]*People and voices/, S('lora.mjs'), 'dataset', pj, 'M1');
+  fs.writeFileSync(path.join(pj, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| mara vell | all | yes, email 2026-12-10 |\n');
+  run('lora: the same real person with a consent row is accepted', /18 pictures kept/, S('lora.mjs'), 'dataset', pj, 'M1');
+  const stub = path.join(root, 'face stub.mjs'); fs.writeFileSync(stub, 'process.exit(process.argv[3].includes("drift") ? 2 : 0)');
+  fs.mkdirSync(path.join(root, 'tests good'), { recursive: true }); fs.mkdirSync(path.join(root, 'tests drift'), { recursive: true });
+  process.env.ODYSSEUS_FACE_SCRIPT = stub;
+  run('lora: test stills that hold the face pass', /holds M1's face/, S('lora.mjs'), 'check', pj, 'M1', '--ref', path.join(pics, 'front-0.png'), '--stills', path.join(root, 'tests good'));
+  refuse('lora: test stills where the face drifts fail', /does not hold M1's face/, S('lora.mjs'), 'check', pj, 'M1', '--ref', path.join(pics, 'front-0.png'), '--stills', path.join(root, 'tests drift'));
+  delete process.env.ODYSSEUS_FACE_SCRIPT;
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

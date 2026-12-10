@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Faster and smaller · Licences · Safety · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -93,6 +93,22 @@ node scripts/local.mjs sd --model models/z_image_turbo.safetensors --prompt "...
 
 Everything after `--` goes to sd-cli as it is: the separate text encoder and VAE files a model needs (its page in the stable-diffusion.cpp docs names the flags), `--cfg-scale`, or `-M vid_gen` for video. It also writes `still.png.local-run.json`.
 
+## Character LoRA
+
+A LoRA is a small add-on file trained on one character's approved pictures. With it, a local model draws that face in every shot, which a prompt alone cannot do. Make one for every recurring character before making a film's clips locally.
+
+1. **Pictures:** 15 to 40 approved stills of the character: front, three-quarter, profile, full body, several expressions, different light. `node scripts/lora.mjs dataset <project> <cast id>` collects them from the cast folder, drops exact repeats and blurred or flat pictures, and writes one caption per picture starting with a trigger word.
+2. **Consent:** a real person (the maker, a friend, an actor) needs their yes in the rights sheet under People and voices first. The dataset refuses without it.
+3. **Config:** `node scripts/lora.mjs config <project> <cast id> --base flux-schnell --vram 16` writes an ai-toolkit config sized to the card: rank 8 and 512 px on 8 GB, rank 16 and 768 px on 12 to 16 GB, rank 32 and 1024 px on 24 GB. FLUX.1 schnell is the tried base. The Wan 2.2 and Z-Image configs are untried, so check them against ai-toolkit's own examples first.
+4. **Train:** `node scripts/lora.mjs train <project> <cast id> --toolkit <folder>` prints the command. It runs only with `--go yes`, after the maker says yes, and ai-toolkit (MIT, github.com/ostris/ai-toolkit) is installed only after a yes. Training takes about an hour on 16 GB.
+5. **Check:** make 6 to 10 test stills with the LoRA in new poses, then `node scripts/lora.mjs check <project> <cast id> --ref <face> --stills <folder>`. Every still must pass the face gate (`face.mjs`). If it fails: add pictures where the face drifted, train longer, or lower the LoRA strength.
+
+**No time to train:** a one-picture reference adapter (IP-Adapter, PuLID or InstantID in ComfyUI) holds a face roughly, for one or two shots. It is weaker than a LoRA, and every frame still goes through the face gate.
+
+**Two characters in one still:** load both LoRAs and keep each to its own region (FreeFuse), or make each character apart and join them in the edit.
+
+Built from: [cocktailpeanut/fluxgym](https://github.com/cocktailpeanut/fluxgym) (MIT) and [Tavris1/AI-Toolkit-Easy-Install](https://github.com/Tavris1/AI-Toolkit-Easy-Install) (MIT), training settings by card size; [vavo/TagPilot](https://github.com/vavo/TagPilot) (MIT) and [vavo/lora-pilot](https://github.com/vavo/lora-pilot) (MIT), captions; [storyAura/BooruDatasetTagManagerPlus](https://github.com/storyAura/BooruDatasetTagManagerPlus) (MIT), [EnragedAntelope/youtube-screenshot-extractor](https://github.com/EnragedAntelope/youtube-screenshot-extractor) (MIT, own footage only) and [JsonMatrixLab/MATRIX-Qwen21-Dataset-Workflow](https://github.com/JsonMatrixLab/MATRIX-Qwen21-Dataset-Workflow) (Apache-2.0), picking pictures; [ralksta/ComfyUI-Photoshoot](https://github.com/ralksta/ComfyUI-Photoshoot) (MIT), pose and expression coverage; [yaoliliu/FreeFuse](https://github.com/yaoliliu/FreeFuse) (Apache-2.0), two characters in one still; [ArcAnima/ComfyUI-Anima-Ref-Adapter](https://github.com/ArcAnima/ComfyUI-Anima-Ref-Adapter) (Apache-2.0), one-reference adapters; [shootthesound/Fizgig](https://github.com/shootthesound/Fizgig) (Apache-2.0), [shootthesound/comfyUI-Realtime-Lora](https://github.com/shootthesound/comfyUI-Realtime-Lora) (MIT), [AcademiaSD/AcademiaSD_LoRAlab-TrainerStudio](https://github.com/AcademiaSD/AcademiaSD_LoRAlab-TrainerStudio) (MIT), [RedRayz/Kohya_lora_param_gui](https://github.com/RedRayz/Kohya_lora_param_gui) (MIT), [UNfukashigi/Anima-LoRA-Factory](https://github.com/UNfukashigi/Anima-LoRA-Factory) (Apache-2.0), [KohakuBlueleaf/LyCORIS](https://github.com/KohakuBlueleaf/LyCORIS) (Apache-2.0), [IvenKooLab/comfy-agent](https://github.com/IvenKooLab/comfy-agent) (MIT) and [thePloggy/CreatorOS-Studio](https://github.com/thePloggy/CreatorOS-Studio) (Apache-2.0), training flows; ideas only: [omnichar/OmniChar](https://github.com/omnichar/OmniChar) (GPL-3.0), [Akegarasu/lora-scripts](https://github.com/Akegarasu/lora-scripts) and [wochenlong/lora-scripts-next](https://github.com/wochenlong/lora-scripts-next) (AGPL-3.0), [bghira/SimpleTuner](https://github.com/bghira/SimpleTuner) (AGPL-3.0), [modl-org/modl](https://github.com/modl-org/modl) (AGPL-3.0), [FennelFetish/qapyq](https://github.com/FennelFetish/qapyq) (AGPL-3.0), [ArchAngelAries/TagScribeR](https://github.com/ArchAngelAries/TagScribeR) (GPL-3.0), [x-CK-x/Dataset-Curation-Tool](https://github.com/x-CK-x/Dataset-Curation-Tool) (GPL-3.0), [edenartlab/sd-lora-trainer](https://github.com/edenartlab/sd-lora-trainer).
+
 ## Faster and smaller
 
 The same model can run on a smaller card, or faster on a big one. Try these in this order and check one still or clip after each, because every step trades a little quality. `node scripts/local.mjs check` lists the speed add-ons a ComfyUI folder already has.
@@ -151,4 +167,4 @@ Built from: [neuregex/freefield](https://github.com/neuregex/freefield) (MIT), r
 
 ## What it does not fix
 
-Local models drift faces and props like paid ones, and an 8 GB card limits length and resolution. A recurring character needs a LoRA trained on the approved stills (a later addition to this guide); until then, keep the start still and the seed of each approved take and check every frame.
+Local models drift faces and props like paid ones, and an 8 GB card limits length and resolution. A recurring character needs its LoRA (above, "Character LoRA"); keep the start still and the seed of each approved take, and check every frame.

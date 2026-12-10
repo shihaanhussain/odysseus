@@ -54,6 +54,8 @@ A weak card: *"an old woman with a kind face in warm clothes"*. Every word is a 
 
 ## 3. Keeping it the same, by way of making
 
+**Made locally (open models on the maker's own card):** train a LoRA on the approved pictures (`guides/local-ai.md`, "Character LoRA"; `lora.mjs`) so the face holds in every local shot.
+
 ### Drawn in code (free, exact)
 One function draws the character from its card: the same proportions, colours and detail in every frame (`scripts/kit.js` `figure`, the examples in `examples/`). Change pose and expression with parameters, never by redrawing. Consistency is free here; this is why code films never drift.
 
