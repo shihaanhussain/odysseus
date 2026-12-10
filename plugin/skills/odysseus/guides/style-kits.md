@@ -4,9 +4,15 @@ Creators share and sell small kits for one look each. This page keeps what they 
 
 The Ricks Clips continuous-flight look has its own page: `guides/flight.md`.
 
+<!-- contents -->
+**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Clipping someone else's stream · Faceless stick-figure reels
+<!-- /contents -->
+
 ## Flat-ink 2D world, 3D camera (pinned keyframes for AI video)
 
 From the free zelva-style-story kit. The look is credited to Zelva Studio and the pinned-keyframe method to Samarth (@samarthg1911). No licence is stated, so ideas and numbers only.
+
+Nearest library styles: `comic-book-2d-3d-hybrid-spider-verse`, `flat-comic-realism-tv-archer`. Plan line: the camera pushes through blurred foreground leaves into a face as the eyes narrow | thin wobbly ink, flat matte fills, one skin pink, one colour wash, blurred near foreground | 3D gloss, soft shading, pastel, a parked camera.
 
 - **Takes, not shots.** Group shots into takes of 3 to 7 s. Pin a keyframe about every 0.7 s, or every 0.5 s in action. A shot's first pin is its first frame. A take carries at most 9 pictures, pins and character sheets together. Ask for the take's length plus 0.4 s, rounded up, between 4 and 15 s.
 - **Write the prompt as a list of pictures.** Say "picture 3 is a keyframe of shot 2 at 1.6 s". Say each sheet is a sheet, not a frame, so the model does not copy its white background. Put hard cuts inside a take at exact times. Name the character in every pin that shows them, even a hand, or a stranger appears.
@@ -21,6 +27,8 @@ From the free zelva-style-story kit. The look is credited to Zelva Studio and th
 
 From the free science-8bit-style kit, drawn entirely in code. No author or licence is stated, so ideas and numbers only. The look is credited to the channel Science in 8-bit. Make it with `guides/tools/pixelcore.md` or the built-in kit.
 
+Nearest library styles: `pixel-game-explainer`, `dithered-pixel-illustration`, `8-bit-pixel-nes`. Plan line: the camera eases in on a dithered organ and a yellow number pops in on its blip | x3 square pixels, 4x4 dither, navy-to-violet sky, cream caps with yellow keywords | smooth gradients, blurred pixels, captions that zoom with the world, a subject alone on the gradient.
+
 - **Canvas.** Draw at 360x640 and scale ×3, nearest-neighbour.
 - **Sky.** A navy-to-violet gradient (#151a45 to #2a1a4a), a purple glow (#5a2a6a) behind the subject, slow drifting star specks.
 - **Finish order.** Glow first (blur radius 6). Then snap each colour channel to 22 levels through a 4x4 Bayer dither. Then scale up. Round shapes get a dark pixel outline and one small highlight.
@@ -33,7 +41,7 @@ From the free science-8bit-style kit, drawn entirely in code. No author or licen
 
 ## Zack D. Films look: the measured numbers
 
-From the zack-d-films-style kit (author not named; its credits allow free use in videos and name the parts' licences: MakeHuman CC0, three.js MIT, Fredoka OFL). Numbers in our own words. The style is `zack-d-films`; the installed `zach-d-films` skill is a separate maker.
+From the zack-d-films-style kit (author not named; its credits allow free use in videos and name the parts' licences: MakeHuman CC0, three.js MIT, Fredoka OFL). Numbers in our own words. The style is `zack-d-films`; the installed zach-d-films skill is a separate maker.
 
 - **Look.** The backdrop is a radial gradient in screen space, #98bfd0 in the middle to #58abc5 at the edges, with no floor line and no horizon. Fog #6db3ca from 2.2 to 7.5 m. Sky light #f4fbff over #9a8478 at 0.8; a warm key (#ffe8d0, 2.0) from high front left; fill #dff2ff at 0.85. Light bloom (strength 0.1, threshold 0.92), saturation 1.08, a very faint grain (0.012), vignette 0.93. The kit's men are realistic with eyes that follow the action; the library entry's "plastic mannequin" is the simpler version of the same look.
 - **One lens.** 42° vertical for the whole film. The subject sits at 44 % of the frame height so captions at 78 % stay clear. Frame closer by changing the subject's size, not the lens.
@@ -48,6 +56,8 @@ From the zack-d-films-style kit (author not named; its credits allow free use in
 
 Numbers checked against the Minecraft-Animation kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved). Techniques and numbers in our own words; nothing copied. Ship no game textures, logos or known characters: invent the world in the blocky look (`minecraft` style).
 
+Nearest library style: `minecraft` (its plan keeps "no known player skin or monster"). Plan line: a villager narrator states one odd village rule while a stranger breaks it | cube-grid sets, unfiltered textures, hard sun or torch-lit cave, one lowercase word on screen | body lean, smooth bevels, known game characters or logo, gore.
+
 - **Moving like the game.** Arms and legs swing in opposite pairs; bodies never lean, even at a run. Match body speed to the leg cycle: about 2.6 blocks a second walking, 3.4 running (faster legs read as slipping). A walker faces where it is going (turn = atan2(dx, −dy)). A character with fixed arms acts with its head.
 - **Framing in 9:16.** Hook: camera about 0.3 blocks off the ground, 7 back, looking up, 27 mm. One face: 2 to 2.6 blocks away at eye height 1.7, 40 to 45 mm. Two people: 4 to 5 blocks away, 27 to 30 mm, no more than 2.2 blocks apart. Crowd: 2.5 to 4 blocks high, 24 to 28 mm. Push in a little on every shot. Shake 0.01 to 0.03, more only on the one or two impact frames.
 - **Light by beat.** Hard sun by day, purple dusk for an opening, orange sunrise for a return. Caves have no sun: warm torches, cyan ore glow, a green fill near monsters. A cave too dark on a phone gets more torches, never a global brighten.
@@ -60,6 +70,8 @@ Numbers checked against the Minecraft-Animation kit by MIRFAN Studios (@mirfanst
 
 Numbers from the Night 3D Explainer Style kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved; the look credited there as inspired by @wanted.engineer). Our own words; nothing copied.
 
+Nearest library styles: `low-poly`, `toys`, `starlight-night`. Plan line: the camera glides without a cut from a lantern-lit toy ship up to a floating globe as a label draws out | teal-violet sky, amber lamps with a cyan rim, faceted toy props, gold leader-line labels | flat colours, hot bloom, hard cuts, a still camera, real photos.
+
 - **Render.** Average 48 sub-frames into each frame: motion blur, soft shadows and clean edges in one step. Use 4 to 8 for previews and 16 for stills. Expect about 1.1 s a frame on a fast laptop, so about 30 minutes for 50 s.
 - **Camera.** One 52° lens on one path that never stops (this style overrides "hold still for the rest"). Blend the eased move 55 % with a straight line so it keeps drifting. Bank at most 0.08 rad into a turn. Each move lasts 2 to 6 s. Put far-away places high above the stage and fly there with one whoosh.
 - **Light.** The moon key (0.62, 0.74, 1.0 at 2.6) is the only shadow caster. A warm fill (1.0, 0.6, 0.28 at 1.7) and a cyan rim from behind (0.3, 0.92, 1.0 at 1.0). Lanterns #ff9a3c at 1 to 1.6, flickering on three slow sines. Sky (linear) horizon 0.011/0.045/0.07, zenith 0.012/0.004/0.04; fog exp2 0.0085. Bloom low (0.3 strength, 0.45 radius, threshold 1.0): lamps glow, nothing burns. Grade: saturation ×1.28, a gentle S-curve (0.22), teal shadows, warm highlights, grain 0.022.
@@ -71,6 +83,8 @@ Numbers from the Night 3D Explainer Style kit by MIRFAN Studios (@mirfanstudios;
 ## Block diorama story reel (built in Blender)
 
 Numbers from the "Oogway" Roblox Style kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved). Our own words; nothing copied. Made in Blender, not Roblox Studio, with no Roblox assets or logo.
+
+Nearest library styles: `block-avatar-world`, `isometric-room`, `dioramas`. Plan line: the camera orbits a cut-away island house and pushes in as a yellow block father looks up | dot-eye block people, open-front house on a grass island, soft day or pink sunset, small white phrase captions | game logos or real avatars, a still camera, crowded sets, pop sounds.
 
 - **Shape.** Calm 35 to 60 s reels about family, time or habits: a question ("Have you ever…"), the past ("When you're…"), the turn ("But then…"), the ask ("So today…"), the comment word. The triple hook and story arc still apply.
 - **World.** Yellow block people with dot eyes and a thin mouth, in cut-away houses on floating grass islands with earth sides. A person is about 5.3 units tall (eyes at 4.6 standing, 4.0 sitting); a child is the same rig at 0.6 to 0.68. Keep people 3+ units from furniture and each other.
@@ -85,6 +99,8 @@ Numbers from the "Oogway" Roblox Style kit by MIRFAN Studios (@mirfanstudios; si
 
 Numbers from GTA 6 Clipper by MIRFAN Studios (@mirfanstudios; all rights reserved). Our own words; nothing copied. For cutting your own long video into Shorts, see `guides/pins.md`.
 
+Nearest library styles: `streamer-overlay-gameplay`, `livestream-frame` (those draw an invented stream; this is the edit of a real one).
+
 - **Rights first.** Only clip streamers who run a clipping campaign or allow fan clips, and follow its rules. Permission is not monetisation: YouTube still refuses reposted clips with no story of their own, and Instagram does not count a watermark, crop or credit as a change. Game publishers usually allow non-commercial fan videos only. Never post a cutscene on its own, a full trailer or leaked footage. Skip moments with music in them. See `guides/rights.md`.
 - **Find the moment.** Best signal first: the stream's own viewer clips with the most views, then chat spikes, then the most-replayed graph, then the transcript. Chat reacts 5 to 20 s late, so move each spike back about 10 s. Take 25 to 35 s before the reaction and 10 to 12 s after it.
 - **Cut it.** Start on the line a stranger needs, not the build-up. End 1 to 3 s after the biggest reaction, on the laugh. Aim for 15 to 45 s. A running joke can join 2 or 3 moments into a 30 to 60 s story clip.
@@ -96,6 +112,8 @@ Numbers from GTA 6 Clipper by MIRFAN Studios (@mirfanstudios; all rights reserve
 ## Faceless stick-figure reels
 
 Numbers from Stick Figure Studio by MIRFAN Studios (@mirfanstudios; all rights reserved). Our own words; nothing copied. A variant of `stick-figure`: no eyes or mouth, white lines on near-black, one accent colour only on the thing that matters. Feeling comes from head tilt, arms, posture and walking speed. Loudness stays at Odysseus's −14 LUFS.
+
+Nearest library styles: `stick-figure`, `isolated-in-a-crowd`. Plan line: a blindfolded crowd walks toward an edge and one brighter figure stops, drops its blindfold and turns | faceless white lines on near-black, one accent colour, back rows smaller and dimmer | eyes or mouths, shading, cuts, more than two lines of text.
 
 - **Metaphor short (8 to 15 s, no voice, no cuts).** One place, one idea. A crowd of 3 to 5 rows by 4 to 6 columns walks at 100 to 150 px a second; back rows smaller, greyer and see-through. Every crowd figure wears the same tag that names the metaphor (a blindfold, a phone). The hero is in the front row, brighter, softly glowing; dropping the tag is the turn. Beats come 0.7 to 1.5 s apart. The camera pushes in 8 to 16 % over the whole shot. Two typed lines of 3 to 7 words: the situation at about 0.5 s, the lesson on the turn. The last frame looks like the middle so the replay runs on.
 - **List reel.** 3 to 12 items, the number said first while a counter climbs to it. With no voice: hook 3 s, each item 3.5 to 4 s (never under 2.5 s, its payoff at least 1.2 s in), cards 1.8 s. End on "pick two, save this".
