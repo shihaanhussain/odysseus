@@ -18,6 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { consented } from './lora.mjs';
 
 const GB = 1024 ** 3, gb = n => (n / GB).toFixed(1) + ' GB';
 const sh = (c, a, t = 15000) => spawnSync(c, a, { encoding: 'utf8', timeout: t });
@@ -156,7 +157,7 @@ export function fillSlots(t, o) {
   return { set, upload };
 }
 // slots that take a file from this computer: it is uploaded to ComfyUI's input folder first
-export const UPLOADS = new Set(['image', 'ref', 'mask', 'end', 'pose', 'video', 'audio']);
+export const UPLOADS = new Set(['image', 'ref', 'mask', 'end', 'pose', 'video', 'audio', 'voice']);
 // a template run from another script (facefix, lora check): plain slot values in, the run record out
 export async function runTemplate(name, values) { const t = loadTemplate(name), o = { set: [], upload: [], quiet: true, ...values }, { set, upload } = fillSlots(t, o); return runGraph(t.graph, { ...o, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name) }
 const resolveSeed = s => s === undefined ? undefined : s === 'random' ? crypto.randomInt(2 ** 32) : Number(s);
@@ -195,7 +196,27 @@ async function upscale(o) {
   console.log(`upscaled: ${before.w}x${before.h} to ${after.w}x${after.h}, ${after.frames} frames at ${after.fps} fps, no blended frames${o.ref ? ', face holds' : ''}: ${path.resolve(out)}\nDetail is invented by the model: never use it on archive shown as real.`);
 }
 
+const AUDIO = /\.(wav|mp3|flac|m4a|ogg|opus)$/i;
+// a voice cloned from a recording: the speaker's yes must be on the rights sheet first (guides/rights.md, People and voices)
+function cloneGuard(o) {
+  const refs = o.upload.filter(u => AUDIO.test(u) && (/^[^.=]+\.[^=]*(voice|speaker|ref|clone|prompt_audio)[^=]*=/i.test(u) || (o.voice && u.endsWith('=' + o.voice))));
+  if (!refs.length) return;
+  if (!o.project || !o.who) throw Error('A cloned voice needs the speaker\'s consent: add --project <folder> --who "<their name>", with a row for them under People and voices in rights.md (yes, signed, written or email)');
+  if (!consented(o.project, o.who)) throw Error(`No consent for ${o.who} in ${path.join(o.project, 'rights.md')}: add a row for them under People and voices with their yes before cloning their voice`);
+}
+// a take against its line: about 2.5 words a second unless --wps says otherwise
+function lengthCheck(o, files) {
+  const words = String(o.line).trim().split(/\s+/).filter(Boolean).length, wps = Number(o.wps || 2.5), need = words / wps;
+  for (const f of files.filter(f => AUDIO.test(f))) {
+    const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(o.out, f)], { encoding: 'utf8' }).stdout);
+    if (!d) continue;
+    if (d < need * 0.8) throw Error(`${f} is too short: ${d.toFixed(1)} s for ${words} words, which need about ${need.toFixed(1)} s at ${wps} words a second. Words were dropped or rushed: listen, then make it again`);
+    if (d > need * 1.6) throw Error(`${f} is too long: ${d.toFixed(1)} s for ${words} words (about ${need.toFixed(1)} s): long pauses or extra words. Listen, then make it again`);
+    console.log(`${f}: ${d.toFixed(1)} s for ${words} words, the right length`);
+  }
+}
 async function runGraph(raw, o, file) {
+  cloneGuard(o);
   const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
   const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
   for (const u of o.upload) { // send a start picture to ComfyUI's input folder and point the node at it
@@ -227,6 +248,7 @@ async function runGraph(raw, o, file) {
   }
   const rec = { out: o.out, when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
   fs.writeFileSync(path.join(o.out, 'local-run.json'), JSON.stringify(rec, null, 2));
+  if (o.line) lengthCheck(o, rec.files);
   if (!o.quiet) console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
   return rec;
 }

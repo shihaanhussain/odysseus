@@ -227,6 +227,27 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     refuse('upscale: a result with blended frames is refused', /blended/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'bad2.mp4', '--url', url, '--poll', '50');
     fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
   }
+  { // local voices: a voice saved as audio, a clone refused without the speaker's consent, a take too short for its line, a mix split three ways
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    const sine = (f, s) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `sine=frequency=330:duration=${s}`, path.join(mockFiles, f)]);
+    const extra = o => fetch(url + '/mock/extra', { method: 'POST', body: JSON.stringify(o) });
+    sine('voice.wav', 6); await extra({ 13: { audio: [{ filename: 'voice.wav', subfolder: '', type: 'output' }] } });
+    fs.writeFileSync(path.join(root, 'voice wf.json'), JSON.stringify({ 6: { class_type: 'TTS', inputs: { text: 'x' } }, 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'vo' } } }));
+    run('voices: the maker adds a voice template and a clone template', /added template voice-clone/, S('local.mjs'), 'templates', 'add', 'voice-clone', 'voice wf.json', '--slots', 'prompt=6.text,voice=10.audio');
+    run('voices: a narration line is saved as audio', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'The lighthouse keeper woke at four.', '--out', 'vo', '--url', url, '--poll', '50');
+    { const f = path.join(root, 'vo', 'voice.wav'), ok = fs.existsSync(f) && fs.statSync(f).size > 100000; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' voices: the saved take is the real audio file'); }
+    sine('ref.wav', 3); fs.copyFileSync(path.join(mockFiles, 'ref.wav'), path.join(root, 'sam.wav'));
+    refuse('voices: a cloned voice with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--out', 'vo2', '--url', url, '--poll', '50');
+    const vp = path.join(root, 'voice project'); fs.mkdirSync(vp, { recursive: true }); fs.writeFileSync(path.join(vp, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Sam Hale | narration | signed release 2026-12-10 |\n');
+    run('voices: the same clone with a consent row is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo3', '--url', url, '--poll', '50');
+    refuse('voices: a 6 s take for a 30-word line is flagged short', /short/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'x', '--line', Array(30).fill('word').join(' '), '--out', 'vo4', '--url', url, '--poll', '50');
+    for (const s of ['dialogue', 'music', 'effects']) sine(s + '.wav', 2);
+    await extra({ 13: { audio: ['dialogue', 'music', 'effects'].map(s => ({ filename: s + '.wav', subfolder: '', type: 'output' })) } });
+    fs.writeFileSync(path.join(root, 'split wf.json'), JSON.stringify({ 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'stem' } } }));
+    run('voices: the maker adds a split template', /added template split/, S('local.mjs'), 'templates', 'add', 'split', 'split wf.json', '--slots', 'audio=10.audio');
+    run('voices: a mix is split into dialogue, music and effects', /dialogue\.wav[\s\S]*music\.wav[\s\S]*effects\.wav/, S('local.mjs'), 'run', '--template', 'split', '--audio', 'sam.wav', '--out', 'stems', '--url', url, '--poll', '50');
+    await extra({}); delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

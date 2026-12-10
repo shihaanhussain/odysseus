@@ -111,7 +111,7 @@ Built from: [cocktailpeanut/fluxgym](https://github.com/cocktailpeanut/fluxgym) 
 
 ## Upscale last
 
-Upscale once, at the very end, on the finished cut. Never upscale a draft and then keep editing it. `node scripts/local.mjs upscale final.mp4 --ref cast/face.jpg` runs the maker's `upscale-video` template and refuses the result, leaving the cut untouched, if any of these happen:
+Upscale once, at the very end, on the finished cut. Never upscale a draft and then keep editing it. `node scripts/local.mjs upscale final.mp4 --ref cast/face.jpg` runs the maker's upscale-video template and refuses the result, leaving the cut untouched, if any of these happen:
 
 - **Frames change:** a frame is lost or added, or the frame rate changes.
 - **No size gain:** the picture is not bigger than before.
