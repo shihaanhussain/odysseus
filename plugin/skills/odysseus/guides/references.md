@@ -51,11 +51,40 @@ It reads the real colours (biggest areas first, as hex), the key, contrast, satu
 
 Several references of one look: fill the sheet for each and keep what they share; that is the look. Mixed references: ask which one wins.
 
+## Build to a target picture
+
+From dream-loop (MIT). For a shot that is built (Blender, three.js, a game engine, code), not generated, make the target first: one still of exactly the frame the build has to reach. It is a reference only and never goes into the film.
+
+- **Ask for a real frame of that medium:** "a frame rendered in the game", "a still from the Blender film". Never "concept art", a painting or a poster: the build has to be able to reach it. No hype words.
+- **A shot that already exists:** capture its current frame and give it to the image tool as the base, asking for the improved version. The target then refines the shot instead of replacing it.
+- **Lock it.** Save it as `look/target.png` and get the maker's yes, as for any test still (`lookgate.mjs test <project> <render> --beside look/target.png`).
+- **One round:** build, check it runs, capture the frame from the same camera, then give a blind judge with a fresh context (`critic.mjs` or another model) the capture, the target, and the last round's capture and verdict.
+- **The judge scores out of 10:** framing and layout 0 to 3, light 0 to 3, surfaces 0 to 3, small detail 0 to 1. Each gap is named with its fix ("the bark has no normal map: add one"), never "looks fake". A round that got worse scores lower.
+- **Done at 8 of 10.** If a real-time scene then runs under its frame rate, speed it up with lossless changes first and judge again, to prove nothing was lost.
+- **Stall rule.** If the best score has not risen a full point in 2 rounds, or the same gap is named twice in a row, stop tweaking. Change one big thing: the assets, where the camera stands, or the whole light. If that does not lift the score, stop and ask the maker.
+- **Three rounds, then show the maker** the best round and the gaps left, as in Match a picture. Go on only with their yes.
+- **A time limit** starts when the target is locked. Check the clock between rounds. Never trade the look for time: at the limit, show the best round.
+
 ## Match a sound
 
 - **A voice:** describe it (age, pitch, pace, warmth, accent, energy, how close to the mic) and pick the nearest voice from the voice tool. Never clone a real person's voice without their written consent.
 - **Music:** write down tempo (`beats.mjs` on the track), instruments, mood and where it builds, and brief a track from that. A reference track is a brief, not a track to use: use it only with a licence.
 - **Sound effects:** list what each sound is made of (dry or roomy, close or far, real or cartoon) and find or make sounds to that list.
+
+## A moodboard
+
+From scenario-labs/skills (MIT).
+
+- **10 to 25 pictures**, plus 2 or 3 the maker hates for every 4 to 8 they love.
+- **Each picture gets a line:** its job (light, palette, line, surface, staging), why it is there, and what to take.
+- **One source per job.** Light from one world, line from another; no single film or artist owns the board.
+- **Keep a matched pair:** one picture that is the look and one close to it that is not, so the difference is named.
+- **Give the model 3 to 6 of them,** never the whole board.
+- **Turn each hate into a want:** "no glossy skin" becomes "matte skin with pores".
+- **With a style picture attached, drop style words** from the prompt; they fight it.
+- **Score results against the board** on light, palette, line and surface, then in grey (does the value structure still read?) and at thumbnail size.
+- **Write the recipe down** once a result passes: the pictures, their jobs, the prompt and the model.
+- **Pinterest blocks agents.** Ask the maker to save the pictures. Open sources (museum CC0 collections, Openverse) keep their source links on the rights sheet.
 
 ## Rules
 

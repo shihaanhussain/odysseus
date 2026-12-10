@@ -52,6 +52,9 @@ A weak card: *"an old woman with a kind face in warm clothes"*. Every word is a 
 - Shoot rooms at a three-quarter angle with two walls in view. Head-on flattens the space and hides half of it.
 - Keep one set per story day, like the outfit, and save it beside the character as `assets/sets/<name>.jpg`.
 
+- **Give each sheet an ID** (C1, C2, C3, C4) and use the ID in every scene prompt next to the card.
+- **Fewer people than sheets?** Make the same person at another age (C1 at 20, C1 at 60). Never invent a person the story does not have.
+
 ## 3. Keeping it the same, by way of making
 
 **Made locally (open models on the maker's own card):** train a LoRA on the approved pictures (`guides/local-ai.md`, "Character LoRA"; `lora.mjs`) so the face holds in every local shot.
@@ -68,6 +71,15 @@ One function draws the character from its card: the same proportions, colours an
 
 ### A 3D character from two pictures
 For a cast that must hold in a Blender or game-engine film: a front T-pose picture and a top view with spread fingers, turned into a low-poly textured mesh in Meshy (about $0.15) and rigged free in Mixamo. The same model in every shot, so it never drifts. `guides/tools/meshy.md`.
+
+#### 3D body checks
+- **Proportions** (front and side orthographic views against a 1.75 m reference): about 7.5 heads tall for realistic, 8 to 8.5 heroic, 5 to 7 stylised, 2 to 4 chibi; a head is about 0.22 m. Half the height falls at the crotch; the elbow is at the waist, the wrist at the crotch, and the arm span about equals the height. The eyes sit at half the head height, one eye-width apart.
+- **Rigging:** model in an A-pose of 30 to 45° (shoulders deform better). Joints sit at the pivot inside the limb, not on the surface; elbows and knees get a slight bend in their natural direction so IK bends the right way. At most 4 bone influences per vertex, normalised; a 50/50 blend at the joint fading over one or two edge loops; rigid props 100 % on one bone. Rigify only generates with the metarig selected and active. If heat weighting fails, check scale, non-manifold parts, or copy weights from a simple proxy. Test arms above the head, an elbow at 140° and a knee at 150° before animating. The Armature modifier goes before Subdivision; Corrective Smooth after the Armature.
+- **Clothes:** ease off the body 5 to 10 mm for fitted cotton, 10 to 20 for jackets, 15 to 30 for armour; thickness 2 to 4 mm for cloth, 5 to 10 for leather. Copy every layer's weights from the body, not from the layer below. Hide or delete the body under a garment, keeping one ring of skin under cuffs and collars. Check for poke-through in every test pose.
+- **Hair** (Principled Hair): melanin black 1.0, dark brown 0.8, brown 0.65, light brown 0.45, blond 0.25, platinum 0.1; red 0.5 with redness 0.9. Roughness 0.25 to 0.35 glossy, 0.5 dry. Strand radius about 0.05 mm; 30k to 150k rendered strands from 300 to 3,000 guides. Clump and curl distance about 10 % of the hair length (the 0.1 m default turns a head into a few tufts). The scalp needs UVs, and grooming comes last: a topology change breaks it. Hair reads from its highlights, so judge it under the final lights. Bake hair dynamics before an animated render.
+- **Face shapes:** ARKit names exactly as listed, one action per key, left and right split; a combination shape is driven by the product of its two parents (a × b). No topology change after the keys exist.
+
+3D body numbers checked against EL4CTEO/blender-skills (MIT, v1.2.0), rewritten in our own words.
 
 ### A photo redrawn in a style (image to image)
 To turn a photo of a person into a drawn style, give the model two pictures: **IMAGE 1, a finished picture in the style** (for the hand-inked look, a portrait like `painted-ink-graphic-novel-portrait`), and **IMAGE 2, the photo**. Say plainly that the photo decides who it is, the build, pose, expression, clothes and framing, and IMAGE 1 decides only the ink and colour. In tools with a style slot, IMAGE 1 goes there. Add a sharp face crop of the same person as IMAGE 3 when the face drifts. Keep the photo's own shape, then check the result against the photo at full size: marks, scars, glasses and the hairline in the right places.
@@ -107,6 +119,12 @@ ffmpeg -i assets/characters/mara/face-close.jpg -i frames.jpg -filter_complex "[
 ```
 
 Pass only if, in every frame: the face shape, nose and hairline match the close-up; the one detail is there; the clothes and colours match the outfit for that day; the age and build have not changed; and no second person shares their face.
+
+**Drift or animation?** Judge each frame part by part against the card. A named part that appears, disappears, changes colour or changes shape is drift. A part that moves with the action (a cloak swinging, a strap bouncing) is animation and passes.
+
+**Only approved pictures enter the bible.** Every later picture copies from it, so one off-model picture spoils every later pull. After a redesign (new hair, new outfit), make a new hero, rebuild the views from it, and move the old views out. Keep one image model per character, because each model treats references differently. Keep the prompt identical between pictures and change only one final clause; a change every picture must carry becomes a new hero, not a clause. A seed repeats one picture; it doesn't make two prompts match.
+
+**When a LoRA pays back:** one character across hundreds of pictures, four or more people sharing scenes, or one look on every subject. Train one per character and a separate one for the style. Make crowded scenes by placing people made one at a time, not all in one generation. (From scenario-labs/skills, MIT.)
 
 ## Never
 

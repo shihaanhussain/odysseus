@@ -27,9 +27,37 @@ This list comes from reading the 703 prompts collected in [awesome-opus5-5-video
 | **Exact text** | Words and numbers are typed in, never invented | From TEXT: lines |
 | **Decide, then report** | The model makes its own choices without asking, then lists them and shows a strip of frames | The last paragraph |
 
+## Recording without surprises
+
+- The page sets a ready flag on its first drawn frame, and only after the fonts are ready. The recorder waits for that flag, jumps to time 0, then records.
+- While recording, looping is off and the last frame is drawn at the full length minus a millisecond. The ending holds; it does not fade.
+- Warm the page up in one browser context and record in a fresh one. Trimming with ffmpeg afterwards only cuts about 0.3 s.
+- Anything that is not the film (progress bars, counters, replay buttons) gets a class the recorder hides before the page loads. Never draw a fake video player inside the frame. Test each element: is it part of the scene? If not, hide it or delete it.
+- Animate transforms, never width, top, margins, font size or letter spacing: those snap to whole pixels and jitter by 1 px.
+- To enlarge text sharply, use CSS zoom, not a scale transform.
+- A 3D tilt flattens silently when any layer between the camera and the object has overflow hidden, a filter, opacity under 1 or a clip path.
+- Build the world at least 8% wider than the largest pan.
+- Measure text only after the fonts are ready and one animation frame has passed.
+- Symbols like ⌘ ⏎ ␣ are often missing from the font. Draw key caps as boxes instead.
+- No blank gap over 0.3 s between scenes.
+- Give temp folders the time and process id in their names, and run batch renders one at a time (two at most).
+- Check frame 0 and the last frame of every render.
+
+From huashu-design (MIT)
+
 ## Tested
 
 A 16 s, 9:16 film about Chekhov's gun (kinetic type, 120 BPM) went from script to a clean frame audit in one sitting: `make.mjs --code` wrote the prompt, the film was one HTML file drawn from render(t), and a Playwright script recorded it frame by frame into an MP4. Three faults the test found are fixed in the writer: [PLANT]/[PAYOFF] marks leaked into the voice lines and padded the timing, thin library styles gave an empty design system (it now adds the palette measured from the style's picture, its signature move and its avoid list), and a figure made only of the material did not read (the readable-figures rule). The delivery gate then caught dead holds (half a second with nothing moving), so the prompt now asks for movement on every beat. Check a strip of frames before the full recording: that is where all three showed.
+
+## Kinetic type that moves
+
+From scenario-labs/skills (MIT).
+
+- **Motion lines:** 40% or less of frames still, no still longer than 0.6 s, median motion at least 2.5 px a frame. A strong reference ran 16% still at 5.3 px a frame and 9.1 cuts per 10 s.
+- **Cuts speed up into a turn:** 1, 1, 1, ½, ½, ¼ beat. Transitions are moves, not fades. Swap the ground colour when the phrase changes.
+- **A word not yet true is drawn in outline,** and fills in when it becomes true.
+- **Music:** ask for two takes about 15 s longer than the film. Beat finders often read about 0.1 s early; check by ear.
+- **Encode:** H.264 level 5.2 at 4K, 4.2 at 1080p (6.0 will not play on some Macs). Never cut the end with `-shortest`; trim to the planned length.
 
 ## Fits with the rest of the road
 

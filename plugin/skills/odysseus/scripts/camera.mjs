@@ -54,7 +54,7 @@ if (o.shot) {
     const k = findShot(n), e = SHOTS[k], v = x => x && x !== '-' ? x : '';
     const L = [`${k}${e.big ? ' (big: one per video unless the style is built on it)' : ''}${(e.aka || []).length ? '  also: ' + e.aka.join(', ') : ''}`, `  Says:    ${e.says}`, `  Use:     ${e.use}`, `  Not:     ${e.not}`];
     for (const [lab, f] of [['Framing', 'frame'], ['Fps', 'fps'], ['Lens', 'lens'], ['Light', 'light'], ['Move', 'move']]) if (v(e[f])) L.push(`  ${(lab + ':').padEnd(9)}${e[f]}`);
-    L.push('  How we make it:'); for (const [lab, f] of [['Blender', 'blender'], ['Code film', 'code'], ['ffmpeg', 'ffmpeg'], ['AI video', 'ai']]) if (v(e[f])) L.push(`    ${(lab + ':').padEnd(11)}${e[f]}`);
+    L.push('  How we make it:'); for (const [lab, f] of [['Blender', 'blender'], ['Code film', 'code'], ['ffmpeg', 'ffmpeg'], ['AI video', 'ai'], ['Real place', 'real']]) if (v(e[f])) L.push(`    ${(lab + ':').padEnd(12)}${e[f]}`);
     L.push('  Who does what:', ...Object.entries(e.dept || {}).map(([d, t]) => `    ${(d + ':').padEnd(11)}${t}`), `  Reject if: ${e.reject}`);
     if (e.fits) L.push(`  Fits: ${e.fits.join(', ')}`);
     if (e.styles) L.push(`  Read: ${e.styles.split(' ').map(s => 'node scripts/find.mjs --prompt ' + s).join('\n        ')}`);

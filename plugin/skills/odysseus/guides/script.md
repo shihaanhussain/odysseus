@@ -125,6 +125,8 @@ A good hook opens a gap the video really closes, early. Bait is a promise the vi
 
 Use the rules; do not repeat the folklore to your audience.
 
+For a story Short, `guides/flight.md` has the four measured shapes of a first sentence, the eight-step skeleton most studied Shorts follow, and the rule that the first frame shows the hook already happening.
+
 ## Step 2. Pick a shape
 
 Choose one method for the body. Run `--method <id>` to get its beats and word counts for your length.
@@ -164,6 +166,17 @@ Old stories climb slowly to one climax. Short videos cannot wait. Start at 70 ou
 4. **Rehook:** answer part of it and open the next question straight away.
 
 Put the biggest change of picture, camera or sound on each headfake. Several loops make the video; the last one closes with the payoff.
+
+### A life told in four steps (legacy)
+
+For a real person's story in 60 to 90 s, write 170 to 200 words: a little under 2.5 words a second, so the pictures have room to breathe. Ask first who the story is about. Then write only what the narrator says, in four steps:
+
+1. **Spark.** Where it began: the moment or place that started them.
+2. **Vision.** What they set out to do.
+3. **Struggle.** What stood in the way: betrayal, failure, poverty, people against them. This is the longest step.
+4. **End and legacy.** How it ended, and what still remains of it.
+
+The triple hook still goes on top. Keep every fact on the fact sheet (`guides/research.md`); a guess about a real person is never said as fact. The nearest plan is `bio` in plans.json. Offer five titles with the script, and pick one at the package stage.
 
 ### Viral styles: the menu
 
@@ -438,6 +451,7 @@ Till two?
 - Do not describe the picture. Add to it: the why, the feeling, the number.
 - Leave gaps. Two seconds of only picture and sound after a big line lets it land.
 - Write the stress you want. If one word must hit, put it at the end of the sentence.
+- **Numbers twice.** A number the voice says is written twice in the script: in caption form (11:58 PM, 3.2 m) and in spoken form (eleven fifty-eight P M, three point two metres). The voice reads the second and the captions show the first.
 
 ### Dialogue for AI video and lip-sync
 
