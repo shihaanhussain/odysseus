@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.76.0
+
+- **AI pictures, video and music on the maker's own graphics card, free.** New `scripts/local.mjs` and `guides/local-ai.md`. `local.mjs check` names the card and its memory, says which open models fit it (Wan 2.2, FLUX.1 schnell, Z-Image, Qwen-Image, LTX-2.3, ACE-Step 1.5), finds ComfyUI folders and their models, flags models bigger than the card and lists the add-ons installed. `local.mjs run` sends a ComfyUI workflow (API format) with `--set`, `--seed` and `--upload`, waits, saves every picture, video and audio file and writes `local-run.json` with the models used, for the rights sheet. `local.mjs sd` runs stable-diffusion.cpp (one program, no Python). The guide holds a licence table checked 2026-12-10 (HunyuanVideo not in the EU, UK or South Korea; MiniMax H3 not there or in the USA; LTX-2.3 paid above $10M a year) and safety rules for add-ons and model files. `ways.mjs` offers "Local AI" as a route and as the free way for pictures, moving footage and music. The harness test runs a workflow end to end against a stand-in ComfyUI.
+
 ## 3.75.0
 
 - **Pixel and paper styles get a free way to be made in code.** Two open-source (MIT) skills by xikhar join the tool advisor with a guide each: **pixelcore** (`guides/tools/pixelcore.md`), a WebGL2 engine that makes lit, layered pixel loops, playable levels and character sheets, light computed and snapped to a palette, for the 13 pixel styles; and **papercraft** (`guides/tools/papercraft.md`), pop-up paper dioramas built in three.js and rendered to a Reel, square or 4K with paper sounds, for the 12 paper, pop-up and diorama styles. **Papertrails**, the playable paper world papercraft was distilled from, is the quality bar for those styles and, with its licence line, a source of background plates. `advise.mjs` offers all three when the job names pixel or paper work.

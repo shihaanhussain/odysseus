@@ -136,6 +136,8 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 
 ## Credits
 
+No credits at all: the same method runs on the maker's own graphics card with open models (Wan 2.2 and others through ComfyUI, `local.mjs`); what fits which card, and each model's licence: `guides/local-ai.md`.
+
 - **Pilot one shot first:** the hardest one. If it fails three times, change the shot, not the prompt.
 - **Plan for tries:** about two per still and three per clip until your own numbers say otherwise. `make.mjs --video --cost --tries` and `brief.mjs --budget` add it up.
 - **Draft cheaply:** low resolution and short clips while choosing; full quality only for the shots in the cut.

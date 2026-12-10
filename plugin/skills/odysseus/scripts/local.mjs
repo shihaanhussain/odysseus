@@ -3,7 +3,7 @@
 // (one program, no Python). No credits, no upload. guides/local-ai.md says which model fits which card and its licence.
 //   node scripts/local.mjs check [--dir <ComfyUI folder>]           what this computer can run, and what is missing (reads only)
 //   node scripts/local.mjs run <workflow.json> --out <folder> [--set 6.text="a lighthouse"] [--upload 10.image=still.png] [--seed 42]
-//   node scripts/local.mjs sd --model <file> --prompt "..." --out still.png [--size 1024x1024] [--steps 20] [--seed 42] [--bin sd.exe]
+//   node scripts/local.mjs sd --model <file> --prompt "..." --out still.png [--size 1024x1024] [--steps 20] [--seed 42] [--bin sd-cli.exe]
 // run talks to a ComfyUI that is already open (the app, or main.py); it never installs or downloads anything.
 // The workflow must be the API format: in ComfyUI, Workflow > Export (API). Every run writes local-run.json next to the
 // results: the models the graph used, the seed and the settings, for rights.mjs and the archive.
@@ -43,17 +43,18 @@ export function gpu() {
 // which open models a card of this size can run comfortably. Rough, from the model makers' own notes; checked on the
 // date in guides/local-ai.md. Bigger models can still run with offloading to system memory, much slower.
 export const TIERS = [
-  [6, 'pictures: SDXL, FLUX.1 schnell (GGUF); video: short clips only, with offloading'],
-  [8, 'pictures: SDXL, FLUX.1 schnell or Z-Image (GGUF or fp8); video: Wan 2.2 TI2V-5B or LTX at low resolution, with offloading; music: ACE-Step'],
-  [12, 'pictures: FLUX.1, Qwen-Image (GGUF); video: Wan 2.2 5B at 720p, Wan 2.2 14B (GGUF) at 480p; music: ACE-Step'],
-  [16, 'pictures: FLUX.1, Qwen-Image (fp8); video: Wan 2.2 14B (fp8 or GGUF) at 480p to 720p, LTX-2 distilled; music: ACE-Step'],
-  [24, 'pictures: every open model; video: Wan 2.2 14B at 720p, LTX-2, HunyuanVideo; music: ACE-Step, YuE'],
+  [4, 'pictures: SDXL or Z-Image Turbo (GGUF), slowly; music: ACE-Step 1.5 (under 4 GB)'],
+  [8, 'pictures: SDXL, FLUX.1 schnell or Z-Image Turbo (GGUF or fp8); video: Wan 2.2 TI2V-5B with offloading (short clips, low resolution); music: ACE-Step 1.5. LTX-2.3 needs about 16 GB'],
+  [12, 'pictures: FLUX.1 schnell, Z-Image, Qwen-Image (GGUF); video: Wan 2.2 TI2V-5B, Wan 2.2 14B (GGUF) at 480p; music: ACE-Step 1.5'],
+  [16, 'pictures: FLUX.1, Z-Image, Qwen-Image (GGUF); video: Wan 2.2 14B (fp8 or GGUF) at 480p to 720p, LTX-2.3 (fp8, with offloading); music: ACE-Step 1.5'],
+  [24, 'pictures: every open model, Qwen-Image fp8 included; video: Wan 2.2 14B at 720p, LTX-2.3, HunyuanVideo; music: ACE-Step 1.5'],
 ];
 export const tier = vramGB => (TIERS.filter(([g]) => vramGB >= g - 0.5).pop() || [0, 'too little graphics memory for local video; pictures only, slowly, or a rented GPU'])[1];
 
-// where ComfyUI keeps its models: the folder given, $COMFY_DIR, the Desktop app's Documents\ComfyUI, or ~/ComfyUI
+// where ComfyUI keeps its models: the folder given, $COMFY_DIR, the old Desktop app's Documents\ComfyUI, the new
+// Comfy Desktop's shared folder (%LOCALAPPDATA%\Comfy-Desktop\ComfyUI-Shared), or ~/ComfyUI
 export function comfyDirs(extra) {
-  const c = [extra, process.env.COMFY_DIR, path.join(os.homedir(), 'Documents', 'ComfyUI'), path.join(os.homedir(), 'ComfyUI')].filter(Boolean);
+  const c = [extra, process.env.COMFY_DIR, path.join(os.homedir(), 'Documents', 'ComfyUI'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Comfy-Desktop', 'ComfyUI-Shared'), path.join(os.homedir(), 'ComfyUI')].filter(Boolean);
   const real = d => { try { return fs.realpathSync(d) } catch { return path.resolve(d) } };
   return [...new Set(c.map(real))].filter(d => fs.existsSync(path.join(d, 'models')));
 }
@@ -74,7 +75,7 @@ export async function findServer(url) {
 }
 
 function sdBin(given) {
-  for (const b of [given, process.env.SD_CPP, 'sd', 'sd-cli'].filter(Boolean)) { const r = sh(b, ['--help']); if (!r.error && /usage|--prompt|-p,/i.test(r.stdout + r.stderr)) return b }
+  for (const b of [given, process.env.SD_CPP, 'sd-cli', 'sd'].filter(Boolean)) { const r = sh(b, ['--help']); if (!r.error && /usage|--prompt|-p,/i.test(r.stdout + r.stderr)) return b }
   return null;
 }
 
@@ -82,7 +83,7 @@ async function check(o) {
   const g = gpu(), srv = await findServer(o.url), dirs = comfyDirs(o.dir), sd = sdBin(o.bin), lines = ['THIS COMPUTER, FOR LOCAL AI'];
   lines.push(g ? `- Graphics card: ${g.name}, ${gb(g.vram)} of memory. Fits: ${tier(g.vram / GB)}.` : '- Graphics card: no NVIDIA card found by nvidia-smi. An AMD or Intel card can run stable-diffusion.cpp (its Vulkan build); a Mac runs ComfyUI on Apple silicon. Without one, use a rented GPU (guides/local-ai.md, "No graphics card").');
   lines.push(srv ? `- ComfyUI: running at ${srv.url}${srv.stats?.system?.comfyui_version ? ' (version ' + srv.stats.system.comfyui_version + ')' : ''}. Ready for: node scripts/local.mjs run <workflow.json> --out <folder>` : '- ComfyUI: not running (looked at $COMFY_URL, port 8188 and port 8000). Open the ComfyUI app, or start it, then run this check again.');
-  if (!dirs.length) lines.push('- ComfyUI folder: none found (looked in Documents\\ComfyUI, ~/ComfyUI and $COMFY_DIR; give another with --dir).');
+  if (!dirs.length) lines.push('- ComfyUI folder: none found (looked in Documents\\ComfyUI, Comfy-Desktop\\ComfyUI-Shared, ~/ComfyUI and $COMFY_DIR; give another with --dir).');
   for (const d of dirs) {
     const m = models(d), nodes = (() => { try { return fs.readdirSync(path.join(d, 'custom_nodes'), { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('__')).map(e => e.name) } catch { return [] } })();
     lines.push(`- ComfyUI folder: ${d}`);
@@ -91,7 +92,7 @@ async function check(o) {
     if (big.length) lines.push(`  bigger than the card's ${gb(g.vram)}: ${big.map(x => x.file).join(', ')}. These run only by offloading to system memory: many times slower, and they may run out of memory. A smaller or GGUF version of the same model is the fix (guides/local-ai.md).`);
     if (nodes.length) lines.push(`  add-ons (custom nodes): ${nodes.join(', ')}. Add-ons run code with your rights: install only ones you trust (guides/local-ai.md, "Safety").`);
   }
-  lines.push(sd ? `- stable-diffusion.cpp: found (${sd}).` : '- stable-diffusion.cpp: not found (set SD_CPP to its sd.exe, or pass --bin). Optional: one program, no Python, pictures and some video.');
+  lines.push(sd ? `- stable-diffusion.cpp: found (${sd}).` : '- stable-diffusion.cpp: not found (set SD_CPP to its sd-cli.exe, or pass --bin). Optional: one program, no Python, pictures and some video.');
   lines.push('', srv ? 'NEXT: export a workflow in API format and run it (guides/local-ai.md, "Run a workflow").' : dirs.length ? 'NEXT: open ComfyUI, then run this check again.' : 'NEXT: install ComfyUI (the official Desktop app from comfy.org) after the maker says yes, then run this check again.');
   console.log(lines.join('\n'));
 }
@@ -155,7 +156,7 @@ async function runWorkflow(o) {
 }
 
 function runSd(o) {
-  const bin = sdBin(o.bin); if (!bin) throw Error('stable-diffusion.cpp was not found. Set SD_CPP to its sd.exe, or pass --bin <path> (guides/local-ai.md, "stable-diffusion.cpp").');
+  const bin = sdBin(o.bin); if (!bin) throw Error('stable-diffusion.cpp was not found. Set SD_CPP to its sd-cli.exe, or pass --bin <path> (guides/local-ai.md, "stable-diffusion.cpp").');
   if (!o.model || !o.prompt || !o.out) throw Error('Give --model <file> --prompt "..." --out <picture.png>');
   const [W, H] = String(o.size || '1024x1024').split('x').map(Number);
   const a = [/diffusion|unet|flux|qwen|wan|z-?image/i.test(path.basename(o.model)) && !/\.ckpt$/i.test(o.model) && o.full !== 'yes' ? '--diffusion-model' : '-m', o.model, '-p', o.prompt, '-o', o.out, '-W', String(W), '-H', String(H), '--steps', String(o.steps || 20)];

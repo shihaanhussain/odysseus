@@ -1,6 +1,7 @@
 {
   "about": "The facts in this skill that go out of date. Everything else (story, camera, light, editing, sound craft) changes slowly. Refresh these once a month in one release, so the rest of the skill does not need updating. node scripts/doctor.mjs warns when one is older than its days.",
   "items": [
+    { "what": "Local open models: what fits which card, and their licences", "where": "guides/local-ai.md, scripts/local.mjs (TIERS)", "checked": "2026-12-10", "days": 30, "recheck": "each model card on Hugging Face (licence and size), ComfyUI's own tutorials at docs.comfy.org, the stable-diffusion.cpp releases" },
     { "what": "Video and image model notes", "where": "guides/models.md", "checked": "2026-12-05", "days": 30, "recheck": "each tool's own model list and price page; one pilot clip per tool" },
     { "what": "Platform sizes, longest length and bitrates", "where": "scripts/export.mjs (SPECS)", "checked": "2026-12-05", "days": 90, "recheck": "the upload help pages of YouTube, Instagram, TikTok and Facebook" },
     { "what": "Loudness targets", "where": "guides/sound.md (Loudness per platform), scripts/mix.mjs", "checked": "2026-12-05", "days": 180, "recheck": "platform upload help; measure a few top videos with mix.mjs --check" },

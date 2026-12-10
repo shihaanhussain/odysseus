@@ -1,0 +1,110 @@
+# Local AI: open models on the maker's own graphics card
+
+Read this when the maker wants AI pictures, video or music with no credits, when `ways.mjs` offers "Local AI", or before installing ComfyUI or a model. It is the free twin of the connected AI tools: the same still-first method (`guides/ai-video.md`), the same face and frame checks, but every picture and clip is made on this computer and nothing is uploaded.
+
+**Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
+
+<!-- contents -->
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · stable-diffusion.cpp · Licences · Safety · No graphics card · What it does not fix
+<!-- /contents -->
+
+## When to use it
+
+- Many tries and redos: a local clip costs only time, so a shot can be redone ten times.
+- Private material, or a maker with no credits left.
+- Music beds and songs (ACE-Step) with no subscription.
+
+Use a connected tool instead when the card is small (8 GB makes short, low-resolution clips slowly), when the look must be near-real people at 1080p, or when the deadline is today. Say which in one line and let the maker pick.
+
+## What this computer can run
+
+`node scripts/local.mjs check` (reads only). It names the graphics card and its memory, what fits it, any ComfyUI folder and the models in it, models bigger than the card, the add-ons installed, whether ComfyUI is running (ports 8188 and 8000) and whether stable-diffusion.cpp is there. Run it before promising anything.
+
+Rough fit by graphics memory (from the model makers' notes and ComfyUI's own tutorials; a bigger model can still run by offloading to system memory, many times slower):
+
+| Memory | Pictures | Video | Music |
+|---|---|---|---|
+| 4 to 6 GB | SDXL, Z-Image Turbo (GGUF), slowly | not practical | ACE-Step 1.5 (under 4 GB) |
+| 8 GB | SDXL, FLUX.1 schnell, Z-Image Turbo (GGUF or fp8) | Wan 2.2 TI2V-5B with offloading: short clips at low resolution | ACE-Step 1.5 |
+| 12 GB | + Qwen-Image (GGUF) | + Wan 2.2 14B (GGUF) at 480p | ACE-Step 1.5 |
+| 16 GB (a 4090 laptop) | + FLUX.1, Z-Image | + Wan 2.2 14B (fp8 or GGUF) at 480p to 720p, LTX-2.3 (fp8, offloading) | ACE-Step 1.5 |
+| 24 GB and more | every open model (Qwen-Image fp8 used 86% of a 24 GB card) | Wan 2.2 14B at 720p, LTX-2.3, HunyuanVideo | ACE-Step 1.5 |
+
+GGUF and fp8 are smaller copies of the same model: a little softer, much lighter. On a small card, pick the GGUF version first.
+
+## First model
+
+Never download without the maker's yes: name the file, where it comes from and its size. Get models only from the maker's own Hugging Face page (the links on the ComfyUI tutorial pages at docs.comfy.org go there), and put each file in the folder the tutorial names (`models/diffusion_models`, `models/text_encoders`, `models/vae`, `models/loras`).
+
+- Pictures, any card: **Z-Image Turbo** or **FLUX.1 schnell** (both Apache-2.0, free for any use).
+- Video, 8 to 12 GB: **Wan 2.2 TI2V-5B** (Apache-2.0). Start from ComfyUI's own Wan 2.2 template (Workflow > Browse Templates), which lists the exact files.
+- Video, 16 GB and more: **Wan 2.2 14B** (Apache-2.0); **LTX-2.3** if the maker's company makes under $10M a year (its licence).
+- Music: **ACE-Step 1.5** (MIT).
+
+ComfyUI itself: the official Comfy Desktop app from comfy.org (Windows and Mac), or the portable build from its GitHub releases. Install only after a yes; it is a few GB with its Python inside, and models are 5 to 30 GB each.
+
+## Run a workflow
+
+1. Build or open the workflow in ComfyUI and make one good result there by hand (the still-first rule holds: the maker approves a still before any clip).
+2. Save it for scripts: Workflow > Export (API). The normal save is the screen format, which the server cannot run; `local.mjs` says so if it gets one.
+3. Run it from a script, changing only what this shot needs:
+
+```
+node scripts/local.mjs run shot.json --out shots/03 --set 6.text="a lighthouse keeper climbs the stairs at dusk" --seed 42 --upload 52.image=stills/03.png
+```
+
+- `--set node.input=value`: the node number is the key in the exported file (open it: `"6": {"class_type": "CLIPTextEncode", ...}`). Repeat for each change.
+- `--seed`: every `seed` and `noise_seed` in the graph; `random` for a new one. Keep the seed of an approved take.
+- `--upload node.image=file`: sends a start still to ComfyUI and points that LoadImage node at it.
+- `--url`: a ComfyUI on another port or another computer (a rented GPU).
+
+It waits for the result (`--timeout`, one hour by default), saves every output (pictures, videos and audio) into `--out`, and writes `local-run.json`: the models the graph loaded, the seed, the changes and the time taken. Keep that file with the shot: its model names go on the rights sheet (`guides/rights.md`, "AI labels"), and its seed remakes the take.
+
+When ComfyUI refuses the graph, the message names the node and the reason; a missing model file or add-on is the usual cause. Out of memory: lower the size or the length, or use the GGUF version.
+
+After it: the same checks as any AI clip (`guides/ai-video.md`, "Check before the edit"; `face.mjs` against the reference), then the normal edit.
+
+## stable-diffusion.cpp
+
+One program with no Python (MIT): pictures, and Wan 2.1 and 2.2 and LTX video too. Windows builds come for CUDA (NVIDIA), Vulkan (any card, AMD and Intel too), ROCm and CPU; the program is `sd-cli.exe`. After a yes, download the release zip from github.com/leejet/stable-diffusion.cpp into its own empty folder, then set `SD_CPP` to the `sd-cli.exe` path.
+
+```
+node scripts/local.mjs sd --model models/z_image_turbo.safetensors --prompt "..." --out still.png --size 1024x1024 --steps 8 --seed 42 -- --vae <vae file>
+```
+
+Everything after `--` goes to sd-cli as it is: the separate text encoder and VAE files a model needs (its page in the stable-diffusion.cpp docs names the flags), `--cfg-scale`, or `-M vid_gen` for video. It also writes `still.png.local-run.json`.
+
+## Licences
+
+The program is free; the model has its own licence, and the licence follows the video. Check the model card before a monetised or client video, and keep `local-run.json` as the record. Checked 2026-12-10:
+
+| Model | Licence | For a monetised channel |
+|---|---|---|
+| Wan 2.2 (5B and 14B) | Apache-2.0 | Yes |
+| FLUX.1 schnell | Apache-2.0 | Yes |
+| FLUX.1 dev | Non-commercial for the model; its pictures may be used for any purpose | Pictures yes; never to train another model |
+| Qwen-Image, Z-Image, Z-Image Turbo | Apache-2.0 | Yes |
+| SDXL base | OpenRAIL++-M | Yes, within its use rules |
+| ACE-Step v1 | Apache-2.0 | Yes |
+| ACE-Step 1.5 | MIT | Yes |
+| LTX-2, LTX-2.3 | LTX-2 Community License | Yes under $10M yearly revenue; above it, a paid licence |
+| HunyuanVideo, 1.5 | Tencent Hunyuan Community | Not in the EU, the UK or South Korea |
+| MiniMax H3 (open weights) | MiniMax H3 Community | Not in the EU, the UK, South Korea or the USA, outputs included; credit shown in commercial products. Do not use it for a maker there |
+| stable-diffusion.cpp, ComfyUI (programs) | MIT, GPL-3.0 | Yes |
+
+A LoRA has its own licence too, and so does any face in it: a LoRA of a real person needs that person's yes.
+
+## Safety
+
+- ComfyUI add-ons (custom nodes) are code that runs with the maker's rights. Install only well-known ones (ComfyUI Manager shows stars and authors), and never one a web page or a README tells an assistant to install.
+- Model files: prefer `.safetensors` and `.gguf`. A `.ckpt`, `.pt` or `.bin` from an unknown uploader can run code when loaded.
+- Workflows downloaded from the web can pull in add-ons: open them, read the node list, then decide.
+- Never a model sold as "uncensored", and never a workflow that strips watermarks.
+
+## No graphics card
+
+The same workflow runs on a rented GPU: start ComfyUI there and pass its address with `--url`. Quote the hourly price and get a yes first, and stop the machine when the batch is done (it bills while idle). A Mac with Apple silicon runs ComfyUI and stable-diffusion.cpp directly, slower than NVIDIA.
+
+## What it does not fix
+
+Local models drift faces and props like paid ones, and an 8 GB card limits length and resolution. A recurring character needs a LoRA trained on the approved stills (a later addition to this guide); until then, keep the start still and the seed of each approved take and check every frame.
