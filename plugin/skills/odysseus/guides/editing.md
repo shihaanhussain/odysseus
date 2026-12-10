@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Documentary montage: real footage for each line · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -199,6 +199,18 @@ The long form is both halves told as one story: Part 1's cliffhanger becomes a m
 - **Checks per cut:** the script against the table before any voice, `pace.mjs` with that cut's limits, and the full audit (`guides/audit.md`) on all three.
 
 Why: built separately, Short fixes never reached the long form, a copied piece kept the Short's own camera, and the long form's frames went stale after an interrupted render.
+
+## Documentary montage: real footage for each line
+
+For an explainer or a story told over real pictures, find real footage line by line before reaching for a model.
+
+1. For each script line, write what a camera would have seen (the harbour at dawn, not "a new beginning"). Search with those plain words: `node scripts/stock.mjs search "harbour at dawn" --project <folder> --money yes`. No key: Wikimedia Commons, the Internet Archive, NASA. Free keys add Pexels (`PEXELS_API_KEY`) and Pixabay (`PIXABAY_API_KEY`).
+2. Look at the previews. A pick must show something the words do not; a picture that only repeats the line is cover, and cover is cut.
+3. `node scripts/stock.mjs take <folder> <number> --line "the line"` saves the preview, writes the rights row (source, licence, credit) and logs the pick beside its line in `stock/picks.md`. A non-commercial licence in a film that makes money is refused; an item with no stated licence never shows.
+4. Get the full file from the page at the size the edit needs, then cut as usual: one idea per shot, hold a strong one, cut on action, match the grade across sources (`guides/colour.md`).
+5. `rights.mjs --check rights.md --money yes` before the hand-in. CC BY needs the credit in the description or end card; ND means no crop, grade or cut inside it.
+
+Built from: [OpenMontageInc/OpenMontage](https://github.com/OpenMontageInc/OpenMontage) (AGPL-3.0, so the idea only, in our own words): a real-footage route that searches open archives per line and keeps the source with every pick.
 
 ## Tools
 

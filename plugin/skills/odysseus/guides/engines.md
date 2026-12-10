@@ -91,6 +91,12 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
 | **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
+| **papercraft** and **Papertrails** (xikhar) | MIT | Pop-up paper worlds made in code (`guides/tools/papercraft.md`) |
+| **pixelcore** (xikhar) | MIT | Lit pixel art in code: stills, loops, small games, character sheets (`guides/tools/pixelcore.md`) |
+| **roblox-in-this-town** | MIT | Narrated Roblox story Shorts filmed in Roblox Studio, know-how only (`guides/tools/roblox-in-this-town.md`) |
+| **Scales Blender MCP** (fuckscales) | MIT | A Blender connector that builds, checks and renders a shot (`guides/tools/scales-blender-mcp.md`) |
+| **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
+| **rea** (morluto) | MIT | Not a video tool: how a website or app does what it does, read from its code (`guides/tools/rea.md`) |
 
 ## Connectors and helper skills around the film
 

@@ -9,7 +9,7 @@ node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```
 
 <!-- contents -->
-**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Music you can see · Effects from AI tools · Planning effects · No slop in effects · Check before export · Levels
+**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Music you can see · Effects from AI tools · Planning effects · No slop in effects · Check before export · Levels · Diagrams
 <!-- /contents -->
 
 ## First question: does the story need it?
@@ -129,3 +129,14 @@ Built from: [astrofox-io/astrofox](https://github.com/astrofox-io/astrofox), [8b
 **Getting good.** Tracking text and screen inserts, a clean green-screen key, atmosphere elements on black placed in the shot, sky replacement with the light matched. Check the eight matches every time. Free tools: DaVinci Resolve (Fusion page), Blender's compositor, CapCut for simple tracking.
 
 **Pro.** Camera tracking and 3D objects lit with a photo of the set's light, roto by hand where AI fails, a node compositor (Fusion, Nuke, After Effects), plates and clean plates planned on set, and every effect shot reviewed frame by frame against the shots around it.
+
+## Diagrams
+
+A diagram in a film is one idea the eye takes in at a glance, then built up as the voice names each part.
+
+- **Spec, not drawing.** Write `spec.json`: `type` (flow, tree or cycle), the `nodes`, the `links` (a link may carry a short label), one `highlight` and the style's `palette` (ink, paper, accent). `node scripts/diagram.mjs draw spec.json --out frame.svg` draws it.
+- **The rules, checked before anything is drawn:** one highlighted node (the eye needs one place to land), at most 9 nodes (split it otherwise), every label fits its box in three lines, no box overlaps another or leaves the frame, flat ink lines with no shadows or gradients. A spec that breaks one is refused with the reason.
+- **Built on the words.** `diagram.mjs reveal spec.json --words words.json --out reveal/` puts each node in on the first word that names it (word times from `captime.mjs` or whisper) and writes one SVG per step plus `reveal.json` for the edit list. A node the voice never names is flagged: name it or cut it.
+- In a drawn or inked world, draw the diagram in the world's own materials (chalk on the slate, ink on the map) and use the SVG as the plan for where things sit.
+
+Built from: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) (MIT), its editorial diagram rules: one focal node, flat marks, a check before render.

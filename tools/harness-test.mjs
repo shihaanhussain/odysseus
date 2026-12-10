@@ -729,6 +729,46 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   fs.writeFileSync(path.join(why, 'film.html'), '<style>.a{background:linear-gradient(90deg,purple,blue)}</style>');
   refuse('slopcheck: a floor tell is refused even with a reason', /FLOOR[\s\S]*purple/i, S('slopcheck.mjs'), why);
 }
+{ // free real footage: search open archives for a script line, keep the source, author and licence, write the rights row
+  const K = path.join(root, 'stock'), fx = path.join(K, 'fx'), pj = path.join(K, 'film'); fs.mkdirSync(fx, { recursive: true }); fs.mkdirSync(pj, { recursive: true });
+  fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Harbour', stage: 'make' }));
+  const thumb = path.join(fx, 'thumb.jpg'); fs.writeFileSync(thumb, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+  const u = 'file:///' + thumb.replace(/\\/g, '/');
+  fs.writeFileSync(path.join(fx, 'commons.json'), JSON.stringify({ query: { pages: {
+    1: { title: 'File:Harbour at dawn.webm', imageinfo: [{ url: u, thumburl: u, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Harbour_at_dawn.webm', mime: 'video/webm', extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, Artist: { value: '<a href="x">Jan Visser</a>' } } }] },
+    2: { title: 'File:Harbour cranes.jpg', imageinfo: [{ url: u, thumburl: u, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Harbour_cranes.jpg', mime: 'image/jpeg', extmetadata: { LicenseShortName: { value: 'CC BY-NC 2.0' }, Artist: { value: 'K. Lee' } } }] } } } }));
+  fs.writeFileSync(path.join(fx, 'archive.json'), JSON.stringify({ response: { docs: [{ identifier: 'harbour1950', title: 'Harbour Life 1950', creator: 'City Film Unit', licenseurl: 'http://creativecommons.org/publicdomain/mark/1.0/' }, { identifier: 'nolicence', title: 'Old reel', creator: 'unknown' }] } }));
+  fs.writeFileSync(path.join(fx, 'nasa.json'), JSON.stringify({ collection: { items: [{ data: [{ title: 'Port from orbit', nasa_id: 'iss001', center: 'JSC' }], links: [{ href: u }] }] } }));
+  const env = { ...process.env, ODYSSEUS_STOCK_FIXTURES: fx, PEXELS_API_KEY: '', PIXABAY_API_KEY: '' };
+  const st = (...a) => { const q = spawnSync(process.execPath, [S('stock.mjs'), ...a], { encoding: 'utf8', env, cwd: root }); return { code: q.status, out: q.stdout + q.stderr } };
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const s1 = st('search', 'harbour at dawn', '--project', pj, '--money', 'yes');
+  T('stock: search lists the open archives with licence and author', () => s1.code === 0 && /Harbour at dawn/.test(s1.out) && /CC BY-SA 4\.0/.test(s1.out) && /Jan Visser/.test(s1.out) && /Harbour Life 1950/.test(s1.out) && /Port from orbit/.test(s1.out));
+  T('stock: a non-commercial licence is marked when the film makes money, and an archive item with no licence is left out', () => /NC[^\n]*(not for a film that makes money|money)/i.test(s1.out) && !/Old reel/.test(s1.out));
+  T('stock: sources needing a free key say how to add it', () => /PEXELS_API_KEY/.test(s1.out) && /PIXABAY_API_KEY/.test(s1.out));
+  const t1 = st('take', pj, '1', '--line', 'The harbour wakes before the town does.');
+  const rights = (() => { try { return fs.readFileSync(path.join(pj, 'rights.md'), 'utf8') } catch { return '' } })();
+  T('stock: take saves the preview and writes the rights row with source, licence and credit', () => t1.code === 0 && fs.readdirSync(path.join(pj, 'assets', 'stock')).length === 1 && /\| [^|]*harbour[^|]* \| footage \| https:\/\/commons\.wikimedia\.org[^|]* \| CC BY-SA 4\.0 \|/i.test(rights) && /Jan Visser/.test(rights));
+  T('stock: the pick is logged beside its script line', () => /The harbour wakes before the town does\./.test(fs.readFileSync(path.join(pj, 'stock', 'picks.md'), 'utf8')));
+  const t2 = st('take', pj, '2');
+  T('stock: taking a non-commercial pick for a money-making film is refused', () => t2.code === 2 && /NC|non-commercial/i.test(t2.out));
+  run('stock: the rights sheet with the pick still passes its check', /./, S('rights.mjs'), '--check', path.join(pj, 'rights.md'));
+}
+{ // diagrams as frames: a small spec to an editorial SVG, checked for overlaps, then built up node by node on the voice words
+  const DG = path.join(root, 'diagram'); fs.mkdirSync(DG, { recursive: true });
+  const spec = { type: 'flow', title: 'How a letter crossed the sea', nodes: [{ id: 'w', label: 'Writer' }, { id: 'p', label: 'Port office' }, { id: 's', label: 'Ship' }, { id: 'r', label: 'Reader' }], links: [['w', 'p'], ['p', 's', 'six weeks'], ['s', 'r']], highlight: 's', palette: { ink: '#2b2118', paper: '#efe6d2', accent: '#b3341f' } };
+  fs.writeFileSync(path.join(DG, 'spec.json'), JSON.stringify(spec));
+  run('diagram: a flow spec renders an SVG with every node, the label on its link, and the one highlight', /4 nodes, 3 links/, S('diagram.mjs'), 'draw', path.join(DG, 'spec.json'), '--out', path.join(DG, 'd.svg'));
+  { const t = fs.existsSync(path.join(DG, 'd.svg')) ? fs.readFileSync(path.join(DG, 'd.svg'), 'utf8') : '', ok = /<svg[^>]*viewBox/.test(t) && ['Writer', 'Port office', 'Ship', 'Reader', 'six weeks'].every(w => t.includes(w)) && (t.match(/#b3341f/gi) || []).length >= 1 && !/drop-shadow|feDropShadow|linearGradient/.test(t); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' diagram: the SVG uses the palette, holds every label, and no shadows or gradients'); }
+  fs.writeFileSync(path.join(DG, 'bad.json'), JSON.stringify({ ...spec, nodes: [...spec.nodes, { id: 'x', label: 'x' }], links: [...spec.links, ['x', 'nowhere']], highlight: ['w', 's'] }));
+  refuse('diagram: a link to a missing node and two highlights are refused', /nowhere[\s\S]*one highlight|one highlight[\s\S]*nowhere/i, S('diagram.mjs'), 'draw', path.join(DG, 'bad.json'), '--out', path.join(DG, 'bad.svg'));
+  fs.writeFileSync(path.join(DG, 'long.json'), JSON.stringify({ ...spec, type: 'tree', nodes: [{ id: 'a', label: 'A label far too long to ever fit inside one box of a diagram frame at this size' }, { id: 'b', label: 'B' }], links: [['a', 'b']], highlight: 'b' }));
+  refuse('diagram: a label that cannot fit its box is named before render', /too long|does not fit/i, S('diagram.mjs'), 'draw', path.join(DG, 'long.json'), '--out', path.join(DG, 'long.svg'));
+  // the reveal: one frame per node, timed to the words that name them
+  fs.writeFileSync(path.join(DG, 'words.json'), JSON.stringify([{ w: 'The', s: 0, e: .2 }, { w: 'writer', s: .2, e: .6 }, { w: 'went', s: .6, e: .8 }, { w: 'to', s: .8, e: .9 }, { w: 'the', s: .9, e: 1 }, { w: 'port', s: 1, e: 1.4 }, { w: 'office,', s: 1.4, e: 1.9 }, { w: 'the', s: 2, e: 2.1 }, { w: 'ship', s: 2.1, e: 2.5 }, { w: 'carried', s: 2.5, e: 3 }, { w: 'it', s: 3, e: 3.1 }, { w: 'to', s: 3.1, e: 3.2 }, { w: 'the', s: 3.2, e: 3.3 }, { w: 'reader.', s: 3.3, e: 3.8 }]));
+  run('diagram: reveal times each node to the word that names it', /writer 0\.20[\s\S]*port office 1\.00[\s\S]*ship 2\.10[\s\S]*reader 3\.30/i, S('diagram.mjs'), 'reveal', path.join(DG, 'spec.json'), '--words', path.join(DG, 'words.json'), '--out', path.join(DG, 'reveal'));
+  { const r = path.join(DG, 'reveal'), ok = fs.existsSync(path.join(r, 'reveal.json')) && fs.readdirSync(r).filter(f => f.endsWith('.svg')).length === 4; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' diagram: the reveal writes one SVG per step and a timing file'); }
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
