@@ -427,6 +427,22 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     const ok = A.length === B.length && inside > 100000 && outside === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` panels: only the bottom-left quarter changed (${inside} inside, ${outside} outside)`); }
   run('panels: four panels laid out as a page with gutters', /page: 1060x1060/, S('panels.mjs'), 'page', ...[1, 2, 3, 4].map(i => path.join(P, 'cut', `panel${i}.png`)), '--layout', '2x2', '--gutter', '12', '--out', path.join(P, 'page.png'));
 }
+{ // local 3D props: a GLB read without any library (meshes, triangles, bounds, open edges), sized to the prop card, a bad file refused
+  const D = path.join(root, '3d'); fs.mkdirSync(D, { recursive: true });
+  const glb = (pos, idx) => { // a minimal binary glTF: one mesh, float positions, 16-bit indices
+    const p = Buffer.from(new Float32Array(pos).buffer), i = Buffer.from(new Uint16Array(idx).buffer), pad = b => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4)]), bin = Buffer.concat([pad(p), pad(i)]);
+    const mn = [0, 1, 2].map(k => Math.min(...pos.filter((_, j) => j % 3 === k))), mx = [0, 1, 2].map(k => Math.max(...pos.filter((_, j) => j % 3 === k)));
+    const j = pad(Buffer.from(JSON.stringify({ asset: { version: '2.0' }, buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: p.length }, { buffer: 0, byteOffset: pad(p).length, byteLength: i.length }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }, { bufferView: 1, componentType: 5123, count: idx.length, type: 'SCALAR' }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }], nodes: [{ mesh: 0 }], scenes: [{ nodes: [0] }], scene: 0 })));
+    const head = Buffer.alloc(12), cj = Buffer.alloc(8), cb = Buffer.alloc(8); head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + j.length + 8 + bin.length, 8);
+    cj.writeUInt32LE(j.length, 0); cj.write('JSON', 4); cb.writeUInt32LE(bin.length, 0); cb.write('BIN\0', 4); return Buffer.concat([head, cj, j, cb, bin]); };
+  fs.writeFileSync(path.join(D, 'tri.glb'), glb([0, 0, 0, 1, 0, 0, 0, 2, 0], [0, 1, 2]));
+  fs.writeFileSync(path.join(D, 'tetra.glb'), glb([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]));
+  run('3d: one triangle read: 1 mesh, 1 triangle, its bounds, 3 open edges', /1 mesh, 1 triangle[\s\S]*1\.00 x 2\.00 x 0\.00[\s\S]*3 open edges/, S('glb.mjs'), 'info', path.join(D, 'tri.glb'));
+  run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
+  fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
+  refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
