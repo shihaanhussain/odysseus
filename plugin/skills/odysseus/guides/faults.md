@@ -13,6 +13,8 @@ The watchdog watches as CinemaSins would: it counts every sin. The film is done 
 | A skip: a picture shorter than 0.4 s between two cuts | `framegate.mjs audit` (refuses) |
 | A flash: one stray frame inside a shot | `frames.mjs` FLASH; `framegate.mjs audit` |
 | A blink: one object or a caption flickers for a frame while the rest of the picture holds | `frames.mjs` BLINK (the watchdog names each as meant or sends it back) |
+| A painted card stands inside a set piece: the box cuts through the painting and the cut edge flickers as the card sways ("the stool is half, then whole") | `blender/cardclip.py` before rendering |
+| A voice that jitters: speed jumps inside a sentence, or a few syllables said twice where fitted pieces overlap | `voicecheck.mjs voice.wav --fit fit.txt` |
 | A strobe: three or more short pictures in a row (a camera through rings) | `framegate.mjs audit`; prevented by `camera.mjs --check` |
 | A stub: a 1 to 11 frame "shot" at a cut (a tail from the source) | `frames.mjs` STUB; prevented by `framegate.mjs edl` |
 | A freeze: three or more identical frames in a moving stretch | `frames.mjs` FREEZE |

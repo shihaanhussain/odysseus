@@ -1,10 +1,26 @@
 # Changelog
 
-## 3.83.0
+## 3.84.0
 
 - **BLINK: a flicker in part of the picture.** `frames.mjs` watches the frame as 16 x 28 patches and flags a patch that changes for one frame and changes back while the rest holds: an object flickering, a cutout card turned edge-on, a caption dipping to blank between two lines. FLASH averages the whole frame and missed all of these. Found on Ramayana Part 1 (a falling crown flickered as its card rolled edge-on; 20 caption swaps blinked out for a frame), where every other check passed. `guides/audit.md` and `guides/faults.md` say how to judge each one on the sheet.
 - **More free tools in `guides/engines.md`:** Gaussian splatting (nerfstudio, SuperSplat) for flying a camera through a real place, never in a drawn world; Material Maker for procedural set textures; MediaPipe, FreeMoCap, Cascadeur and Rive for characters, with a note that capture tools need a rigged character and do nothing for flat cutouts. Licences noted, with FreeMoCap's AGPL and Rive's paid editor called out.
 - **`score.mjs --planned film.planned.json`:** blended frames that fall on a planned moment with a written reason (a flash, a light fade between moods) are no longer counted as blends. Without it, every planned flash failed the score on Ramayana Part 1.
+- **The watchdog goes round until clean** (`guides/watchdog.md`, "Round and round until clean"): every fix goes back through every check, not only the one that failed, and the maker sees nothing until a round finds nothing. A fault the maker finds becomes a check first, tested on the old file (fails) and the fixed one (passes).
+- **`voicecheck.mjs voice.wav --fit fit.txt`**: a voice cut into pieces and stretched to fit the picture is refused for a piece that repeats source the piece before played, two back-to-back pieces more than 0.08x apart with no pause to hide it, or a piece outside 0.9-1.12x. On Ramayana Part 1 it fails the old voice with 35 faults (the "voice jitters" the maker heard and no check did) and passes the refit one.
+- **`blender/cardclip.py`**: before rendering, steps through the film every 0.25 s and refuses any painted part of a cutout card inside a set piece (a box, a step, a pillar); see-through parts of the card and its feet on the floor are skipped. On Ramayana Part 1 the kings' cards stood inside their seat boxes and the stools flickered half and whole as the cards swayed.
+
+## 3.83.0
+
+- **Music, songs and sound you can see: 111 finds built, free and offline.** Eight abilities, each with a guide section and credits:
+  - **A score in notes** (`scripts/compose.mjs`): a plain score (chords, melody, drums) to a MIDI file, a 48 kHz WAV on built-in instruments (sine, triangle, square, saw, pulse, pluck) and a stem a part, with hits accented by the second; `read` gives a MIDI file's tempo map, notes, range and key; `hear` turns a hummed or played line into notes. `guides/sound.md`, "A score in notes".
+  - **Songs on your own machine** (`scripts/music.mjs`): takes from any music engine (a ComfyUI song template such as ACE-Step, YuE or HeartMuLa, or a program in `ODYSSEUS_MUSIC_CMD`, such as acestep.cpp) ranked by length, silence, loudness and clipping, with a song card; `stems` splits vocals with Demucs; `find` picks a licence-safe track from the maker's own library by tempo and length, never one without a licence row.
+  - **Song sections and cutting to the beat** (`scripts/beats.mjs`): `--sections` marks intro, verse, chorus or drop and outro with an energy line per bar; `cut` lays the clips on the beats, the stillest on the quiet parts and the most moving on the loudest. Tempo is now measured between hops (a 128 bpm track reads 128) and a silent song is refused instead of hanging.
+  - **Music you can see** (`scripts/viz.mjs`): per-frame loudness, bands and hits as 0-1 data for code films and Blender; bars, wave, spectrum and circle visualisers; a falling-notes piano drawn from MIDI; every note as start and end frames to keyframe. `guides/vfx.md`, "Music you can see".
+  - **Sung lyrics** (`scripts/lyrics.mjs`): the true lyric words timed to what whisper.cpp heard in the vocal, unheard words placed between their neighbours, a line with nothing heard named; karaoke `.ass` and `.srt`. `guides/captions.md`, "Sung lyrics".
+  - **Singing voices** behind the consent gate: singer and voice-conversion models (DiffSinger, SoulX-Singer, DDSP-SVC, so-vits-svc) fed a guide vocal need the singer's yes on the rights sheet. `guides/local-ai.md`, "Singing voices".
+  - **Driving a DAW** and **prompting a music model**: the MIDI and stems hand-off to REAPER, MuseScore, Ableton, Logic (paid ones opt-in); `make.mjs --lint --model suno|acestep` flags lyrics with no section tags, artist names, no tempo and no instruments. `ways.mjs` gains routes for cutting to the music, visuals, a DAW and sung lyrics.
+- 48 finds filed under music moved to the themes they belong to (marked `moved_from` in `data/coverage.json`).
+- Harness tests for every ability, and for each fix a fresh review found (an extensionless recording overwritten by `hear`, tempo changes and overlapping notes in MIDI, a stale take passed off as new, lyrics read as artist names).
 
 ## 3.82.1
 

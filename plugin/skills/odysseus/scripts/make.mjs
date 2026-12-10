@@ -59,9 +59,22 @@ const PROFILES = {
   wan: p => /\n/.test(p.trim()) ? ['line breaks: Wan reads one paragraph; join the lines.'] : [],
   zimage: p => words(p) < 20 ? [`${words(p)} words: Z-Image draws what it is told in plain sentences; describe the subject, the setting and the light (about 30 to 80 words).`] : []
 };
+// music models read a style line and, for a song, lyrics with section tags; checked on their own rules, not the video ones
+const MUSIC_WORDS = /\b(electronic|electro|dubstep|drum and bass|dnb|garage|grime|drill|afro\w*|latin|reggaeton|k-?pop|j-?pop|gospel|opera|choral|acoustic|808|synthwave|disco|dance|trance|ska|bluegrass|world|score|soundtrack|ballad|lullaby|pop|rock|jazz|folk|lo-?fi|hip-?hop|rap|trap|edm|house|techno|ambient|orchestral|cinematic score|classical|metal|punk|soul|r&b|funk|country|blues|reggae|indie|synth\w*|chiptune|piano|guitar|drums?|bass|strings|violin|cello|choir|brass|horns?|flute|organ|pads?|vocals?|voice|beat)\b/i;
+function lintMusic(p, model) {
+  const w = [], lines = p.split(/\r?\n/).map(s => s.trim()).filter(Boolean), style = lines[0] || '', lyric = lines.slice(1).filter(l => !/^\[.*\]$/.test(l));
+  if (lyric.length > 2 && !lines.some(l => /^\[(intro|verse|pre-?chorus|chorus|bridge|hook|outro|drop|break|instrumental)[^\]]*\]$/i.test(l))) w.push('lyrics with no section tags: mark them [Verse], [Chorus], [Bridge] so the song has a shape and the chorus comes back.');
+  const art = style.match(/\bin the style of\s+([\w'. -]{2,40}?)(?:,|$)/i) || style.match(/\b(?:sounds? like|by)\s+((?:[A-Z][\w'.-]+\s?){1,3})/); if (art) w.push(`names an artist (${art[1].trim()}): music models refuse or copy a named artist; describe the sound instead (genre, era, instruments, voice).`);
+  if (!/\b\d{2,3}\s*bpm\b|\b(slow|fast|mid-?tempo|uptempo|upbeat|ballad|driving|laid-?back)\b/i.test(style)) w.push('no tempo on the style line: give the bpm (or slow, mid-tempo, fast) so the song fits the cut.');
+  if (!MUSIC_WORDS.test(style)) w.push('no genre or instruments on the style line: name the genre and two or three instruments.');
+  if (model === 'acestep' && !style.includes(',')) w.push('ACE-Step reads the style as comma-separated tags (genre, instruments, mood, bpm, voice): split the sentence into tags.');
+  if (model === 'suno' && /\b(no|without|avoid)\s+\w+/i.test(style)) w.push('a "no ..." in the style line: put what to leave out in Suno\'s Exclude styles box instead; in the prompt the word pulls it in.');
+  return w;
+}
 function lint(p) {
+  if (/^(suno|acestep)$/i.test(String(o.model || ''))) return lintMusic(p, String(o.model).toLowerCase());
   const w = [], t = ' ' + p.toLowerCase() + ' ', n = words(p);
-  if (o.model) { const f = PROFILES[String(o.model).toLowerCase()]; if (!f) throw Error(`No prompt profile for ${o.model}: there are ${Object.keys(PROFILES).join(', ')}`); w.push(...f(p)) }
+  if (o.model) { const f = PROFILES[String(o.model).toLowerCase()]; if (!f) throw Error(`No prompt profile for ${o.model}: there are ${Object.keys(PROFILES).join(', ')}, suno, acestep`); w.push(...f(p)) }
   if (n > 90) w.push(`${n} words: video models follow short prompts better. Keep the motion prompt under about 60 words; put the look in the start still.`);
   const h = HYPE.filter(x => t.includes(' ' + x + ' ') || t.includes(' ' + x + ',') || t.includes(' ' + x + '.')); if (h.length) w.push(`hype words (${h.join(', ')}): they pull every shot toward the same glossy average. Describe what is seen instead.`);
   const mv = MOVES.filter(r => r.test(t)).length; if (mv > 1 && !/does not move|doesn't move|locked/.test(t)) w.push(`${mv} camera moves named: one move per shot.`);
@@ -78,7 +91,7 @@ function lint(p) {
   return w;
 }
 if (o.lint) {
-  const md = /\.md$/i.test(String(o.lint)), list = fs.existsSync(String(o.lint)) ? fs.readFileSync(o.lint, 'utf8').split(/\r?\n/).map(s => s.trim()).map(s => md ? ((s.match(o.still ? /^\*\*Start still:\*\*\s*(.+)/ : /^\*\*Motion:\*\*\s*(.+)/) || [])[1] || '') : s).filter(s => s && !s.startsWith('#')) : [String(o.lint)];
+  const md = /\.md$/i.test(String(o.lint)), list = fs.existsSync(String(o.lint)) && /^(suno|acestep)$/i.test(String(o.model || '')) ? [fs.readFileSync(o.lint, 'utf8').trim()] : fs.existsSync(String(o.lint)) ? fs.readFileSync(o.lint, 'utf8').split(/\r?\n/).map(s => s.trim()).map(s => md ? ((s.match(o.still ? /^\*\*Start still:\*\*\s*(.+)/ : /^\*\*Motion:\*\*\s*(.+)/) || [])[1] || '') : s).filter(s => s && !s.startsWith('#')) : [String(o.lint)];
   let bad = 0;
   list.forEach((p, i) => { const w = (o.still ? lintStill : lint)(p); if (w.length) bad++; console.log(`${list.length > 1 ? `${i + 1}. ` : ''}${p.slice(0, 100)}${p.length > 100 ? '...' : ''}\n${w.length ? w.map(x => '   - ' + x).join('\n') : '   ok'}\n`); });
   process.exit(bad ? 2 : 0);

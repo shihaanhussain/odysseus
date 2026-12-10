@@ -13,7 +13,7 @@ node scripts/export.mjs --specs                           # sizes, lengths and b
 ```
 
 <!-- contents -->
-**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · No slop in captions and titles · Check before upload · Levels
+**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · Sung lyrics · No slop in captions and titles · Check before upload · Levels
 <!-- /contents -->
 
 ## Captions, subtitles and titles
@@ -151,6 +151,23 @@ Beyond the web exports, `masters.mjs` makes four special copies of a finished fi
 - **Film colour (ACES, EXR):** `node scripts/masters.mjs aces frames/ --fps 24` turns linear EXR renders (Blender, Unreal) into a Rec. 709 film. `--ocio config.ocio` uses a studio's own colour config, so renders, AI clips and camera footage meet in one colour space (guides/colour.md).
 
 Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/ComfyUI-Y7-SBS-2Dto3D) (MIT), side-by-side from depth; [ProGamerGov/ComfyUI_pytorch360convert](https://github.com/ProGamerGov/ComfyUI_pytorch360convert) (MIT), 360 to flat; [FXTD-Studios/radiance](https://github.com/FXTD-Studios/radiance) (Apache-2.0), HDR masters; [SlavaSexton/ComfyUI-OCIO](https://github.com/SlavaSexton/ComfyUI-OCIO) (Apache-2.0), OCIO and ACES.
+
+## Sung lyrics
+
+Lyric captions for a song, a music video or a rap Short: the real words, on the moment they are sung.
+
+```
+node scripts/music.mjs stems song.wav
+node scripts/lyrics.mjs time lyrics.txt --song song.stems/vocals.wav --out lyrics.ass --srt lyrics.srt
+```
+
+- **The words are yours, the times are heard.** A recogniser mishears sung words; `lyrics.mjs` keeps your lyric text and takes only the times, matching each lyric word to what whisper.cpp heard in order (a near spelling counts: "son" for "sun").
+- **Split the vocal first**, so drums and guitars are not heard as words.
+- **Gaps are filled, then named.** A word not heard is timed between its heard neighbours; a whole line with nothing heard is named in the report with guessed times. Fix it by ear.
+- **Karaoke:** the .ass gives each word a beat (`\k`) so the word lights as it is sung; `[Chorus]` lines in the lyric file are section marks and are left out.
+- **Check:** `captime.mjs lyrics.ass film.mp4` measures each line against the film.
+
+Built from: [Yari-tuber/mv-director](https://github.com/Yari-tuber/mv-director), [EGSECDA/vocaloid-style-mv-pipeline](https://github.com/EGSECDA/vocaloid-style-mv-pipeline), [zexuanw958-svg/paper-collage-mv](https://github.com/zexuanw958-svg/paper-collage-mv), [10291124jcjc-dotcom/ancient-rap-battle](https://github.com/10291124jcjc-dotcom/ancient-rap-battle), [Yari-tuber/math-rap-video](https://github.com/Yari-tuber/math-rap-video) (MIT); ideas only: [0xpratzyy/subtle](https://github.com/0xpratzyy/subtle) (no clear licence).
 
 ## No slop in captions and titles
 
