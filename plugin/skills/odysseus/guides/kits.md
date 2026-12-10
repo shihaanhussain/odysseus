@@ -33,6 +33,16 @@ Log money with any result: `--spent` and `--earned` are totals so far. Something
 - **Stage 13 (package):** the cover, the headline, the button text, and every size the platform needs (9:16, 1:1, 16:9).
 - **Stage 14 (publish):** the maker launches it in their ad account; nothing is posted or paid for by the agent. Log `--spent` and `--earned` at each check-in.
 
+### Brief, board and variants
+
+From scenario-labs/skills (MIT).
+
+- **Brief first:** the goal, the one message, the placement and its length, the brand rules, the claims allowed (with their proof), what must never appear, and the deliverables. A missing fact is `[NEEDS FACT]`.
+- **Board before footage:** one panel per beat with the shot, the line, the text card and the seconds. The maker approves the board before any paid clip.
+- **Variants change one thing:** the hook, the opening shot or the call to action, with the rest held still, so the result tells you which change worked. Name each file by the change.
+- **Cutdowns are edited, not regenerated:** a 30 s master gives the 15 s and the 6 s bumper. Each keeps the brand before 5 s and its own end card.
+- **Every size from the master** (see the shape ladder in `guides/captions.md`), and the price, legal lines and logo laid on per size in the edit.
+
 ## UGC ad (an AI creator holding the product)
 
 A UGC ad looks like a person filmed on a phone talking about a product. Style: `ugc-ad`. With an AI presenter:
@@ -66,6 +76,12 @@ A UGC ad looks like a person filmed on a phone talking about a product. Style: `
 | Broken hands | A simpler, still grip; speaking, opening and turning in separate shots |
 | Stiff delivery or bad lip sync | A shorter line, one pause, one gesture; or the voice over cutaways |
 | Camera drift | Start from a propped-phone frame with little movement; steady it in the edit | Never present an AI presenter as a real customer's review.
+
+10. **Avatar props and timing** (from scenario-labs/skills, MIT): a talking-avatar model speaks 1.76 to 1.94 words a second, so a 60-word script runs over 30 s; time the returned clip and trim silences. Some avatar models write captions no prompt removes: check a frame and pick another model if they appear. The product is put into the still, never asked of the avatar model, which redraws it.
+
+### Fan cam
+
+A fan cam is a vertical edit of one person or character cut tight to a song, with a recut every beat at the drop. It uses only footage the maker owns or may use, and a song they have the rights to; a real person's likeness only with their consent. Cut on the downbeats (`beats.mjs`), and follow "Cutting a music video" in `guides/editing.md`.
 
 ## Campaign
 

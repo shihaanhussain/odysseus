@@ -20,6 +20,7 @@ Write nothing for the new idea until every second of the reference has a row. Fi
 6. **Keep and swap**, and **what a new topic must have** to fit this format (a what-if needs one impossible premise that changes a calm world by 8 s and a number that can climb the whole time; a ranking needs an assumed number one that is really far down and values close enough to read in one row).
 7. **Build or generate, per beat** (the table below).
 8. **Its three weakest seconds**, and how the remake fixes each (the upgrade list below).
+9. **Seen, worked out, or guessed.** Tag every row and claim: seen (measured by `analyze` or read off a frame, with its time), worked out (follows from seen numbers; say which) or guessed (the crew's reading; say what would prove it). Something `analyze` did not find is "not found by analyze", never "there is none": a quiet music bed, text under the OCR's size or an effect under a louder hit can hide. Every guess and open question goes under **Unknowns** at the end of `study.md`, with the check that would settle it.
 
 ## 2. Map the idea
 

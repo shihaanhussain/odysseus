@@ -87,6 +87,22 @@ Height is power. A slight change does most of the work; an extreme angle is a sh
 - **One lens family per scene.** Shots cut together better when they share a lens look.
 - **A wide lens close in exaggerates movement; a long lens far away calms it.** Choose by the energy you want.
 
+### Placing a 3D camera by numbers
+
+From scenario-labs/skills (MIT).
+
+- Distance = visible height × lens ÷ sensor height. A 16:9 frame on a 36 mm sensor is 20.25 mm high.
+- Visible height for each size, as a multiple of the subject's height: extreme wide 4, wide 2, full 1.15, medium wide 0.8, medium 0.6, medium close 0.4, close 0.25, extreme close 0.12.
+- Swap lenses and keep the framing with d2 = d1 × f2 ÷ f1.
+- Handheld noise: 0.010 to 0.018 rad, cycling every 18 to 26 frames.
+- Block a scene first as a theater pass (one wide, about 35 mm), then cut a cinematic pass, which runs about twice as long. Plan about 1.6 to 1.9 s per beat. Name shots in tens (sh010, sh020) so new ones fit between.
+- **Keep verticals straight** in rooms and on buildings: keep the camera level and use lens shift (`cam.data.shift_y`) instead of tilting.
+- **Depth of field depends on true size.** A set built at the wrong scale gets the wrong blur at any f-stop: check the dimensions first.
+- **Clip start and end** go tight round what the shot sees, so distant surfaces do not flicker.
+- **Vertical frames:** with sensor fit Auto the sensor spans the longer side, which is the height in 9:16, so the same lens shows less width than in 16:9. Frame on the width: sensor fit Horizontal, or a wider lens.
+
+Lens shift, sensor fit and the tracking numbers below checked against EL4CTEO/blender-skills (MIT, v1.2.0), rewritten in our own words.
+
 ## Moves
 
 The camera moves for a reason: someone moves, we discover something, or the feeling grows. If none of these is true, keep it still. A still frame makes the next move mean something.
@@ -179,6 +195,7 @@ Handheld should look held, not shaken: small sway, breathing, the operator react
 - **Avoid moves the models fake badly:** fast orbits, a 360 around a face, whip pans and dolly zooms often warp faces and backgrounds. Make them in the edit or in code instead.
 - **No stacked words** like "cinematic, epic, dynamic camera". They make the camera wander.
 - **Ask for still when you want still.** Models drift; "locked-off tripod shot, the camera does not move" is clearer than leaving it out.
+- **Name a shutter for natural blur:** "motion blur as with a 1/48 s shutter".
 
 ## Camera in code films
 
@@ -188,10 +205,36 @@ Code films (`film.mjs`, `kit.js`) have a virtual camera:
 - Parallax sells depth: layers farther away move less (`parallax-slide`).
 - A slow push on the thing the voice names is the explainer's best move; hold still for the rest.
 - Use real lens rules: wide perspective for rooms, flat (long lens) for maps and diagrams.
+- **Show the mechanism square-on.** For gears, belts, hinges and latches, use a square-on or orthographic camera at the height of the moving part, with painted dots so turning shows. For counted objects, use a locked overhead camera.
+- **Name the camera's plan before tuning it:** fixed (target, angle, height, distance), follow (who, how much each one counts, which axes, an offset), follow then move, orbit (start and end angles, so the direction is chosen), a move between two set positions, or a recorded path. Keep the lens the same within a clip; ease with smootherstep or not at all.
+- **One camera writer.** One piece of code sets the final camera each frame: base pose plus any shake on top. Never feed last frame's shake back into the base pose, and switch off orbit or mouse controls while recording.
+- **Follow damping in seconds:** blend by 1 − exp(−response × dt) each frame, so the feel does not change with the frame rate; cut, do not glide, on a spawn or a teleport.
+- **Impact shake, only on a hit that landed:** start about 0.08 units for 0.18 s with a 1° field-of-view kick (caps 0.3 units, 0.01 to 0.5 s, 4°), fading as (1 − t ÷ T)². A newer hit replaces the older one; no roll, no flashes. Shake alone is not impact: add the recoil, the sound and the mark it leaves.
+- **Framing check:** every subject that must be seen stays inside a 5 % safe margin on every frame. The check does not see things in front of the subject: watch the whole clip for that.
+- **Recorded frame k is time (k + 1) ÷ fps** (the first picture is t = 0); line the scene's clock and the camera's clock up to the same rule, or the camera lags by a frame.
+- **Big to small.** Going from a city to a bolt, stop once on a middle landmark (the street, then the machine) and keep a scale cue at each stop (a known-size object, a scale bar or an inset of where we are). A teleport straight to the detail loses the viewer.
+- **Change one setting at a time** when judging a camera, light or material: keep the rest of the shot fixed and compare the two takes side by side.
+
+From GameFactory-3A (Apache-2.0) and 3dviz-pro-max (MIT).
+
+**A camera budget for code films.**
+
+- Moves at least 2.6 to 3 s apart (5 s in a calm film); no more than 4 to 5 moves in any 15 s (3 when calm).
+- Zoom on a ladder: 1.06 (an establishing push only), 1.3, 1.45, 1.8, 2.3. Nothing between 1.06 and 1.25; at most 1.8 in a calm film. Frame a target at scale 0.8 divided by its larger side.
+- Time a zoom by its ratio: 0.55 × |ln(end ÷ start)| ÷ ln 2 seconds, kept between 0.3 and 0.94 s.
+- Choose the link to the next target by distance: under a fifth of the screen, widen to hold both; a fifth to just under half, pan; further, cut. Do not pump back out to 1× between targets.
+- Start the move 0.15 s before the action and hold 1.2 s after it; an action under 1.2 s gets no move.
+- Pull camera moves into nearby voice pauses, only earlier and by at most 0.8 s.
+- End with a short pull-out (about 0.55 s) and at least 0.8 s held wide, never pushed in.
+- Parallax layers at about 0.35, 0.7 and 1.4 of the camera speed, each at least twice as fast as the layer behind, four layers at most.
+- Motion blur only above about 0.6 screens a second, at min(10, speed × 5) px. A 2D fake dolly zoom grows the background 1 to 2–2.5 over at least 1.2 s.
+- Route lines on maps keep a constant width at every zoom. When unsure, move less.
+
+From huashu-design (MIT)
 
 ## Signature shots
 
-A signature shot is a known trick with a name: the dolly zoom, bullet time, a whip pan, a oner. The library in `scripts/shots.json` holds 83 of them, each written the way this skill makes it, never with rented gear:
+A signature shot is a known trick with a name: the dolly zoom, bullet time, a whip pan, a oner. The library in `scripts/shots.json` holds 90 of them, each written the way this skill makes it, never with rented gear:
 
 - **what it says,** when to use it and when not;
 - **framing** (size, place in frame, what stays fixed), **frame rate and blur** (timeline fps, render fps for slow motion, shutter), **lens** and focus, **light**;
@@ -221,6 +264,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Time | time-lapse | Hours pass in seconds: growth, work, a day turning to night. | Blender, code film, ffmpeg, AI prompt |
 | Time | hyperlapse (big) | We travel a long way in seconds: a journey, a city, a path. | Blender, code film, ffmpeg, AI prompt |
 | Time | stop-motion (big) | Hand-made, playful, a little uncanny: real things moving the way they cannot. | Blender, code film, ffmpeg, AI prompt |
+| Time | shatter-reveal (big) | A barrier breaks and what was behind it is shown: a chapter opens with a crack. | Blender, code film, ffmpeg, AI prompt |
 | Optical and lens | dolly-zoom (big) | The ground drops away: a realisation, dread, the world stretching around someone who stays fixed. | Blender, code film |
 | Optical and lens | split-diopter (big) | Two people or things sharp at once, near and far: they are connected, or one threatens the other. | Blender, code film, ffmpeg |
 | Optical and lens | snorricam (big) | Locked to their body: drunk, panicked, out of control, the world swinging around them. | Blender, code film, ffmpeg, AI prompt |
@@ -234,6 +278,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Optical and lens | probe-lens | Inside the tiny world: down a bottle neck, along a circuit, among the ingredients. | Blender, code film, AI prompt |
 | Optical and lens | lens-whack | Dreamy, hand-made, intimate: light pours in and focus drifts. | Blender, code film, ffmpeg, AI prompt |
 | Optical and lens | snap-focus | Suddenly this: a shock or a gag, focus jumps in a few frames. | Blender, code film, ffmpeg |
+| Optical and lens | x-ray-reveal (big) | Look inside: the outside fades to glass and the working parts glow. | Blender, code film, ffmpeg |
 | Movement | oner (big) | No escape, no cheat: we live every second with them. | Blender, code film, ffmpeg |
 | Movement | whip-pan | Snap to there: energy, comedy, a link between two places or two people. | Blender, code film, ffmpeg |
 | Movement | orbit-360 (big) | The world spins around them: a kiss, a victory, a mind turning. | Blender, code film |
@@ -257,6 +302,10 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Movement | parallax-2-5d | A still photo comes alive with depth. | Blender, code film, ffmpeg |
 | Movement | impact-shake | That hit was heavy. | Blender, code film, ffmpeg |
 | Movement | punch-in | This word matters; and a fresh frame for the eye. | code film, ffmpeg |
+| Movement | scale-reveal (big) | It was a model all along: the place we believed was full size sits on a table. | Blender, code film |
+| Movement | reflection-reveal | We meet the place upside down in water or glass, then the real thing. | Blender, code film, ffmpeg, AI prompt |
+| Movement | exploded-view | This is how it goes together: every part in its place, in order. | Blender, code film |
+| Movement | turntable | Here it is, all round: a calm product hero. | Blender, code film, AI prompt |
 | Framing and angle | dutch-angle | The world has gone wrong. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | top-down | A map, a pattern, fate watching. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | worms-eye | Huge and strong; the trunk shot: we are the thing they are looking down at (Tarantino). | Blender, code film, AI prompt |
@@ -275,6 +324,7 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Framing and angle | spielberg-face | They see something amazing before we do: wonder on a face. | Blender, code film, ffmpeg, AI prompt |
 | Framing and angle | mirror-shot | Two selves: doubt, identity, a secret. | Blender, code film, AI prompt |
 | Framing and angle | vertical-framing | On a phone: the face big and clear, nothing under the buttons. | Blender, code film, ffmpeg |
+| Framing and angle | odd-one-out | Everything does the same thing except one: look at that one. | Blender, code film |
 | Edit | match-cut | These two things are linked: a shape, a move or a sound carries us across time or place. | Blender, code film, ffmpeg, AI prompt |
 | Edit | smash-cut | A jolt: calm to loud, or loud to silence; often the punchline. | ffmpeg |
 | Edit | j-cut | We hear the next scene before we see it: pulled forward. | ffmpeg |
@@ -296,6 +346,16 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 | Light | colour-shift | The story has turned: warm to cold, safe to lost. | Blender, code film, ffmpeg |
 | Light | light-leaks | Film, warmth, memory. | code film, ffmpeg |
 
+### A speed ramp made in the move, not the edit
+
+When the clip cannot be rendered at a high frame rate, space the keys unevenly: close keys with a small change make a slow dwell, wide keys with a big change make a fast swing. A measured product pattern at 24 fps: dwell 10° over 30 frames on each face, then swing 80° over 15 frames to the next face, all the way round in 240 frames (10 s). A real whip is shorter (4 to 8 frames, see `whip-pan`) and needs motion blur. Check the curve in the Graph Editor: auto Bezier on many keys can overshoot backwards between faces.
+
+**Not a dolly zoom.** A camera that zooms in while it pushes in only doubles the enlargement. A dolly zoom zooms in while it moves away, keeping focal length ÷ distance fixed.
+
+### Tilted map moves
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words). Pitch 36 to 50 degrees, field of view 36. One move per cut, eased in and out (cubic); over a 5.9 s cut, for example, distance 7.8 → 5.2 and height 4.8 → 3.0 plane units while drifting sideways about 1.6 units. Wide ocean shots look almost straight down (height 18 to 19, distance 4 to 5). **Tilt-shift band:** blur the top 300 px at 6.5 px and the bottom 250 px at 5.5 px, each fading to sharp through a gradient (top 100 % → 60 % at 44 % → 0; bottom 100 % → 55 % at 38 % → 0), so only the middle band is crisp; 85 % strength on the closing shot.
+
 ## Phones and cheap cameras
 
 - **Lock exposure and focus** (tap and hold on most phones) so they do not hunt mid-shot.
@@ -303,6 +363,16 @@ node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end dista
 - **Use the 2x or 3x camera for faces,** the main camera for places, the ultra-wide almost never on people.
 - **Shoot the frame rate you will post,** usually 30 (or 24 for a film look); 60 only for slow motion.
 - **A tripod is the cheapest upgrade.** Most "amateur" looks are an unsteady camera that had no reason to move.
+
+### Matching a 3D camera to footage
+
+- **Quality bar:** a solve error under 0.3 px is great, under 0.5 px good, over 1 px slides.
+- **Give the solver the focal length and sensor width** when known, sensor first (Blender stores the focal length in pixels). Far steadier than letting it guess.
+- **A camera that only turns on a tripod** needs a tripod solve; a normal solve fails without parallax.
+- **After solving,** set the floor from three floor tracks, the origin from one, and the scale from two tracks a known distance apart; otherwise up and size are arbitrary.
+- **Other jobs:** a screen or sign replacement uses a plane track on four or more points of a flat surface; shaky footage uses 2D stabilisation.
+- **Clip Editor steps need an open Blender window,** not a background render (the kit's track group: `guides/blender.md`, The Blender kit).
+- **Footage that solves well:** a fast shutter, a camera that moves (not just pans), textured still surfaces at several depths, no whip pans, and a lens grid shot for wide lenses.
 
 ## Keep shots consistent: the camera card
 

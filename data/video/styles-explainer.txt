@@ -1,4 +1,4 @@
-zack-d-films | - | waxy skin, blank eyes, soft studio key, glossy organs, one prop per shot | realistic gore, film grain, busy rooms
+zack-d-films | a macro on a body detail pulls back, card-flips inside to a cutaway, and the part changes | blue radial backdrop, one lens, warm key, glossy organs, one prop per shot, 3-word captions | gore, text in the 3D scene, heavy grain, hard cuts or fades, a still model
 kurzgesagt | - | neon gradients, thick rounded shapes, rim glow, tiny birds for scale | outlines, photo texture, sad palette
 cgp-grey | - | black stick limbs, bold role icons, flat colour fields, dry pauses | faces with detail, gradients
 oversimplified | - | bean bodies, thin arms, uniform buttons, deadpan white labels blank | anatomical bodies, gore
@@ -619,7 +619,7 @@ museum-curator-explainer | - | one lit object, quiet guide, label blank | crowd,
 kitchen-table-explainer | - | bread and salt as parts, hands | CG, gore
 coin-and-cups-explainer | - | cups slide, coin vanishes, top view | people, effects
 chess-board-explainer | - | piece moves, idea follows, shadow | faces, flames
-pixel-game-explainer | - | jump, coin, gate per step | known game, smooth
+pixel-game-explainer | the hero jumps a gap and a coin pops with the step's number | square pixels, one jump, coin or gate per step, captions on a fixed layer | known game, smooth gradients, blurred pixels
 newspaper-front-page-explainer | - | headline blank slides, clip stacks | real paper, neon
 courtroom-sketch-explainer | - | pastel scrape, exhibit tag, hush | photo, real case
 weather-map-explainer | - | fronts advance, pressure rings, hand | storms gore, cartoon
