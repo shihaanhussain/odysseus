@@ -61,6 +61,7 @@ for (const clip of clips) {
   console.log(`${path.basename(clip)}: ${res.length} frames, ${withFace.length} with a face, lowest ${lo === null ? 'none' : lo.toFixed(2)}, mean ${all[path.basename(clip)].mean ?? 'none'} (same person is usually over 0.5; a stranger under 0.3)`);
 }
 const out = o.out && o.out !== true ? String(o.out) : (clips.length === 1 ? clips[0] + '.face.json' : path.join(target, 'face.json'));
-fs.writeFileSync(out, JSON.stringify({ ref: path.resolve(ref), min: +(o.min || 0.45), clips: all, ran: new Date().toISOString() }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ ref: path.resolve(ref), min: +(o.min || 0.45), fps: +(o.fps || 2), clips: all, ran: new Date().toISOString() }, null, 1));
 console.log(`Face gate: ${clips.length} clip${clips.length > 1 ? 's' : ''}, lowest score ${worst.toFixed(2)}, ${bad ? bad + ' problem' + (bad > 1 ? 's' : '') : 'the same face throughout'}. Written: ${out}`);
+if (bad) console.log(`To repair the failing moments locally instead of remaking: node scripts/facefix.mjs <clip> --report ${out} --ref ${ref} --template face-restore (guides/ai-video.md, "Fixing a shot"). A still under the reel gates is redone, not repaired.`);
 process.exit(bad ? 2 : 0);

@@ -194,6 +194,24 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   run('local AI: batch --stop runs the stop command after a batch', /stop command ran/, S('local.mjs'), 'batch', 'one shot.json', '--template', 'sdxl-still', '--out', 'stop out', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
   refuse('local AI: batch --stop still runs the stop command when the batch fails', /refused/, S('local.mjs'), 'batch', 'bad shot.json', '--template', 'sdxl-still', '--out', 'stop out 2', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
   { const t = fs.existsSync(path.join(root, 'stopped.txt')) ? fs.readFileSync(path.join(root, 'stopped.txt'), 'utf8') : ''; const ok = t === 'xx'; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the stop command ran exactly once per batch, success and failure (' + JSON.stringify(t) + ')'); }
+  { // face repair: only the frames that failed the face gate go through the maker's restore template, the clip keeps its timing and sound
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    fs.writeFileSync(path.join(root, 'restore wf.json'), JSON.stringify({ 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'fix' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImage', inputs: { image: 'b.png' } } }));
+    run('face repair: the maker adds a restore template with a frame slot and a reference slot', /added template face-restore/, S('local.mjs'), 'templates', 'add', 'face-restore', 'restore wf.json', '--slots', 'image=10.image,ref=11.image');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', path.join(root, 'face clip.mp4')]);
+    const orig = fs.readFileSync(path.join(root, 'face clip.mp4'));
+    fs.writeFileSync(path.join(root, 'face report.json'), JSON.stringify({ fps: 2, min: 0.45, clips: { 'face clip.mp4': { scores: [0.7, 0.2, 0.7, 0.7].map((score, i) => ({ frame: `f000${i + 1}.jpg`, score })) } } }));
+    const gate = path.join(root, 'gate stub.mjs'); fs.writeFileSync(gate, "(await import('node:fs')).default.appendFileSync('gate.txt','g')"); process.env.ODYSSEUS_FACE_SCRIPT = gate;
+    const before = (await (await fetch(url + '/count')).json()).prompts;
+    run('face repair: the failing moment is repaired and the face gate runs again', /repaired (\d+) frames[\s\S]*face gate/, S('facefix.mjs'), 'face clip.mp4', '--report', 'face report.json', '--ref', 'start.png', '--template', 'face-restore', '--url', url, '--poll', '50');
+    const sent = (await (await fetch(url + '/count')).json()).prompts - before, fixed = path.join(root, 'face clip.fixed.mp4');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames', '-of', 'csv=p=0', fixed], { encoding: 'utf8' }).stdout;
+    const ok = sent > 0 && sent < 48 && /video,48/.test(pr) && /audio/.test(pr) && orig.equals(fs.readFileSync(path.join(root, 'face clip.mp4'))) && fs.readFileSync(path.join(root, 'gate.txt'), 'utf8') === 'g';
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` face repair: only the failing frames were sent (${sent}), the clip keeps 48 frames and its sound, the original is untouched, the gate ran once`);
+    const rp = path.join(root, 'real project'); fs.mkdirSync(path.join(rp, 'cast', 'M1-sam'), { recursive: true }); fs.writeFileSync(path.join(rp, 'cast', 'M1-sam.md'), '- Look: a real person\n');
+    refuse('face repair: a real person with no consent row is refused', /real person/, S('facefix.mjs'), 'face clip.mp4', '--report', 'face report.json', '--ref', 'start.png', '--template', 'face-restore', '--project', rp, '--cast', 'M1', '--url', url);
+    delete process.env.ODYSSEUS_FACE_SCRIPT; delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

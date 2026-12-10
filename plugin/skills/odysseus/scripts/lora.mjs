@@ -34,7 +34,7 @@ export function blur(file) {
   if (r.error) return undefined; // no ffmpeg: blur is not checked
   const m = /blur mean:\s*([\d.]+|nan)/.exec(r.stderr || ''); return !m || m[1] === 'nan' ? null : Number(m[1]);
 }
-function consented(project, name) {
+export function consented(project, name) {
   const f = path.join(project, 'rights.md'); if (!fs.existsSync(f)) return false;
   return fs.readFileSync(f, 'utf8').split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(name.toLowerCase()) && /\|\s*(yes|signed|written|email|release)/i.test(l));
 }

@@ -155,6 +155,10 @@ export function fillSlots(t, o) {
   }
   return { set, upload };
 }
+// slots that take a file from this computer: it is uploaded to ComfyUI's input folder first
+export const UPLOADS = new Set(['image', 'ref', 'mask', 'end', 'pose', 'video', 'audio']);
+// a template run from another script (facefix, lora check): plain slot values in, the run record out
+export async function runTemplate(name, values) { const t = loadTemplate(name), o = { set: [], upload: [], quiet: true, ...values }, { set, upload } = fillSlots(t, o); return runGraph(t.graph, { ...o, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name) }
 const resolveSeed = s => s === undefined ? undefined : s === 'random' ? crypto.randomInt(2 ** 32) : Number(s);
 
 async function runWorkflow(o) {
@@ -198,7 +202,7 @@ async function runGraph(raw, o, file) {
     if (!r.ok) continue;
     const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + f.filename); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
   }
-  const rec = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
+  const rec = { out: o.out, when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
   fs.writeFileSync(path.join(o.out, 'local-run.json'), JSON.stringify(rec, null, 2));
   if (!o.quiet) console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
   return rec;
@@ -240,7 +244,7 @@ function listTemplates(o) {
   if (o._[1] === 'add') {
     const [, , name, file] = o._; if (!name || !file || !o.slots) throw Error('node scripts/local.mjs templates add <name> <exported API workflow.json> --slots prompt=6.text,image=10.image,seed=3.seed');
     const graph = apply(JSON.parse(fs.readFileSync(file, 'utf8')), [], undefined), slots = {};
-    for (const p of o.slots.split(',')) { const [k, w] = p.split('='); const [id] = (w || '').split('.'); if (!graph[id]) throw Error(`--slots ${p}: the workflow has no node ${id}`); slots[k] = k === 'image' ? { upload: w } : w }
+    for (const p of o.slots.split(',')) { const [k, w] = p.split('='); const [id] = (w || '').split('.'); if (!graph[id]) throw Error(`--slots ${p}: the workflow has no node ${id}`); slots[k] = UPLOADS.has(k) ? { upload: w } : w }
     const d = TPL_DIRS()[0]; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, name + '.json'), JSON.stringify({ about: o.about || 'added by the maker', tried: 'exported from the maker\'s own ComfyUI', slots, graph }, null, 2));
     return console.log(`added template ${name} (${path.join(d, name + '.json')})`);
   }

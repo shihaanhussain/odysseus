@@ -152,6 +152,22 @@ No credits at all: the same method runs on the maker's own graphics card with op
 - **Small flaws:** mask and patch in the edit, or cover with a caption only if the caption belongs there.
 - **Still wrong after three tries:** change the shot (a wider size, a different angle, a still with a camera move).
 
+
+### Repair a face locally
+
+When a clip is right except for a few moments where the face drifts, repair those moments on the maker's own card instead of paying for the whole clip again. `face.mjs` writes a report of which moments fail; `facefix.mjs` sends only those frames through a face-restore template against the approved reference. It rebuilds the clip with its own timing and sound, keeps the original, and runs the face gate again.
+
+```
+node scripts/face.mjs cast/face.jpg shots/03.mp4
+node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast/face.jpg --template face-restore --project . --cast M1
+```
+
+- **The template is the maker's own.** It needs a restore add-on in ComfyUI (for example a crop, restore and blend-back add-on). Add it once: `node scripts/local.mjs templates add face-restore <exported file> --slots image=<node>.image,ref=<node>.image`.
+- **A real person's face** is changed only with their consent on the rights sheet. `--project` and `--cast` let the script check it.
+- **If the gate still fails** after repair, redo the shot from its still. Under the reel gates, a still that fails the face gate is always redone, never repaired.
+
+Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
+
 ## Joining shots
 
 - **End frame to start frame:** use the last frame of one clip as the start still of the next for a continuous move.
