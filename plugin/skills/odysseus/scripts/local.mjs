@@ -172,6 +172,29 @@ async function runWorkflow(o) {
   return runGraph(raw, { ...o, set, upload, seed: resolveSeed(o.seed) }, file);
 }
 
+// upscale last: the finished cut through the maker's upscale template, refused unless every frame, the frame rate and real frames survive
+export function probeClip(f) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=width,height,r_frame_rate,nb_read_frames', '-of', 'csv=p=0', f], { encoding: 'utf8' });
+  if (r.error) throw Error('ffprobe is needed and was not found');
+  const [w, h, rate, n] = (r.stdout || '').trim().split(','), [a, b = 1] = String(rate).split('/').map(Number);
+  return { w: +w, h: +h, fps: +(a / b).toFixed(3), frames: +n };
+}
+async function upscale(o) {
+  const clip = o._[1]; if (!clip || !fs.existsSync(clip)) throw Error('node scripts/local.mjs upscale <clip.mp4> [--template upscale-video] [--out clip.up.mp4] [--ref face.jpg]');
+  const name = o.template || 'upscale-video', before = probeClip(clip), out = o.out || clip.replace(/(\.\w+)$/, '.up$1');
+  const t = loadTemplate(name), work = out + '.run', so = { ...o, video: clip, out: work, quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+  const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name);
+  const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`the ${name} template saved no video: it needs a Save Video node`);
+  fs.copyFileSync(path.join(work, got), out); const after = probeClip(out), probs = [];
+  if (after.frames !== before.frames) probs.push(`${after.frames} frames where the cut has ${before.frames}`);
+  if (Math.abs(after.fps - before.fps) > 0.01) probs.push(`${after.fps} fps where the cut has ${before.fps}`);
+  if (after.w * after.h <= before.w * before.h) probs.push(`${after.w}x${after.h} is not bigger than ${before.w}x${before.h}`);
+  if (!probs.length) { const g = spawnSync(process.execPath, [fileURLToPath(new URL('./fit.mjs', import.meta.url)), 'ghosts', out], { encoding: 'utf8' }); if (g.status === 2) probs.push('blended frames: ' + ((g.stdout || '').split('\n').find(l => /at /.test(l)) || '').trim()) }
+  if (!probs.length && o.ref) { const face = process.env.ODYSSEUS_FACE_SCRIPT || fileURLToPath(new URL('./face.mjs', import.meta.url)); if (spawnSync(process.execPath, [face, o.ref, out], { stdio: 'inherit' }).status === 2) probs.push('the face drifts in the upscaled clip') }
+  if (probs.length) throw Error(`The upscaled clip is refused (${probs.join('; ')}). The cut is untouched; the refused file is ${path.resolve(out)}`);
+  console.log(`upscaled: ${before.w}x${before.h} to ${after.w}x${after.h}, ${after.frames} frames at ${after.fps} fps, no blended frames${o.ref ? ', face holds' : ''}: ${path.resolve(out)}\nDetail is invented by the model: never use it on archive shown as real.`);
+}
+
 async function runGraph(raw, o, file) {
   const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
   const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
@@ -274,7 +297,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'templates') listTemplates(o);
     else if (cmd === 'batch') await batch(o);
     else if (cmd === 'sweep') await sweep(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep or sd (node scripts/local.mjs check)`);
+    else if (cmd === 'upscale') await upscale(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));

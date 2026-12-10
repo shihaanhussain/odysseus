@@ -163,7 +163,8 @@ refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
 { // local AI: a ComfyUI workflow run end to end against a stand-in server (no graphics card needed), and its refusals
   const { spawn } = await import('child_process');
-  const m = spawn(process.execPath, [fileURLToPath(new URL('./mock-comfy.mjs', import.meta.url)), '0']);
+  const mockFiles = path.join(root, 'mock files'); fs.mkdirSync(mockFiles, { recursive: true });
+  const m = spawn(process.execPath, [fileURLToPath(new URL('./mock-comfy.mjs', import.meta.url)), '0'], { env: { ...process.env, MOCK_FILES: mockFiles } });
   const port = await new Promise((ok, no) => { m.stdout.on('data', d => { const p = /port (\d+)/.exec(String(d)); if (p) ok(p[1]) }); m.on('exit', () => no(Error('stand-in ComfyUI did not start'))); setTimeout(() => no(Error('stand-in ComfyUI did not start')), 15000) });
   const wf = { 3: { class_type: 'KSampler', inputs: { seed: 1, steps: 20 } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sdxl_base.safetensors' } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: '' } }, 10: { class_type: 'LoadImage', inputs: { image: 'x.png' } }, 9: { class_type: 'SaveImage', inputs: {} } };
   fs.writeFileSync(path.join(root, 'wf.json'), JSON.stringify(wf)); fs.writeFileSync(path.join(root, 'screen wf.json'), '{"nodes":[],"links":[]}'); fs.writeFileSync(path.join(root, 'start.png'), 'PNG');
@@ -211,6 +212,20 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     const rp = path.join(root, 'real project'); fs.mkdirSync(path.join(rp, 'cast', 'M1-sam'), { recursive: true }); fs.writeFileSync(path.join(rp, 'cast', 'M1-sam.md'), '- Look: a real person\n');
     refuse('face repair: a real person with no consent row is refused', /real person/, S('facefix.mjs'), 'face clip.mp4', '--report', 'face report.json', '--ref', 'start.png', '--template', 'face-restore', '--project', rp, '--cast', 'M1', '--url', url);
     delete process.env.ODYSSEUS_FACE_SCRIPT; delete process.env.ODYSSEUS_HOME;
+  }
+  { // upscale last: the result must keep every frame, the frame rate and real frames, at a higher resolution
+    const mk = (f, size, rate, extra = []) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=${rate}`, '-t', '2', ...extra, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', f]);
+    mk(path.join(root, 'draft.mp4'), '160x120', 30);
+    fs.writeFileSync(path.join(root, 'up wf.json'), JSON.stringify({ 1: { class_type: 'LoadVideo', inputs: { file: 'x.mp4' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'up' } } }));
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    run('upscale: the maker adds an upscale template with a video slot', /added template upscale-video/, S('local.mjs'), 'templates', 'add', 'upscale-video', 'up wf.json', '--slots', 'video=1.file');
+    mk(path.join(mockFiles, 'clip.mp4'), '320x240', 30);
+    run('upscale: a result with every frame at twice the size is accepted', /320x240[\s\S]*60 frames/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'draft.up.mp4', '--url', url, '--poll', '50');
+    mk(path.join(mockFiles, 'clip.mp4'), '320x240', 30, ['-t', '2.1']);
+    refuse('upscale: a result with a different frame count is refused', /63 frames/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'bad.mp4', '--url', url, '--poll', '50');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=black:size=320x240:rate=5,format=gray,geq=lum='if(mod(N\\,2)\\,220\\,30)'", '-t', '2', '-vf', 'framerate=fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]); // a flicker upsampled by blending
+    refuse('upscale: a result with blended frames is refused', /blended/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'bad2.mp4', '--url', url, '--poll', '50');
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
   }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
