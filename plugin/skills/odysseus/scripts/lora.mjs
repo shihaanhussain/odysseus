@@ -34,9 +34,17 @@ export function blur(file) {
   if (r.error) return undefined; // no ffmpeg: blur is not checked
   const m = /blur mean:\s*([\d.]+|nan)/.exec(r.stderr || ''); return !m || m[1] === 'nan' ? null : Number(m[1]);
 }
+// the rights sheet's table rows, as trimmed cells (guides/rights.md)
+export function rightsRows(project) {
+  const f = path.join(project, 'rights.md'); if (!fs.existsSync(f)) return [];
+  return fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(l => l.trim().startsWith('|') && !/^\|[\s|:-]+\|?$/.test(l.trim())).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+}
+// any word saying no makes the whole row a no: a gate fails safe
+export const SAYS_NO = /\b(no|not|none|never|un\w+|refused|declined|denied|pending|withdrawn|revoked|expired|without|awaiting|tbc|tbd)\b/i;
+// a real person's yes: a row whose name cell is exactly them, one cell that starts with a yes, and no word saying no
 export function consented(project, name) {
-  const f = path.join(project, 'rights.md'); if (!fs.existsSync(f)) return false;
-  return fs.readFileSync(f, 'utf8').split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(name.toLowerCase()) && /\|\s*(yes|signed|written|email|release)/i.test(l));
+  const n = String(name || '').trim().toLowerCase(); if (!n) return false;
+  return rightsRows(project).some(c => c.some(x => x.toLowerCase() === n) && c.some(x => /^(yes|signed|written|email|release)\b/i.test(x)) && !c.some(x => SAYS_NO.test(x)));
 }
 
 function dataset(o) {

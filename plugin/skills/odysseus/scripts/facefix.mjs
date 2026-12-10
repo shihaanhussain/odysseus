@@ -32,7 +32,7 @@ async function main() {
     const c = castFolder(o.project, o.cast);
     if (c.sheet && /real person|likeness of|the maker (themself|themselves)|based on a real/i.test(fs.readFileSync(c.sheet, 'utf8')) && !consented(o.project, c.name)) throw Error(`${c.name} is a real person: changing their face needs their yes. Add a consent row under People and voices in ${path.join(o.project, 'rights.md')}`);
   }
-  const rep = JSON.parse(fs.readFileSync(o.report, 'utf8')), entry = rep.clips?.[path.basename(clip)] || Object.values(rep.clips || {})[0];
+  const rep = JSON.parse(fs.readFileSync(o.report, 'utf8')), entry = rep.clips?.[path.basename(clip)];
   if (!entry?.scores) throw Error(`${o.report} has no scores for ${path.basename(clip)}: run node scripts/face.mjs ${o.ref} ${clip} first`);
   const fps = Number(rep.fps || 2), min = Number(o.min || rep.min || 0.45), r = ranges(entry.scores, fps, min, Number(o.pad || 0.5 / fps));
   if (!r.length) return console.log(`nothing to repair: every sampled face in ${path.basename(clip)} is at or over ${min}`);

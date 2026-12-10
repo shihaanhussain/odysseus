@@ -18,7 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { consented } from './lora.mjs';
+import { consented, rightsRows, SAYS_NO } from './lora.mjs';
 
 const GB = 1024 ** 3, gb = n => (n / GB).toFixed(1) + ' GB';
 const sh = (c, a, t = 15000) => spawnSync(c, a, { encoding: 'utf8', timeout: t });
@@ -160,6 +160,7 @@ export function maskFile(still, box) {
 }
 export function fillSlots(t, o) {
   const set = [...(o.set || [])], upload = [...(o.upload || [])];
+  if (o.mask !== undefined && !t.slots.mask) throw Error('This template has no mask slot, so --mask would be ignored and the whole picture remade: add one with --slots ...,mask=<node>.image (a LoadImageMask node, channel red)');
   if (o.mask !== undefined && /^[\d.]+(,[\d.]+){3}$/.test(String(o.mask))) o = { ...o, mask: maskFile(o.image, o.mask) };
   for (const [k, where] of Object.entries(t.slots)) {
     if (k === 'seed' || o[k] === undefined) continue;
@@ -205,23 +206,25 @@ function joinParts(parts, work, out, sound, dur) {
   fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
   ffv('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), ...(sound ? ['-i', sound, '-map', '0:v', '-map', '1:a?', '-c:a', 'aac'] : ['-map', '0:v']), '-c:v', 'copy', ...(dur ? ['-t', String(dur)] : []), out);
 }
-const lastFrame = (part, png) => ffv('-sseof', '-0.1', '-i', part, '-frames:v', '1', '-update', '1', png);
+// the very last frame: decode the last second and keep overwriting one picture (-sseof -0.1 lands a frame early)
+export const lastFrame = (part, png) => ffv('-sseof', '-1', '-i', part, '-update', '1', '-fps_mode', 'passthrough', png);
 
 // talking heads: cut points for a long voice, at its pauses, so no piece is longer than the model takes
-export function talkPlan(voice, max = 10) {
+export function talkPlan(voice, max = 10, fps = 25) {
+  const snap = t => Math.round(t * fps) / fps; // cuts on whole frames, so trimmed pieces add up to the voice without drift
   const r = spawnSync('ffmpeg', ['-hide_banner', '-i', voice, '-af', 'silencedetect=noise=-35dB:d=0.25', '-f', 'null', '-'], { encoding: 'utf8' });
   if (r.error) throw Error('ffmpeg is needed and was not found');
   const e = r.stderr || '', dur = Number((/Duration: (\d+):(\d+):([\d.]+)/.exec(e) || []).slice(1).reduce((a, x, i) => a + Number(x) * [3600, 60, 1][i], 0));
   const starts = [...e.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]), ends = [...e.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
   const pauses = starts.map((st, i) => +(((st + (ends[i] ?? st)) / 2).toFixed(2))).filter(p => p > 0.5 && p < dur - 0.5);
   const cuts = []; let at = 0;
-  while (dur - at > max) { const p = pauses.filter(x => x > at + 1 && x <= at + max).pop(); at = p ?? at + max; cuts.push(at) }
+  while (dur - at > max) { const p = pauses.filter(x => x > at + 1 && x <= at + max).pop(); at = p ?? at + max; at = snap(at); cuts.push(at) }
   return { dur, cuts, pieces: [0, ...cuts].map((s, i) => [s, cuts[i] ?? dur]) };
 }
 async function talk(o) {
   if (!o.still || !o.voice || !fs.existsSync(o.still) || !fs.existsSync(o.voice)) throw Error('node scripts/local.mjs talk --still face.png --voice line.wav [--template talk] [--max 10] [--mouth x,y,w,h] --out talk.mp4');
   const name = o.template || 'talk', t = loadTemplate(name), out = o.out || 'talk.mp4', work = out + '.pieces', fps = Number(o.fps || 25);
-  const plan = talkPlan(o.voice, Number(o.max || 10)); fs.mkdirSync(work, { recursive: true });
+  const plan = talkPlan(o.voice, Number(o.max || 10), fps); fs.mkdirSync(work, { recursive: true });
   console.log(`${plan.pieces.length} pieces, cut at ${plan.cuts.map(c => c.toFixed(1) + ' s').join(', ') || 'no pause needed'} (${plan.dur.toFixed(1)} s of voice)`);
   let start = path.resolve(o.still); const parts = [], seeds = [];
   for (const [i, [a, b]] of plan.pieces.entries()) {
@@ -289,9 +292,12 @@ async function fetchModel(o) {
   const dirs = comfyDirs(o.dir), base = dirs[0]; if (!base) throw Error('No ComfyUI folder found: give it with --dir');
   const to = path.join(base, 'models', KIND_DIR[m.type] || 'checkpoints'); fs.mkdirSync(to, { recursive: true });
   const d = await fetch(f.downloadUrl, { headers }); if (!d.ok) throw Error(`The download stopped: ${d.status}${d.status === 401 ? ' (this model needs a Civitai sign-in: set CIVITAI_TOKEN to your own key)' : ''}`);
-  const buf = Buffer.from(await d.arrayBuffer()), sha = crypto.createHash('sha256').update(buf).digest('hex').toUpperCase(), want = String(f.hashes?.SHA256 || '').toUpperCase();
-  if (!want || sha !== want) throw Error(`${f.name}: the hash does not match what Civitai lists, so the file was changed on the way or is not the one listed. It was not kept`);
-  const dest = path.join(to, path.basename(f.name)); fs.writeFileSync(dest, buf);
+  // streamed to a part file while hashing, so a 20 GB model never sits in memory; kept only if the hash matches
+  const dest = path.join(to, path.basename(f.name)), part = dest + '.part', hash = crypto.createHash('sha256'), ws = fs.createWriteStream(part);
+  try { for await (const chunk of d.body) { hash.update(chunk); if (!ws.write(chunk)) await new Promise(r => ws.once('drain', r)) } } finally { await new Promise(r => ws.end(r)) }
+  const sha = hash.digest('hex').toUpperCase(), want = String(f.hashes?.SHA256 || '').toUpperCase();
+  if (!want || sha !== want) { fs.rmSync(part, { force: true }); throw Error(`${f.name}: the hash does not match what Civitai lists, so the file was changed on the way or is not the one listed. It was not kept`) }
+  fs.renameSync(part, dest);
   fs.appendFileSync(path.join(to, 'odysseus-models.md'), `| ${path.basename(f.name)} | civitai.com/models/${id} | ${m.creator?.username || '?'} | commercial: ${commercial.join(', ') || 'no'} | ${new Date().toISOString().slice(0, 10)} |\n`);
   console.log(`saved ${dest}, hash matches (${sha.slice(0, 12)}...). Logged in ${path.join(to, 'odysseus-models.md')} for the rights sheet.`);
 }
@@ -323,7 +329,7 @@ async function chain(o) {
     const n = String(i + 1).padStart(2, '0'), part = path.join(work, n + '.mp4'), len = Number(sg.seconds || 4);
     if (redo && i + 1 < redo) { segs.push(old.segments[i]); parts.push(part); start = path.join(work, n + '-last.png'); continue }
     // a known seed per segment, so any one segment can be made again
-    const last = i === plan.length - 1, values = { prompt: sg.prompt, image: start, seconds: len, seed: sg.seed ?? o.seed ?? 'random', ...(o.loop === 'yes' && last ? { end: first } : {}) };
+    const last = i === plan.length - 1, values = { prompt: sg.prompt, image: start, seconds: len, seed: redo && o['keep-seed'] !== 'yes' ? 'random' : sg.seed ?? o.seed ?? 'random', ...(o.loop === 'yes' && last ? { end: first } : {}) };
     const rec = await makePiece(t, name, o, values, len, fps, part); parts.push(part); segs.push({ prompt: sg.prompt, seconds: len, seed: rec.seed, start: path.basename(start) });
     if (redo) console.log(`segment ${i + 1} made again (seed ${rec.seed})`);
     start = path.join(work, n + '-last.png'); lastFrame(part, start);
@@ -353,7 +359,7 @@ export function graphSettings(g) {
 function findTakes(root) {
   const takes = [], walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
     if (e.isDirectory()) walk(p);
-    else if (e.name === 'local-run.json') { const r = JSON.parse(fs.readFileSync(p, 'utf8')), pr = (r.changes || []).map(c => /^\d+\.text=(.*)$/.exec(c)?.[1]).find(Boolean); takes.push({ shot: r.shot || path.basename(path.dirname(d)), take: path.relative(root, d) || '.', when: r.when || '', seed: r.seed, prompt: pr || '', model: r.workflow || '', approved: !!r.approved, run: p }) }
+    else if (e.name === 'local-run.json') { const r = JSON.parse(fs.readFileSync(p, 'utf8')), pr = (r.changes || []).map(c => /^\d+\.text=(.*)$/.exec(c)?.[1]).find(Boolean); takes.push({ shot: r.shot || (path.resolve(path.dirname(d)) === path.resolve(root) ? path.basename(d) : path.basename(path.dirname(d))), take: path.relative(root, d) || '.', when: r.when || '', seed: r.seed, prompt: pr || '', model: r.workflow || '', approved: !!r.approved, run: p }) }
     else if (/\.png$/i.test(e.name) && !fs.existsSync(path.join(d, 'local-run.json'))) { const t = pngText(p); if (!t.prompt) continue; let g = {}; try { g = JSON.parse(t.prompt) } catch {} const st = graphSettings(g); takes.push({ shot: path.basename(d), take: path.relative(root, p), when: fs.statSync(p).mtime.toISOString(), seed: st.seed, prompt: st.prompt || '', model: st.models.join(', '), approved: false }) } } };
   walk(root); return takes.sort((a, b) => a.shot.localeCompare(b.shot) || a.when.localeCompare(b.when));
 }
@@ -402,10 +408,15 @@ async function upscale(o) {
   console.log(`upscaled: ${before.w}x${before.h} to ${after.w}x${after.h}, ${after.frames} frames at ${after.fps} fps, no blended frames${o.ref ? ', face holds' : ''}: ${path.resolve(out)}\nDetail is invented by the model: never use it on archive shown as real.`);
 }
 
-const AUDIO = /\.(wav|mp3|flac|m4a|ogg|opus)$/i;
+const AUDIO = /\.(wav|mp3|flac|m4a|ogg|opus|aac|webm|aiff?|wma)$/i, VIDEO = /\.(mp4|mov|mkv|webm|avi|m4v|gif)$/i;
+// models that speak in someone's voice, or move a character with someone's performance: any recording or clip fed to them is checked
+const VOICE_MODEL = /tts|voice|clone|speaker|f5|chatterbox|cosy|higgs|fishspeech|xtts|rvc|so-?vits|seed-?vc/i, MOTION_MODEL = /animate|motion|pose|recast|viggle|mimic|transfer|reangle|unianimate|controlnet.*video|dwpose/i;
+const fileOf = u => (/^[^.=]+\.[^=]+=(.+)$/.exec(u) || [])[1] || '';
+const hasModel = (g, re) => Object.values(g || {}).some(n => re.test(n?.class_type || ''));
 // a voice cloned from a recording: the speaker's yes must be on the rights sheet first (guides/rights.md, People and voices)
-function cloneGuard(o) {
-  const refs = o.upload.filter(u => AUDIO.test(u) && (/^[^.=]+\.[^=]*(voice|speaker|ref|clone|prompt_audio)[^=]*=/i.test(u) || (o.voice && u.endsWith('=' + o.voice))));
+function cloneGuard(o, g) {
+  const fed = [...o.upload, ...(o.set || [])].filter(u => AUDIO.test(fileOf(u)));
+  const refs = fed.filter(u => hasModel(g, VOICE_MODEL) || /^[^.=]+\.[^=]*(voice|speaker|ref|clone|prompt_audio)[^=]*=/i.test(u) || (o.voice && u.endsWith('=' + o.voice)));
   if (!refs.length) return;
   if (!o.project || !o.who) throw Error('A cloned voice needs the speaker\'s consent: add --project <folder> --who "<their name>", with a row for them under People and voices in rights.md (yes, signed, written or email)');
   if (!consented(o.project, o.who)) throw Error(`No consent for ${o.who} in ${path.join(o.project, 'rights.md')}: add a row for them under People and voices with their yes before cloning their voice`);
@@ -423,17 +434,19 @@ function lengthCheck(o, files) {
 }
 // footage the rights sheet lists as the maker's own, licensed or cleared (guides/rights.md, Assets)
 export function footageCleared(project, clip) {
-  const f = path.join(project, 'rights.md'); if (!fs.existsSync(f)) return false;
-  return fs.readFileSync(f, 'utf8').split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(path.basename(clip).toLowerCase()) && /my own|\bown\b|licen[cs]ed|permission|consent|cc0|public domain/i.test(l));
+  const me = path.basename(clip).toLowerCase();
+  return rightsRows(project).some(c => c.some(x => path.basename(x.replace(/\\/g, '/')).toLowerCase() === me) && c.some(x => /\b(my own|own footage|licen[cs]ed|permission|consent|cc0|public domain)\b/i.test(x)) && !c.some(x => SAYS_NO.test(x)));
 }
 // a performance that drives a character (motion transfer, recast): only from footage the rights sheet clears
-function motionGuard(o) {
-  if (!o.motion) return;
-  if (!o.project) throw Error(`A driving clip needs the rights sheet first: add --project <folder> whose rights.md lists ${path.basename(o.motion)} as your own or licensed footage (a person in it needs their consent row too)`);
-  if (!footageCleared(o.project, o.motion)) throw Error(`${path.basename(o.motion)} is not cleared in ${path.join(o.project, 'rights.md')}: list it under Assets as your own or licensed. Someone else's performance is their likeness and their copyright`);
+function motionGuard(o, g) {
+  const clips = [...new Set([o.motion, ...(hasModel(g, MOTION_MODEL) ? [...o.upload, ...(o.set || [])].map(fileOf).filter(f => VIDEO.test(f)) : [])].filter(Boolean))];
+  for (const clip of clips) {
+  if (!o.project) throw Error(`A driving clip needs the rights sheet first: add --project <folder> whose rights.md lists ${path.basename(clip)} as your own or licensed footage (a person in it needs their consent row too)`);
+  if (!footageCleared(o.project, clip)) throw Error(`${path.basename(clip)} is not cleared in ${path.join(o.project, 'rights.md')}: list it under Assets as your own or licensed. Someone else's performance is their likeness and their copyright`);
+  }
 }
 async function runGraph(raw, o, file) {
-  cloneGuard(o); motionGuard(o);
+  cloneGuard(o, raw); motionGuard(o, raw);
   const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
   const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
   for (const u of o.upload) { // send a start picture to ComfyUI's input folder and point the node at it

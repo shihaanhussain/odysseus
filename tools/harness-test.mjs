@@ -363,6 +363,47 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     { const f = path.join(T, 'desc', 'describe.txt'), l = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split(/\r?\n/) : [], ok = l.length === 2 && /^0\.0 s: a man walks to the door$/.test(l[0]) && /^1\.0 s:/.test(l[1]); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' describe: describe.txt has a timed line per frame'); }
     delete process.env.ODYSSEUS_HOME;
   }
+  { // review fixes: rights rows read cell by cell (a row saying no is no), guards that see the whole graph, batch takes, a mask with nowhere to go
+    const { pathToFileURL } = await import('node:url'), R = path.join(root, 'rights check'); fs.mkdirSync(R, { recursive: true });
+    fs.writeFileSync(path.join(R, 'rights.md'), ['## People and voices', '', '| Person | Use | Consent |', '|---|---|---|', '| Ann | voice | email: refused |', '| Joanna | voice | yes |', '| Bea | voice | release pending |', '| Cy | voice | signed |', '', '## Assets', '', '| Asset | Kind | Source | Licence |', '|---|---|---|---|', '| clip.mp4 | footage | TikTok | unlicensed |', '| myclip2.mp4 | footage | me | my own |', '| me.mp4 | footage | filmed by the maker | my own |', '| theirs.mp4 | footage | a friend | not my own, no permission yet |'].join('\n'));
+    const L = await import(pathToFileURL(S('lora.mjs')).href), C = await import(pathToFileURL(S('local.mjs')).href);
+    const want = { Ann: false, Joanna: true, Bea: false, Cy: true, Jo: false }, got = Object.fromEntries(Object.keys(want).map(k => [k, L.consented(R, k)]));
+    { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' rights: consent needs the exact name and a yes (refused, pending and part-names do not count) ' + JSON.stringify(got)); }
+    const fw = { 'clip.mp4': false, 'clip2.mp4': false, 'me.mp4': true, 'theirs.mp4': false }, fg = Object.fromEntries(Object.keys(fw).map(k => [k, C.footageCleared(R, path.join(root, 'x', k))]));
+    { const ok = JSON.stringify(fg) === JSON.stringify(fw); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' rights: footage needs its exact file and a clear yes (unlicensed, not my own do not count) ' + JSON.stringify(fg)); }
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=1', path.join(R, 'someone.wav')]);
+    fs.writeFileSync(path.join(root, 'clone wf.json'), JSON.stringify({ 5: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 6: { class_type: 'VibeVoiceTTS', inputs: { text: 'x' } }, 9: { class_type: 'SaveAudio', inputs: { filename_prefix: 'v' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'clone2', 'clone wf.json', '--slots', 'prompt=6.text,audio=5.audio'], { cwd: root, env: process.env });
+    refuse('guards: a voice model fed a recording through any audio slot needs consent', /consent/, S('local.mjs'), 'run', '--template', 'clone2', '--prompt', 'hello', '--audio', path.join(R, 'someone.wav'), '--out', 'cl', '--url', url, '--poll', '50');
+    fs.writeFileSync(path.join(root, 'animate wf.json'), JSON.stringify({ 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'WanAnimateToVideo', inputs: {} }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'a' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'animate2', 'animate wf.json', '--slots', 'video=10.file,image=11.image'], { cwd: root, env: process.env });
+    fs.copyFileSync(path.join(root, 'acting', 'found online.mp4'), path.join(R, 'found online.mp4'));
+    refuse('guards: a motion model fed a clip through the video slot needs the clip cleared', /rights/, S('local.mjs'), 'run', '--template', 'animate2', '--image', 'still.png', '--video', path.join(R, 'found online.mp4'), '--out', 'an', '--url', url, '--poll', '50');
+    fs.writeFileSync(path.join(root, 'plain wf.json'), JSON.stringify({ 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'p' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'nomask', 'plain wf.json', '--slots', 'prompt=6.text,image=10.image'], { cwd: root, env: process.env });
+    refuse('mask: a template with no mask slot refuses --mask instead of remaking the whole picture', /mask slot/, S('local.mjs'), 'run', '--template', 'nomask', '--prompt', 'x', '--image', 'still.png', '--mask', '0,0,0.5,0.5', '--out', 'nm', '--url', url, '--poll', '50');
+    const B = path.join(root, 'batch takes'); for (const sh of ['01', '02']) { fs.mkdirSync(path.join(B, sh), { recursive: true }); fs.writeFileSync(path.join(B, sh, 'local-run.json'), JSON.stringify({ when: '2026-12-10T10:00:00Z', seed: 1, changes: [], approved: sh === '02' })) }
+    run('takes: a batch folder (one run per shot folder) is one shot per folder', /2 takes of 2 shots/, S('local.mjs'), 'takes', B);
+    spawnSync(process.execPath, [S('local.mjs'), 'takes', B, '--promote', path.join(B, '01')], { cwd: root, env: process.env });
+    { const ok = JSON.parse(fs.readFileSync(path.join(B, '02', 'local-run.json'), 'utf8')).approved === true; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: approving shot 01 leaves shot 02 approved'); }
+    { // joins start on the true last frame; talk cuts land on whole frames; a redo really makes something new; face repair needs the clip's own scores
+      const J = path.join(root, 'joins'); fs.mkdirSync(J, { recursive: true }); const ff2 = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+      ff2('-f', 'lavfi', '-i', 'color=c=red:s=32x32:r=25:d=0.96', '-f', 'lavfi', '-i', 'color=c=blue:s=32x32:r=25:d=0.04', '-filter_complex', '[0][1]concat=n=2:v=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-qp', '0', path.join(J, 'rb.mp4'));
+      C.lastFrame(path.join(J, 'rb.mp4'), path.join(J, 'last.png'));
+      { const px = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(J, 'last.png'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 }).stdout, ok = px && px.length >= 3 && px[2] > 200 && px[0] < 60; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' joins: the next segment starts on the very last frame'); }
+      ff2('-f', 'lavfi', '-i', 'sine=d=2.31', '-f', 'lavfi', '-i', 'anullsrc=d=0.53', '-f', 'lavfi', '-i', 'sine=d=2.37', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(J, 'line.wav'));
+      { const p = C.talkPlan(path.join(J, 'line.wav'), 3, 25), ok = p.cuts.length > 0 && p.cuts.every(c => Math.abs(c * 25 - Math.round(c * 25)) < 1e-6); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' talk: every cut lands on a whole frame ' + JSON.stringify(p.cuts)); }
+      ff2('-f', 'lavfi', '-i', 'color=c=0x406080:size=160x120:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4'));
+      fs.writeFileSync(path.join(J, 'plan.json'), JSON.stringify([{ prompt: 'a', seconds: 1, seed: 7 }, { prompt: 'b', seconds: 1, seed: 7 }]));
+      spawnSync(process.execPath, [S('local.mjs'), 'chain', path.join(J, 'plan.json'), '--image', 'start.png', '--out', path.join(J, 'take.mp4'), '--url', url, '--poll', '50'], { cwd: root, env: process.env });
+      spawnSync(process.execPath, [S('local.mjs'), 'chain', path.join(J, 'plan.json'), '--image', 'start.png', '--redo', '2', '--out', path.join(J, 'take.mp4'), '--url', url, '--poll', '50'], { cwd: root, env: process.env });
+      { const f = path.join(J, 'take.mp4.parts', 'chain.json'), r = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null, ok = r && r.segments[0].seed === 7 && r.segments[1].seed !== 7; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' chain: a redone segment gets a new seed (the kept one stays) ' + JSON.stringify(r && r.segments.map(x => x.seed))); }
+      fs.writeFileSync(path.join(J, 'face.json'), JSON.stringify({ clips: { 'other.mp4': { scores: [0.2], fps: 2 } } }));
+      refuse('face repair: a report without this clip\'s scores is refused, not borrowed from another clip', /no scores for rb\.mp4/, S('facefix.mjs'), path.join(J, 'rb.mp4'), '--report', path.join(J, 'face.json'), '--ref', 'still.png', '--template', 'x');
+    }
+    delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }
@@ -464,6 +505,10 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     cj.writeUInt32LE(j.length, 0); cj.write('JSON', 4); cb.writeUInt32LE(bin.length, 0); cb.write('BIN\0', 4); return Buffer.concat([head, cj, j, cb, bin]); };
   fs.writeFileSync(path.join(D, 'tri.glb'), glb([0, 0, 0, 1, 0, 0, 0, 2, 0], [0, 1, 2]));
   fs.writeFileSync(path.join(D, 'tetra.glb'), glb([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]));
+  { const V = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], F = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]; fs.writeFileSync(path.join(D, 'split.glb'), glb(F.flat().flatMap(k => V[k]), F.flat().map((_, k) => k))); }
+  run('3d: a closed shape split at its seams (every corner its own vertex) is still closed', /4 triangles[\s\S]*closed/, S('glb.mjs'), 'info', path.join(D, 'split.glb'));
+  { const g = fs.readFileSync(path.join(D, 'tri.glb')), jl = g.readUInt32LE(12), j = JSON.parse(g.toString('utf8', 20, 20 + jl).replace(/\s+$/, '')); j.nodes[0].scale = [1, 3, 1]; const nj = Buffer.from(JSON.stringify(j)), pad = Buffer.alloc((4 - nj.length % 4) % 4, 32), J = Buffer.concat([nj, pad]), rest = g.subarray(20 + jl), h = Buffer.alloc(20); h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + J.length + rest.length, 8); h.writeUInt32LE(J.length, 12); h.write('JSON', 16); fs.writeFileSync(path.join(D, 'tall.glb'), Buffer.concat([h, J, rest])); }
+  run('3d: a node\'s scale counts in the size', /1\.00 x 6\.00 x 0\.00/, S('glb.mjs'), 'info', path.join(D, 'tall.glb'));
   run('3d: one triangle read: 1 mesh, 1 triangle, its bounds, 3 open edges', /1 mesh, 1 triangle[\s\S]*1\.00 x 2\.00 x 0\.00[\s\S]*3 open edges/, S('glb.mjs'), 'info', path.join(D, 'tri.glb'));
   run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
   fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');

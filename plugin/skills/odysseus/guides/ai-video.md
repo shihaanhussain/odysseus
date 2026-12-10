@@ -188,7 +188,7 @@ node scripts/local.mjs chain plan.json --image start.png --template extend --out
 
 - **The plan:** `plan.json` is a list of segments, each `{ "prompt": "she opens the door", "seconds": 4 }`, one action each. Every segment's seed is kept in `chain.json`.
 - **Every join is measured:** the picture's step at each join is compared with the take's usual frame-to-frame step. A join that jumps stops the run and names the time. `node scripts/local.mjs seams film.mp4 --at 4,8` measures the joins of any film.
-- **Redo only what failed:** `--redo 3` keeps segments 1 and 2 and makes segment 3 and the ones after it again (each depends on the last frame before it).
+- **Redo only what failed:** `--redo 3` keeps segments 1 and 2 and makes segment 3 and the ones after it again (each depends on the last frame before it). A redone segment gets a new seed, so it really comes out different; `--keep-seed yes` keeps the planned one.
 - **Loops:** `--loop yes` gives the last segment the first frame as its end frame, so the take closes on itself (the template needs an end-frame slot).
 - **Transitions:** a template that takes a start and an end frame also makes a generated move between two shots.
 
