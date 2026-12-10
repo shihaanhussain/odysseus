@@ -3,6 +3,10 @@
 // (one program, no Python). No credits, no upload. guides/local-ai.md says which model fits which card and its licence.
 //   node scripts/local.mjs check [--dir <ComfyUI folder>]           what this computer can run, and what is missing (reads only)
 //   node scripts/local.mjs run <workflow.json> --out <folder> [--set 6.text="a lighthouse"] [--upload 10.image=still.png] [--seed 42]
+//   node scripts/local.mjs run --template wan22-still-to-clip --prompt "..." --image stills/03.png --out shots/03   named slots, no node numbers
+//   node scripts/local.mjs templates [add <name> <exported.json> --slots prompt=6.text,image=10.image]   the built-in and the maker's own
+//   node scripts/local.mjs batch shots.json --template <name> --out shots   every shot not yet approved, each keeping its seed
+//   node scripts/local.mjs sweep --template <name> --prompt "..." --vary 3.steps=4,8,12 --out sweep   one folder per setting, same seed
 //   node scripts/local.mjs sd --model <file> --prompt "..." --out still.png [--size 1024x1024] [--steps 20] [--seed 42] [--bin sd-cli.exe]
 // run talks to a ComfyUI that is already open (the app, or main.py); it never installs or downloads anything.
 // The workflow must be the API format: in ComfyUI, Workflow > Export (API). Every run writes local-run.json next to the
@@ -109,7 +113,7 @@ export function apply(graph, sets, seed) {
     g[id].inputs = g[id].inputs || {};
     g[id].inputs[key] = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw === 'true' ? true : raw === 'false' ? false : raw;
   }
-  if (seed !== undefined) { const n = seed === 'random' ? crypto.randomInt(2 ** 48) : Number(seed); for (const v of Object.values(g)) for (const k of ['seed', 'noise_seed']) if (v.inputs && typeof v.inputs[k] === 'number') v.inputs[k] = n }
+  if (seed !== undefined) { const n = seed === 'random' ? crypto.randomInt(2 ** 32) : Number(seed); for (const v of Object.values(g)) for (const k of ['seed', 'noise_seed']) if (v.inputs && typeof v.inputs[k] === 'number') v.inputs[k] = n }
   return g;
 }
 // the model files a graph loads, for rights and the archive
@@ -117,10 +121,43 @@ export const usedModels = g => [...new Set(Object.values(g).flatMap(v => Object.
 // every file a finished prompt made, from its history entry
 export const outputsOf = h => Object.entries(h?.outputs || {}).flatMap(([node, o]) => Object.values(o).filter(Array.isArray).flat().filter(f => f && typeof f.filename === 'string').map(f => ({ node, ...f })));
 
+// workflow templates: an API graph plus named slots, so a shot is "--prompt ... --image ..." and never node numbers.
+// Built in: templates/local/*.json; the maker's own (added with "templates add"): ~/.odysseus/local-templates/*.json
+const TPL_DIRS = () => [path.join(process.env.ODYSSEUS_HOME || path.join(os.homedir(), '.odysseus'), 'local-templates'), fileURLToPath(new URL('../templates/local/', import.meta.url))];
+export function templates() {
+  const out = new Map();
+  for (const d of TPL_DIRS()) { let e = []; try { e = fs.readdirSync(d) } catch { } for (const f of e) if (f.endsWith('.json') && !out.has(f.slice(0, -5))) out.set(f.slice(0, -5), path.join(d, f)) }
+  return out;
+}
+export function loadTemplate(name) {
+  const all = templates(), f = all.get(name);
+  if (!f) throw Error(`There is no template ${name}. There are: ${[...all.keys()].join(', ') || 'none'} (node scripts/local.mjs templates)`);
+  const t = JSON.parse(fs.readFileSync(f, 'utf8')); if (!t.graph || !t.slots) throw Error(`Template ${f} has no graph or slots`);
+  return t;
+}
+// plain options (--prompt, --image, --seed...) become --set and --upload through the template's slots
+export function fillSlots(t, o) {
+  const set = [...(o.set || [])], upload = [...(o.upload || [])];
+  for (const [k, where] of Object.entries(t.slots)) {
+    if (k === 'seed' || o[k] === undefined) continue;
+    if (typeof where === 'object') upload.push(`${where.upload}=${o[k]}`); else set.push(`${where}=${o[k]}`);
+  }
+  return { set, upload };
+}
+const resolveSeed = s => s === undefined ? undefined : s === 'random' ? crypto.randomInt(2 ** 32) : Number(s);
+
 async function runWorkflow(o) {
-  const file = o._[1]; if (!file) throw Error('Give the workflow: node scripts/local.mjs run <workflow.json> --out <folder>');
   if (!o.out) throw Error('Give a folder for the results: --out <folder>');
-  let raw; try { raw = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw Error(e.code === 'ENOENT' ? 'File not found: ' + path.resolve(file) : `${file} is not a workflow file (not JSON). Export it from ComfyUI with Workflow > Export (API).`) }
+  let raw, file = o._[1], { set, upload } = o;
+  if (o.template) { const t = loadTemplate(o.template); raw = t.graph; file = 'template ' + o.template; ({ set, upload } = fillSlots(t, o)) }
+  else {
+    if (!file) throw Error('Give the workflow: node scripts/local.mjs run <workflow.json> --out <folder>, or --template <name> (node scripts/local.mjs templates)');
+    try { raw = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw Error(e.code === 'ENOENT' ? 'File not found: ' + path.resolve(file) : `${file} is not a workflow file (not JSON). Export it from ComfyUI with Workflow > Export (API).`) }
+  }
+  return runGraph(raw, { ...o, set, upload, seed: resolveSeed(o.seed) }, file);
+}
+
+async function runGraph(raw, o, file) {
   const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
   const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
   for (const u of o.upload) { // send a start picture to ComfyUI's input folder and point the node at it
@@ -150,9 +187,51 @@ async function runWorkflow(o) {
     if (!r.ok) continue;
     const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + f.filename); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
   }
-  const rec = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
+  const rec = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
   fs.writeFileSync(path.join(o.out, 'local-run.json'), JSON.stringify(rec, null, 2));
-  console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
+  if (!o.quiet) console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
+  return rec;
+}
+
+// one run per shot that is not approved yet; each shot keeps its seed (given, or the one recorded on its last run)
+async function batch(o) {
+  const list = o._[1]; if (!list || !o.template || !o.out) throw Error('Give the shots, a template and a folder: node scripts/local.mjs batch shots.json --template <name> --out <folder>');
+  let shots; try { shots = JSON.parse(fs.readFileSync(list, 'utf8')) } catch (e) { throw Error(e.code === 'ENOENT' ? 'File not found: ' + path.resolve(list) : `${list} is not a shot list (JSON: [{ "shot": "01", "prompt": "...", "image": "stills/01.png", "seed": 42, "approved": false }])`) }
+  if (!Array.isArray(shots)) throw Error(`${list} must be a list of shots: [{ "shot": "01", "prompt": "..." }]`);
+  const t = loadTemplate(o.template); let made = 0, kept = 0;
+  for (const sh of shots) {
+    if (!sh.shot) throw Error(`A shot in ${list} has no "shot" name`);
+    if (sh.approved) { kept++; continue }
+    const out = path.join(o.out, String(sh.shot)), last = path.join(out, 'local-run.json');
+    const seed = sh.seed ?? (fs.existsSync(last) ? JSON.parse(fs.readFileSync(last, 'utf8')).seed : undefined) ?? crypto.randomInt(2 ** 32);
+    const so = { ...o, ...sh, out, quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+    const rec = await runGraph(t.graph, { ...so, set, upload, seed: Number(seed) }, 'template ' + o.template);
+    console.log(`shot ${sh.shot}: ${rec.files.length} file${rec.files.length === 1 ? '' : 's'}, seed ${seed}, ${rec.seconds} s`); made++;
+  }
+  console.log(`${made} shot${made === 1 ? '' : 's'} made, ${kept} already approved and left alone, in ${path.resolve(o.out)}`);
+}
+
+// the same shot at several settings, one labelled folder each: --vary 3.steps=4,8,12
+async function sweep(o) {
+  const m = /^([^.=]+)\.([^=]+)=(.+)$/.exec(o.vary || ''); if (!m || !o.out) throw Error('Give what to vary and a folder: --vary 3.steps=4,8,12 --out <folder>');
+  const [, id, key, vals] = m, seed = resolveSeed(o.seed ?? 'random');
+  for (const v of vals.split(',')) {
+    const out = path.join(o.out, `${key}-${v}`.replace(/[^\w.-]/g, '_'));
+    await runWorkflow({ ...o, out, seed: String(seed), quiet: true, set: [...o.set, `${id}.${key}=${v}`] });
+    console.log(`${key}-${v}: done (${out})`);
+  }
+  console.log(`same seed ${seed} in every folder, so only ${key} differs`);
+}
+
+function listTemplates(o) {
+  if (o._[1] === 'add') {
+    const [, , name, file] = o._; if (!name || !file || !o.slots) throw Error('node scripts/local.mjs templates add <name> <exported API workflow.json> --slots prompt=6.text,image=10.image,seed=3.seed');
+    const graph = apply(JSON.parse(fs.readFileSync(file, 'utf8')), [], undefined), slots = {};
+    for (const p of o.slots.split(',')) { const [k, w] = p.split('='); const [id] = (w || '').split('.'); if (!graph[id]) throw Error(`--slots ${p}: the workflow has no node ${id}`); slots[k] = k === 'image' ? { upload: w } : w }
+    const d = TPL_DIRS()[0]; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, name + '.json'), JSON.stringify({ about: o.about || 'added by the maker', tried: 'exported from the maker\'s own ComfyUI', slots, graph }, null, 2));
+    return console.log(`added template ${name} (${path.join(d, name + '.json')})`);
+  }
+  for (const [n, f] of templates()) { const t = JSON.parse(fs.readFileSync(f, 'utf8')); console.log(`${n}: ${t.about}\n  slots: ${Object.keys(t.slots).map(k => '--' + k).join(' ')}\n  models: ${t.models || 'see the file'}${t.tried ? '\n  ' + t.tried : ''}`) }
 }
 
 function runSd(o) {
@@ -175,7 +254,10 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     if (cmd === 'check' || !cmd) await check(o);
     else if (cmd === 'run') await runWorkflow(o);
     else if (cmd === 'sd') runSd(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run or sd (node scripts/local.mjs check)`);
+    else if (cmd === 'templates') listTemplates(o);
+    else if (cmd === 'batch') await batch(o);
+    else if (cmd === 'sweep') await sweep(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));

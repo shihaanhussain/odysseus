@@ -175,6 +175,17 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('local AI: ComfyUI\'s refusal names the node in plain words', /node 6 \(CLIPTextEncode\): text missing/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 2', '--url', url, '--poll', '100');
   refuse('local AI: the screen format is refused with how to export the right one', /Export \(API\)/, S('local.mjs'), 'run', 'screen wf.json', '--out', 'local out 3');
   refuse('local AI: a --set for a node the workflow lacks is refused', /no node 77/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 3', '--set', '77.text=x');
+  run('local AI: the built-in templates are listed with their slots', /sdxl-still[\s\S]*prompt/, S('local.mjs'), 'templates');
+  run('local AI: a template runs with its slots filled from plain options', /wrote 2 files/, S('local.mjs'), 'run', '--template', 'sdxl-still', '--prompt', 'a lighthouse at dusk', '--seed', '7', '--out', 'tpl out', '--url', url, '--poll', '100');
+  { const tc = path.join(root, 'tpl out', 'clip.mp4'), ok = fs.existsSync(tc) && /seed=7/.test(fs.readFileSync(tc, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the template seed slot reached ComfyUI'); }
+  refuse('local AI: an unknown template is refused with the ones there are', /sdxl-still/, S('local.mjs'), 'run', '--template', 'nope', '--out', 'x');
+  fs.writeFileSync(path.join(root, 'shots.json'), JSON.stringify([{ shot: '01', prompt: 'a keeper climbs' }, { shot: '02', prompt: 'the lamp turns', seed: 99 }, { shot: '03', prompt: 'dawn', approved: true }]));
+  run('local AI: a batch makes every shot not yet approved, one folder each', /2 shots made[\s\S]*1 already approved/, S('local.mjs'), 'batch', 'shots.json', '--template', 'sdxl-still', '--out', 'batch out', '--url', url, '--poll', '100');
+  { const r1 = path.join(root, 'batch out', '01', 'local-run.json'), r2 = path.join(root, 'batch out', '02', 'local-run.json');
+    const ok = fs.existsSync(r1) && fs.existsSync(r2) && !fs.existsSync(path.join(root, 'batch out', '03')) && JSON.parse(fs.readFileSync(r2, 'utf8')).seed === 99 && Number.isInteger(JSON.parse(fs.readFileSync(r1, 'utf8')).seed);
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: batch keeps each shot\'s seed, records a new one, and leaves the approved shot alone'); }
+  run('local AI: a batch run again keeps the seed it recorded for a shot', /2 shots made/, S('local.mjs'), 'batch', 'shots.json', '--template', 'sdxl-still', '--out', 'batch out', '--url', url, '--poll', '100');
+  run('local AI: a sweep makes one labelled folder per setting', /steps-4[\s\S]*steps-8/, S('local.mjs'), 'sweep', '--template', 'sdxl-still', '--prompt', 'a lighthouse', '--vary', '3.steps=4,8', '--out', 'sweep out', '--url', url, '--poll', '100');
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

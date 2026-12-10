@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · stable-diffusion.cpp · Licences · Safety · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Licences · Safety · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -63,6 +63,25 @@ It waits for the result (`--timeout`, one hour by default), saves every output (
 When ComfyUI refuses the graph, the message names the node and the reason; a missing model file or add-on is the usual cause. Out of memory: lower the size or the length, or use the GGUF version.
 
 After it: the same checks as any AI clip (`guides/ai-video.md`, "Check before the edit"; `face.mjs` against the reference), then the normal edit.
+
+## Templates and batches
+
+A template is a workflow with named slots, so a shot is written as `--prompt ... --image ...` and nobody edits node numbers. `node scripts/local.mjs templates` lists them, with the models each needs and whether it has been tried on a real card.
+
+- **sdxl-still**: one still from a prompt (ComfyUI's own default graph). Slots: `--prompt --negative --seed --steps --cfg --width --height --ckpt`.
+- **wan22-still-to-clip**: a clip from an approved start still (Wan 2.2 TI2V-5B). Slots: `--prompt --image --seed --length --width --height`.
+- **The maker's own:** make it in ComfyUI, Workflow > Export (API), then `node scripts/local.mjs templates add <name> <file> --slots prompt=6.text,image=10.image,seed=3.seed`. It is saved in `~/.odysseus/local-templates` and wins over a built-in with the same name.
+
+```
+node scripts/local.mjs run --template wan22-still-to-clip --image stills/03.png --prompt "the keeper climbs the stairs, slow push in" --out shots/03
+node scripts/local.mjs batch shots.json --template wan22-still-to-clip --out shots
+node scripts/local.mjs sweep --template sdxl-still --prompt "..." --vary 3.steps=4,8,12 --out sweep
+```
+
+- **batch** reads a shot list, `[{ "shot": "03", "prompt": "...", "image": "stills/03.png", "seed": 42, "approved": false }]`, and makes every shot not yet approved into its own folder. A shot keeps its seed: the one given, else the one recorded on its last run, so a redo changes only what was changed. Approved shots are never remade.
+- **sweep** makes the same shot at several settings with one seed, one labelled folder each, so the maker compares settings and nothing else.
+
+Built from: [artokun/comfyui-mcp](https://github.com/artokun/comfyui-mcp) (MIT) and [artokun/comfyui-mcp-panel](https://github.com/artokun/comfyui-mcp-panel) (MIT), graphs built and checked from an agent; [benjiyaya/Calliope](https://github.com/benjiyaya/Calliope) (MIT), shot list to runs; [pydn/ComfyUI-to-Python-Extension](https://github.com/pydn/ComfyUI-to-Python-Extension) (MIT), a graph as a script; [Teriks/dgenerate](https://github.com/Teriks/dgenerate) (BSD-3-Clause), batch flags; [btitkin/ComfyUI-KSampler-Matrix-Lab](https://github.com/btitkin/ComfyUI-KSampler-Matrix-Lab) (MIT), settings grids; [NickPittas/DirectorsConsole](https://github.com/NickPittas/DirectorsConsole) (MIT), [bilzeng/cartoon-studio](https://github.com/bilzeng/cartoon-studio) (Apache-2.0), [ZC89757/story-claw](https://github.com/ZC89757/story-claw) (MIT) and [fengyungithub/dsh-short-video-studio](https://github.com/fengyungithub/dsh-short-video-studio) (Apache-2.0), board to runs; workflow references (ideas only, our graphs are written fresh): [comfyanonymous/ComfyUI_examples](https://github.com/comfyanonymous/ComfyUI_examples), [ZHO-ZHO-ZHO/ComfyUI-Workflows-ZHO](https://github.com/ZHO-ZHO-ZHO/ComfyUI-Workflows-ZHO) (GPL-3.0), [wyrde/wyrde-comfyui-workflows](https://github.com/wyrde/wyrde-comfyui-workflows) (MIT), [Leo0426/comfyUI-workflow](https://github.com/Leo0426/comfyUI-workflow) (MIT), [LingyiChen-AI/comfyui-workflow-skill](https://github.com/LingyiChen-AI/comfyui-workflow-skill).
 
 ## stable-diffusion.cpp
 
