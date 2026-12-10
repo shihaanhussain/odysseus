@@ -167,6 +167,18 @@ Built from: [bitwize-music-studio/claude-ai-music-skills](https://github.com/bit
 
 An AI music generator: read its terms. Some give you the rights, some do not, and some songs come out close to real ones.
 
+### A song that is the film (music videos)
+
+From scenario-labs/skills (MIT).
+
+- Measure the tempo yourself with `beats.mjs`. A label can be wrong: one "130 BPM" track measured 98, because the drums ran at double time.
+- For sung words, split out the vocal first, then time the words on the vocal alone. Run it twice, once plain and once with the lyric words as hints, then fix by hand. A held note pulls the next word early. Move any start that sits in silence (0.1 s or more) to where the voice really begins.
+- Song models mangle names. Spell a hard name the way it sounds in the sung sheet, and keep the real spelling in the captions.
+- A song model treats length as a hint: 2:00 asked can come back as 3:04. Read the real length with ffprobe before you plan cuts.
+- Cut a song between downbeats. Trim inside the filter, then fade (0.02 s in, 0.6 s out). An output-side seek can leave a silent file.
+- Edit audio in WAV, never mp3 (mp3 adds a delay at the start). Make the smallest edit, with 10 to 30 ms crossfades, and match the level locally. Give a lip-sync model vocal slices of 9.9 s or less.
+- The final mix still meets −14 LUFS and −1 dBTP (`mix.mjs --check`).
+
 ### Mixing music under a voice
 
 - About **15 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
@@ -200,6 +212,19 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - Change it when the place changes; it tells the viewer you moved before the picture does.
 - Room tone fills every gap in the voice track, so the silence never sounds like a dropout.
 
+### Effects that stay out of the way
+
+- Keep the bed and the effects apart: low-pass the music around 4 kHz and high-pass effects around 800 Hz.
+- Calm films carry 0 to 3 effects per 10 s, busy ones 6 to 9; then cut a third to a half of the first cue list. No more than two effects at once; leave 0.2 s of quiet before a logo hit.
+- Effects stay under half a second and at least 0.2 s apart; impacts land 1 to 2 frames after contact. (A whoosh into a cut still follows `guides/numbers.md`: it starts 0.2 to 0.6 s before.)
+- Rank the cues: clicks, typing, focus changes and logos first; entrances, exits, success and scene changes next; hovers, ticks and ambience last.
+- Match the sound to the material on screen: paper looks get wood and soft sounds, dark tech gets metal, hand-drawn gets cartoon. A film under 10 s usually needs no music.
+- Sync a sound to the moment the viewer feels (contact, settle), not the frame the code starts the animation.
+- Let one continuous stretch of the music run across cuts; cut inside the music only at a chapter change or a deliberate stop, and on a phrase.
+- An effect prompt describes the physical event, then the style, then what to leave out ("no reverb").
+
+From huashu-design (MIT); from OpenMotion (Apache-2.0)
+
 ### Free effects before paid ones
 
 Look here before you generate or buy a sound. Licences change and differ from file to file: read the licence on the page of each sound you use, and write it in `facts.md` beside the file name.
@@ -226,6 +251,19 @@ From the free finn-vox-maps kit (no author or licence stated, so ideas and numbe
 - **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
 - **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 15 to 20 dB under the voice.
 - **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
+
+### Asking a tool for sound or music
+
+From scenario-labs/skills (MIT). State the price before each paid generation.
+
+- **An effect:** name the source, the material, the action and the space, then what to leave out ("no music, no reverb"). One event per clip. Use physical words (hollow, muffled, punchy), not moods. Make variations as separate runs.
+- **A music bed:** give the genre, mood, tempo and instruments. Use the tool's own tempo and key fields when it has them. A bed comes back at its own length (10 s asked, 19 s back), so ask for a few seconds more and trim. Start it in a part with energy. Shift it so its lift lands within 0.3 s of the payoff, and end it on a bar. Each hit's peak should sit at least 4 dB over the music's peak in the same 50 ms.
+- **A song:** the style goes in the style field and the words in the lyric field, never mixed. Section tags go on their own line: [Intro], [Verse], [Chorus], [Bridge], [Inst], [Outro]. Two to four lines per section; a blank line is a pause; performance cues go in brackets. End on [Outro] so the song resolves. Use the tool's instrumental switch, not "no vocals" in the prompt.
+- **Voice tags:** each tool reads its own spelling ([whispers], <sigh>, (sighs)), and some read none. A wrong tag is spoken aloud. Never write "say this angrily" in the text. A tag is a request: listen to the take.
+- **Takes:** the same seed and settings give the same take; change the seed for a new one. At most two speakers per take.
+- **Video-to-sound tools:** the picture sets the timing. A music pass that keeps only speech also wipes the foley and the ambience. Make the effects and the music as separate tracks and mix them yourself.
+- **Dubbing** replaces the sound, not the lips. Give it the names that must not change.
+- **Sample rate:** keep every file at 48 kHz. One master came out at 44.1 kHz, and a 192 kHz source made a 96 kHz one.
 
 ## Sound design: as important as the mix
 
@@ -274,6 +312,8 @@ Platforms turn every video to the same loudness. Too loud and they turn it down,
 
 `mix.mjs` sets this in two passes. `--check` measures a finished file and lists problems: too loud or quiet, peaks over the limit, too squashed or too uneven, silence at the start, long dead gaps.
 
+TV apps and streaming ads (CTV) are a separate audio pass: −24 LKFS ±2, true peak −2 dBTP. The picture must be at least 1920x1080 at a constant frame rate. Social and web stay at −14 LUFS and −1 dBTP. (From scenario-labs/skills, MIT.)
+
 ### Listen three ways
 
 1. **Phone speaker:** can you hear every word? Bass disappears here.
@@ -281,6 +321,8 @@ Platforms turn every video to the same loudness. Too loud and they turn it down,
 3. **Good headphones:** clicks, hum, cut breaths, music edits.
 
 Then watch once with the sound **off**: many people do. The captions and pictures must still tell the story.
+
+To compare two mixes, match their loudness first, play them one after the other from the same spot, and keep the original untouched: the louder one always seems better. Waveforms that line up prove timing, not feeling; if nobody has listened, write "not listened". From OpenMotion (Apache-2.0)
 
 ## Sound per platform
 

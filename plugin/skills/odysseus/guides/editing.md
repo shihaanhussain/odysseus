@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Reworking a finished cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -112,6 +112,17 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 - **Split every clip into its shots first.** A batch clip holds several scenes. Run `node scripts/framegate.mjs cuts clip01.mp4 --into edit.json --name c01` on each clip so every piece you take stays inside one shot (`framegate.mjs edl` refuses any that does not). Never just join the clips end to end.
 - Place each shot under the words that mean it. Trim the morph or transition frames at each cut. Hold longer on the moments that hurt, go faster on action and wins, and let the last shot hold a beat after the last word.
 
+### Cutting a music video
+
+From scenario-labs/skills (MIT).
+
+- Cuts get denser as the song builds: verse every 2 bars, pre-chorus every bar, drop every bar with hits on the beats, build every beat or half beat.
+- Tie each layer to one part of the music: kick to a punch-in (about 0.035 of scale), snare to a shape or glitch, vocal to the type, bass to the glow.
+- Hold a sung word on screen at least 20 frames at 60 fps (12 if it repeats). Hold a line at least one beat after its last word.
+- Use two to four looks and switch on downbeats. Never give two lines in a row the same type treatment.
+- Fade through a colour, never through grey. #0B0B0B is not black.
+- The first 3 s must work with the sound off.
+
 ## Continuity across the cut
 
 The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`) carries what every scene inherits: who is there, what they wear and hold, which side the light comes from, which way they face, the time of day. Every change between scenes needs a Note that says how it happened on screen (she sets the hammer down; a caption says four hours later). The editor checks both sides of every cut against it: outfit, direction, stage of work and light side agree, or the jump is one a viewer can account for. Big films ship continuity errors because this sheet was skipped on the day; here the watchdog refuses a board without it.
@@ -119,6 +130,10 @@ The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`)
 ## Sound on the cut
 
 A cut the ear does not feel is a cut that is not there. `cues.mjs film.mp4` finds the sound's own hits (sudden rises in level) and matches them to the picture's cuts: when fewer than half the cuts of a film with more than four have a hit within four frames, it refuses. Cut on the action and let the Foley land on the frame of contact; a hit two frames off is a sin the watchdog counts.
+
+## Reworking a finished cut
+
+From scenario-labs/skills (MIT). Pull the music bed out first. Find the cuts on a frame sheet, checking the frame count against ffprobe, because extracted frames can come back out of order. Split at the cuts. Regenerate only the shot whose content must change; a longer shot is extended from its last frame. After joining again, check the picture and sound streams are the same length and a visible hit lands on its sound. Then lay the bed back, trimmed. Overlays get hard in and out points, not fades: check the frames just before, at and after each one. An overlay that ends exactly on a cut shows on the next shot's first frame.
 
 ## Transitions
 

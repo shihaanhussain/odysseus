@@ -47,6 +47,20 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | Parts that pass through each other (an exploded view, a probe in foam, a latch) | bkit objects_overlap at the midpoint frame; the shot's Check line |
 | Contact that slips (a rolling wheel, a belt, a follower on a cam) | motion driven from the geometry, never by eye |
 | A wrong-handed helix, wrong base pairs, or a mechanism that could not work | subject expert (research) |
+| Rain that vanishes because it is lit from the front | gaffer on the test still: rain needs back or side light (`guides/blender.md`, Weather and atmosphere shots) |
+| Lightning or a flickering lamp faster than three flashes a second | `qc.mjs` (refuses) |
+| Two shadows from one sun (a sky sun disc on top of a Sun lamp) | gaffer; `sun_disc` off (`guides/blender.md`, Blender 5 traps) |
+| Toon bands gone flat in Cycles (Shader to RGB) | the test still; EEVEE, or the sun-driven toon route |
+| A decal or puddle that flickers, flush with the surface | `bkit.mjs check` flicker; lift it 2 mm |
+| Cloth that explodes on the first frame | stunt and physics; it started inside a collider or has a zero-area face |
+| A fast simulated object passing through what it hits | stunt and physics; a thicker collider, more substeps |
+| A 3D object sliding on tracked footage | the solve error (over 1 px slides; `guides/camera.md`, Matching a 3D camera to footage) |
+| Footage colours shifted in a Blender edit | the edit scene left on AgX: set it to Standard |
+| Everything wet or snowy that should not be | art director; a shared material: duplicate it first |
+| Camera shake that keeps growing or drifts the shot | one camera writer; shake added on top of the base pose, never fed back into it (`guides/camera.md`, Camera in code films) |
+| A hit effect or shake on a swing that missed | fire impact cues only on a confirmed hit (`guides/tools/mixamo.md`, Motion feel for action) |
+| A generated model walking backwards, or standing on a grey sheet | its facing and its invented floor checked on import (`guides/game.md`, A generated or downloaded model) |
+| A painted cut-out that flickers, or loses part of itself, as it sways | it passes through another surface (a seat box, a wall, the floor) and the two faces fight. Check every card at both ends of its sway and keep it clear of other meshes, or take the box away; blender-asset-qa finds the z-fighting (`guides/tools/blender.md`) |
 
 ## Continuity (the ledger finds these)
 
@@ -74,6 +88,9 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A reader, not a narrator: one pace for every line | `direct.mjs check` (refuses one pace over five lines); voice director |
 | A name said wrong | `say.mjs`; dialogue editor |
 | No room tone under a shot (a hole) | re-recording mixer |
+| A generated song or bed taken at its asked length, not its real one | ffprobe the file before planning cuts; `guides/sound.md` |
+| A file at 44.1 or 96 kHz in a 48 kHz mix | `mix.mjs --check`; re-recording mixer |
+| A lip-synced clip whose mouth never moved | mouth-region sheets of source and result (`guides/ai-video.md`, "Lip sync and dubbing") |
 
 ## Words on screen
 
@@ -138,9 +155,16 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A phone copy over 29 MB, a clip that came back shorter than planned and was cut on anyway | `export.mjs --check`; `framegate.mjs edl` |
 | A plate or character sheet used as a start frame (the grey sheet shows) | dailies supervisor (make) |
 | A near-real 3D shot sent to Blender or a video model when free models in the browser would do it | `ways.mjs` reach lines; `guides/tools/threejs.md`, "Models and worlds" |
+| A clip whose real width and height are not the delivery shape (a 4:5 asked, 29:36 back) | ffprobe every clip; the shape ladder in `guides/captions.md` |
+| A WebM overlay whose alpha was lost in the decode | `-c:v libvpx-vp9` before `-i`; finisher |
+| A paid job sent twice after a timeout | `spend.mjs`; fetch the first job by its id |
+| A length left on auto and billed at the model's maximum | `spend.mjs --check`; the length set on every job |
+| A built shot tweaked by eye with no target or score | `guides/references.md`, "Build to a target picture" |
 
 ## How to use the catalogue
 
 - The watchdog's notes name sins from this list by their name and timecode, never "looks off".
 - A sin that reached the maker and is not in this list is added, with the check or the role that will catch it next time. That is how the list grows; it never shrinks.
 - The light mode runs only the Frames section's refusals on the delivered file; the full mode runs it all (`guides/departments.md`).
+
+Weather, toon, simulation and tracking faults checked against EL4CTEO/blender-skills (MIT, v1.2.0), in our own words.
