@@ -18,6 +18,8 @@
 
 Tweens started on the clock (`gsap.to` outside the paused timeline) that drift from the render; every element arriving with the same bounce (the motion-graphics slop tell, `guides/no-slop.md`); text split into letters before the font has loaded.
 
+A fromTo tween draws its start state at once unless `immediateRender: false` is set; that is why an effect can show up before its time. After moving a proxy tween, call the draw function once at time 0. The working eases: expo-out `cubic-bezier(0.16, 1, 0.3, 1)` for most arrivals; a gentle overshoot `(0.34, 1.56, 0.64, 1)` only on toggles and switches; power3 in-out `(0.65, 0, 0.35, 1)` for deliberate camera moves; sine for drift. Before a render, search the page for `transition:`, `animation:` and `.animate(`: any hit breaks seeking. From huashu-design (MIT)
+
 ## Styles it makes best
 
 `kinetic-type`, `stretch-type`, `kinetic-caption-karaoke`, `vector-icons`, `flat-corporate-vector`, `saas-product-demo`.

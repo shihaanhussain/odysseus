@@ -3,6 +3,7 @@
 // built-in browser kit, plus the voice options. Says what each needs, what happens, how fast, what it costs.
 //   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"] [--job voice]
 //   node scripts/ways.mjs --say script.txt vo.wav       free computer voice (Windows, Mac or Linux)
+//   node scripts/ways.mjs --ask "make my talking head look multicam"   which named method a request means (multicam, supers, collage, lookbook)
 // --connected: the agent passes the names of the connectors it can see in its own tool list.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, findBrowser } from './browser.mjs';
 import { gpu, comfyDirs, tier } from './local.mjs';
+import { routeJob, suggestLines, machine } from './engines.mjs';
 
 const run = (c, a) => spawnSync(c, a, { encoding: 'utf8', timeout: 20000 });
 const ok = (c, a = ['--version']) => { const r = run(c, a); return !r.error && r.status === 0 };
@@ -30,7 +32,7 @@ export const KNOWN = [
   [/unreal/i, 'local3d', 'drives your local Unreal Engine'],
 ];
 
-function blender() {
+export function blender() {
   if (ok('blender')) return 'blender';
   const c = win ? (() => { const d = 'C:/Program Files/Blender Foundation'; try { return fs.readdirSync(d).sort().reverse().map(v => path.join(d, v, 'blender.exe')).find(f => fs.existsSync(f)) } catch { return null } })()
     : mac ? '/Applications/Blender.app/Contents/MacOS/Blender' : null;
@@ -64,19 +66,40 @@ export function say(textFile, out) {
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
+  ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
+  ['a score in a DAW', 'REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
+  ['sung lyric captions', 'lyrics.mjs time: your lyric words on the sung vocal, karaoke .ass and .srt (guides/captions.md)', 'a paid lyric-sync service'],
+  ['cutting to the music', 'beats.mjs: the beats, the song sections (--sections) and a first cut on the beats (beats.mjs cut), free and offline', 'an editor with auto beat sync (CapCut, Premiere)'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
-  ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],
-  ['music on your own graphics card', 'ACE-Step through ComfyUI (local.mjs, guides/local-ai.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
+  ['music', 'free libraries (YouTube Audio Library, Pixabay), a simple bed made in code with sound.mjs, or a score written as notes with compose.mjs (MIDI, WAV and stems, chiptune too)', 'a music generator (ElevenLabs, Suno)'],
+  ['music on your own graphics card', 'music.mjs make: ACE-Step, YuE or HeartMuLa through ComfyUI, or acestep.cpp with no Python; takes ranked, stems split, a song card (guides/sound.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],
-  ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js', 'Canva, an AI video tool'],
-  ['3D scenes and characters', 'Blender (free, open source), Unreal Engine (free under $1M a year, near-real and real-time), Godot or Bevy in Rust (open source, light or all in code), three.js in the browser (film.mjs, zach-d-films); which suits what: guides/engines.md', 'an AI video tool, 3D model generators'],
+  ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js; Motion Canvas or Revideo (TypeScript, timed to a voice); Manim for maths', 'Canva, an AI video tool'],
+  ['icons and UI motion', 'Lottie or dotLottie played frame-exact in a code film; Rive for an interactive or rigged vector character (runtime MIT, editor paid)', 'Canva, an AI video tool'],
+  ['3D scenes and characters', 'Blender (free, open source), the hybrid route (model in Blender, animate and render in three.js: many times faster per frame for toon and explainer looks), Unreal Engine or O3DE (near-real, real-time), Godot, Babylon.js, PlayCanvas or Bevy in Rust, three.js in the browser (film.mjs, zach-d-films); which suits this machine: engines.mjs pick; which suits what: guides/engines.md', 'an AI video tool, 3D model generators'],
+  ['real places (scan a place, fly through it)', 'Gaussian splat: nerfstudio splatfacto trains it (NVIDIA 8 GB or more), SuperSplat cleans it, Spark renders it in a three.js film (guides/tools/gaussian-splat.md)', 'a scanning app or service'],
+  ['human motion (act it yourself)', 'MediaPipe Pose (one webcam) or FreeMoCap (two or more webcams) onto a Blender or three.js character; Cascadeur for physics-weighted keyframes (free tier non-commercial) (guides/tools/mocap.md)', 'AI motion from video'],
+  ['hand-drawn frames', 'OpenToonz, Krita, Pencil2D, or Synfig for cut-out rigs (the maker draws; PNG sequences cut with ffmpeg)', 'none needed'],
+  ['glass, caustics, exact light', 'LuxCoreRender inside Blender, or Mitsuba 3 (slow: only the shots that need it)', 'an AI video tool'],
+  ['textures', 'Material Maker (procedural PBR maps for Blender or three.js)', 'texture sites, image models'],
   ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use; open video models on your own graphics card (Wan 2.2, LTX through ComfyUI: local.mjs, guides/local-ai.md)', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
   ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
+  ['talking-head edits (multicam, kinetic supers, collage reel)', 'multicam.mjs: virtual angles cropped from the real take with ffmpeg, supers cut from the spoken words, beats planned from the word times (guides/talking-head-ai.md)', 'a video-to-video model that invents new angles or restyles the take (Google Omni, Seedance)'],
+  ['lookbook ad from one product photo', 'lookbook.mjs: the frozen 10 s timeline, the fact gate and the prompt plan (the film itself needs a video model)', 'Google Omni or Flow, Seedance'],
 ];
+
+// Methods a request names in plain words. ways.mjs --ask "<request>" says which one it is, what runs, and where the guide is.
+export const METHODS = [
+  { id: 'multicam', re: /multi[\s-]?cam|multi[\s-]?angle|more (camera )?angles|camera angles|virtual (camera|angle)s?|cuts? between angles|punch[\s-]?ins?/i, name: 'Multicam from one talking-head take', run: 'node scripts/multicam.mjs plan <words.json>, then check, then angles (free, ffmpeg crops) or prompt (AI, price and yes first) and measure', guide: 'guides/talking-head-ai.md, "Multicam from one take"' },
+  { id: 'supers', re: /kinetic|\bsupers\b|call[\s-]?outs?|(animated|moving|bold) (text|words|type)|motion[\s-]?graphics? text/i, name: 'Kinetic supers (and optional whips)', run: 'node scripts/multicam.mjs plan <words.json> --kinetic, then supers, then supers --check (blocked words scanned before anything is generated)', guide: 'guides/talking-head-ai.md, "Kinetic supers"' },
+  { id: 'collage', re: /collage|cut[\s-]?paper|motion[\s-]?hack|(motion[\s-]?graphics?|animated|stylised|stylized) reel|reel from my (video|take|talking)/i, name: 'Collage reel from a talking head (motion hack)', run: 'node scripts/multicam.mjs anchor <take>, collage <words.json>, collage --check', guide: 'guides/talking-head-ai.md, "Collage reel"' },
+  { id: 'lookbook', re: /look[\s-]?book|product (photo|picture|shot|image)\b.*\b(ad|film|video)|\b(ad|film|video)\b.*\bproduct (photo|picture|shot|image)/i, name: 'Lookbook ad from one product photo', run: 'node scripts/lookbook.mjs fits <category>, dossier <dossier.md>, check', guide: 'guides/talking-head-ai.md, "Lookbook ad"' },
+];
+export const methodsFor = q => METHODS.filter(m => m.re.test(String(q)));
 
 // how close each route can get to a look, said plainly. A route that cannot reach the look fails however good the numbers are.
 export const REACH = {
@@ -129,7 +152,9 @@ function report({ look = 'any', connected = '', job = '' }) {
     'Speed: about 0.2 to 0.5 s a frame. Free. Best for: drawn-in-code styles (stick figure, blueprint, pixel, cutout, simple 3D cartoon).']);
   ways.sort((a, b) => b.fit - a.fit);
   ways.forEach((w, i) => out.push(`${String.fromCharCode(65 + i)}. ${w.name}${i === 0 ? '  (best fit for ' + (look === 'any' ? 'this' : 'a ' + look + ' look') + ')' : ''}`, ...w.lines.map(l => '   ' + l)));
-  out.push('', 'Other free tools (Godot, Bevy in Rust, Motion Canvas, Manim, OpenToonz, Krita, Natron, DaVinci Resolve) and which is good for which: guides/engines.md');
+  out.push('', 'Other free tools (Godot, Bevy in Rust, Motion Canvas, Revideo, Manim, Lottie, Rive, Babylon.js, PlayCanvas, O3DE, Filament, Gaussian splats, MediaPipe, FreeMoCap, Cascadeur, OpenToonz, Krita, Pencil2D, Synfig, LuxCoreRender, Mitsuba, Material Maker, Natron, DaVinci Resolve) and which is good for which: guides/engines.md');
+  out.push('', 'THIS MACHINE', ...suggestLines({ look }).map(l => '- ' + l));
+  if (job) { const { picks, held } = routeJob(job, machine()); if (picks.length || held.length) out.push('', `PICKED FOR "${job}"`, ...picks.map((p, i) => `${i ? (p.chain ? '  then' : '  or') : '- Picked'}: ${p.tool.name} (${p.why}; ${p.tool.licence}). Into the film: ${p.tool.into}. Install after the maker's yes: ${p.tool.install}. Guide: ${p.tool.guide}`), ...held.map(h => `- Held back: ${h.tool.name}: ${h.reason}`)) }
   out.push('', 'VOICE');
   out.push(vo.length ? `- Connected: ${vo.map(t => t.name).join(' or ')}: natural, costs credits.` : '- Connect a voice tool (Fish Audio, ElevenLabs) for a natural voice; costs credits.');
   out.push(voices.length ? `- Free and offline: the computer voice (${voices.slice(0, 3).join(', ')}). Sounds robotic; fine for a draft or timing. \`node scripts/ways.mjs --say script.txt vo.wav\`` : `- Free and offline: ${win ? 'Windows has System.Speech built in' : mac ? 'the Mac say command' : 'espeak-ng (apt-get install espeak-ng)'}; not found working here.`);
@@ -145,5 +170,6 @@ function report({ look = 'any', connected = '', job = '' }) {
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = args(process.argv.slice(2));
   if (a.say) { console.log('Wrote ' + say(a.say, a._[0] || 'vo.wav')) }
+  else if (a.ask) { const M = methodsFor(a.ask); console.log(M.length ? M.map(m => `${m.name} [${m.id}]\n   Runs: ${m.run}\n   Guide: ${m.guide}`).join('\n') : 'No named method for that: use the routes in parts/routes.md.') }
   else console.log(report(a));
 }

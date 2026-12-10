@@ -43,6 +43,12 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 - [ ] The map fills the frame; it is never small and flat on a tiled sea.
 - [ ] The map is held for the whole line that names a place ("Strangers finally sail him to Ithaca").
 
+- [ ] No tile edge, seam or black sky at the steepest tilt of any cut.
+- [ ] Every pin sits on its place on every frame (check the first and last frame of each move).
+- [ ] A size comparison is drawn at true area: east–west scaled by cos(source latitude) ÷ cos(target latitude).
+- [ ] No map is held flat for 8 s or more; cuts come every 2.5 to 5.5 s.
+- [ ] Satellite and relief tiles carry their attribution.
+
 ## E. Edit (frame level)
 - [ ] `frames.mjs` on the frames AND the final mp4, with every flag looked at.
   - Stray frames inside a shot: the sheep in the blinding; "Three words did" showed a wrong picture for about a frame.
@@ -73,7 +79,7 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 ## H. Inked and 3D explainer finds (when the style fits)
 - [ ] Explosions, fire and smoke are inked 2D cel cards on billboards (fire, boom and smoke sequences; a boom plays once from the blast frame), with debris falling under gravity. 3D sphere puffs and cones read as rocks and traffic cones.
 - [ ] Skies are painted, never flat gradients. Sets are real rock or architecture, never box pillars or a black void (Dune 2 long cut).
-- [ ] A weak shot gets a dream-loop round: make a target picture, then a critic compares the render against it. A few rounds at most.
+- [ ] A weak built shot gets dream-loop rounds (`guides/references.md`, "Build to a target picture"): a locked target picture; a blind judge scores 0 to 10 (framing 3, light 3, surfaces 3, detail 1); 8 passes; the stall rule; three rounds, then the maker.
 - [ ] A long cut warped from a short one gets checked frame by frame: the warp stretched Jessica out of shot into an empty black frame.
 - [ ] Characters match their reference look (for an inked style: ink lines, cel shading), checked against the no-slop guide.
 - [ ] Part 2 continues straight from Part 1 (the same template, cast and map); the end teases the next part ("Next, Dune Messiah").

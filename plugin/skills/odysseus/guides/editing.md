@@ -16,7 +16,7 @@ node scripts/edit.mjs podcast-clip --png edit.jpg
 `edit.mjs <kind>` prints the recipe, a table of sections with their times and shot lengths, a cut list (shot by shot, with what goes over each shot) and checks. `--mock` writes a page that draws the frame, the recipe and a moving timeline; render it to see the edit play before you cut anything. `rank.mjs` ranks the kinds of edit for your idea, then ranks the editing styles to fit the one on top.
 
 <!-- contents -->
-**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
+**Contents:** What editing decides · The kinds of video · Pace · Cuts · Continuity across the cut · Sound on the cut · Reworking a finished cut · Transitions · Signature edits · Zoom and camera in the edit · Cover and b-roll · Words on screen · Sound in the edit · Edit to the style · The order of work · One build, every cut (two Shorts and a long form) · Tools · Levels · No slop in editing
 <!-- /contents -->
 
 ## What editing decides
@@ -106,6 +106,23 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 | Cross-cutting | Two places or times alternate | Tension, non-linear stories |
 | Montage | Many short images compress time | Training, a journey, a build |
 
+### Cutting a story from multi-shot clips
+
+- **The voice is the clock.** Lay the voice first and never speed it up or cut it to fit. Pictures move to the voice, never the other way round.
+- **Split every clip into its shots first.** A batch clip holds several scenes. Run `node scripts/framegate.mjs cuts clip01.mp4 --into edit.json --name c01` on each clip so every piece you take stays inside one shot (`framegate.mjs edl` refuses any that does not). Never just join the clips end to end.
+- Place each shot under the words that mean it. Trim the morph or transition frames at each cut. Hold longer on the moments that hurt, go faster on action and wins, and let the last shot hold a beat after the last word.
+
+### Cutting a music video
+
+From scenario-labs/skills (MIT).
+
+- Cuts get denser as the song builds: verse every 2 bars, pre-chorus every bar, drop every bar with hits on the beats, build every beat or half beat.
+- Tie each layer to one part of the music: kick to a punch-in (about 0.035 of scale), snare to a shape or glitch, vocal to the type, bass to the glow.
+- Hold a sung word on screen at least 20 frames at 60 fps (12 if it repeats). Hold a line at least one beat after its last word.
+- Use two to four looks and switch on downbeats. Never give two lines in a row the same type treatment.
+- Fade through a colour, never through grey. #0B0B0B is not black.
+- The first 3 s must work with the sound off.
+
 ## Continuity across the cut
 
 The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`) carries what every scene inherits: who is there, what they wear and hold, which side the light comes from, which way they face, the time of day. Every change between scenes needs a Note that says how it happened on screen (she sets the hammer down; a caption says four hours later). The editor checks both sides of every cut against it: outfit, direction, stage of work and light side agree, or the jump is one a viewer can account for. Big films ship continuity errors because this sheet was skipped on the day; here the watchdog refuses a board without it.
@@ -113,6 +130,10 @@ The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`)
 ## Sound on the cut
 
 A cut the ear does not feel is a cut that is not there. `cues.mjs film.mp4` finds the sound's own hits (sudden rises in level) and matches them to the picture's cuts: when fewer than half the cuts of a film with more than four have a hit within four frames, it refuses. Cut on the action and let the Foley land on the frame of contact; a hit two frames off is a sin the watchdog counts.
+
+## Reworking a finished cut
+
+From scenario-labs/skills (MIT). Pull the music bed out first. Find the cuts on a frame sheet, checking the frame count against ffprobe, because extracted frames can come back out of order. Split at the cuts. Regenerate only the shot whose content must change; a longer shot is extended from its last frame. After joining again, check the picture and sound streams are the same length and a visible hit lands on its sound. Then lay the bed back, trimmed. Overlays get hard in and out points, not fades: check the frames just before, at and after each one. An overlay that ends exactly on a cut shows on the next shot's first frame.
 
 ## Transitions
 
@@ -127,10 +148,13 @@ Some tricks are made in the edit. Each has a full recipe (`node scripts/camera.m
 - **Speed ramp:** render 2 to 5 times the timeline rate, ramp 1x to 0.25x to 1x, the slowest frame on the contact.
 - **Freeze frame:** pick a sharp frame with eyes open, hold 1 to 3 s; room tone drops out.
 - **Hidden cuts in a oner:** join only where the whole frame is dark, blurred or covered by something passing, with one sound bed across.
+- **Match-cut check:** export the last frame before and the first frame after every match cut and lay them over each other at half opacity (`guides/blender.md`); a double outline means the incoming shot moves. For three worlds cut at 2 s and 4 s, check both pairs.
+- **Action replay:** a mechanism's last stretch can be shown once more in close-up, at the same speed, after the wide.
 
 ## Zoom and camera in the edit
 
 - **Punch-ins** (a digital zoom to about 115 to 130 percent) belong to talking heads, podcasts and clips: they hide jump cuts and stress a word. Not on every cut.
+- **Multicam from one take:** cuts in the breaths between static framings (punch-in, side crops, a wide reframe), the last back to the original; `multicam.mjs` plans, checks and cuts it for free, or writes the prompt for a model that invents new angles (`guides/talking-head-ai.md`).
 - **Cartoons, films and drawn explainers move the camera in the shot**, for a reason the character or the idea gives. A digital zoom on a drawing looks like a mistake.
 - **Slow pushes across stills** (photos, documents, maps) keep a held image alive in documentaries and true crime.
 
@@ -145,7 +169,7 @@ Every cover shot must add something the words do not say: the proof, the thing n
 | Burned-in captions, two to four words | Shorts and clips; high in the safe area, out of the buttons |
 | Subtitle file | Long videos, stories, films; turned on by the viewer |
 | Key words and numbers | Talking heads, explainers, reviews |
-| Lower thirds | Names in interviews and documentaries, once per person |
+| Lower thirds | Names in interviews and documentaries, once per person; in over 0.3 to 0.9 s, out in 0.4 s (see `guides/captions.md`) |
 | Labels inside the art | Drawn explainers |
 | Title and chapter cards | Long videos, lists, trailers |
 

@@ -10,7 +10,7 @@ node scripts/blockout.mjs shot01.blockout.json            # grey-box camera move
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · What models do badly · Credits · Fixing a shot · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
 <!-- /contents -->
 
 ## When to use a video model
@@ -35,6 +35,15 @@ The most reliable workflow is image to video:
 Text-only video is fine for tests; for anything that must match other shots, start from an approved still. Approve stills before you spend credits on motion.
 
 `make.mjs --video` writes both prompts for every shot of a board script. The still prompt holds the style, the framing without moves, the character card (only in shots with a person) and the light card. The motion prompt holds one camera sentence, the action and "keep the style, the face, the clothes and the light". It also counts clips and credits.
+
+### Start frame or references
+
+A start frame decides how the clip opens. Reference pictures decide only who and where. In reference mode the model opens on its own idea of that world, whatever the prompt says: one test spent four paid tries on wording and failed every time, and a start frame fixed it on the first try. So if the opening must be exact, make that still and give it as the start frame. Use references when only the face, the clothes and the place matter. Decide this for every shot before generating.
+
+- In reference mode, don't describe the person's looks again. Call them "the character" and spend the words on action, camera and place.
+- A reference the prompt never names, a voice track above all, is often ignored. Give each one its job ("Audio 1 is her voice; her lips match it").
+
+(From scenario-labs/skills, MIT.)
 
 ## Writing the motion prompt
 
@@ -123,6 +132,54 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 
 **What still needs a person:** the face gate on every start frame, the audit of every clip at 4 frames a second (face drift, hands, things that appear from nowhere), and the choice of the cut frame in the wipe.
 
+**Stand-ins stay plain.** Use legless capsules or boxes, never a rigged walk: the model copies every limb that moves in the reference, so a stepped walk comes back stiff or sliding. Add "the grey shapes only mark position, height and pace". **"Start exactly on it" is not a promise in reference mode:** an image passed as a reference sets who and where, not the first frame (see "Start frame or references"). Open the first frame of every clip on this route; when the opening must be exact, use a tool that takes a start frame together with the video reference. (From scenario-labs/skills, MIT.)
+
+## Several pictures in one clip (a batch of shots)
+
+Some models take many reference pictures and make one clip with hard cuts between them. Use it for a still-picture story: it costs less per shot than one clip per picture, and is less exact than one clip per shot.
+
+- **Five pictures make one 15 s clip, 3 s each.** Scenes 1 to 5 are clip 1, 6 to 10 are clip 2, and so on.
+- **The last batch may be short.** Split its 15 s by how much each scene matters. Never repeat a picture to fill the time.
+- **Number the references from 1 in every batch.** In each clip the first picture is @image1 again, not @image6.
+- **Open the prompt with the rule:** a 15 s film from @image1 to @image5 in exact order, each one a separate full-screen shot, never a collage. Keep faces, style, backgrounds, light and grade as in the pictures.
+- **One block per shot:**
+
+  ```
+  SHOT 01 — 00:00–00:03 | @image1
+  She looks up from the letter; her breath catches; candle light flickers on the wall.
+  Camera: slow push-in.
+  SFX: paper rustle, a faint wind.
+  ```
+
+  Each shot has one main action plus small life (breathing, blinking, hair, cloth, dust, flame). Its camera move comes from the menu in `guides/camera.md`, chosen for what the shot must say. The SFX line is a note for the edit: the clip itself carries no voice, music or text, and its own audio is never the soundtrack.
+- **Never morph one picture into the next.** Every change of picture is a clean cut at the exact time written. No shot is skipped, merged, repeated or reordered.
+- **End with the clip's facts:** 15 s, 9:16, the style name. Save the clips as `clip01.mp4`, `clip02.mp4`… in story order.
+- Each shot block passes `make.mjs --lint` on its own: the word limit counts per shot, not for the whole prompt.
+- **Price it per clip and pilot one batch first.** Seedance 2.5 through Magnific is about 2,200 credits per 5 s (`guides/models.md`), so about 6,600 per 15 s clip and about 40,000 for a 28-scene story in six clips. State it and run `spend.mjs --check` before the first clip.
+
+### Length, shape and the negative field
+
+From scenario-labs/skills (MIT).
+
+- **Always set the length.** A length left on "auto" was priced at the model's 30 s maximum, about four times the price of the shot.
+- **Inputs are refused, not trimmed.** A 30.08 s clip fails against a 30 s limit. Trim first and land inside the range, not on its edge.
+- **Too long a minimum?** For a 1 to 2 s effect, make the shortest clip the model allows and trim it, or ask for three events in one clip and split them.
+- **The shape lands near the request, not on it.** Read the real width and height of every clip and crop to the delivery shape before the edit.
+- **A reference picture needs a width-to-height ratio between 0.4 and 2.5,** or the run fails. A grid of 16:9 panels has the ratio 16 × columns ÷ (9 × rows): 4×2 is 3.56 and fails; 3×3 (1.78) and 4×3 (2.37) pass; six panels go 2×3, not 3×2.
+- **Keep the negative field short:** extra or doubled limbs, feet sliding without weight, jumping between places, slow motion, speed ramps, freeze frames, watermarks. A long list stiffens the motion.
+- **Count the body in the prompt:** "two arms, two legs, five fingers on each hand in every frame."
+- **Write the action as physics:** the approach, the contact, the push, the recovery. Soft things lag: sleeves settle a beat after the arms stop, dust falls back after the heel lands.
+- **A word draws what it names.** "No gray" adds gray: say what you want instead. Counts above four come out wrong. Name the hand ("her right hand") and a prop's length against the body ("a pole as tall as her shoulder").
+
+## Game cutscene clips
+
+- **Default lengths when the brief gives none:** an opening 10 s, a cutscene 12 s, a special-move clip 6 s.
+- **Check the model's limits before writing the shot.** MiniMax H3: 4 to 15 s; at most 9 reference pictures, 3 videos, 3 sound clips and 12 files in all, each video or sound clip 2 to 15 s. MiniMax Hailuo 2.3 through its API: 6 or 10 s at 768P, 6 s at 1080P, and no seed (a seed is accepted and ignored, so a retake is never the same). Local video models want both sides in multiples of 32 (864 × 480 at 24 fps is a common default).
+- **Tie each reference picture to a time:** "picture 1 is the frame at 0.00 s; picture 2 is the frame at 4.50 s", so the model treats them as keyframes, not loose mood.
+- **Cloud models cost per clip.** Quote first with `spend.mjs --check` and log with `--add`; free routes (a code or Blender camera, `guides/camera.md`) come first.
+
+From GameFactory-3A (Apache-2.0), in our own words.
+
 ## What models do badly
 
 | Weak spot | Work around it |
@@ -135,6 +192,12 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 | Long clips | Several short clips joined on action |
 | Exact facts (the right uniform, the right ship) | Check against the fact sheet; regenerate or cut |
 | Mouths and lip sync | Voice over pictures, not on-camera speech |
+| Stick figures grow a third arm or leg mid-move | Say in the card that each limb appears only in its current pose and that there are exactly two arms and two legs; trails go on props, never as extra limbs; no skeleton or ratio numbers in the prompt |
+| Detailed eyes on a simple character turn into bug eyes | Hollow head or two dots only; name every garment, or it vanishes; give simple shapes a worded rule ("rounded beanie, no pom-pom") |
+| One thing melting or morphing into another flickers | Show the change as a physical action: the character opens, taps, draws or pushes something |
+| A hex code or colour number in the prompt | Name colours in plain words (vivid red, warm gold), at most three strong accents |
+
+The four stick-figure and colour rows: from stickman-video-director (MIT).
 
 ## Credits
 
@@ -145,6 +208,20 @@ No credits at all: the same method runs on the maker's own graphics card with op
 - **Draft cheaply:** low resolution and short clips while choosing; full quality only for the shots in the cut.
 - **Don't queue while deciding.** Each queued clip spends credits before you have judged the last one.
 - **Upscale last,** once, after the edit is locked.
+
+### Drafts and the take you keep
+
+From scenario-labs/skills (MIT).
+
+Most video models have no seed, so a run at a higher resolution is a new performance, not the same one sharper. Approve the take you will ship. Then finish it with the model's own draft-to-final step, if it has one, or upscale it. An upscale keeps the take but is softer than a native render. Upscalers usually go up one tier per run, and some refuse clips over 15 s, so extend a clip at its final tier.
+
+- **Drafting saves money only through the takes you throw away.** Five 15 s drafts plus one final cost about a third of five full renders, but one take costs more drafted than rendered straight.
+- **Prove the face at the lowest resolution but the full length of the shot.** Drift often arrives late.
+- **A job that times out has not failed.** Fetch it again by its id; never send it again, or you pay twice.
+
+### Reviewing takes
+
+Review every take, never just the first. After the 4 fps sheet, crop close-ups where models fail: hands in fast moves, long hair through turns, the face at four moments, and every prop counted against its reference. Give each defect a timestamp and note what each take was not checked for. Sheets miss motion faults, so watch the finalists at normal speed before paying for the final.
 
 ## Fixing a shot
 
@@ -170,6 +247,42 @@ node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast
 
 Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
 
+## Several references: one job each
+
+From scenario-labs/skills (MIT). When a model takes more than one picture, give every picture one job and say what not to take from it.
+
+- **Jobs:** who, where, pose, angle, style, light, palette, material, expression, wear, layout. One job per picture.
+- **Put the job most likely to be ignored first.** Mark it "most important job".
+- **A picture with no job** gets the line "no job: ignore it", or it leaks in.
+- **Say what not to take:** "take only the light from picture 2, not its room or people". When a photo must not show up as itself, write "only the idea of".
+- **Settle clashes in words.** A palette card beats the style picture's own colours only if the prompt says so.
+- **Two references by default** (the layout and the source). A third often copies its faults too.
+- **Check the result for leaks** from each picture: its face, its room, its colours where they do not belong.
+- **Past about seven demands, some drop without warning.** Split the job into two passes.
+- **A clip made from a finished frame** gets no reference jobs. Its prompt holds only the motion, the camera and the sound.
+
+## Editing a still before you animate it
+
+Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; each prompt credited to its own author there). Write every edit prompt in four parts:
+
+1. **Keep:** what must not move (face and expression, hair, body, clothes and colours, background, light, composition, art style).
+2. **Change:** one thing, and where it is.
+3. **Fill:** what goes in any gap, using the light, perspective and texture already there.
+4. **Out:** the frame size.
+
+Common jobs: widen a picture to 16:9 or 9:16 (extend the scenery, add no new subjects, match the light); remove passers-by (fill with the surface behind them); translate signs or speech bubbles (keep the font weight and the surface: wall paint, grease, paper grain); lift a product onto a studio set (remove hands and clutter, keep the label exact). Feed the result back in for the next change; never stack several changes in one prompt. A character's face still follows `guides/characters.md`: always from the fresh references, never an edit of an edit.
+
+## Words, sizes and finishing order in pictures
+
+From scenario-labs/skills (MIT).
+
+- **Words inside a picture:** quote them exactly, say where they go and how big they are next to the other words, spell hard words letter by letter, and end with "no extra words, no duplicate text". Turn off any prompt rewriting ("magic prompt", "enhance") when exact words are in the prompt. Prices, legal lines and logos go on in the edit, never made by the model.
+- **Name the skin** (pores, fine lines, uneven tone), or it comes back retouched smooth.
+- **Read back the real size** of every picture. Models change the size or the shape without saying so. Make it at or above the target size, then crop to fill.
+- **Upscale the exact picture you kept.** Running the prompt again at a higher quality makes a new picture.
+- **Order of the finish:** reframe, then upscale, then grade, then texture. Grain and sharpening go last, at the delivery size. Check every default: a LUT left unset can be teal and orange, and a grain colour of 6500 K is not neutral.
+- **Model habits to check:** an edit source shaped beyond 1:3 or 3:1 can come back with white bands; a cut-out's alpha can stop at 254 and leave a halo; masks are white-means-change on some models and the reverse on others.
+
 ## Joining shots
 
 - **End frame to start frame:** use the last frame of one clip as the start still of the next for a continuous move.
@@ -194,11 +307,38 @@ node scripts/local.mjs chain plan.json --image start.png --template extend --out
 
 Built from: [stuttlepress/ComfyUI-Wan-VACE-Prep](https://github.com/stuttlepress/ComfyUI-Wan-VACE-Prep) (MIT), extending and joining on frames; [harlixay7/Kinoloom](https://github.com/harlixay7/Kinoloom) (MIT); [supElement/ComfyUI_MinimaxH3_AutoContext](https://github.com/supElement/ComfyUI_MinimaxH3_AutoContext) (Apache-2.0), continuity anchors; [ZenHG/ComfyUI-H3-Latent-Relay](https://github.com/ZenHG/ComfyUI-H3-Latent-Relay) (MIT); [jdnichollsc/seam](https://github.com/jdnichollsc/seam) (MIT), transitions; [Saganaki22/ComfyUI-VDN-H3](https://github.com/Saganaki22/ComfyUI-VDN-H3) (Apache-2.0); ideas only: [1113800942/comfy-h3md-director](https://github.com/1113800942/comfy-h3md-director) (AGPL-3.0, only failed seconds made again), [NikoDemon80/ComfyUI-H3-Motion-Context](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context) and [seesee75-commits/ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director) (GPL-3.0, motion carried across joins), [Artificial-Sweetener/WhiteRabbit](https://github.com/Artificial-Sweetener/WhiteRabbit) (AGPL-3.0, loops), [pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow](https://github.com/pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow) (no licence).
 
+### Extending and chaining
+
+From scenario-labs/skills (MIT).
+
+- **Write from the frame, not the plan.** When the last frame of a clip becomes the next start still, write the next prompt from what that frame shows: where each person stands, which way they face, which side the camera is on.
+- **An Extend prompt says what happens next.** Open with "the shot continues", keep the same light and cast, and never describe the clip the model already sees.
+- **Extend lengths count new seconds only.** One model's continuation opens on a 1.6 s copy of the source's end and runs a little long (2 s gave 2.1, 3 s gave 3.5). Cut from 1.7 s before joining.
+- **Chained shots are arithmetic first.** N shots need N + 1 boundary stills, and each clip has a minimum length (4 s on one model): eight shots take at least 32 s, not 24. Check the sum before making stills.
+- **Write in each boundary still which side of the frame every person holds.** A mirrored still swaps them mid-shot.
+- **Shot size cannot change at a chained join,** because both sides are the same frame. Change size with a move inside the shot, or cut the finished take in the edit.
+- **Someone who leaves frame during a clip is gone for the rest of it.** Put exits, returns and changes made off camera on a boundary still.
+- **One long multi-shot run gives camera moves, not cuts.** One test got 0 to 6 hard cuts from 11 scripted handoffs. For cuts a viewer feels, make the continuous take and cut it in the edit.
+- **Loops:** keep the motion the same strength from start to end (steady rain, drifting steam) so the loop closes cleanly.
+- **Music video:** make every shot 1 to 2 s longer than its slot. To land an action on a beat inside a shot, time it as the beat's time in the song, minus the shot's start, plus any planned head trim.
+
 ## Sound
 
 **A talking character made locally:** `local.mjs talk` (guides/local-ai.md, "Talking heads"), checked for lip sync with `sync.mjs --mouth`.
 
 Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.md`): voice, music, and effects added in the edit, with room tone and ambience under every shot.
+
+### Model sound that fails the job
+
+From scenario-labs/skills (MIT). The model's audio is never kept, so switch it off wherever there is a switch. Where there is none, its sound filter still screens the clip: writing "no music", or naming an instrument or a genre, can fail the whole job. Name two or three sounds the scene makes instead (footsteps, cloth, room tone), never what to leave out. A clip refused only for its audio passes again with the audio off. End every prompt with on-screen talking in "no subtitles, no on-screen text"; some avatar models still write captions no prompt removes, so check a frame. Leave any lyrics field empty: it burns subtitles in.
+
+### Lip sync and dubbing
+
+- **Before paying for lip sync,** look at the first frame at viewing size. If the lips aren't clear (small, turned, blurred, covered), crop to the face first, then check the cropped size against the model's minimum.
+- **Afterwards, prove the mouth moved:** compare the mouth region of source and result at the same timestamps (2 fps sheets). Unchanged pixels mean the face was not found, and the same input fails the same way again.
+- **A talking-avatar model can't rescue a failed sync:** it makes a new performance of a new shot.
+- **Dubbing is not lip sync.** It translates and keeps the voice, but the lips still say the old language. To get both, dub, extract the dubbed track, then lip sync to it.
+- **Avatar models speak 1.76 to 1.94 words a second,** not 2.5. One padded a 60-word script with 21 s of silence. Time the returned clip and trim.
 
 ## Rules and disclosure
 
@@ -207,6 +347,15 @@ Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.m
 - **No copyrighted characters,** logos or a living artist's recognisable style.
 - **Generated pictures and clips carry hidden marks.** Most image and video models stamp an invisible watermark or a content record (such as SynthID or C2PA) that platforms can read, so assume they know it is AI. A film drawn in code or rendered in Blender has no such mark, which is one more reason the free ways suit a channel; it is not a way round the rules: realistic content still needs its label, and copied or mass-made work is still not paid.
 - **Mass-made, near-identical AI videos** are not paid on YouTube ("inauthentic content"). AI as a tool inside a real process is fine; AI as the whole process is not what people watch (`guides/lifecycle.md` stage 0).
+
+### When a model refuses
+
+1. Describe size by proportion ("twice her height"), not with violent or extreme words.
+2. Drop real names. Carry a face with an approved reference picture (consent on the rights sheet).
+3. Make one honest rewrite. If it still refuses, stop and tell the maker. Never hunt for a way round the filter.
+
+- "No watermark" written next to a reference can be read as removing one. Leave it out.
+- Generated cars, shoes and clothes often carry real logos. Look at every frame at 100%.
 
 ## No slop with video models
 
@@ -270,3 +419,5 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 **Getting good.** A character card and a light card for every scene, prompts from `make.mjs --video`, linted, a pilot of the hardest shot, drafts at low resolution, colour matched to one hero shot.
 
 **Pro.** Reference sheets per character, shot lists that hide what drifts, end-frame to start-frame continuity, a measured record of tries and credits per kind of shot, and AI shots that sit unnoticed between filmed and drawn ones.
+
+For AI clips that must land on the narration word by word, see "Flat-ink 2D world, 3D camera" in `guides/style-kits.md`: pinned keyframes every 0.7 s, at most 9 pictures a take, and retiming each pin onto its word.

@@ -69,6 +69,55 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
   run('scroll plan: the signed-in browser comes first once the yes is kept', /TikTok: browser/, S('scroll.mjs'), 'plan', 'blender animation', '--out', sd); }
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
+{ // 3.85.0: one take, four methods (guides/talking-head-ai.md)
+  run('multicam: planner rules, refusals, supers, collage, prompts, free render and measure', /multicam self-test: ok/, S('multicam.mjs'), 'test');
+  run('lookbook: the 10.00 s timeline, the worn-product gate and the dossier gates', /lookbook self-test: ok/, S('lookbook.mjs'), 'test');
+  const mw = (name, parts) => { let t = 0.3; const W = []; for (const [s, g] of parts) { for (const w of s.split(' ')) { W.push({ word: w, start: +t.toFixed(2), end: +(t + 0.28).toFixed(2) }); t += 0.34 } t += g } fs.writeFileSync(path.join(root, name), JSON.stringify(W)) };
+  mw('mc words.json', [['Stop editing like', 0.05], ['this.', 0.35], ['One take is enough', 0.4], ['when the cuts land', 0.3], ['on your breaths.', 0.4], ['Try it today.', 0]]);
+  run('multicam plan: cuts in breaths, opening held, last cut back to the original', /MULTICAM PLAN[\s\S]*original[\s\S]*Plan passes/, S('multicam.mjs'), 'plan', 'mc words.json', '--blocks', '4', '--out', 'mc plan.json');
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'mc plan.json'), 'utf8')); P.shots[1].at = 0.5; P.shots[2].at = 2.5; P.shots[P.shots.length - 1].angle = 'wide'; P.shots[1].text = 'a slow zoom in';
+  fs.writeFileSync(path.join(root, 'mc bad.json'), JSON.stringify(P));
+  refuse('multicam check: a short opening, a mid-word cut, a zoom and an ending off the original are refused', /^(?=[\s\S]*held 0\.5 s)(?=[\s\S]*describes a move)(?=[\s\S]*mid-word)(?=[\s\S]*return to the original)/, S('multicam.mjs'), 'check', 'mc bad.json', '--words', 'mc words.json');
+  mw('mc pills.json', [['Every single morning', 0.4], ['take these pills', 0.4], ['and feel better', 0]]);
+  run('kinetic plan for the supers', /KINETIC PLAN/, S('multicam.mjs'), 'plan', 'mc pills.json', '--kinetic', '--blocks', '2', '--out', 'mc kplan.json');
+  refuse('supers: a word models block is flagged before anything is generated', /BLOCKED WORD: pills/, S('multicam.mjs'), 'supers', 'mc pills.json', 'mc kplan.json');
+  fs.writeFileSync(path.join(root, 'mc dense.json'), JSON.stringify([0, 0.5, 1, 1.5, 2, 2.5].map(() => ({ from: 0, to: 3.4, text: 'EVERY SINGLE MORNING' }))));
+  refuse('supers --check: one every half second is too dense', /one every 0\.\d s/, S('multicam.mjs'), 'supers', '--check', 'mc dense.json', '--words', 'mc pills.json');
+  run('lookbook check: 15 cuts on the 120 BPM grid sum to exactly 10.00 s', /15 hard cuts[\s\S]*10\.00 s in all/, S('lookbook.mjs'), 'check');
+  refuse('lookbook fits: a carried bag does not fit', /does not fit/, S('lookbook.mjs'), 'fits', 'mini', 'crossbody', 'bag');
+  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+}
+run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, held credit and post steps, finish', /loops self-test: ok/, S('loops.mjs'), '--test');
+{ // standing loops from the command line: offered not made, refused when too fast or not a skill script, a clean stop, a printed (never installed) schedule
+  const lc = path.join(root, 'loop channel'); fs.mkdirSync(lc);
+  run('loops: starters are offered, not made', /trend-digest[\s\S]*--starter trends/, S('loops.mjs'), 'starters', lc);
+  if (fs.existsSync(path.join(lc, 'loops.json'))) { bad++; console.log('FAIL loops: starters made a loop without the maker'); }
+  refuse('loops: faster than daily is refused without the maker', /at most daily/, S('loops.mjs'), 'add', lc, '--name', 'busy', '--every', '6h', '--job', 'loop.mjs test');
+  refuse('loops: only the skill\'s own scripts run', /this skill's scripts/, S('loops.mjs'), 'add', lc, '--name', 'other', '--every', '1d', '--job', 'rm -rf .');
+  run('loops: a results check-in is added', /Added results-check-in/, S('loops.mjs'), 'add', lc, '--starter', 'results');
+  run('loops: due lists it', /DUE  results-check-in/, S('loops.mjs'), 'due', lc);
+  run('loops: nothing owed is a clean stop', /results-check-in: nothing new/, S('loops.mjs'), 'run', 'results-check-in', '--in', lc);
+  refuse('loops: evolve cannot go faster than daily', /cannot reschedule itself/, S('loops.mjs'), 'evolve', 'results-check-in', '--in', lc, '--every', '2h');
+  run('loops: the scheduler line is printed, never installed', /installs none[\s\S]*schtasks[\s\S]*crontab/, S('loops.mjs'), 'schedule', lc);
+}
+run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
+{ // design.md from a project's look, refused while blank; versions by direction, never by colour
+  const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
+  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--for', 'youtube', '--seconds', '60', '--in', dp);
+  const pd = path.join(dp, fs.readdirSync(dp)[0]);
+  run('design: init takes the look\'s palette', /Wrote .*design\.md/, S('design.mjs'), 'init', pd);
+  refuse('design: check refuses blanks and fonts with no substitute', /blanks left/, S('design.mjs'), 'check', pd);
+  refuse('design: a colour is not a direction', /picks a colour/, S('design.mjs'), 'vary', pd, '--for', 'thumbnail', '--directions', 'red, blue');
+  run('design: three versions by direction', /v1 dark editorial, v2 brutalist, v3 minimal/, S('design.mjs'), 'vary', pd, '--for', 'thumbnail', '--directions', 'dark editorial, brutalist, minimal');
+  refuse('design: a vague motion word is refused', /not a motion token/, S('design.mjs'), 'motion', 'smooth fade');
+}
+run('camera: the FPV fly-through names the splat route for a real place', /Real place: A real location: a Gaussian splat/, S('camera.mjs'), '--shot', 'fpv');
+run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
+run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
+run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
+run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
+run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
 run('code board: one frame per shot from cutouts, a sheet and board.html', /cutboard self-test: ok/, S('cutboard.mjs'), 'test');
 refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
@@ -272,6 +321,11 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     refuse('voices: a cloned voice with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--out', 'vo2', '--url', url, '--poll', '50');
     const vp = path.join(root, 'voice project'); fs.mkdirSync(vp, { recursive: true }); fs.writeFileSync(path.join(vp, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Sam Hale | narration | signed release 2026-12-10 |\n');
     run('voices: the same clone with a consent row is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo3', '--url', url, '--poll', '50');
+    // a singing voice: a guide vocal fed to a singer or voice-conversion model is the singer's voice, so the same consent applies
+    fs.writeFileSync(path.join(root, 'sing wf.json'), JSON.stringify({ 6: { class_type: 'DiffSingerInference', inputs: { lyrics: 'x' } }, 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'vo' } } }));
+    run('voices: the maker adds a singer template', /added template singer/, S('local.mjs'), 'templates', 'add', 'singer', 'sing wf.json', '--slots', 'prompt=6.lyrics,guide=10.audio');
+    refuse('voices: a guide vocal sung through a singer model with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'singer', '--prompt', 'la la', '--guide', 'sam.wav', '--out', 'vo5', '--url', url, '--poll', '50');
+    run('voices: with the singer\'s consent row the song is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'singer', '--prompt', 'la la', '--guide', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo6', '--url', url, '--poll', '50');
     refuse('voices: a 6 s take for a 30-word line is flagged short', /short/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'x', '--line', Array(30).fill('word').join(' '), '--out', 'vo4', '--url', url, '--poll', '50');
     for (const s of ['dialogue', 'music', 'effects']) sine(s + '.wav', 2);
     await extra({ 13: { audio: ['dialogue', 'music', 'effects'].map(s => ({ filename: s + '.wav', subfolder: '', type: 'output' })) } });
@@ -549,6 +603,140 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
   fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
   refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
+}
+{ // a score in notes: MIDI and WAV on built-in instruments, stems, a hit accented, the key read, a melody heard back
+  const Q = path.join(root, 'compose'); fs.mkdirSync(Q, { recursive: true });
+  const wavPcm = f => { const b = fs.readFileSync(f); let at = 12, d = null, ch = 1, sr = 48000; while (at < b.length) { const id = b.toString('latin1', at, at + 4), n = b.readUInt32LE(at + 4); if (id === 'fmt ') { ch = b.readUInt16LE(at + 10); sr = b.readUInt32LE(at + 12) } if (id === 'data') { d = b.subarray(at + 8, at + 8 + n); break } at += 8 + n + (n & 1) } const x = new Float32Array(d.length / 2 / ch); for (let i = 0; i < x.length; i++) x[i] = d.readInt16LE(i * 2 * ch) / 32768; return { x, sr } };
+  const rms = (w, a, b) => { let s = 0, n = 0; for (let i = Math.floor(a * w.sr); i < b * w.sr && i < w.x.length; i++) { s += w.x[i] ** 2; n++ } return Math.sqrt(s / Math.max(1, n)) };
+  const score = { tempo: 120, beats: 4, parts: [{ name: 'chords', wave: 'triangle', chords: ['C', 'G', 'Am', 'F'] }, { name: 'melody', wave: 'square', notes: 'C5 1, D5 1, E5 1, F5 1, G5 1, A5 1, B5 1, C6 1, G5 2, E5 2, C5 4' }, { name: 'drums', drums: 'k.s.k.s.' }] };
+  fs.writeFileSync(path.join(Q, 'score.json'), JSON.stringify(score));
+  run('compose: a score becomes MIDI, a WAV and a stem per part', /4 bars at 120 bpm: 8\.0 s[\s\S]*3 stems/, S('compose.mjs'), 'make', path.join(Q, 'score.json'), '--out', path.join(Q, 'out'));
+  { const w = fs.existsSync(path.join(Q, 'out', 'score.wav')) ? wavPcm(path.join(Q, 'out', 'score.wav')) : { x: [], sr: 1 }, d = w.x.length / w.sr, ok = Math.abs(d - 8) < 0.05 && ['chords', 'melody', 'drums'].every(p => fs.existsSync(path.join(Q, 'out', 'stems', p + '.wav'))); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` compose: the WAV is exactly 4 bars (${d.toFixed(2)} s) and every stem is there`); }
+  run('compose: the MIDI file reads back with its notes and tempo', /tempo 120[\s\S]*notes: 23\b/, S('compose.mjs'), 'read', path.join(Q, 'out', 'score.mid'));
+  run('compose: the key of a C major melody is C major', /key: C major/, S('compose.mjs'), 'read', path.join(Q, 'out', 'score.mid'));
+  fs.writeFileSync(path.join(Q, 'hit.json'), JSON.stringify({ ...score, hits: [3] }));
+  run('compose: a film hit is accented on its time', /accent at 3\.0 s/, S('compose.mjs'), 'make', path.join(Q, 'hit.json'), '--out', path.join(Q, 'hit'));
+  { const a = wavPcm(path.join(Q, 'out', 'score.wav')), b = fs.existsSync(path.join(Q, 'hit', 'score.wav')) ? wavPcm(path.join(Q, 'hit', 'score.wav')) : a, ok = rms(b, 3, 3.25) > rms(a, 3, 3.25) * 1.3 && Math.abs(rms(b, 5, 5.25) - rms(a, 5, 5.25)) < 0.01; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' compose: louder at the hit, unchanged elsewhere'); }
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=0.5', '-f', 'lavfi', '-i', 'sine=f=523.25:d=0.5', '-f', 'lavfi', '-i', 'sine=f=659.26:d=0.5', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(Q, 'hum.wav')]);
+  run('compose: a hummed line is heard back as notes', /3 notes: A4 C5 E5/, S('compose.mjs'), 'hear', path.join(Q, 'hum.wav'), '--out', path.join(Q, 'hum.mid'));
+}
+{ // songs on your own machine: takes from any music engine ranked, stems split, a song card; a licence-safe track picked from the maker's library
+  const Mu = path.join(root, 'music'); fs.mkdirSync(Mu, { recursive: true });
+  // a stand-in music engine: seed 3k+0 a steady 120 bpm track, 3k+1 half silent, 3k+2 too short
+  fs.writeFileSync(path.join(Mu, 'engine.mjs'), `import { spawnSync } from 'node:child_process'; const [,, out, secs, seed] = process.argv; const k = Number(seed) % 3, d = k === 2 ? Number(secs) / 3 : Number(secs);
+const beat = "if(lt(mod(t\\\\,0.5)\\\\,0.05)\\\\,0.8*sin(2*PI*80*t)\\\\,0)+0.2*sin(2*PI*220*t)", e = k === 1 ? \`if(lt(t\\\\,\${d / 2})\\\\,\${beat}\\\\,0)\` : beat;
+spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:s=44100:d=\${d}\`, out]);`);
+  process.env.ODYSSEUS_MUSIC_CMD = JSON.stringify([process.execPath, path.join(Mu, 'engine.mjs'), '{out}', '{seconds}', '{seed}']);
+  fs.writeFileSync(path.join(Mu, 'demucs.mjs'), "import fs from 'node:fs'; import path from 'node:path'; const a = process.argv.slice(2), o = a[a.indexOf('-o') + 1], f = a.at(-1), d = path.join(o, 'htdemucs', path.basename(f, path.extname(f))); fs.mkdirSync(d, { recursive: true }); for (const s of ['vocals', 'no_vocals']) fs.copyFileSync(f, path.join(d, s + '.wav'));");
+  process.env.ODYSSEUS_DEMUCS = JSON.stringify([process.execPath, path.join(Mu, 'demucs.mjs')]);
+  run('music: three takes made and ranked, the steady full one first', /3 takes[\s\S]*best: take 3 \(seed 3\)/, S('music.mjs'), 'make', '--prompt', 'warm lo-fi bed, soft drums', '--seconds', '6', '--takes', '3', '--seed', '1', '--out', path.join(Mu, 'bed'));
+  { const card = fs.existsSync(path.join(Mu, 'bed', 'song-card.md')) ? fs.readFileSync(path.join(Mu, 'bed', 'song-card.md'), 'utf8') : '', ok = /warm lo-fi bed/.test(card) && /half silent|silent/.test(card) && /too short/.test(card) && fs.existsSync(path.join(Mu, 'bed', 'best.wav')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' music: the song card says why each take lost, and best.wav is kept'); }
+  run('music: stems split when a splitter is set up', /stems: vocals, no_vocals/, S('music.mjs'), 'stems', path.join(Mu, 'bed', 'best.wav'));
+  delete process.env.ODYSSEUS_MUSIC_CMD; delete process.env.ODYSSEUS_DEMUCS;
+  const lib = path.join(Mu, 'library'); fs.mkdirSync(lib, { recursive: true });
+  for (const [f, bpm] of [['a.wav', 90], ['b.wav', 120], ['c.wav', 120], ['d.wav', 120]]) spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=if(lt(mod(t\\,${60 / bpm})\\,0.05)\\,0.8*sin(2*PI*80*t)\\,0):s=44100:d=40`, path.join(lib, f)]);
+  fs.writeFileSync(path.join(lib, 'licences.csv'), 'file,licence,source,commercial\na.wav,CC-BY 4.0 (credit: Ann),freemusicarchive.org,yes\nb.wav,CC0,pixabay.com,yes\nc.wav,personal use only,a friend,no\n');
+  run('music: a licence-safe track picked from the library for the tempo and length', /pick: b\.wav[\s\S]*CC0[\s\S]*1 track has no licence row/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '30', '--money', 'yes');
+  refuse('music: nothing picked when no listed track may be used', /no track/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '60', '--money', 'yes');
+}
+{ // song sections and cutting to the beat: intro, chorus and verse marked from each bar's energy; clips cut on the beats, the most moving on the loudest part
+  const B = path.join(root, 'sections'); fs.mkdirSync(path.join(B, 'clips'), { recursive: true }); const ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+  const part = (amp, d) => `aevalsrc=${amp}*if(lt(mod(t\\,0.5)\\,0.06)\\,sin(2*PI*90*t)\\,0)+${amp / 3}*sin(2*PI*330*t):s=22050:d=${d}`;
+  ff('-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-filter_complex', '[0][1][2][3]concat=n=4:v=0:a=1', path.join(B, 'song.wav'));
+  run('sections: quiet and loud halves marked, the loud repeat named chorus', /4 sections: intro 0\.0, chorus 8\.0, verse 16\.0, chorus 24\.0[\s\S]*chorus at 8\.0 s/, S('beats.mjs'), path.join(B, 'song.wav'), '--sections');
+  ff('-f', 'lavfi', '-i', part(0.05, 8), '-f', 'lavfi', '-i', part(0.8, 8), '-filter_complex', '[0][1]concat=n=2:v=0:a=1', path.join(B, 'short.wav'));
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=30:d=6', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'still.mp4'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=30:d=6', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'slow.mp4'));
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=30:d=6', '-vf', 'noise=alls=90:allf=t', '-pix_fmt', 'yuv420p', path.join(B, 'clips', 'fast.mp4'));
+  run('cut: clips cut on the beats, the most moving on the loud half', /8 cuts[\s\S]*0\.0 s: still\.mp4[\s\S]*8\.0 s: fast\.mp4/, S('beats.mjs'), 'cut', path.join(B, 'short.wav'), path.join(B, 'clips'), '--every', '4', '--out', path.join(B, 'cut.mp4'));
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(B, 'cut.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 16) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` cut: the cut is as long as the song (${d} s)`); }
+}
+{ // music you can see: per-frame loudness, bands and hits as data; visualiser videos; a falling-notes piano from MIDI; note keys for Blender
+  const V = path.join(root, 'viz'); fs.mkdirSync(V, { recursive: true });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=if(lt(mod(t\\,0.5)\\,0.06)\\,0.9*sin(2*PI*90*t)\\,0.02*sin(2*PI*2000*t)):s=22050:d=4', path.join(V, 'beat.wav')]);
+  run('viz: per-frame data with bands and hits', /120 frames at 30 fps, 8 bands, [6-9] hits/, S('viz.mjs'), 'data', path.join(V, 'beat.wav'), '--out', path.join(V, 'energy.json'));
+  { let ok = false; try { const d = JSON.parse(fs.readFileSync(path.join(V, 'energy.json'), 'utf8')), on = d.frames[1], off = d.frames[9]; ok = d.frames.length === 120 && on.level > 0.5 && off.level < 0.2 && Math.max(on.bands[0], on.bands[1]) === Math.max(...on.bands) && d.onsets.every(t => Math.abs(t / 0.5 - Math.round(t / 0.5)) < 0.08); } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' viz: loud on the beat, quiet between, the low bands carry the kick, hits on the half seconds'); }
+  run('viz: a bars visualiser video', /bars visualiser, 360x640/, S('viz.mjs'), 'video', path.join(V, 'beat.wav'), '--size', '360x640', '--out', path.join(V, 'bars.mp4'));
+  refuse('viz: an unknown style is refused', /not a style/, S('viz.mjs'), 'video', path.join(V, 'beat.wav'), '--style', 'lasers', '--out', path.join(V, 'x.mp4'));
+  fs.writeFileSync(path.join(V, 'tune.json'), JSON.stringify({ tempo: 120, beats: 4, parts: [{ name: 'melody', notes: 'C4 1, E4 1, G4 1, C5 1' }, { name: 'drums', drums: 'k...' }] }));
+  spawnSync(process.execPath, [S('compose.mjs'), 'make', path.join(V, 'tune.json'), '--out', path.join(V, 'tune')]);
+  run('viz: a falling-notes piano video from MIDI', /4 notes, A#3 to D5/, S('viz.mjs'), 'piano', path.join(V, 'tune', 'score.mid'), '--size', '320x180', '--audio', path.join(V, 'tune', 'score.wav'), '--out', path.join(V, 'piano.mp4'));
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(V, 'piano.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 2) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` viz: the piano video runs as long as its audio (${d} s)`); }
+  run('viz: note keys for Blender at the frame rate asked', /5 notes at 24 fps/, S('viz.mjs'), 'keys', path.join(V, 'tune', 'score.mid'), '--out', path.join(V, 'keys.json'));
+  { let ok = false; try { const k = JSON.parse(fs.readFileSync(path.join(V, 'keys.json'), 'utf8')).notes, g = k.find(n => n.name === 'G4'), kick = k.find(n => n.name === 'kick'); ok = g.frame_on === 24 && g.frame_off === 36 && kick && kick.frame_on === 0; } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' viz: G4 keyed on at frame 24 and off at 36, the kick named'); }
+}
+{ // sung lyrics: the known words aligned to what a recogniser heard, missing words timed by their neighbours, a line with nothing heard flagged
+  const Y = path.join(root, 'lyrics'); fs.mkdirSync(Y, { recursive: true });
+  fs.writeFileSync(path.join(Y, 'lyrics.txt'), 'The sun is rising slow\nOver the silver sea\n\n[chorus]\nHold on to me tonight\n');
+  const w = (t, s, d = 0.3) => { const f = x => `00:00:${String(Math.floor(x)).padStart(2, '0')},${String(Math.round((x % 1) * 1000)).padStart(3, '0')}`; return { text: ' ' + t, timestamps: { from: f(s), to: f(s + d) } } };
+  // heard: "son" for "sun", "is" missed, line 2 heard with an extra word, line 3 never heard (only a hum)
+  fs.writeFileSync(path.join(Y, 'heard.json'), JSON.stringify({ transcription: [w('The', 1.0), w('son', 1.4), w('rising', 2.2), w('slow', 2.8, 0.6), w('oh', 4.0), w('Over', 5.0), w('the', 5.5), w('silver', 6.0), w('sea', 6.6, 0.8), w('mm', 9.0)] }));
+  run('lyrics: timed to the voice, the unheard line flagged', /3 lines, 14 words: 8 heard, 6 timed by their neighbours[\s\S]*line 3 \("Hold on to me tonight"\): nothing heard/, S('lyrics.mjs'), 'time', path.join(Y, 'lyrics.txt'), '--words', path.join(Y, 'heard.json'), '--out', path.join(Y, 'song.ass'), '--srt', path.join(Y, 'song.srt'));
+  { const a = fs.existsSync(path.join(Y, 'song.ass')) ? fs.readFileSync(path.join(Y, 'song.ass'), 'utf8') : '', d = a.split('\n').filter(l => l.startsWith('Dialogue:')), srt = fs.existsSync(path.join(Y, 'song.srt')) ? fs.readFileSync(path.join(Y, 'song.srt'), 'utf8') : '';
+    const ok = d.length === 3 && /^Dialogue: 0,0:00:01\.00,/.test(d[0]) && /\\k\d+\}sun/.test(d[0]) && /\\k\d+\}is/.test(d[0]) && /^Dialogue: 0,0:00:05\.00,/.test(d[1]) && !/chorus/.test(a) && /00:00:01,000 --> /.test(srt);
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lyrics: an ASS with a karaoke beat per word from the true lyrics, and an SRT'); }
+  refuse('lyrics: no words heard and no recogniser is a plain refusal', /whisper|words/, S('lyrics.mjs'), 'time', path.join(Y, 'lyrics.txt'), '--words', path.join(Y, 'none.json'));
+}
+{ // music prompt craft: a song prompt with lyrics but no section tags, or one that names an artist, is flagged; a full one passes
+  const P = path.join(root, 'musicprompt'); fs.mkdirSync(P, { recursive: true });
+  fs.writeFileSync(path.join(P, 'bad.txt'), 'pop song in the style of Taylor Swift, piano\nI walked the road alone\nthe night was cold and long\nI kept your letter close\nand sang our only song\n');
+  fs.writeFileSync(path.join(P, 'good.txt'), 'warm indie pop, 120 bpm, piano and soft drums, breathy female voice\n[Verse]\nI walked the road alone\nthe night was cold and long\n[Chorus]\nI kept your letter close\nand sang our only song\n');
+  refuse('music prompt: lyrics with no section tags and an artist name are flagged', /section tags[\s\S]*artist[\s\S]*tempo/, S('make.mjs'), '--lint', path.join(P, 'bad.txt'), '--model', 'suno');
+  run('music prompt: a full Suno prompt passes', /ok/, S('make.mjs'), '--lint', path.join(P, 'good.txt'), '--model', 'suno');
+  run('music prompt: a full ACE-Step prompt passes', /ok/, S('make.mjs'), '--lint', path.join(P, 'good.txt'), '--model', 'acestep');
+  fs.writeFileSync(path.join(P, 'nocomma.txt'), 'a warm indie pop song at 120 bpm with piano\n');
+  refuse('music prompt: ACE-Step wants comma tags', /comma/, S('make.mjs'), '--lint', path.join(P, 'nocomma.txt'), '--model', 'acestep');
+}
+{ // music review fixes: each a failing case the fresh review found
+  const R = path.join(root, 'music fixes'); fs.mkdirSync(R, { recursive: true }); const ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]), T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  // 1. hear never overwrites a recording with no extension
+  ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.6', '-f', 'wav', path.join(R, 'humnoext'));
+  spawnSync(process.execPath, [S('compose.mjs'), 'hear', path.join(R, 'humnoext')], { encoding: 'utf8' });
+  T('fix: hear keeps a recording with no extension and writes beside it', () => fs.readFileSync(path.join(R, 'humnoext')).toString('latin1', 0, 4) === 'RIFF' && fs.existsSync(path.join(R, 'humnoext.mid')));
+  // 2. a silent song is refused, not a hang
+  ff('-f', 'lavfi', '-i', 'anullsrc=r=22050:cl=mono', '-t', '5', path.join(R, 'silent.wav'));
+  { const q = spawnSync(process.execPath, [S('beats.mjs'), path.join(R, 'silent.wav')], { encoding: 'utf8', timeout: 20000 }); T('fix: beats on a silent song says so instead of hanging', () => q.status && !q.error && /beat/i.test(q.stderr + q.stdout)) }
+  // 3 + 4. a tempo change and overlapping notes of one pitch in a hand-made type-0 MIDI
+  { const v = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b }, ev = [];
+    const at = (d, ...b) => ev.push(...v(d), ...b);
+    at(0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20);               // 120 bpm
+    at(0, 0x90, 60, 90); at(480, 0x80, 60, 0);             // C4 beat 0-1  -> 0-0.5 s
+    at(960, 0xff, 0x51, 3, 0x0f, 0x42, 0x40);              // beat 3: 60 bpm
+    at(0, 0x90, 64, 90); at(240, 0x90, 64, 90); at(240, 0x80, 64, 0); at(480, 0x80, 64, 0); // two overlapping E4s from beat 3
+    at(0, 0xff, 0x2f, 0);
+    const trk = Buffer.from(ev), h = Buffer.alloc(14); h.write('MThd'); h.writeUInt32BE(6, 4); h.writeUInt16BE(0, 8); h.writeUInt16BE(1, 10); h.writeUInt16BE(480, 12);
+    const th = Buffer.alloc(8); th.write('MTrk'); th.writeUInt32BE(trk.length, 4); fs.writeFileSync(path.join(R, 'tempo.mid'), Buffer.concat([h, th, trk])); }
+  spawnSync(process.execPath, [S('viz.mjs'), 'keys', path.join(R, 'tempo.mid'), '--fps', '10', '--out', path.join(R, 'keys.json')]);
+  { let k = []; try { k = JSON.parse(fs.readFileSync(path.join(R, 'keys.json'), 'utf8')).notes } catch {}
+    const e = k.filter(n => n.name === 'E4');
+    T('fix: a tempo change moves the later notes (E4 at 1.5 s, not 3 s)', () => e.length && Math.abs(e[0].start - 1.5) < 0.01 && Math.abs(k.find(n => n.name === 'C4').end - 0.5) < 0.01);
+    T('fix: two overlapping notes of one pitch are both kept', () => e.length === 2 && Math.abs(e[1].start - 2.0) < 0.01); }
+  // 5. hear names pure tones right
+  ff('-f', 'lavfi', '-i', 'sine=frequency=164.81:duration=0.5', '-f', 'lavfi', '-i', 'sine=frequency=174.61:duration=0.5', '-f', 'lavfi', '-i', 'sine=frequency=329.63:duration=0.5', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(R, 'tones.wav'));
+  { const q = spawnSync(process.execPath, [S('compose.mjs'), 'hear', path.join(R, 'tones.wav')], { encoding: 'utf8' }); T('fix: hear names E3 F3 E4', () => /3 notes: E3 F3 E4/.test(q.stdout)) }
+  // 6. the beat tempo is exact enough, and a cut adds up to the song
+  ff('-f', 'lavfi', '-i', 'aevalsrc=if(lt(mod(t\\,60/128)\\,0.05)\\,0.9*sin(2*PI*90*t)\\,0):s=22050:d=40', path.join(R, 'click128.wav'));
+  { const q = spawnSync(process.execPath, [S('beats.mjs'), path.join(R, 'click128.wav')], { encoding: 'utf8' }), b = Number((/([\d.]+) bpm/.exec(q.stdout) || [])[1]); T(`fix: a 128 bpm click reads 128 (${b})`, () => Math.abs(b - 128) < 0.3) }
+  fs.mkdirSync(path.join(R, 'clips'), { recursive: true }); ff('-f', 'lavfi', '-i', 'testsrc2=s=96x54:r=30:d=4', '-pix_fmt', 'yuv420p', path.join(R, 'clips', 'a.mp4'));
+  spawnSync(process.execPath, [S('beats.mjs'), 'cut', path.join(R, 'click128.wav'), path.join(R, 'clips'), '--every', '1', '--out', path.join(R, 'cut.mp4')], { encoding: 'utf8' });
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', path.join(R, 'cut.mp4')], { encoding: 'utf8' }).stdout); T(`fix: the cut's picture is as long as the song (${d} s)`, () => Math.abs(d - 40) < 0.05) }
+  // 7. data on a long file with many bands does not overflow
+  ff('-f', 'lavfi', '-i', 'sine=frequency=200:duration=90', path.join(R, 'long.wav'));
+  { const q = spawnSync(process.execPath, [S('viz.mjs'), 'data', path.join(R, 'long.wav'), '--bands', '64', '--out', path.join(R, 'long.json')], { encoding: 'utf8' }); T('fix: viz data on 90 s with 64 bands', () => !q.status && /2700 frames/.test(q.stdout)) }
+  // 8. a music engine that writes nothing is refused, even when an old take is lying there
+  fs.mkdirSync(path.join(R, 'stale'), { recursive: true }); fs.copyFileSync(path.join(R, 'tones.wav'), path.join(R, 'stale', 'take1.wav'));
+  { const env = { ...process.env, ODYSSEUS_MUSIC_CMD: JSON.stringify([process.execPath, '-e', '']) }, q = spawnSync(process.execPath, [S('music.mjs'), 'make', '--prompt', 'x', '--seconds', '2', '--takes', '1', '--out', path.join(R, 'stale')], { encoding: 'utf8', env }); T('fix: an engine that writes nothing is not passed off as a take', () => q.status && /made no file/.test(q.stderr + q.stdout)) }
+  // 9. the music lint reads only the style line for artists, any case; wider genres
+  const lintM = (txt, m) => { const f = path.join(R, 'p' + Math.random().toString(36).slice(2) + '.txt'); fs.writeFileSync(f, txt); return spawnSync(process.execPath, [S('make.mjs'), '--lint', f, '--model', m], { encoding: 'utf8' }) };
+  T('fix: a lyric with "like I\'m" is not an artist', () => !lintM('soft acoustic folk, 90 bpm, guitar and voice\n[Verse]\nYou hold me like I\'m made of glass\nand I hold on\n[Chorus]\nhold on\n', 'suno').status);
+  T('fix: "in the style of taylor swift" in lower case is flagged', () => /artist/.test(lintM('pop in the style of taylor swift, 120 bpm, piano\n', 'suno').stdout));
+  T('fix: dubstep is a genre', () => !lintM('dubstep, 140 bpm\n', 'acestep').status);
+  // 10. a lyric word not heard before the first heard word sits just before it, not across the intro
+  fs.writeFileSync(path.join(R, 'l.txt'), 'Hello darkness my old friend\n');
+  const wd = (t, s) => ({ text: ' ' + t, timestamps: { from: `00:00:${String(Math.floor(s)).padStart(2, '0')},000`, to: `00:00:${String(Math.floor(s)).padStart(2, '0')},400` } });
+  fs.writeFileSync(path.join(R, 'h.json'), JSON.stringify({ transcription: [wd('darkness', 30), wd('my', 31), wd('old', 32), wd('friend', 33)] }));
+  spawnSync(process.execPath, [S('lyrics.mjs'), 'time', path.join(R, 'l.txt'), '--words', path.join(R, 'h.json'), '--out', path.join(R, 'l.ass')], { encoding: 'utf8' });
+  T('fix: an unheard first word sits just before the first heard one', () => /^Dialogue: 0,0:00:29\.\d\d,/m.test(fs.readFileSync(path.join(R, 'l.ass'), 'utf8')));
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
