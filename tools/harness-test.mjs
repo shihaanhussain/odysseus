@@ -49,6 +49,10 @@ run('planned lists: a bare time or a vague reason is refused, checked moments ar
 run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
 run('grain hold: held on slow runs, moving on mid-film freezes, held on the end card', /grainhold self-test: ok/, S('grainhold.mjs'), 'test');
 run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');
+run('camera: signature shots load, dolly-zoom math, sig: names read', /camera self-test: ok/, S('camera.mjs'), '--test');
+run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
+{ const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
+  refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
 run('code board: one frame per shot from cutouts, a sheet and board.html', /cutboard self-test: ok/, S('cutboard.mjs'), 'test');
 refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
