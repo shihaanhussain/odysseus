@@ -3,7 +3,7 @@
 How to light a picture or a film, from the first decision to the last check. Names in `code` are styles in this library. Print one with `node scripts/find.mjs --prompt <slug>`, or put its light on another style with `--mix`.
 
 <!-- contents -->
-**Contents:** The eight decisions · Seven rules · Direction and what it says · Contrast table · Colour of real light · Hard, soft and the tool that does it · Pick by feeling · Pick by job · Light across a whole film · Keeping shots consistent · Writing light for an AI model · Free ways to make light · Check before you accept · Common faults
+**Contents:** The eight decisions · Seven rules · Direction and what it says · Contrast table · Colour of real light · Hard, soft and the tool that does it · Pick by feeling · Pick by job · Light across a whole film · Keeping shots consistent · Writing light for an AI model · Light for signature shots · Free ways to make light · Check before you accept · Common faults
 <!-- /contents -->
 
 ## The eight decisions
@@ -158,6 +158,16 @@ AIR: thin dust in the beam. NEVER: front light, blue moon, second nose shadow.
 - For video, say what the light does: "the light does not change", or "at second 3 the lamp goes out".
 - Use the first frame to lock the light. Video models follow a lit still better than a sentence.
 - For change inside one shot, make the first and last frames and let the model move between them.
+
+## Light for signature shots
+
+When the camera plan names a signature shot (`sig:` in a SHOT line), the light agent's brief lists what that shot needs; the full recipe is `node scripts/camera.mjs --shot <name>`. The common ones:
+
+- **Super-speed, slow motion, glambot, splash:** bright, even, flicker-free light. Slowed flicker shows as pulsing.
+- **Orbits, bullet time, oners, fly-throughs:** the camera sees every side, so no stands in frame: light from above, from practicals, or built into the set.
+- **Silhouette:** light only the background; nothing on the camera side of the subject. **Chiaroscuro:** one hard side light, little fill.
+- **Dolly zoom:** light fixed to the set, never to the camera, so it does not change as the camera moves.
+- **Practicals, light sweeps, god rays, lightning:** every one has a source you can point at. Lightning flashes at most 3 a second (qc.mjs refuses more).
 
 ## Free ways to make light
 
