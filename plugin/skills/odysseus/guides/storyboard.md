@@ -152,6 +152,18 @@ Boards can be quick pictures, which also become the first frames for a video mod
 - Rough is fine at this stage. Spend credits on finished frames only after the animatic works.
 - `board.mjs --style <slug>` prints a ready prompt per shot in `shots.md`.
 
+### One grid, many panels
+
+Faces, outfits and rooms drift when every panel is made apart. Make one grid picture of all the panels at once ("a 2x2 grid of four panels: ..."), then:
+
+- `node scripts/panels.mjs cut grid.png --grid 2x2` cuts it into exact panels.
+- `node scripts/panels.mjs paste grid.png --grid 2x2 --panel 3 --from new.png` replaces one failed panel without touching the others.
+- `node scripts/panels.mjs page p1.png p2.png p3.png p4.png --layout 2x2 --gutter 12` lays finished panels out as a comic page or a board sheet.
+
+For a manga look, a screentone template turns flat grey into dot patterns.
+
+Built from: [ketle-man/comfyui-comic-creator](https://github.com/ketle-man/comfyui-comic-creator) (MIT), comic pages; [sepiablue-ai/ComfyUI-MossPanelDataset](https://github.com/sepiablue-ai/ComfyUI-MossPanelDataset) (MIT) and [ZenHG/ComfyUI-MOSS-Storyboard](https://github.com/ZenHG/ComfyUI-MOSS-Storyboard) (MIT), grids of panels; [ashukae/ComfyUI-MangaScreen](https://github.com/ashukae/ComfyUI-MangaScreen) (MIT), screentone; ideas only: [mdyjsg09-crypto/Niko-s-comic-maker](https://github.com/mdyjsg09-crypto/Niko-s-comic-maker) (non-commercial).
+
 ## Step 5. The animatic
 
 Cut the boards to a scratch voice (your own phone recording is enough) and the music. Watch it three times:

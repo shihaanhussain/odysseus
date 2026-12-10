@@ -15,6 +15,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 - 3D: `guides/tools/blender.md` (and `guides/blender.md` for one filmed shot), `guides/tools/unreal.md`, `guides/tools/godot.md`, `guides/tools/bevy.md`, `guides/tools/threejs.md` (the built-in route: HTML canvas, JavaScript, a headless browser, ffmpeg) with `guides/tools/three-quarks.md` for sparks, smoke and trails, `guides/tools/unity.md`
 - 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`, `guides/tools/rough.md`, `guides/tools/lottie.md`, `guides/tools/line-art-animation.md`, `guides/tools/sakuga-vfx.md`, `guides/tools/gsap.md`, `guides/tools/theatre.md`
 - Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`, `guides/tools/video-use.md`, `guides/tools/scarlet.md`, `guides/tools/openscreen.md`
+- AI on the maker's own graphics card (ComfyUI, stable-diffusion.cpp; open image, video and music models, no credits): `guides/local-ai.md`
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`
 
 ## 3D: worlds, characters, cameras

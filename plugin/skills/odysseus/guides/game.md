@@ -86,3 +86,14 @@ It passes when the triangles are inside the budget, there are 1 to 3 materials, 
 ## Credit
 
 The budgets, LOD steps, collision rules and export settings follow common game-art practice, as gathered in arjun988/blender-skills (MIT), here in our own words and checked against the engines' own documentation habits (measure after import, a reference cube).
+
+## Game art in a film
+
+Pixel art, sprites and game tiles also make films: a Minecraft-style short, a retro game look, a game trailer. `sprites.mjs` turns game art into film parts.
+
+- **Sprite sheets:** `node scripts/sprites.mjs sheet <frames> --cols 8` packs animation frames into one sheet with a map of where each frame sits (for an engine or a web page). `slice sheet.png --size 32x32` cuts a sheet back into frames to animate in a film. Scale pixel art up with nearest-neighbour so the pixels stay sharp.
+- **Voxels:** `node scripts/sprites.mjs voxel art.png` raises pixel art into a 3D model, one block per solid pixel, with its colours. Light it and move the camera around it in Blender (guides/blender.md).
+- **Isometric tiles:** `node scripts/sprites.mjs iso tile.png` turns a square top-down tile into the 2:1 diamond of city-builder and strategy games, for sets built from tiles.
+- **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
+
+Built from: [Orama-Interactive/VoxeloramaExtension](https://github.com/Orama-Interactive/VoxeloramaExtension) (MIT), pixel art to voxels; [0xheycat/isometric-game-skills](https://github.com/0xheycat/isometric-game-skills) (MIT), isometric tiles; ideas only: [brunocpf/spritekiln](https://github.com/brunocpf/spritekiln) (GPL-3.0), sprite sheets and tilesets.

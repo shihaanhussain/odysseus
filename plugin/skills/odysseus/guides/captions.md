@@ -124,6 +124,17 @@ A 16:9 film made into 9:16 loses two thirds of the picture. `export.mjs` crops a
 
 Give `export.mjs` the `.srt` (or whisper JSON) with `--subs`, and it makes captions for each shape: `bold` on vertical, `film` on horizontal, or the `--style` you choose. A ready `.ass` file is burned as it is, so make one for each shape.
 
+### Special masters
+
+Beyond the web exports, `masters.mjs` makes four special copies of a finished film. Each one keeps every frame and is checked after it is made.
+
+- **VR (side-by-side 3D):** `node scripts/masters.mjs vr film.mp4 --depth depth.mp4`. Each eye gets its own picture, shifted by a depth clip (white near, black far) from any depth model, for example a depth template in ComfyUI. Watch it in a headset before posting; too much depth strains the eyes (`--strength`).
+- **A flat shot from 360 footage:** `node scripts/masters.mjs 360 pano.mp4 --view 90,0,80 --size 1080x1920` points a virtual camera inside a 360 clip (yaw, pitch, width in degrees). One 360 take gives many framed shots, including vertical ones.
+- **HDR10:** `node scripts/masters.mjs hdr film.mov --sdr film.sdr.mp4` makes a 10-bit BT.2020 PQ master and a normal (SDR) copy, then checks the copy's brightness against the film. From an SDR film the master is not brighter. Real HDR needs a source with more range: linear renders or camera log (`--from pq|hlg`).
+- **Film colour (ACES, EXR):** `node scripts/masters.mjs aces frames/ --fps 24` turns linear EXR renders (Blender, Unreal) into a Rec. 709 film. `--ocio config.ocio` uses a studio's own colour config, so renders, AI clips and camera footage meet in one colour space (guides/colour.md).
+
+Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/ComfyUI-Y7-SBS-2Dto3D) (MIT), side-by-side from depth; [ProGamerGov/ComfyUI_pytorch360convert](https://github.com/ProGamerGov/ComfyUI_pytorch360convert) (MIT), 360 to flat; [FXTD-Studios/radiance](https://github.com/FXTD-Studios/radiance) (Apache-2.0), HDR masters; [SlavaSexton/ComfyUI-OCIO](https://github.com/SlavaSexton/ComfyUI-OCIO) (Apache-2.0), OCIO and ACES.
+
 ## No slop in captions and titles
 
 - No word-by-word pop captions in the middle of the frame on every video. That is the default AI-video look.

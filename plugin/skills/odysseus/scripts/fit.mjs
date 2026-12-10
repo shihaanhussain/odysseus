@@ -10,17 +10,33 @@
 //   node scripts/fit.mjs ghosts film.mp4 [--planned "12.3=dissolve into the hall, strip checked"] [--fps 30]
 //       a frame that sits between its neighbours (closer to their average than to either) while they differ is a blended frame:
 //       a crossfade, frame blending or interpolation. Exit 2 on any not listed in --planned (a planned dissolve). Needs ffmpeg.
+//   node scripts/fit.mjs smooth clip.mp4 --fps 60 --why "<what, why, and what was checked>" [--at <second in the film>] [--out clip.smooth.mp4]
+//       the one exception: made-up in-between frames (motion interpolation), only with a stated reason, for a shot that needs them
+//       (smooth slow motion, a low-frame-rate source). Writes <out>.planned.txt, the window the ghost check then accepts.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { plannedOrExit, plannedFor } from './planned.mjs';
+import { plannedOrExit, plannedFor, readPlanned } from './planned.mjs';
 
 const argv = process.argv.slice(2);
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
 const usage = 'node scripts/fit.mjs clip.mp4 --to 2.40 [--anchors "0.8>1.0"] [--max 1.35] [--out x.mp4] | ghosts film.mp4 [--planned "12.3=why"]';
 const probe = f => { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=r_frame_rate,nb_read_frames,width,height', '-of', 'json', f], { encoding: 'utf8' }); const s = JSON.parse(r.stdout || '{}').streams?.[0]; if (!s) return null; const [a, b] = s.r_frame_rate.split('/').map(Number); return { fps: a / (b || 1), n: +s.nb_read_frames, w: s.width, h: s.height }; };
 
+if (argv[0] === 'smooth') {
+  const clip = argv[1]; if (!clip || !fs.existsSync(clip)) { console.log('node scripts/fit.mjs smooth clip.mp4 --fps 60 --why "<what, why, checked>" [--at 12.0]'); process.exit(1); }
+  const why = opt('why'); if (!why) { console.error('Made-up in-between frames are off by default (they smear and read slow). To make them for this shot, say why with --why "<what, why, and what was checked>"'); process.exit(2); }
+  const fps = Number(opt('fps') || 60), at = Number(opt('at') || 0), out = opt('out') || clip.replace(/(\.\w+)$/, '.smooth$1');
+  const dur = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', clip], { encoding: 'utf8' }).stdout) || 0;
+  const line = `${at.toFixed(2)}-${(at + dur).toFixed(2)} made-up in-between frames (${fps} fps): ${why}`, tmp = path.join(os.tmpdir(), 'ody-smooth-' + process.pid + '.txt');
+  fs.writeFileSync(tmp, `${at}-${at + dur} ${why}\n`); try { readPlanned(tmp) } catch (e) { console.error('The reason is not enough: ' + e.message.replace(/\.$/, '') + '. Say what the shot is, why it needs smooth motion, and what was checked'); process.exit(2) } finally { fs.rmSync(tmp, { force: true }) }
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, '-vf', `tpad=stop_mode=clone:stop=3,minterpolate=fps=${fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1,trim=duration=${dur},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', out], { encoding: 'utf8' });
+  if (r.status) { console.error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()); process.exit(1); }
+  fs.writeFileSync(out + '.planned.txt', line + '\n'); const q = probe(out);
+  console.log(`${out}: ${q?.n ?? '?'} frames at ${fps} fps, made-up frames between the real ones.\nPlanned list for the ghost check: --planned ${out}.planned.txt (move the times if the shot sits elsewhere in the film). Watch it at normal speed: if hands, edges or faces warp, use real frames instead (fit.mjs, or film it at a higher rate).`);
+  process.exit(0);
+}
 if (argv[0] === 'ghosts') {
   const film = argv[1]; if (!film || !fs.existsSync(film)) { console.log(usage); process.exit(1); }
   const fps = +(opt('fps') || probe(film)?.fps || 30), W = 64, H = 112;

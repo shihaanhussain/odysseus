@@ -2,6 +2,8 @@
 
 **Checked: 2026-12-05. Refresh every 30 days.** Video and image models change every few weeks: new versions, new limits, new prices. Everything that goes out of date fast lives in this file and in `scripts/fresh.json`, so the other guides can stay the same. `node scripts/doctor.mjs` says when this file is older than 30 days.
 
+Free and local: open models on the maker's own graphics card (Wan 2.2, FLUX.1 schnell, Z-Image, Qwen-Image, ACE-Step) are in `guides/local-ai.md`, with what fits which card and each model's licence; `node scripts/local.mjs check` says what this computer can run.
+
 How to use it: pick the way of making from `guides/plan.md` first, then come here to choose a tool. Never trust a price written here; open the tool's own price page and run its estimate before spending (see `guides/ai-video.md`, "Credits").
 
 ## What held true in real use

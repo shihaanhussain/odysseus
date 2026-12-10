@@ -237,7 +237,8 @@ const NEXT = P => [
   'Next (guides/ai-video.md, "Camera reference"):',
   (P.pillar && P.pillar.when === 'start' ? '  1. Open clear-frame.png and first-frame.png. The framing of clear-frame.png is the framing of the start picture' : '  1. Open first-frame.png and last-frame.png. The framing of the first is the framing of the start frame') + (P.pillar ? `; the pillar must fill the ${P.pillar.when === 'start' ? 'first' : 'last'} frame (the wipe point).` : '.'),
   `  2. Paint the start frame over ${P.pillar && P.pillar.when === 'start' ? 'clear-frame.png (the first frame the pillar has left)' : 'first-frame.png'} with the character sheet and the location card (an image model that takes references). Approve the face first (the face gate).`,
-  '  3. Seedance 2.5 with the start frame and the character sheet as image references and camera-move.mp4 as the video reference; the prompt says what each controls. State the price and run spend.mjs --check before it.'
+  '  3. Seedance 2.5 with the start frame and the character sheet as image references and camera-move.mp4 as the video reference; the prompt says what each controls. State the price and run spend.mjs --check before it.',
+  '     Or free, on your own graphics card: node scripts/local.mjs run --template camera --image <start frame> --camera camera-move.mp4 (a depth control: first node scripts/local.mjs run --template depth --video camera-move.mp4; guides/local-ai.md, "Acting it yourself")'
 ];
 
 const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] }, flag = k => { const i = a.indexOf(k); if (i < 0) return false; a.splice(i, 1); return true };

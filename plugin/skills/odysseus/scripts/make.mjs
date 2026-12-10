@@ -52,8 +52,16 @@ function lintStill(p) {
   if (!/edge to edge/.test(t)) w.push('no edge-to-edge ending: finish a realistic still with "' + REAL_END + '"');
   return w;
 }
+// each open model reads prompts its own way: --model picks the profile
+const PROFILES = {
+  h3: p => ['Subject', 'Action', 'Camera'].filter(k => !new RegExp('(^|\\n|\\.\\s*)' + k + '\\s*:', 'i').test(p)).map(k => `no ${k}: block: H3 reads structured fields (Subject: who and what they look like. Action: the one thing that happens. Camera: the one move).`),
+  ltx: p => words(p) < 40 ? [`${words(p)} words: LTX follows one long flowing paragraph in the present tense (about 50 to 200 words): the action first, then the look, the camera and the light.`] : [],
+  wan: p => /\n/.test(p.trim()) ? ['line breaks: Wan reads one paragraph; join the lines.'] : [],
+  zimage: p => words(p) < 20 ? [`${words(p)} words: Z-Image draws what it is told in plain sentences; describe the subject, the setting and the light (about 30 to 80 words).`] : []
+};
 function lint(p) {
   const w = [], t = ' ' + p.toLowerCase() + ' ', n = words(p);
+  if (o.model) { const f = PROFILES[String(o.model).toLowerCase()]; if (!f) throw Error(`No prompt profile for ${o.model}: there are ${Object.keys(PROFILES).join(', ')}`); w.push(...f(p)) }
   if (n > 90) w.push(`${n} words: video models follow short prompts better. Keep the motion prompt under about 60 words; put the look in the start still.`);
   const h = HYPE.filter(x => t.includes(' ' + x + ' ') || t.includes(' ' + x + ',') || t.includes(' ' + x + '.')); if (h.length) w.push(`hype words (${h.join(', ')}): they pull every shot toward the same glossy average. Describe what is seen instead.`);
   const mv = MOVES.filter(r => r.test(t)).length; if (mv > 1 && !/does not move|doesn't move|locked/.test(t)) w.push(`${mv} camera moves named: one move per shot.`);

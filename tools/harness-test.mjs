@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
 process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
@@ -173,6 +173,363 @@ refuse('missing picture is refused in plain words', /not found|no file|cannot fi
 refuse('missing film page is refused in plain words', /not found|no file|cannot find/i, S('render.mjs'), 'gone.html', 'z.mp4');
 refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4', 'z.mp4', '--style', 'warli');
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
+{ // local AI: a ComfyUI workflow run end to end against a stand-in server (no graphics card needed), and its refusals
+  const { spawn } = await import('child_process');
+  const mockFiles = path.join(root, 'mock files'); fs.mkdirSync(mockFiles, { recursive: true });
+  const m = spawn(process.execPath, [fileURLToPath(new URL('./mock-comfy.mjs', import.meta.url)), '0'], { env: { ...process.env, MOCK_FILES: mockFiles } });
+  const port = await new Promise((ok, no) => { m.stdout.on('data', d => { const p = /port (\d+)/.exec(String(d)); if (p) ok(p[1]) }); m.on('exit', () => no(Error('stand-in ComfyUI did not start'))); setTimeout(() => no(Error('stand-in ComfyUI did not start')), 15000) });
+  const wf = { 3: { class_type: 'KSampler', inputs: { seed: 1, steps: 20 } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sdxl_base.safetensors' } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: '' } }, 10: { class_type: 'LoadImage', inputs: { image: 'x.png' } }, 9: { class_type: 'SaveImage', inputs: {} } };
+  fs.writeFileSync(path.join(root, 'wf.json'), JSON.stringify(wf)); fs.writeFileSync(path.join(root, 'screen wf.json'), '{"nodes":[],"links":[]}'); fs.writeFileSync(path.join(root, 'start.png'), 'PNG');
+  const url = 'http://127.0.0.1:' + port;
+  run('local AI: a ComfyUI workflow runs with its prompt, seed and start picture set, and the models are recorded', /wrote 2 files[\s\S]*sdxl_base\.safetensors/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out', '--set', '6.text=a lighthouse', '--seed', '42', '--upload', '10.image=start.png', '--url', url, '--poll', '100');
+  const clip = path.join(root, 'local out', 'clip.mp4'), rec = path.join(root, 'local out', 'local-run.json');
+  const sent = fs.existsSync(clip) && /seed=42:img=start\.png/.test(fs.readFileSync(clip, 'utf8')) && fs.existsSync(rec) && JSON.parse(fs.readFileSync(rec, 'utf8')).models.includes('sdxl_base.safetensors');
+  if (!sent) bad++; console.log((sent ? 'ok  ' : 'FAIL') + ' local AI: the seed and the uploaded picture reached ComfyUI, and local-run.json was written');
+  refuse('local AI: ComfyUI\'s refusal names the node in plain words', /node 6 \(CLIPTextEncode\): text missing/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 2', '--url', url, '--poll', '100');
+  refuse('local AI: the screen format is refused with how to export the right one', /Export \(API\)/, S('local.mjs'), 'run', 'screen wf.json', '--out', 'local out 3');
+  refuse('local AI: a --set for a node the workflow lacks is refused', /no node 77/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 3', '--set', '77.text=x');
+  run('local AI: the built-in templates are listed with their slots', /sdxl-still[\s\S]*prompt/, S('local.mjs'), 'templates');
+  run('local AI: a template runs with its slots filled from plain options', /wrote 2 files/, S('local.mjs'), 'run', '--template', 'sdxl-still', '--prompt', 'a lighthouse at dusk', '--seed', '7', '--out', 'tpl out', '--url', url, '--poll', '100');
+  { const tc = path.join(root, 'tpl out', 'clip.mp4'), ok = fs.existsSync(tc) && /seed=7/.test(fs.readFileSync(tc, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the template seed slot reached ComfyUI'); }
+  refuse('local AI: an unknown template is refused with the ones there are', /sdxl-still/, S('local.mjs'), 'run', '--template', 'nope', '--out', 'x');
+  fs.writeFileSync(path.join(root, 'shots.json'), JSON.stringify([{ shot: '01', prompt: 'a keeper climbs' }, { shot: '02', prompt: 'the lamp turns', seed: 99 }, { shot: '03', prompt: 'dawn', approved: true }]));
+  run('local AI: a batch makes every shot not yet approved, one folder each', /2 shots made[\s\S]*1 already approved/, S('local.mjs'), 'batch', 'shots.json', '--template', 'sdxl-still', '--out', 'batch out', '--url', url, '--poll', '100');
+  { const r1 = path.join(root, 'batch out', '01', 'local-run.json'), r2 = path.join(root, 'batch out', '02', 'local-run.json');
+    const ok = fs.existsSync(r1) && fs.existsSync(r2) && !fs.existsSync(path.join(root, 'batch out', '03')) && JSON.parse(fs.readFileSync(r2, 'utf8')).seed === 99 && Number.isInteger(JSON.parse(fs.readFileSync(r1, 'utf8')).seed);
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: batch keeps each shot\'s seed, records a new one, and leaves the approved shot alone'); }
+  run('local AI: a batch run again keeps the seed it recorded for a shot', /2 shots made/, S('local.mjs'), 'batch', 'shots.json', '--template', 'sdxl-still', '--out', 'batch out', '--url', url, '--poll', '100');
+  run('local AI: a sweep makes one labelled folder per setting', /steps-4[\s\S]*steps-8/, S('local.mjs'), 'sweep', '--template', 'sdxl-still', '--prompt', 'a lighthouse', '--vary', '3.steps=4,8', '--out', 'sweep out', '--url', url, '--poll', '100');
+  run('local AI: check --url reads a rented card and says what fits it', /RTX 4090[\s\S]*24\.0 GB[\s\S]*every open model/, S('local.mjs'), 'check', '--url', url);
+  { const cd = path.join(root, 'comfy fixture'); for (const d of ['models/checkpoints', 'custom_nodes/ComfyUI-nunchaku', 'custom_nodes/ComfyUI-GGUF', '.venv/Lib/site-packages/sageattention']) fs.mkdirSync(path.join(cd, d), { recursive: true });
+    run('local AI: check lists the speed add-ons a ComfyUI folder has', /speed add-ons[^\n]*nunchaku[^\n]*GGUF[^\n]*SageAttention/i, S('local.mjs'), 'check', '--dir', cd); }
+  fs.writeFileSync(path.join(root, 'stop.mjs'), "require('fs').appendFileSync('stopped.txt', 'x')".replace('require', "(await import('node:fs')).default.appendFileSync('stopped.txt','x');//"));
+  fs.writeFileSync(path.join(root, 'one shot.json'), JSON.stringify([{ shot: 's1', prompt: 'a gull' }])); fs.writeFileSync(path.join(root, 'bad shot.json'), JSON.stringify([{ shot: 's1', prompt: '' }]));
+  run('local AI: batch --stop runs the stop command after a batch', /stop command ran/, S('local.mjs'), 'batch', 'one shot.json', '--template', 'sdxl-still', '--out', 'stop out', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
+  refuse('local AI: batch --stop still runs the stop command when the batch fails', /refused/, S('local.mjs'), 'batch', 'bad shot.json', '--template', 'sdxl-still', '--out', 'stop out 2', '--stop', 'node stop.mjs', '--url', url, '--poll', '100');
+  { const t = fs.existsSync(path.join(root, 'stopped.txt')) ? fs.readFileSync(path.join(root, 'stopped.txt'), 'utf8') : ''; const ok = t === 'xx'; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the stop command ran exactly once per batch, success and failure (' + JSON.stringify(t) + ')'); }
+  { // face repair: only the frames that failed the face gate go through the maker's restore template, the clip keeps its timing and sound
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    fs.writeFileSync(path.join(root, 'restore wf.json'), JSON.stringify({ 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'fix' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImage', inputs: { image: 'b.png' } } }));
+    run('face repair: the maker adds a restore template with a frame slot and a reference slot', /added template face-restore/, S('local.mjs'), 'templates', 'add', 'face-restore', 'restore wf.json', '--slots', 'image=10.image,ref=11.image');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', path.join(root, 'face clip.mp4')]);
+    const orig = fs.readFileSync(path.join(root, 'face clip.mp4'));
+    fs.writeFileSync(path.join(root, 'face report.json'), JSON.stringify({ fps: 2, min: 0.45, clips: { 'face clip.mp4': { scores: [0.7, 0.2, 0.7, 0.7].map((score, i) => ({ frame: `f000${i + 1}.jpg`, score })) } } }));
+    const gate = path.join(root, 'gate stub.mjs'); fs.writeFileSync(gate, "(await import('node:fs')).default.appendFileSync('gate.txt','g')"); process.env.ODYSSEUS_FACE_SCRIPT = gate;
+    const before = (await (await fetch(url + '/count')).json()).prompts;
+    run('face repair: the failing moment is repaired and the face gate runs again', /repaired (\d+) frames[\s\S]*face gate/, S('facefix.mjs'), 'face clip.mp4', '--report', 'face report.json', '--ref', 'start.png', '--template', 'face-restore', '--url', url, '--poll', '50');
+    const sent = (await (await fetch(url + '/count')).json()).prompts - before, fixed = path.join(root, 'face clip.fixed.mp4');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames', '-of', 'csv=p=0', fixed], { encoding: 'utf8' }).stdout;
+    const ok = sent > 0 && sent < 48 && /video,48/.test(pr) && /audio/.test(pr) && orig.equals(fs.readFileSync(path.join(root, 'face clip.mp4'))) && fs.readFileSync(path.join(root, 'gate.txt'), 'utf8') === 'g';
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` face repair: only the failing frames were sent (${sent}), the clip keeps 48 frames and its sound, the original is untouched, the gate ran once`);
+    const rp = path.join(root, 'real project'); fs.mkdirSync(path.join(rp, 'cast', 'M1-sam'), { recursive: true }); fs.writeFileSync(path.join(rp, 'cast', 'M1-sam.md'), '- Look: a real person\n');
+    refuse('face repair: a real person with no consent row is refused', /real person/, S('facefix.mjs'), 'face clip.mp4', '--report', 'face report.json', '--ref', 'start.png', '--template', 'face-restore', '--project', rp, '--cast', 'M1', '--url', url);
+    delete process.env.ODYSSEUS_FACE_SCRIPT; delete process.env.ODYSSEUS_HOME;
+  }
+  { // upscale last: the result must keep every frame, the frame rate and real frames, at a higher resolution
+    const mk = (f, size, rate, extra = []) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=${rate}`, '-t', '2', ...extra, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', f]);
+    mk(path.join(root, 'draft.mp4'), '160x120', 30);
+    fs.writeFileSync(path.join(root, 'up wf.json'), JSON.stringify({ 1: { class_type: 'LoadVideo', inputs: { file: 'x.mp4' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'up' } } }));
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    run('upscale: the maker adds an upscale template with a video slot', /added template upscale-video/, S('local.mjs'), 'templates', 'add', 'upscale-video', 'up wf.json', '--slots', 'video=1.file');
+    mk(path.join(mockFiles, 'clip.mp4'), '320x240', 30);
+    run('upscale: a result with every frame at twice the size is accepted', /320x240[\s\S]*60 frames/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'draft.up.mp4', '--url', url, '--poll', '50');
+    mk(path.join(mockFiles, 'clip.mp4'), '320x240', 30, ['-t', '2.1']);
+    refuse('upscale: a result with a different frame count is refused', /63 frames/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'bad.mp4', '--url', url, '--poll', '50');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=black:size=320x240:rate=5,format=gray,geq=lum='if(mod(N\\,2)\\,220\\,30)'", '-t', '2', '-vf', 'framerate=fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]); // a flicker upsampled by blending
+    refuse('upscale: a result with blended frames is refused', /blended/, S('local.mjs'), 'upscale', 'draft.mp4', '--out', 'bad2.mp4', '--url', url, '--poll', '50');
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
+  }
+  { // local voices: a voice saved as audio, a clone refused without the speaker's consent, a take too short for its line, a mix split three ways
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    const sine = (f, s) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `sine=frequency=330:duration=${s}`, path.join(mockFiles, f)]);
+    const extra = o => fetch(url + '/mock/extra', { method: 'POST', body: JSON.stringify(o) });
+    sine('voice.wav', 6); await extra({ 13: { audio: [{ filename: 'voice.wav', subfolder: '', type: 'output' }] } });
+    fs.writeFileSync(path.join(root, 'voice wf.json'), JSON.stringify({ 6: { class_type: 'TTS', inputs: { text: 'x' } }, 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'vo' } } }));
+    run('voices: the maker adds a voice template and a clone template', /added template voice-clone/, S('local.mjs'), 'templates', 'add', 'voice-clone', 'voice wf.json', '--slots', 'prompt=6.text,voice=10.audio');
+    run('voices: a narration line is saved as audio', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'The lighthouse keeper woke at four.', '--out', 'vo', '--url', url, '--poll', '50');
+    { const f = path.join(root, 'vo', 'voice.wav'), ok = fs.existsSync(f) && fs.statSync(f).size > 100000; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' voices: the saved take is the real audio file'); }
+    sine('ref.wav', 3); fs.copyFileSync(path.join(mockFiles, 'ref.wav'), path.join(root, 'sam.wav'));
+    refuse('voices: a cloned voice with no consent is refused', /consent/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--out', 'vo2', '--url', url, '--poll', '50');
+    const vp = path.join(root, 'voice project'); fs.mkdirSync(vp, { recursive: true }); fs.writeFileSync(path.join(vp, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Sam Hale | narration | signed release 2026-12-10 |\n');
+    run('voices: the same clone with a consent row is made', /voice\.wav/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'Hello.', '--voice', 'sam.wav', '--project', vp, '--who', 'Sam Hale', '--out', 'vo3', '--url', url, '--poll', '50');
+    refuse('voices: a 6 s take for a 30-word line is flagged short', /short/, S('local.mjs'), 'run', '--template', 'voice-clone', '--prompt', 'x', '--line', Array(30).fill('word').join(' '), '--out', 'vo4', '--url', url, '--poll', '50');
+    for (const s of ['dialogue', 'music', 'effects']) sine(s + '.wav', 2);
+    await extra({ 13: { audio: ['dialogue', 'music', 'effects'].map(s => ({ filename: s + '.wav', subfolder: '', type: 'output' })) } });
+    fs.writeFileSync(path.join(root, 'split wf.json'), JSON.stringify({ 10: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 13: { class_type: 'SaveAudio', inputs: { filename_prefix: 'stem' } } }));
+    run('voices: the maker adds a split template', /added template split/, S('local.mjs'), 'templates', 'add', 'split', 'split wf.json', '--slots', 'audio=10.audio');
+    run('voices: a mix is split into dialogue, music and effects', /dialogue\.wav[\s\S]*music\.wav[\s\S]*effects\.wav/, S('local.mjs'), 'run', '--template', 'split', '--audio', 'sam.wav', '--out', 'stems', '--url', url, '--poll', '50');
+    await extra({}); delete process.env.ODYSSEUS_HOME;
+  }
+  { // talking heads: a long voice is cut at its pauses into pieces the model can take, each piece starts on the last frame before it, the join keeps the voice
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='if(between(t\\,5.7\\,6.3)+between(t\\,12.7\\,13.3)\\,0\\,0.5*sin(2*PI*220*t))':d=20", path.join(root, 'long voice.wav')]);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25', '-t', '10', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'talk wf.json'), JSON.stringify({ 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'talk' } }, 20: { class_type: 'Length', inputs: { seconds: 5 } } }));
+    run('talk: the maker adds a talking-head template', /added template talk/, S('local.mjs'), 'templates', 'add', 'talk', 'talk wf.json', '--slots', 'image=10.image,audio=11.audio,seconds=20.seconds');
+    const sy = path.join(root, 'sync stub.mjs'); fs.writeFileSync(sy, "(await import('node:fs')).default.writeFileSync('sync.txt', process.argv.slice(2).join(' '))"); process.env.ODYSSEUS_SYNC_SCRIPT = sy;
+    run('talk: a 20 s voice is cut at its two pauses into three pieces', /3 pieces[\s\S]*6\.0[\s\S]*13\.0/, S('local.mjs'), 'talk', '--still', 'start.png', '--voice', 'long voice.wav', '--max', '10', '--mouth', '0.4,0.3,0.2,0.1', '--out', 'talk.mp4', '--url', url, '--poll', '50');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'csv=p=0', path.join(root, 'talk.mp4')], { encoding: 'utf8' }).stdout;
+    const dur = Number((pr.match(/^[\d.]+$/m) || [0])[0]), synced = fs.existsSync(path.join(root, 'sync.txt')) && /--mouth 0\.4,0\.3,0\.2,0\.1/.test(fs.readFileSync(path.join(root, 'sync.txt'), 'utf8'));
+    const ok = Math.abs(dur - 20) <= 0.05 && /audio/.test(pr) && synced; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` talk: the joined clip lasts 20 s (${dur}), carries the voice and went through the lip-sync check`);
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_SYNC_SCRIPT; delete process.env.ODYSSEUS_HOME;
+  }
+  { // consented swap: a person in the maker's own footage recast shot by shot, keeping the motion; refused without consent or rights
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    const sp = path.join(root, 'swap project'); fs.mkdirSync(sp, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:size=320x240:rate=25:d=2', '-f', 'lavfi', '-i', 'color=c=blue:size=320x240:rate=25:d=2', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=4', '-filter_complex', '[0][1]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', path.join(sp, 'dance.mp4')]);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'swap wf.json'), JSON.stringify({ 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'swap' } } }));
+    run('swap: the maker adds a swap template', /added template swap/, S('local.mjs'), 'templates', 'add', 'swap', 'swap wf.json', '--slots', 'video=10.file,image=11.image');
+    const args = ['swap', path.join(sp, 'dance.mp4'), '--image', 'start.png', '--project', sp, '--who', 'Dee Mara', '--out', path.join(sp, 'dance.swap.mp4'), '--url', url, '--poll', '50'];
+    refuse('swap: footage not listed in the rights sheet is refused', /rights sheet/, S('local.mjs'), ...args);
+    fs.writeFileSync(path.join(sp, 'rights.md'), '## Assets\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| dance.mp4 | footage | shot by the maker | my own | - | - |\n');
+    refuse('swap: the person in the footage with no consent row is refused', /consent for Dee Mara/, S('local.mjs'), ...args);
+    fs.appendFileSync(path.join(sp, 'rights.md'), '\n## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| Dee Mara | dance | signed release 2026-12-10 |\n');
+    run('swap: with rights and consent, two shots are recast and joined with a cost report', /2 shots[\s\S]*cost/, S('local.mjs'), ...args);
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'csv=p=0', path.join(sp, 'dance.swap.mp4')], { encoding: 'utf8' }).stdout, dur = Number((pr.match(/^[\d.]+$/m) || [0])[0]);
+    const ok = Math.abs(dur - 4) <= 0.05 && /audio/.test(pr) && fs.existsSync(path.join(sp, 'dance.swap.mp4.shots', 'swap-report.json')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` swap: the recast film keeps its 4 s (${dur}) and its sound, with a report`);
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
+  }
+  { // checked model download: everything listed before anything comes down, unsafe formats and wrong licences refused, the hash checked
+    process.env.CIVITAI_API = url + '/api/v1'; const cd = path.join(root, 'comfy for fetch'); fs.mkdirSync(path.join(cd, 'models'), { recursive: true });
+    run('fetch: a model is listed with its file, format, licence, uploader and scan, and nothing comes down without a yes', /a\.safetensors[\s\S]*SafeTensor[\s\S]*uploader123[\s\S]*scanned clean[\s\S]*Nothing downloaded/, S('local.mjs'), 'fetch', '123', '--dir', cd);
+    refuse('fetch: a pickle file that can run code is refused', /can run code/, S('local.mjs'), 'fetch', '124', '--dir', cd, '--yes', 'yes');
+    refuse('fetch: a model that forbids commercial use is refused for a channel that earns', /commercial/, S('local.mjs'), 'fetch', '125', '--dir', cd, '--money', 'yes', '--yes', 'yes');
+    run('fetch: with the maker\'s yes it is saved in the right folder and its hash checked', /hash matches/, S('local.mjs'), 'fetch', '123', '--dir', cd, '--yes', 'yes');
+    { const ok = fs.existsSync(path.join(cd, 'models', 'loras', 'a.safetensors')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' fetch: the LoRA landed in models/loras'); }
+    fs.rmSync(path.join(cd, 'models', 'loras'), { recursive: true, force: true });
+    refuse('fetch: a file whose hash does not match is refused and not kept', /hash/, S('local.mjs'), 'fetch', '126', '--dir', cd, '--yes', 'yes');
+    { const ok = !fs.existsSync(path.join(cd, 'models', 'loras', 'a.safetensors')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' fetch: the bad file was not kept'); }
+    delete process.env.CIVITAI_API;
+  }
+  { // long takes: segments chained on each other's last frame, only a failed segment made again, every join measured, a loop closed
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home'); const L = path.join(root, 'long take'); fs.mkdirSync(L, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x406080:size=160x120:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'extend wf.json'), JSON.stringify({ 3: { class_type: 'KSampler', inputs: { seed: 1 } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImage', inputs: { image: 'b.png' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'ext' } } }));
+    run('long take: the maker adds an extend template', /added template extend/, S('local.mjs'), 'templates', 'add', 'extend', 'extend wf.json', '--slots', 'prompt=6.text,seed=3.seed,image=10.image,end=11.image');
+    fs.writeFileSync(path.join(L, 'plan.json'), JSON.stringify([{ prompt: 'she walks to the door', seconds: 2 }, { prompt: 'she opens it', seconds: 2 }, { prompt: 'she steps out', seconds: 2 }]));
+    const cnt = async () => (await (await fetch(url + '/count')).json()).prompts;
+    let c0 = await cnt();
+    run('long take: three segments chained into one 6 s take, every join measured', /3 segments[\s\S]*joins: 2 measured, none jumps/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'take.mp4'), '--url', url, '--poll', '50');
+    const sent = (await cnt()) - c0, ch = fs.existsSync(path.join(L, 'take.mp4.parts', 'chain.json')) ? JSON.parse(fs.readFileSync(path.join(L, 'take.mp4.parts', 'chain.json'), 'utf8')) : {};
+    const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(L, 'take.mp4')], { encoding: 'utf8' }).stdout);
+    { const ok = sent === 3 && Math.abs(d - 6) <= 0.05 && ch.segments?.length === 3 && ch.segments.every(x => Number.isFinite(x.seed)); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` long take: 3 runs (${sent}), 6 s (${d}), each segment's seed kept`); }
+    c0 = await cnt();
+    run('long take: --redo 3 makes only the third segment again', /segment 3 made again/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'take.mp4'), '--redo', '3', '--url', url, '--poll', '50');
+    { const ok = (await cnt()) - c0 === 1; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' long take: one run for one redone segment'); }
+    run('long take: --loop closes the take on its first frame', /loops back to the first frame/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'loop.mp4'), '--loop', 'yes', '--url', url, '--poll', '50');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:size=160x120:rate=25:d=2', '-f', 'lavfi', '-i', 'color=c=blue:size=160x120:rate=25:d=2', '-filter_complex', '[0][1]concat=n=2:v=1:a=0', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(L, 'jump.mp4')]);
+    refuse('long take: a join that jumps is caught', /jumps at 2\.0/, S('local.mjs'), 'seams', path.join(L, 'jump.mp4'), '--at', '2');
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
+  }
+  { // fixing one part of a still: a mask box written in code at the right pixels and uploaded with the still
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=200x100', '-frames:v', '1', path.join(root, 'still.png')]);
+    fs.writeFileSync(path.join(root, 'inpaint wf.json'), JSON.stringify({ 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImageMask', inputs: { image: 'm.png' } }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'fix' } } }));
+    run('inpaint: the maker adds an inpaint template', /added template inpaint/, S('local.mjs'), 'templates', 'add', 'inpaint', 'inpaint wf.json', '--slots', 'prompt=6.text,image=10.image,mask=11.image');
+    run('inpaint: a mask box is written and sent with the still', /wrote/, S('local.mjs'), 'run', '--template', 'inpaint', '--prompt', 'a red mug', '--image', 'still.png', '--mask', '0.25,0.5,0.5,0.5', '--out', 'inpainted', '--url', url, '--poll', '50');
+    const rec = JSON.parse(fs.readFileSync(path.join(root, 'inpainted', 'local-run.json'), 'utf8')), up = (rec.uploads || []).find(u => u.startsWith('11.image=')), mf = up && up.slice(9);
+    const px = mf && fs.existsSync(mf) ? spawnSync('ffmpeg', ['-v', 'error', '-i', mf, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 }).stdout : Buffer.alloc(0), at = (x, y) => px[y * 200 + x];
+    { const ok = px.length === 20000 && at(100, 75) === 255 && at(10, 10) === 0 && at(49, 75) === 0 && at(50, 75) === 255 && at(100, 49) === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' inpaint: the mask is the still\'s size, white exactly inside the box'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
+  { // acting it yourself and camera control: a driving clip only from footage the rights sheet clears, a camera move sent to its control node, a region moved with its mask
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home'); const A = path.join(root, 'acting'); fs.mkdirSync(A, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(A, 'me dancing.mp4')]);
+    fs.copyFileSync(path.join(A, 'me dancing.mp4'), path.join(A, 'found online.mp4')); fs.copyFileSync(path.join(A, 'me dancing.mp4'), path.join(A, 'camera-move.mp4'));
+    fs.writeFileSync(path.join(root, 'recast wf.json'), JSON.stringify({ 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'r' } }, 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'LoadImageMask', inputs: { image: 'm.png' } } }));
+    run('acting: the maker adds a recast template and a camera template', /added template recast/, S('local.mjs'), 'templates', 'add', 'recast', 'recast wf.json', '--slots', 'motion=10.file,image=11.image');
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'camera', 'recast wf.json', '--slots', 'camera=10.file,image=11.image,mask=12.image'], { cwd: root, env: process.env });
+    const go = (...x) => [S('local.mjs'), 'run', '--template', 'recast', '--image', 'still.png', '--url', url, '--poll', '50', ...x];
+    refuse('acting: a driving clip with no project is refused', /rights/, ...go('--motion', path.join(A, 'me dancing.mp4'), '--out', 'r1'));
+    fs.writeFileSync(path.join(A, 'rights.md'), '## Assets\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| me dancing.mp4 | footage | filmed by the maker | my own | - | - |\n');
+    refuse('acting: a clip the rights sheet does not list is refused', /found online\.mp4/, ...go('--motion', path.join(A, 'found online.mp4'), '--project', A, '--out', 'r2'));
+    run('acting: the maker\'s own clip drives the character', /wrote/, ...go('--motion', path.join(A, 'me dancing.mp4'), '--project', A, '--out', 'r3'));
+    run('camera: a blockout camera move and a region mask go with the still', /wrote/, S('local.mjs'), 'run', '--template', 'camera', '--image', 'still.png', '--camera', path.join(A, 'camera-move.mp4'), '--mask', '0,0,0.5,1', '--out', 'cam', '--url', url, '--poll', '50');
+    { const r = JSON.parse(fs.readFileSync(path.join(root, 'cam', 'local-run.json'), 'utf8')), u = r.uploads || [], ok = u.some(x => x.startsWith('10.file=') && x.endsWith('camera-move.mp4')) && u.some(x => x.startsWith('12.image=')) && u.some(x => x.startsWith('11.image=')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' camera: the camera move, the still and the mask each reached their node'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
+  { // prompts, takes and provenance: settings read back from a ComfyUI picture, takes side by side, one approved, a sentence per frame
+    const T = path.join(root, 'takes'), crc32 = buf => { let c = ~0; for (const x of buf) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)) } return ~c >>> 0 }, ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+    const withText = (png, pairs) => { const b = fs.readFileSync(png), end = 8 + 8 + b.readUInt32BE(8) + 4, chunks = pairs.map(([k, v]) => { const d = Buffer.from(k + '\0' + v, 'latin1'), h = Buffer.alloc(8); h.writeUInt32BE(d.length, 0); h.write('tEXt', 4); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(Buffer.concat([h.subarray(4), d])) >>> 0, 0); return Buffer.concat([h, d, c]) }); return Buffer.concat([b.subarray(0, end), ...chunks, b.subarray(end)]) };
+    for (const d of ['shotA/t1', 'shotA/t2', 'shotB']) fs.mkdirSync(path.join(T, d), { recursive: true });
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(T, 'plain.png'));
+    fs.writeFileSync(path.join(T, 'shotB', 'made.png'), withText(path.join(T, 'plain.png'), [['prompt', JSON.stringify({ 3: { class_type: 'KSampler', inputs: { seed: 4242, steps: 20 } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'a lighthouse at dusk' } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'zimage.safetensors' } } })], ['workflow', '{"nodes":[]}']]));
+    fs.unlinkSync(path.join(T, 'plain.png'));
+    run('provenance: a ComfyUI picture\'s seed, prompt and model read back', /seed 4242, model zimage\.safetensors[\s\S]*a lighthouse at dusk/, S('refs.mjs'), 'match', path.join(T, 'shotB', 'made.png'));
+    fs.writeFileSync(path.join(T, 'shotA', 't1', 'local-run.json'), JSON.stringify({ when: '2026-12-10T10:00:00Z', seed: 11, workflow: 'template still', changes: ['6.text=first try'], files: [] }));
+    fs.writeFileSync(path.join(T, 'shotA', 't2', 'local-run.json'), JSON.stringify({ when: '2026-12-10T11:00:00Z', seed: 22, workflow: 'template still', changes: ['6.text=second try'], files: [] }));
+    run('takes: every take found, grouped by shot, oldest first', /3 takes of 2 shots/, S('local.mjs'), 'takes', T);
+    { const md = fs.existsSync(path.join(T, 'takes.md')) ? fs.readFileSync(path.join(T, 'takes.md'), 'utf8') : '', ok = md.indexOf('first try') > 0 && md.indexOf('first try') < md.indexOf('second try') && /4242/.test(md); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: takes.md lists each take\'s seed and prompt in order'); }
+    run('takes: one take approved', /approved: shotA/, S('local.mjs'), 'takes', T, '--promote', path.join(T, 'shotA', 't2'));
+    { const r = f => JSON.parse(fs.readFileSync(path.join(T, 'shotA', f, 'local-run.json'), 'utf8')), ok = r('t2').approved === true && !r('t1').approved; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: only the promoted take is approved in its shot'); }
+    refuse('prompts: an H3 prompt with no subject block is flagged', /Subject/, S('make.mjs'), '--lint', 'Camera: slow push in. Action: she opens the door.', '--model', 'h3');
+    run('prompts: a full H3 prompt passes', /ok/, S('make.mjs'), '--lint', 'Subject: a woman in a grey coat. Action: she opens the door. Camera: slow push in.', '--model', 'h3');
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    fs.writeFileSync(path.join(root, 'describe wf.json'), JSON.stringify({ 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 13: { class_type: 'ShowText', inputs: { text: '' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'describe', 'describe wf.json', '--slots', 'image=10.image'], { cwd: root, env: process.env });
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(T, 'walk.mp4'));
+    await fetch(url + '/mock/extra', { method: 'POST', body: JSON.stringify({ 13: { text: ['a man walks to the door'] } }) });
+    run('describe: one sentence per sampled frame', /2 frames described/, S('local.mjs'), 'describe', path.join(T, 'walk.mp4'), '--every', '1', '--out', path.join(T, 'desc'), '--url', url, '--poll', '50');
+    await fetch(url + '/mock/extra', { method: 'POST', body: '{}' });
+    { const f = path.join(T, 'desc', 'describe.txt'), l = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split(/\r?\n/) : [], ok = l.length === 2 && /^0\.0 s: a man walks to the door$/.test(l[0]) && /^1\.0 s:/.test(l[1]); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' describe: describe.txt has a timed line per frame'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
+  { // review fixes: rights rows read cell by cell (a row saying no is no), guards that see the whole graph, batch takes, a mask with nowhere to go
+    const { pathToFileURL } = await import('node:url'), R = path.join(root, 'rights check'); fs.mkdirSync(R, { recursive: true });
+    fs.writeFileSync(path.join(R, 'rights.md'), ['## People and voices', '', '| Person | Use | Consent |', '|---|---|---|', '| Ann | voice | email: refused |', '| Joanna | voice | yes |', '| Bea | voice | release pending |', '| Cy | voice | signed |', '', '## Assets', '', '| Asset | Kind | Source | Licence |', '|---|---|---|---|', '| clip.mp4 | footage | TikTok | unlicensed |', '| myclip2.mp4 | footage | me | my own |', '| me.mp4 | footage | filmed by the maker | my own |', '| theirs.mp4 | footage | a friend | not my own, no permission yet |'].join('\n'));
+    const L = await import(pathToFileURL(S('lora.mjs')).href), C = await import(pathToFileURL(S('local.mjs')).href);
+    const want = { Ann: false, Joanna: true, Bea: false, Cy: true, Jo: false }, got = Object.fromEntries(Object.keys(want).map(k => [k, L.consented(R, k)]));
+    { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' rights: consent needs the exact name and a yes (refused, pending and part-names do not count) ' + JSON.stringify(got)); }
+    const fw = { 'clip.mp4': false, 'clip2.mp4': false, 'me.mp4': true, 'theirs.mp4': false }, fg = Object.fromEntries(Object.keys(fw).map(k => [k, C.footageCleared(R, path.join(root, 'x', k))]));
+    { const ok = JSON.stringify(fg) === JSON.stringify(fw); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' rights: footage needs its exact file and a clear yes (unlicensed, not my own do not count) ' + JSON.stringify(fg)); }
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=1', path.join(R, 'someone.wav')]);
+    fs.writeFileSync(path.join(root, 'clone wf.json'), JSON.stringify({ 5: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 6: { class_type: 'VibeVoiceTTS', inputs: { text: 'x' } }, 9: { class_type: 'SaveAudio', inputs: { filename_prefix: 'v' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'clone2', 'clone wf.json', '--slots', 'prompt=6.text,audio=5.audio'], { cwd: root, env: process.env });
+    refuse('guards: a voice model fed a recording through any audio slot needs consent', /consent/, S('local.mjs'), 'run', '--template', 'clone2', '--prompt', 'hello', '--audio', path.join(R, 'someone.wav'), '--out', 'cl', '--url', url, '--poll', '50');
+    fs.writeFileSync(path.join(root, 'animate wf.json'), JSON.stringify({ 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'WanAnimateToVideo', inputs: {} }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'a' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'animate2', 'animate wf.json', '--slots', 'video=10.file,image=11.image'], { cwd: root, env: process.env });
+    fs.copyFileSync(path.join(root, 'acting', 'found online.mp4'), path.join(R, 'found online.mp4'));
+    refuse('guards: a motion model fed a clip through the video slot needs the clip cleared', /rights/, S('local.mjs'), 'run', '--template', 'animate2', '--image', 'still.png', '--video', path.join(R, 'found online.mp4'), '--out', 'an', '--url', url, '--poll', '50');
+    fs.writeFileSync(path.join(root, 'plain wf.json'), JSON.stringify({ 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'p' } } }));
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'nomask', 'plain wf.json', '--slots', 'prompt=6.text,image=10.image'], { cwd: root, env: process.env });
+    refuse('mask: a template with no mask slot refuses --mask instead of remaking the whole picture', /mask slot/, S('local.mjs'), 'run', '--template', 'nomask', '--prompt', 'x', '--image', 'still.png', '--mask', '0,0,0.5,0.5', '--out', 'nm', '--url', url, '--poll', '50');
+    const B = path.join(root, 'batch takes'); for (const sh of ['01', '02']) { fs.mkdirSync(path.join(B, sh), { recursive: true }); fs.writeFileSync(path.join(B, sh, 'local-run.json'), JSON.stringify({ when: '2026-12-10T10:00:00Z', seed: 1, changes: [], approved: sh === '02' })) }
+    run('takes: a batch folder (one run per shot folder) is one shot per folder', /2 takes of 2 shots/, S('local.mjs'), 'takes', B);
+    spawnSync(process.execPath, [S('local.mjs'), 'takes', B, '--promote', path.join(B, '01')], { cwd: root, env: process.env });
+    { const ok = JSON.parse(fs.readFileSync(path.join(B, '02', 'local-run.json'), 'utf8')).approved === true; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' takes: approving shot 01 leaves shot 02 approved'); }
+    { // joins start on the true last frame; talk cuts land on whole frames; a redo really makes something new; face repair needs the clip's own scores
+      const J = path.join(root, 'joins'); fs.mkdirSync(J, { recursive: true }); const ff2 = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]);
+      ff2('-f', 'lavfi', '-i', 'color=c=red:s=32x32:r=25:d=0.96', '-f', 'lavfi', '-i', 'color=c=blue:s=32x32:r=25:d=0.04', '-filter_complex', '[0][1]concat=n=2:v=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-qp', '0', path.join(J, 'rb.mp4'));
+      C.lastFrame(path.join(J, 'rb.mp4'), path.join(J, 'last.png'));
+      { const px = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(J, 'last.png'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 }).stdout, ok = px && px.length >= 3 && px[2] > 200 && px[0] < 60; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' joins: the next segment starts on the very last frame'); }
+      ff2('-f', 'lavfi', '-i', 'sine=d=2.31', '-f', 'lavfi', '-i', 'anullsrc=d=0.53', '-f', 'lavfi', '-i', 'sine=d=2.37', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(J, 'line.wav'));
+      { const p = C.talkPlan(path.join(J, 'line.wav'), 3, 25), ok = p.cuts.length > 0 && p.cuts.every(c => Math.abs(c * 25 - Math.round(c * 25)) < 1e-6); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' talk: every cut lands on a whole frame ' + JSON.stringify(p.cuts)); }
+      ff2('-f', 'lavfi', '-i', 'color=c=0x406080:size=160x120:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4'));
+      fs.writeFileSync(path.join(J, 'plan.json'), JSON.stringify([{ prompt: 'a', seconds: 1, seed: 7 }, { prompt: 'b', seconds: 1, seed: 7 }]));
+      spawnSync(process.execPath, [S('local.mjs'), 'chain', path.join(J, 'plan.json'), '--image', 'start.png', '--out', path.join(J, 'take.mp4'), '--url', url, '--poll', '50'], { cwd: root, env: process.env });
+      spawnSync(process.execPath, [S('local.mjs'), 'chain', path.join(J, 'plan.json'), '--image', 'start.png', '--redo', '2', '--out', path.join(J, 'take.mp4'), '--url', url, '--poll', '50'], { cwd: root, env: process.env });
+      { const f = path.join(J, 'take.mp4.parts', 'chain.json'), r = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null, ok = r && r.segments[0].seed === 7 && r.segments[1].seed !== 7; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' chain: a redone segment gets a new seed (the kept one stays) ' + JSON.stringify(r && r.segments.map(x => x.seed))); }
+      fs.writeFileSync(path.join(J, 'face.json'), JSON.stringify({ clips: { 'other.mp4': { scores: [0.2], fps: 2 } } }));
+      refuse('face repair: a report without this clip\'s scores is refused, not borrowed from another clip', /no scores for rb\.mp4/, S('facefix.mjs'), path.join(J, 'rb.mp4'), '--report', path.join(J, 'face.json'), '--ref', 'still.png', '--template', 'x');
+    }
+    delete process.env.ODYSSEUS_HOME;
+  }
+  run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
+  m.kill();
+}
+{ // the summit coverage file: every gap-report find and the ability that covers it (tools/coverage.mjs)
+  const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
+  const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
+  const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 finds: \d+ open/, C, '--file', cf, '--skill', skill);
+  refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ licence: 'GPL-3.0' }))); refuse('coverage: code taken from a GPL repo fails', /GPL/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ status: 'skipped', reason: 'breaks the service terms', abilities: [] }))); refuse('coverage: a skip without the maker\'s signoff fails', /signoff/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({}), row({}))); refuse('coverage: a find listed twice fails', /twice/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [] }))); refuse('coverage: a built find with no ability fails', /no ability/, C, '--file', cf, '--skill', skill);
+}
+{ // character LoRA: a dataset from a character's pictures (repeats and blurred ones dropped), a config sized to the card, the face check
+  const pj = path.join(root, 'lora project'), pics = path.join(pj, 'cast', 'M1-mara-vell'); fs.mkdirSync(pics, { recursive: true });
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  for (let i = 0; i < 18; i++) ff('-f', 'lavfi', '-i', 'testsrc2=size=256x256:rate=1', '-frames:v', '1', '-vf', `hue=h=${i * 19},rotate=${i * 0.05}`, path.join(pics, `front-${i}.png`));
+  fs.copyFileSync(path.join(pics, 'front-0.png'), path.join(pics, 'copy-a.png')); fs.copyFileSync(path.join(pics, 'front-1.png'), path.join(pics, 'copy-b.png'));
+  ff('-i', path.join(pics, 'front-2.png'), '-vf', 'boxblur=8', path.join(pics, 'soft.png'));
+  fs.writeFileSync(path.join(pj, 'cast', 'M1-mara-vell.md'), '# Mara Vell\n\n- Name: Mara Vell\n- ID: M1\n');
+  run('lora: the dataset keeps 18 of 21 pictures, captioned with the trigger word', /18 pictures kept, 3 dropped[\s\S]*trigger word "maravell"/, S('lora.mjs'), 'dataset', pj, 'M1', '--trigger', 'maravell');
+  { const d = path.join(pj, 'lora', 'M1', 'dataset'), caps = fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.txt')) : [];
+    const ok = caps.length === 18 && caps.every(f => fs.readFileSync(path.join(d, f), 'utf8').startsWith('maravell, ')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lora: one caption per kept picture, each starting with the trigger word'); }
+  run('lora: the config is sized to a 16 GB card', /rank 16, 2000 steps, 768 px/, S('lora.mjs'), 'config', pj, 'M1', '--base', 'flux-schnell', '--vram', '16');
+  { const y = fs.existsSync(path.join(pj, 'lora', 'M1', 'config.yaml')) ? fs.readFileSync(path.join(pj, 'lora', 'M1', 'config.yaml'), 'utf8') : '';
+    const ok = /linear: 16/.test(y) && /steps: 2000/.test(y) && /resolution: \[768\]/.test(y) && /trigger_word: "maravell"/.test(y); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lora: the config carries the rank, steps, resolution and trigger word'); }
+  run('lora: training is only printed without the maker\'s yes', /not installed|Ask the maker/, S('lora.mjs'), 'train', pj, 'M1');
+  const few = path.join(root, 'lora few'); fs.mkdirSync(path.join(few, 'cast', 'M2-tom'), { recursive: true });
+  for (let i = 0; i < 10; i++) fs.copyFileSync(path.join(pics, `front-${i}.png`), path.join(few, 'cast', 'M2-tom', `p${i}.png`));
+  refuse('lora: ten pictures are refused, a LoRA needs fifteen', /Only 10 usable pictures/, S('lora.mjs'), 'dataset', few, 'M2');
+  fs.writeFileSync(path.join(pj, 'cast', 'M1-mara-vell.md'), '# Mara Vell\n\n- Look: a real person, the maker\'s friend\n');
+  refuse('lora: a real person with no consent row is refused', /real person[\s\S]*People and voices/, S('lora.mjs'), 'dataset', pj, 'M1');
+  fs.writeFileSync(path.join(pj, 'rights.md'), '## People and voices\n\n| Who | Shot | Consent |\n|---|---|---|\n| mara vell | all | yes, email 2026-12-10 |\n');
+  run('lora: the same real person with a consent row is accepted', /18 pictures kept/, S('lora.mjs'), 'dataset', pj, 'M1');
+  const stub = path.join(root, 'face stub.mjs'); fs.writeFileSync(stub, 'process.exit(process.argv[3].includes("drift") ? 2 : 0)');
+  fs.mkdirSync(path.join(root, 'tests good'), { recursive: true }); fs.mkdirSync(path.join(root, 'tests drift'), { recursive: true });
+  process.env.ODYSSEUS_FACE_SCRIPT = stub;
+  run('lora: test stills that hold the face pass', /holds M1's face/, S('lora.mjs'), 'check', pj, 'M1', '--ref', path.join(pics, 'front-0.png'), '--stills', path.join(root, 'tests good'));
+  refuse('lora: test stills where the face drifts fail', /does not hold M1's face/, S('lora.mjs'), 'check', pj, 'M1', '--ref', path.join(pics, 'front-0.png'), '--stills', path.join(root, 'tests drift'));
+  delete process.env.ODYSSEUS_FACE_SCRIPT;
+}
+{ // special masters: VR side by side from a depth clip, a flat shot from a 360 clip, an HDR10 master with its SDR copy, ACES/EXR frames to video
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), M = path.join(root, 'masters'); fs.mkdirSync(M, { recursive: true });
+  const probe = f => spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_read_frames,color_transfer,color_primaries,pix_fmt', '-of', 'json', f], { encoding: 'utf8' }).stdout;
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'film.mp4'));
+  ff('-f', 'lavfi', '-i', 'gradients=size=320x180:rate=25:c0=black:c1=white:x0=0:y0=0:x1=320:y1=0:nb_colors=2', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'depth.mp4'));
+  run('masters: a VR side-by-side copy from a depth clip', /side by side: 640x180, 25 frames/, S('masters.mjs'), 'vr', path.join(M, 'film.mp4'), '--depth', path.join(M, 'depth.mp4'), '--out', path.join(M, 'film.vr.mp4'));
+  refuse('masters: VR without a depth clip says how to make one', /depth/, S('masters.mjs'), 'vr', path.join(M, 'film.mp4'), '--out', path.join(M, 'x.mp4'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x512:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'pano.mp4'));
+  run('masters: a 360 clip reframed into a flat 9:16 shot', /flat shot: 540x960/, S('masters.mjs'), '360', path.join(M, 'pano.mp4'), '--view', '90,0,80', '--size', '540x960', '--out', path.join(M, 'flat.mp4'));
+  refuse('masters: a clip that is not 2:1 is not taken for 360', /not a 360/, S('masters.mjs'), '360', path.join(M, 'film.mp4'), '--out', path.join(M, 'y.mp4'));
+  const zs = / zscale /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+  if (!zs) { refuse('masters: an ffmpeg without zscale is named plainly (HDR and ACES need it)', /zscale/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4')); console.log('NOT RUN: HDR and ACES masters (this ffmpeg has no zscale)') }
+  else {
+  run('masters: an HDR10 master and its SDR copy', /HDR10 master[\s\S]*SDR copy/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4'), '--sdr', path.join(M, 'film.sdr.mp4'));
+  { const p = probe(path.join(M, 'film.hdr.mp4')), ok = /smpte2084/.test(p) && /bt2020/.test(p) && /10le/.test(p) && /"nb_read_frames": "25"/.test(p); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' masters: the HDR master is 10-bit, BT.2020, PQ, every frame kept'); }
+  fs.mkdirSync(path.join(M, 'exr'), { recursive: true }); ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '0.4', '-pix_fmt', 'gbrpf32le', path.join(M, 'exr', 'f%04d.exr'));
+  run('masters: linear EXR frames become a Rec. 709 film', /10 frames[\s\S]*Rec\. 709/, S('masters.mjs'), 'aces', path.join(M, 'exr'), '--fps', '25', '--out', path.join(M, 'from exr.mp4'));
+  }
+}
+{ // game look: frames packed into a sprite sheet and cut back, pixel art raised into voxels, a square tile turned isometric
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), G = path.join(root, 'game look'); fs.mkdirSync(path.join(G, 'run'), { recursive: true });
+  for (let i = 0; i < 8; i++) ff('-f', 'lavfi', '-i', `color=c=0x${(i * 30 + 16).toString(16).padStart(2, '0')}4080:size=32x24`, '-frames:v', '1', path.join(G, 'run', `run${i + 1}.png`));
+  run('game look: eight frames packed into a 4-wide sprite sheet with its map', /sprite sheet: 128x48, 8 frames/, S('sprites.mjs'), 'sheet', path.join(G, 'run'), '--cols', '4', '--out', path.join(G, 'run.png'));
+  { const j = fs.existsSync(path.join(G, 'run.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'run.json'), 'utf8')) : {}, ok = j.frames?.length === 8 && j.frames[5].x === 32 && j.frames[5].y === 24; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sheet map gives each frame its place'); }
+  run('game look: a sheet cut back into its frames', /8 frames/, S('sprites.mjs'), 'slice', path.join(G, 'run.png'), '--size', '32x24', '--out', path.join(G, 'cut'));
+  { const raw = Buffer.alloc(64); for (let k = 0; k < 16; k++) raw.set([255, 0, 0, (k % 4) + Math.floor(k / 4) < 2 ? 0 : 255], k * 4); fs.writeFileSync(path.join(G, 'px.rgba'), raw); ff('-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '4x4', '-i', path.join(G, 'px.rgba'), '-frames:v', '1', path.join(G, 'px.png')); } // 3 see-through pixels in a corner
+  run('game look: pixel art raised into voxels, one cube per solid pixel', /13 cubes/, S('sprites.mjs'), 'voxel', path.join(G, 'px.png'), '--out', path.join(G, 'px.obj'));
+  { const o = fs.existsSync(path.join(G, 'px.obj')) ? fs.readFileSync(path.join(G, 'px.obj'), 'utf8') : '', v = (o.match(/^v /gm) || []).length, f = (o.match(/^f /gm) || []).length, ok = v === 13 * 8 && f === 13 * 6; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` game look: the voxel model has 8 corners and 6 faces per cube (${v}, ${f})`); }
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(G, 'tile.png'));
+  run('game look: a square tile turned into an isometric diamond twice as wide as tall', /isometric tile: 9\d+x45/, S('sprites.mjs'), 'iso', path.join(G, 'tile.png'), '--out', path.join(G, 'tile-iso.png'));
+}
+{ // made-up in-between frames: refused by default, made only with a stated reason, and the reason becomes the planned list the ghost check reads
+  const I = path.join(root, 'smooth'); fs.mkdirSync(I, { recursive: true });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(I, 'shot.mp4')]);
+  refuse('smooth: made-up frames without a reason are refused', /--why/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50');
+  refuse('smooth: a vague reason is refused', /why|reason|vague|say/i, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--why', 'ok');
+  run('smooth: with a real reason the shot is made at 50 fps and its planned list written', /50 frames[\s\S]*planned/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--at', '12', '--why', 'slow-motion splash in the rain beat, the maker asked for smooth motion, strip checked', '--out', path.join(I, 'shot.smooth.mp4'));
+  { const p = path.join(I, 'shot.smooth.mp4.planned.txt'), ok = fs.existsSync(p) && /^12(\.0+)?-13(\.0+)? .*slow-motion/m.test(fs.readFileSync(p, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' smooth: the planned list covers the shot where it sits in the film'); }
+}
+{ // panels: one grid picture cut into exact panels, one panel replaced without touching the rest, panels laid out as a page
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), P = path.join(root, 'panels'); fs.mkdirSync(P, { recursive: true });
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x1024', '-frames:v', '1', path.join(P, 'grid.png'));
+  run('panels: a 2x2 grid cut into four 512x512 panels', /4 panels of 512x512/, S('panels.mjs'), 'cut', path.join(P, 'grid.png'), '--grid', '2x2', '--out', path.join(P, 'cut'));
+  ff('-f', 'lavfi', '-i', 'color=c=red:size=512x512', '-frames:v', '1', path.join(P, 'new3.png'));
+  run('panels: panel 3 replaced', /panel 3 replaced/, S('panels.mjs'), 'paste', path.join(P, 'grid.png'), '--grid', '2x2', '--panel', '3', '--from', path.join(P, 'new3.png'), '--out', path.join(P, 'grid2.png'));
+  { const rd = f => spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 }).stdout, A = rd(path.join(P, 'grid.png')), B = rd(path.join(P, 'grid2.png'));
+    let inside = 0, outside = 0; for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const d = A[y * 1024 + x] !== B[y * 1024 + x]; if (x < 512 && y >= 512) inside += d; else outside += d; }
+    const ok = A.length === B.length && inside > 100000 && outside === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` panels: only the bottom-left quarter changed (${inside} inside, ${outside} outside)`); }
+  run('panels: four panels laid out as a page with gutters', /page: 1060x1060/, S('panels.mjs'), 'page', ...[1, 2, 3, 4].map(i => path.join(P, 'cut', `panel${i}.png`)), '--layout', '2x2', '--gutter', '12', '--out', path.join(P, 'page.png'));
+}
+{ // local 3D props: a GLB read without any library (meshes, triangles, bounds, open edges), sized to the prop card, a bad file refused
+  const D = path.join(root, '3d'); fs.mkdirSync(D, { recursive: true });
+  const glb = (pos, idx) => { // a minimal binary glTF: one mesh, float positions, 16-bit indices
+    const p = Buffer.from(new Float32Array(pos).buffer), i = Buffer.from(new Uint16Array(idx).buffer), pad = b => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4)]), bin = Buffer.concat([pad(p), pad(i)]);
+    const mn = [0, 1, 2].map(k => Math.min(...pos.filter((_, j) => j % 3 === k))), mx = [0, 1, 2].map(k => Math.max(...pos.filter((_, j) => j % 3 === k)));
+    const j = pad(Buffer.from(JSON.stringify({ asset: { version: '2.0' }, buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: p.length }, { buffer: 0, byteOffset: pad(p).length, byteLength: i.length }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }, { bufferView: 1, componentType: 5123, count: idx.length, type: 'SCALAR' }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }], nodes: [{ mesh: 0 }], scenes: [{ nodes: [0] }], scene: 0 })));
+    const head = Buffer.alloc(12), cj = Buffer.alloc(8), cb = Buffer.alloc(8); head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + j.length + 8 + bin.length, 8);
+    cj.writeUInt32LE(j.length, 0); cj.write('JSON', 4); cb.writeUInt32LE(bin.length, 0); cb.write('BIN\0', 4); return Buffer.concat([head, cj, j, cb, bin]); };
+  fs.writeFileSync(path.join(D, 'tri.glb'), glb([0, 0, 0, 1, 0, 0, 0, 2, 0], [0, 1, 2]));
+  fs.writeFileSync(path.join(D, 'tetra.glb'), glb([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]));
+  { const V = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], F = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]]; fs.writeFileSync(path.join(D, 'split.glb'), glb(F.flat().flatMap(k => V[k]), F.flat().map((_, k) => k))); }
+  run('3d: a closed shape split at its seams (every corner its own vertex) is still closed', /4 triangles[\s\S]*closed/, S('glb.mjs'), 'info', path.join(D, 'split.glb'));
+  { const g = fs.readFileSync(path.join(D, 'tri.glb')), jl = g.readUInt32LE(12), j = JSON.parse(g.toString('utf8', 20, 20 + jl).replace(/\s+$/, '')); j.nodes[0].scale = [1, 3, 1]; const nj = Buffer.from(JSON.stringify(j)), pad = Buffer.alloc((4 - nj.length % 4) % 4, 32), J = Buffer.concat([nj, pad]), rest = g.subarray(20 + jl), h = Buffer.alloc(20); h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + J.length + rest.length, 8); h.writeUInt32LE(J.length, 12); h.write('JSON', 16); fs.writeFileSync(path.join(D, 'tall.glb'), Buffer.concat([h, J, rest])); }
+  run('3d: a node\'s scale counts in the size', /1\.00 x 6\.00 x 0\.00/, S('glb.mjs'), 'info', path.join(D, 'tall.glb'));
+  run('3d: one triangle read: 1 mesh, 1 triangle, its bounds, 3 open edges', /1 mesh, 1 triangle[\s\S]*1\.00 x 2\.00 x 0\.00[\s\S]*3 open edges/, S('glb.mjs'), 'info', path.join(D, 'tri.glb'));
+  run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
+  fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
+  refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
