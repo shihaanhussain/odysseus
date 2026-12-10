@@ -7,23 +7,24 @@
 //       Refuses (exit 2) any stretch slower than 1/--max or faster than --max: past that the motion reads as slow motion or
 //       fast-forward, so re-make or re-cut the shot instead. Prints each stretch's speed, the frames held twice, the frames dropped,
 //       and where every anchor landed (frame exact). The clip's own sound is dropped: sound is laid in the mix.
-//   node scripts/fit.mjs ghosts film.mp4 [--planned 12.3,40.1] [--fps 30]
+//   node scripts/fit.mjs ghosts film.mp4 [--planned "12.3=dissolve into the hall, strip checked"] [--fps 30]
 //       a frame that sits between its neighbours (closer to their average than to either) while they differ is a blended frame:
 //       a crossfade, frame blending or interpolation. Exit 2 on any not listed in --planned (a planned dissolve). Needs ffmpeg.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { plannedOrExit, plannedFor } from './planned.mjs';
 
 const argv = process.argv.slice(2);
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
-const usage = 'node scripts/fit.mjs clip.mp4 --to 2.40 [--anchors "0.8>1.0"] [--max 1.35] [--out x.mp4] | ghosts film.mp4 [--planned 12.3]';
+const usage = 'node scripts/fit.mjs clip.mp4 --to 2.40 [--anchors "0.8>1.0"] [--max 1.35] [--out x.mp4] | ghosts film.mp4 [--planned "12.3=why"]';
 const probe = f => { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=r_frame_rate,nb_read_frames,width,height', '-of', 'json', f], { encoding: 'utf8' }); const s = JSON.parse(r.stdout || '{}').streams?.[0]; if (!s) return null; const [a, b] = s.r_frame_rate.split('/').map(Number); return { fps: a / (b || 1), n: +s.nb_read_frames, w: s.width, h: s.height }; };
 
 if (argv[0] === 'ghosts') {
   const film = argv[1]; if (!film || !fs.existsSync(film)) { console.log(usage); process.exit(1); }
   const fps = +(opt('fps') || probe(film)?.fps || 30), W = 64, H = 112;
-  const planned = (opt('planned') || '').split(',').filter(Boolean).map(Number);
+  const planned = plannedOrExit(opt('planned'));
   const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', film, '-vf', `scale=${W}:${H}:flags=area`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 }).stdout;
   const n = Math.floor(raw.length / (W * H)), F = i => raw.subarray(i * W * H, (i + 1) * W * H);
   const dist = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) s += Math.abs(a[k] - b[k]); return s / a.length; };
@@ -34,7 +35,7 @@ if (argv[0] === 'ghosts') {
     const da = dist(f, a), db = dist(f, b);
     if (mid < 0.35 * Math.min(da, db) && Math.min(da, db) > 0.25 * ab) ghosts.push(i);
   }
-  const unplanned = ghosts.filter(i => !planned.some(p => Math.abs(p - i / fps) <= 0.5));
+  const unplanned = ghosts.filter(i => !plannedFor(planned, i / fps, i / fps, 0.5));
   console.log(`${film}: ${n} frames, ${ghosts.length} blended frame(s), ${unplanned.length} not planned.`);
   if (unplanned.length) { console.log('  at ' + unplanned.slice(0, 20).map(i => `${(i / fps).toFixed(2)} s (frame ${i})`).join(', ')); console.log('Blended frames smear and slow the picture. Re-time with fit.mjs (repeats and drops real frames) or cut on a real frame; list a wanted dissolve with --planned.'); process.exit(2); }
   console.log('No blended frames: every frame is a real one.'); process.exit(0);

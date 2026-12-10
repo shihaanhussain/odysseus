@@ -2,9 +2,10 @@
 // Frame gates: the checks that refuse (exit 2), so a lesson learned from a failure can never be forgotten.
 // Written after a long form shipped with skips: borrowed pieces crossed the source's cuts, pieces were 1-9 frames long,
 // and a camera flying through twelve rings strobed. Each was caught by a frame-by-frame audit nobody ran.
-//   node scripts/framegate.mjs audit film.mp4 [--planned 12.3,45.1] [--min 0.4] [--cut 0.25]
+//   node scripts/framegate.mjs audit film.mp4 [--planned "12.3=why"] [--min 0.4] [--cut 0.25]
 //       every frame of the file you deliver: a picture shorter than --min seconds between two cuts is a skip or a flash,
-//       three or more in a row is a strobe. --planned lists the seconds of wanted flashes (lightning). Writes film.mp4.audit.json.
+//       three or more in a row is a strobe. --planned lists wanted flashes, each with what was checked
+//       ("12.3=lightning on 'strike', strip checked" or a planned.json; a bare time is refused, see planned.mjs). Writes film.mp4.audit.json.
 //   node scripts/framegate.mjs cuts source.mp4 --into edit.json [--name src]    the source's cut times, saved in the edit list
 //   node scripts/framegate.mjs edl edit.json      every piece of an edit list stays inside one unbroken source shot and lasts --min
 //       edit.json: { "fps": 30, "min": 0.4, "sources": { "src": { "cuts": [4.2, 9.8] } }, "pieces": [ { "src": "src", "a": 1.0, "b": 3.5 } ] }
@@ -15,10 +16,11 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { plannedOrExit, plannedFor } from './planned.mjs';
 
 const [cmd, file, ...rest] = process.argv.slice(2), o = {};
 for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) o[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i];
-const usage = 'node scripts/framegate.mjs audit film.mp4 [--planned 12.3] | cuts source.mp4 --into edit.json [--name src] | edl edit.json | handover film.mp4 [--project <folder>]';
+const usage = 'node scripts/framegate.mjs audit film.mp4 [--planned "12.3=why"] | cuts source.mp4 --into edit.json [--name src] | edl edit.json | handover film.mp4 [--project <folder>]';
 if (!cmd || !file) { console.log(usage); process.exit(1); }
 if (!fs.existsSync(file)) { console.error('No file ' + file); process.exit(1); }
 const W = 32, H = 18;
@@ -34,13 +36,14 @@ function scan(f, cut = +(o.cut || 0.25)) {
 }
 
 if (cmd === 'audit') {
-  const { fps, frames, cuts } = scan(file), minF = Math.round(+(o.min || 0.4) * fps), planned = String(o.planned || '').split(',').filter(Boolean).map(Number);
+  const planned = plannedOrExit(o.planned); // read first: a list without reasons is refused before the long scan
+  const { fps, frames, cuts } = scan(file), minF = Math.round(+(o.min || 0.4) * fps);
   const edges = [0, ...cuts, frames], short = [];
   for (let i = 0; i + 1 < edges.length; i++) { const len = edges[i + 1] - edges[i]; if (len < minF) short.push({ f: edges[i], len }); }
   // runs of short pictures next to each other are one fault: three or more is a strobe
   const flags = [];
   for (const s of short) { const l = flags[flags.length - 1]; if (l && l.f + l.len === s.f) { l.len += s.len; l.n++; } else flags.push({ ...s, n: 1 }); }
-  const out = flags.map(x => ({ at: +(x.f / fps).toFixed(2), frames: x.len, kind: x.n >= 3 ? 'strobe' : 'skip or flash', planned: planned.some(p => Math.abs(p - x.f / fps) < 0.25) }));
+  const out = flags.map(x => ({ at: +(x.f / fps).toFixed(2), frames: x.len, kind: x.n >= 3 ? 'strobe' : 'skip or flash', planned: !!plannedFor(planned, x.f / fps, x.f / fps, 0.25), why: (plannedFor(planned, x.f / fps, x.f / fps, 0.25) || {}).why }));
   const bad = out.filter(x => !x.planned), st = fs.statSync(file);
   const audit = { file: path.resolve(file), bytes: st.size, mtimeMs: st.mtimeMs, fps: +fps.toFixed(3), frames, cuts: cuts.length, cutFrames: cuts, min: minF, flags: out, clean: !bad.length, ran: new Date().toISOString() };
   fs.writeFileSync(file + '.audit.json', JSON.stringify(audit, null, 2) + '\n');

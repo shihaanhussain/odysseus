@@ -1,8 +1,25 @@
 # Changelog
 
-## 3.76.0
+## 3.78.0
 
 - **AI pictures, video and music on the maker's own graphics card, free.** New `scripts/local.mjs` and `guides/local-ai.md`. `local.mjs check` names the card and its memory, says which open models fit it (Wan 2.2, FLUX.1 schnell, Z-Image, Qwen-Image, LTX-2.3, ACE-Step 1.5), finds ComfyUI folders and their models, flags models bigger than the card and lists the add-ons installed. `local.mjs run` sends a ComfyUI workflow (API format) with `--set`, `--seed` and `--upload`, waits, saves every picture, video and audio file and writes `local-run.json` with the models used, for the rights sheet. `local.mjs sd` runs stable-diffusion.cpp (one program, no Python). The guide holds a licence table checked 2026-12-10 (HunyuanVideo not in the EU, UK or South Korea; MiniMax H3 not there or in the USA; LTX-2.3 paid above $10M a year) and safety rules for add-ons and model files. `ways.mjs` offers "Local AI" as a route and as the free way for pictures, moving footage and music. The harness test runs a workflow end to end against a stand-in ComfyUI.
+
+## 3.77.0
+
+- **The summit has a check.** `data/coverage.json` lists every find from the December 2026 gap report that Odysseus must build (175 show stoppers, 229 gaps, 4 old but valuable, 2,008 partly covered: 2,416 repos), each with its status (open, built, built but not yet tried, skipped) and the ability that covers it. `node tools/coverage.mjs` counts them and refuses a built find whose script or guide heading does not exist, code taken from a GPL or unlicensed repo, a skip without the maker's signoff, and a repo listed twice; `--summit` also refuses while any find is open, and `--theme <name>` lists a theme's open finds. `ready.mjs` runs it. Every theme of the summit plan fills its rows; the summit is `coverage.mjs --summit` passing.
+
+## 3.76.0
+
+Five lessons from finishing the Ramayana Part 1 Short, made generic:
+
+- **A path flag gets a second opinion from the source** (`scripts/pathcheck.mjs --source render.mp4`, guides/audit.md 1c). Every final frame is matched to its own source-render frame by sub-pixel phase correlation (crop row picked where the two agree best, the first frame after a seek skipped, cuts and unreadable frames split out, each reading the median of 5 frames). Source clean and a smooth drift with no step of 0.15 px a frame: "checker misread", with the numbers and a line ready for the planned list. A step: a REAL SLIP made after the render. The flag in the source too: fix the render. It also says when final and source cut on different frames. On the delivered Part 1 it returns "checker misread" for both the 27.8 s and 71.57 s flags, the verdicts that took hours by hand. Self-test: `node scripts/pathcheck.mjs test`.
+- **Overlay grain follows the picture** (`scripts/grainhold.mjs`, guides/audit.md 1b, guides/remotion.md): the picture's own move per frame decides; grain holds on runs of 6+ frames moving under the limit, keeps moving through identical frames mid-film (else FREEZE) and stays held on a still end card (else REPEAT). Writes one grain frame per film frame for the overlay. Self-test: `node scripts/grainhold.mjs test`.
+- **Planned moments need evidence** (`scripts/planned.mjs`, read by framegate, motioncheck, pathcheck, wobblecheck, rigidcheck and fit ghosts). Every exception says what was checked (`--planned "12.3=strike flash, frame strip checked"`, a planned.json of `{ t, why }`, or times with a `planned.why.txt` beside them); a bare time is refused, and so are "noise", "threshold edge" and "looks fine". A one-word reason is accepted only when it names an edit event (cut, flash, fade, title, caption), as a generator writes from the scene's own timing file. The real Part 1 list (640 moments) reads clean. Self-test: `node scripts/planned.mjs test`.
+- **Still things proven without the characters** (`scripts/rigidcheck.mjs`, guides/audit.md 1c, the maker's yes): the film rendered again with its cast hidden must show a clean camera path, nothing stepping on twos, and every tile-kick place stepped through by eye; the delivery gate needs its RIGID PASS. The tile check on a finished film became a pointer, because it reads characters on twos and two depths in one tile as kicks; a kick is now also confirmed in the tile's four quarters, and a tile too plain to confirm is listed as TILE-EDGE to look at.
+  `rigidcheck.mjs` now has a self-test (`node scripts/rigidcheck.mjs test`) and refuses a planned list without reasons.
+- **A storyboard in code from the cutouts** (`scripts/cutboard.mjs`, guides/storyboard.md): `pins.md` plus a cutout folder gives one frame per shot (a colour per set, the cast in pose and position, time, place and words), a contact sheet and `board.html`, with ffmpeg only: free, no image model. Ramayana Part 2's 51 shots board in under 10 s. Self-test: `node scripts/cutboard.mjs test`.
+- `scripts/phase.js`: the phase correlation shared by pathcheck --source and grainhold.
+- **Checkers no longer hang when run inside another checker.** motioncheck, pathcheck, wobblecheck and rigidcheck set their exit code and end on their own instead of calling process.exit() with output still in a pipe, and ffmpeg runs with -nostdin: nested under rigidcheck, wobblecheck stuck at exit about 1 run in 8 (40 of 40 stress runs pass now).
 
 ## 3.75.0
 

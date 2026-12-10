@@ -35,6 +35,12 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
   }
 }
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
+run('planned lists: a bare time or a vague reason is refused, checked moments are read', /planned self-test: ok/, S('planned.mjs'), 'test');
+run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
+run('grain hold: held on slow runs, moving on mid-film freezes, held on the end card', /grainhold self-test: ok/, S('grainhold.mjs'), 'test');
+run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');
+run('code board: one frame per shot from cutouts, a sheet and board.html', /cutboard self-test: ok/, S('cutboard.mjs'), 'test');
+refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
 run('still sheet', /wrote/, S('render.mjs'), 'a film/film.html', 'sheet.jpg', '--still', '0.5,1', '--shape', '640x360');
 run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12', '--shape', '640x360');
@@ -171,6 +177,19 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('local AI: a --set for a node the workflow lacks is refused', /no node 77/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 3', '--set', '77.text=x');
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
+}
+{ // the summit coverage file: every gap-report find and the ability that covers it (tools/coverage.mjs)
+  const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
+  const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
+  const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 open/, C, '--file', cf, '--skill', skill);
+  refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ licence: 'GPL-3.0' }))); refuse('coverage: code taken from a GPL repo fails', /GPL/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ status: 'skipped', reason: 'breaks the service terms', abilities: [] }))); refuse('coverage: a skip without the maker\'s signoff fails', /signoff/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({}), row({}))); refuse('coverage: a find listed twice fails', /twice/, C, '--file', cf, '--skill', skill);
+  put(r => r.push(row({ abilities: [] }))); refuse('coverage: a built find with no ability fails', /no ability/, C, '--file', cf, '--skill', skill);
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
