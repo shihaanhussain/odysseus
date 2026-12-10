@@ -22,7 +22,8 @@ if (!cmd || !file || !fs.existsSync(file)) usage();
 const spokenLines = f => {
   const all = fs.readFileSync(f, 'utf8').split(/\r?\n/), hear = all.filter(l => /^\s*HEAR:/i.test(l));
   return (hear.length ? hear.map(l => l.replace(/^\s*HEAR:\s*/i, '')) : all.filter(l => l.trim() && !/^\s*(SEE|SHOT|AT|#)\b/i.test(l)))
-    .map(l => l.replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '').replace(/\[(plant|payoff):[^\]]*\]/gi, '').trim()).filter(Boolean);
+    .map(l => l.replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '').replace(/\[(plant|payoff):[^\]]*\]/gi, '').trim()).filter(Boolean)
+    .flatMap(l => l.split(/(?<=[.!?])\s+(?=["“'‘]?[A-Z0-9])/)).map(l => l.trim()).filter(Boolean); // one sentence per numbered line, so a paragraph script still has a swipe point
 };
 const Q = [
   ['HOOK', 'Would you keep watching after the first line? Quote the line that decided it.'],

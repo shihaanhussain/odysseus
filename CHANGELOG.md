@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.74.1
+
+- **The taste check numbers sentences, not lines.** Tried on a real posted script written as one paragraph, the critic saw a single "L1", so the swipe point and the first-fifth rule meant nothing. `taste.mjs` now numbers one sentence per line. Two blind critics then read the Odyssey Short independently and agreed on the swipe line, the best line, the weakest line and the verdict.
+
 ## 3.74.0
 
 - **The taste check** (`taste.mjs`): a blind critic judges whether a script is good, not only understood (the cold read) or rule-abiding (`script.mjs --check`). Six qualities scored 1 to 5 (hook, specific detail, surprise, voice, earned ending, tightness), each with the quoted line that earned it; plus the line where they would swipe, the best and weakest lines, and SHIP or REWRITE.
