@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.83.0
+- **Music, songs and sound you can see: 111 finds built, free and offline.** Eight abilities, each with a guide section and credits:
+  - **A score in notes** (`scripts/compose.mjs`): a plain score (chords, melody, drums) to a MIDI file, a 48 kHz WAV on built-in instruments (sine, triangle, square, saw, pulse, pluck) and a stem a part, with hits accented by the second; `read` gives a MIDI file's tempo map, notes, range and key; `hear` turns a hummed or played line into notes. `guides/sound.md`, "A score in notes".
+  - **Songs on your own machine** (`scripts/music.mjs`): takes from any music engine (a ComfyUI song template such as ACE-Step, YuE or HeartMuLa, or a program in `ODYSSEUS_MUSIC_CMD`, such as acestep.cpp) ranked by length, silence, loudness and clipping, with a song card; `stems` splits vocals with Demucs; `find` picks a licence-safe track from the maker's own library by tempo and length, never one without a licence row.
+  - **Song sections and cutting to the beat** (`scripts/beats.mjs`): `--sections` marks intro, verse, chorus or drop and outro with an energy line per bar; `cut` lays the clips on the beats, the stillest on the quiet parts and the most moving on the loudest. Tempo is now measured between hops (a 128 bpm track reads 128) and a silent song is refused instead of hanging.
+  - **Music you can see** (`scripts/viz.mjs`): per-frame loudness, bands and hits as 0-1 data for code films and Blender; bars, wave, spectrum and circle visualisers; a falling-notes piano drawn from MIDI; every note as start and end frames to keyframe. `guides/vfx.md`, "Music you can see".
+  - **Sung lyrics** (`scripts/lyrics.mjs`): the true lyric words timed to what whisper.cpp heard in the vocal, unheard words placed between their neighbours, a line with nothing heard named; karaoke `.ass` and `.srt`. `guides/captions.md`, "Sung lyrics".
+  - **Singing voices** behind the consent gate: singer and voice-conversion models (DiffSinger, SoulX-Singer, DDSP-SVC, so-vits-svc) fed a guide vocal need the singer's yes on the rights sheet. `guides/local-ai.md`, "Singing voices".
+  - **Driving a DAW** and **prompting a music model**: the MIDI and stems hand-off to REAPER, MuseScore, Ableton, Logic (paid ones opt-in); `make.mjs --lint --model suno|acestep` flags lyrics with no section tags, artist names, no tempo and no instruments. `ways.mjs` gains routes for cutting to the music, visuals, a DAW and sung lyrics.
+- 48 finds filed under music moved to the themes they belong to (marked `moved_from` in `data/coverage.json`).
+- Harness tests for every ability, and for each fix a fresh review found (an extensionless recording overwritten by `hear`, tempo changes and overlapping notes in MIDI, a stale take passed off as new, lyrics read as artist names).
+
 ## 3.82.1
 
 - **Eight style kits, measured** (`guides/style-kits.md`): what each kit measured that Odysseus did not say, in our own words with a credit line: pinned keyframes for AI clips landed word by word (Zelva), the pixel science explainer finish and chiptune sounds (Science in 8-bit), the Zack D. Films lens, light, fill and hand-contact numbers, blocky game-world motion and framing, the night toy-world explainer (48 sub-frames per frame), the block diorama story reel in Blender, clipping someone else's stream with the rights first, and faceless stick-figure metaphor, list and compare reels. Six guides point to it.
