@@ -57,6 +57,35 @@ run('camera: the FPV fly-through names the splat route for a real place', /Real 
 run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
 run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
 run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: a 3D model from concept art routes to the steered asset loop', /Picked: The steered asset loop[\s\S]*then: AnyMachine[\s\S]*then: AnyPainter/, S('engines.mjs'), 'route', 'build a 3D robot from one piece of concept art', '--machine', 'weak');
+run('asset loop: every gate on tiny pictures (self-test)', /assetloop self-test: ok/, S('assetloop.mjs'), '--test');
+{ // the steered asset loop, step by step as an orchestrator runs it: 64 px colour frames from ffmpeg, nothing installed, nothing paid
+  const A = path.join(root, 'asset loop', 'bot'), AL = S('assetloop.mjs'), ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  const pic = (f, part, body) => { fs.mkdirSync(path.dirname(f), { recursive: true }); ff('-f', 'lavfi', '-i', `color=c=${body}:s=64x64`, '-vf', `drawbox=x=0:y=0:w=24:h=24:color=${part}:t=fill`, '-frames:v', '1', f); };
+  const cams = ['c01-hero', 'c02-front', 'c03-right'], shoot = (r, part, body, skip) => cams.filter(c => c !== skip).forEach(c => pic(path.join(A, 'rounds', r, c + '.png'), part, body));
+  const answer = (r, who, overall) => { const f = path.join(A, 'reviews', r + '-cold.md'), head = fs.readFileSync(f, 'utf8').split(/^## Review\s*$/m)[0]; fs.writeFileSync(f, head + `## Review\nReviewer: ${who}\nPART head: 5 | flat\nPART arm: 4 | plates\nOVERALL: ${overall}\nFIX 1: [GEOMETRY] arm: wrap the plates round the arm\nFIX 2: [GEOMETRY] arm: cut the chains back\nFIX 3: [TEXTURE] head: dust toward the cutter\n`); };
+  const round = (r, who, overall, part = 'red', body = 'blue') => { shoot(r, part, body); spawnSync(process.execPath, [AL, 'round', A, r, '--builder', who]); spawnSync(process.execPath, [AL, 'review', A, r]); answer(r, 'fresh-' + r, overall); spawnSync(process.execPath, [AL, 'review', A, r, '--read']); };
+  pic(path.join(root, 'asset loop', 'concept.png'), 'orange', 'gray');
+  run('asset loop: init saves the fixed cameras once', /3 fixed cameras saved/, AL, 'init', A, '--concept', path.join(root, 'asset loop', 'concept.png'), '--cams', '3', '--parts', 'head, arm');
+  shoot('r01', 'red', 'blue', 'c03-right');
+  refuse('asset loop: a round that misses a camera is refused', /does not cover every camera[\s\S]*c03-right/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  shoot('r01', 'red', 'blue'); run('asset loop: a round with every camera registers', /all 3 cameras rendered/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  run('asset loop: the sheet puts each render beside the concept', /Sheet: /, AL, 'sheet', A, 'r01');
+  run('asset loop: the cold brief is written', /Cold review brief/, AL, 'review', A, 'r01');
+  answer('r01', 'builder-1', 4); refuse('asset loop: the builder reviewing its own round is refused', /never scores its own round/, AL, 'review', A, 'r01', '--read');
+  answer('r01', 'fresh-r01', 4); run('asset loop: a fresh reviewer\'s scores are read', /overall 4/, AL, 'review', A, 'r01', '--read');
+  run('asset loop: take carries only the picked fixes', /Taken from r01: 1, 3/, AL, 'take', A, 'r01', '--fixes', '1,3');
+  { const b = fs.readFileSync(path.join(A, 'briefs', 'after-r01-builder.md'), 'utf8'), ok = /wrap the plates/.test(b) && /dust toward the cutter/.test(b) && !/cut the chains/.test(b); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' asset loop: the builder brief has fixes 1 and 3, not 2'); }
+  run('asset loop: the maker accepts the head (frozen)', /Frozen: head/, AL, 'accept', A, 'head', '--round', 'r01', '--box', 'c01-hero:0,0,24,24 c02-front:0,0,24,24');
+  round('r02', 'builder-2', 5, 'red', 'green'); run('asset loop: a round that leaves the frozen head alone passes', /all unchanged in r02/, AL, 'check', A, 'r02');
+  round('r03', 'builder-3', 5, 'yellow', 'green'); refuse('asset loop: a round that changed the frozen head is refused', /head changed on c01-hero/, AL, 'check', A, 'r03');
+  round('r04', 'builder-4', 4.5); run('asset loop: two rounds without a rise flag a STALL and suggest a paint-over', /STALL[\s\S]*paint over the concept/, AL, 'scores', A);
+  shoot('r05', 'red', 'white'); refuse('asset loop: a texture pass with no world-logic note is refused', /world-logic note/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: wear placed by noise is refused', /by noise/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'random grime -> everywhere; soot -> above the vents');
+  run('asset loop: a world-logic note with causes passes', /World-logic note: ready/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'rock dust -> faces toward the cutter; rubs -> shoulder pivots');
+  run('asset loop: then the texture pass registers', /\(texture\) by builder-5/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: a paint-over with no legend rule is refused', /green = plane change/, AL, 'paintover', A, path.join(root, 'asset loop', 'concept.png'), '--legend', 'red = forearm shell');
+}
 run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
 run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
 run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
