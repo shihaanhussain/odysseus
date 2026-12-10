@@ -168,7 +168,7 @@ export function fillSlots(t, o) {
   return { set, upload };
 }
 // slots that take a file from this computer: it is uploaded to ComfyUI's input folder first
-export const UPLOADS = new Set(['image', 'ref', 'mask', 'end', 'pose', 'video', 'audio', 'voice']);
+export const UPLOADS = new Set(['image', 'ref', 'mask', 'end', 'pose', 'video', 'audio', 'voice', 'motion', 'camera', 'depth']);
 // a template run from another script (facefix, lora check): plain slot values in, the run record out
 export async function runTemplate(name, values) { const t = loadTemplate(name), o = { set: [], upload: [], quiet: true, ...values }, { set, upload } = fillSlots(t, o); return runGraph(t.graph, { ...o, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name) }
 const resolveSeed = s => s === undefined ? undefined : s === 'random' ? crypto.randomInt(2 ** 32) : Number(s);
@@ -245,8 +245,8 @@ export function shotCuts(clip, threshold = 0.3) {
 async function swap(o) {
   const clip = o._[1]; if (!clip || !fs.existsSync(clip) || !o.image) throw Error('node scripts/local.mjs swap clip.mp4 --image new-look.png --project <folder> --who "<person in the footage>" [--as "<new person>"] [--template swap]');
   if (!o.project) throw Error('A swap needs --project <folder>, whose rights.md lists the footage and the consent of the person in it');
-  const rights = path.join(o.project, 'rights.md'), sheet = fs.existsSync(rights) ? fs.readFileSync(rights, 'utf8') : '';
-  if (!sheet.split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(path.basename(clip).toLowerCase()) && /my own|own|licen[cs]ed|permission|cc0|public domain/i.test(l)))
+  const rights = path.join(o.project, 'rights.md');
+  if (!footageCleared(o.project, clip))
     throw Error(`${path.basename(clip)} is not in the rights sheet (${rights}) as your own or licensed footage. Recasting someone else's video breaks its copyright: add it under Assets with its licence first`);
   if (!o.who) throw Error('Say who is in the footage: --who "<their name>" (their consent must be in rights.md)');
   if (!consented(o.project, o.who)) throw Error(`No consent for ${o.who} in ${rights}: the person in the footage must agree to being replaced. Add their row under People and voices`);
@@ -370,8 +370,19 @@ function lengthCheck(o, files) {
     console.log(`${f}: ${d.toFixed(1)} s for ${words} words, the right length`);
   }
 }
+// footage the rights sheet lists as the maker's own, licensed or cleared (guides/rights.md, Assets)
+export function footageCleared(project, clip) {
+  const f = path.join(project, 'rights.md'); if (!fs.existsSync(f)) return false;
+  return fs.readFileSync(f, 'utf8').split(/\r?\n/).some(l => l.startsWith('|') && l.toLowerCase().includes(path.basename(clip).toLowerCase()) && /my own|\bown\b|licen[cs]ed|permission|consent|cc0|public domain/i.test(l));
+}
+// a performance that drives a character (motion transfer, recast): only from footage the rights sheet clears
+function motionGuard(o) {
+  if (!o.motion) return;
+  if (!o.project) throw Error(`A driving clip needs the rights sheet first: add --project <folder> whose rights.md lists ${path.basename(o.motion)} as your own or licensed footage (a person in it needs their consent row too)`);
+  if (!footageCleared(o.project, o.motion)) throw Error(`${path.basename(o.motion)} is not cleared in ${path.join(o.project, 'rights.md')}: list it under Assets as your own or licensed. Someone else's performance is their likeness and their copyright`);
+}
 async function runGraph(raw, o, file) {
-  cloneGuard(o);
+  cloneGuard(o); motionGuard(o);
   const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
   const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
   for (const u of o.upload) { // send a start picture to ComfyUI's input folder and point the node at it

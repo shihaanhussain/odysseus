@@ -80,6 +80,8 @@ Faces and clothes drifting between shots is the biggest problem with video model
 
 ## Camera reference: a 3D move the model copies
 
+**On a local model:** the same camera-move.mp4 drives a camera template on the maker's own card (guides/local-ai.md, "Acting it yourself").
+
 For a shot whose camera move must be exact (an orbit round a character, a push-in that ends on a face, a pass behind a pillar), block the room with grey boxes, record the camera in Blender and give that video to the model as a reference. The model copies the move; the picture comes from your start frame and character sheet. Tested on the storybook test shot (2026-12-09): an 8 s orbit round an old clockmaker in a painted attic, the maker's favourite result so far.
 
 **1. Blockout (free).** Write one JSON per shot: the room (walls and a window), boxes for the furniture, a stand-in for each character, a foreground pillar if the shot ends in a wipe, and a camera path. `node scripts/blockout.mjs example` prints a filled-in one; `node scripts/blockout.mjs paths` lists the paths (orbit, push in, pull out, truck, pan, crane, static).

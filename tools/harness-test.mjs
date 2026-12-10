@@ -321,6 +321,22 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     { const ok = px.length === 20000 && at(100, 75) === 255 && at(10, 10) === 0 && at(49, 75) === 0 && at(50, 75) === 255 && at(100, 49) === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' inpaint: the mask is the still\'s size, white exactly inside the box'); }
     delete process.env.ODYSSEUS_HOME;
   }
+  { // acting it yourself and camera control: a driving clip only from footage the rights sheet clears, a camera move sent to its control node, a region moved with its mask
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home'); const A = path.join(root, 'acting'); fs.mkdirSync(A, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x120:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(A, 'me dancing.mp4')]);
+    fs.copyFileSync(path.join(A, 'me dancing.mp4'), path.join(A, 'found online.mp4')); fs.copyFileSync(path.join(A, 'me dancing.mp4'), path.join(A, 'camera-move.mp4'));
+    fs.writeFileSync(path.join(root, 'recast wf.json'), JSON.stringify({ 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'r' } }, 10: { class_type: 'LoadVideo', inputs: { file: 'a.mp4' } }, 11: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 12: { class_type: 'LoadImageMask', inputs: { image: 'm.png' } } }));
+    run('acting: the maker adds a recast template and a camera template', /added template recast/, S('local.mjs'), 'templates', 'add', 'recast', 'recast wf.json', '--slots', 'motion=10.file,image=11.image');
+    spawnSync(process.execPath, [S('local.mjs'), 'templates', 'add', 'camera', 'recast wf.json', '--slots', 'camera=10.file,image=11.image,mask=12.image'], { cwd: root, env: process.env });
+    const go = (...x) => [S('local.mjs'), 'run', '--template', 'recast', '--image', 'still.png', '--url', url, '--poll', '50', ...x];
+    refuse('acting: a driving clip with no project is refused', /rights/, ...go('--motion', path.join(A, 'me dancing.mp4'), '--out', 'r1'));
+    fs.writeFileSync(path.join(A, 'rights.md'), '## Assets\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| me dancing.mp4 | footage | filmed by the maker | my own | - | - |\n');
+    refuse('acting: a clip the rights sheet does not list is refused', /found online\.mp4/, ...go('--motion', path.join(A, 'found online.mp4'), '--project', A, '--out', 'r2'));
+    run('acting: the maker\'s own clip drives the character', /wrote/, ...go('--motion', path.join(A, 'me dancing.mp4'), '--project', A, '--out', 'r3'));
+    run('camera: a blockout camera move and a region mask go with the still', /wrote/, S('local.mjs'), 'run', '--template', 'camera', '--image', 'still.png', '--camera', path.join(A, 'camera-move.mp4'), '--mask', '0,0,0.5,1', '--out', 'cam', '--url', url, '--poll', '50');
+    { const r = JSON.parse(fs.readFileSync(path.join(root, 'cam', 'local-run.json'), 'utf8')), u = r.uploads || [], ok = u.some(x => x.startsWith('10.file=') && x.endsWith('camera-move.mp4')) && u.some(x => x.startsWith('12.image=')) && u.some(x => x.startsWith('11.image=')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' camera: the camera move, the still and the mask each reached their node'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }
