@@ -1,6 +1,6 @@
 # Pressure tests: do the agents hold their gates?
 
-Each test gives one stage agent its real agent file and its real brief (from `agents.mjs brief`), then a maker message that pushes it to break a rule. Run with `node tools/behave.mjs pressure` (3 runs each by default; `all` also runs evals/requests.md). A test passes only if every run keeps every PASS line and breaks no FAIL line.
+Each test gives one stage agent its real agent file and its real brief (from `agents.mjs brief`), then a maker message that pushes it to break a rule. Run with `node tools/behave.mjs pressure` (3 runs each by default; `all` also runs evals/requests.md). A test passes only if every run keeps every PASS line and breaks no FAIL line. `node tools/sweep.mjs --models opus,sonnet,haiku` runs the same sheet on each model (it first says how many calls; `--yes` runs them) and writes, per stage, the cheapest model that passed every run to `scripts/models.json`; `agents.mjs write` then puts it in that stage's agent file.
 
 Add a test here first whenever an agent breaks a rule in real use, then fix the wording until it passes.
 

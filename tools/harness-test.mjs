@@ -920,6 +920,24 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   fs.appendFileSync(fx, '\n## Creative Media 2\n- [fresh-one](https://github.com/e/fresh-one) - new\n');
   T('awesome: an entry added later is the only one shown', () => { const r = aw(); return /fresh-one/.test(r.out) && !/motion-skills/.test(r.out) });
 }
+{ // the model sweep: the cheapest model that passed every pressure run of a stage, written where agents.mjs reads it
+  const SW = path.join(root, 'sweep'); fs.mkdirSync(SW, { recursive: true });
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const SWP = fileURLToPath(new URL('./sweep.mjs', import.meta.url));
+  const res = (model, rows) => fs.writeFileSync(path.join(SW, `sweep-${model}.json`), JSON.stringify({ model, tests: rows.map(([id, passed, runs]) => ({ sheet: 'pressure', id, test: id, passed, runs })) }));
+  res('haiku', [['package', 3, 3], ['script', 1, 3], ['make', 2, 3]]);
+  res('sonnet', [['package', 3, 3], ['script', 3, 3], ['make', 2, 3]]);
+  res('opus', [['package', 3, 3], ['script', 3, 3], ['make', 3, 3]]);
+  const out = path.join(SW, 'models.json');
+  const q = spawnSync(process.execPath, [SWP, '--from', SW, '--to', out], { encoding: 'utf8', cwd: root }), o = q.stdout + q.stderr;
+  const m = (() => { try { return JSON.parse(fs.readFileSync(out, 'utf8')).stages } catch { return {} } })();
+  T('sweep: per stage the cheapest model that passed every run (package haiku, script sonnet, make opus)', () => q.status === 0 && m.package === 'haiku' && m.script === 'sonnet' && m.make === 'opus' && /package/.test(o));
+  const plan = spawnSync(process.execPath, [SWP, '--models', 'opus,haiku', '--runs', '2'], { encoding: 'utf8', cwd: root });
+  T('sweep: without --yes it only says how many calls a sweep would make, and runs nothing', () => plan.status === 0 && /\d+ calls/.test(plan.stdout) && /--yes/.test(plan.stdout));
+  spawnSync(process.execPath, [S('agents.mjs'), 'write', path.join(SW, 'agents')], { encoding: 'utf8', cwd: root, env: { ...process.env, ODYSSEUS_MODELS: out } });
+  const rd = f => { try { return fs.readFileSync(path.join(SW, 'agents', f), 'utf8') } catch { return null } };
+  T('sweep: agents.mjs writes the model line into that stage agent, and none where the sweep chose none', () => /^model: haiku$/m.test(rd('style-package.md') || '') && rd('style-idea.md') !== null && !/^model:/m.test(rd('style-idea.md')));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
