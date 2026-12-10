@@ -16,7 +16,9 @@ export function analyse(file, wantHits = 8) {
   const on = new Float32Array(n); for (let i = 1; i < n; i++) { let m = 0; for (let k = 1; k <= 6; k++) m += env[Math.max(0, i - k)]; on[i] = Math.max(0, env[i] - m / 6) }
   // tempo: the beat length (60-180 bpm) at which the onset curve repeats best
   let best = 0, lag = 0; for (let L = Math.round(fps * 60 / 180); L <= Math.round(fps * 60 / 60); L++) { let s = 0; for (let i = L; i < n; i++) s += on[i] * on[i - L]; s /= (n - L); if (s > best) { best = s; lag = L } }
-  let bpm = 60 * fps / lag; while (bpm < 80) bpm *= 2; while (bpm > 160) bpm /= 2; const beat = 60 / bpm;
+  if (!(best > 0) || !lag) throw Error(`No beat found in ${file}: it is silent or has no steady rhythm`);
+  let per = lag, top = -1; for (let P = lag - 1; P <= lag + 1; P += 0.005) { let sc = -1; for (let p0 = 0; p0 < P; p0 += 0.5) { let s = 0; for (let t = p0; t < n; t += P) s += on[Math.round(t)] || 0; if (s > sc) sc = s } if (sc > top) { top = sc; per = P } }
+  let bpm = 60 * fps / per; while (bpm < 80) bpm *= 2; while (bpm > 160) bpm /= 2; const beat = 60 / bpm;
   // phase: where the grid sits best on the onsets
   let ph = 0, pb = -1; for (let p = 0; p < beat; p += 1 / fps) { let s = 0; for (let t = p; t < seconds; t += beat) s += on[Math.round(t * fps)] || 0; if (s > pb) { pb = s; ph = p } }
   const grid = []; for (let t = ph; t < seconds; t += beat) grid.push(+t.toFixed(2));
@@ -49,13 +51,13 @@ function cut() {
   if (!song || !dir || !fs.existsSync(song) || !fs.existsSync(dir)) throw Error('node beats.mjs cut song.wav <clips folder> [--every 4] [--out cut.mp4]');
   const clips = fs.readdirSync(dir).filter(f => /\.(mp4|mov|mkv|webm)$/i.test(f)).sort(); if (!clips.length) throw Error(`No clips in ${dir}`);
   const a = analyse(song), every = Number(opt('every') || 4), out = opt('out') || 'cut.mp4', times = [0, ...a.grid.filter((_, i) => i % every === 0 && i).filter(t => t < a.seconds - 0.2)];
-  const pieces = times.map((t, k) => { const end = times[k + 1] ?? a.seconds, i0 = Math.round(t * fps), i1 = Math.max(i0 + 1, Math.round(end * fps)); let e = 0; for (let i = i0; i < i1 && i < a.n; i++) e += a.env[i]; return { t, len: end - t, energy: e / (i1 - i0) } });
+  const FR = 30, fr = t => Math.round(t * FR), pieces = times.map((t, k) => { const end = times[k + 1] ?? a.seconds, frames = Math.max(1, fr(end) - fr(t)), i0 = Math.round(t * fps), i1 = Math.max(i0 + 1, Math.round(end * fps)); let e = 0; for (let i = i0; i < i1 && i < a.n; i++) e += a.env[i]; return { t, len: frames / FR, frames, energy: e / (i1 - i0) } });
   const ranked = clips.map(f => ({ f, m: motion(path.join(dir, f)), d: durOf(path.join(dir, f)), used: 0 })).sort((x, y) => x.m - y.m), lo = Math.min(...pieces.map(p => p.energy)), hi = Math.max(...pieces.map(p => p.energy));
   // a piece's loudness between the quietest and the loudest picks the clip: quiet parts get the stillest clips, the loudest the most moving
   pieces.forEach(p => { p.clip = ranked[Math.round((hi > lo ? (p.energy - lo) / (hi - lo) : 0.5) * (ranked.length - 1))] });
   const work = out + '.parts'; fs.mkdirSync(work, { recursive: true }); const [W, H] = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, ranked[0].f)], { encoding: 'utf8' }).stdout.trim().split(',');
   const list = pieces.map((p, k) => { const c = p.clip, from = c.d > p.len ? (c.used * p.len) % Math.max(0.01, c.d - p.len) : 0; c.used++; const f = path.join(work, String(k).padStart(3, '0') + '.mp4');
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', from.toFixed(3), '-i', path.join(dir, c.f), '-vf', `scale=${W}:${H},fps=30,tpad=stop_mode=clone:stop_duration=${p.len},trim=duration=${p.len.toFixed(4)},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', f]); if (r.status) throw Error('ffmpeg could not cut ' + c.f); return f });
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', from.toFixed(3), '-i', path.join(dir, c.f), '-vf', `scale=${W}:${H},fps=30,tpad=stop_mode=clone:stop_duration=${p.len},setpts=PTS-STARTPTS`, '-frames:v', String(p.frames), '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', f]); if (r.status) throw Error('ffmpeg could not cut ' + c.f); return f });
   fs.writeFileSync(path.join(work, 'list.txt'), list.map(f => `file '${path.resolve(f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), '-i', song, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-t', a.seconds.toFixed(3), out], { encoding: 'utf8' }); if (r.status) throw Error('ffmpeg could not join the cut: ' + (r.stderr || '').trim().split('\n').pop());
   console.log(`${pieces.length} cuts every ${every} beats at ${a.bpm} bpm, ${a.seconds.toFixed(1)} s: ${path.resolve(out)}\n${pieces.map(p => `  ${p.t.toFixed(1)} s: ${p.clip.f}`).join('\n')}\nWatch it once: a cut on the beat that lands on the wrong action is still wrong (guides/edit.md)`);

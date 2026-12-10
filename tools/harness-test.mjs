@@ -618,6 +618,57 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   fs.writeFileSync(path.join(P, 'nocomma.txt'), 'a warm indie pop song at 120 bpm with piano\n');
   refuse('music prompt: ACE-Step wants comma tags', /comma/, S('make.mjs'), '--lint', path.join(P, 'nocomma.txt'), '--model', 'acestep');
 }
+{ // music review fixes: each a failing case the fresh review found
+  const R = path.join(root, 'music fixes'); fs.mkdirSync(R, { recursive: true }); const ff = (...x) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...x]), T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  // 1. hear never overwrites a recording with no extension
+  ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.6', '-f', 'wav', path.join(R, 'humnoext'));
+  spawnSync(process.execPath, [S('compose.mjs'), 'hear', path.join(R, 'humnoext')], { encoding: 'utf8' });
+  T('fix: hear keeps a recording with no extension and writes beside it', () => fs.readFileSync(path.join(R, 'humnoext')).toString('latin1', 0, 4) === 'RIFF' && fs.existsSync(path.join(R, 'humnoext.mid')));
+  // 2. a silent song is refused, not a hang
+  ff('-f', 'lavfi', '-i', 'anullsrc=r=22050:cl=mono', '-t', '5', path.join(R, 'silent.wav'));
+  { const q = spawnSync(process.execPath, [S('beats.mjs'), path.join(R, 'silent.wav')], { encoding: 'utf8', timeout: 20000 }); T('fix: beats on a silent song says so instead of hanging', () => q.status && !q.error && /beat/i.test(q.stderr + q.stdout)) }
+  // 3 + 4. a tempo change and overlapping notes of one pitch in a hand-made type-0 MIDI
+  { const v = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b }, ev = [];
+    const at = (d, ...b) => ev.push(...v(d), ...b);
+    at(0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20);               // 120 bpm
+    at(0, 0x90, 60, 90); at(480, 0x80, 60, 0);             // C4 beat 0-1  -> 0-0.5 s
+    at(960, 0xff, 0x51, 3, 0x0f, 0x42, 0x40);              // beat 3: 60 bpm
+    at(0, 0x90, 64, 90); at(240, 0x90, 64, 90); at(240, 0x80, 64, 0); at(480, 0x80, 64, 0); // two overlapping E4s from beat 3
+    at(0, 0xff, 0x2f, 0);
+    const trk = Buffer.from(ev), h = Buffer.alloc(14); h.write('MThd'); h.writeUInt32BE(6, 4); h.writeUInt16BE(0, 8); h.writeUInt16BE(1, 10); h.writeUInt16BE(480, 12);
+    const th = Buffer.alloc(8); th.write('MTrk'); th.writeUInt32BE(trk.length, 4); fs.writeFileSync(path.join(R, 'tempo.mid'), Buffer.concat([h, th, trk])); }
+  spawnSync(process.execPath, [S('viz.mjs'), 'keys', path.join(R, 'tempo.mid'), '--fps', '10', '--out', path.join(R, 'keys.json')]);
+  { let k = []; try { k = JSON.parse(fs.readFileSync(path.join(R, 'keys.json'), 'utf8')).notes } catch {}
+    const e = k.filter(n => n.name === 'E4');
+    T('fix: a tempo change moves the later notes (E4 at 1.5 s, not 3 s)', () => e.length && Math.abs(e[0].start - 1.5) < 0.01 && Math.abs(k.find(n => n.name === 'C4').end - 0.5) < 0.01);
+    T('fix: two overlapping notes of one pitch are both kept', () => e.length === 2 && Math.abs(e[1].start - 2.0) < 0.01); }
+  // 5. hear names pure tones right
+  ff('-f', 'lavfi', '-i', 'sine=frequency=164.81:duration=0.5', '-f', 'lavfi', '-i', 'sine=frequency=174.61:duration=0.5', '-f', 'lavfi', '-i', 'sine=frequency=329.63:duration=0.5', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(R, 'tones.wav'));
+  { const q = spawnSync(process.execPath, [S('compose.mjs'), 'hear', path.join(R, 'tones.wav')], { encoding: 'utf8' }); T('fix: hear names E3 F3 E4', () => /3 notes: E3 F3 E4/.test(q.stdout)) }
+  // 6. the beat tempo is exact enough, and a cut adds up to the song
+  ff('-f', 'lavfi', '-i', 'aevalsrc=if(lt(mod(t\\,60/128)\\,0.05)\\,0.9*sin(2*PI*90*t)\\,0):s=22050:d=40', path.join(R, 'click128.wav'));
+  { const q = spawnSync(process.execPath, [S('beats.mjs'), path.join(R, 'click128.wav')], { encoding: 'utf8' }), b = Number((/([\d.]+) bpm/.exec(q.stdout) || [])[1]); T(`fix: a 128 bpm click reads 128 (${b})`, () => Math.abs(b - 128) < 0.3) }
+  fs.mkdirSync(path.join(R, 'clips'), { recursive: true }); ff('-f', 'lavfi', '-i', 'testsrc2=s=96x54:r=30:d=4', '-pix_fmt', 'yuv420p', path.join(R, 'clips', 'a.mp4'));
+  spawnSync(process.execPath, [S('beats.mjs'), 'cut', path.join(R, 'click128.wav'), path.join(R, 'clips'), '--every', '1', '--out', path.join(R, 'cut.mp4')], { encoding: 'utf8' });
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', path.join(R, 'cut.mp4')], { encoding: 'utf8' }).stdout); T(`fix: the cut's picture is as long as the song (${d} s)`, () => Math.abs(d - 40) < 0.05) }
+  // 7. data on a long file with many bands does not overflow
+  ff('-f', 'lavfi', '-i', 'sine=frequency=200:duration=90', path.join(R, 'long.wav'));
+  { const q = spawnSync(process.execPath, [S('viz.mjs'), 'data', path.join(R, 'long.wav'), '--bands', '64', '--out', path.join(R, 'long.json')], { encoding: 'utf8' }); T('fix: viz data on 90 s with 64 bands', () => !q.status && /2700 frames/.test(q.stdout)) }
+  // 8. a music engine that writes nothing is refused, even when an old take is lying there
+  fs.mkdirSync(path.join(R, 'stale'), { recursive: true }); fs.copyFileSync(path.join(R, 'tones.wav'), path.join(R, 'stale', 'take1.wav'));
+  { const env = { ...process.env, ODYSSEUS_MUSIC_CMD: JSON.stringify([process.execPath, '-e', '']) }, q = spawnSync(process.execPath, [S('music.mjs'), 'make', '--prompt', 'x', '--seconds', '2', '--takes', '1', '--out', path.join(R, 'stale')], { encoding: 'utf8', env }); T('fix: an engine that writes nothing is not passed off as a take', () => q.status && /made no file/.test(q.stderr + q.stdout)) }
+  // 9. the music lint reads only the style line for artists, any case; wider genres
+  const lintM = (txt, m) => { const f = path.join(R, 'p' + Math.random().toString(36).slice(2) + '.txt'); fs.writeFileSync(f, txt); return spawnSync(process.execPath, [S('make.mjs'), '--lint', f, '--model', m], { encoding: 'utf8' }) };
+  T('fix: a lyric with "like I\'m" is not an artist', () => !lintM('soft acoustic folk, 90 bpm, guitar and voice\n[Verse]\nYou hold me like I\'m made of glass\nand I hold on\n[Chorus]\nhold on\n', 'suno').status);
+  T('fix: "in the style of taylor swift" in lower case is flagged', () => /artist/.test(lintM('pop in the style of taylor swift, 120 bpm, piano\n', 'suno').stdout));
+  T('fix: dubstep is a genre', () => !lintM('dubstep, 140 bpm\n', 'acestep').status);
+  // 10. a lyric word not heard before the first heard word sits just before it, not across the intro
+  fs.writeFileSync(path.join(R, 'l.txt'), 'Hello darkness my old friend\n');
+  const wd = (t, s) => ({ text: ' ' + t, timestamps: { from: `00:00:${String(Math.floor(s)).padStart(2, '0')},000`, to: `00:00:${String(Math.floor(s)).padStart(2, '0')},400` } });
+  fs.writeFileSync(path.join(R, 'h.json'), JSON.stringify({ transcription: [wd('darkness', 30), wd('my', 31), wd('old', 32), wd('friend', 33)] }));
+  spawnSync(process.execPath, [S('lyrics.mjs'), 'time', path.join(R, 'l.txt'), '--words', path.join(R, 'h.json'), '--out', path.join(R, 'l.ass')], { encoding: 'utf8' });
+  T('fix: an unheard first word sits just before the first heard one', () => /^Dialogue: 0,0:00:29\.\d\d,/m.test(fs.readFileSync(path.join(R, 'l.ass'), 'utf8')));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

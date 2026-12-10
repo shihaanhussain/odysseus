@@ -32,8 +32,8 @@ export function align(lines, H) {
     let k = i; while (k < n && !L[k].heard) k++;
     const prev = i ? L[i - 1].e : 0, next = k < n ? L[k].s : null, cnt = k - i;
     // a gap between heard words is shared out; past the last heard word each takes the usual length, a new line after a short breath
-    const step = next !== null ? (next - prev) / (cnt + 1) : avg;
-    for (let q = 0; q < cnt; q++) { const x = L[i + q], nl = next === null && x.line !== (i + q ? L[i + q - 1].line : -1) ? 0.5 : 0; x.s = +(next !== null ? prev + step * (q + 1) - step / 2 : (i + q ? L[i + q - 1].e : 0) + nl).toFixed(3); x.e = +(x.s + Math.min(step, avg)).toFixed(3) }
+    const lead = !i && next !== null, step = lead ? avg : next !== null ? (next - prev) / (cnt + 1) : avg;
+    for (let q = 0; q < cnt; q++) { const x = L[i + q], nl = next === null && x.line !== (i + q ? L[i + q - 1].line : -1) ? 0.5 : 0; x.s = +(lead ? Math.max(0, next - avg * (cnt - q)) : next !== null ? prev + step * (q + 1) - step / 2 : (i + q ? L[i + q - 1].e : 0) + nl).toFixed(3); x.e = +(x.s + Math.min(step, avg)).toFixed(3) }
     i = k;
   }
   return L;

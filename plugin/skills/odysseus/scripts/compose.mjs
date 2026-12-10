@@ -58,24 +58,31 @@ export function writeMidi(score, ev) {
   const head = Buffer.alloc(6); head.writeUInt16BE(1, 0); head.writeUInt16BE(tracks.length, 2); head.writeUInt16BE(T, 4);
   return Buffer.concat([chunk('MThd', head), ...tracks.map(t => chunk('MTrk', t))]);
 }
+// notes come back with beats (at, len) and real seconds (s, e) from the tempo map, so a tempo change mid-song moves the later notes
 export function readMidi(buf) {
   if (buf.toString('latin1', 0, 4) !== 'MThd') throw Error('Not a MIDI file (no MThd header)');
   const T = buf.readUInt16BE(12), ntr = buf.readUInt16BE(10); if (T & 0x8000) throw Error('This MIDI file counts time in SMPTE frames; export it with ticks per beat');
-  let at = 8 + buf.readUInt32BE(4), tempo = 120; const notes = [];
-  for (let k = 0; k < ntr && at < buf.length; k++) {
-    const len = buf.readUInt32BE(at + 4), end = at + 8 + len; let p = at + 8, t = 0, run = 0; const on = new Map();
-    const v = () => { let n = 0, c; do { c = buf[p++]; n = (n << 7) | (c & 0x7f) } while (c & 0x80); return n };
+  let at = 8 + buf.readUInt32BE(4); const raw = [], tempos = [];
+  for (let k = 0; k < ntr && at + 8 <= buf.length; k++) {
+    const len = buf.readUInt32BE(at + 4), end = Math.min(buf.length, at + 8 + len); let p = at + 8, t = 0, run = 0; const on = new Map();
+    const v = () => { let n = 0, c; do { c = buf[p++]; n = (n << 7) | (c & 0x7f) } while (c & 0x80 && p < end); return n };
     while (p < end) {
       t += v(); let st = buf[p]; if (st & 0x80) p++; else st = run;
-      if (st === 0xff) { const type = buf[p++], l = v(); if (type === 0x51) tempo = 60e6 / ((buf[p] << 16) | (buf[p + 1] << 8) | buf[p + 2]); p += l; continue }
+      if (st === 0xff) { const type = buf[p++], l = v(); if (type === 0x51) tempos.push({ tick: t, us: (buf[p] << 16) | (buf[p + 1] << 8) | buf[p + 2] }); p += l; continue }
       if (st === 0xf0 || st === 0xf7) { p += v(); continue }
-      run = st; const hi = st & 0xf0, ch = st & 15, a = buf[p++], b = hi === 0xc0 || hi === 0xd0 ? 0 : buf[p++];
-      if (hi === 0x90 && b > 0) on.set(ch * 128 + a, { at: t, vel: b });
-      else if (hi === 0x80 || (hi === 0x90 && b === 0)) { const s = on.get(ch * 128 + a); if (s) { notes.push({ pitch: a, at: s.at / T, len: (t - s.at) / T, vel: s.vel, drum: ch === 9 }); on.delete(ch * 128 + a) } }
+      run = st; const hi = st & 0xf0, ch = st & 15, a1 = buf[p++], b1 = hi === 0xc0 || hi === 0xd0 ? 0 : buf[p++], key = ch * 128 + a1;
+      // a note that starts again before it ends is a second note: each note-off closes the oldest one still sounding
+      if (hi === 0x90 && b1 > 0) { if (!on.has(key)) on.set(key, []); on.get(key).push({ t, vel: b1 }) }
+      else if (hi === 0x80 || (hi === 0x90 && b1 === 0)) { const q = on.get(key); if (q && q.length) { const s0 = q.shift(); raw.push({ pitch: a1, t0: s0.t, t1: t, vel: s0.vel, drum: ch === 9 }) } }
     }
-    at = end;
+    at += 8 + len;
   }
-  return { tempo: Math.round(tempo * 100) / 100, notes: notes.sort((a, b) => a.at - b.at) };
+  // the tempo map: seconds at each tempo change, 120 bpm until the first one
+  tempos.sort((x, y) => x.tick - y.tick); const map = [{ tick: 0, us: tempos.length && tempos[0].tick === 0 ? tempos[0].us : 500000, sec: 0 }];
+  for (const m of tempos) { if (m.tick === 0) continue; const l = map[map.length - 1]; map.push({ tick: m.tick, us: m.us, sec: l.sec + (m.tick - l.tick) / T * l.us / 1e6 }) }
+  const sec = tick => { let m = map[0]; for (const x of map) if (x.tick <= tick) m = x; else break; return m.sec + (tick - m.tick) / T * m.us / 1e6 };
+  const notes = raw.map(n => ({ pitch: n.pitch, at: n.t0 / T, len: (n.t1 - n.t0) / T, s: sec(n.t0), e: sec(n.t1), vel: n.vel, drum: n.drum })).sort((x, y) => x.s - y.s);
+  return { tempo: Math.round(60e6 / map[0].us * 100) / 100, changes: map.length - 1, notes };
 }
 // the key, from how long each pitch class sounds against the Krumhansl-Kessler profiles
 export function keyOf(notes) {
@@ -128,9 +135,9 @@ function make(o) {
 }
 function read(o) {
   const f = o._[1]; if (!f || !fs.existsSync(f)) throw Error('node scripts/compose.mjs read file.mid');
-  const { tempo, notes } = readMidi(fs.readFileSync(f)), pitched = notes.filter(n => !n.drum), end = Math.max(0, ...notes.map(n => n.at + n.len));
-  console.log([`tempo ${tempo} bpm, ${(end * 60 / tempo).toFixed(1)} s`, `notes: ${pitched.length}${notes.length > pitched.length ? ` (drums: ${notes.length - pitched.length})` : ''}`,
-    pitched.length ? `range ${nameOf(Math.min(...pitched.map(n => n.pitch)))} to ${nameOf(Math.max(...pitched.map(n => n.pitch)))}` : 'no pitched notes', pitched.length ? `key: ${keyOf(pitched)}` : ''].filter(Boolean).join('\n'));
+  const { tempo, changes, notes } = readMidi(fs.readFileSync(f)), pitched = notes.filter(n => !n.drum), end = notes.reduce((m, n) => Math.max(m, n.e), 0), lo = pitched.reduce((m, n) => Math.min(m, n.pitch), 127), hi = pitched.reduce((m, n) => Math.max(m, n.pitch), 0);
+  console.log([`tempo ${tempo} bpm${changes ? ` (${changes} tempo change${changes > 1 ? 's' : ''})` : ''}, ${end.toFixed(1)} s`, `notes: ${pitched.length}${notes.length > pitched.length ? ` (drums: ${notes.length - pitched.length})` : ''}`,
+    pitched.length ? `range ${nameOf(lo)} to ${nameOf(hi)}` : 'no pitched notes', pitched.length ? `key: ${keyOf(pitched)}` : ''].filter(Boolean).join('\n'));
 }
 // a single line heard as notes: the pitch of each 40 ms window by autocorrelation, runs of one note joined, short blips dropped
 function hear(o) {
@@ -139,14 +146,19 @@ function hear(o) {
   const x = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.length >> 2), W = 640, H = 320, frames = [];
   for (let s = 0; s + W <= x.length; s += H) {
     let e = 0; for (let i = 0; i < W; i++) e += x[s + i] ** 2; if (Math.sqrt(e / W) < 0.01) { frames.push(null); continue }
-    let best = 0, lag = 0; for (let L = Math.floor(SR / 1100); L <= Math.floor(SR / 70); L++) { let c = 0, n1 = 0, n2 = 0; for (let i = 0; i + L < W; i++) { c += x[s + i] * x[s + i + L]; n1 += x[s + i] ** 2; n2 += x[s + i + L] ** 2 } c /= Math.sqrt(n1 * n2) || 1; if (c > best + 0.02) { best = c; lag = L } }
-    frames.push(best > 0.8 ? Math.round(69 + 12 * Math.log2(SR / lag / 440)) : null);
+    const L0 = Math.floor(SR / 1100), L1 = Math.floor(SR / 70), cs = new Float64Array(L1 + 2);
+    for (let L = L0; L <= L1 + 1; L++) { let c = 0, n1 = 0, n2 = 0; for (let i = 0; i + L < W; i++) { c += x[s + i] * x[s + i + L]; n1 += x[s + i] ** 2; n2 += x[s + i + L] ** 2 } cs[L] = c / (Math.sqrt(n1 * n2) || 1) }
+    let best = 0; for (let L = L0; L <= L1; L++) best = Math.max(best, cs[L]);
+    let lag = 0; for (let L = L0 + 1; L <= L1; L++) if (cs[L] >= best * 0.92 && cs[L] >= cs[L - 1] && cs[L] >= cs[L + 1]) { lag = L; break }
+    const d = lag ? (cs[lag - 1] - cs[lag + 1]) / (2 * (cs[lag - 1] - 2 * cs[lag] + cs[lag + 1]) || 1) : 0; // between samples, by a parabola through the peak
+    frames.push(best > 0.8 && lag ? Math.round(69 + 12 * Math.log2(SR / (lag + Math.max(-0.5, Math.min(0.5, d))) / 440)) : null);
   }
   const hop = H / SR, notes = []; let cur = null;
   frames.forEach((p, i) => { if (cur && p === cur.pitch) cur.len += hop; else { if (cur) notes.push(cur); cur = p === null ? null : { pitch: p, at: i * hop, len: hop } } }); if (cur) notes.push(cur);
   const kept = notes.filter(n => n.len >= 0.08); if (!kept.length) throw Error(`No clear single line heard in ${f}: hum or play one note at a time, close to the microphone`);
   const tempo = Number(o.tempo || 120), b = 60 / tempo, ev = kept.map(n => ({ part: 'heard', pitch: n.pitch, at: n.at / b, len: n.len / b, vel: 96 }));
-  const out = o.out || f.replace(/\.\w+$/, '.mid'); fs.writeFileSync(out, writeMidi({ tempo }, ev));
+  const out = o.out || (/\.mid$/i.test(f) ? f + '.heard.mid' : f.replace(/\.[^.\\/]+$/, '') + '.mid');
+  if (path.resolve(out) === path.resolve(f)) throw Error(`The MIDI would be written over ${f}: give --out melody.mid`); fs.writeFileSync(out, writeMidi({ tempo }, ev));
   console.log(`${kept.length} notes: ${kept.map(n => nameOf(n.pitch)).join(' ')}\nkey: ${keyOf(kept)}\n${path.resolve(out)} (open it in a DAW or turn it into "notes" for compose.mjs)`);
 }
 

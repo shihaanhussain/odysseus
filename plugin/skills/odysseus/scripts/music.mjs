@@ -40,7 +40,7 @@ async function make(o) {
   const cmd = process.env.ODYSSEUS_MUSIC_CMD ? JSON.parse(process.env.ODYSSEUS_MUSIC_CMD) : null, made = [];
   let engine;
   for (let k = 0; k < takes; k++) {
-    const seed = seed0 + k, f = path.join(o.out, `take${k + 1}.wav`);
+    const seed = seed0 + k, f = path.join(o.out, `take${k + 1}.wav`); fs.rmSync(f, { force: true });
     if (cmd) {
       engine = `${path.basename(cmd[0])} (ODYSSEUS_MUSIC_CMD)`;
       const r = spawnSync(cmd[0], fill(cmd.slice(1), { out: f, prompt: o.prompt, lyrics, seconds: want, seed }), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -49,7 +49,7 @@ async function make(o) {
       const { runTemplate } = await import('./local.mjs'); const name = o.template || 'song'; engine = `ComfyUI template ${name}`;
       const rec = await runTemplate(name, { ...o, prompt: o.prompt, lyrics, seconds: want, seed, out: path.join(o.out, `take${k + 1}`) }), got = rec.files.find(x => AUDIO.test(x));
       if (!got) throw Error(`The ${name} template saved no audio: end it with a Save Audio node`);
-      spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(rec.out, got), f]);
+      if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(rec.out, got), f]).status) throw Error(`ffmpeg could not read the take ${got}`);
     }
     if (!fs.existsSync(f)) throw Error(`Take ${k + 1} made no file at ${f}: the engine must write to {out}`);
     made.push({ take: k + 1, seed, file: f, ...measure(f, want) });
@@ -89,7 +89,7 @@ function find(o) {
     const L = lic.get(f.toLowerCase()), p = path.join(lib, f), d = dur(p);
     if (o.money === 'yes' && (!L.commercial || /non-?commercial|personal|\bnc\b/i.test(L.licence))) { left.push(`${f}: ${L.licence} does not allow use that earns money`); continue }
     if (want && d < want) { left.push(`${f}: ${d.toFixed(1)} s, shorter than ${want} s`); continue }
-    let t = null; if (bpm) { const j = path.join(os.tmpdir(), `ody-beats-${process.pid}.json`); spawnSync(process.execPath, [here('./beats.mjs'), p, '--json', j], { encoding: 'utf8' }); try { t = JSON.parse(fs.readFileSync(j, 'utf8')).bpm } catch {} fs.rmSync(j, { force: true }) }
+    let t = null; if (bpm) { const j = path.join(os.tmpdir(), `ody-beats-${process.pid}.json`); spawnSync(process.execPath, [here('./beats.mjs'), p, '--json', j], { encoding: 'utf8', timeout: 120000 }); try { t = JSON.parse(fs.readFileSync(j, 'utf8')).bpm } catch {} fs.rmSync(j, { force: true }) }
     const off = t && bpm ? Math.min(...[t, t * 2, t / 2].map(x => Math.abs(x - bpm))) : 0;
     cands.push({ f, d, t, off, ...L });
   }

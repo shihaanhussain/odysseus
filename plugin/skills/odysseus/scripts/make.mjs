@@ -60,11 +60,11 @@ const PROFILES = {
   zimage: p => words(p) < 20 ? [`${words(p)} words: Z-Image draws what it is told in plain sentences; describe the subject, the setting and the light (about 30 to 80 words).`] : []
 };
 // music models read a style line and, for a song, lyrics with section tags; checked on their own rules, not the video ones
-const MUSIC_WORDS = /\b(pop|rock|jazz|folk|lo-?fi|hip-?hop|rap|trap|edm|house|techno|ambient|orchestral|cinematic score|classical|metal|punk|soul|r&b|funk|country|blues|reggae|indie|synth\w*|chiptune|piano|guitar|drums?|bass|strings|violin|cello|choir|brass|horns?|flute|organ|pads?|vocals?|voice|beat)\b/i;
+const MUSIC_WORDS = /\b(electronic|electro|dubstep|drum and bass|dnb|garage|grime|drill|afro\w*|latin|reggaeton|k-?pop|j-?pop|gospel|opera|choral|acoustic|808|synthwave|disco|dance|trance|ska|bluegrass|world|score|soundtrack|ballad|lullaby|pop|rock|jazz|folk|lo-?fi|hip-?hop|rap|trap|edm|house|techno|ambient|orchestral|cinematic score|classical|metal|punk|soul|r&b|funk|country|blues|reggae|indie|synth\w*|chiptune|piano|guitar|drums?|bass|strings|violin|cello|choir|brass|horns?|flute|organ|pads?|vocals?|voice|beat)\b/i;
 function lintMusic(p, model) {
   const w = [], lines = p.split(/\r?\n/).map(s => s.trim()).filter(Boolean), style = lines[0] || '', lyric = lines.slice(1).filter(l => !/^\[.*\]$/.test(l));
   if (lyric.length > 2 && !lines.some(l => /^\[(intro|verse|pre-?chorus|chorus|bridge|hook|outro|drop|break|instrumental)[^\]]*\]$/i.test(l))) w.push('lyrics with no section tags: mark them [Verse], [Chorus], [Bridge] so the song has a shape and the chorus comes back.');
-  const art = p.match(/\b(?:in the style of|sounds? like|like|by)\s+((?:[A-Z][\w'.-]+\s?){1,3})/); if (art) w.push(`names an artist (${art[1].trim()}): music models refuse or copy a named artist; describe the sound instead (genre, era, instruments, voice).`);
+  const art = style.match(/\bin the style of\s+([\w'. -]{2,40}?)(?:,|$)/i) || style.match(/\b(?:sounds? like|by)\s+((?:[A-Z][\w'.-]+\s?){1,3})/); if (art) w.push(`names an artist (${art[1].trim()}): music models refuse or copy a named artist; describe the sound instead (genre, era, instruments, voice).`);
   if (!/\b\d{2,3}\s*bpm\b|\b(slow|fast|mid-?tempo|uptempo|upbeat|ballad|driving|laid-?back)\b/i.test(style)) w.push('no tempo on the style line: give the bpm (or slow, mid-tempo, fast) so the song fits the cut.');
   if (!MUSIC_WORDS.test(style)) w.push('no genre or instruments on the style line: name the genre and two or three instruments.');
   if (model === 'acestep' && !style.includes(',')) w.push('ACE-Step reads the style as comma-separated tags (genre, instruments, mood, bpm, voice): split the sentence into tags.');

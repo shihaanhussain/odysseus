@@ -11,6 +11,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readMidi, nameOf } from './compose.mjs';
 
+// max and min by reduce: a spread of a long song's values overflows the call stack
+const maxOf = (a, f = x => x) => a.reduce((m, x) => Math.max(m, f(x)), -Infinity), minOf = (a, f = x => x) => a.reduce((m, x) => Math.min(m, f(x)), Infinity);
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const need = (f, use) => { if (!f || !fs.existsSync(f)) throw Error(use); return f };
 const size = s => { const m = /^(\d+)x(\d+)$/.exec(s || ''); if (!m) throw Error(`${s} is not a size: write it like 1080x1920`); return [Number(m[1]) & ~1, Number(m[2]) & ~1] };
@@ -35,8 +37,8 @@ export function analyse(file, fps = 30, nb = 8) {
     raw.push({ rms: Math.sqrt(e / (n || 1)), bands: bands.map(v => 10 * Math.log10(v + 1e-9)) });
   }
   // level and bands scaled 0-1 over the song (the loudest moment is 1), so a code film can use them as they are
-  const peak = Math.max(1e-6, ...raw.map(f => f.rms)), bmax = Math.max(...raw.flatMap(f => f.bands)), bmin = bmax - 60;
-  const level = raw.map(f => f.rms / peak), flux = level.map((v, i) => Math.max(0, v - Math.max(...level.slice(Math.max(0, i - 4), i), 0)));
+  const peak = Math.max(1e-6, maxOf(raw, f => f.rms)), bmax = maxOf(raw, f => maxOf(f.bands)), bmin = bmax - 60;
+  const level = raw.map(f => f.rms / peak), flux = level.map((v, i) => Math.max(0, v - maxOf(level.slice(Math.max(0, i - 4), i).concat(0))));
   const mean = flux.reduce((a, b) => a + b, 0) / (flux.length || 1), sd = Math.sqrt(flux.reduce((a, b) => a + (b - mean) ** 2, 0) / (flux.length || 1)), onsets = [];
   flux.forEach((v, i) => { if (v > mean + 2 * sd && v > 0.1 && (!onsets.length || i - onsets.at(-1) > fps / 8)) onsets.push(i) });
   return { file: path.basename(file), seconds: +seconds.toFixed(3), fps, bands: edges.slice(0, nb).map((lo, i) => `${Math.round(lo)}-${Math.round(edges[i + 1])} Hz`), onsets: onsets.map(i => +(i / fps).toFixed(3)),
@@ -66,11 +68,11 @@ const WHITE = [0, 2, 4, 5, 7, 9, 11];
 // a falling-notes keyboard: notes fall for 2 s and land on their key as they sound; drawn frame by frame and sent to ffmpeg
 async function piano(o) {
   const f = need(o._[1], 'node scripts/viz.mjs piano song.mid [--size 1280x720] [--fps 30] [--audio song.wav] [--out piano.mp4]'), [W, H] = size(o.size || '1280x720'), fps = Number(o.fps || 30), out = o.out || f.replace(/\.\w+$/, '') + '.piano.mp4';
-  const { tempo, notes: all } = readMidi(fs.readFileSync(f)), notes = all.filter(n => !n.drum).map(n => ({ ...n, s: n.at * 60 / tempo, e: (n.at + n.len) * 60 / tempo }));
+  const { tempo, notes: all } = readMidi(fs.readFileSync(f)), notes = all.filter(n => !n.drum);
   if (!notes.length) throw Error(`${f} has no pitched notes`);
-  const lo = Math.max(21, Math.min(...notes.map(n => n.pitch)) - 2), hi = Math.min(108, Math.max(...notes.map(n => n.pitch)) + 2), whites = []; for (let p = lo; p <= hi; p++) if (WHITE.includes(p % 12)) whites.push(p);
+  const lo = Math.max(21, minOf(notes, n => n.pitch) - 2), hi = Math.min(108, maxOf(notes, n => n.pitch) + 2), whites = []; for (let p = lo; p <= hi; p++) if (WHITE.includes(p % 12)) whites.push(p);
   const kw = W / whites.length, kh = Math.round(H * 0.18), fall = 2, ky = H - kh, keyX = p => { const wi = whites.findIndex(w => w >= p); return WHITE.includes(p % 12) ? { x: wi * kw, w: kw } : { x: wi * kw - kw * 0.3, w: kw * 0.6 } };
-  const adur = o.audio ? Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', need(o.audio, `${o.audio} is missing`)], { encoding: 'utf8' }).stdout) || 0 : 0, end = adur || Math.max(...notes.map(n => n.e)) + 1, n = Math.ceil(end * fps), buf = Buffer.alloc(W * H * 3), rect = (x0, y0, w, h, r, g, b) => { const x1 = Math.min(W, Math.round(x0 + w)), y1 = Math.min(H, Math.round(y0 + h)); for (let y = Math.max(0, Math.round(y0)); y < y1; y++) for (let x = Math.max(0, Math.round(x0)); x < x1; x++) { const i = (y * W + x) * 3; buf[i] = r; buf[i + 1] = g; buf[i + 2] = b } };
+  const adur = o.audio ? Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', need(o.audio, `${o.audio} is missing`)], { encoding: 'utf8' }).stdout) || 0 : 0, end = adur || maxOf(notes, n => n.e) + 1, n = Math.ceil(end * fps), buf = Buffer.alloc(W * H * 3), rect = (x0, y0, w, h, r, g, b) => { const x1 = Math.min(W, Math.round(x0 + w)), y1 = Math.min(H, Math.round(y0 + h)); for (let y = Math.max(0, Math.round(y0)); y < y1; y++) for (let x = Math.max(0, Math.round(x0)); x < x1; x++) { const i = (y * W + x) * 3; buf[i] = r; buf[i + 1] = g; buf[i + 2] = b } };
   const args = ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(fps), '-i', '-', ...(o.audio ? ['-i', o.audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac'] : []), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', out];
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] }); let err = ''; ff.stderr.on('data', d => err += d); ff.stdin.on('error', () => {}); // ffmpeg may finish first; its exit code says if it failed
   const done = new Promise(res => ff.on('close', res));
@@ -86,7 +88,7 @@ async function piano(o) {
 }
 function keys(o) {
   const f = need(o._[1], 'node scripts/viz.mjs keys song.mid [--fps 24] [--out keys.json]'), fps = Number(o.fps || 24), out = o.out || f.replace(/\.\w+$/, '') + '.keys.json';
-  const { tempo, notes } = readMidi(fs.readFileSync(f)), list = notes.map(n => { const s = n.at * 60 / tempo, e = (n.at + n.len) * 60 / tempo; return { note: n.pitch, name: n.drum ? ({ 36: 'kick', 38: 'snare', 42: 'hat' }[n.pitch] || `drum ${n.pitch}`) : nameOf(n.pitch), start: +s.toFixed(3), end: +e.toFixed(3), frame_on: Math.round(s * fps), frame_off: Math.max(Math.round(s * fps) + 1, Math.round(e * fps)), velocity: n.vel, drum: n.drum } });
+  const { tempo, notes } = readMidi(fs.readFileSync(f)), list = notes.map(n => { const { s, e } = n; return { note: n.pitch, name: n.drum ? ({ 36: 'kick', 38: 'snare', 42: 'hat' }[n.pitch] || `drum ${n.pitch}`) : nameOf(n.pitch), start: +s.toFixed(3), end: +e.toFixed(3), frame_on: Math.round(s * fps), frame_off: Math.max(Math.round(s * fps) + 1, Math.round(e * fps)), velocity: n.vel, drum: n.drum } });
   fs.writeFileSync(out, JSON.stringify({ fps, tempo, notes: list }, null, 1));
   console.log(`${list.length} notes at ${fps} fps, ${tempo} bpm: ${path.resolve(out)}\nIn Blender: key each object named after its note (C4, kick) down at frame_on and up at frame_off (guides/vfx.md, "Music you can see")`);
 }
