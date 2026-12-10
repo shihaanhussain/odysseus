@@ -212,6 +212,18 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - Change it when the place changes; it tells the viewer you moved before the picture does.
 - Room tone fills every gap in the voice track, so the silence never sounds like a dropout.
 
+### Paper and card sounds
+
+From papercraft (MIT). Tuned by ear in a shipped paper game over four rounds; every round asked for less.
+
+- **Soft, dry, low, quiet, sparse.** Music leads; paper punctuates. One sound per gesture, then silence.
+- **Made from noise, not tones or samples.** Fibre crackle (sub-millisecond grains), a short band-passed ring, a brush bed, a tick on rising and a pat on landing. Oscillators sound like toys; samples repeat.
+- **Approved levels against the first build:** flap gain 0.13 (−15 dB); band limit 1.62 kHz (crisp 2.6, soft 1.38); pitch 0.45 to 0.74 (about 9.5 semitones down); footsteps 16 dB under the flaps.
+- **Spacing.** Group a piece's fold events within 0.5 s and voice one. About 0.55 s between flaps (0.35 to 0.75 s with jitter), so at most about 2 a second. Nearest and largest win; drop the rest.
+- **Under music.** Paper peaks 16 to 20 dB below the music's peak (18 is the default). At least 80 % of its energy sits under 1.5 kHz. Paper without music is never normalised.
+- **Room.** A 50 ms "book on a small table" reflection, not a reverb wash. No compressor: it flattens the 2 to 4 ms onset.
+- **Rewards.** A pickup gets one quiet note that belongs to the chord playing now, not a new effect.
+
 ### Effects that stay out of the way
 
 - Keep the bed and the effects apart: low-pass the music around 4 kHz and high-pass effects around 800 Hz.
@@ -264,6 +276,9 @@ From scenario-labs/skills (MIT). State the price before each paid generation.
 - **Video-to-sound tools:** the picture sets the timing. A music pass that keeps only speech also wipes the foley and the ambience. Make the effects and the music as separate tracks and mix them yourself.
 - **Dubbing** replaces the sound, not the lips. Give it the names that must not change.
 - **Sample rate:** keep every file at 48 kHz. One master came out at 44.1 kHz, and a 192 kHz source made a 96 kHz one.
+- **Thunder arrives late.** Delay = distance ÷ 343 m/s: a strike 1.5 km away is heard 4.4 s after the flash, at 7.5 km 22 s after. Far thunder is quieter and duller: low-pass about 7 kHz at 1.5 km, falling to about 350 Hz by 9 km (7000 × e^(−(distance − 1500) ÷ 2500)). A flash is 1 to 4 pulses of 50 to 170 ms, 60 to 280 ms apart (the three-flashes-a-second rule still wins). In heavy rain, a strike every 9 to 31 s is plenty.
+- **Inside a car,** low-pass the whole outside world; rain on the roof and the engine are their own layer, unfiltered.
+- **Every steady source sits in its place:** a sign's hum, a gutter, a shop doorway, a vending machine. Only the nearest few play, within about 20 m. Crowd murmur low-passed near 4 kHz; footsteps, splashes and sirens get a little room (10 to 55 % reverb send). Pausing ducks everything to about 60 %. (These three from cybercity, no licence stated, so ideas and numbers only.)
 
 ## Sound design: as important as the mix
 

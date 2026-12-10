@@ -51,6 +51,20 @@ It reads the real colours (biggest areas first, as hex), the key, contrast, satu
 
 Several references of one look: fill the sheet for each and keep what they share; that is the look. Mixed references: ask which one wins.
 
+**Intent or accident.** Before copying a property of the reference, decide whether its maker meant it. Blur, grain, compression blocks, lens distortion and vignette are usually the medium: drop them. A watermark, caption, app chrome or cursor is not the picture: drop it and list it as a NEGATIVE. Blown highlights and crushed blacks are exposure: restore the range. One hue over everything is the mood only if the maker's words say so; otherwise keep the materials' own colours and put the hue in the light. Shadows painted into a still are light: describe them as the light, not as the surface. List what was dropped with the prompt, so a later round does not "fix" the picture back toward it. From pixelcore (MIT).
+
+## Image inputs and their roles
+
+From papercraft (MIT). When an image tool takes pictures as inputs, give each one a single role and say in the prompt what to take from it and what not.
+
+- **Style:** copy its craft (marks, edges, surface, material), not its perspective, scene, light or subjects.
+- **Content or layout:** keep its pieces, their places and their count, and redraw them in the style. Add, remove and merge nothing.
+- **Palette and mood:** take its colours and its light, nothing else.
+- **The first frame that lands becomes the main style input** for the rest of the set, named first, with one original reference beside it. Add "the same scale and camera distance as the first image".
+- **Ornament spreads.** An ornate input puts its pattern on everything. Say what may be printed or drawn on each kind of thing.
+- **Check how the tool reads inputs** before the first batch: some command-line tools read every argument after the image flag as another image, so the prompt goes first.
+- **Words and pictures together.** For crafted looks (paper, clay, felt), a style picture with one short line naming the material beat words alone by a wide margin: in two paper projects, 8 of 8 frames from words alone came back as felt toys. Keep that one material line; cut any longer list of style words, which fights the picture (as in A moodboard below).
+
 ## Build to a target picture
 
 From dream-loop (MIT). For a shot that is built (Blender, three.js, a game engine, code), not generated, make the target first: one still of exactly the frame the build has to reach. It is a reference only and never goes into the film.
@@ -81,7 +95,7 @@ From scenario-labs/skills (MIT).
 - **Keep a matched pair:** one picture that is the look and one close to it that is not, so the difference is named.
 - **Give the model 3 to 6 of them,** never the whole board.
 - **Turn each hate into a want:** "no glossy skin" becomes "matte skin with pores".
-- **With a style picture attached, drop style words** from the prompt; they fight it.
+- **With a style picture attached, keep style words short:** one line naming the material, no list of style words; a long list fights the picture.
 - **Score results against the board** on light, palette, line and surface, then in grey (does the value structure still read?) and at thumbnail size.
 - **Write the recipe down** once a result passes: the pictures, their jobs, the prompt and the model.
 - **Pinterest blocks agents.** Ask the maker to save the pictures. Open sources (museum CC0 collections, Openverse) keep their source links on the rights sheet.

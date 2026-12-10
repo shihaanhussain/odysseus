@@ -14,6 +14,7 @@ Unless the chosen style truly calls for it, none of these may appear:
 - **Motion:** everything springing in with the same overshoot, the same stagger on every list, a slide plus fade on every cut, a flash or whoosh on every cut, a slow push-in on every shot, nothing ever leaving the frame.
 - **Sound:** a whoosh on every cut, a generic synth bed that never changes, hits that land on round seconds instead of on the music.
 - **2026 defaults:** a cream page (#F4F1EA) with a serif and terracotta (#D97757); near-black with one accent; newspaper hairlines; tiny all-caps labels above headings; "A · B · C" lists; a trailing arrow on every link; 01/02/03 on things that are not a sequence; a plain pure black or pure white background. From huashu-design (MIT)
+- **Pixel art:** a purple and pink synthwave sunset with a striped sun and palms, a neon-rain alley, a glowing-mushroom forest, a cosy cottage with fireflies, a knight with a slime and a treasure chest, big-head chibi figures; a 1 px black outline round everything; airbrushed glows and lens flares; scanlines, colour fringing or grain over the pixels; a fixed 16-colour console palette with pure black and white; god rays and floating dust as decoration rather than as a light story. Fine when the brief asks for one; never as the starting point. From pixelcore (MIT).
 
 ## What to bring in
 

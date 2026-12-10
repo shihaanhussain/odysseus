@@ -80,7 +80,7 @@ Read with `guides/blender.md`, which holds the method, house rules, fixes and bu
   - or one subdivided plane with a Displace from a depth map.
 - **Light:** emissive planes (a photo is not relit). Sepia grade with a colour ramp if needed.
 - **Move:** dolly 10 % plus a slight sideways drift. The layers stay still; dust drifts.
-- **Pitfalls:** stretching at layer edges (keep the move small); holes behind cut-outs.
+- **Pitfalls:** stretching at layer edges (keep the move small); holes behind cut-outs; a wide landscape tears sooner than a room or a corridor; a depth map resized smoothly (use nearest), which leaves a halo of in-between depth around every edge. From playbanana3 (MIT).
 
 **Front-page reveal** (`newspaper-front-page-explainer`)
 - **Shows:** "the headline that changed everything". 5 s, 150 f.
@@ -118,7 +118,8 @@ Read with `guides/blender.md`, which holds the method, house rules, fixes and bu
 - **Build:**
   - a heightmap (the maker's, or generated) on a subdivided plane with Displace, or the A.N.T. Landscape add-on if installed;
   - mist is a volume with height-driven density;
-  - the route is a curve shrink-wrapped to the ground.
+  - the route is a curve shrink-wrapped to the ground;
+  - for an invented land: a 16-bit heightmap, eroded (gullies, scree under 38° slopes), rock on slopes over 36°, trees below about 62 % of the relief, snow above about 72 % (ideas only, from terrabanana).
 - **Light:** low warm sun, tinted sky. Finish 0.2 / 0.25.
 - **Move:** the camera follows a path curve (Follow Path) low over the ground. The route draws ahead of the camera.
 - **Pitfalls:** terrain edges in view (extend past the frame); mist hiding the horizon (keep it in the valleys).
@@ -489,6 +490,7 @@ Six seconds each, one thing that breaks a pattern. The method, the four kinds an
 Apply a mood after the set is lit and before the weather. A rainy night goes in this order: night light and fog (visibility 200 to 500 m), rain, wet surfaces and puddles, then lightning. Wet surfaces reflect every practical; that is what sells it. Numbers for fog, rain and lightning: `guides/blender.md`, Making it look filmed and Weather and atmosphere shots.
 
 - **Neon night** (`cyberpunk`, `neon-sign-light`). Moonless; a magenta and cyan rim pair; fog at 150 m visibility hugging 10 m height; a magenta city glow. Grade AgX - Punchy, bloom 0.6, saturation 1.1. Wet streets are half the look (wetness 0.7, puddles 0.5). Neon signs at emission 10 to 30, their spill on a light linked to the street. Check: every sign shows in a puddle.
+- **Neon city dressing** (`cyberpunk`, `cyberpunk-neon`, `night-city-aerial`). The look is in the clutter. Sagging cables between poles and buildings: 2 cm thick, sag about 0.12 m plus 2.5 to 5 % of the span. Rooftop AC units and water tanks; a glowing vending machine; shop shutters; red paper lanterns. Litter at true size: cigarette butts 17 cm, wet newspaper 55 cm, cups 15 cm, receipts 17 cm, petals near trees. Layers of depth across the frame: an elevated rail at 14 m and an expressway at 22 m, with far towers 150 to 520 m tall in a ring 450 m to 1.5 km out, windows only partly lit. Traffic signals on a 30 s cycle (green 14 s, amber 3 s), cars braking for the car ahead, never all moving at once. (From cybercity, no licence stated, so ideas only.)
 - **Horror** (`horror-low-key`, `fog-light`). Night; a low moon at 12° in a sickly cyan; fog at 35 m visibility hugging the ground (1.5 m). Grade AgX - High Contrast, saturation 0.55. One motivated source, such as a bulb whose strength is keyed with noise, within the three-flashes-a-second rule. Fog between the lens and the subject, the threat in silhouette. Check: one light source you can name.
 - **Underwater** (`underwater-sun-rays`). Sun at 70° through the surface; an even teal volume at 30 m visibility (8 m when murky), anisotropy 0.85. Grade AgX - Base Contrast, saturation 0.9. Fake caustics: an animated Voronoi driven by the frame, added as brightness on the floor or on a gobo in front of a spot. Floating dust and a blurred background. Check: the caustics move and the far wall fades to teal.
 - **Desert.** Sun at 45°, warm haze at 3 km, sand albedo 0.4 to 0.6 (sRGB). Grade AgX - Medium High Contrast with a warm white point. Heat shimmer: a Displace node in the compositor driven by small animated noise. Check: the shimmer sits only over hot ground, low in the frame.
@@ -606,6 +608,19 @@ Nearest styles `map-led` and `route-map`.
   4. The surprising consequence.
   5. Push back in to the start point, which now means something new.
 - **Data:** shapes and coastlines come from the maker's data or a cited public-domain source. Check every fact before the script.
+
+### Pop-up paper diorama
+
+From papercraft (MIT). Its Blender notes are marked untested by its author; prove them on one test card first.
+
+Nearest styles `pop-up-book-explainer`, `papercraft-render`, `handcrafted-miniature-world-tilt-shift-diorama`.
+- **Cards:** curves or meshes from cut outlines, Solidify at 1.5 to 3 % of the hero's height, the rim on its own material slot, darker than the face. Origin on the fold line, so each card turns on its crease.
+- **Material:** Principled BSDF, Roughness 1, Specular IOR Level 0, Sheen 0. A little translucency (0.1 to 0.3, warm by day, weak and cool at night) for back-lit glow. The print and the cut edge (thin dark line, pale highlight on the lit side only) are painted into the face texture.
+- **Light:** an Area key about a quarter of the scene's size, 45 to 65 degrees off the camera axis and 45 to 55 degrees up, and a warm frontal fill at a quarter to a third of it. Shadows take the world's colour, never grey.
+- **Lens:** 35 to 48 mm on the default 36 mm sensor at 16:9 (24 to 32 degrees vertical), 40 to 55 degrees down, the ground past every edge. Depth of field at a low f-stop on the subject; for a stronger tilt-shift band, a compositor Defocus node driven by a gradient mask mixed with Z.
+- **Motion:** keyframe each pivot's X rotation. Rise upright on frame 6 or 7, peak on frame 7, first dip on frame 9 or 10, still by frame 25 or 26 at 24 fps (frame 8, 8 or 9, and 31 or 32 at 30 fps). Fall: first contact on frame 14 (small) to 17 (large), still by frame 18 to 21. Wind sway from an F-curve noise modifier, 0.5 to 2.5 degrees.
+- **Grade:** AgX (or Filmic) Medium Low Contrast, then the mood's white-balance tint, a warm vignette (0.03 by day to 0.12 at night) and about 1 % grain.
+- **Shape:** as in `guides/tools/papercraft.md` "Films with it": flat print, ink-in, rises, idle life; reveal once; one committed move per shot.
 
 ### Stickman survival series ("Day 1")
 
