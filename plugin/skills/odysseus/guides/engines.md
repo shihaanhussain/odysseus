@@ -159,6 +159,13 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
 | **rea** (morluto) | MIT | Not a video tool: how a website or app does what it does, read from its code (`guides/tools/rea.md`) |
 | **archify** (tt-a1i) | Apache-2.0 | Software diagrams built from the real code, played as a walk-through clip for tech explainers and SaaS ads (`guides/tools/archify.md`) |
+| **3dviz-pro-max** (viettranx) | MIT | A catalog of measured 3D decisions for three.js and Blender scenes (`guides/tools/3dviz-pro-max.md`) |
+| **directing-stickman-videos** (kaomei) | MIT (music CC BY 4.0: credit it) | Stickman and whiteboard videos in 20 looks (`guides/tools/directing-stickman-videos.md`) |
+| **GameFactory-3A** (OpenDCAI) | Apache-2.0 (some generators paid, some weights non-commercial) | Game assets and playable scenes from a brief, for a game made or faked in a film (`guides/tools/gamefactory-3a.md`) |
+| **Holo Card Studio** (EverettFish) | MIT (sample art excluded) | Foil and lenticular collectible cards in Blender and the browser (`guides/tools/holo-card-studio.md`) |
+| **OpenMotion** (nexu-io) | Apache-2.0 | A motion-film studio with agent skills for directing, recreating and editing (`guides/tools/openmotion.md`) |
+| **pixelfx** (patch-gg) | MIT (its gallery font is not) | Ready-made pixel effects with acting: fire, magic, impacts, weather, UI (`guides/tools/pixelfx.md`) |
+| **Scenario** | Paid connector, free skills | Many paid AI models in one connector, plus free expert skills; price stated first (`guides/tools/scenario.md`) |
 | **dream-loop** (achimala) | MIT | Not films on its own: the build-to-a-target-picture loop with a blind judge, for any built 3D or code shot (`guides/tools/dream-loop.md`) |
 
 ## Connectors and helper skills around the film
