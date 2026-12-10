@@ -7,10 +7,10 @@
 //   POP      1-4 frames after a cut, part of the frame (1-60 %) changes 4x+ the shot's normal and stays: the cast or a prop
 //            appears after the set (an empty set flashes first).
 //   FREEZE   3+ identical frames inside a moving stretch.
-// Planned moments (a flash or light change on a strike word, a slow-motion hold) go in planned.json as seconds; a flag within
-// 0.15 s of one is accepted. Exit 2 when anything unplanned is found. Needs ffmpeg. Learned on Ramayana Part 1 (2026-12-09):
+// Planned moments (a flash or light change on a strike word, a slow-motion hold) go in planned.json, each with what was
+// checked (planned.mjs; a bare time is refused); a flag within 0.15 s of one is accepted. Exit 2 when anything unplanned is found. Needs ffmpeg. Learned on Ramayana Part 1 (2026-12-09):
 // grain stepping on 3s flickered the whole film and passed a full-frame flash check, a 1 fps sheet and a 12-frame caption check.
-import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/motioncheck.mjs film.mp4 [--planned planned.json] [--json out.json]'); process.exit(1); }
 const W = 216, H = 384, N = W * H, FPS = +(opt('fps') || 30), from = +(opt('from') || 0);
@@ -49,12 +49,12 @@ for (let c = 0; c + 1 < cuts.length; c++) {
 }
 // merge neighbours of the same kind (within 1 s) so one fault is one line
 const merged = []; for (const f of flags.sort((x, y) => x.t - y.t)) { const l = merged.findLast(m => m.kind === f.kind); if (l && f.t - l.to <= 1) { l.to = f.t; l.count++; } else merged.push({ ...f, to: f.t, count: 1 }); }
-const pf = opt('planned'), planned = pf && fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')) : [];
-const isPlanned = f => planned.some(p => p >= f.t - 0.15 && p <= f.to + 0.15);
+const pf = opt('planned'), planned = plannedOrExit(pf);
+const isPlanned = f => !!plannedFor(planned, f.t, f.to);
 const bad = merged.filter(f => !isPlanned(f));
 console.log(`${n} frames, ${cuts.length - 2} cuts. ${merged.length} motion flags, ${bad.length} unplanned.`);
 for (const f of merged) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t}${f.to > f.t ? '-' + f.to : ''} s${f.count > 1 ? ` (${f.count}x)` : ''}: ${f.note}`);
 const by = k => bad.filter(f => f.kind === k).length;
 if (bad.length) console.log(`\nFix: CADENCE ${by('CADENCE')} (make every overlay layer change every frame, or not at all), REPEAT ${by('REPEAT')} (re-render or retime the frame; never blend), POP ${by('POP')} (start the shot after the cast is in), FREEZE ${by('FREEZE')}.`);
 if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ frames: n, flags: merged, unplanned: bad }, null, 1));
-process.exit(bad.length ? 2 : 0);
+process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)

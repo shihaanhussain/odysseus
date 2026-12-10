@@ -1,11 +1,29 @@
 # Changelog
 
-## 3.75.0
+## 3.77.0
 
 - **Revisions rebuild only what changed** (from studying sculta's goal planner). New `rebuild.mjs`: a `rebuild.json` recipe names each product (render, overlay, mix, final), its command and its inputs. `plan` works back from the goals, fingerprints every input and lists the stale steps with the reason (an input changed, the command changed, the output was patched by hand, a step before it will rebuild); `run` builds only those and what follows them, in order, through `watch.mjs` where marked, and reuses the rest. A failed step stops the run and stays stale. Receipts live in `.rebuild/`, and every built output gets the build record `provenance.mjs check` reads. Silent when nothing changed: one line. Self-test in the harness.
 - **Fast revisions** section in `guides/remotion.md`: test a fix on its frame range, keep `public/` small (Remotion copies it on every render), splice a re-rendered stretch instead of re-rendering the film.
 - **Check you have all of it.** SKILL.md now ends with `End of SKILL.md.`; an agent whose copy lacks the line (a summary or a cut-short reload) reads the file before acting.
 - **`llms.txt`** at the repo root: a short machine-readable index of where to start, what to run and which checks matter.
+
+## 3.76.0
+
+Five lessons from finishing the Ramayana Part 1 Short, made generic:
+
+- **A path flag gets a second opinion from the source** (`scripts/pathcheck.mjs --source render.mp4`, guides/audit.md 1c). Every final frame is matched to its own source-render frame by sub-pixel phase correlation (crop row picked where the two agree best, the first frame after a seek skipped, cuts and unreadable frames split out, each reading the median of 5 frames). Source clean and a smooth drift with no step of 0.15 px a frame: "checker misread", with the numbers and a line ready for the planned list. A step: a REAL SLIP made after the render. The flag in the source too: fix the render. It also says when final and source cut on different frames. On the delivered Part 1 it returns "checker misread" for both the 27.8 s and 71.57 s flags, the verdicts that took hours by hand. Self-test: `node scripts/pathcheck.mjs test`.
+- **Overlay grain follows the picture** (`scripts/grainhold.mjs`, guides/audit.md 1b, guides/remotion.md): the picture's own move per frame decides; grain holds on runs of 6+ frames moving under the limit, keeps moving through identical frames mid-film (else FREEZE) and stays held on a still end card (else REPEAT). Writes one grain frame per film frame for the overlay. Self-test: `node scripts/grainhold.mjs test`.
+- **Planned moments need evidence** (`scripts/planned.mjs`, read by framegate, motioncheck, pathcheck, wobblecheck, rigidcheck and fit ghosts). Every exception says what was checked (`--planned "12.3=strike flash, frame strip checked"`, a planned.json of `{ t, why }`, or times with a `planned.why.txt` beside them); a bare time is refused, and so are "noise", "threshold edge" and "looks fine". A one-word reason is accepted only when it names an edit event (cut, flash, fade, title, caption), as a generator writes from the scene's own timing file. The real Part 1 list (640 moments) reads clean. Self-test: `node scripts/planned.mjs test`.
+- **Still things proven without the characters** (`scripts/rigidcheck.mjs`, guides/audit.md 1c, the maker's yes): the film rendered again with its cast hidden must show a clean camera path, nothing stepping on twos, and every tile-kick place stepped through by eye; the delivery gate needs its RIGID PASS. The tile check on a finished film became a pointer, because it reads characters on twos and two depths in one tile as kicks; a kick is now also confirmed in the tile's four quarters, and a tile too plain to confirm is listed as TILE-EDGE to look at.
+  `rigidcheck.mjs` now has a self-test (`node scripts/rigidcheck.mjs test`) and refuses a planned list without reasons.
+- **A storyboard in code from the cutouts** (`scripts/cutboard.mjs`, guides/storyboard.md): `pins.md` plus a cutout folder gives one frame per shot (a colour per set, the cast in pose and position, time, place and words), a contact sheet and `board.html`, with ffmpeg only: free, no image model. Ramayana Part 2's 51 shots board in under 10 s. Self-test: `node scripts/cutboard.mjs test`.
+- `scripts/phase.js`: the phase correlation shared by pathcheck --source and grainhold.
+- **Checkers no longer hang when run inside another checker.** motioncheck, pathcheck, wobblecheck and rigidcheck set their exit code and end on their own instead of calling process.exit() with output still in a pipe, and ffmpeg runs with -nostdin: nested under rigidcheck, wobblecheck stuck at exit about 1 run in 8 (40 of 40 stress runs pass now).
+
+## 3.75.0
+
+- **Pixel and paper styles get a free way to be made in code.** Two open-source (MIT) skills by xikhar join the tool advisor with a guide each: **pixelcore** (`guides/tools/pixelcore.md`), a WebGL2 engine that makes lit, layered pixel loops, playable levels and character sheets, light computed and snapped to a palette, for the 13 pixel styles; and **papercraft** (`guides/tools/papercraft.md`), pop-up paper dioramas built in three.js and rendered to a Reel, square or 4K with paper sounds, for the 12 paper, pop-up and diorama styles. **Papertrails**, the playable paper world papercraft was distilled from, is the quality bar for those styles and, with its licence line, a source of background plates. `advise.mjs` offers all three when the job names pixel or paper work.
+- **The launch film says 5,021.** The opening line was re-voiced in the same Fish voice, the old line lifted out of the mix with voice separation so the music under it stays, and the counter re-rendered (`docs/films/launch.mp4`).
 
 ## 3.74.2
 

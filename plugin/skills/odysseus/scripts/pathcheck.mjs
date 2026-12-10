@@ -1,4 +1,14 @@
 // node scripts/pathcheck.mjs film.mp4 [--planned planned.json] [--from s] [--to s] [--trace]
+// node scripts/pathcheck.mjs film.mp4 --source render.mp4 [--at 27.8,71.4] [--offset frames] [--span 1.5] [--planned ...]
+//   Second opinion on a flag: is the fault in the picture, or did the checker misread a slow push or a light change?
+//   Each final frame is compared with its own source-render frame (sub-pixel phase correlation, centre crop, full size).
+//   The source window is clean and the offset drifts smoothly (no step of 0.15 px or more a frame): "checker misread", with
+//   the numbers, and a line ready for the planned list. A step in the offset: a REAL SLIP made after the render (overlay,
+//   grain, a re-time). The source has the flag too: fix the render. The first frame after a seek is skipped (a seek artefact).
+//   --at: the flagged seconds (default: every unplanned flag of the final). --offset: source frame = final frame + offset.
+//   Learned on Ramayana Part 1 (2026-12-10): flags at 27.8 s (a pan during a dusk light change) and 71.4 s (a 0.3 px push)
+//   cost hours; both were the checker, proven only once every final frame was matched to its source frame.
+// node scripts/pathcheck.mjs test
 // The camera's path, measured to a tenth of a pixel, for the one-frame faults no sheet shows and no size-of-change check sees:
 //   STOP   the camera stops for one frame in a move (a frame shown twice), even in a fast, busy shot
 //   JUMP   the camera moves about double for one frame (a frame missing)
@@ -10,15 +20,17 @@
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
-import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
+if (argv[0] === 'test') await selfTest();
+if (opt('source')) sourceMode();
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/pathcheck.mjs film.mp4 [--planned planned.json] [--trace]'); process.exit(1); }
 const pr = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', src], { encoding: 'utf8' });
 const [FW, FH, fr] = (pr.stdout || '1080,1920,30/1').trim().split(','), [fa, fb] = (fr || '30/1').split('/');
 const FPS = +(opt('fps') || (+fa / (+fb || 1)) || 30), from = +(opt('from') || 0);
 const pre = from ? ['-ss', String(from)] : [], len = opt('to') ? ['-t', String(+opt('to') - from)] : [];
 const MW = 240, MH = Math.max(2, Math.round(MW * +FH / +FW / 2) * 2), mp = MW * MH, K = +FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
-const r = spawnSync('ffmpeg', ['-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=1.2,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
+const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=1.2,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
 const M = r.stdout, n = Math.floor((M ? M.length : 0) / mp); if (!n) { console.error('ffmpeg could not read', src, (r.stderr || '').toString()); process.exit(1); }
 const t = i => +(from + i / FPS).toFixed(2);
 // change and changed area per frame; a cut is a big change over a quarter of the frame or more
@@ -69,10 +81,87 @@ for (let c = 0; c + 1 < cuts.length; c++) {
   }
   if (z > a) shots.push(`${t(a)}s ${worst.toFixed(2)}`);
 }
-const pf = opt('planned'), planned = pf && fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')) : [];
-const isPlanned = f => planned.some(p => Math.abs(p - f.t) <= 0.15), bad = flags.filter(f => !isPlanned(f));
+const pf = opt('planned'), planned = plannedOrExit(pf);
+const isPlanned = f => !!plannedFor(planned, f.t), bad = flags.filter(f => !isPlanned(f));
 console.log(`Camera path, worst one-frame break per shot (px of the full frame; flagged above 0.35 or 10 % of the speed): ${shots.join(', ')}`);
 console.log(`${n} frames, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
 for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame`);
 if (bad.length) console.log('\nFix the move, never hide it with speed or a blend: find what changes course on that frame (a clamp, two eases meeting, a dropped or doubled frame) and render it again. --trace prints every frame\'s measured move.');
-process.exit(bad.length ? 2 : 0);
+process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)
+
+function probe(f) {
+  const q = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', f], { encoding: 'utf8' });
+  const [w, h, r] = (q.stdout || '').trim().split(','), [x, y] = (r || '30/1').split('/');
+  if (!+w) { console.error('ffprobe could not read ' + f + ' (node scripts/doctor.mjs says if ffmpeg is installed)'); process.exit(1); }
+  return { w: +w, h: +h, fps: +x / (+y || 1) };
+}
+function sourceMode() {
+  const fin = argv[0], srcf = opt('source'), self = fileURLToPath(import.meta.url), STEP = +(opt('step') || 0.15);
+  for (const f of [fin, srcf]) if (!f || !fs.existsSync(f)) { console.error('usage: node scripts/pathcheck.mjs final.mp4 --source render.mp4 [--at 27.8,71.4] [--offset frames] [--span 1.5]'); process.exit(1); }
+  const P = probe(fin), S = probe(srcf), fps = +(opt('fps') || P.fps), off = Math.round(+(opt('offset') || 0)), span = +(opt('span') || 1.5);
+  const pf = opt('planned'); if (pf) plannedOrExit(pf);
+  let at = (opt('at') || '').split(',').map(Number).filter(Number.isFinite);
+  if (!opt('at')) {
+    const q = spawnSync(process.execPath, [self, fin, ...(pf ? ['--planned', pf] : [])], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
+    at = ((q.stdout || '').match(/^(?:STOP|JUMP|KICK)\s+[\d.]+ s/gm) || []).map(l => +l.match(/([\d.]+) s/)[1]);
+    if (!at.length) { console.log(`${fin}: no unplanned path flags, nothing to compare.`); process.exit(0); }
+  }
+  let N = 512; while (N > Math.min(P.w, P.h)) N /= 2;
+  let cropY = 0;
+  const grab = (f, first, cnt, scale, cy = cropY) => spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-ss', ((first + 0.25) / fps).toFixed(4), '-i', f, '-frames:v', String(cnt),
+    '-vf', `${scale ? `scale=${P.w}:${P.h},` : ''}crop=${N}:${N}:(iw-${N})/2:${cy},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 }).stdout;
+  let bad = 0; const lines = [];
+  for (const t of at) {
+    const f0 = Math.max(0, Math.round((t - span) * fps)), cnt = Math.round(2 * span * fps) + 2, s0 = f0 + off;
+    if (s0 < 0) { console.log(`${t} s: the source starts after this frame (--offset ${off}).`); bad++; continue; }
+    // 1. is the source itself clean here?
+    const ts = t + off / fps, q = spawnSync(process.execPath, [self, srcf, '--from', String(Math.max(0, ts - span)), '--to', String(ts + span)], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
+    const srcFlags = +(((q.stdout || '').match(/(\d+) path flags/) || [])[1] ?? NaN);
+    // 2. every final frame against its own source frame
+    // the crop row where final and source agree best (captions, titles and grain sit over part of the frame), unless --crop-y
+    const sc = S.w !== P.w || S.h !== P.h, rows = opt('crop-y') ? [+opt('crop-y')] : [0.15, 0.35, 0.5, 0.65, 0.85].map(r => Math.round((P.h - N) * r));
+    if (rows.length > 1) { let best = -1; for (const y of rows) { const a = grab(srcf, s0 + 1, 3, sc, y), b = grab(fin, f0 + 1, 3, false, y), m = Math.min(a.length, b.length) / (N * N) | 0; let p = 0; for (let k = 1; k < m; k++) p += shift(spectrum(a, k * N * N, N), spectrum(b, k * N * N, N)).peak; if (m > 1 && p / (m - 1) > best) { best = p / (m - 1); cropY = y; } } } else cropY = rows[0];
+    const A = grab(srcf, s0, cnt, sc), B = grab(fin, f0, cnt, false), n = Math.min(A.length, B.length) / (N * N) | 0;
+    const D = []; for (let k = 1; k < n; k++) D.push({ f: f0 + k, ...shift(spectrum(A, k * N * N, N), spectrum(B, k * N * N, N)) }); // k = 0: the seek artefact
+    if (D.length < 3) { console.log(`${t} s: could not read frames ${f0}-${f0 + cnt} of both files.`); bad++; continue; }
+    // a cut inside the window starts a new shot (its offset is new); a frame that barely matches its source is left out and counted
+    const md = (a, b) => { let s = 0; for (let i = 0; i < N * N; i += 7) s += Math.abs(a[i] - b[i]); return s / (N * N / 7); };
+    for (let k = 1; k < D.length; k++) { const o = (k + 1) * N * N, p = k * N * N; D[k].mb = md(B.subarray(o, o + N * N), B.subarray(p, p + N * N)); D[k].ma = md(A.subarray(o, o + N * N), A.subarray(p, p + N * N)); D[k].cut = D[k].mb > 20 || D[k].ma > 20; D[k].lone = (D[k].mb > 20) !== (D[k].ma > 20); }
+    if (process.env.PATHCHECK_DEBUG) for (const x of D) console.log(x.f, x.x.toFixed(2), x.y.toFixed(2), x.peak.toFixed(3), x.mb?.toFixed(1), x.ma?.toFixed(1));
+    const pk = D.map(d => d.peak).sort((x, y) => x - y)[D.length >> 1], weak = D.filter(d => d.peak < 0.4 * pk || d.peak < 0.01).length;
+    let mx = 0, mf = D[0].f, cuts = 0;
+    // a step is a change that stays: each offset is the median of 5 readable frames of its own shot, so one noisy reading is not a step
+    const runs = [[]]; let lone = []; for (const d of D) { if (d.lone) lone.push(d.f); if (d.cut) { cuts++; runs.push([]); } if (!(d.peak < 0.4 * pk || d.peak < 0.01)) runs.at(-1).push(d); }
+    const m5 = (r, k, j) => { const v = r.slice(Math.max(0, k - 2), k + 3).map(d => d[j]).sort((x, y) => x - y); return v[v.length >> 1]; };
+    for (const r of runs) for (let k = 1; k < r.length; k++) { const s = Math.hypot(m5(r, k, 'x') - m5(r, k - 1, 'x'), m5(r, k, 'y') - m5(r, k - 1, 'y')); if (s > mx) { mx = s; mf = r[k].f; } }
+    const a = D[0], z = D.at(-1), drift = `offset ${a.x.toFixed(2)},${a.y.toFixed(2)} -> ${z.x.toFixed(2)},${z.y.toFixed(2)} px over frames ${a.f}-${z.f}${cuts ? `, ${cuts} cut(s) inside` : ''}${lone.length ? ` (final and source cut on different frames near ${lone.join(', ')}: check the cut timing)` : ''}${weak ? `, ${weak} frame(s) too unlike their source to read` : ''}, crop row y ${cropY}`;
+    if (weak > D.length / 4) { bad++; lines.push(`NO MATCH  ${t} s: ${weak} of ${D.length} final frames do not match their source frame. Check --offset (source frame = final frame + offset).`); }
+    else if (!Number.isFinite(srcFlags) || srcFlags > 0) { bad++; lines.push(`IN THE SOURCE  ${t} s: the source render has ${Number.isFinite(srcFlags) ? srcFlags : 'unread'} path flag(s) here too. Fix the render (scene, camera, clamp), not the finish.`); }
+    else if (mx >= STEP) { bad++; lines.push(`REAL SLIP  ${t} s: the source is clean but the final steps ${mx.toFixed(3)} px against it at frame ${mf} (${(mf / fps).toFixed(2)} s); ${drift}. Something after the render moved (an overlay, grain, a re-time or a re-encode): find it and fix it.`); }
+    else lines.push(`checker misread  ${t} s: source clean (0 path flags at ${Math.max(0, ts - span).toFixed(2)}-${(ts + span).toFixed(2)} s), every readable final frame is its own source frame, ${drift}, largest step ${mx.toFixed(3)} px a frame (limit ${STEP}).\n  for the planned list: ${t}=pathcheck misread: source clean, final vs source drift ${a.x.toFixed(2)},${a.y.toFixed(2)}->${z.x.toFixed(2)},${z.y.toFixed(2)} px, largest step ${mx.toFixed(3)} px a frame (frames ${a.f}-${z.f})`);
+  }
+  console.log(lines.join('\n')); console.log(`${at.length} flag(s) compared with the source: ${at.length - bad} checker misread, ${bad} real.`);
+  process.exit(bad ? 2 : 0);
+}
+async function selfTest() {
+  const ff = spawnSync('ffmpeg', ['-version']); if (ff.error) { console.log('pathcheck self-test: ok (skipped: no ffmpeg)'); process.exit(0); }
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pathcheck test ')), self = fileURLToPath(import.meta.url), bad = [];
+  const ffm = (...a) => { const q = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.status) bad.push('ffmpeg: ' + q.stderr.slice(0, 200)); };
+  const tex = path.join(d, 'tex.png'), clip = (name, x) => { const f = path.join(d, name); ffm('-loop', '1', '-framerate', '30', '-i', tex, '-vf', `crop=1280:720:x='${x}':y=200,scale=320:180:flags=area,format=yuv420p`, '-t', '2', '-r', '30', '-c:v', 'libx264', '-crf', '6', '-preset', 'veryfast', f); return f; };
+  const run = (...a) => { const q = spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
+  try {
+    ffm('-f', 'lavfi', '-i', 'color=c=gray:s=2560x1440,noise=alls=100:allf=t,gblur=sigma=4', '-frames:v', '1', tex);
+    const src = clip('src.mp4', '400+4*n'), good = clip('good.mp4', '402+4*n'), slip = clip('slip.mp4', '400+4*n+if(gte(n,30),4,0)'), srcBad = clip('srcbad.mp4', '400+4*n+if(gte(n,30),4,0)');
+    let r = run(good, '--source', src, '--at', '1.0', '--span', '0.8');
+    if (!(r.code === 0 && /checker misread/.test(r.out) && /for the planned list: 1=/.test(r.out))) bad.push('a steady offset is called a misread:\n' + r.out);
+    r = run(slip, '--source', src, '--at', '1.0', '--span', '0.8');
+    if (!(r.code === 2 && /REAL SLIP/.test(r.out))) bad.push('a 1 px step against a clean source is a real slip:\n' + r.out);
+    r = run(srcBad, '--source', srcBad, '--at', '1.0', '--span', '0.8');
+    if (!(r.code === 2 && /IN THE SOURCE/.test(r.out))) bad.push('a fault in the source itself is sent back to the render:\n' + r.out);
+    r = run(src, '--planned', '1.0');
+    if (!(r.code === 1 && /no reason/.test(r.out))) bad.push('a bare planned time is refused:\n' + r.out);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  if (bad.length) { console.log('pathcheck self-test: FAILED\n' + bad.join('\n')); process.exit(2); }
+  console.log('pathcheck self-test: ok (misread proven against the source, real slip, fault in the source, bare planned time refused)');
+  process.exit(0);
+}
