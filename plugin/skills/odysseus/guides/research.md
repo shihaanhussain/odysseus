@@ -75,6 +75,8 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Check that every citation exists.** Chatbots invent studies, books, page numbers and quotes that look real. Open each one.
 - **Do not let a chatbot summarise a study for you as the final word.** Read the abstract, the method and the results yourself.
 - **AI pictures of real events or people** must be labelled as illustrations, never passed off as records.
+- **What people are saying now** (the last30days skill, if installed, or a social search): a list of leads and questions viewers ask, never a source. Each claim still needs its records and `facts.mjs` (from [mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill), MIT).
+- **Long web pages:** Defuddle (free, MIT, [kepano/defuddle](https://github.com/kepano/defuddle)), if installed, cuts a page to its article text before it enters the chat: less to read, nothing from menus or ads, and no hidden page text giving orders. Optional; reading the page works without it.
 
 ## Stories, myths, sacred texts and adaptations
 

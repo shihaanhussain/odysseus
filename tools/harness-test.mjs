@@ -900,6 +900,26 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   run('brand: an unknown trade gets the closest one and says which', /closest|nearest|general/i, S('brand.mjs'), 'draft', path.join(root, 'brand-odd'), '--business', 'llama grooming', '--name', 'Fluff');
   refuse('brand: draft never overwrites a brand file the maker already has', /already|exists/i, S('brand.mjs'), 'draft', BR, '--business', 'bakery');
 }
+{ // short output, long logs: the helper writes the long log to the project and returns one line with its path
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const { logTo } = await import(new URL('../plugin/skills/odysseus/scripts/logs.js', import.meta.url));
+  const P = path.join(root, 'logs-proj'), line = logTo(P, 'render pass/1', 'frame 1\nframe 2\n\nframe 3\n');
+  T('logs: the long log goes to <project>/logs/<name>.log and one line says where', () => line.split('\n').length === 1 && /3 lines/.test(line) && fs.readFileSync(path.join(P, 'logs', 'render-pass-1.log'), 'utf8').includes('frame 3'));
+}
+{ // the awesome-claude-code list: only the creative-media and orchestration entries, only what is new since the last look
+  const AW = path.join(root, 'awesome'), ab = path.join(root, 'awesome-brain'); fs.mkdirSync(AW, { recursive: true });
+  const fx = path.join(AW, 'readme.md');
+  fs.writeFileSync(fx, '# Awesome\n\n## Tooling\n- [lint-thing](https://github.com/a/lint-thing) - lints\n\n## Creative Media\n- [motion-skills](https://github.com/iart-ai/motion-skills) - motion graphics skills\n- [vox-director](https://github.com/Alisa0808/vox-director) - collage explainers\n### Sub\n- [sub-tool](https://github.com/b/sub-tool) - nested\n\n## Agent Orchestration\n- [crew](https://github.com/c/crew) - teams\n\n## Hooks\n- [hooky](https://github.com/d/hooky) - hooks\n');
+  const env = { ...process.env, ODYSSEUS_BRAIN: ab, ODYSSEUS_AWESOME_FIXTURE: fx };
+  const aw = () => { const q = spawnSync(process.execPath, [S('toolbox.mjs'), 'awesome'], { encoding: 'utf8', env, cwd: root }); return { code: q.status, out: q.stdout + q.stderr } };
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const r1 = aw();
+  T('awesome: lists the Creative Media and Agent Orchestration entries (sub-sections too), not the other sections', () => r1.code === 0 && /motion-skills/.test(r1.out) && /vox-director/.test(r1.out) && /sub-tool/.test(r1.out) && /crew/.test(r1.out) && !/lint-thing/.test(r1.out) && !/hooky/.test(r1.out));
+  T('awesome: each entry comes with the vet and tip commands, never an install', () => /toolbox\.mjs (vet|tip)/.test(r1.out) && !/npm i|git clone|install it/i.test(r1.out));
+  T('awesome: a second look shows nothing new', () => /nothing new/i.test(aw().out));
+  fs.appendFileSync(fx, '\n## Creative Media 2\n- [fresh-one](https://github.com/e/fresh-one) - new\n');
+  T('awesome: an entry added later is the only one shown', () => { const r = aw(); return /fresh-one/.test(r.out) && !/motion-skills/.test(r.out) });
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

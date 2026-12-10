@@ -97,6 +97,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Scales Blender MCP** (fuckscales) | MIT | A Blender connector that builds, checks and renders a shot (`guides/tools/scales-blender-mcp.md`) |
 | **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
 | **rea** (morluto) | MIT | Not a video tool: how a website or app does what it does, read from its code (`guides/tools/rea.md`) |
+| **archify** (tt-a1i) | Apache-2.0 | Software diagrams built from the real code, played as a walk-through clip for tech explainers and SaaS ads (`guides/tools/archify.md`) |
 
 ## Connectors and helper skills around the film
 
