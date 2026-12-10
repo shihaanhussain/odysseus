@@ -67,7 +67,7 @@ export const JOBS = [
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
   ['music', 'free libraries (YouTube Audio Library, Pixabay), a simple bed made in code with sound.mjs, or a score written as notes with compose.mjs (MIDI, WAV and stems, chiptune too)', 'a music generator (ElevenLabs, Suno)'],
-  ['music on your own graphics card', 'ACE-Step through ComfyUI (local.mjs, guides/local-ai.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
+  ['music on your own graphics card', 'music.mjs make: ACE-Step, YuE or HeartMuLa through ComfyUI, or acestep.cpp with no Python; takes ranked, stems split, a song card (guides/sound.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],

@@ -546,6 +546,25 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=0.5', '-f', 'lavfi', '-i', 'sine=f=523.25:d=0.5', '-f', 'lavfi', '-i', 'sine=f=659.26:d=0.5', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1', path.join(Q, 'hum.wav')]);
   run('compose: a hummed line is heard back as notes', /3 notes: A4 C5 E5/, S('compose.mjs'), 'hear', path.join(Q, 'hum.wav'), '--out', path.join(Q, 'hum.mid'));
 }
+{ // songs on your own machine: takes from any music engine ranked, stems split, a song card; a licence-safe track picked from the maker's library
+  const Mu = path.join(root, 'music'); fs.mkdirSync(Mu, { recursive: true });
+  // a stand-in music engine: seed 3k+0 a steady 120 bpm track, 3k+1 half silent, 3k+2 too short
+  fs.writeFileSync(path.join(Mu, 'engine.mjs'), `import { spawnSync } from 'node:child_process'; const [,, out, secs, seed] = process.argv; const k = Number(seed) % 3, d = k === 2 ? Number(secs) / 3 : Number(secs);
+const beat = "if(lt(mod(t\\\\,0.5)\\\\,0.05)\\\\,0.8*sin(2*PI*80*t)\\\\,0)+0.2*sin(2*PI*220*t)", e = k === 1 ? \`if(lt(t\\\\,\${d / 2})\\\\,\${beat}\\\\,0)\` : beat;
+spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:s=44100:d=\${d}\`, out]);`);
+  process.env.ODYSSEUS_MUSIC_CMD = JSON.stringify([process.execPath, path.join(Mu, 'engine.mjs'), '{out}', '{seconds}', '{seed}']);
+  fs.writeFileSync(path.join(Mu, 'demucs.mjs'), "import fs from 'node:fs'; import path from 'node:path'; const a = process.argv.slice(2), o = a[a.indexOf('-o') + 1], f = a.at(-1), d = path.join(o, 'htdemucs', path.basename(f, path.extname(f))); fs.mkdirSync(d, { recursive: true }); for (const s of ['vocals', 'no_vocals']) fs.copyFileSync(f, path.join(d, s + '.wav'));");
+  process.env.ODYSSEUS_DEMUCS = JSON.stringify([process.execPath, path.join(Mu, 'demucs.mjs')]);
+  run('music: three takes made and ranked, the steady full one first', /3 takes[\s\S]*best: take 3 \(seed 3\)/, S('music.mjs'), 'make', '--prompt', 'warm lo-fi bed, soft drums', '--seconds', '6', '--takes', '3', '--seed', '1', '--out', path.join(Mu, 'bed'));
+  { const card = fs.existsSync(path.join(Mu, 'bed', 'song-card.md')) ? fs.readFileSync(path.join(Mu, 'bed', 'song-card.md'), 'utf8') : '', ok = /warm lo-fi bed/.test(card) && /half silent|silent/.test(card) && /too short/.test(card) && fs.existsSync(path.join(Mu, 'bed', 'best.wav')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' music: the song card says why each take lost, and best.wav is kept'); }
+  run('music: stems split when a splitter is set up', /stems: vocals, no_vocals/, S('music.mjs'), 'stems', path.join(Mu, 'bed', 'best.wav'));
+  delete process.env.ODYSSEUS_MUSIC_CMD; delete process.env.ODYSSEUS_DEMUCS;
+  const lib = path.join(Mu, 'library'); fs.mkdirSync(lib, { recursive: true });
+  for (const [f, bpm] of [['a.wav', 90], ['b.wav', 120], ['c.wav', 120], ['d.wav', 120]]) spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=if(lt(mod(t\\,${60 / bpm})\\,0.05)\\,0.8*sin(2*PI*80*t)\\,0):s=44100:d=40`, path.join(lib, f)]);
+  fs.writeFileSync(path.join(lib, 'licences.csv'), 'file,licence,source,commercial\na.wav,CC-BY 4.0 (credit: Ann),freemusicarchive.org,yes\nb.wav,CC0,pixabay.com,yes\nc.wav,personal use only,a friend,no\n');
+  run('music: a licence-safe track picked from the library for the tempo and length', /pick: b\.wav[\s\S]*CC0[\s\S]*1 track has no licence row/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '30', '--money', 'yes');
+  refuse('music: nothing picked when no listed track may be used', /no track/, S('music.mjs'), 'find', lib, '--bpm', '120', '--seconds', '60', '--money', 'yes');
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

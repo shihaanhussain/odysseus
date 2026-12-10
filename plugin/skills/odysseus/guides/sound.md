@@ -93,6 +93,22 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 4. **Leave room for the voice:** music with a lot of energy in the middle frequencies (guitars, synth pads) muddies speech. Simple music works best.
 5. **Silence is music too.** Drop it out one beat before the big reveal.
 
+### Songs on your own machine
+
+A song with vocals, a score or a bed, made free on the maker's own computer, with nothing uploaded:
+
+```
+node scripts/music.mjs make --prompt "warm lo-fi bed, soft drums, no vocals" --seconds 60 --takes 3 --out music
+```
+
+- **The engine:** a ComfyUI template named `song` (ACE-Step 1.5, YuE, HeartMuLa: export the workflow, then `local.mjs templates add song <file> --slots prompt=...,lyrics=...,seconds=...,seed=...`), or any music program set in `ODYSSEUS_MUSIC_CMD` as a JSON list with `{out}`, `{prompt}`, `{lyrics}`, `{seconds}` and `{seed}` in it (acestep.cpp needs no Python). `--lyrics lyrics.txt` for a song with words.
+- **Takes, ranked:** each take is measured for length against the ask, long silences, loudness and clipping. `best.wav` is kept and `song-card.md` says why each other take lost. Listen to the best before it goes under the film.
+- **Stems:** `node scripts/music.mjs stems best.wav` splits the vocals from the rest with Demucs (free, Python; ask before installing), for lyric timing and for a bed under a voice.
+- **A track from your own library:** `node scripts/music.mjs find <folder> --bpm 120 --seconds 30 --money yes` picks the track nearest the tempo that is long enough and that `licences.csv` (file, licence, source, commercial) allows. A track with no row is never picked.
+- **Licences:** each music model has its own; check its row in guides/local-ai.md before money is made, and keep the song card with the rights sheet.
+
+Built from: [AgriciDaniel/claude-music](https://github.com/AgriciDaniel/claude-music), [kanaworksai-hue/audio-studio-mcp](https://github.com/kanaworksai-hue/audio-studio-mcp), [HamSanders/soundbox](https://github.com/HamSanders/soundbox), [inikolax/remiqora](https://github.com/inikolax/remiqora), [rabbitfiremediacreation/music-generator](https://github.com/rabbitfiremediacreation/music-generator) (acestep.cpp, no Python), [scragnog/HOT-Step-CPP](https://github.com/scragnog/HOT-Step-CPP), [timoncool/YuE2-Studio](https://github.com/timoncool/YuE2-Studio), [barbarabax/sonora-studio](https://github.com/barbarabax/sonora-studio), [victorcampeanu/OpenSuno-YuE2](https://github.com/victorcampeanu/OpenSuno-YuE2), [strnad/HeartMuse](https://github.com/strnad/HeartMuse), [DamaizLabs/lanternist](https://github.com/DamaizLabs/lanternist), [hamen/app-promo-reel](https://github.com/hamen/app-promo-reel) (ranking takes), [rsxdalv/TTS-WebUI](https://github.com/rsxdalv/TTS-WebUI), [adambenhassen/minimax-music-ui](https://github.com/adambenhassen/minimax-music-ui), [aivrar/LocalSoundsAPI](https://github.com/aivrar/LocalSoundsAPI), [AaronZ345/VersBand](https://github.com/AaronZ345/VersBand) and [js713-lab/sonic-match-mcp](https://github.com/js713-lab/sonic-match-mcp) (licence-safe picks) (MIT); [leemysw/yovoice](https://github.com/leemysw/yovoice), [multimodal-art-projection/YuE](https://github.com/multimodal-art-projection/YuE), [HeartMuLa/heartlib](https://github.com/HeartMuLa/heartlib), [prabal-rje/latentscore](https://github.com/prabal-rje/latentscore) and [NoizAI/YuE2-Turbo](https://github.com/NoizAI/YuE2-Turbo) (Apache-2.0); ideas only: [pierrecinema/ai-music-studio](https://github.com/pierrecinema/ai-music-studio) (GPL-3.0), [calesthio/Resonant](https://github.com/calesthio/Resonant), [igrbible/Ruach_Studio](https://github.com/igrbible/Ruach_Studio) and [MAz-Codes/Fragmenta](https://github.com/MAz-Codes/Fragmenta) (AGPL-3.0), [fspecii/ace-step-ui](https://github.com/fspecii/ace-step-ui), [derek-zhuolin/motion-skill](https://github.com/derek-zhuolin/motion-skill), [yeufonic/yeufonic](https://github.com/yeufonic/yeufonic), [Akillll-DuoHe/fy-code-animation](https://github.com/Akillll-DuoHe/fy-code-animation), [innermost47/obsidian-neural](https://github.com/innermost47/obsidian-neural) and [mainza-ai/milimomusic](https://github.com/mainza-ai/milimomusic) (no clear licence).
+
 ### A score in notes
 
 A score written as notes, free and offline, that stays editable: change a chord, not a whole song.
