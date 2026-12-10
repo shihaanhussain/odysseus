@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.93.0
+
+- **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
+
 ## 3.92.0
 
 - **Script rhythm, measured:** `script.mjs --check` prints each script's shape (S = 5 words or fewer, M = 6 to 9, L = 10 or more) and flags 4 or more sentences in a row with no short line (flat) or with only short lines (choppy). The fix is long, short, long, short, with a short line of 5 words or fewer between the long ones. After a lesson by @ginyboi on TikTok, who credits Kallaway; the video's own before and after are the harness test.
