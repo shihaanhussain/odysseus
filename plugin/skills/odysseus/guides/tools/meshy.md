@@ -18,6 +18,18 @@
 - **Toon look** for anime and stylised characters (EEVEE): Principled BSDF into Shader to RGB, into a Color Ramp set to Constant with a white stop near 0.045, as the factor of a Mix. Feed the texture through two Hue/Saturation/Value nodes, value about 1.8 for the lit side and 0.4 for the shadow side, into the Mix. Match the finish to the film's look (`guides/blender.md`).
 - **Extra bones** (a tail, a cape, a jaw or beak): add them on top of the Mixamo rig and leave every `mixamorig` bone untouched, so stock motions still fit.
 
+## Props through the API (no website)
+
+For a prop rather than a character, Meshy has a REST API (facts checked against the kevinbadi/blender-skills repo). It costs credits like the website: quote and get a yes first (`spend.mjs --check`). The key lives in the `MESHY_API_KEY` environment variable, never in a file or a chat.
+
+- **One picture:** POST `https://api.meshy.ai/openapi/v1/image-to-3d` with `image_url` (a public link or a `data:image/png;base64,…` data URI).
+- **Up to four pictures of the same object:** POST `…/openapi/v1/multi-image-to-3d` with an `image_urls` array of 1 to 4. Front, back and both sides are best, with the same light and a plain background. More than four gains little.
+- **Settings:** `ai_model` meshy-6 (or meshy-5, `latest`); `enable_pbr: true`; `should_texture: true` (texturing costs extra); `topology` `triangle` (default) or `quad`; `should_remesh` with `target_polycount` 100 to 300,000 (30,000 is a good prop); `symmetry_mode` auto; `remove_lighting: true` (no light baked into the texture); `target_formats: ["glb"]`. Image-to-3D also takes `model_type: lowpoly`; multi-image also takes `image_enhancement`.
+- **Big requests:** base64 pictures are too long for a command line. Write the request to a JSON file and post it with `-d @request.json`.
+- **Polling:** the reply is `{"result": "<task id>"}`. GET the same path plus `/<task id>` every 10 to 15 s. PENDING shows the queue position in `preceding_tasks`, IN_PROGRESS shows `progress` in percent, SUCCEEDED gives `model_urls.glb`, FAILED gives `task_error.message`.
+- **Errors:** 402 is out of credits (tell the maker; never top up), 429 is rate limited (wait and retry), 400 is a bad picture count, format or link.
+- **After download:** `glb.mjs info` and `glb.mjs blender --height` (`guides/tools/blender.md`), then fix the dotty normal maps (`guides/blender.md`, Product shots).
+
 ## Pitfalls
 
 Fingers fused into a mitten (no top view, or fingers not spread in it); a mesh too heavy to animate (use the low-poly option); a weapon in the hand at T-pose (it fuses to the hand: sheathe it, add it as a prop later); a different character in the top view (check it against the front before the mesh); knees and elbows that crumple when bent (clean the topology with QRemeshify before rigging, `guides/tools/blender.md`).

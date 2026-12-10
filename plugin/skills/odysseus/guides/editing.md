@@ -106,6 +106,12 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 | Cross-cutting | Two places or times alternate | Tension, non-linear stories |
 | Montage | Many short images compress time | Training, a journey, a build |
 
+### Cutting a story from multi-shot clips
+
+- **The voice is the clock.** Lay the voice first and never speed it up or cut it to fit. Pictures move to the voice, never the other way round.
+- **Split every clip into its shots first.** A batch clip holds several scenes. Run `node scripts/framegate.mjs cuts clip01.mp4 --into edit.json --name c01` on each clip so every piece you take stays inside one shot (`framegate.mjs edl` refuses any that does not). Never just join the clips end to end.
+- Place each shot under the words that mean it. Trim the morph or transition frames at each cut. Hold longer on the moments that hurt, go faster on action and wins, and let the last shot hold a beat after the last word.
+
 ## Continuity across the cut
 
 The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`) carries what every scene inherits: who is there, what they wear and hold, which side the light comes from, which way they face, the time of day. Every change between scenes needs a Note that says how it happened on screen (she sets the hammer down; a caption says four hours later). The editor checks both sides of every cut against it: outfit, direction, stage of work and light side agree, or the jump is one a viewer can account for. Big films ship continuity errors because this sheet was skipped on the day; here the watchdog refuses a board without it.
@@ -127,6 +133,8 @@ Some tricks are made in the edit. Each has a full recipe (`node scripts/camera.m
 - **Speed ramp:** render 2 to 5 times the timeline rate, ramp 1x to 0.25x to 1x, the slowest frame on the contact.
 - **Freeze frame:** pick a sharp frame with eyes open, hold 1 to 3 s; room tone drops out.
 - **Hidden cuts in a oner:** join only where the whole frame is dark, blurred or covered by something passing, with one sound bed across.
+- **Match-cut check:** export the last frame before and the first frame after every match cut and lay them over each other at half opacity (`guides/blender.md`); a double outline means the incoming shot moves. For three worlds cut at 2 s and 4 s, check both pairs.
+- **Action replay:** a mechanism's last stretch can be shown once more in close-up, at the same speed, after the wide.
 
 ## Zoom and camera in the edit
 
@@ -145,7 +153,7 @@ Every cover shot must add something the words do not say: the proof, the thing n
 | Burned-in captions, two to four words | Shorts and clips; high in the safe area, out of the buttons |
 | Subtitle file | Long videos, stories, films; turned on by the viewer |
 | Key words and numbers | Talking heads, explainers, reviews |
-| Lower thirds | Names in interviews and documentaries, once per person |
+| Lower thirds | Names in interviews and documentaries, once per person; in over 0.3 to 0.9 s, out in 0.4 s (see `guides/captions.md`) |
 | Labels inside the art | Drawn explainers |
 | Title and chapter cards | Long videos, lists, trailers |
 
