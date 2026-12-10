@@ -141,6 +141,7 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 | Verdict first (verdict-first) | First video | Reviews, comparisons |
 | Day or journey (journey) | First video | Vlogs, travel, routes |
 | Modern story arc, in loops (modern-arc) | Getting good | Shorts that must hold every second; long videos, a loop per section |
+| Open and close loops (open-close) | Getting good | Shorts told in short lines: every answer opens the next "wait, what?" |
 | Explainer curve (explainer-curve) | Getting good | How and why videos |
 | But and therefore (but-therefore) | Getting good | Anything that feels like a list |
 | Story circle (story-circle) | Getting good | Character stories. See `story-circle`. |
@@ -163,6 +164,51 @@ Old stories climb slowly to one climax. Short videos cannot wait. Start at 70 ou
 4. **Rehook:** answer part of it and open the next question straight away.
 
 Put the biggest change of picture, camera or sound on each headfake. Several loops make the video; the last one closes with the payoff.
+
+### Viral styles: the menu
+
+When the maker asks which viral style to use, or how to make a video hold, show this menu: every style with what it does and what it is best for, then recommend one for their topic. The opening (triple hook) goes on top of any body style.
+
+| Viral style (id) | What it does to the viewer | Best for |
+|---|---|---|
+| Triple hook (opening, always) | Context, lean, snapback in the first 3 seconds: they know what it is, feel pushed one way, then get pulled the other way and stay. | The first 3 s of every video |
+| Modern story arc (modern-arc) | Starts at 70 out of 100 and peaks every 10 to 15 s: stakes, question, headfake, rehook, in loops. | Shorts and long videos with a story |
+| Open and close loops (open-close) | Every line answers the last question and opens a new one, every 3 seconds or so: they "physically can't leave". | Talking heads, podcasts, stories in short lines |
+| Dopamine ladder (no id: a pace rule on top of any shape) | A small new reward every few seconds: a picture change, a sound hit, a reveal, the next answer. A teaching picture, not measured science (see "What is proven" above). | Fast Shorts that must never go flat |
+| But and therefore (but-therefore) | Every beat is joined by "but" or "therefore", never "and then", so each line causes the next. | Anything that feels like a list |
+| Mystery (mystery) | An odd fact, clues, a false answer, then the real one. | True crime, unsolved history |
+| Comedy escalation (escalation) | Each beat bigger and stranger than the last. | Sketches, skits |
+
+When the maker picks a style, `script.mjs --method <id>` gives its beats for their length, and `--check` holds the script to it. A style that came from a studied video (open-close below) is copied exactly: its story shape, its timing and its look. Only the subject and the words become the maker's.
+
+### Open and close loops
+
+Studied frame by frame on 2026-12-10 (a 54.6 s TikTok podcast clip teaching the method by using it on the viewer; brain study #9). The idea: say something that makes people go "wait, what?", so they stay to find out; answer it, and that answer makes them go "wait, what?" again; over and over.
+
+**The story, exactly as measured:**
+- 0-3.6 s: the question and the name of the method ("How do you make a video go viral?" "Open and close loops.").
+- 3.6-20 s: the explanation in one-line turns between two people.
+- 20-22.8 s: one person admits they are lost and asks for an example. This is the only full-frame shot.
+- 22.8-43 s: a live demo. A chain of statement, question, answer that opens the next question: missing for two days, car at the airport, a one-way ticket to Vegas, to marry a girl. A new loop about every 3 s.
+- 43-52.6 s: the payoff turned on the viewer ("See, you're still hooked"; "if you stay to the end, it worked on you too").
+- 52.6 s: the call to follow.
+- 212 words a minute, no pauses, 23 shots, a cut on almost every speaker change (24 cuts a minute).
+
+**The look, to copy when this style is chosen:**
+- Off-white paper background for the whole frame.
+- The speakers in a rounded-corner card in the upper half, cutting between the two on every line.
+- Under the card, the line as a big bold black caption with one key word in red.
+- Under the caption, a minimal black ink pictogram on one thin ground line, drawn new for each line. Examples: two rings labelled CLOSED (black) and OPEN (red, broken); silhouettes with a thought bubble, a "?" or a "!"; then a person, a car, a plane and a ring travelling along the line, with a small caps label (2 DAYS, AIRPORT, VEGAS, THE GIRL).
+- A red broken ring at the right edge: the open loop still waiting. It becomes a fishhook on "still hooked".
+- At the end, a phone screen showing YOUR SHORT, LINE 1, LINE 2, each line tagged QUESTION.
+- One accent colour (red) and nothing else.
+
+**Script rules (checked):** mark every question `[OPEN: x]` and its answer `[CLOSE: x]`. `script.mjs --check --story` fails on:
+- a loop opened and never closed;
+- a close with nothing opened before it;
+- a close that does not open the next loop on the same or the next line, except on the last line.
+
+Each line is one short sentence, about 2.5 s. Use the maker's own true chain of facts, never an invented one about a real person.
 
 ### Five things every story needs online
 

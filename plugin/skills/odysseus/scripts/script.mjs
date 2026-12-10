@@ -133,6 +133,18 @@ else {
   if (sudden.length) story(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
   if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
 }
+// Open and close loops (guides/script.md, "Open and close loops"): every [OPEN: x] is closed later by a [CLOSE: x], and every
+// close but the last line's reopens something on the same or the next line, or the chain breaks and the viewer leaves there.
+const loops = [...raw.matchAll(/\[(OPEN|CLOSE):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), line: raw.slice(0, m.index).split('\n').length }));
+if (loops.length) {
+  const opens = loops.filter(l => l.kind === 'OPEN'), closes = loops.filter(l => l.kind === 'CLOSE'), lastLine = Math.max(...loops.map(l => l.line));
+  const hanging = opens.filter(o => !closes.some(c => c.key === o.key && c.line >= o.line)), early = closes.filter(c => !opens.some(o => o.key === c.key && o.line <= c.line));
+  const breaks = closes.filter(c => c.line < lastLine && !opens.some(o => o.line >= c.line && o.line <= c.line + 1));
+  if (hanging.length) story(`Opened but never closed: ${hanging.map(o => o.key).join(', ')}. Answer each question you open, or the viewer feels cheated.`);
+  if (early.length) story(`Closed but never opened: ${early.map(c => c.key).join(', ')}. Open the question first.`);
+  if (breaks.length) story(`The loop chain breaks after: ${breaks.map(c => c.key).join(', ')}. The answer must open the next "wait, what?" on the same or the next line.`);
+  if (!hanging.length && !early.length && !breaks.length) ok(`${opens.length} loop${opens.length === 1 ? '' : 's'}, each answered, each answer opening the next.`);
+}
 // No info-dumps: characters never tell each other what both already know
 if (/\bas (you|we) (both )?know\b/i.test(spoken)) story('"As you know..." is an info-dump: characters telling each other what both know. Show the fact in a picture or through conflict.');
 // Bookend: the ending echoes the opening (guides/script.md, "Four more story rules")

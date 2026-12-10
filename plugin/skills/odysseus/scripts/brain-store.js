@@ -58,11 +58,19 @@ export function remember(d, type, text, { about = null, source = null } = {}) {
 }
 const STOP = new Set('the and for with that this from into about what when your have has was are but not you its our'.split(' '));
 const terms = q => [...new Set((q.toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(w => w.length > 2 && !STOP.has(w)))].slice(0, 12);
+// keyword ranking (BM25): a rare word that matches outweighs a common one, short notes are not drowned by long ones,
+// and "renders", "rendered", "rendering" all meet "render". Every note is searched, not only the newest 500.
+const stem = w => w.length > 4 ? w.replace(/(ings?|edly|ed|ly|es|s)$/, '') : w;
+export function rank(docs, q, textOf, limit = 12) {
+  const t = terms(q).map(stem); if (!t.length) return docs.slice(0, limit);
+  const toks = docs.map(x => (textOf(x).toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).map(stem));
+  const avg = toks.reduce((s, x) => s + x.length, 0) / (toks.length || 1) || 1, N = docs.length;
+  const idf = Object.fromEntries(t.map(w => { const n = toks.filter(x => x.includes(w)).length; return [w, Math.log(1 + (N - n + .5) / (n + .5))] }));
+  return docs.map((x, i) => ({ x, s: t.reduce((s, w) => { const f = toks[i].filter(k => k === w).length; return s + (f ? idf[w] * f * 2.2 / (f + 1.2 * (.25 + .75 * toks[i].length / avg)) : 0) }, 0) }))
+    .filter(r => r.s > 0).sort((a, b) => b.s - a.s || (b.x.at || 0) - (a.x.at || 0)).slice(0, limit).map(r => r.x);
+}
 export function recall(d, q = '', limit = 12) {
-  const all = d.prepare('SELECT * FROM memory ORDER BY at DESC LIMIT 500').all(), t = terms(q);
-  if (!t.length) return all.slice(0, limit);
-  return all.map(m => ({ m, s: t.filter(w => (m.text + ' ' + (m.about || '') + ' ' + m.type).toLowerCase().includes(w)).length }))
-    .filter(x => x.s).sort((a, b) => b.s - a.s || b.m.at - a.m.at).slice(0, limit).map(x => x.m);
+  return rank(d.prepare('SELECT * FROM memory ORDER BY at DESC').all(), q, m => m.text + ' ' + (m.about || '') + ' ' + m.type, limit);
 }
 
 // ---- taste: decaying yes/no per style or pick

@@ -4,6 +4,10 @@ Learned making three inked explainer Shorts, where this pass (jitters, dead fram
 
 The rule: **numbers say where to look, the eye decides.** Every flag gets looked at on a picture; every picture gets read against its words.
 
+<!-- contents -->
+**Contents:** 0. Against the plan first: pins, cast sheets, order (guides/pins.md) · 1. Frames, before the finish pass (fixes are cheapest here) · 2. Picture against line (the story) · 3. The finished file · 4. Words and sound · 5. Hand-over · Full shot-by-shot checklist · The gate that refuses
+<!-- /contents -->
+
 ## 0. Against the plan first: pins, cast sheets, order (guides/pins.md)
 
 The audit measures the film against what was planned, not against taste. The plan is `board/pins.md` (what the picture must be at each exact second), `cast/` (one sheet per main character, side character and recurring model) and `board/order.json` (the strict order of every shot and pin). No pins or no order means the film cannot be audited: make them first.
@@ -82,10 +86,14 @@ node scripts/qc.mjs film.mp4 --project <folder>                         # flashi
 - Frame count = the edit's frames; the right size and frame rate; the ending lands (title card or last line finished, not cut off).
 - Measure the delivered file, not its sources: an AAC track peaks higher than the WAV it was made from, and a sound track a little shorter or later than the picture drifts every cue after it. `delivercheck.mjs` decodes every packet (`-xerror`), compares the picture with the planned length and the sound's start and end with the picture's, and measures true peak on the encoded sound.
 - Every hold longer than 2.5 s must move (camera or cast); check it on the sheet.
+- The picture itself: `node scripts/picturecheck.mjs film.mp4 --planned film.planned.json` (exit 2 = fault) flags DARK (0.5 s+ nearly black and empty: a cast that warped out), VOID (2 s+ flat top third: a missing sky), EDGE (black bars or a shake strip at an edge) and TINT (the whole frame's colour leaps and back inside one shot). Before render, `node scripts/picturecheck.mjs --fringe cutouts/` flags cutouts with a white halo inside the alpha edge. Look at every flag's frame; a meant blackout goes in `planned.json`.
 
 ## 4. Words and sound
 - Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.
 - Every big story beat has its sound (a god's thunder, a door, a splash), under the voice, never over it. Flashes stay under 3 a second.
+- Names heard, not trusted: `node scripts/transcript.mjs film.mp4 script.txt` reads `say.md` and fails (`NAME "x" not heard`, exit 2) when a name the script uses is not heard near its place, by spelling or by its sound.
+- Captions against the script: `node scripts/captions.mjs --check out.ass --script script.txt` fails (`CAPTION "x" shown as "y"`, exit 2) on any name or number missing or misspelt; other word differences are warnings.
+- Bands: `node scripts/bandcheck.mjs film.mp4 [--watermark "@name"]` fails when the watermark is not read in its band every 5 s (`channel.json` "watermark", "watermarkBand"; no OCR is a fail, never a pass) or the caption band goes soft against the picture at its edges (CAPTIONBAND).
 
 ## 5. Hand-over
 Show the maker the film with a plain list: what the audit found, what was fixed, the numbers (frames, longest silence, loudness), what you checked and what you could not, and any judgement call as one question. Most assistants cannot hear: the numbers show that cues land and levels are safe, never whether an impact feels right or one sound buries another. If nobody listened, say the balance and feel are unheard. A "no" reopens that part; run the audit again after the fix.

@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.76.0
+
+- **Blind-spot audit: 20 faults planted in a finished Short, 8 passed every check; now all are caught.** Three ways in: every check read in code, every fault that ever reached the maker matched to a check, and the planted-fault test. Fixed:
+  - **`delivercheck.mjs`** now also checks the file spec (platform size or `--size`, `--fps`, a constant frame rate, progressive frames), that every sound channel carries sound, loudness within 1.5 LU, and lip sync against the project's mix (`--mix`, to the millisecond). A 200 ms late track, a dead stereo side, 720p, 25 fps, variable rate and interlaced files all passed before.
+  - **New `picturecheck.mjs`:** DARK (an empty near-black stretch, a cast warped out), VOID (a flat top third: a gradient sky or black void), EDGE (letterbox, a shake strip), TINT (a colour jump inside a shot); `--fringe <folder>` finds white halos on cutouts before render. No false alarms on four finished films; it flagged a real 0.6 s drop-out in Dune Part Two at 20.5 s.
+  - **New `bandcheck.mjs`:** CAPTIONBAND (the caption band blurred or garbled), WATERMARK (the channel's mark read by OCR in its band; no OCR is a fail, never a pass).
+  - **Names and captions:** `transcript.mjs`'s name check never worked (it read `Name:`, say.md writes `Name = sound`); every say.md name is now listened for in the voice. `captions.mjs --check` fails on a name or number spelled differently from the script.
+  - **A check that did not run is not a pass:** the watchdog lists skipped tools (no model, offline) under UNCHECKED and refuses its yes until each is named; a film with no sound fails finish unless project.json says `"silent": true`; `qc --strict-safe` without OCR fails; light mode refuses on any frame-audit error, runs the flashing check, and refuses to ship without captions when libass is missing.
+  - **Overrides need a reason:** `project.mjs done <stage>` passes a failing check only with `--because "..."`, shown in status; `--force` on the watchdog and the gate needs `--because`, logged to watchdog/overrides.md; a second opinion must quote a time or a line; a department's evidence needs a number with a unit or a file. The edit stage runs `pace.mjs`; the sound stage runs `sounddesign.mjs check`.
+  - **The send gate** (`deliver_gate`, outside this repo) now also runs soundcheck, score's jitter/stutter/blend lines, picturecheck and bandcheck, requires a reason on every planned moment, and refuses a rigid proof older than the video.
+  - **A check that hangs is not a pass:** the send gate gives every check 15 minutes (`GATE_LIMIT_S`); score.mjs sat idle 1.5 h on one planted fault and the gate waited with it. A timeout now fails as HUNG.
+  - **Brain recall ranks by keyword** (BM25 in `brain-store.js` `rank()`): rare words outweigh common ones, "rendering" finds "render", every note is searched (was the newest 500), and approved lessons that match come first.
+  - **Open and close loops, a new viral style** (`script.mjs --method open-close`), studied frame by frame from a 54.6 s podcast Short: every line answers the last question and opens the next, a loop about every 3 s. Its exact look is written down for copying (rounded podcast card, red key-word caption, ink pictogram timeline, red open ring). `--check --story` reads `[OPEN: x]` / `[CLOSE: x]` and fails a question never answered or an answer that opens nothing. `guides/script.md` gains a **viral styles menu** (triple hook, modern arc, open-close, dopamine ladder, but-therefore, mystery, escalation), and SKILL.md says to show it whenever the maker asks which viral style to use.
+  - **ffmpeg note:** sound starting with pure digital silence hung ffmpeg 9.1's AAC encoder three times; lay a noise floor instead (guides/tools/ffmpeg.md).
+
 ## 3.75.0
 
 - **What we took from make-the-film (JamesDimachkie, 2026).** Studied end to end; its five-step loop mostly matches ours (two-sentence causal story = "but and therefore", proof the biggest doubt = the hardest-shot test, workprint = the animatic). The gaps it showed, now filled:
