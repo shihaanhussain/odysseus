@@ -7,7 +7,7 @@ Calibrated against the maker's own approved films in evals/calibration.md; where
 Each row says what to measure, the line, and what runs it today: a script of this skill, or **eye** (the department sheet) until a script measures it. In 3.50.0 four eye rows became scripts: retakes, fillers and gaps (`tighten.mjs`), the loop seam (`review.mjs --loop`), the music-led hits (`cues.mjs --music-led`) and the stricter app safe zone (`qc.mjs --strict-safe`). An eye row is a gap this skill knows about, not a gap it hides.
 
 <!-- contents -->
-**Contents:** Edit (talking footage, podcasts, interviews) · Edit (code films, explainers, launch films) · Sound · Words on screen and safe areas · Script and pace · Make (AI pictures and clips) · Delivery · Where the numbers came from
+**Contents:** Edit (talking footage, podcasts, interviews) · Edit (code films, explainers, launch films) · Sound · Words on screen and safe areas · Script and pace · Make (AI pictures and clips) · Ads and overlays · Delivery · Where the numbers came from
 <!-- /contents -->
 
 ## Edit (talking footage, podcasts, interviews)
@@ -40,6 +40,8 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A hit sound on a cut | The whoosh starts 0.2 to 0.6 s before the cut and lands on it; at least 70% of the cuts that matter carry a hit | `cues.mjs` (refuses under half); `cues.mjs --music-led` refuses under 70% and a whoosh starting under 0.2 or over 0.6 s before its cut |
 | Easing | An entrance is 30 to 50% longer than its exit; a stagger totals under 500 ms; a close is quicker than an open (250 ms open, 150 ms close for a menu; 400 in, 350 out for a panel); overshoot on entrances only | eye (motion designer) |
 | Arrival | An object arriving from oversize starts about 3.5 times its final size; it decelerates to land and accelerates to leave; cut on motion, never on rest | eye |
+| Loop periods | Every period divides the loop (12 s: 1, 1.5, 2, 3, 4, 6, 12); scrolls move whole repeats; randomness is a fixed function of the element's index; the loop point sits in a hold; the ends are never crossfaded | `review.mjs --loop` |
+| Motion blur | 8 sub-frames, 180° shutter; it costs about 2.2 to 2.5 times the render time, so A/B the fastest 5 s first | eye |
 
 ## Sound
 
@@ -51,6 +53,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Overlapping effects | Two hits within 80 ms of each other read as one smear | `cues.mjs --music-led` (at a cut); eye elsewhere |
 | A hit on a music beat | Lands at 0 ms on hard hits; an entrance may lead the beat by 40 to 190 ms | `cues.mjs` |
 | The model's own clip audio | Never the soundtrack | eye (sound designer) |
+| Starting mix for a narrated code film | Voice at full level; music about 18 dB under; room sound about 23 dB under; each sound effect about 11 dB under. Music fades in over 0.45 s and out over 1.15 s; effect tails fade over 0.08 s. The loudness and music lines above still decide. From stickman-video-director (MIT) | `mix.mjs --check` |
 
 ## Words on screen and safe areas
 
@@ -64,6 +67,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A thumbnail | Readable at 25% size; the hook words sit lower-middle where the grid does not crop | `ocr.mjs` thumbnail check; `thumb.mjs` |
 | Digits in speech | Numbers are written as words in the voice script and as digits on screen | `say.mjs`; `script.mjs --check` |
 | A word repeated | No word twice within six words of narration unless it is the subject | eye (writer) |
+| Text size floor | Web body 14 px or more; slide body 24 px or more; a 1080-wide phone image body 36 px or more, labels 28 px or more; contrast 4.5:1 or more. For video, also watch at 360 px wide: titles of about 24 to 40 px and key copy of about 14 to 18 px at that size are starting points, not pass lines (from huashu-design, MIT; OpenMotion, Apache-2.0) | eye; `ocr.mjs` |
 
 ## Script and pace
 
@@ -105,6 +109,28 @@ Still-picture stories (AI stills cut into a narrated Short):
 |---|---|---|
 | Scenes in a still-picture story | 20 to 30 for 60 to 90 s; 170 to 200 words of narration | `script.mjs --check`; eye |
 | Pictures per multi-shot clip | 5 per 15 s, 3 s each; the short last batch split by importance, never padded with a repeat | eye; `framegate.mjs cuts` |
+| A judge's score | An artifact finder, not a sense check: an impossible car scored 92. Add one structural question (could this exist, does it work?), read the flaw list rather than the number, and split a sheet into its parts before scoring | eye; `lookgate.mjs` |
+| A refine round | One change per round, always from the approved base, at most 3 rounds; a line that fails twice under two different fixes means another model | `spend.mjs --check` |
+| Avatar speaking rate | 1.76 to 1.94 words a second, not 2.5; one padded a 60-word script with 21 s of silence. Time the returned clip, trim silences, cut lines | eye; `pace.mjs` |
+| Trim handle per AI shot | 1 to 2 s longer than its slot | `framegate.mjs edl` |
+
+## Ads and overlays
+
+From scenario-labs/skills (MIT).
+
+| Measure | Line | Runs it |
+|---|---|---|
+| Voice words per length | 6 s: 8 to 12; 15 s: 30 to 35; 30 s: 60 to 70; done a beat before the end card | `script.mjs --check` |
+| Placement length | Bumper exactly 6 s; CTV exactly 15 or 30 s; brand and promise before the 5 s skip | `export.mjs --check` |
+| First frame | Holds the premise; sound at 0.0 s, motion by 0.3 s, no logo intro | eye |
+| Hook rate | 3 s views over impressions; a quarter to a third is a healthy target | `loop.mjs` results |
+| Brand beat | Last 2 to 3 s; sonic logo 1.5 to 3 s; a brand sound in the first 5 s on skippables | eye |
+| Generation lengths | 3 to 5 s product shots, 5 to 10 s coverage, plus 1 to 2 s to trim | eye |
+| Retry floors | 3 per product-only shot; 5 to 10 for liquid, cloth or complex motion; up to 20 with faces or hands; track cost per usable shot and forecast again after the first | `spend.mjs` |
+| UI motion | Tap 0.15 s at 92%; counter pop 112% for 0.15 s; "+N" about 90 px rising 120 px over 0.6 s; rewards arc in about 0.4 s, 45 ms apart; impact burst about 0.4 s, only on the 1 to 3 biggest hits; punch-in about 130% for about 0.5 s; stars about 0.9 s; a breathing label 1 to 1.035 over 0.9 s | eye |
+| Counters | Climb only, in 4 to 5 steps, each tied to an event on screen; digits at least 72 px at 1080 wide | eye |
+| Encode headroom | The encode moved true peak −0.3 to +0.8 dB; aim the mix at about −1.8 dBTP before encoding | `delivercheck.mjs` |
+| Flashes | No more than 3 a second; no saturated red flashing | `qc.mjs` |
 
 ## Delivery
 

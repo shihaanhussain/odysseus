@@ -19,7 +19,7 @@ export function partsFor(text, dept) {
   for (const p of plannedShots(text)) {
     if (!p.key || seen.has(p.key)) continue; seen.add(p.key);
     const e = SHOTS[p.key], mine = (e.dept || {})[dept];
-    if (dept === 'make') L.push(`- ${p.key} (shot ${p.n}): ${['blender', 'code', 'ffmpeg', 'ai'].filter(k => e[k] && e[k] !== '-').map(k => `${k}: ${e[k]}`).join(' | ')}${e.fps && e.fps !== '-' ? ' | fps and blur: ' + e.fps : ''}. Reject if: ${e.reject}`);
+    if (dept === 'make') L.push(`- ${p.key} (shot ${p.n}): ${['blender', 'code', 'ffmpeg', 'ai', 'real'].filter(k => e[k] && e[k] !== '-').map(k => `${k}: ${e[k]}`).join(' | ')}${e.fps && e.fps !== '-' ? ' | fps and blur: ' + e.fps : ''}. Reject if: ${e.reject}`);
     else if (mine) L.push(`- ${p.key} (shot ${p.n}): ${mine}${dept === 'light' && e.light && e.light !== '-' ? ' Light: ' + e.light : ''}${dept === 'vfx' && e.vfx ? ' ' + e.vfx : ''} Reject if: ${e.reject}`);
   }
   return L;

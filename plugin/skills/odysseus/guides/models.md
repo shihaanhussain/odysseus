@@ -52,6 +52,18 @@ The whole route, step by step with its real prices: guides/ai-video.md, "Camera 
 
 Without a reference video, the fallback is a start frame plus one written camera move (Seedance's `cameraMotion` values such as `orbitLeft` or `pushIn`), which is less exact.
 
+## Comparing models fairly
+
+From scenario-labs/skills (MIT).
+
+- **Write the pass and fail lines first,** for 3 to 5 models.
+- **The same prompt, byte for byte,** with prompt rewriting off. Seeds do not carry from one model to another.
+- **Two rows:** each model on its defaults, then each tuned.
+- **Compare at the same price,** not at the same tier name.
+- **Budget:** spent plus the next run plus what is held back stays under the cap.
+- **Look at a grid first, then at full size.** Video is compared on contact sheets.
+- **Evidence that could go either way** is "unverified". A winner wins for this brief only.
+
 ## Before you pick a model, every time
 
 1. **Make the still first** and approve it (`guides/ai-video.md`). The still decides the face, the light and the framing; the model only moves it.

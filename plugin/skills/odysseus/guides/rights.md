@@ -59,6 +59,7 @@ From safest to riskiest:
 - **Quotes** go only to the person who said them, with a source; never put words in a real person's mouth on a quote card.
 - **Borders and coastlines** come from data the maker supplies or a cited source, never drawn from memory.
 - **A logo** is used only by its owner or with written permission; an invented brand otherwise.
+- **Brand kits** (from scenario-labs/skills, MIT): 4 to 6 colours with a job each, one recurring accent, 2 type families, one line on the voice, the logo's clear space and smallest size, and three things never to do. Make the logo once as a vector and reuse it; change its colour by editing the fill. Try three ways of building it before choosing.
 
 ## AI labels
 

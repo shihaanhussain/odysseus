@@ -83,6 +83,7 @@ node scripts/wobblecheck.mjs film.mp4 --planned film.planned.json --skip 0.66-0.
   node scripts/pathcheck.mjs film.mp4 --source render.mp4 [--at 27.8,71.57] [--offset 0]   # default: every unplanned flag
   ```
   Source clean and the final-to-source offset drifting smoothly (no step of 0.15 px a frame, each reading the median of 5 frames, cuts and unreadable frames split out) prints "checker misread" with the numbers and a line ready for the planned list. A step in the offset is a REAL SLIP made after the render (overlay, grain, re-time, re-encode); the flag in the source too is a fault of the render. It also says when final and source cut on different frames. Ramayana Part 1: the 27.8 s and 71.4 s flags cost hours before this comparison proved both were misreads.
+- **Code-drawn effects** (pixel, particles): nothing drawn outside the canvas; a one-shot is empty on its last frame; a loop's last-to-first step is no bigger than twice a normal step (and at least 12 px of change before it counts); the same seed draws the same frame; no hand jumps more than 30 px in one step unless that key is a planned snap; no freeze longer than 0.3 s. From pixelfx (MIT).
 
 ## 2. Picture against line (the story)
 - Make 1-per-second sheets of the whole cut: `ffmpeg -i film.mp4 -vf "fps=1,scale=144:256,tile=12x12" sheet-%03d.jpg` (16:9: `scale=256:144`). One sheet holds 144 seconds; with `-frames:v 1` a longer film silently stops at 2:24, so let it write as many sheets as the film needs and read them all.
@@ -106,6 +107,12 @@ node scripts/qc.mjs film.mp4 --project <folder>                         # flashi
 - Measure the delivered file, not its sources: an AAC track peaks higher than the WAV it was made from, and a sound track a little shorter or later than the picture drifts every cue after it. `delivercheck.mjs` decodes every packet (`-xerror`), compares the picture with the planned length and the sound's start and end with the picture's, and measures true peak on the encoded sound.
 - Every hold longer than 2.5 s must move (camera or cast); check it on the sheet.
 - The picture itself: `node scripts/picturecheck.mjs film.mp4 --planned film.planned.json` (exit 2 = fault) flags DARK (0.5 s+ nearly black and empty: a cast that warped out), VOID (2 s+ flat top third: a missing sky), EDGE (black bars or a shake strip at an edge) and TINT (the whole frame's colour leaps and back inside one shot). Before render, `node scripts/picturecheck.mjs --fringe cutouts/` flags cutouts with a white halo inside the alpha edge. Look at every flag's frame; a meant blackout goes in `planned.json`.
+- A second check for a frozen picture: `ffmpeg -i film.mp4 -vf "freezedetect=n=0.003:d=3" -map 0:v -f null -` lists every still stretch of 3 s or more. Pair it with silencedetect; a model watching the film misses most dead stretches, this filter does not.
+- At every cut on frame N, look at frames N−1 and N. For a fast action that starts and ends between two sample frames, step through its own range.
+- Watch the whole frame at 360 px wide as well as full size.
+- Mark each check passed, failed or not run. A tool that is missing, or a render nobody saw, is "not run", never "passed".
+
+From huashu-design (MIT); from OpenMotion (Apache-2.0)
 
 ## 4. Words and sound
 - Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.

@@ -5,7 +5,7 @@ Read this when the maker asks which free or open-source tool to use, when `ways.
 Licences and prices change; these were checked on the date in `scripts/fresh.json` ("Free tool licences"). Check the official page before telling a company it is free for them.
 
 <!-- contents -->
-**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · 2D animation and motion graphics · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
+**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
 <!-- /contents -->
 
 ## A method guide for each tool
@@ -16,6 +16,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 - 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`, `guides/tools/rough.md`, `guides/tools/lottie.md`, `guides/tools/line-art-animation.md`, `guides/tools/sakuga-vfx.md`, `guides/tools/gsap.md`, `guides/tools/theatre.md`
 - Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`, `guides/tools/video-use.md`, `guides/tools/scarlet.md`, `guides/tools/openscreen.md`
 - AI on the maker's own graphics card (ComfyUI, stable-diffusion.cpp; open image, video and music models, no credits): `guides/local-ai.md`
+- Real places and acted motion: `guides/tools/gaussian-splat.md` (scan a real place, fly through it), `guides/tools/mocap.md` (act it yourself onto a character)
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`
 
 ## 3D: worlds, characters, cameras
@@ -30,6 +31,39 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **Unity** | Free (Personal) under $200,000 a year in revenue and funding; not open source | Real-time stylised 3D if the maker already knows it; Timeline and Recorder for frames | Not worth learning only for video when Blender or Unreal fit | Community MCP servers exist | Several GB |
 | **Gaussian splatting** (nerfstudio to train, SuperSplat to view and edit) | nerfstudio open source (Apache); SuperSplat open source (MIT) | A real room, street or landscape filmed on a phone, turned into a 3D scene any camera can fly through: an FPV fly-through or a 360 orbit of a real place, with no modelling | Anything drawn, inked or toon: a splat is a photograph in 3D and breaks a drawn world's look (the look gate refuses it there); moving people; thin or shiny things | Yes, from the command line (nerfstudio trains, exports a `.ply`); Blender and three.js have splat viewers | Training wants a graphics card with 8 GB or more and a few minutes to an hour a scene |
 | **Material Maker** | Open source (MIT) | Procedural textures (stone, wood, cloth, paper grain) exported as maps for Blender or a game: texture for a built set with no photo and no AI picture | Hand-painted looks; a texture that must match a reference exactly | Partly: graphs are files it can write, but most work is done in its window | Small; runs on modest machines |
+
+## The hybrid route
+
+Model in Blender, animate and render in three.js. The characters, props and sets are built where modelling is good (Blender), then exported once and moved and rendered in a `film.html` page that `render.mjs` records. On one bench run (an RTX 3070 with 8 GB, 2026-12-10, a machine busy with other work, so the numbers are noisy) the same scene took 1.5 s a frame in Cycles and 0.05 s in three.js at 480x270, and at 960x540 Eevee took 2.7 s against 1.2 s for three.js on the card (Cycles was slowed by the other work there). `engines.mjs bench` measures your own machine. The gain is a large constant factor per frame, not an exponential one: twice the film is still twice the time.
+
+**Use it when** there are many frames (a long Short, a series, a long form), the look is stylised (toon, low-poly, flat-shaded, explainer, inked with cards), the maker wants fast revisions (change a curve, re-record in minutes), and no shot leans on light that bounces.
+
+**What is lost, and how to fake it in three.js:**
+
+| Lost | Fake it with |
+|---|---|
+| Bounced light (global illumination) | Bake light into the textures in Blender (Cycles bake to a lightmap, `aoMap`/`lightMap` in three.js); a hemisphere light for the sky and ground tint |
+| Soft area-light shadows | `PCFSoftShadowMap` with a larger `shadow.radius`, or a baked contact shadow under each character (a blurred dark disc) |
+| Real glass and refraction | `MeshPhysicalMaterial` with `transmission`, `ior`, `thickness` and an environment map; caustics only as a painted light texture |
+| Volumetrics (god rays, fog) | `scene.fog` or `FogExp2`, a cone mesh with additive fade, or a post-pass; dust as three.quarks particles (`guides/tools/three-quarks.md`) |
+| Freestyle ink lines | An outline pass (inverted-hull mesh or an edge-detect post-pass on depth and normals) and toon shading with a `MeshToonMaterial` gradient map |
+
+**Eevee is the middle option:** Blender's real-time engine keeps the Blender scene (no export), renders in seconds a frame with soft shadows, screen-space reflections and volumetrics, but no true bounced light. On a card with 8 GB, Eevee is the default for finals when the look is not stylised enough for three.js.
+
+**Export recipe (Blender to three.js):**
+1. Scale: 1 Blender unit = 1 metre. Apply all transforms (Ctrl+A, All Transforms) on every mesh and armature before export.
+2. Rig with one armature per character; name actions clearly (`walk`, `wave`). Bake each action (Object > Animation > Bake Action, visual keying, clear constraints) so constraints and drivers become plain keys.
+3. File > Export > glTF 2.0, format GLB: include selected objects, Apply Modifiers, Animation on (all actions, "Always sample animations"), skinning and shape keys on. Draco mesh compression is optional (smaller file, needs the DRACOLoader in the page).
+4. In `film.html`: load with `GLTFLoader`, play each action through an `AnimationMixer` driven from the film clock (`mixer.setTime(t)` in `film.draw(t)`), never the wall clock, so `render.mjs --parts` matches across pieces.
+5. Check a still at the hardest moment (`render.mjs --still`) beside the Blender render of the same frame before recording the whole film.
+
+## Pick by machine and the timing test
+
+`node scripts/engines.mjs pick [--seconds 60 --fps 24 --budget 8 --look toon]` reads the graphics card and its memory (`local.mjs check` reads the same), the CPU and RAM, and suggests a render route with the reason: a strong card (NVIDIA, 12 GB or more) gets Cycles for finals; a mid card (6 GB or more, other discrete cards, Apple silicon) gets Eevee; a weak machine or none gets three.js (the hybrid route). A stylised look points to the hybrid route on any machine. It also says which heavy tools this machine cannot run (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB of video memory).
+
+`node scripts/engines.mjs bench [--seconds 60 --fps 24 --frames 3 --size 960x540]` renders the same small scene (ground, twelve objects, a sun with shadows, a moving camera) a few frames in Blender Cycles, Blender Eevee, three.js in software (how `render.mjs` renders by default) and three.js on the graphics card (`FILM_GPU=1`). It prints seconds a frame and the projected time for the film, skips any engine that is not installed and says so (never a made-up number), throws the frames away and saves the timings to `bench.json` in the brain folder. Measured numbers override the guess: `pick` then suggests the best-looking engine whose projected time fits the budget. The camera, look and make briefs show the suggestion.
+
+**Never install for the maker.** Every tool's install line is printed (`engines.mjs route` and `engines.mjs tools`); install only after their yes, from the official link.
 
 **Making a game, not a film:** the models still come from Blender, the game runs in Godot, Unity, Unreal or Bevy; budgets, LODs, collision and export settings are in `guides/game.md`.
 
@@ -55,6 +89,33 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **GSAP** | Free with every plugin, under its own licence (not open source) | Smooth eased timelines for titles, icons, lines and morphs; the engine inside HyperFrames |
 | **Theatre.js** | Open source (Apache) | A keyframe and curve editor in the browser, for a maker who wants to set timing by hand on a three.js or HTML shot |
 | **Sakuga VFX** | Open source (MIT) | App screens whose buttons and toggles react like anime: smoke, impact bursts, lettering |
+
+## New open tools and when Odysseus picks them
+
+Licences checked on 2026-12-10 on each tool's official repository or site. `node scripts/engines.mjs route "<the job>"` applies these rules in code (`ways.mjs --job` shows the same pick); a tool whose licence could not be verified is never picked on its own, and a tool the machine cannot run is held back with the reason.
+
+| Tool | Licence (checked 2026-12-10) | Odysseus picks it for | Machine | Into the film |
+|---|---|---|---|---|
+| **Motion Canvas** | MIT | Explainers and diagrams timed to a voice, in TypeScript | Any | Its render, cut with ffmpeg (`guides/tools/motion-canvas.md`) |
+| **Revideo** | MIT | The same, rendered from scripts and templates (a Motion Canvas fork built for rendering) | Any | MP4 from code |
+| **Manim** | MIT | Maths: equations, proofs, graphs that draw and transform (first pick); the manim-composer and manimce-best-practices skills drive it | Any | MP4 per scene (`guides/tools/manim.md`) |
+| **Lottie** (lottie-web) and **dotLottie** | MIT (each animation its own licence) | Icons, UI motion, logos | Any | Played frame-exact in `film.html` (`guides/tools/lottie.md`) |
+| **Rive** | Runtimes MIT; the editor is closed and paid, its free tier puts a Rive splash on exports | An interactive or rigged vector character (state machines) | Any | A `.riv` in `film.html`, its state machine stepped by the film clock |
+| **Babylon.js** | Apache-2.0 | Browser 3D with built-in physics and GUI, or a maker who knows it | Any | A `film.html` page, recorded by `render.mjs` |
+| **PlayCanvas** engine | MIT (the hosted editor is a separate service) | A maker who builds in PlayCanvas; splats drawn natively | Any | A `film.html` page |
+| **O3DE** | Apache-2.0 or MIT | A big real-time world, near-real, when Unreal's terms do not suit | 8 GB card | Frames, cut with ffmpeg |
+| **Filament** | Apache-2.0 | A real-time PBR product in an app or page | Any | Frames recorded from its viewer |
+| **Gaussian splat**: nerfstudio (splatfacto on gsplat), SuperSplat, Spark or GaussianSplats3D | All Apache-2.0 or MIT. The original Inria code is non-commercial: never used | A real place as a set: FPV fly-through, 360 orbit, a walk through a real room | Training: NVIDIA 8 GB or more (or a rented GPU). Cleaning and rendering: any | `guides/tools/gaussian-splat.md` |
+| **MediaPipe Pose** | Apache-2.0 (each model has its own card) | Act it yourself with one webcam or phone video | Any | Body points onto a Blender or three.js rig (`guides/tools/mocap.md`) |
+| **FreeMoCap** | AGPL-3.0 (the motion is yours) | Act it yourself with two or more webcams, real depth | Any | A Blender file with the skeleton moving |
+| **Cascadeur** | Proprietary, not open source. Free tier: non-commercial, no FBX or glTF export; Indie under $100k a year; Pro | Keyframes with real weight: jumps, falls, stunts | Any | FBX or glTF keys (paid tiers) |
+| **OpenToonz**, **Krita**, **Pencil2D**, **Synfig** | BSD-3-Clause, GPL-3.0, GPL-2.0, GPL-3.0 (what you draw is yours) | A maker who draws by hand: frame by frame (OpenToonz first), painted frames (Krita), simple (Pencil2D), cut-out rigs (Synfig) | Any | PNG sequences, cut with ffmpeg |
+| **LuxCoreRender** | Apache-2.0 | Glass, caustics, exact light, inside Blender (BlendLuxCore) | Any (slow on CPU) | Frames from the Blender scene, only the shots that need it |
+| **Mitsuba 3** | BSD-3-Clause with a contribution clause | Spectral and exact optics from Python | Any | Stills or frames |
+| **Natron** | GPL-2.0; last stable release 2.5.0 on 2022-11-26, weekly test builds since: development has slowed | Node compositing when the maker already uses it; otherwise the Blender compositor or Resolve Fusion | Any | Composited frames (`guides/tools/natron.md`) |
+| **Material Maker** | MIT | Procedural PBR textures | Any | Colour, normal and roughness maps for Blender or three.js |
+
+**The routing as code sees it** (`RULES` in `scripts/engines.mjs`): maths: Manim; explainer or diagram: Remotion, HyperFrames, Motion Canvas, Revideo; icons and UI: Lottie, dotLottie; interactive vector character: Rive; real place, FPV or 360 of a real location: nerfstudio, then SuperSplat, then Spark; act it yourself: MediaPipe, FreeMoCap; weighted keyframes: Cascadeur; hand-drawn: OpenToonz, Krita, Pencil2D, Synfig; cut-out: Synfig; glass and caustics: LuxCoreRender, Mitsuba; procedural textures: Material Maker; big real-time world: Unreal, O3DE; toon or stylised 3D with many frames: the hybrid route; browser physics: Babylon.js; product viewer: Filament; compositing: Natron.
 
 ## Editing, compositing, finishing
 
@@ -99,6 +160,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
 | **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
+| **dream-loop** (achimala) | MIT | Not films on its own: the build-to-a-target-picture loop with a blind judge, for any built 3D or code shot (`guides/tools/dream-loop.md`) |
 
 ## Connectors and helper skills around the film
 

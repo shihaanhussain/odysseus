@@ -85,6 +85,38 @@ Every look on the same shot (strength 0.85), and a washed-out shot before and af
 
 `grade.mjs --looks` lists all the looks. `--strength 0.5` mixes half of a look over the corrected picture; most looks are better at 0.4 to 0.8 than at full. A `.cube` LUT from a camera maker or a colourist works the same way with `--lut file.cube`; put it after correction, never before.
 
+### Building a palette in oklch
+
+Sample from the brand, the content's own pictures or the culture, then settle on 2 to 3 hues plus a neutral lightness ladder of about 0.15, 0.35, 0.65, 0.92 and 0.98. Keep hues at least 60° apart, or lightness at least 0.3 apart. Chroma: 0.01 to 0.04 for large areas, 0.08 to 0.15 for the brand colour, 0.15 to 0.22 for small accents; above 0.25, use with care. Justify the palette in one sentence. From huashu-design (MIT)
+
+### Look recipes in numbers
+
+From scenario-labs/skills (MIT). Build a look from words in five steps. First the overall cast: white balance, then one colour in the shadows and one in the highlights. Then contrast and the black level. Then overall saturation. Then one or two named colours: skin toward orange, sky toward teal, blues removed, reds deepened. Texture comes last: vignette, grain, halation.
+
+Starting values, on colour from 0 to 1:
+
+- **White balance:** warmer +0.05 to +0.35, cooler negative. Tint 0.02 to 0.1.
+- **Contrast:** 0.15 to 0.45 is normal. 0.75 to 0.9 is hard (bleach, noir). Negative flattens.
+- **Ends of the range:** lift blacks 0.03 to 0.08. Roll whites off at 0.92 to 0.97, or with a soft knee at 0.85 to 0.9.
+- **Saturation and vibrance:** saturation 0.4 is bleach, 0.75 muted, 1.1 to 1.35 rich. Vibrance 0.2 to 0.4.
+- **Split tone:** offsets of 0.02 to 0.08. Teal shadows about (−0.05, +0.01, +0.06). Warm highlights about (+0.06, +0.025, −0.05).
+- **Day for night:** −0.9 to −1.5 stops, a strong cool balance, warm and green tones muted, whites capped at 0.9.
+- **Black and white through a red filter:** mix 0.6 red, 0.35 green, 0.05 blue. Skin goes bright and the sky dark.
+- **Hue anchors in degrees:** red 0, orange 25, yellow 55, green 120, teal 185, blue 215, purple 280.
+- **Finish:** vignette angle PI/6 (subtle) to PI/3.5 (strong). Grain strength 4 to 10; files grow. Halation: threshold 0.5, blur 12, opacity 0.85, glow colour (1, 0.25, 0.06).
+
+Film and era shortcuts: slide film is deep primaries and contrast; a portrait negative is soft contrast, faded blacks, warm skin and grain; a tungsten cine stock is a cool balance with halation; cross-processed is green-yellow highlights, cyan shadows, oversaturated; the 70s are a yellow-green cast with faded blacks; 80s home video is magenta and cyan at low contrast; a 90s music video is crushed blacks and cyan shadows.
+
+These values were tuned on a soft, slightly flat source. On contrasty or already graded footage, cut the contrast and saturation amounts by about a third. Test every new look on two or three stills from different moments before rendering video. No look may clip or turn skin orange. Name a look by what it does ("Scorched Desert"), never by a film title or a film-stock brand.
+
+### Relight and one kept colour
+
+- **Relight** at 0.3 to 1 stop, from the side that already holds the highlights. Drop the whole frame 0.2 to 0.5 stop so the added light reads as the key. It changes the light only: it cannot make new cast shadows, so tell the maker.
+- **Sky:** a graduated filter from the top. −0.4 stop tinted warm gives a sunset. −0.8 stop slightly cyan, with contrast 0.4 and saturation 0.7, gives a storm.
+- **Time of day:** match the shot to a picture of the same kind of scene at the target hour (`grade.mjs --match`), then add a gentle directional light.
+- **Black and white with one colour kept:** a colour key alone leaks onto skin, lips, warm light and reflections. Separate by brightness or saturation, not hue: red leather is darker and more saturated than skin, so keep brightness under about 0.42 and saturation over 0.32. Drop blobs smaller than the smallest real piece of the object. Check still frames and frames with motion blur. For exact edges, use an object mask and key only inside it. A mask has exactly the source's frame count; make it again after any re-cut.
+- **Swapping the kept colour:** red to gold is +34 to +50°. Keep saturation 1.0 to 1.6 and brightness 0.85 to 1.3; gold needs brightness above 1.
+
 ### Colour that tells the story
 
 - **Colour as a map.** Give each place, time or character its own colour world (the past warm, the present cold). Change it when the story turns, and the viewer feels it before they understand it.
@@ -124,6 +156,31 @@ From the free finn-vox-maps kit (no author or licence stated, so ideas and numbe
 - **Washes:** crimson rgba(145,42,36,.78) → rgba(105,28,25,.88) at 120°; charcoal rgba(16,22,30,.68) → rgba(11,15,21,.82); closing shot a radial rgba(145,26,34,.34) → rgba(14,10,14,.62).
 - **Finish:** a vignette clear to 56 %, then out to rgba(8,10,14,.44); grain a 3 px dot pattern in overlay at 5.5 %.
 - **Pin labels:** cobalt #4d67ba, red #c53636, dark #191d24 with a 1.5 px white edge at 28 %, amber #f5d142 with #14161a text.
+
+### Value plan for 3D looks
+
+Share of the frame in dark / mid / light, and a saturation cap (HSL). Decide it before lighting; check it on a greyscale copy of the test still.
+
+| Look | Dark / mid / light | Saturation | The rule that makes it |
+|---|---|---|---|
+| `low-poly` | 40 / 40 / 20 | background up to 55 %, one accent up to 85 % | every plane one flat value, no gradients |
+| `voxel` | 35 / 45 / 20 | terrain 45–65 %, one accent block up to 80 % | each cube face exactly one of three values |
+| `clay-render` | 30 / 50 / 20 | bodies 35–55 %, one glazed accent up to 65 % | contact shadows supply the darks |
+| `felt` | 30 / 50 / 20 | wool 25–45 %, one dyed patch up to 70 % | the fibre rim gives the lightest values |
+| `papercraft-render` | 25 / 50 / 25 | printed colours up to 55 %, bare card under 12 % | darks are shadows between layers, not ink |
+| `origami` | 20 / 55 / 25 | one sheet hue up to 75 %, the rest under 20 % | every value step comes from plane angle |
+| `tilt-shift` | 25 / 55 / 20 | about 18 % above real; out-of-focus areas up to 55 % | the sharp band holds the two highest-contrast things |
+| `toys` | 30 / 50 / 20 | base and backdrop up to 30 %, toy up to 75 % | the display base sits one stop under the object |
+| `neon-noir` | 70 / 20 / 10 | unlit surfaces up to 15 %, neon 90–100 % | only tubes, their reflections and one warm doorway go above 0.8 |
+| `hologram` | 75 / 15 / 10 | two emissive hues; surfaces up to 12 % | only the lines go above 0.7, so it reads as light |
+| `grisaille` | 40 / 35 / 25 in five steps about 0.18 apart | one hue family, 10–35 % | hue never carries information |
+| `wireframe-3d` | 80 / 12 / 8 | one line colour plus one label colour | hidden lines drop to 30 % opacity, not a new hue |
+
+Two more that cover many looks: a photo-real frame holds 45 / 40 / 15 with a near-white (about 90 %) and a near-black (about 3 %) somewhere to anchor the exposure, albedo up to 25 % saturation (colour comes from the light); a film frame holds 60 / 30 / 10 with only the face or the focal part above 0.8 and the background up to 30 %.
+
+**Data colour** (`heatmap`, `vector-field`): the ramp is the only colour in the frame, its brightness rises steadily (about 0.15 to 0.90) so it survives a greyscale print, and the background stays one fixed neutral outside the ramp. A second value is shown by size or direction, never by a second colour ramp. Render it unlit (`guides/tools/threejs.md`, "Make it look made").
+
+From 3dviz-pro-max (MIT).
 
 ## No slop in colour
 

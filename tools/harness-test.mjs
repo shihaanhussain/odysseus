@@ -53,6 +53,37 @@ run('camera: signature shots load, dolly-zoom math, sig: names read', /camera se
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
+run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, held credit and post steps, finish', /loops self-test: ok/, S('loops.mjs'), '--test');
+{ // standing loops from the command line: offered not made, refused when too fast or not a skill script, a clean stop, a printed (never installed) schedule
+  const lc = path.join(root, 'loop channel'); fs.mkdirSync(lc);
+  run('loops: starters are offered, not made', /trend-digest[\s\S]*--starter trends/, S('loops.mjs'), 'starters', lc);
+  if (fs.existsSync(path.join(lc, 'loops.json'))) { bad++; console.log('FAIL loops: starters made a loop without the maker'); }
+  refuse('loops: faster than daily is refused without the maker', /at most daily/, S('loops.mjs'), 'add', lc, '--name', 'busy', '--every', '6h', '--job', 'loop.mjs test');
+  refuse('loops: only the skill\'s own scripts run', /this skill's scripts/, S('loops.mjs'), 'add', lc, '--name', 'other', '--every', '1d', '--job', 'rm -rf .');
+  run('loops: a results check-in is added', /Added results-check-in/, S('loops.mjs'), 'add', lc, '--starter', 'results');
+  run('loops: due lists it', /DUE  results-check-in/, S('loops.mjs'), 'due', lc);
+  run('loops: nothing owed is a clean stop', /results-check-in: nothing new/, S('loops.mjs'), 'run', 'results-check-in', '--in', lc);
+  refuse('loops: evolve cannot go faster than daily', /cannot reschedule itself/, S('loops.mjs'), 'evolve', 'results-check-in', '--in', lc, '--every', '2h');
+  run('loops: the scheduler line is printed, never installed', /installs none[\s\S]*schtasks[\s\S]*crontab/, S('loops.mjs'), 'schedule', lc);
+}
+run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
+{ // design.md from a project's look, refused while blank; versions by direction, never by colour
+  const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
+  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--for', 'youtube', '--seconds', '60', '--in', dp);
+  const pd = path.join(dp, fs.readdirSync(dp)[0]);
+  run('design: init takes the look\'s palette', /Wrote .*design\.md/, S('design.mjs'), 'init', pd);
+  refuse('design: check refuses blanks and fonts with no substitute', /blanks left/, S('design.mjs'), 'check', pd);
+  refuse('design: a colour is not a direction', /picks a colour/, S('design.mjs'), 'vary', pd, '--for', 'thumbnail', '--directions', 'red, blue');
+  run('design: three versions by direction', /v1 dark editorial, v2 brutalist, v3 minimal/, S('design.mjs'), 'vary', pd, '--for', 'thumbnail', '--directions', 'dark editorial, brutalist, minimal');
+  refuse('design: a vague motion word is refused', /not a motion token/, S('design.mjs'), 'motion', 'smooth fade');
+}
+run('camera: the FPV fly-through names the splat route for a real place', /Real place: A real location: a Gaussian splat/, S('camera.mjs'), '--shot', 'fpv');
+run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
+run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
+run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
+run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
+run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
 run('code board: one frame per shot from cutouts, a sheet and board.html', /cutboard self-test: ok/, S('cutboard.mjs'), 'test');
 refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
