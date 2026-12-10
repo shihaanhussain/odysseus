@@ -6,6 +6,7 @@
 //   JITTER 4+ frames that rock back and forth (a shaky hold, two eases fighting)
 //   DUP    one frame repeated inside motion (a dropped or doubled frame, felt as a skip); skipped for films that hold drawings
 //   LAZY   a shot held over 2.5 s with nothing moving (a slide, not a film)
+//   BLINK  one part of the picture flickers for a frame and comes back (an object, a card edge-on, a caption dipping out)
 // Every flag is a place to LOOK, not a verdict: lightning, explosions and hit shakes are fine. With --sheet it makes a picture
 // of each flagged frame with its neighbours (before, frame, after) so you can judge them all at once.
 // Learned on the Odyssey Short (2026-12-08): the eye found more than the numbers (a cast that pops in one frame late,
@@ -48,6 +49,25 @@ let singles = 0; for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] >= .
 if (!heldFilm) for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] > 1 && D[i + 1] > 1 && D[i - 1] < CUT && D[i + 1] < CUT) { out.push('DUP    ' + tc(i) + ': one frame repeated inside motion'); at.push(i) }
 // LAZY: a shot held still longer than 2.5 s with nothing moving (a slide, not a film); name it in the notes if it is meant
 for (let i = 1, s = -1; i <= N; i++) { const still = i < N && D[i] < .05; if (still && s < 0) s = i - 1; if ((!still || i === N) && s >= 0) { if (i - s > FPS * 2.5) { out.push('LAZY   ' + tc(s) + ': ' + ((i - s) / FPS).toFixed(1) + ' s with nothing moving'); at.push(s + 1) } s = -1 } }
+// BLINK: one part of the picture changes for a frame and changes back (A -> B -> A) while the rest holds: an object that
+// flickers, a card turned edge-on, a caption dipping to blank between two lines. A whole-frame check averages it away, so the
+// picture is cut into 16 x 28 patches and each is watched. Learned on Ramayana Part 1 (2026-12-10): a crown flickering as it
+// fell and 20 caption swaps blinking out were missed by every other flag.
+{
+  const BW2 = 144, BH2 = 256, GX = 16, GY = 28, PW = BW2 / GX, PH = BH2 / GY;
+  const rb = spawnSync('ffmpeg', ['-v', 'error', ...src, '-vf', `scale=${BW2}:${BH2}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
+  if (rb.status === 0) {
+    const Q = rb.stdout, M = Math.min(N, Math.floor(Q.length / (BW2 * BH2))), P = [];
+    for (let k = 0; k < M; k++) { const a = new Float32Array(GX * GY); for (let y = 0; y < BH2; y++) for (let x = 0; x < BW2; x++) a[Math.floor(y / PH) * GX + Math.floor(x / PW)] += Q[k * BW2 * BH2 + y * BW2 + x]; for (let i = 0; i < a.length; i++) a[i] /= PW * PH; P.push(a) }
+    const hits = [];
+    for (let k = 1; k < M - 1; k++) {
+      if (D[k] > 12 || D[k + 1] > 12) continue;   // a cut or a whole-frame FLASH, judged above
+      let n = 0; for (let i = 0; i < GX * GY; i++) { const a = P[k - 1][i], b = P[k][i], c = P[k + 1][i], j = Math.min(Math.abs(b - a), Math.abs(c - b)); if (j > 10 && Math.abs(c - a) < j * .35) n++ }
+      if (n >= 2) hits.push([k, n]);
+    }
+    for (let h = 0; h < hits.length;) { let e = h; while (e + 1 < hits.length && hits[e + 1][0] - hits[e][0] <= 3) e++; const n = hits.slice(h, e + 1).reduce((s, x) => s + x[1], 0); out.push('BLINK  ' + tc(hits[h][0]) + ': part of the picture flickers (' + (e - h + 1) + ' frame' + (e > h ? 's' : '') + ', ' + n + ' patches)'); at.push(hits[h][0]); h = e + 1 }
+  }
+}
 console.log(N, 'frames,', cuts.length - 2, 'cuts,', out.length, 'flags');
 for (const o of out) console.log(o);
 if (sheet && at.length) {
@@ -56,4 +76,4 @@ if (sheet && at.length) {
   spawnSync('ffmpeg', ['-v', 'error', '-y', ...src, '-vf', `select='${sel}',scale=180:-2,tile=9x${Math.ceil(pick.length / 9)}`, '-frames:v', '1', '-fps_mode', 'vfr', sheet]);
   console.log('sheet:', sheet, '(each row of three: before, flagged frame, after)');
 }
-if (!out.length) console.log('PASS: no stray, stub or frozen frames found. Still read the 1-per-second sheet against the script.');
+if (!out.length) console.log('PASS: no stray, stub, frozen or blinking frames found. Still read the 1-per-second sheet against the script.');

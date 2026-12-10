@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.82.0
+
+- **BLINK: a flicker in part of the picture.** `frames.mjs` watches the frame as 16 x 28 patches and flags a patch that changes for one frame and changes back while the rest holds: an object flickering, a cutout card turned edge-on, a caption dipping to blank between two lines. FLASH averages the whole frame and missed all of these. Found on Ramayana Part 1 (a falling crown flickered as its card rolled edge-on; 20 caption swaps blinked out for a frame), where every other check passed. `guides/audit.md` and `guides/faults.md` say how to judge each one on the sheet.
+- **More free tools in `guides/engines.md`:** Gaussian splatting (nerfstudio, SuperSplat) for flying a camera through a real place, never in a drawn world; Material Maker for procedural set textures; MediaPipe, FreeMoCap, Cascadeur and Rive for characters, with a note that capture tools need a rigged character and do nothing for flat cutouts. Licences noted, with FreeMoCap's AGPL and Rive's paid editor called out.
+
 ## 3.81.0
 
 - **AI pictures, video and music on the maker's own graphics card, free.** New `scripts/local.mjs` and `guides/local-ai.md`. `local.mjs check` names the card and its memory, says which open models fit it (Wan 2.2, FLUX.1 schnell, Z-Image, Qwen-Image, LTX-2.3, ACE-Step 1.5), finds ComfyUI folders and their models, flags models bigger than the card and lists the add-ons installed. `local.mjs run` sends a ComfyUI workflow (API format) with `--set`, `--seed` and `--upload`, waits, saves every picture, video and audio file and writes `local-run.json` with the models used, for the rights sheet. `local.mjs sd` runs stable-diffusion.cpp (one program, no Python). The guide holds a licence table checked 2026-12-10 (HunyuanVideo not in the EU, UK or South Korea; MiniMax H3 not there or in the USA; LTX-2.3 paid above $10M a year) and safety rules for add-ons and model files. `ways.mjs` offers "Local AI" as a route and as the free way for pictures, moving footage and music. The harness test runs a workflow end to end against a stand-in ComfyUI.
