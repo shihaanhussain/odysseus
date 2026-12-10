@@ -6,6 +6,10 @@ Calibrated against the maker's own approved films in evals/calibration.md; where
 
 Each row says what to measure, the line, and what runs it today: a script of this skill, or **eye** (the department sheet) until a script measures it. In 3.50.0 four eye rows became scripts: retakes, fillers and gaps (`tighten.mjs`), the loop seam (`review.mjs --loop`), the music-led hits (`cues.mjs --music-led`) and the stricter app safe zone (`qc.mjs --strict-safe`). An eye row is a gap this skill knows about, not a gap it hides.
 
+<!-- contents -->
+**Contents:** Edit (talking footage, podcasts, interviews) · Edit (code films, explainers, launch films) · Sound · Words on screen and safe areas · Script and pace · Make (AI pictures and clips) · Delivery · Where the numbers came from
+<!-- /contents -->
+
 ## Edit (talking footage, podcasts, interviews)
 
 | Measure | Line | Runs it |

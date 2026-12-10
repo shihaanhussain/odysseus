@@ -5,7 +5,7 @@ Creators share and sell small kits for one look each. This page keeps what they 
 The Ricks Clips continuous-flight look has its own page: `guides/flight.md`.
 
 <!-- contents -->
-**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Clipping someone else's stream · Faceless stick-figure reels
+**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Clipping someone else's stream · Faceless stick-figure reels · Hand-inked caricature story (five pictures per clip) · Vox-like map explainer (five looks)
 <!-- /contents -->
 
 ## Flat-ink 2D world, 3D camera (pinned keyframes for AI video)
