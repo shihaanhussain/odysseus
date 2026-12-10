@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.85.0
+## 3.86.0
 
 - **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
   - **Guard** (before tools, `scripts/guard.mjs`) asks the maker before posting, before a paid call with no price checked in the last 10 minutes (`spend.mjs --check` writes the stamp), and before a destructive command (deleting folders, force-push, `reset --hard`, formatting a drive). It asks, never blocks. `ODYSSEUS_GUARD=off` turns it off.
@@ -13,7 +13,18 @@
 - **Credit:** 48 repositories from the Claude top-100 list in `data/coverage.json`: what was built from them is untried; 15 were already covered; the nine deal breakers sit under the never-use list. Every line is our own code; nothing was copied.
 - Fixed: `tools/evals.mjs` broke on an inline comment and a bare `--planned 1`; three guides were missing from SKILL.md.
 
+## 3.85.0
+
+- **Standing loops: jobs a maker sets once that Odysseus runs on a cadence by itself, with no hosted service.** New `scripts/loops.mjs` and `guides/loops.md`. A loop lives in `loops.json` in a channel or project folder: open (runs until paused) or closed (ends when its goal is met, by `finish` or a done pattern), a cadence (`--every 7d` or a cron line in the maker's timezone), cheap pre-stage scripts that run first, and a job that is one of the skill's scripts or a brief the agent does, with state carried between runs and a history line per run.
+  - Two roles: exec does the job and can only save state and hold steps; `evolve` is the only pass that rewrites a loop's brief, job or cadence, and needs the maker's yes (`--yes`) when the change would spend credits or change what gets posted.
+  - Guards: three failures in a row pause the loop and wake says so; no loop runs more than once a day unless the maker set `--fast`; nothing new is a clean stop with one history line; a step that spends credits or posts is never run, only held and listed for the maker at the next wake; only this skill's scripts run in a loop.
+  - `loops.mjs due`, `run`, `tick`, `report`, `add`, `pause`, `resume`, `finish`, `clear`, `list`, `evolve`; `starters <channel>` offers a weekly trend digest, a daily results check-in and a comment sweep without making them; `schedule` prints, never installs, the line for Windows Task Scheduler, cron or a Claude Code scheduled task. `wake.mjs` lists due loops, waiting briefs, paused loops and held steps.
+  - Ideas from loopany (superdesigndev/loopany-platform, MIT), in our own words.
+- **Design: a design file per project, versions by direction, replicate before change, motion tokens.** New `scripts/design.mjs` and `guides/design.md`. `design.mjs init` writes design.md once at the look stage (product context, palette in hex from the look, display and body fonts with weight, tracking, leading and a free substitute, a 4/8 px spacing scale, radii, a hairline, motion tokens); `check` refuses blanks, a colour with no hex, Tailwind indigo and the stock framework look, Arial or a bare fallback with no named substitute, spacing off the grid, no hairline, and motion that is a vague word instead of duration, easing curve and property; `motion` reads one token and prints its CSS; `vary` makes two or three versions by a one-line direction (a colour is refused as a direction) and `pick` records the maker's choice to refine in place; `replicate` makes a rebuild-exactly-first checklist that `check` enforces with a side-by-side picture. The look, package and finish agents read design.md; their gates run the check whenever it exists. The guide teaches the six-part page spec (summary, style, palette, type, motion, sections). Ideas from superdesign-skill (MIT) and superdesign-prompts (CC0 prompt content); nothing from superdesign (AGPL) copied, no pictures used. The 140 superdesign-prompts specs were not imported (licence checked CC0 for the prompt text): they are web page specs, not picture and film styles, so they do not fit the library's entries (each with a sample picture and a film plan), and some carry third-party reference code.
+  - `loops.mjs --test`, `design.mjs test` and harness tests for both.
+
 ## 3.84.0
+
 
 - **The engine is picked by the machine, and every new open tool is routed in code.** New `scripts/engines.mjs`:
   - `pick` reads the graphics card, its memory, the CPU and RAM and suggests the render route with the reason: a strong card (NVIDIA, 12 GB or more) Cycles for finals, a mid card Eevee, a weak machine three.js. A stylised look points to the hybrid route on any machine. Heavy tools the machine cannot run are named (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB).
