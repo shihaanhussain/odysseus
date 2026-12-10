@@ -84,7 +84,7 @@ node scripts/fit.mjs ghosts film.mp4                                 finds blend
 - A shot is made to last exactly its planned time, with each event on its planned frame. Frames are repeated or dropped, **never blended or interpolated**: blended frames smear and read slow.
 - Each stretch must stay within 0.74× to 1.35× speed; past that it reads as slow motion or fast-forward, so re-make or re-cut the shot.
 - A frame held three times in a row is refused (it stutters).
-- `ghosts` finds blended frames in any film. A dissolve you want goes in `--planned`.
+- `ghosts` finds blended frames in any film. A dissolve you want goes in `--planned`, with what was checked (`--planned "12.3=dissolve into the hall, strip checked"`; a bare time is refused).
 
 ## 5. Sync
 
