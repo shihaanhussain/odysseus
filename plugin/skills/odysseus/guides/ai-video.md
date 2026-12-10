@@ -123,6 +123,29 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 
 **What still needs a person:** the face gate on every start frame, the audit of every clip at 4 frames a second (face drift, hands, things that appear from nowhere), and the choice of the cut frame in the wipe.
 
+## Several pictures in one clip (a batch of shots)
+
+Some models take many reference pictures and make one clip with hard cuts between them. Use it for a still-picture story: it costs less per shot than one clip per picture, and is less exact than one clip per shot.
+
+- **Five pictures make one 15 s clip, 3 s each.** Scenes 1 to 5 are clip 1, 6 to 10 are clip 2, and so on.
+- **The last batch may be short.** Split its 15 s by how much each scene matters. Never repeat a picture to fill the time.
+- **Number the references from 1 in every batch.** In each clip the first picture is @image1 again, not @image6.
+- **Open the prompt with the rule:** a 15 s film from @image1 to @image5 in exact order, each one a separate full-screen shot, never a collage. Keep faces, style, backgrounds, light and grade as in the pictures.
+- **One block per shot:**
+
+  ```
+  SHOT 01 — 00:00–00:03 | @image1
+  She looks up from the letter; her breath catches; candle light flickers on the wall.
+  Camera: slow push-in.
+  SFX: paper rustle, a faint wind.
+  ```
+
+  Each shot has one main action plus small life (breathing, blinking, hair, cloth, dust, flame). Its camera move comes from the menu in `guides/camera.md`, chosen for what the shot must say. The SFX line is a note for the edit: the clip itself carries no voice, music or text, and its own audio is never the soundtrack.
+- **Never morph one picture into the next.** Every change of picture is a clean cut at the exact time written. No shot is skipped, merged, repeated or reordered.
+- **End with the clip's facts:** 15 s, 9:16, the style name. Save the clips as `clip01.mp4`, `clip02.mp4`… in story order.
+- Each shot block passes `make.mjs --lint` on its own: the word limit counts per shot, not for the whole prompt.
+- **Price it per clip and pilot one batch first.** Seedance 2.5 through Magnific is about 2,200 credits per 5 s (`guides/models.md`), so about 6,600 per 15 s clip and about 40,000 for a 28-scene story in six clips. State it and run `spend.mjs --check` before the first clip.
+
 ## What models do badly
 
 | Weak spot | Work around it |
@@ -169,6 +192,17 @@ node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast
 - **If the gate still fails** after repair, redo the shot from its still. Under the reel gates, a still that fails the face gate is always redone, never repaired.
 
 Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
+
+## Editing a still before you animate it
+
+Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; each prompt credited to its own author there). Write every edit prompt in four parts:
+
+1. **Keep:** what must not move (face and expression, hair, body, clothes and colours, background, light, composition, art style).
+2. **Change:** one thing, and where it is.
+3. **Fill:** what goes in any gap, using the light, perspective and texture already there.
+4. **Out:** the frame size.
+
+Common jobs: widen a picture to 16:9 or 9:16 (extend the scenery, add no new subjects, match the light); remove passers-by (fill with the surface behind them); translate signs or speech bubbles (keep the font weight and the surface: wall paint, grease, paper grain); lift a product onto a studio set (remove hands and clutter, keep the label exact). Feed the result back in for the next change; never stack several changes in one prompt. A character's face still follows `guides/characters.md`: always from the fresh references, never an edit of an edit.
 
 ## Joining shots
 

@@ -1,9 +1,9 @@
 # Blender shots: one 3D shot that looks filmed
 
-Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.**
+Read this before the first Blender call, whenever a shot is built in Blender: the "Blender shots" styles (`find.mjs "blender shots"`), a 3D hero object, an x-ray, a cutaway, an exploded view, a map or globe in 3D, data made physical, a 3D title, a UI widget, or any 3D set in an explainer. It is the method and the fixes in one place. The method in one line: **agree on a picture, build to it, prove it with one still, then render.** The build for each named shot (32 recipes) and six story-Short formats are in `guides/blender-recipes.md`.
 
 <!-- contents -->
-**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · The Blender kit · When it is not working · Mistakes already made
+**Contents:** The route: what is connected · The key still comes first · The shot brief · House rules · Building it · Making it look filmed · Words, callouts and panels · Camera, light and timing · Special shots · Product shots · Small story shots · A whole Short in Blender · A camera reference for a video model · Blender 5 traps · Test still, then render · The Blender kit · When it is not working · When what the maker sent is not enough · Mistakes already made
 <!-- /contents -->
 
 ## The route: what is connected
@@ -15,12 +15,13 @@ Check the tools before anything else; it decides the route. Say it in one line, 
 | An image tool and Blender (a tool that runs Python inside Blender) | Full route: key still, the maker's yes, build, test still, render |
 | Blender only | No generated key still: describe the planned frame in a few lines and get a yes on that; lean harder on the test still |
 | An image tool only | Key still and yes, then build with the best tool there is (`kit.js`, three.js, Remotion) and say which rules below it cannot meet (true depth of field, real haze, 4K) |
-| Neither, Blender installed | Write the whole build as one Python script the maker pastes into Blender's Scripting tab |
+| Neither, Blender installed | Write the whole build as one Python script the maker pastes into Blender's Scripting tab. End it with `bpy.ops.wm.save_as_mainfile(filepath=...)` and tell the maker to render with Render > Render Animation |
 
 ## The key still comes first
 
 The approved still is the contract: fixing a picture costs seconds, finding a wrong look after a three-hour render costs the evening. Quote the image price and wait for a yes (spend.mjs) before making it.
 
+- **Ask once, together.** If the shot cannot be built without something (the exact words on screen, a model of the hero character), ask for it in the same message as the key still. Ask once. For anything else, choose and say what you chose.
 - **Write it wide to narrow:** what the picture is ("one frame from a cinematic 3D shot, 16:9"), the setting and backdrop, the subject, the details, then what must not appear (real logos, names, watermarks, extra text).
 - **Name things a renderer can build:** materials, textures, the light's direction and colour ("brushed aluminium with fine scratches, soft key from upper left"), not "premium" or "cinematic" alone.
 - **One moment:** the hero frame, where the most parts are visible and the idea reads at a glance.
@@ -60,6 +61,8 @@ A shot that matches no style still has one of eight structures; borrow the neare
 | Type is the subject | Words or a logo are the shot | Kinetic quote 3D, Logo sting, Shattered glass title |
 | Abstract or atmosphere | No subject: mood, texture, motion | Neural network glow, Abstract looping 3D |
 
+The build for each named shot (frame beats, light values, finish values, pitfalls) is in `guides/blender-recipes.md`.
+
 Before the brief, answer seven questions; choose and say the choice for any the maker left open: the one idea in the first second; the subject and whether a model exists; the hero frame; what is behind and around it; where the light comes from and the colour; the one camera move and why; every word on screen and when.
 
 A shot that needs what this method does badly (a realistic human performance, a big fluid or fire simulation, a long take with many events) is reshaped before building: offer the nearest version that will look good, and say why.
@@ -68,9 +71,11 @@ A shot that needs what this method does badly (a realistic human performance, a 
 
 **Format and pace.** 3840x2160 at 30 fps in Cycles; for 9:16 set 2160x3840 and recompose, never crop. Widgets 3 s (90 frames), shots 4 to 6 s (120 to 180), slow reveals 8 s (240). One idea per shot; things arrive one after another, never all at once. The camera always moves, slowly, with parallax. End on a still moment so the edit has somewhere to cut.
 
+**Shots borrowed at 24 fps.** Some shot prompts are written for 24 fps, six seconds, frames 1 to 144. At our 30 fps the same shot is frames 1 to 180: multiply every frame number by 1.25 and round. A film made at 24 fps stays at 24 fps from the first render to the export; never mix the two in one film.
+
 **Look.** It must read as a filmed scene, never a 3D demo on black: a lit backdrop, a clear key, a thin haze for the subject to sit in (haze can wash a far actor see-through: bring them closer or out of it and check a test still). Characters walk, never slide. Very little grain, a gentle vignette, soft bloom only on bright things. Texture and light carry it: paper fibre, wood grain, worn metal, smudged glass, dust in the air. Key, rim and a little fill; a dark shot still shows the subject's edges.
 
-**Words.** Callouts are thin white leader lines to a small label: a bold line over a lighter one. Interface text in a plain medium sans; titles in a light serif over a bold sans; handwriting is real handwriting (a picture of it if no handwriting font is installed), never a typed font. Words stay steady, readable and inside the frame for the whole move. Cards and labels stay square to the camera. Floating panels are real objects at different depths, so they shift against the subject.
+**Words.** Callouts are thin white leader lines to a small label: a bold line over a lighter one. Interface text in a plain medium sans; titles in a light serif over a bold sans; handwriting is real handwriting (a picture of it if no handwriting font is installed), never a typed font. Words stay steady, readable and inside the frame for the whole move. Cards and labels stay square to the camera. Floating panels are real objects at different depths, so they shift against the subject. At 4K, a label's capital letters stand at least 1.8 % of the frame height. Retro game text uses a pixel font.
 
 **Colour.** From the approved still. With none: a dark base, one accent, one grade over the whole frame. A series shares one palette and one finish.
 
@@ -85,6 +90,52 @@ A shot that needs what this method does badly (a realistic human performance, a 
 - **Project folder:** `<project>/blender/<shot>/` with the `.blend`, `stills/` (test stills), `frames/` (the sequence) and `<shot>_4K.mp4`. Save the `.blend` as soon as the scene exists and before every render.
 - **Order:** assets and layout, materials, lights, camera move, element animation, finish. Every move is a keyframe on the timeline so the maker can scrub it.
 - **Setup:** Cycles, 3840x2160 at 100%, 30 fps, adaptive sampling, denoising on (with albedo and normal passes), GPU when there is one, PNG frames (a stopped render keeps its finished frames; a movie file does not).
+- **View transform at the start.** AgX for lit, filmed looks. Try the look "AgX - Medium High Contrast" for a little more punch, inside try/except TypeError, because older builds do not offer it. Standard for flat, cartoon, game and widget looks.
+- **Frames at 30 fps:** 3 s = 90, 4 s = 120, 5 s = 150, 6 s = 180, 8 s = 240.
+- **Helpers worth defining once** (connector variables persist between calls):
+
+```python
+import bpy
+from bpy_extras import anim_utils
+
+def principled(mat):
+    return next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+def surface(name, rgb=(0.8, 0.8, 0.8), rough=0.5, metal=0.0, glow=None, power=1.0):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    p = principled(m)
+    p.inputs["Base Color"].default_value = (*rgb, 1)
+    p.inputs["Roughness"].default_value = rough
+    p.inputs["Metallic"].default_value = metal
+    if glow:                                   # 4.0+ socket names
+        p.inputs["Emission Color"].default_value = (*glow, 1)
+        p.inputs["Emission Strength"].default_value = power
+    return m
+
+def all_fcurves(ob):
+    """4.x: action.fcurves. 5.x: the channelbag for the object's slot."""
+    ad = ob.animation_data
+    if not (ad and ad.action):
+        return []
+    if hasattr(ad.action, "fcurves"):
+        return list(ad.action.fcurves)
+    bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot)
+    return list(bag.fcurves) if bag else []
+
+def ease(ob, how="EASE_IN_OUT"):
+    for fc in all_fcurves(ob):
+        for k in fc.keyframe_points:
+            k.interpolation, k.easing = "BEZIER", how
+
+def pop(ob, f, size=1.0, frames=14):           # 0 -> 108 % -> 100 %
+    for fr, s in ((f, 0), (f + round(frames * 0.6), size * 1.08), (f + frames, size)):
+        ob.scale = (s, s, s); ob.keyframe_insert("scale", frame=fr)
+
+def unpop(ob, f_end, size=1.0, frames=8):
+    for fr, s in ((f_end - frames, size), (f_end, 0)):
+        ob.scale = (s, s, s); ob.keyframe_insert("scale", frame=fr)
+```
 
 - **Passes to keep** for the finish: Mist (a depth grade and fog), Cryptomatte object and material (to pick out one thing to grade or blur), and Volume when there is smoke or fire. In the compositor, fix the exposure first, then the colour balance, then a gentle Glare, a slight lens distortion and vignette.
 
@@ -115,12 +166,49 @@ Before any render, hold the set to the ten points in `guides/flight.md` ("Sets t
 | A planned light is missing | Every light in the brief has one job (key, rim, fill, kicker, practical); check each one shows in the test still |
 | Colours shifted (a brand colour) | AgX shifts and desaturates bright colours: use the Standard view transform for that shot, or correct until the render matches. Bump, roughness and height maps are Non-Color |
 
+**Starting numbers.**
+- **Backdrop.** A plane bent with a Simple Deform (Bend), or a cyclorama, lit dimly.
+- **Haze.** Volume density 0.01 to 0.03. Start at 0.015 and raise it until spot cones just read.
+- **Glass that lets shadows through**, wired this way:
+
+```python
+m = bpy.data.materials.new("glass_clear"); m.use_nodes = True
+nt = m.node_tree; nt.nodes.clear(); new = nt.nodes.new
+out, mix = new("ShaderNodeOutputMaterial"), new("ShaderNodeMixShader")
+glass, clear, path = new("ShaderNodeBsdfGlass"), new("ShaderNodeBsdfTransparent"), new("ShaderNodeLightPath")
+glass.inputs["Roughness"].default_value = 0.03
+glass.inputs["IOR"].default_value = 1.45
+nt.links.new(path.outputs["Is Shadow Ray"], mix.inputs[0])   # factor
+nt.links.new(glass.outputs[0], mix.inputs[1])                # camera rays see glass
+nt.links.new(clear.outputs[0], mix.inputs[2])                # shadow rays pass
+nt.links.new(mix.outputs[0], out.inputs["Surface"])
+```
+
+- **X-ray shells.** The same glass, tinted. Raise the limits, or the inside goes black where rays run out: `scene.cycles.transparent_max_bounces = 32`, `transmission_bounces = 16`, `max_bounces = 16`.
+- **Mist that hugs a floor or planet.** Texture Coordinate (Object) → Separate XYZ (Z) → Map Range (from the surface height to a short way up, mapped to full density down to 0) → the volume's Density. Thickest at the surface, gone a little above. Keep it thin at the limb, so a planet's outline still reads.
+- **Rim shell instead of a halo.** A slightly larger copy of the subject with Layer Weight (Facing) driving emission strength, or a real rim light behind. Haze carries the falloff.
+- **Bloom only shows above its threshold.** Give glowing things an emission strength of 3 to 20. A starting finish is bloom 0.3 with a vignette of 0.25.
+- **Fireflies are not grain.** `scene.cycles.sample_clamp_indirect = 10`, or more samples.
+- **Depth of field at 4K.** f/2.8 to f/5.6, focused on an empty at the subject. For a miniature, f/1.4 at a short focus distance.
+- **Pictures as objects.** Core from 4.2: `bpy.ops.image.import_as_mesh_planes(files=[{"name": fn}], directory=folder)`.
+- **Paper.** Solidify at 0.0008, a slight Simple Deform Bend, small offsets between sheets.
+
+**Light starting points** (Cycles, metres, watts; adjust to the key still):
+
+| Light | Start at |
+|---|---|
+| Key: area 1–2 m, 45° to the side, 30° up | 300 to 1,500 W |
+| Rim: area or spot behind the subject | 1.5 to 3 times the key |
+| Fill: large area opposite the key | 10 to 20 % of the key |
+| Practical (lamp, screen) | Emission 2 to 15 |
+| World | Very dim, strength 0.02 to 0.1, tinted to the grade |
+
 ## Words, callouts and panels
 
-- Real text objects in a font that fits the role; a picture of handwriting if no handwriting font is installed.
-- A callout: a small marker on the subject, a thin emissive curve, a label. Draw the line on by animating the curve's bevel end from 0 to 1.
+- Real text objects in a font that fits the role; a picture of handwriting if no handwriting font is installed. List the installed fonts and pick a real one for each role: interface, title, handwriting, pixel.
+- A callout: a small marker on the subject, a thin emissive curve, a label. The leader is a 3D poly curve from the marker to the label, bevel depth about 0.004, bevel mapping end `"SPLINE"` so the draw-on runs evenly, emission about 4. Draw it on by keying `bevel_factor_end` on the curve data from 0 to 1.
 - Labels that must face the camera during an orbit get a Copy Rotation constraint from the camera; labels that follow a moving subject are parented to an empty that follows it.
-- Panels are planes at different distances, some in front of the subject and some behind. Scan lines on a face are horizontal and follow its surface, never a diagonal wireframe.
+- Panels are planes at different distances, some in front of the subject and some behind. Scan lines on a face are horizontal and follow its surface, never a diagonal wireframe: thin horizontal strips with a Shrinkwrap modifier to the surface.
 - A number that counts up: text cannot be keyframed and a per-frame script will not run in a background render. Make ten to fifteen text objects and keyframe which one shows; the last shows the exact figure.
 - **In-frame check** after the camera is animated, on every label and card:
 
@@ -176,6 +264,23 @@ The eye follows about four moving things; past that, motion becomes texture. Fig
 - **Maps and terrain:** real shapes only, from a map or elevation data the maker supplies or a cited source; never a coastline from memory. A route is a curve on the surface drawn on, constant width on screen, its leading end a little ahead of frame centre. Terrain needs large, medium and fine detail, materials by height and slope, and distance haze, or it reads as a tabletop.
 - **Data:** geometry computed from the numbers, baseline at zero; print each value beside its measured height. Long lens, near square-on, one accent, labels on the data, every number the maker's own.
 
+## Product shots
+
+Product numbers checked against the kevinbadi/blender-skills repo (no licence stated, so numbers and facts only, in our own words).
+
+- **Which side is the front?** An imported or generated model arrives facing any axis. Before framing, render four small test frames from front, right, back and left at the same height, show them, and ask the maker which is the front. Rotate the model so its front faces −Y (the default camera side).
+- **Turntable, exact recipe.** Put an empty at the product's centre and parent the camera to it. Key the empty's Z rotation at 0° on frame 1 and 360° on frame N+1, and render frames 1 to N only, so the last frame is one step before the first. Both keys Linear: Bezier slows at the seam and the loop stutters. Key nothing else (no lens, height or distance). At 24 fps, 5 s is 120 frames, so the 360° key sits on frame 121. Play it on repeat before calling it done.
+- **Lights fixed or lights orbiting?** Fixed lights with an orbiting camera make reflections slide across the product, which feels alive, but the far side goes dark. Lights parented to the pivot keep the product the same from every side: use that for catalogue and look-dev shots. One choice per film.
+- **Product camera moves, measured** (a product 0.3 to 1 m tall, 24 fps, 5 s):
+  - **Push-in:** from 4 m out and 3 m up at 35 mm to 1.8 m out and 1.2 m up at 65 mm, starting a little to the side (x about 1.5) for a diagonal approach, eased in and out. This is a push-in with a zoom, not a dolly zoom (`guides/camera.md`).
+  - **Arc in:** the empty turns 90° while the camera goes from 4 m to 2.5 m away and from 2 m to 1.5 m high, lens 40 to 50 mm, eased.
+  - **Crane:** start just under the product's base (z about −0.2) at 3 m and 45 mm; rise to 3.5 m high while pulling back to 4 m, lens to 35 mm, eased.
+  - Aim Track To at an empty on the point that matters (a logo, a dial), not the model's origin.
+- **Generated models look dotty** under strong light: their normal and roughness maps are noisy. First lower the Normal Map node's Strength to 0.2 to 0.5. If it is still speckled, unlink the normal and roughness textures from the Principled BSDF, delete the leftover Normal Map and Separate Color nodes, and use flat values. Keep the Base Color texture.
+- **Glossy lacquered finish** (Principled BSDF, 4.0+ socket names): Roughness 0.02, Specular IOR Level 1.0, Coat Weight 1.0, Coat Roughness 0.0, IOR 1.8, Metallic 0.1, Transmission Weight 0.05. For a real-material product, keep its own textures. Read socket names from the node; never guess them.
+- **Ground and pedestal.** A 10 to 15 m plane at z −0.01 (just under the product, so it does not z-fight), its texture's Mapping scale about 3 so it tiles at a believable size. A pedestal is a smooth-shaded cylinder sized from the product's bounding box.
+- **Finish variants** (matte, brushed metal, marble): save the original material's name, apply and render each variant to its own PNG with the same camera and light, put the original back, and show them on one sheet.
+
 ## Small story shots
 
 Six seconds can hold a whole story when one thing breaks a pattern. Four kinds work well, and each has its own way of going wrong:
@@ -184,6 +289,21 @@ Six seconds can hold a whole story when one thing breaks a pattern. Four kinds w
 - **A miniature gag:** a pattern, a pause, a payoff. Fourteen seats fold up and one waits; a short queue stands still while the long one clears; a clock scoots out of reach. Hold the odd one out long enough to read on a phone (about two seconds) before it pays off, and keep the camera fixed or barely moving so the eye finds it.
 - **How something moves:** drive the motion from the geometry, never by eye, so contact holds on every frame. A rolling thing turns by distance over radius (in radians); a belt pulley half the size turns twice as often; a follower on an off-centre wheel rides on the wheel's edge; hinged parts are parented to the hinge before them. Use a square-on or orthographic camera so the mechanism reads, and painted dots or marks to make turning visible.
 - **Numbers you can see:** count real objects instead of drawing a chart: 3 lit windows of 20, two rows of trays with the same total, six cubes in a six-cell crate and two left over. The numbers on screen and the objects must agree, so count them in code. A missing value is shown as missing (a dash, no column), never as zero.
+
+The full list of 51 small story shots, each with its Check, is in `guides/blender-recipes.md`, Small story shots.
+
+**Tools that make small mechanisms read:**
+- **Shape keys, keyed:** a dent in foam, a fold in a panel, two fabric edges parting behind a zip pull. Only the contact patch moves; key the value, never sculpt per frame.
+- **Swap under cover:** when something hides the change (pins pressing a card, a drop landing in a dish, a hand on a stamp), swap the object on a frame where it is covered: the pre-cut card, the flattened drop, the stamped mark. The viewer reads cause and effect.
+- **Stuck together after contact:** when two things must move as one (a stamp stuck to a parcel), parent or constrain them from the contact frame on; before it they move apart.
+- **A stripe that winds away:** a moving texture offset with a fixed clip edge at the roller, so the stripe rises with the rail and vanishes at the top.
+- **A curve that grows:** a curve's bevel factor grows a 3D shape (a pencil shaving spiral), not only a line drawn on.
+- **Hinges:** an empty at every pivot; each moving link parented to the hinge before it, the free end pinned to what it touches.
+- **Clicks:** a click overshoots by about 2 degrees and comes back; short holds between clicks.
+- **Words on a moving object:** an orthographic close-up, so the word keeps its shape.
+- **Order:** with several actions in one shot, each one finishes before the next starts.
+- **Escalation:** when an action repeats, the second try is faster than the first.
+- **Replay:** a mechanism's last stretch can be shown again once in close-up, at the same speed.
 
 **Transitions inside one shot:**
 - **Hidden cut:** something near the lens (a mug, a door, a passing shadow) fills every edge of the frame for at least one frame; swap the set behind it, keeping the lens and the move.
@@ -227,9 +347,18 @@ node scripts/blockout.mjs shot01.blockout.json --out make/shot01
 ## Blender 5 traps
 
 - From 5.0 an action has no `fcurves`; they live in a channelbag for the action's slot (`bpy_extras.anim_utils.action_get_channelbag_for_slot(action, slot)`). `keyframe_insert` works everywhere.
-- From 5.0 the compositor is a node group on `scene.compositing_node_group`, not `scene.node_tree`; look the setup up before adding bloom or a grade.
+- From 5.0 the compositor is a node group on `scene.compositing_node_group`, not `scene.node_tree`; look the setup up before adding bloom or a grade. Glare settings are input sockets there (`inputs["Type"]`, `inputs["Strength"]`), not properties, and a colour mix is a Mix node set to RGBA, not MixRGB. The full per-version build is in `guides/tools/scales-blender-mcp.md`.
+- The video editor's strips are `sequence_editor.strips` on 5.x (`sequences` on 4.x).
+- Grease Pencil was rewritten in 4.3 (v3) and old scripts break. For 2.5D characters, use flat curve or mesh cut-outs instead (`guides/blender-recipes.md`, 2.5D cartoon story).
+- Version-specific code branches on `bpy.app.version >= (5, 0, 0)`. For an unfamiliar call, list its real names (`print([p.identifier for p in bpy.types.<Type>.bl_rna.properties])`) or read a node's `inputs`.
 - Principled inputs were renamed in 4.0 ("Emission Color", "Transmission Weight"): read socket names from the node. AgX replaced Filmic in 4.0.
 - An attribute error is almost always one of these. Look it up; do not guess a second spelling.
+
+- From 5.0, movie output needs `scene.render.image_settings.media_type = 'VIDEO'` before `file_format = 'FFMPEG'`; setting the format alone fails. Still frames first and ffmpeg after is safer anyway: a crash mid-movie loses everything.
+- Reach F-curves through the slot (`anim_utils.action_get_channelbag_for_slot`), never `action.layers[0].strips[0]`, which assumes one layer and one strip.
+- The Eevee engine id is `BLENDER_EEVEE` from 5.0 (`BLENDER_EEVEE_NEXT` in 4.2 to 4.5). Turn on `scene.eevee.use_raytracing` for glossy products, or reflections look flat.
+- A camera rig that tilts more than about 80° over or under the subject flips with Track To. For a shot that passes under the product, turn the product instead, or use a Damped Track plus a separate roll.
+- Rendering a whole animation through a connector times out. Start it headless and watch the frames folder fill (`watch.mjs`).
 
 ## Test still, then render
 
@@ -237,9 +366,9 @@ node scripts/blockout.mjs shot01.blockout.json --out make/shot01
 
 1. Render one 4K still at the hero moment (one per state for a shot with a big change), plus the opening frame, the closing frame and the frame the Check line names. While building, iterate at a quarter of the size with the same frame numbers, so the timing never changes. Look at it before the maker does, against the key still: layout, every word, light, finish, then the style's "avoid" line and the table above.
 2. **Run the kit's check before showing it**: `node scripts/bkit.mjs check <shot>.blend --cast <actor names> --floor 0 --ignore <things hung on purpose> --key <approved key still>`. It finds what the eye misses at quarter size: an actor outside the frame or hidden behind a prop, something floating or sunk, two faces in one plane that will flicker in every frame, a scene that renders black and why, an output folder that cannot be written, exposure far off mid-grey, the render time against the budget below, and how far the still has moved from the approved key still (an overlay marks what is missing and what is extra). It exits 2 on a fault: fix those first. `--hours` changes the budget, `--seen` the share of an actor that must show (default 60%).
-3. **Fix in this order**, one change per round: composition, light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
+3. **Fix in this order**, one change per round: composition and scale (does the idea read at phone size?), text (spelling, size, inside the frame), light, materials, atmosphere, finish. Finish polishes a good frame; it cannot rescue a bad one.
 4. Show the still. No full render until the maker approves it.
-5. **Time one frame at final settings** and keep the whole render under three hours: 90 frames at most 120 s a frame, 120 at 90 s, 150 at 72 s, 180 at 60 s, 240 at 45 s. Over budget: lower samples (noise threshold 0.03 to 0.05 with the denoiser), fewer bounces, thinner or smaller volumes, hide what the camera never sees, persistent data on; lower the resolution last and only with a yes. Tell the maker the estimate.
+5. **Time one frame at final settings** and keep the whole render under three hours: 90 frames at most 120 s a frame, 120 at 90 s, 150 at 72 s, 180 at 60 s, 240 at 45 s. Over budget: lower samples (to 64, then 32, noise threshold 0.03 to 0.05 with the denoiser), fewer bounces (`max_bounces` 6 to 8), thinner or smaller volumes, hide what the camera never sees, persistent data on; lower the resolution last and only with a yes. Tell the maker the estimate.
 6. Render in a separate Blender under the watchdog, so the open Blender stays usable and a stall is restarted: `node scripts/watch.mjs --out <frames folder> --done <frames> -- blender -b <shot>.blend -o //frames/frame_#### -a`, with `use_overwrite = False` and `use_placeholder = True` saved in the file. Ask the maker to stop the computer sleeping for the length of the render. Open the first three or four frames; if they are wrong, stop, fix, restart.
 7. Encode only when the last frame exists: `ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 <shot>_4K.mp4`. Report the MP4, the frames folder and the `.blend` by full path, the render time, and anything that differs from the approved still.
 
@@ -280,6 +409,11 @@ Where it comes from: `scripts/blender/SOURCE.md` (the MifBlender add-on, MIT).
 | Background render differs from the still | Save first, bake simulations, no per-frame scripts, relink or pack textures |
 | Pink surfaces / black frames | Relink textures / check the scene camera and what is enabled for render |
 | Frozen video on a screen | Auto-refresh on, start frame and offset set |
+| Text blurred by the depth of field | Move the focus, raise the f-stop, or put the text on its own focal plane |
+| Bloom and vignette missing from the frames | `render.use_compositing = True`, then rebuild the finish |
+| The render stops with errors | Read the last lines of the log. Out of memory: fewer subdivisions, smaller textures, or the CPU |
+| The frames differ from the approved still | The still was a draft: compare at final settings on the same frame |
+| The MP4 will not play | Encode as yuv420p |
 
 **Three checks before any full render:** route lines and borders keep the same thickness on screen at every camera distance (one that fattens on a close shot looks wrong); a new camera is checked against where the sets and props stand (a frame filled by one flat colour usually means the camera sits inside a sail or a wall); and every shot ends on a moment of stillness, so the edit has somewhere to cut.
 
@@ -287,8 +421,15 @@ Where it comes from: `scripts/blender/SOURCE.md` (the MifBlender add-on, MIT).
 
 **Say what limits it, plainly, with a choice:** the asset ("the model is the weak point: a better one, or a silhouette"), the machine ("nine hours at full quality; under three with thinner haze and fewer samples, slightly softer"), the scope ("three shots of events in four seconds: split it, or keep the reveal"), or the still ("real flowing water would take much longer; still water with ripples works well"). Never render in full a frame that was not good as a still.
 
+## When what the maker sent is not enough
+
+- **A low-resolution reference** guides the layout only. Say so.
+- **Missing words:** ask once. Otherwise put a placeholder in square brackets and say it must be replaced before the render.
+- **Footage at another frame rate:** convert it to 30 fps (`ffmpeg -i in.mp4 -r 30 out.mp4`) before using it as a texture.
+- **Never invent a file path.** Report only the paths that exist.
+
 ## Mistakes already made
 
 Heavy grain; a dial behind glass rendered dark; a hand-built animal that looked childish; a 3D demo on black; a flat glow halo; a page flipped with objects on it; interface laid on as a flat overlay; a diagonal wireframe on a face; stiff walking figures (let them stand and look around); invisible beams; a callout that drifted off the edge mid-orbit; handwriting in a typed font; mist so thick the horizon vanished; a planet cut off at the frame edge; the blank back of a turning card; a planned light burst missing from the render; a render that ran far past budget. Each has its fix above.
 
-Credit: the method, house rules and fixes here are rewritten in our own words from the finn-x-blender-mcp skill; the Check line, small story shots and the match-cut overlay from The Blender Shot Book; the whole-Short build from the fuckscales Blender skill and its 4K Shot Recipe Library.
+Credit: the method, house rules and fixes here are rewritten in our own words from the finn-x-blender-mcp skill. The Check line, the small story shots (and their full list in `guides/blender-recipes.md`), the mechanism tools and the match-cut overlay come from The Blender Shot Book (no author or licence stated). The whole-Short build, the starting numbers, helpers and extra fixes, and the timed recipes and story formats in `guides/blender-recipes.md` come from the fuckscales Blender skill and its 4K Shot Recipe Library (@fuckscales, a free drop, no licence stated). Only methods and numbers are kept; no sentences are copied.

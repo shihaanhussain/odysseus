@@ -43,6 +43,12 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 - [ ] The map fills the frame; it is never small and flat on a tiled sea.
 - [ ] The map is held for the whole line that names a place ("Strangers finally sail him to Ithaca").
 
+- [ ] No tile edge, seam or black sky at the steepest tilt of any cut.
+- [ ] Every pin sits on its place on every frame (check the first and last frame of each move).
+- [ ] A size comparison is drawn at true area: east–west scaled by cos(source latitude) ÷ cos(target latitude).
+- [ ] No map is held flat for 8 s or more; cuts come every 2.5 to 5.5 s.
+- [ ] Satellite and relief tiles carry their attribution.
+
 ## E. Edit (frame level)
 - [ ] `frames.mjs` on the frames AND the final mp4, with every flag looked at.
   - Stray frames inside a shot: the sheep in the blinding; "Three words did" showed a wrong picture for about a frame.

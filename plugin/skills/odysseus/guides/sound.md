@@ -150,6 +150,14 @@ Look here before you generate or buy a sound. Licences change and differ from fi
 
 Generate an effect only when none of these has it, and price it first (a single generated effect can cost as much as a whole minute of voice). Most stories need a few exact sounds, such as a tank groaning or rivets popping, and many quiet common ones that are free.
 
+### A map explainer's bed and cues
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
+
+- **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
+- **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 15 to 20 dB under the voice.
+- **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
+
 ## Sound design: as important as the mix
 
 The mix makes the sound clean and loud. Sound design makes it tell the story. Play a film with only its music, then with only its sound design: both work, together they are a different film. Plan it before mixing, and measure it after.

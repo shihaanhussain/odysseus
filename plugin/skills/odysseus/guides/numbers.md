@@ -83,6 +83,25 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A plate as a start frame | Never: a character sheet as the first frame shows the grey sheet for a second | eye (dailies supervisor) |
 | A relit still before a relit clip | The light is a setup table (key, fill, practical, window), tested on one still, not a grade applied after | `lookgate.mjs test` |
 
+Blender shots (`guides/blender-recipes.md`):
+
+| Measure | Line | Runs it |
+|---|---|---|
+| Odd one out held | About 2 s alone before the payoff | eye; the shot's Check frame |
+| Callout reveal | Dot, then line over 12 f, then label; next callout 18 f later | eye |
+| Window lights in a night city | 30 to 60 percent on | eye |
+| Network edges | 3 to 4 per node | eye |
+| Evidence items on one board | 6 to 9 | eye |
+| Light table emission | 1.5 to 3 | test still |
+| Label cap height at 4K | 1.8 percent of frame height or more | `ocr.mjs`; eye |
+
+Still-picture stories (AI stills cut into a narrated Short):
+
+| Measure | Line | Runs it |
+|---|---|---|
+| Scenes in a still-picture story | 20 to 30 for 60 to 90 s; 170 to 200 words of narration | `script.mjs --check`; eye |
+| Pictures per multi-shot clip | 5 per 15 s, 3 s each; the short last batch split by importance, never padded with a repeat | eye; `framegate.mjs cuts` |
+
 ## Delivery
 
 | Measure | Line | Runs it |

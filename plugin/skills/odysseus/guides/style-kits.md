@@ -121,3 +121,30 @@ Nearest library styles: `stick-figure`, `isolated-in-a-crowd`. Plan line: a blin
 - **The ask.** One comment prompt with a one-word or one-number answer, about two thirds in, held 1.5 to 1.8 s inside a voice pause. One ask per video.
 - **Text cards.** One big key phrase every 8 to 10 s in voiced videos, 0.6 to 1.4 s, only in pauses.
 - **Effects.** 4 to 8 per video, at most one impact and four pops, never on the first word of a line.
+
+## Hand-inked caricature story (five pictures per clip)
+
+From a free public guide by @AiwithVinay (no licence stated, so ideas and numbers only). A sibling of the flat-ink Zelva look above. Zelva pins keyframes about every 0.7 s inside one take and lands each pin on its word; this look gives each picture its own 3 s shot, five shots per 15 s clip, joined by hard cuts and never morphed. It is simpler and cheaper, and less exact.
+
+Nearest library styles: `european-graphic-novel-animation-bande-dessinee`, `caricature-european-feature-triplets-of-belleville`, `painted-ink-graphic-novel-portrait`, `editorial-cartoon`. Plan line: an old inventor looks up from a failed model as candle light flickers and dust drifts | thin uneven ink, caricature nose and brows, flat cel colour, amber light on navy shadow, paper grain, a period room in three depths | 3D gloss, anime eyes, photo skin, morphing between shots, text in frame.
+
+- **Story.** 170 to 200 words in the four-step legacy arc (`guides/script.md`), 20 to 30 scenes, four character sheets C1 to C4 (age variations before invented people).
+- **Look.** Thin, uneven black ink lines; flat colour with a textured cel shadow; faces pushed into caricature (nose, jaw, brows) on natural bodies; wrinkles, stubble, freckles and folds drawn in; hair with solid ink areas and a few coloured highlights; muted earthy colours, warm amber light against deep navy shadow; light paper grain; detailed drawn places with clear near, middle and far layers.
+- **Never.** 3D, Pixar-like gloss, photo realism, anime or manga faces, vector minimalism, plastic skin, neon, heavy gradients, text or logos in the picture.
+- **Clips.** Five pictures per 15 s clip: `guides/ai-video.md`, "Several pictures in one clip". Find any missing picture with the numbered contact grid (`guides/storyboard.md`).
+- **Edit.** Voice first, split each clip into its shots with `framegate.mjs cuts`, rebuild the sound from the shot lines (never the model's audio), -14 LUFS and -1 dBTP, a CRF 17 to 18 master at the clips' own frame rate. Captions stay on, as Odysseus always does for vertical video; leaving them off is the maker's call, written in the brief.
+
+## Vox-like map explainer (five looks)
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
+
+Nearest library styles: `vox-atlas`, `satellite-zoom`, `shaded-relief`, `route-map`, `3d-map`. Plan line: the camera glides low over a sharp satellite strait as a thin amber border draws down the water and two pins rise on their words | tilted satellite, ivory atlas paper with real hillshade, framed archive photo beside boxed key words, one giant number to close | a flat map held for 8 s, HUD clocks or coordinates, thick neon lines, hype.
+
+- **Five looks, cut between them every 2.5 to 5.5 s.** (A) A tilted satellite map with a blurred horizon and near edge. (B) Printed atlas paper with real hillshade. (C) A framed archive photo on one side, words building on the other. (D) Grey relief with fine white routes. (E) One giant number over a red-washed map. Never hold one flat map for 8 s or more.
+- **Script.** 65 to 95 words for 30 to 35 s, calm and curious, no exclamation marks. 5 to 8 beats: hook, scale contrast, zoom to ground level, archive proof and key number, trade or impact routes, tension, closing number. A 0.25 to 0.45 s breath between clauses.
+- **Timing.** Every cut, pin, word box and boom lands on its spoken word to within 0.05 s, with word times from forced alignment (MFA or whisperX), not from silences.
+- **Where the kit's numbers lose:** loudness is −14 LUFS, not −15; music sits 15 to 20 dB under the voice, not 10 to 14; routes are drawn in screen space at a constant width, never painted into the map texture; every number on screen needs two sources.
+- **Rights.** Satellite and relief tiles from Esri's services come under Esri's terms: read them before a monetised post, and show the attribution their service page asks for on screen and in the description. Natural Earth is public domain. Each archive photo goes on the fact sheet with its author and licence.
+- **The rest of it:** tilted-map camera numbers in `guides/camera.md`, map palettes in `guides/colour.md`, map labels and number panels in `guides/captions.md`, the bed and cues in `guides/sound.md`, the tile and texture method in `guides/tools/threejs.md`, and the checks in `guides/qa-checklist.md` (D).
+
+Roblox story Shorts filmed in Roblox Studio (places, R6 cast, drawn faces, camera numbers, frame capture, checks): `guides/roblox.md`.

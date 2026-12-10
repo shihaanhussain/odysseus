@@ -8,10 +8,11 @@ node scripts/camera.mjs --pick list             # every feeling and job it knows
 node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # shorthand turned into a plain sentence for a video model
 node scripts/camera.mjs --check script.txt      # camera grammar of a board script: jump cuts, fighting moves, too much motion
 node scripts/camera.mjs --card                  # a camera card to fill in for each scene
+node scripts/camera.mjs --shot list             # signature shots (dolly zoom, bullet time, whip pan...): the full recipe with --shot <name>
 ```
 
 <!-- contents -->
-**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
+**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Signature shots · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
 <!-- /contents -->
 
 ## No fly-throughs of repeated objects
@@ -109,7 +110,7 @@ The camera moves for a reason: someone moves, we discover something, or the feel
 - **Start and end on a good frame.** Every move begins still for a moment and lands on a composition that would work as a still.
 - **Speed follows the feeling.** Slow for weight, fast only for energy. A move that is the same speed in every shot is a screensaver.
 - **Do not let moves fight across a cut.** A push followed by a pull, or a pan left followed by a pan right, jars. Cut from a move to a still, or keep the direction.
-- **Big moves are rare.** One orbit, one drone shot, one dolly zoom per video, at the moment that earns it.
+- **Big moves are rare.** One orbit, one drone shot, one dolly zoom per video, at the moment that earns it. Each has a full recipe under "Signature shots" below.
 
 ## Rigs: how the camera is held
 
@@ -187,6 +188,131 @@ Code films (`film.mjs`, `kit.js`) have a virtual camera:
 - Parallax sells depth: layers farther away move less (`parallax-slide`).
 - A slow push on the thing the voice names is the explainer's best move; hold still for the rest.
 - Use real lens rules: wide perspective for rooms, flat (long lens) for maps and diagrams.
+- **Show the mechanism square-on.** For gears, belts, hinges and latches, use a square-on or orthographic camera at the height of the moving part, with painted dots so turning shows. For counted objects, use a locked overhead camera.
+
+## Signature shots
+
+A signature shot is a known trick with a name: the dolly zoom, bullet time, a whip pan, a oner. The library in `scripts/shots.json` holds 90 of them, each written the way this skill makes it, never with rented gear:
+
+- **what it says,** when to use it and when not;
+- **framing** (size, place in frame, what stays fixed), **frame rate and blur** (timeline fps, render fps for slow motion, shutter), **lens** and focus, **light**;
+- **the move as numbers** (a dolly zoom keeps focal length divided by distance fixed; an orbit has a radius and degrees per second; a whip lasts 4 to 8 frames);
+- **how we make it** in Blender, in a code film (three.js or kit.js), in ffmpeg, and as an AI video prompt (one move, under 60 words, see `guides/ai-video.md`), or a plain warning where a model fakes it badly;
+- **who does what:** camera, light, edit, VFX, sound;
+- **reject if:** the failure that sends it back (a dolly zoom whose subject size drifts more than 3 percent, a whip whose cut shows, a oner with a visible jump).
+
+```sh
+node scripts/camera.mjs --shot list                              # every signature shot, grouped, with what it says
+node scripts/camera.mjs --shot dolly-zoom                        # the full recipe
+node scripts/camera.mjs --shot dolly-zoom --from 24mm@2m --to 70mm   # end distance (5.83 m) so the subject keeps its size
+```
+
+**In the plan.** Name a signature shot in its SHOT line with `sig:` and the name, for example `SHOT: MCU, eye level, 24mm to 70mm, sig: dolly-zoom`. `camera.mjs --check` refuses a name it does not know. Shots marked big are tricks the viewer notices: one per video. A film built on one (a music video of whips) says so on a line `# signature: why`; without it, two big ones are refused. `camera.mjs --pick <feeling>` lists the shots that fit that feeling. The light, make, VFX, edit and sound agents get their part of each named shot in their brief.
+
+**Made with** below is where the full recipe gives a working route; "the edit" means an edit-only trick.
+
+| Group | Shot | Says | Made with |
+|---|---|---|---|
+| Time | quicksilver (big) | One person moves at normal speed while the world stands almost still: power, wit, a mind faster than the danger. | Blender, code film |
+| Time | bullet-time (big) | A single instant held still while the camera walks around it: this is the moment that decides everything. | Blender, code film |
+| Time | speed-ramp | Fast, then slow on the hit, then fast again: the eye is led to the one moment that matters. | Blender, code film, ffmpeg |
+| Time | freeze-frame | Stop: remember this face, this moment; often the narrator steps in. | Blender, code film, ffmpeg |
+| Time | slow-motion | This moment is heavier, more beautiful or more painful than real time allows. | Blender, code film, ffmpeg, AI prompt |
+| Time | undercrank | Time smears and stutters: a rush, a dream, a city that will not stop for you. | Blender, code film, ffmpeg |
+| Time | time-lapse | Hours pass in seconds: growth, work, a day turning to night. | Blender, code film, ffmpeg, AI prompt |
+| Time | hyperlapse (big) | We travel a long way in seconds: a journey, a city, a path. | Blender, code film, ffmpeg, AI prompt |
+| Time | stop-motion (big) | Hand-made, playful, a little uncanny: real things moving the way they cannot. | Blender, code film, ffmpeg, AI prompt |
+| Time | shatter-reveal (big) | A barrier breaks and what was behind it is shown: a chapter opens with a crack. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | dolly-zoom (big) | The ground drops away: a realisation, dread, the world stretching around someone who stays fixed. | Blender, code film |
+| Optical and lens | split-diopter (big) | Two people or things sharp at once, near and far: they are connected, or one threatens the other. | Blender, code film, ffmpeg |
+| Optical and lens | snorricam (big) | Locked to their body: drunk, panicked, out of control, the world swinging around them. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | forced-perspective (big) | Giants and tiny people in one frame: play, wonder, a trick the eye believes. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | rack-focus | Look here, now there: the eye is moved from one thing to the next inside one shot. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | tilt-shift | The real world looks like a toy model: play, distance, a god's view. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | fisheye | Too close, too much: skate videos, hip-hop, a spy hole, a mind bending. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | anamorphic | Big cinema: wide frame, oval blur, blue streak flares. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | shallow-focus | Only this matters: a face, a product, the rest melts. | Blender, code film, AI prompt |
+| Optical and lens | silhouette | Shape, not face: mystery, a hero, grief, someone we are not allowed to know yet. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | probe-lens | Inside the tiny world: down a bottle neck, along a circuit, among the ingredients. | Blender, code film, AI prompt |
+| Optical and lens | lens-whack | Dreamy, hand-made, intimate: light pours in and focus drifts. | Blender, code film, ffmpeg, AI prompt |
+| Optical and lens | snap-focus | Suddenly this: a shock or a gag, focus jumps in a few frames. | Blender, code film, ffmpeg |
+| Optical and lens | x-ray-reveal (big) | Look inside: the outside fades to glass and the working parts glow. | Blender, code film, ffmpeg |
+| Movement | oner (big) | No escape, no cheat: we live every second with them. | Blender, code film, ffmpeg |
+| Movement | whip-pan | Snap to there: energy, comedy, a link between two places or two people. | Blender, code film, ffmpeg |
+| Movement | orbit-360 (big) | The world spins around them: a kiss, a victory, a mind turning. | Blender, code film |
+| Movement | arc | A change of mind, two people bound together, a shifting view. | Blender, code film, AI prompt |
+| Movement | crash-zoom | Look at THAT: a joke, a shock, a 70s kung fu hit. | Blender, code film, ffmpeg |
+| Movement | push-pull | Push: pay attention, this matters now. Pull: now see the whole; you are alone. | Blender, code film, ffmpeg, AI prompt |
+| Movement | trucking | We are with them as they go: talk in motion, a journey, time passing. | Blender, code film, ffmpeg, AI prompt |
+| Movement | reveal | There is more: height, size, what was beside us all along. | Blender, code film, ffmpeg, AI prompt |
+| Movement | handheld | Alive and present; shaky: panic, chaos, found footage. | Blender, code film, ffmpeg, AI prompt |
+| Movement | steadicam | Floating with them, smooth and present: a dream walk, a guided tour. | Blender, code film, ffmpeg, AI prompt |
+| Movement | crane (big) | Rising away: an ending, scale, leaving; telescoping close to wide: one person, then the whole world. | Blender, code film, AI prompt |
+| Movement | russian-arm (big) | Speed and danger: the camera swoops low around the racing car. | Blender, code film, AI prompt |
+| Movement | cable-cam (big) | Flying over the arena: scale, a sweep, then a dive into the action. | Blender, code film, AI prompt |
+| Movement | fpv-drone (big) | One unbroken flight through gaps: the whole place in one breath. | Blender, code film, ffmpeg, AI prompt |
+| Movement | motion-control (big) | Exactly repeatable: one actor twice in one moving shot, a product move to the millimetre. | Blender, code film, ffmpeg |
+| Movement | glambot (big) | A star frozen in a glamorous instant, the camera whipping in at impossible speed. | Blender, code film, AI prompt |
+| Movement | tabletop-splash (big) | Expensive: the product turning while liquid flies around it, frozen. | Blender, code film, AI prompt |
+| Movement | barrel-roll (big) | Gravity has turned: a world spinning, a fight in a rotating room (Inception). | Blender, code film, ffmpeg |
+| Movement | push-through | Into the next place without a cut: through a wall, a keyhole, a screen. | Blender, code film, ffmpeg |
+| Movement | foreground-wipe | Something passes close and the next thing is revealed. | Blender, code film, ffmpeg, AI prompt |
+| Movement | parallax-2-5d | A still photo comes alive with depth. | Blender, code film, ffmpeg |
+| Movement | impact-shake | That hit was heavy. | Blender, code film, ffmpeg |
+| Movement | punch-in | This word matters; and a fresh frame for the eye. | code film, ffmpeg |
+| Movement | scale-reveal (big) | It was a model all along: the place we believed was full size sits on a table. | Blender, code film |
+| Movement | reflection-reveal | We meet the place upside down in water or glass, then the real thing. | Blender, code film, ffmpeg, AI prompt |
+| Movement | exploded-view | This is how it goes together: every part in its place, in order. | Blender, code film |
+| Movement | turntable | Here it is, all round: a calm product hero. | Blender, code film, AI prompt |
+| Framing and angle | dutch-angle | The world has gone wrong. | Blender, code film, ffmpeg, AI prompt |
+| Framing and angle | top-down | A map, a pattern, fate watching. | Blender, code film, ffmpeg, AI prompt |
+| Framing and angle | worms-eye | Huge and strong; the trunk shot: we are the thing they are looking down at (Tarantino). | Blender, code film, AI prompt |
+| Framing and angle | pov | You are them: what they see, as they see it. | Blender, code film, AI prompt |
+| Framing and angle | frame-within-frame | Trapped, watched, set apart. | Blender, code film, AI prompt |
+| Framing and angle | rule-of-thirds | Natural balance, room to look. | Blender, code film, AI prompt |
+| Framing and angle | centre-symmetry | Order, power, direct address; obsessive (Kubrick, Wes Anderson). | Blender, code film, AI prompt |
+| Framing and angle | establishing | Here is where we are, and how the light falls. | Blender, code film, AI prompt |
+| Framing and angle | insert | Look at this one thing: the clue, the proof, the hand doing it. | Blender, code film, ffmpeg, AI prompt |
+| Framing and angle | over-the-shoulder | We are in the talk, beside one person, facing the other. | Blender, code film, AI prompt |
+| Framing and angle | two-shot | These two together: their distance is the story. | Blender, AI prompt |
+| Framing and angle | shot-reverse-shot | A conversation: each face answered by the other. | Blender, code film |
+| Framing and angle | one-point-perspective | Pulled down the corridor into fate: order, menace (Kubrick). | Blender, code film, AI prompt |
+| Framing and angle | planimetric | A tidy diorama: deadpan, comic, storybook (Wes Anderson). | Blender, code film, AI prompt |
+| Framing and angle | centre-close-up | They are talking to YOU: no escape from the eyes (Demme). | Blender, code film, AI prompt |
+| Framing and angle | spielberg-face | They see something amazing before we do: wonder on a face. | Blender, code film, ffmpeg, AI prompt |
+| Framing and angle | mirror-shot | Two selves: doubt, identity, a secret. | Blender, code film, AI prompt |
+| Framing and angle | vertical-framing | On a phone: the face big and clear, nothing under the buttons. | Blender, code film, ffmpeg |
+| Framing and angle | odd-one-out | Everything does the same thing except one: look at that one. | Blender, code film |
+| Edit | match-cut | These two things are linked: a shape, a move or a sound carries us across time or place. | Blender, code film, ffmpeg, AI prompt |
+| Edit | smash-cut | A jolt: calm to loud, or loud to silence; often the punchline. | ffmpeg |
+| Edit | j-cut | We hear the next scene before we see it: pulled forward. | ffmpeg |
+| Edit | l-cut | The old sound carries over the new picture: thought continuing, voice over images. | ffmpeg |
+| Edit | jump-cut | Time removed: energy, a talker's pace, or unease. | ffmpeg |
+| Edit | cross-cut | Two things at once, racing to meet. | ffmpeg |
+| Edit | montage | Lots of time passing, progress made. | ffmpeg |
+| Edit | cutaway | Meanwhile, or as proof: we leave the speaker to see what they mean. | ffmpeg, AI prompt |
+| Edit | cut-on-action | One motion carried across two shots: the cut disappears. | Blender, code film, ffmpeg |
+| Edit | eye-trace-cut | The eye never hunts: the next shot's subject is where the eye already is. | Blender, code film |
+| Edit | split-screen | Side by side: compare, two sides of a call, before and after. | code film, ffmpeg |
+| Edit | iris-wipe | Old cinema or a storybook: that's all, folks. | code film, ffmpeg |
+| Edit | invisible-cut | There was no cut: a oner or a transform holds. | Blender, ffmpeg |
+| Edit | dissolve | Time has passed, softly. | code film, ffmpeg |
+| Light | practicals | The light comes from the world: lamps, screens, candles you can see. | Blender, code film, AI prompt |
+| Light | light-sweep | Something passes outside; a moment of reveal or danger. | Blender, code film, ffmpeg, AI prompt |
+| Light | lightning-flash | A burst: storm, gunfire, a scare. | Blender, code film, ffmpeg |
+| Light | god-rays | Holy, quiet, a place with air in it. | Blender, code film, ffmpeg, AI prompt |
+| Light | colour-shift | The story has turned: warm to cold, safe to lost. | Blender, code film, ffmpeg |
+| Light | light-leaks | Film, warmth, memory. | code film, ffmpeg |
+
+### A speed ramp made in the move, not the edit
+
+When the clip cannot be rendered at a high frame rate, space the keys unevenly: close keys with a small change make a slow dwell, wide keys with a big change make a fast swing. A measured product pattern at 24 fps: dwell 10° over 30 frames on each face, then swing 80° over 15 frames to the next face, all the way round in 240 frames (10 s). A real whip is shorter (4 to 8 frames, see `whip-pan`) and needs motion blur. Check the curve in the Graph Editor: auto Bezier on many keys can overshoot backwards between faces.
+
+**Not a dolly zoom.** A camera that zooms in while it pushes in only doubles the enlargement. A dolly zoom zooms in while it moves away, keeping focal length ÷ distance fixed.
+
+### Tilted map moves
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words). Pitch 36 to 50 degrees, field of view 36. One move per cut, eased in and out (cubic); over a 5.9 s cut, for example, distance 7.8 → 5.2 and height 4.8 → 3.0 plane units while drifting sideways about 1.6 units. Wide ocean shots look almost straight down (height 18 to 19, distance 4 to 5). **Tilt-shift band:** blur the top 300 px at 6.5 px and the bottom 250 px at 5.5 px, each fading to sharp through a gradient (top 100 % → 60 % at 44 % → 0; bottom 100 % → 55 % at 38 % → 0), so only the middle band is crisp; 85 % strength on the closing shot.
 
 ## Phones and cheap cameras
 

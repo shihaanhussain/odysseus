@@ -55,6 +55,10 @@ From safest to riskiest:
 - A logo or product that happens to be in a real scene is usually fine. A brand used to sell your video (in the thumbnail, the title, as if they sponsored you) is not.
 - Characters, game assets, film stills and anime frames belong to their owners. A style is free to use; their characters, logos, scenes and music are not. The library's prompts describe styles without the owner's characters; keep it that way (`guides/no-slop.md`).
 - Your own channel name and logo: search that no one in your field already uses it.
+- **Made-up things stay made up.** Newspaper mastheads, agency seals and stamps, banknotes and coins, trading-card frames and phone designs in a picture are invented, never a real one. Money is never a real currency design.
+- **Quotes** go only to the person who said them, with a source; never put words in a real person's mouth on a quote card.
+- **Borders and coastlines** come from data the maker supplies or a cited source, never drawn from memory.
+- **A logo** is used only by its owner or with written permission; an invented brand otherwise.
 
 ## AI labels
 

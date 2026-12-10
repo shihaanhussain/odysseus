@@ -88,6 +88,7 @@ A code film draws its own effects, and they should be made of the same marks as 
 3. Keep the number of effect shots small and give each one the time it needs to be finished.
 4. Make a rough version first (a block that moves right), then the finished one.
 5. Grade the effect shots with the rest, never alone.
+6. Signature shots named in the camera plan (`sig:` in a SHOT line) often need a composite: the super-speed hero over a slowed world, the two focus passes of a split diopter, the passes of a motion-control clone, the cut-outs and filled background of a 2.5D parallax, the splash of a product orbit. The VFX brief lists each one's part and its reject-if; the full recipe is `node scripts/camera.mjs --shot <name>`, and `guides/camera.md` has the table.
 
 ## No slop in effects
 

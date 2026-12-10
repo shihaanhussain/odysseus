@@ -3,7 +3,7 @@
 How to light a picture or a film, from the first decision to the last check. Names in `code` are styles in this library. Print one with `node scripts/find.mjs --prompt <slug>`, or put its light on another style with `--mix`.
 
 <!-- contents -->
-**Contents:** The eight decisions · Seven rules · Direction and what it says · Contrast table · Colour of real light · Hard, soft and the tool that does it · Pick by feeling · Pick by job · Light across a whole film · Keeping shots consistent · Writing light for an AI model · Free ways to make light · Check before you accept · Common faults
+**Contents:** The eight decisions · Seven rules · Direction and what it says · Contrast table · Colour of real light · Hard, soft and the tool that does it · Pick by feeling · Pick by job · Light across a whole film · Keeping shots consistent · Writing light for an AI model · Light for signature shots · Free ways to make light · Check before you accept · Common faults
 <!-- /contents -->
 
 ## The eight decisions
@@ -121,6 +121,30 @@ Two colours work when one is the key and one is the shadow: `teal-and-orange`, `
 | Anime | `cel-two-tone-light`, `anime-night-light` |
 | 3D and games | `hdri-sky-light`, `emissive-world-light` |
 
+## Product lighting, measured (Blender area lights)
+
+Product numbers checked against the kevinbadi/blender-skills repo (no licence stated, so numbers and facts only, in our own words).
+
+Four area lights. Key at (2, −2, 3), size 3 m. Fill at (−2.5, −1, 2), size 4 m. Rim behind at (0, 2, 2.5), size 2 m. Bounce from below at (0, 0, −1), size 5 m, pointing up. World a dark neutral (0.15, 0.15, 0.18) at strength 0.3, so it adds reflections, not light.
+
+| Look | Key | Fill | Rim | Bounce |
+|---|---|---|---|---|
+| Studio | 350 W | 250 W | 250 W | 100 W |
+| Dramatic | 500 W | 80 W | 400 W | 50 W |
+| Soft | 200 W | 200 W | 150 W | 150 W |
+
+These watts suit a product about half a metre tall; scale power with the square of the distance. Tint the key slightly warm (1.0, 0.95, 0.9) and the fill slightly cool (0.9, 0.95, 1.0) for depth. For a warm "golden" product look, put the colour on the lights, never on the world or the materials: key 2,000 W at 3 m size, colour (1.0, 0.78, 0.45); fill 1,000 W at 5 m; overhead wash 800 W at 8 m; rim 800 W behind; a low side glow 600 W. Not for DIY reels, which use plain light only.
+
+### Pick the sky by contact sheet
+
+Before lighting a product shot, render the same frame under four to six Poly Haven skies (CC0) at 1k, Cycles 64 samples, and pick one by eye. A good material holds up under all of them.
+
+- Studio: `studio_small_09` (clean white), `studio_small_08` (warm), `studio_small_03` (soft), `photo_studio_loft_hall`.
+- Outdoor: `kloppenheim_06_puresky` (overcast), `meadow_2`, `snowy_park_01` (cool daylight), `venice_sunset`.
+- Drama: `industrial_sunset_02_puresky` (golden hour), `royal_esplanade` (grand interior), `abandoned_tiled_room`, `moonless_golf`.
+
+Use strength 0.3 to 1.5. Turn the sky with a Mapping node's Z rotation until its brightest part sits where the key should be.
+
 ## Light across a whole film
 
 Give the light a small arc, like a character.
@@ -158,6 +182,29 @@ AIR: thin dust in the beam. NEVER: front light, blue moon, second nose shadow.
 - For video, say what the light does: "the light does not change", or "at second 3 the lamp goes out".
 - Use the first frame to lock the light. Video models follow a lit still better than a sentence.
 - For change inside one shot, make the first and last frames and let the model move between them.
+
+## Light for signature shots
+
+When the camera plan names a signature shot (`sig:` in a SHOT line), the light agent's brief lists what that shot needs; the full recipe is `node scripts/camera.mjs --shot <name>`. The common ones:
+
+- **Super-speed, slow motion, glambot, splash:** bright, even, flicker-free light. Slowed flicker shows as pulsing.
+- **Orbits, bullet time, oners, fly-throughs:** the camera sees every side, so no stands in frame: light from above, from practicals, or built into the set.
+- **Silhouette:** light only the background; nothing on the camera side of the subject. **Chiaroscuro:** one hard side light, little fill.
+- **Dolly zoom:** light fixed to the set, never to the camera, so it does not change as the camera moves.
+- **Practicals, light sweeps, god rays, lightning:** every one has a source you can point at. Lightning flashes at most 3 a second (qc.mjs refuses more).
+
+## Light numbers for 3D shots
+
+Starting values for Cycles at 30 fps; adjust on the test still. The full table is in `guides/blender.md`, Making it look filmed.
+- **Three-point for a hero object:** a warm area key of about 800 W, a cool rim spot at twice the key, fill 10 percent of the key.
+- **Glowing things:** a phone screen 1.5 to 2.5; a light table 1.5 to 3 (never more, or it blows out); an old TV screen 3 to 6, used as the key; inner parts in an x-ray 2 to 6; a drawn data line 5 to 10.
+- **Haze:** 0.01 for a city, 0.012 for a product set, 0.015 for rails and stacks, 0.02 for a pool of light over a table, panels round a figure, torch beams or a puppet. Thicker greys the frame.
+- **Pools, not floods:** a war-room table, a desk or a giant set has one warm pool and everything else falls off.
+- **Raking light for texture:** cork, paper and foam dents read only with a low side light.
+- **Sweeps:** a strip light moving across a bevel or rim over 40 to 60 frames.
+- **Many small lights:** windows from an emissive texture with 30 to 60 percent on, never one lamp each and never all on.
+- **Two sides, two temperatures:** in a versus shot, warm key on the left subject and cool on the right.
+- **The same light at both scales:** for a scale reveal, a practical inside the model and one steady key outside.
 
 ## Free ways to make light
 

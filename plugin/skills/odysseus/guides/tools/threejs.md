@@ -22,6 +22,17 @@ The step-by-step is `parts/make.md` (section 3, Video), with the examples in `ex
 
 A rough budget: a 36 second film at 30 fps is 1,080 frames; a headless browser draws a textured scene with shadows at about 2 to 6 frames a second on a laptop, so the render is minutes, not hours. Cut the shadow map or the water's resolution before cutting the frame rate.
 
+**From Blender to the page.** Export with `bpy.ops.export_scene.gltf(export_format='GLB', export_apply=True, export_materials='EXPORT', export_texcoords=True, export_normals=True, export_image_format='AUTO')`; `export_apply` bakes the modifiers in. A Draco-compressed GLB needs the DRACOLoader with its decoder path from the same three.js version as the page. Product viewer values that work: fov 40, near 0.01, far 100; ACES Filmic, exposure 1.2, sRGB output; a PMREM environment from a dark grey (0x222222) scene; key DirectionalLight 0xfff5e6 at 3, fill 0xe6f0ff at 1.5, rim white at 2, ambient 0.4; frame the model from its Box3 centre and size.
+
+**Maps on a tilted plane** (from the free finn-vox-maps kit; no licence stated, so ideas and numbers only).
+- **The map is one texture on a flat plane.** Paint the stitched map into a 2048 × 2048 canvas: a power of two, or WebGL 1 draws black when mipmaps are on. Min filter linear-mipmap-linear, anisotropy the smaller of 16 and the card's maximum. Scale the plane to the map's real height ÷ width so the picture is not stretched.
+- **Pins are HTML, placed every frame.** Longitude and latitude to map pixels, to a point on the plane, then `point.project(camera)` to screen pixels, on every frame, so a pin stays on its place at any tilt or zoom. Anchor the pin's dot, not its box, on that pixel.
+- **Lines go on top, in screen space.** Project the route's points and stroke them on an overlay canvas at a fixed pixel width: core 2.4 to 2.8 px white with an 8 px glow; a border core 4.0 px with a 14 px glow; the glow stroke about 2.1 times the core at 0.6 alpha, blurred about 1.8 times the glow. A line painted into the map texture gets fatter as the camera pushes in.
+- **Pad the map.** Stitch 6 to 15 degrees beyond the area in view (an ocean-wide shot, latitude −24 to 72), so a steep tilt never shows a tile edge or a black sky. A route across the Pacific uses longitudes past 180 (say 75 to 290) and wraps the tile column (x mod 2^z).
+- **Tile math.** n = 2^z; x = (lon + 180) / 360 × n; y = (1 − asinh(tan(lat)) / π) / 2 × n; 256 px per tile. Fetch at most 4 tiles at a time and wait 0.4 s × the attempt number between retries.
+- **True area.** To compare two places' size, scale the moved shape east–west by cos(source latitude) ÷ cos(target latitude).
+- **Black frames from local pictures.** A local image painted into a canvas under `file://` can taint it, and the texture upload then fails silently. Keep the allow-file-access flag that `render.mjs` passes, or serve the folder on 127.0.0.1.
+
 ## Pitfalls
 
 `Math.random` or the clock in a frame (frames differ per render: seed everything, and drive AnimationMixer from `t`); fonts or models still loading in the first frames (wait for every loader before the first capture); a 3D scene with flat default light (one key, a rim, fog); a model at the wrong scale (read its bounding box and scale it to metres before placing it); a model whose licence line was never written down.  For sparks, smoke and trails, see `guides/tools/three-quarks.md`.
