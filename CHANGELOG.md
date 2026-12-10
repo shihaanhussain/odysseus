@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.86.0
+## 3.87.0
 
 - **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
   - **Guard** (before tools, `scripts/guard.mjs`) asks the maker before posting, before a paid call with no price checked in the last 10 minutes (`spend.mjs --check` writes the stamp), and before a destructive command (deleting folders, force-push, `reset --hard`, formatting a drive). It asks, never blocks. `ODYSSEUS_GUARD=off` turns it off.
@@ -13,7 +13,17 @@
 - **Credit:** 48 repositories from the Claude top-100 list in `data/coverage.json`: what was built from them is untried; 15 were already covered; the nine deal breakers sit under the never-use list. Every line is our own code; nothing was copied.
 - Fixed: `tools/evals.mjs` broke on an inline comment and a bare `--planned 1`; three guides were missing from SKILL.md.
 
+## 3.86.0
+
+- **One take, four methods: multicam, kinetic supers, a collage reel and a lookbook ad.** New `guides/talking-head-ai.md`, `scripts/multicam.mjs`, `scripts/lookbook.mjs` and `scripts/lookbook.json`. Credit: rewritten in our own words from The Creator Stack by Paulo Shimas (the multicam, kinetic-multicam, motion-hack and lookbook-ad Claude Code skills, github.com/aipauloshimas, MIT licence, checked 2026-12-10); none of their templates, prompts or code is included.
+  - **Multicam from one talking-head take.** `multicam.mjs plan <words.json> [--blocks N]` reads the word times Odysseus already makes (transcript.mjs and whisper.cpp, whisperX, or a plain list) and prints the cut list: cuts in breaths and at phrase starts, never mid-word, the opening held 0.8 s or more, shots of about 1 to 2.5 s, static angles that differ from the source and their neighbours, the last cut back to the original framing. `check` refuses a plan that breaks any of these. Free: `angles` cuts punch-in, tight, wide-reframe and side-crop angles from the real footage with ffmpeg and keeps the original audio. AI: `prompt` writes the video-model prompt (Google Omni or Seedance) behind the price-and-yes gate; `measure` finds the real cuts with the scene filter, compares them with the plan, flags 720p and lays the original audio back for lip sync.
+  - **Kinetic supers.** `multicam.mjs supers` drafts ALL-CAPS callouts of 2 to 6 words actually spoken in each block, about one per 1.5 to 2 s, in the central safe band and never over the face, and flags words models often refuse before anything is generated; `supers --check` refuses a reworded, too dense, blocked or face-covering super. Optional whips follow the whip pan signature shot (`angles --whip`).
+  - **Collage reel (motion hack).** `multicam.mjs anchor` pulls real frames for the identity anchor; `collage` plans beats of 1.4 s or more with one style each; `collage --check` refuses a missing anchor, a short beat, two styles in one beat, a patch instead of a full frame, or a hard cut where an animated transition belongs. Defects go to Megamind (`megamind.mjs fault`) and become rules only through `brain.mjs lesson` and the maker's approval.
+  - **Lookbook ad from one product photo.** The frozen 10 s timeline is data (`lookbook.json`: 16 setups, 15 hard cuts on the 0.25 s grid of 120 BPM, a 1.25 s hero, a 2.0 s end card); `lookbook.mjs check` proves it sums to exactly 10.00 s on the grid. `fits` turns away carried products; `dossier` refuses a fact without a source found this session, on-screen words not dictated verbatim, a set in the product's own tone, and a state arc (zip, hood) with a gap.
+  - **Routing:** `ways.mjs --ask "<request>"` names the method ("make my talking head look multicam", "add kinetic text", "collage reel from my video", "lookbook ad from this product photo"); `ways.mjs` lists both as jobs with their free and paid ways; SKILL.md, parts/routes.md, editing and kits guides point to the new guide. `multicam.mjs test`, `lookbook.mjs test` and harness tests for the planner rules, the supers density and blocked-word scan, the lookbook sum and the routing.
+
 ## 3.85.0
+
 
 - **Standing loops: jobs a maker sets once that Odysseus runs on a cadence by itself, with no hosted service.** New `scripts/loops.mjs` and `guides/loops.md`. A loop lives in `loops.json` in a channel or project folder: open (runs until paused) or closed (ends when its goal is met, by `finish` or a done pattern), a cadence (`--every 7d` or a cron line in the maker's timezone), cheap pre-stage scripts that run first, and a job that is one of the skill's scripts or a brief the agent does, with state carried between runs and a history line per run.
   - Two roles: exec does the job and can only save state and hold steps; `evolve` is the only pass that rewrites a loop's brief, job or cadence, and needs the maker's yes (`--yes`) when the change would spend credits or change what gets posted.

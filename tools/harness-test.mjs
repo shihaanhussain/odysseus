@@ -53,6 +53,24 @@ run('camera: signature shots load, dolly-zoom math, sig: names read', /camera se
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
+{ // 3.85.0: one take, four methods (guides/talking-head-ai.md)
+  run('multicam: planner rules, refusals, supers, collage, prompts, free render and measure', /multicam self-test: ok/, S('multicam.mjs'), 'test');
+  run('lookbook: the 10.00 s timeline, the worn-product gate and the dossier gates', /lookbook self-test: ok/, S('lookbook.mjs'), 'test');
+  const mw = (name, parts) => { let t = 0.3; const W = []; for (const [s, g] of parts) { for (const w of s.split(' ')) { W.push({ word: w, start: +t.toFixed(2), end: +(t + 0.28).toFixed(2) }); t += 0.34 } t += g } fs.writeFileSync(path.join(root, name), JSON.stringify(W)) };
+  mw('mc words.json', [['Stop editing like', 0.05], ['this.', 0.35], ['One take is enough', 0.4], ['when the cuts land', 0.3], ['on your breaths.', 0.4], ['Try it today.', 0]]);
+  run('multicam plan: cuts in breaths, opening held, last cut back to the original', /MULTICAM PLAN[\s\S]*original[\s\S]*Plan passes/, S('multicam.mjs'), 'plan', 'mc words.json', '--blocks', '4', '--out', 'mc plan.json');
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'mc plan.json'), 'utf8')); P.shots[1].at = 0.5; P.shots[2].at = 2.5; P.shots[P.shots.length - 1].angle = 'wide'; P.shots[1].text = 'a slow zoom in';
+  fs.writeFileSync(path.join(root, 'mc bad.json'), JSON.stringify(P));
+  refuse('multicam check: a short opening, a mid-word cut, a zoom and an ending off the original are refused', /^(?=[\s\S]*held 0\.5 s)(?=[\s\S]*describes a move)(?=[\s\S]*mid-word)(?=[\s\S]*return to the original)/, S('multicam.mjs'), 'check', 'mc bad.json', '--words', 'mc words.json');
+  mw('mc pills.json', [['Every single morning', 0.4], ['take these pills', 0.4], ['and feel better', 0]]);
+  run('kinetic plan for the supers', /KINETIC PLAN/, S('multicam.mjs'), 'plan', 'mc pills.json', '--kinetic', '--blocks', '2', '--out', 'mc kplan.json');
+  refuse('supers: a word models block is flagged before anything is generated', /BLOCKED WORD: pills/, S('multicam.mjs'), 'supers', 'mc pills.json', 'mc kplan.json');
+  fs.writeFileSync(path.join(root, 'mc dense.json'), JSON.stringify([0, 0.5, 1, 1.5, 2, 2.5].map(() => ({ from: 0, to: 3.4, text: 'EVERY SINGLE MORNING' }))));
+  refuse('supers --check: one every half second is too dense', /one every 0\.\d s/, S('multicam.mjs'), 'supers', '--check', 'mc dense.json', '--words', 'mc pills.json');
+  run('lookbook check: 15 cuts on the 120 BPM grid sum to exactly 10.00 s', /15 hard cuts[\s\S]*10\.00 s in all/, S('lookbook.mjs'), 'check');
+  refuse('lookbook fits: a carried bag does not fit', /does not fit/, S('lookbook.mjs'), 'fits', 'mini', 'crossbody', 'bag');
+  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+}
 run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, held credit and post steps, finish', /loops self-test: ok/, S('loops.mjs'), '--test');
 { // standing loops from the command line: offered not made, refused when too fast or not a skill script, a clean stop, a printed (never installed) schedule
   const lc = path.join(root, 'loop channel'); fs.mkdirSync(lc);

@@ -3,6 +3,7 @@
 // built-in browser kit, plus the voice options. Says what each needs, what happens, how fast, what it costs.
 //   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"] [--job voice]
 //   node scripts/ways.mjs --say script.txt vo.wav       free computer voice (Windows, Mac or Linux)
+//   node scripts/ways.mjs --ask "make my talking head look multicam"   which named method a request means (multicam, supers, collage, lookbook)
 // --connected: the agent passes the names of the connectors it can see in its own tool list.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -90,7 +91,18 @@ export const JOBS = [
   ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use; open video models on your own graphics card (Wan 2.2, LTX through ComfyUI: local.mjs, guides/local-ai.md)', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
   ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
+  ['talking-head edits (multicam, kinetic supers, collage reel)', 'multicam.mjs: virtual angles cropped from the real take with ffmpeg, supers cut from the spoken words, beats planned from the word times (guides/talking-head-ai.md)', 'a video-to-video model that invents new angles or restyles the take (Google Omni, Seedance)'],
+  ['lookbook ad from one product photo', 'lookbook.mjs: the frozen 10 s timeline, the fact gate and the prompt plan (the film itself needs a video model)', 'Google Omni or Flow, Seedance'],
 ];
+
+// Methods a request names in plain words. ways.mjs --ask "<request>" says which one it is, what runs, and where the guide is.
+export const METHODS = [
+  { id: 'multicam', re: /multi[\s-]?cam|multi[\s-]?angle|more (camera )?angles|camera angles|virtual (camera|angle)s?|cuts? between angles|punch[\s-]?ins?/i, name: 'Multicam from one talking-head take', run: 'node scripts/multicam.mjs plan <words.json>, then check, then angles (free, ffmpeg crops) or prompt (AI, price and yes first) and measure', guide: 'guides/talking-head-ai.md, "Multicam from one take"' },
+  { id: 'supers', re: /kinetic|\bsupers\b|call[\s-]?outs?|(animated|moving|bold) (text|words|type)|motion[\s-]?graphics? text/i, name: 'Kinetic supers (and optional whips)', run: 'node scripts/multicam.mjs plan <words.json> --kinetic, then supers, then supers --check (blocked words scanned before anything is generated)', guide: 'guides/talking-head-ai.md, "Kinetic supers"' },
+  { id: 'collage', re: /collage|cut[\s-]?paper|motion[\s-]?hack|(motion[\s-]?graphics?|animated|stylised|stylized) reel|reel from my (video|take|talking)/i, name: 'Collage reel from a talking head (motion hack)', run: 'node scripts/multicam.mjs anchor <take>, collage <words.json>, collage --check', guide: 'guides/talking-head-ai.md, "Collage reel"' },
+  { id: 'lookbook', re: /look[\s-]?book|product (photo|picture|shot|image)\b.*\b(ad|film|video)|\b(ad|film|video)\b.*\bproduct (photo|picture|shot|image)/i, name: 'Lookbook ad from one product photo', run: 'node scripts/lookbook.mjs fits <category>, dossier <dossier.md>, check', guide: 'guides/talking-head-ai.md, "Lookbook ad"' },
+];
+export const methodsFor = q => METHODS.filter(m => m.re.test(String(q)));
 
 // how close each route can get to a look, said plainly. A route that cannot reach the look fails however good the numbers are.
 export const REACH = {
@@ -161,5 +173,6 @@ function report({ look = 'any', connected = '', job = '' }) {
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = args(process.argv.slice(2));
   if (a.say) { console.log('Wrote ' + say(a.say, a._[0] || 'vo.wav')) }
+  else if (a.ask) { const M = methodsFor(a.ask); console.log(M.length ? M.map(m => `${m.name} [${m.id}]\n   Runs: ${m.run}\n   Guide: ${m.guide}`).join('\n') : 'No named method for that: use the routes in parts/routes.md.') }
   else console.log(report(a));
 }
