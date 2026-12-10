@@ -16,23 +16,25 @@ export const STAMP = () => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.
 const FRESH = 10 * 60 * 1000;
 // shell commands that remove or overwrite work for good; each with the reason said to the maker
 const DESTRUCTIVE = [
-  [/(^|[;&|]\s*|\b(?:sudo|xargs)\s+)rm\s+(-[a-z]*[rf][a-z]*\s+)+/i, 'deletes files or folders for good'],
+  [/(^|[;&|]\s*|\b(?:sudo|xargs)\s+)rm\s+(-[a-z]*[rf][a-z]*\s+)+/im, 'deletes files or folders for good'],
   [/\bRemove-Item\b[^;|]*-(Recurse|r)\b/i, 'deletes a folder and everything in it for good'],
-  [/(^|[;&|]\s*)(rd|rmdir)\s+\/s\b/i, 'deletes a folder and everything in it for good'],
-  [/(^|[;&|]\s*)del\s+(\/[a-z]\s+)*\/s\b/i, 'deletes files in every subfolder for good'],
+  [/(^|[;&|]\s*)(rd|rmdir)\s+\/s\b/im, 'deletes a folder and everything in it for good'],
+  [/(^|[;&|]\s*)del\s+(\/[a-z]\s+)*\/s\b/im, 'deletes files in every subfolder for good'],
   [/\bgit\s+push\b[^;|]*\s(--force\b|-f\b|--force-with-lease\b)/i, 'force-pushes, which can overwrite other people\'s work on the server'],
   [/\bgit\s+reset\s+--hard\b/i, 'throws away uncommitted work'],
   [/\bgit\s+clean\s+-[a-z]*f/i, 'deletes every untracked file'],
   [/\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/i, 'throws away every uncommitted change'],
   [/\bgit\s+branch\s+-D\b/i, 'deletes a branch that may not be merged'],
-  [/\b(mkfs|format)\s+[a-z]:?/i, 'formats a drive'],
+  [/(^|[;&|]\s*|\bsudo\s+)(mkfs(\.\w+)?\s+\/dev\/|format(\.com)?\s+[a-z]:)/im, 'formats a drive'],
   [/\bdrop\s+(table|database)\b/i, 'deletes a database table for good'],
 ];
 // tools that post, publish or reply in public: by name, in any connector
 const POSTING = /(^|_)(publish|social_post_publish|instagram_publish\w*|post_publish|video_upload|update_video\w*|reply_to_comment|send_message|send_email|create_post|tweet|upload_video)(_|$)/i;
 // tools that spend money or credits making something; quotes, estimates, lists and reads are not spending
 const PAID = /(generate|text_to_speech|\btts\b|speech|upscale|voice_clone|voiceover|_music|sound_effect|create_video|video_extend|animate|restyle|relight|lipsync|talking)/i;
-const FREE = /(estimate|quote|cost|price|balance|list|get_|_get|status|search|show|read|models|voices|help|guide|poll|wait|check|simulate)/i;
+// free when one whole word of the name is one of these ("models3d_generate" is not free: "models" is not a word of it)
+const FREE_WORDS = new Set('estimate estimates quote cost costs price balance list get status search show read help guide poll wait check simulate'.split(' '));
+const FREE = { test: n => n.toLowerCase().split(/[^a-z0-9]+/).some(w => FREE_WORDS.has(w)) };
 
 export function judge(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};

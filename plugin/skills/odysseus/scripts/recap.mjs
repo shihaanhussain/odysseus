@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The recap: when a chat starts, or before Claude Code compacts it, the open project's stage, its gate and the next command
-// come back into the chat, so the work picks up where the files say it is, not where a summary remembers it.
-//   node scripts/recap.mjs --hook     the plugin's SessionStart and PreCompact hook ({cwd} on stdin); silent outside a project
+// The recap: when a chat starts, and again after Claude Code compacts it (SessionStart runs then too), the open project's stage,
+// its gate and the next command come back into the chat, so the work picks up where the files say it is, not where a summary remembers it.
+//   node scripts/recap.mjs --hook     the plugin's SessionStart hook ({cwd} on stdin); silent outside a project
 //   node scripts/recap.mjs [folder]   the same, by hand
 // Read only: it runs project.mjs next (one small node call). ODYSSEUS_RECAP=off turns the hook off.
 // Built from: OthmanAdi/planning-with-files (MIT): the plan kept in files and read back in at the start of a session and before compacting.

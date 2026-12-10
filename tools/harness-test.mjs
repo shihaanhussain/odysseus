@@ -432,7 +432,7 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
   const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
   const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
-  put(() => {}); run('coverage: the seed is valid and every find is counted', /2416 finds: \d+ open/, C, '--file', cf, '--skill', skill);
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2451 finds: \d+ open/, C, '--file', cf, '--skill', skill);
   refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
@@ -953,6 +953,43 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const b = spawnSync(process.execPath, [S('board.mjs'), sc, path.join(CV, 'b'), '--canvas'], { encoding: 'utf8', cwd: root });
   const bc = (() => { try { return JSON.parse(fs.readFileSync(path.join(CV, 'b', 'board.canvas'), 'utf8')) } catch { return {} } })();
   T('canvas: board.mjs --canvas writes the shots in order, each picture beside its lines, linked shot to shot', () => b.status === 0 && valid(bc) && bc.nodes.some(n => n.type === 'file' && /shot01\.png$/.test(n.file)) && bc.nodes.some(n => /Then it moved/.test(n.text || '')) && bc.edges.length >= 1);
+}
+{ // final review fixes: each reproduces a confirmed finding
+  const FX = path.join(root, 'fixes'), fb = path.join(root, 'fixes-brain'); fs.mkdirSync(FX, { recursive: true }); fs.mkdirSync(fb, { recursive: true });
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  // 1. every hook command, run as the host runs it (one shell line), exits 0 without a stack trace
+  const plug = fileURLToPath(new URL('../plugin', import.meta.url)), hk = JSON.parse(fs.readFileSync(path.join(plug, 'hooks', 'hooks.json'), 'utf8'));
+  const cmds = Object.values(hk.hooks).flat().flatMap(e => e.hooks.map(x => x.command));
+  T('fix: every hooks.json command runs as written (flags outside the quoted path), exit 0, no stack trace', () => cmds.length >= 3 && cmds.every(c => { const q = spawnSync(c.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, plug), { shell: true, encoding: 'utf8', input: JSON.stringify({ cwd: FX, tool_name: 'Read', tool_input: {}, transcript_path: path.join(FX, 'none.jsonl') }), env: { ...process.env, ODYSSEUS_BRAIN: fb } }); return q.status === 0 && !/at .*\(|MODULE_NOT_FOUND|Error:/.test(q.stderr) }));
+  // 3, 4, 8. the guard: a destructive line after the first, paid 3D generation, and PowerShell's -Format
+  const G = async () => (await import(new URL('../plugin/skills/odysseus/scripts/guard.mjs', import.meta.url))).judge;
+  const judge = await G(), oldB = process.env.ODYSSEUS_BRAIN; process.env.ODYSSEUS_BRAIN = fb;
+  T('fix: guard asks on a destructive command on a later line', () => !!judge({ tool_name: 'Bash', tool_input: { command: 'echo hi\nrm -rf build' } }) && !!judge({ tool_name: 'PowerShell', tool_input: { command: 'Write-Output x\r\nrd /s /q out' } }));
+  T('fix: guard asks on a paid model generation whose name holds "models"', () => !!judge({ tool_name: 'mcp__m__models3d_generate', tool_input: {} }) && !!judge({ tool_name: 'mcp__m__models3d_text_generate', tool_input: {} }) && !judge({ tool_name: 'mcp__m__video_models_list', tool_input: {} }) && !judge({ tool_name: 'mcp__f__estimate_image_generation', tool_input: {} }));
+  T('fix: guard leaves PowerShell -Format alone, still asks on format C:', () => !judge({ tool_name: 'PowerShell', tool_input: { command: 'Get-Date -Format yyyyMMdd' } }) && !!judge({ tool_name: 'PowerShell', tool_input: { command: 'format C: /q' } }));
+  if (oldB === undefined) delete process.env.ODYSSEUS_BRAIN; else process.env.ODYSSEUS_BRAIN = oldB;
+  // 2. Odysseus's own pages in a project are not the maker's film
+  const SP = path.join(FX, 'proj'); fs.mkdirSync(SP, { recursive: true });
+  fs.writeFileSync(path.join(SP, 'progress.html'), '<style>body{background:#faf8f4}.next{background:#fff4d6}</style>');
+  fs.writeFileSync(path.join(SP, 'boards.html'), '<style>body{background:#f5efe0}</style>');
+  T('fix: slopcheck skips Odysseus\'s own progress and board pages', () => spawnSync(process.execPath, [S('slopcheck.mjs'), SP], { encoding: 'utf8' }).status === 0);
+  // 5. play record says so when ffmpeg is missing
+  const PP = path.join(FX, 'play'); fs.mkdirSync(path.join(PP, 'game'), { recursive: true });
+  fs.writeFileSync(path.join(PP, 'game', 'index.html'), '<canvas></canvas><script>window.play={state:()=>({x:0})};window.film={ready:Promise.resolve()}</script>');
+  const { findBrowser } = await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url));
+  if (findBrowser()) { const q = spawnSync(process.execPath, [S('play.mjs'), 'record', PP, '--keys', 'ArrowRight x2'], { encoding: 'utf8', env: { ...process.env, PATH: path.dirname(process.execPath) + path.delimiter + path.join(process.env.SystemRoot || 'C:/Windows', 'System32') } });
+    T('fix: play record without ffmpeg fails with one line, never claims a video', () => q.status !== 0 && /ffmpeg/i.test(q.stderr) && !/Recorded/.test(q.stdout) && !/at .*\(/.test(q.stderr)) } else console.log('skip play record without ffmpeg (no browser)');
+  // 6. sweep: a stage no model passed loses its old pick; stale files of models not swept are not read
+  const SWD = path.join(FX, 'sw'); fs.mkdirSync(SWD, { recursive: true }); const mj = path.join(SWD, 'models.json');
+  fs.writeFileSync(mj, JSON.stringify({ stages: { package: 'haiku', script: 'opus' } }));
+  fs.writeFileSync(path.join(SWD, 'sweep-opus.json'), JSON.stringify({ model: 'opus', tests: [{ sheet: 'pressure', id: 'package', passed: 2, runs: 3 }] }));
+  spawnSync(process.execPath, [fileURLToPath(new URL('./sweep.mjs', import.meta.url)), '--from', SWD, '--to', mj], { encoding: 'utf8' });
+  T('fix: sweep drops the old pick of a stage no model passed, keeps stages it did not test', () => { const s = JSON.parse(fs.readFileSync(mj, 'utf8')).stages; return !('package' in s) && s.script === 'opus' });
+  // 7. harvest: a huge first read is capped and the place is saved, so later runs do not re-read it
+  const HL = path.join(FX, 'big.jsonl'), pad = JSON.stringify({ type: 'assistant', message: { content: 'x'.repeat(1000) } }) + '\n';
+  fs.writeFileSync(HL, JSON.stringify({ type: 'user', message: { content: 'work on the odysseus project' } }) + '\n' + pad.repeat(9000) + JSON.stringify({ type: 'user', message: { content: 'no, slower cuts in the hook please' } }) + '\n');
+  const hv = spawnSync(process.execPath, [S('harvest.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ transcript_path: HL }), env: { ...process.env, ODYSSEUS_BRAIN: fb, ODYSSEUS_HARVEST_MAX: '200000' } });
+  T('fix: harvest caps a huge first read, still finds the latest words, and saves its place', () => { const st = JSON.parse(fs.readFileSync(path.join(fb, 'harvest.json'), 'utf8')); return hv.status === 0 && st[HL] && st[HL].at === fs.statSync(HL).size && st[HL].ody === true });
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.

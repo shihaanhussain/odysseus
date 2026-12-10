@@ -17,7 +17,7 @@ const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus')
 // what a correction or a decision sounds like
 const SAYS = [/^(no|nope|not that|wrong)\b[,.!:\s]/i, /\b(don'?t|do not|never|always|stop|avoid)\b/i, /\buse\b[^.]{1,60}\b(not|instead of|rather than)\b/i, /\btoo (fast|slow|loud|quiet|long|short|dark|bright|big|small|busy|much|many|chubby|skinny|thin|generic|glossy|ai|stiff)\b/i,
   /\b(slower|faster|louder|quieter|darker|brighter|bigger|smaller|shorter|longer)\b/i, /\bfrom now on\b/i, /\bi (love|loved|hate|hated|like|liked|don'?t like|prefer)\b/i, /\b(approved?|that's it|perfect, keep)\b/i, /\binstead\b/i, /\bmust (look|be|sound|stay)\b/i];
-const ODY = /odysseus|agents\.mjs|project\.json|scripts[\\/][\w-]+\.mjs/i;
+const ODY = /odysseus/i; // every Odysseus chat runs the skill's own scripts by their path, which names it; "project.json" alone is any Node repo
 const clean = s => s.replace(/<(system-reminder|command-[\w-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, '').replace(/\s+/g, ' ').trim();
 export function said(jsonl) {
   const out = [];
@@ -47,10 +47,15 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
           const sf = path.join(BRAIN, 'harvest.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(sf, 'utf8')) } catch {}
           const seen = st[f] || { at: 0, ody: false }, size = fs.statSync(f).size;
           if (size > seen.at) {
-            const fd = fs.openSync(f, 'r'), buf = Buffer.alloc(size - seen.at); fs.readSync(fd, buf, 0, buf.length, seen.at); fs.closeSync(fd);
-            const chunk = buf.toString('utf8'), ody = seen.ody || ODY.test(chunk);
-            if (ody) await propose(said(chunk), 'harvest ' + path.basename(f));
-            st[f] = { at: size, ody }; fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(sf, JSON.stringify(st));
+            // the place is saved first, so a failure never makes the next run read the whole log again
+            const save = ody => { st[f] = { at: size, ody }; fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(sf, JSON.stringify(st)) };
+            const MAX = +process.env.ODYSSEUS_HARVEST_MAX || 4e6, fd = fs.openSync(f, 'r');
+            try {
+              // did this chat touch Odysseus? read in 1 MB pieces, never the whole log as one string
+              let ody = seen.ody; for (let p = seen.at, b = Buffer.alloc(1 << 20); !ody && p < size; p += b.length - 256) { const n = fs.readSync(fd, b, 0, b.length, p); ody = ODY.test(b.toString('utf8', 0, n)); if (n < b.length) break }
+              save(ody);
+              if (ody) { const from = Math.max(seen.at, size - MAX), buf = Buffer.alloc(size - from); fs.readSync(fd, buf, 0, buf.length, from); await propose(said(buf.toString('utf8')), 'harvest ' + path.basename(f)) } // only the newest MAX bytes
+            } finally { fs.closeSync(fd) }
           }
         }
       }

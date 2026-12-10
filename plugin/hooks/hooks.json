@@ -1,5 +1,5 @@
 {
-  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (session start and before compacting): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
+  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
   "hooks": {
     "PreToolUse": [
       {
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/harvest.mjs --hook\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/harvest.mjs\" --hook",
             "timeout": 10
           }
         ]
@@ -29,18 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs --hook\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs --hook\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs\" --hook",
             "timeout": 10
           }
         ]

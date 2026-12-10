@@ -44,7 +44,9 @@ const TELLS = [
 const CODE = /\.(html?|css|js|mjs|jsx|tsx|ts)$/i;
 export function check(target) {
   const files = [], st = fs.statSync(target);
-  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (/^(node_modules|\.git|dist|build|out|renders?|frames)$/.test(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (CODE.test(e.name) && fs.statSync(p).size < 3e6) files.push(p) } };
+  // Odysseus's own pages in a project (progress, storyboard, animatic, brain graph) are not the maker's film
+  const OWN = /^(progress|boards|animatic|megamind|playtest)\.html$/i;
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (/^(node_modules|\.git|dist|build|out|renders?|frames)$/.test(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (CODE.test(e.name) && !OWN.test(e.name) && fs.statSync(p).size < 3e6) files.push(p) } };
   if (st.isDirectory()) walk(target); else files.push(target);
   const pj = st.isDirectory() ? path.join(target, 'project.json') : path.join(path.dirname(target), 'project.json');
   let ok = {}; try { ok = JSON.parse(fs.readFileSync(pj, 'utf8')).slop_ok || {} } catch {}

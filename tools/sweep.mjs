@@ -37,6 +37,7 @@ if (!dir) {
   const calls = models.length * stages.length * runsN * 2;
   if (!opt('yes', false)) { console.log(`A sweep of ${stages.length} stage tests x ${models.length} models x ${runsN} runs is about ${calls} calls on the maker's plan (one answer and one grade each). Say the number to the maker; on their yes add --yes.`); process.exit(0) }
   dir = path.join(root, 'evals/results'); fs.mkdirSync(dir, { recursive: true });
+  for (const m of TIER) fs.rmSync(path.join(dir, `sweep-${m}.json`), { force: true }); // only this sweep's runs are read
   for (const m of models) { const q = spawnSync(process.execPath, [path.join(root, 'tools/behave.mjs'), 'pressure', '--model', m, '--runs', String(runsN), ...(only ? ['--only', String(only)] : []), '--out', path.join(dir, `sweep-${m}.json`)], { stdio: 'inherit' }); if (q.error) fail('behave.mjs could not run: ' + q.error.message) }
 }
 const runs = fs.readdirSync(dir).filter(f => /^sweep-(haiku|sonnet|opus)\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
@@ -45,5 +46,6 @@ const { pick, none, table } = choose(runs);
 console.log(table.map(t => `${t.stage.padEnd(10)} ${TIER.filter(m => t.row[m]).map(m => `${m} ${t.row[m].passed}/${t.row[m].runs}`).join('   ')}   -> ${t.best || 'none passed every run: fix the rules, keep the host model'}`).join('\n'));
 let old = {}; try { old = JSON.parse(fs.readFileSync(to, 'utf8')) } catch { }
 fs.mkdirSync(path.dirname(to), { recursive: true });
-fs.writeFileSync(to, JSON.stringify({ about: 'Per stage, the cheapest model that passed every pressure run (tools/sweep.mjs). agents.mjs write reads it.', date: new Date().toISOString().slice(0, 10), stages: { ...(old.stages || {}), ...pick } }, null, 2) + '\n');
+const stages = { ...(old.stages || {}), ...pick }; for (const s of none) delete stages[s]; // no model passed: the host's own model, not an old pick
+fs.writeFileSync(to, JSON.stringify({ about: 'Per stage, the cheapest model that passed every pressure run (tools/sweep.mjs). agents.mjs write reads it.', date: new Date().toISOString().slice(0, 10), stages }, null, 2) + '\n');
 console.log(`\nWrote ${to}.${none.length ? ` No model passed every run for: ${none.join(', ')}.` : ''} Then: node plugin/skills/odysseus/scripts/agents.mjs write plugin/agents`);
