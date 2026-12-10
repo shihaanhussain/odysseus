@@ -82,6 +82,7 @@ node scripts/fit.mjs ghosts film.mp4                                 finds blend
 ```
 
 - A shot is made to last exactly its planned time, with each event on its planned frame. Frames are repeated or dropped, **never blended or interpolated**: blended frames smear and read slow.
+- **The one exception, on request:** a shot that truly needs smoother motion (smooth slow motion, a low-frame-rate source, a Blender render made at too few frames) can get made-up in-between frames with `node scripts/fit.mjs smooth shot.mp4 --fps 60 --at <second in the film> --why "<what, why, and what was checked>"`. It refuses without a real reason and writes the planned list the ghost check and the Blender audits then accept for that window only. Watch it at normal speed: warped hands, edges or faces mean real frames instead. Built from: [Fannovel16/ComfyUI-Frame-Interpolation](https://github.com/Fannovel16/ComfyUI-Frame-Interpolation) (MIT; RIFE and FILM in ComfyUI for a stronger result than ffmpeg's own, through a local template).
 - Each stretch must stay within 0.74× to 1.35× speed; past that it reads as slow motion or fast-forward, so re-make or re-cut the shot.
 - A frame held three times in a row is refused (it stutters).
 - `ghosts` finds blended frames in any film. A dissolve you want goes in `--planned`, with what was checked (`--planned "12.3=dissolve into the hall, strip checked"`; a bare time is refused).

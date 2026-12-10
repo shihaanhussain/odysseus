@@ -19,6 +19,7 @@ run('Building the gallery, guides and plugin files', process.execPath, ['tools/b
 if (fs.existsSync(path.join(root, 'site/node_modules'))) run('Building the home page', 'npm', ['run', 'build'], path.join(root, 'site'));
 else console.log('Home page not rebuilt: run "npm ci" in site/ once, then this again. (The site check on the pull request will catch it otherwise.)');
 run('Checking the styles and links', process.execPath, ['tools/check.mjs']);
+run('Checking the summit coverage', process.execPath, ['tools/coverage.mjs']);
 if (full) run('Running the harness test', process.execPath, ['tools/harness-test.mjs']);
 const changed = spawnSync('git', ['status', '--porcelain', '--', 'docs', 'plugin', 'README.md', '.claude-plugin'], { cwd: root, encoding: 'utf8' }).stdout.trimEnd();
 if (!changed) { console.log('\nReady: every generated file matches what is committed.'); process.exit(0); }

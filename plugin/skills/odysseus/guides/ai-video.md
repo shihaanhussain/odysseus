@@ -80,6 +80,8 @@ Faces and clothes drifting between shots is the biggest problem with video model
 
 ## Camera reference: a 3D move the model copies
 
+**On a local model:** the same camera-move.mp4 drives a camera template on the maker's own card (guides/local-ai.md, "Acting it yourself").
+
 For a shot whose camera move must be exact (an orbit round a character, a push-in that ends on a face, a pass behind a pillar), block the room with grey boxes, record the camera in Blender and give that video to the model as a reference. The model copies the move; the picture comes from your start frame and character sheet. Tested on the storybook test shot (2026-12-09): an 8 s orbit round an old clockmaker in a painted attic, the maker's favourite result so far.
 
 **1. Blockout (free).** Write one JSON per shot: the room (walls and a window), boxes for the furniture, a stand-in for each character, a foreground pillar if the shot ends in a wipe, and a camera path. `node scripts/blockout.mjs example` prints a filled-in one; `node scripts/blockout.mjs paths` lists the paths (orbit, push in, pull out, truck, pan, crane, static).
@@ -136,6 +138,8 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 
 ## Credits
 
+No credits at all: the same method runs on the maker's own graphics card with open models (Wan 2.2 and others through ComfyUI, `local.mjs`); what fits which card, and each model's licence: `guides/local-ai.md`.
+
 - **Pilot one shot first:** the hardest one. If it fails three times, change the shot, not the prompt.
 - **Plan for tries:** about two per still and three per clip until your own numbers say otherwise. `make.mjs --video --cost --tries` and `brief.mjs --budget` add it up.
 - **Draft cheaply:** low resolution and short clips while choosing; full quality only for the shots in the cut.
@@ -150,6 +154,22 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 - **Small flaws:** mask and patch in the edit, or cover with a caption only if the caption belongs there.
 - **Still wrong after three tries:** change the shot (a wider size, a different angle, a still with a camera move).
 
+
+### Repair a face locally
+
+When a clip is right except for a few moments where the face drifts, repair those moments on the maker's own card instead of paying for the whole clip again. `face.mjs` writes a report of which moments fail; `facefix.mjs` sends only those frames through a face-restore template against the approved reference. It rebuilds the clip with its own timing and sound, keeps the original, and runs the face gate again.
+
+```
+node scripts/face.mjs cast/face.jpg shots/03.mp4
+node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast/face.jpg --template face-restore --project . --cast M1
+```
+
+- **The template is the maker's own.** It needs a restore add-on in ComfyUI (for example a crop, restore and blend-back add-on). Add it once: `node scripts/local.mjs templates add face-restore <exported file> --slots image=<node>.image,ref=<node>.image`.
+- **A real person's face** is changed only with their consent on the rights sheet. `--project` and `--cast` let the script check it.
+- **If the gate still fails** after repair, redo the shot from its still. Under the reel gates, a still that fails the face gate is always redone, never repaired.
+
+Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
+
 ## Joining shots
 
 - **End frame to start frame:** use the last frame of one clip as the start still of the next for a continuous move.
@@ -157,7 +177,26 @@ A finished 720p shot came to 4,530 credits with no retakes, about 520 credits a 
 - **Match the colour** of all clips to one hero shot: `grade.mjs --match` (see `guides/colour.md`).
 - **One frame rate** for the whole video; convert all clips to it.
 
+
+### Long takes on a local model
+
+A take longer than the model makes in one go is built from segments, each starting on the last frame of the one before:
+
+```
+node scripts/local.mjs chain plan.json --image start.png --template extend --out take.mp4
+```
+
+- **The plan:** `plan.json` is a list of segments, each `{ "prompt": "she opens the door", "seconds": 4 }`, one action each. Every segment's seed is kept in `chain.json`.
+- **Every join is measured:** the picture's step at each join is compared with the take's usual frame-to-frame step. A join that jumps stops the run and names the time. `node scripts/local.mjs seams film.mp4 --at 4,8` measures the joins of any film.
+- **Redo only what failed:** `--redo 3` keeps segments 1 and 2 and makes segment 3 and the ones after it again (each depends on the last frame before it). A redone segment gets a new seed, so it really comes out different; `--keep-seed yes` keeps the planned one.
+- **Loops:** `--loop yes` gives the last segment the first frame as its end frame, so the take closes on itself (the template needs an end-frame slot).
+- **Transitions:** a template that takes a start and an end frame also makes a generated move between two shots.
+
+Built from: [stuttlepress/ComfyUI-Wan-VACE-Prep](https://github.com/stuttlepress/ComfyUI-Wan-VACE-Prep) (MIT), extending and joining on frames; [harlixay7/Kinoloom](https://github.com/harlixay7/Kinoloom) (MIT); [supElement/ComfyUI_MinimaxH3_AutoContext](https://github.com/supElement/ComfyUI_MinimaxH3_AutoContext) (Apache-2.0), continuity anchors; [ZenHG/ComfyUI-H3-Latent-Relay](https://github.com/ZenHG/ComfyUI-H3-Latent-Relay) (MIT); [jdnichollsc/seam](https://github.com/jdnichollsc/seam) (MIT), transitions; [Saganaki22/ComfyUI-VDN-H3](https://github.com/Saganaki22/ComfyUI-VDN-H3) (Apache-2.0); ideas only: [1113800942/comfy-h3md-director](https://github.com/1113800942/comfy-h3md-director) (AGPL-3.0, only failed seconds made again), [NikoDemon80/ComfyUI-H3-Motion-Context](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context) and [seesee75-commits/ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director) (GPL-3.0, motion carried across joins), [Artificial-Sweetener/WhiteRabbit](https://github.com/Artificial-Sweetener/WhiteRabbit) (AGPL-3.0, loops), [pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow](https://github.com/pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow) (no licence).
+
 ## Sound
+
+**A talking character made locally:** `local.mjs talk` (guides/local-ai.md, "Talking heads"), checked for lip sync with `sync.mjs --mouth`.
 
 Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.md`): voice, music, and effects added in the edit, with room tone and ambience under every shot.
 

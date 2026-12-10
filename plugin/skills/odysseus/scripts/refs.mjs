@@ -7,6 +7,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pngText, graphSettings } from './local.mjs';
 
 const [cmd, ...args] = process.argv.slice(2);
 const opt = k => { const i = args.indexOf('--' + k); return i < 0 ? '' : String(args[i + 1] ?? ''); };
@@ -33,6 +34,10 @@ if (cmd === 'add') {
 } else if (cmd === 'match') {
   const [pic] = pos;
   if (!pic || !fs.existsSync(pic)) { console.error('Usage: refs.mjs match <picture>'); process.exit(1); }
+  { // a picture saved by ComfyUI carries how it was made: give it back first, it beats guessing from colours
+    const t = /\.png$/i.test(pic) ? pngText(pic) : {}; let g = null; try { g = t.prompt && JSON.parse(t.prompt) } catch {}
+    if (g) { const st = graphSettings(g); console.log(`made with ComfyUI: seed ${st.seed ?? '?'}${st.models.length ? ', model ' + st.models.join(', ') : ''}\nprompt: ${st.prompt || '(none found)'}${t.workflow ? '\nthe whole workflow is inside too: drag the picture into ComfyUI to open it' : ''}\n`) }
+  }
   const N = 8, r = spawnSync('ffmpeg', ['-v', 'error', '-i', pic, '-frames:v', '1', '-vf', `scale=${N}:${N}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 });
   if (r.status !== 0 || !r.stdout || r.stdout.length < N * N * 3) { console.error('ffmpeg could not read that picture (node scripts/doctor.mjs says if ffmpeg is installed).'); process.exit(1); }
   const px = []; for (let i = 0; i < N * N; i++) px.push([r.stdout[i * 3], r.stdout[i * 3 + 1], r.stdout[i * 3 + 2]]);

@@ -17,6 +17,8 @@ node scripts/grade.mjs --looks                          # the looks and what eac
 
 ## Two jobs, always in this order
 
+**Renders in linear light (EXR, ACES) and HDR masters:** `masters.mjs aces` and `masters.mjs hdr` (guides/captions.md, "Special masters").
+
 | Job | Question | Done when |
 |---|---|---|
 | **Correct** | Is this shot right? Exposure, black and white points, white balance, skin. | It looks like a true, clean picture of what was there. |

@@ -62,6 +62,9 @@ Platforms ask you to label realistic content made or changed by AI, so viewers a
 
 These rules change several times a year. Read the platform's own help page before each upload; the sheet records what you chose and why.
 
+
+A shot made on the maker's own graphics card carries its model's licence, not a tool's terms: read the model names in the shot's `local-run.json` and check each against `guides/local-ai.md` ("Licences"). Some open models forbid commercial use above a revenue line or in whole countries (MiniMax H3: not in the EU, the UK, South Korea or the USA).
+
 ## Paid promotion
 
 If anyone gave you money, free products, a discount or a commission for the video, say so:

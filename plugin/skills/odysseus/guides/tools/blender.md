@@ -42,6 +42,17 @@ Free asset libraries: Poly Haven (CC0 models, textures and skies) and the Quater
 
 **Rigging something that is not a person.** UniRig (VAST-AI, MIT) predicts a skeleton and skin weights for any mesh, creatures and objects included, where Mixamo only takes humanoids. It needs a CUDA graphics card with 8 GB or more and a Python install, and its output is checked like any rig (blender-asset-qa, a bend test) before animation.
 
+## Local image-to-3D props
+
+A prop or set piece from a picture or a line of text, made on the maker's own graphics card (props only: explainer casts stay 2D drawings).
+
+- **Make it:** a ComfyUI 3D template (`node scripts/local.mjs run --template to3d --image prop.png`) saves the .glb it makes with the other outputs. A multi-view template gives the back of the prop too.
+- **Check it before it goes in a set:** `node scripts/glb.mjs info prop.glb --height 0.9` reads the file itself: meshes, triangles, size, open edges (holes that break shadows and prints) and the scale that makes it its real height from the prop card. Over 100,000 triangles is heavy for a prop: decimate it.
+- **Bring it in at real size:** `node scripts/glb.mjs blender prop.glb --height 0.9 > import.py` writes a Blender script that imports it at that height, standing on the floor.
+- **Texturing a set from its cameras** and **a described body move** for retargeting are ideas the guides note but do not build here (their code is GPL or unlicensed).
+
+Built from: [MrForExample/ComfyUI-3D-Pack](https://github.com/MrForExample/ComfyUI-3D-Pack) (MIT), 3D in ComfyUI; [Saganaki22/Pixal3D-ComfyUI](https://github.com/Saganaki22/Pixal3D-ComfyUI) (MIT) and [pixelartistry/PixelArtistry-Pixal3D-Multiview](https://github.com/pixelartistry/PixelArtistry-Pixal3D-Multiview) (MIT), picture and multi-view to 3D; [3DTopia/3DTopia](https://github.com/3DTopia/3DTopia) (Apache-2.0) and [ashawkey/stable-dreamfusion](https://github.com/ashawkey/stable-dreamfusion) (Apache-2.0, slow and dated), text to 3D; ideas only: [visualbruno/ComfyUI-Hunyuan3d-2-1](https://github.com/visualbruno/ComfyUI-Hunyuan3d-2-1) (check the Hunyuan 3D licence's region limits), [pixelartistry/PixelArtistry-Watertight-Meshes](https://github.com/pixelartistry/PixelArtistry-Watertight-Meshes) and [hec-ovi/text-to-3D-skill](https://github.com/hec-ovi/text-to-3D-skill) (no clear licence), [sofiakholina/sofiakholina-3D-Generation](https://github.com/sofiakholina/sofiakholina-3D-Generation), [sakalond/ComfyUI-LATO2](https://github.com/sakalond/ComfyUI-LATO2), [carson-katri/dream-textures](https://github.com/carson-katri/dream-textures), [sakalond/StableGen](https://github.com/sakalond/StableGen) and [alexisrolland/ComfyUI-Blender](https://github.com/alexisrolland/ComfyUI-Blender) (GPL-3.0), [Burgstall-labs/ComfyUI-SpEdE](https://github.com/Burgstall-labs/ComfyUI-SpEdE) (AGPL-3.0), [jtydhr88/ComfyUI-HY-Motion1](https://github.com/jtydhr88/ComfyUI-HY-Motion1) (no licence).
+
 ## Styles it makes best
 
 `callout-hero-object`, `x-ray-anatomy-3d`, `exploded-view`, `product-turntable`, `low-poly`, `claymorphism`, `2d-in-3d-grease-pencil-blender`, `handcrafted-miniature-world-tilt-shift-diorama`, and every style in 3D and miniature > Blender shots.
