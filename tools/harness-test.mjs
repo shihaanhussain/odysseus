@@ -887,6 +887,19 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   T('recap: outside a project it says nothing', () => { const r = sh('recap.mjs', ['--hook'], JSON.stringify({ hook_event_name: 'SessionStart', cwd: root })); return r.code === 0 && r.out.trim() === '' });
   T('recap: ODYSSEUS_RECAP=off and a broken input stay silent and exit 0', () => { const q = spawnSync(process.execPath, [S('recap.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ cwd: d }), env: { ...env, ODYSSEUS_RECAP: 'off' } }); const b = sh('recap.mjs', ['--hook'], 'x'); return q.status === 0 && !q.stdout.trim() && b.code === 0 });
 }
+{ // a brand file for a shop that has none: drafted from its trade, approved by the maker, then every ad, thumbnail and end card uses it
+  const BR = path.join(root, 'brand-shop'); fs.mkdirSync(BR, { recursive: true });
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  refuse('brand: check refuses a shop with no brand file and says how to draft one', /no brand file[\s\S]*brand\.mjs draft/i, S('brand.mjs'), 'check', BR);
+  run('brand: draft writes .agents/brand.md from the trade, marked as a draft', /draft[\s\S]*approve/i, S('brand.mjs'), 'draft', BR, '--business', 'family bakery', '--name', 'Rosa\'s Bakery');
+  const b = (() => { try { return fs.readFileSync(path.join(BR, '.agents', 'brand.md'), 'utf8') } catch { return '' } })();
+  T('brand: the draft holds colours with their jobs, a type pair, a voice and an avoid list', () => /Rosa's Bakery/.test(b) && (b.match(/#[0-9a-f]{6}/gi) || []).length >= 4 && /Headings:/.test(b) && /Text:/.test(b) && /Avoid:/i.test(b) && /Status: draft/i.test(b));
+  refuse('brand: check refuses a draft the maker has not approved', /not approved|draft/i, S('brand.mjs'), 'check', BR);
+  run('brand: approve records the maker\'s yes', /approved/i, S('brand.mjs'), 'approve', BR);
+  run('brand: check passes once approved', /approved/i, S('brand.mjs'), 'check', BR);
+  run('brand: an unknown trade gets the closest one and says which', /closest|nearest|general/i, S('brand.mjs'), 'draft', path.join(root, 'brand-odd'), '--business', 'llama grooming', '--name', 'Fluff');
+  refuse('brand: draft never overwrites a brand file the maker already has', /already|exists/i, S('brand.mjs'), 'draft', BR, '--business', 'bakery');
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

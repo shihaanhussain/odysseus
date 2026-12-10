@@ -156,3 +156,5 @@ Most good videos keep finding viewers for months, mostly through search, suggest
 **Getting good.** A `promote.mjs --plan` for every video. Two or three cut-downs from every long video with the related video link. Native posts on a second platform. Video replies to good questions.
 
 **Pro.** A promotion plan written with the brief. Cut-downs chosen from the retention line (the rewatched parts). Regular collaborations, a newsletter or community of your own, playlists and series pages that link everything, and a log of which kind of post brought viewers who stayed.
+
+A brand file for a shop that has none: `scripts/brand.mjs` drafts `.agents/brand.md` from the trade (`scripts/industries.json`), the maker approves it, and the package brief has it checked before the thumbnail and end card. Idea from [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT), its design system by industry; the table is our own.
