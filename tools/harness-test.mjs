@@ -53,6 +53,13 @@ run('camera: signature shots load, dolly-zoom math, sig: names read', /camera se
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
+run('camera: the FPV fly-through names the splat route for a real place', /Real place: A real location: a Gaussian splat/, S('camera.mjs'), '--shot', 'fpv');
+run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
+run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
+run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
+run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
+run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
 run('code board: one frame per shot from cutouts, a sheet and board.html', /cutboard self-test: ok/, S('cutboard.mjs'), 'test');
 refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
