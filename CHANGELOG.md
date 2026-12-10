@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.74.2
+
+- **A/B taste check: a kept opening makes the hook a tie.** Tried for real: the Odyssey Short rewritten on two blind critics' notes, then judged blind against the posted version. Both critics picked the rewrite (6 of 6 and 4 of 6) and both said the hook was really a tie, since the two open with the same lines. When both scripts open with the same two sentences, the brief now asks for "HOOK: tie" and a rewrite needs three of the other five qualities.
+
 ## 3.74.1
 
 - **The taste check numbers sentences, not lines.** Tried on a real posted script written as one paragraph, the critic saw a single "L1", so the swipe point and the first-fifth rule meant nothing. `taste.mjs` now numbers one sentence per line. Two blind critics then read the Odyssey Short independently and agreed on the swipe line, the best line, the weakest line and the verdict.
