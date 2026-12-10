@@ -577,6 +577,20 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   run('cut: clips cut on the beats, the most moving on the loud half', /8 cuts[\s\S]*0\.0 s: still\.mp4[\s\S]*8\.0 s: fast\.mp4/, S('beats.mjs'), 'cut', path.join(B, 'short.wav'), path.join(B, 'clips'), '--every', '4', '--out', path.join(B, 'cut.mp4'));
   { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(B, 'cut.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 16) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` cut: the cut is as long as the song (${d} s)`); }
 }
+{ // music you can see: per-frame loudness, bands and hits as data; visualiser videos; a falling-notes piano from MIDI; note keys for Blender
+  const V = path.join(root, 'viz'); fs.mkdirSync(V, { recursive: true });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=if(lt(mod(t\\,0.5)\\,0.06)\\,0.9*sin(2*PI*90*t)\\,0.02*sin(2*PI*2000*t)):s=22050:d=4', path.join(V, 'beat.wav')]);
+  run('viz: per-frame data with bands and hits', /120 frames at 30 fps, 8 bands, [6-9] hits/, S('viz.mjs'), 'data', path.join(V, 'beat.wav'), '--out', path.join(V, 'energy.json'));
+  { let ok = false; try { const d = JSON.parse(fs.readFileSync(path.join(V, 'energy.json'), 'utf8')), on = d.frames[1], off = d.frames[9]; ok = d.frames.length === 120 && on.level > 0.5 && off.level < 0.2 && Math.max(on.bands[0], on.bands[1]) === Math.max(...on.bands) && d.onsets.every(t => Math.abs(t / 0.5 - Math.round(t / 0.5)) < 0.08); } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' viz: loud on the beat, quiet between, the low bands carry the kick, hits on the half seconds'); }
+  run('viz: a bars visualiser video', /bars visualiser, 360x640/, S('viz.mjs'), 'video', path.join(V, 'beat.wav'), '--size', '360x640', '--out', path.join(V, 'bars.mp4'));
+  refuse('viz: an unknown style is refused', /not a style/, S('viz.mjs'), 'video', path.join(V, 'beat.wav'), '--style', 'lasers', '--out', path.join(V, 'x.mp4'));
+  fs.writeFileSync(path.join(V, 'tune.json'), JSON.stringify({ tempo: 120, beats: 4, parts: [{ name: 'melody', notes: 'C4 1, E4 1, G4 1, C5 1' }, { name: 'drums', drums: 'k...' }] }));
+  spawnSync(process.execPath, [S('compose.mjs'), 'make', path.join(V, 'tune.json'), '--out', path.join(V, 'tune')]);
+  run('viz: a falling-notes piano video from MIDI', /4 notes, A#3 to D5/, S('viz.mjs'), 'piano', path.join(V, 'tune', 'score.mid'), '--size', '320x180', '--audio', path.join(V, 'tune', 'score.wav'), '--out', path.join(V, 'piano.mp4'));
+  { const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(V, 'piano.mp4')], { encoding: 'utf8' }).stdout), ok = Math.abs(d - 2) < 0.15; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` viz: the piano video runs as long as its audio (${d} s)`); }
+  run('viz: note keys for Blender at the frame rate asked', /5 notes at 24 fps/, S('viz.mjs'), 'keys', path.join(V, 'tune', 'score.mid'), '--out', path.join(V, 'keys.json'));
+  { let ok = false; try { const k = JSON.parse(fs.readFileSync(path.join(V, 'keys.json'), 'utf8')).notes, g = k.find(n => n.name === 'G4'), kick = k.find(n => n.name === 'kick'); ok = g.frame_on === 24 && g.frame_off === 36 && kick && kick.frame_on === 0; } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' viz: G4 keyed on at frame 24 and off at 36, the kick named'); }
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
