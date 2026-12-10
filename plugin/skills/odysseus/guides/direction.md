@@ -113,6 +113,18 @@ Under the story, the plan prints an **action sheet**: for every shot, one row pe
 
 Move a strike to the real voice word once you have the voice recording; keep the gaps around it. Words on screen are drawn into the picture and point at the thing they name, never a pop-up card. See `guides/storyboard.md` for how to read and edit the sheet, and `examples/bridges-2min.md` for a full 2-minute example.
 
+**Hit-stop on contact.** When a blow lands, freeze everything (picture, effect, both characters) for 0.03 to 0.2 s: longer for heavier blows. Past 0.3 s it reads as a stall. Then a short shake (about 2 px for 0.18 s), the target rocks back, and the follow-through overshoots. The wind-up goes the opposite way to the blow, and the release frame changes the silhouette the most. Put the hit on the effect's own timing, never a time eyeballed from a preview. In a drawn look the poses step at 12 a second while sparks and smoke move on every frame. From pixelfx (MIT).
+
+**Bodies that hold things.** An arm reaches only so far and bones never stretch: step the body in rather than stretch a limb. Keep a bend in the elbow. On a swing, the blade lags the hand. In three-quarter view the near hand goes on the near side of the chest. Raised hands go beside or above the head, never across the face. The hand sits exactly where the effect fires from. From pixelfx (MIT).
+
+**What counts as movement.** A hold is judged on the main picture, outside the caption band. A caption change, drifting background particles or a slow zoom of the whole frame do not count as movement: the subject, a prop or the place must change within 2.5 s. One dominant movement at a time. When the viewer must choose, show distinct objects labelled A, B and C rather than diagrams. For every beat, write the cue word, the action, the contact, how the object answers, the reaction and the settle. From stickman-video-director (MIT).
+
+**Recompose for the shape.** 16:9 stages the action left, centre and right, with sideways tracking and empty space to move into. 9:16 stacks it vertically, full body or close-up. Never crop one into the other. From stickman-video-director (MIT).
+
+**A drawn figure walks in profile**, legs alternating, the planted foot fixed to the ground; a front-facing figure never slides its legs sideways. Elbows and wrists stay attached and bones keep their length. From stickman-video-director (MIT).
+
+**The time shape of an action.** Write each key action as five parts: wind-up, fast travel, contact, follow-through and settle. Watch it at normal speed first, then step through the frames to check the spacing. When the camera and the subject both move, the subject must stay readable. What the picture proves and what the motion adds are two separate questions; answer both. From OpenMotion (Apache-2.0)
+
 ### Check it before and after you build
 
 ```sh

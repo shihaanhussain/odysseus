@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, findBrowser } from './browser.mjs';
 import { gpu, comfyDirs, tier } from './local.mjs';
+import { routeJob, suggestLines, machine } from './engines.mjs';
 
 const run = (c, a) => spawnSync(c, a, { encoding: 'utf8', timeout: 20000 });
 const ok = (c, a = ['--version']) => { const r = run(c, a); return !r.error && r.status === 0 };
@@ -30,7 +31,7 @@ export const KNOWN = [
   [/unreal/i, 'local3d', 'drives your local Unreal Engine'],
 ];
 
-function blender() {
+export function blender() {
   if (ok('blender')) return 'blender';
   const c = win ? (() => { const d = 'C:/Program Files/Blender Foundation'; try { return fs.readdirSync(d).sort().reverse().map(v => path.join(d, v, 'blender.exe')).find(f => fs.existsSync(f)) } catch { return null } })()
     : mac ? '/Applications/Blender.app/Contents/MacOS/Blender' : null;
@@ -78,8 +79,14 @@ export const JOBS = [
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],
-  ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js', 'Canva, an AI video tool'],
-  ['3D scenes and characters', 'Blender (free, open source), Unreal Engine (free under $1M a year, near-real and real-time), Godot or Bevy in Rust (open source, light or all in code), three.js in the browser (film.mjs, zach-d-films); which suits what: guides/engines.md', 'an AI video tool, 3D model generators'],
+  ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js; Motion Canvas or Revideo (TypeScript, timed to a voice); Manim for maths', 'Canva, an AI video tool'],
+  ['icons and UI motion', 'Lottie or dotLottie played frame-exact in a code film; Rive for an interactive or rigged vector character (runtime MIT, editor paid)', 'Canva, an AI video tool'],
+  ['3D scenes and characters', 'Blender (free, open source), the hybrid route (model in Blender, animate and render in three.js: many times faster per frame for toon and explainer looks), Unreal Engine or O3DE (near-real, real-time), Godot, Babylon.js, PlayCanvas or Bevy in Rust, three.js in the browser (film.mjs, zach-d-films); which suits this machine: engines.mjs pick; which suits what: guides/engines.md', 'an AI video tool, 3D model generators'],
+  ['real places (scan a place, fly through it)', 'Gaussian splat: nerfstudio splatfacto trains it (NVIDIA 8 GB or more), SuperSplat cleans it, Spark renders it in a three.js film (guides/tools/gaussian-splat.md)', 'a scanning app or service'],
+  ['human motion (act it yourself)', 'MediaPipe Pose (one webcam) or FreeMoCap (two or more webcams) onto a Blender or three.js character; Cascadeur for physics-weighted keyframes (free tier non-commercial) (guides/tools/mocap.md)', 'AI motion from video'],
+  ['hand-drawn frames', 'OpenToonz, Krita, Pencil2D, or Synfig for cut-out rigs (the maker draws; PNG sequences cut with ffmpeg)', 'none needed'],
+  ['glass, caustics, exact light', 'LuxCoreRender inside Blender, or Mitsuba 3 (slow: only the shots that need it)', 'an AI video tool'],
+  ['textures', 'Material Maker (procedural PBR maps for Blender or three.js)', 'texture sites, image models'],
   ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use; open video models on your own graphics card (Wan 2.2, LTX through ComfyUI: local.mjs, guides/local-ai.md)', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
   ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
@@ -136,7 +143,9 @@ function report({ look = 'any', connected = '', job = '' }) {
     'Speed: about 0.2 to 0.5 s a frame. Free. Best for: drawn-in-code styles (stick figure, blueprint, pixel, cutout, simple 3D cartoon).']);
   ways.sort((a, b) => b.fit - a.fit);
   ways.forEach((w, i) => out.push(`${String.fromCharCode(65 + i)}. ${w.name}${i === 0 ? '  (best fit for ' + (look === 'any' ? 'this' : 'a ' + look + ' look') + ')' : ''}`, ...w.lines.map(l => '   ' + l)));
-  out.push('', 'Other free tools (Godot, Bevy in Rust, Motion Canvas, Manim, OpenToonz, Krita, Natron, DaVinci Resolve) and which is good for which: guides/engines.md');
+  out.push('', 'Other free tools (Godot, Bevy in Rust, Motion Canvas, Revideo, Manim, Lottie, Rive, Babylon.js, PlayCanvas, O3DE, Filament, Gaussian splats, MediaPipe, FreeMoCap, Cascadeur, OpenToonz, Krita, Pencil2D, Synfig, LuxCoreRender, Mitsuba, Material Maker, Natron, DaVinci Resolve) and which is good for which: guides/engines.md');
+  out.push('', 'THIS MACHINE', ...suggestLines({ look }).map(l => '- ' + l));
+  if (job) { const { picks, held } = routeJob(job, machine()); if (picks.length || held.length) out.push('', `PICKED FOR "${job}"`, ...picks.map((p, i) => `${i ? (p.chain ? '  then' : '  or') : '- Picked'}: ${p.tool.name} (${p.why}; ${p.tool.licence}). Into the film: ${p.tool.into}. Install after the maker's yes: ${p.tool.install}. Guide: ${p.tool.guide}`), ...held.map(h => `- Held back: ${h.tool.name}: ${h.reason}`)) }
   out.push('', 'VOICE');
   out.push(vo.length ? `- Connected: ${vo.map(t => t.name).join(' or ')}: natural, costs credits.` : '- Connect a voice tool (Fish Audio, ElevenLabs) for a natural voice; costs credits.');
   out.push(voices.length ? `- Free and offline: the computer voice (${voices.slice(0, 3).join(', ')}). Sounds robotic; fine for a draft or timing. \`node scripts/ways.mjs --say script.txt vo.wav\`` : `- Free and offline: ${win ? 'Windows has System.Speech built in' : mac ? 'the Mac say command' : 'espeak-ng (apt-get install espeak-ng)'}; not found working here.`);

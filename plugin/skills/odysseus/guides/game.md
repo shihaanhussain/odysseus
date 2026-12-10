@@ -3,7 +3,7 @@
 Claude builds the models in Blender through the Blender connector (`guides/blender.md`, "The route"), and the game itself runs in an engine. A model for a game has rules a film shot never has. It is seen from every side, at any distance, many times a second, so it needs a size budget, simpler copies for far away, invisible shapes to bump into, and a clean export. This guide covers that road. The look still comes from a library style, so the game and its trailer match.
 
 <!-- contents -->
-**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · The genre decides what to stress · Credit · Game art in a film · Make the game: a playable page, checked by playing it
+**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it
 <!-- /contents -->
 
 ## Pick the engine first
@@ -79,6 +79,26 @@ for o in bpy.context.selected_objects:
 
 It passes when the triangles are inside the budget, there are 1 to 3 materials, there is a UV map, the scale is applied, and the loose and open counts are 0 (open edges are fine only on cards and leaves).
 
+## A level that reads before it is dressed
+
+Check the grey box by eye for four things before any model is made or bought; detail added later never supplies a missing one:
+- **A way through:** paving, a stair, a bridge, a line of stones. Without one, whatever is placed is furniture.
+- **One landmark,** taller and more distinct than the rest. A grey box has no texture or light, so a silhouette is the only thing that anchors a view and gives scale.
+- **At least three sizes,** or the level has no foreground and no background.
+- **Something dividing the ground** (walls, hedges, terraces), so open space reads as chosen, not left over.
+
+Stand a 1.8 m capsule in it to judge every size.
+
+## A generated or downloaded model: check before it goes in
+
+- **Which way it faces.** A glTF fixes the up axis and the unit but not the facing: one model faces +Z, the next −Z. Render it from labelled sides, find the face (the muzzle for a gun), write the forward axis down, and turn it once on import.
+- **A floor it invented.** Image-to-3D often adds a ground sheet under a standing figure: one measured at a fifth of the triangles and, scaled to a person, a 2.4 m grey pancake. Look at the top view for a pale sheet and the side views for a thin line at the feet; cut it, but stop and look if the cut would take over 40 % of the mesh.
+- **Budget by how often it is drawn:** hero character 40,000 triangles and a 2048 texture; a held weapon, a prop or a far landmark 20,000 and 1024; scenery repeated dozens of times 8,000 and 1024. Over budget means generate again at a lower target; decimating a textured mesh afterwards breaks its texture.
+- **A prompt is a request, not a rule.** Three tries at a car body with "no wheels", said three ways, still came back with wheels twice. Ask for the part you want, not a whole with something removed, and build anything that must be separate or exactly placed yourself.
+- **Generate a figure whole.** Assembling a character from parts cost one team 8 rounds over about 12 hours for a rough result; rigid things (a car, a pistol) are the ones to build from parts.
+
+From GameFactory-3A (Apache-2.0), in our own words.
+
 ## The genre decides what to stress
 
 - **Platformer or puzzle:** the things you can touch stand out in shape and colour from the scenery, hazards have one colour of their own, and jump distances are true in the mesh.
@@ -87,9 +107,34 @@ It passes when the triangles are inside the budget, there are 1 to 3 materials, 
 - **Open world:** kits, scatter (`guides/blender.md`) and strict LODs, because the distance is huge.
 - **Racing:** the road surface and its edges come first; the scenery is far away and cheap.
 
+## Surface starting numbers for a code-built kit
+
+Enough to turn a flat colour into a believable surface, nothing more. Sizes are in metres on the object, never pixels or UV units, so a wall reads at the same scale whether it is 3 m or 7 m wide.
+
+| Family | Grain (cycles per m) | Normal strength | Roughness range |
+|---|---|---|---|
+| Wood | 6 (along the grain) | 0.6 | 0.55–0.85 |
+| Plaster | 14 | 0.35 | 0.75–0.95 |
+| Stone | 3.5 | 0.9 | 0.65–0.95 |
+| Roof tile | 4 | 0.7 | 0.6–0.85 |
+| Metal | 22 | 0.25 | 0.25–0.55 |
+| Fabric | 30 | 0.5 | 0.8–1.0 |
+
+- Normal strength over 1.0 reads as embossed plastic up close.
+- Contact darkening is for where two parts meet (eave to wall, plank to plank); a value that darkens a whole part is just a brightness change. Vertex AO: occluders within 0.45 m, and a fully enclosed vertex keeps 35 % of its colour.
+- Ground dirt: darken the bottom 0.6 m by up to 35 %, falling off with the square of the height. It works on any vertex count.
+- Wear: about 6 % jitter of hue, lightness and roughness per copy; with instancing it has to come through the instance colour. Decals about 0.15 per square metre of wall (two marks on a cottage front).
+- A vertex effect varies only where there are vertices: a bevelled box has them at its corners only, so a height gradient works and edge wear does not.
+
+From 3dviz-pro-max (MIT).
+
 ## Credit
 
 The budgets, LOD steps, collision rules and export settings follow common game-art practice, as gathered in arjun988/blender-skills (MIT), here in our own words and checked against the engines' own documentation habits (measure after import, a reference cube).
+
+## Flat-card side scroller in Blender
+
+From scenario-labs/skills (MIT). Flat emission cards and an orthographic camera (ortho scale 16). Drive parallax on X (factor × camera X), not by depth: sky 0.97, far 0.85, mid 0.6, ground fixed, foreground −0.45. Generate the hero on #FF00FF at about 60% of the image height, and add "no pink, purple or magenta on the character" to the prompt. A run clip is a treadmill run with a locked camera and no motion blur: one cycle of 9 to 12 frames at 24 fps, a speed of 0.2 m a frame matched to the stride. Sink the feet about 10 cm into the ground lip (3 to 8 cm floats). The blob shadow shrinks with height. Frame 1 is never black.
 
 ## Game art in a film
 
@@ -99,6 +144,7 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Voxels:** `node scripts/sprites.mjs voxel art.png` raises pixel art into a 3D model, one block per solid pixel, with its colours. Light it and move the camera around it in Blender (guides/blender.md).
 - **Isometric tiles:** `node scripts/sprites.mjs iso tile.png` turns a square top-down tile into the 2:1 diamond of city-builder and strategy games, for sets built from tiles.
 - **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
+- **Sprite sheet import:** set the pivot to the effect's anchor (feet, muzzle, point of impact), use nearest-neighbour filtering with no compression, and play at the sheet's own frame rate. Ready-made pixel effects with acts and Aseprite-style sheets: `guides/tools/pixelfx.md`. From pixelfx (MIT).
 
 Built from: [Orama-Interactive/VoxeloramaExtension](https://github.com/Orama-Interactive/VoxeloramaExtension) (MIT), pixel art to voxels; [0xheycat/isometric-game-skills](https://github.com/0xheycat/isometric-game-skills) (MIT), isometric tiles; ideas only: [brunocpf/spritekiln](https://github.com/brunocpf/spritekiln) (GPL-3.0), sprite sheets and tilesets.
 

@@ -129,6 +129,20 @@ The first second is the thumbnail of a vertical video. In a study of breakout ed
 
 Formats that broke out again and again: a map that moves, a 3D cutaway of an object, stick figure animation, archive pictures over a speaker, a split screen. Most had fast cuts, moving captions and sound effects, and several were built to loop.
 
+### Still sizes
+
+From scenario-labs/skills (MIT). Make each at or above its size and crop to fill; measure the real output, since models change the shape without saying so.
+
+| Use | Size (px) | Shape |
+|---|---|---|
+| YouTube thumbnail | 1280x720 | 16:9 |
+| Shorts, Reels and TikTok cover | 1080x1920 | 9:16 |
+| Instagram feed post | 1080x1350 | 4:5 |
+| Square post | 1080x1080 | 1:1 |
+| Link preview (open graph) | 1200x630 | about 1.91:1 |
+| X (Twitter) post picture | 1600x900 | 16:9 |
+| Pinterest pin | 1000x1500 | 2:3 |
+
 ### A thumbnail brief in fixed fields
 
 Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; each prompt credited to its own author there). Before making a thumbnail, fill these fields:

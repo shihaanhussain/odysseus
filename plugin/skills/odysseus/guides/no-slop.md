@@ -13,6 +13,7 @@ Unless the chosen style truly calls for it, none of these may appear:
 - **Colour:** one orange or coral accent on cream or charcoal; purple to blue gradients; neon on black with no reason.
 - **Motion:** everything springing in with the same overshoot, the same stagger on every list, a slide plus fade on every cut, a flash or whoosh on every cut, a slow push-in on every shot, nothing ever leaving the frame.
 - **Sound:** a whoosh on every cut, a generic synth bed that never changes, hits that land on round seconds instead of on the music.
+- **2026 defaults:** a cream page (#F4F1EA) with a serif and terracotta (#D97757); near-black with one accent; newspaper hairlines; tiny all-caps labels above headings; "A · B · C" lists; a trailing arrow on every link; 01/02/03 on things that are not a sequence; a plain pure black or pure white background. From huashu-design (MIT)
 
 ## What to bring in
 

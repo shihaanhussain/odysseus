@@ -9,7 +9,7 @@ node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```
 
 <!-- contents -->
-**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Music you can see · Effects from AI tools · Planning effects · No slop in effects · Check before export · Levels · Diagrams
+**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Music you can see · Effects from AI tools · Planning effects · Game effects · No slop in effects · Check before export · Levels · Diagrams
 <!-- /contents -->
 
 ## First question: does the story need it?
@@ -57,6 +57,8 @@ An effect looks fake when one of these does not match the plate (the shot it goe
 - No green clothes, no shiny jewellery, and a faster shutter for less motion blur on hands and hair.
 - Shoot a frame of the empty screen, and a photo of the real background's light if you know it.
 - After the key: fix the edges, take out the green spill, then light and grade the person to the new background.
+- **Generated subjects for keying** (from scenario-labs/skills, MIT): make them on a flat colour that appears nowhere on the subject (#FF00FF when the subject has green; name the colour as banned from the subject in the prompt). A cut-out's alpha can stop at 254 and leave a faint halo: check it over black and white. A WebM with alpha needs `-c:v libvpx-vp9` before `-i`, or the alpha is lost.
+- **Check the matte on moving frames,** not only a still: hair and motion blur fail first. A mask has exactly the source's frame count; make it again after any re-cut.
 
 ### Tracking
 
@@ -72,6 +74,33 @@ A code film draws its own effects, and they should be made of the same marks as 
 - **Weather and light** belong in the palette and the drawing: draw a storm with darker paper and slanted marks rather than a blur filter over the frame.
 - **Screen finish** at the end with `finish.mjs --finish` (grain, paper, print, film, mono, silent, vhs, crt, pixel, glow): the one place a filter on the whole film is right, because it imitates the medium.
 
+### Pixel effects that hit (fire, magic, impacts)
+
+From pixelfx by Patch (MIT); its method and toolkit come from Hugo Duprez's Sprite Fusion effects (MIT). Ready-made effects: `guides/tools/pixelfx.md`.
+
+- **Two layers.** Draw the pixels on one layer and the glow on a second, added on top. Hot things look hot because of the glow layer, not because the pixels are white. Glow baked into a sprite sheet reads right only over dark scenes; on a bright scene, recolour the effect or keep it on a dark layer.
+- **Lines and light, not fills.** Build with 1 px rims, rings, trails and sparks. White only for the hottest core, tinted middles, deep colour only in shadow. A big flat area of saturated colour is almost always wrong.
+- **Light everywhere.** A big soft pool at low strength, a tight hot one at the core, a light on every spark, and lights that flare at the moment of impact and die away.
+- **Smoke is see-through.** Soft discs, lit on top, swelling and thinning. Never a dithered checkerboard.
+- **Real motion.** Sparks stretch with speed, fall and bounce. Debris tumbles, bounces and settles. Fire rises and cools into smoke. Landings kick up dust. Fast burst, slow drift.
+- **Phases.** Charge (things gather in), release (one or two all-white frames, a flare, a burst), spread, hold (glints, embers), break, then a long fade. Vary every particle's size, speed, delay and life.
+- **Depth.** A ring on the floor is a flat ellipse; its far half goes behind the character, its near half in front. Back rows are dimmer.
+- **Timing.** Big effects linger 2 to 4 s while smoke clears. Hits are snappy, 0.3 to 0.8 s, but still follow through.
+- **Recolour, don't redraw.** Give each effect one palette ramp, dark to bright. A blue fire is the same effect with an ice ramp.
+- **Simulated effects step on a fixed clock** (120 a second or finer), never the render's frame time, so sparks fall the same in a preview and the final render.
+
+| You see | Fix |
+|---|---|
+| Mush at 1x | Fewer colours, a clear silhouette, one focal point, bigger shapes |
+| Lone noise pixels inside shapes | Less noise; none on small shapes |
+| Floaty, no punch | Fast in, slow out; a 1 to 2 frame white frame; shorter overall |
+| Stiff, mechanical | Vary every particle; add sparks, smoke or debris that follow the same force |
+| Washed out | Less glow (strength 0.2 to 0.5); darker edge steps |
+| Flat | Light from one side: brighter top-left, darker bottom-right, a darker step at the base |
+| Smooth vector look | Hard colour steps; softness only in glow and smoke |
+| Pops off at the end | Let it shrink, dither out or fall away before the last frame |
+
+Make three to five genuinely different drafts when the direction is open, and fix the worst thing for at least three rounds. Judge motion from consecutive frames, not a sampled contact sheet: motion bugs hide between samples. The flash frames and hit shakes are planned moments: log each in `planned.mjs` so the frame checks pass them.
 ## Music you can see
 
 Pictures that move with the music, from the song itself, free and offline (`scripts/viz.mjs`, needs ffmpeg):
@@ -102,6 +131,16 @@ Built from: [astrofox-io/astrofox](https://github.com/astrofox-io/astrofox), [8b
 4. Make a rough version first (a block that moves right), then the finished one.
 5. Grade the effect shots with the rest, never alone.
 6. Signature shots named in the camera plan (`sig:` in a SHOT line) often need a composite: the super-speed hero over a slowed world, the two focus passes of a split diopter, the passes of a motion-control clone, the cut-outs and filled background of a 2.5D parallax, the splash of a product orbit. The VFX brief lists each one's part and its reject-if; the full recipe is `node scripts/camera.mjs --shot <name>`, and `guides/camera.md` has the table.
+
+## Game effects
+
+- **Write each part of an effect with its own timing:** a start, a build (about 0.8 s for a cloud), a peak (0.4 s), a hold (3 s), a fade (0.4 s). Each part (the main shape, sparks, a glow, a ground mark) gets its own role, spawn shape and motion, so the effect can be retimed without rebuilding it.
+- **Never a glowing sphere or plain white dots** in place of smoke or fire. Smoke blends with alpha; a flame core is additive or emissive.
+- **Stylised effects need all their layers:** ink is a body in 4 flat values, a slow flowing wash and droplets, in near-black and paper grey (`ink-shader`); frost is a cold core, crystal shards and glints in cyan-white and deep blue (`frost-growth`); cyber is an energy body, a pulse and data streaks in 4 moving values, cyan and magenta. Judge them in greyscale first, then colour, density, timing and size.
+- **Judge in motion, at the play distance,** for at least a second including the start: a still never shows the rhythm. A loop must stop when told; a one-shot must clean itself up.
+- **Keep an approved effect as a fixed-camera clip** with its settings, frame rate, size and length written beside it, and compare every later change against it.
+
+From GameFactory-3A (Apache-2.0), in our own words.
 
 ## No slop in effects
 
