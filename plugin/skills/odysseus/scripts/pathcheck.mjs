@@ -30,7 +30,7 @@ const [FW, FH, fr] = (pr.stdout || '1080,1920,30/1').trim().split(','), [fa, fb]
 const FPS = +(opt('fps') || (+fa / (+fb || 1)) || 30), from = +(opt('from') || 0);
 const pre = from ? ['-ss', String(from)] : [], len = opt('to') ? ['-t', String(+opt('to') - from)] : [];
 const MW = 240, MH = Math.max(2, Math.round(MW * +FH / +FW / 2) * 2), mp = MW * MH, K = +FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
-const r = spawnSync('ffmpeg', ['-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=1.2,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
+const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=1.2,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
 const M = r.stdout, n = Math.floor((M ? M.length : 0) / mp); if (!n) { console.error('ffmpeg could not read', src, (r.stderr || '').toString()); process.exit(1); }
 const t = i => +(from + i / FPS).toFixed(2);
 // change and changed area per frame; a cut is a big change over a quarter of the frame or more
@@ -87,7 +87,7 @@ console.log(`Camera path, worst one-frame break per shot (px of the full frame; 
 console.log(`${n} frames, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
 for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame`);
 if (bad.length) console.log('\nFix the move, never hide it with speed or a blend: find what changes course on that frame (a clamp, two eases meeting, a dropped or doubled frame) and render it again. --trace prints every frame\'s measured move.');
-process.exit(bad.length ? 2 : 0);
+process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)
 
 function probe(f) {
   const q = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', f], { encoding: 'utf8' });
@@ -102,20 +102,20 @@ function sourceMode() {
   const pf = opt('planned'); if (pf) plannedOrExit(pf);
   let at = (opt('at') || '').split(',').map(Number).filter(Number.isFinite);
   if (!opt('at')) {
-    const q = spawnSync(process.execPath, [self, fin, ...(pf ? ['--planned', pf] : [])], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const q = spawnSync(process.execPath, [self, fin, ...(pf ? ['--planned', pf] : [])], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
     at = ((q.stdout || '').match(/^(?:STOP|JUMP|KICK)\s+[\d.]+ s/gm) || []).map(l => +l.match(/([\d.]+) s/)[1]);
     if (!at.length) { console.log(`${fin}: no unplanned path flags, nothing to compare.`); process.exit(0); }
   }
   let N = 512; while (N > Math.min(P.w, P.h)) N /= 2;
   let cropY = 0;
-  const grab = (f, first, cnt, scale, cy = cropY) => spawnSync('ffmpeg', ['-v', 'error', '-ss', ((first + 0.25) / fps).toFixed(4), '-i', f, '-frames:v', String(cnt),
+  const grab = (f, first, cnt, scale, cy = cropY) => spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-ss', ((first + 0.25) / fps).toFixed(4), '-i', f, '-frames:v', String(cnt),
     '-vf', `${scale ? `scale=${P.w}:${P.h},` : ''}crop=${N}:${N}:(iw-${N})/2:${cy},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 }).stdout;
   let bad = 0; const lines = [];
   for (const t of at) {
     const f0 = Math.max(0, Math.round((t - span) * fps)), cnt = Math.round(2 * span * fps) + 2, s0 = f0 + off;
     if (s0 < 0) { console.log(`${t} s: the source starts after this frame (--offset ${off}).`); bad++; continue; }
     // 1. is the source itself clean here?
-    const ts = t + off / fps, q = spawnSync(process.execPath, [self, srcf, '--from', String(Math.max(0, ts - span)), '--to', String(ts + span)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const ts = t + off / fps, q = spawnSync(process.execPath, [self, srcf, '--from', String(Math.max(0, ts - span)), '--to', String(ts + span)], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
     const srcFlags = +(((q.stdout || '').match(/(\d+) path flags/) || [])[1] ?? NaN);
     // 2. every final frame against its own source frame
     // the crop row where final and source agree best (captions, titles and grain sit over part of the frame), unless --crop-y
@@ -146,9 +146,9 @@ function sourceMode() {
 async function selfTest() {
   const ff = spawnSync('ffmpeg', ['-version']); if (ff.error) { console.log('pathcheck self-test: ok (skipped: no ffmpeg)'); process.exit(0); }
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pathcheck test ')), self = fileURLToPath(import.meta.url), bad = [];
-  const ffm = (...a) => { const q = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.status) bad.push('ffmpeg: ' + q.stderr.slice(0, 200)); };
+  const ffm = (...a) => { const q = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.status) bad.push('ffmpeg: ' + q.stderr.slice(0, 200)); };
   const tex = path.join(d, 'tex.png'), clip = (name, x) => { const f = path.join(d, name); ffm('-loop', '1', '-framerate', '30', '-i', tex, '-vf', `crop=1280:720:x='${x}':y=200,scale=320:180:flags=area,format=yuv420p`, '-t', '2', '-r', '30', '-c:v', 'libx264', '-crf', '6', '-preset', 'veryfast', f); return f; };
-  const run = (...a) => { const q = spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', maxBuffer: 1 << 26 }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
+  const run = (...a) => { const q = spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
   try {
     ffm('-f', 'lavfi', '-i', 'color=c=gray:s=2560x1440,noise=alls=100:allf=t,gblur=sigma=4', '-frames:v', '1', tex);
     const src = clip('src.mp4', '400+4*n'), good = clip('good.mp4', '402+4*n'), slip = clip('slip.mp4', '400+4*n+if(gte(n,30),4,0)'), srcBad = clip('srcbad.mp4', '400+4*n+if(gte(n,30),4,0)');

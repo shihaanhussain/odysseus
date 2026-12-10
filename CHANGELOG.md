@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (number taken at merge)
+## 3.76.0
 
 Five lessons from finishing the Ramayana Part 1 Short, made generic:
 
@@ -11,6 +11,7 @@ Five lessons from finishing the Ramayana Part 1 Short, made generic:
   `rigidcheck.mjs` now has a self-test (`node scripts/rigidcheck.mjs test`) and refuses a planned list without reasons.
 - **A storyboard in code from the cutouts** (`scripts/cutboard.mjs`, guides/storyboard.md): `pins.md` plus a cutout folder gives one frame per shot (a colour per set, the cast in pose and position, time, place and words), a contact sheet and `board.html`, with ffmpeg only: free, no image model. Ramayana Part 2's 51 shots board in under 10 s. Self-test: `node scripts/cutboard.mjs test`.
 - `scripts/phase.js`: the phase correlation shared by pathcheck --source and grainhold.
+- **Checkers no longer hang when run inside another checker.** motioncheck, pathcheck, wobblecheck and rigidcheck set their exit code and end on their own instead of calling process.exit() with output still in a pipe, and ffmpeg runs with -nostdin: nested under rigidcheck, wobblecheck stuck at exit about 1 run in 8 (40 of 40 stress runs pass now).
 
 ## 3.75.0
 

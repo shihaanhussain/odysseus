@@ -18,7 +18,7 @@ const v = argv[0], out = opt('out'), pf = opt('planned'), px = opt('px') || '0.1
 if (!v || !fs.existsSync(v) || !out) { console.error('usage: node scripts/rigidcheck.mjs nocast.mp4 --planned planned.json --out film.rigid.txt [--looked "t1,t2"]'); process.exit(1); }
 if (pf) plannedOrExit(pf); // every planned time says what was checked
 const S = path.dirname(fileURLToPath(import.meta.url)), P = pf ? ['--planned', pf] : [];
-const run = (s, a) => { const r = spawnSync(process.execPath, [path.join(S, s), v, ...a], { encoding: 'utf8', maxBuffer: 1 << 27 }); return (r.stdout || '') + (r.stderr || ''); };
+const run = (s, a) => { const r = spawnSync(process.execPath, [path.join(S, s), v, ...a], { encoding: 'utf8', maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'pipe'] }); return (r.stdout || '') + (r.stderr || ''); };
 const po = run('pathcheck.mjs', P), wo = run('wobblecheck.mjs', [...P, '--px', px]);
 const pathBad = po.split(/\r?\n/).filter(l => /^(STOP|JUMP|KICK)\s/.test(l));
 const twos = wo.split(/\r?\n/).filter(l => /^TILE-TWOS\s/.test(l));
@@ -34,15 +34,15 @@ const rep = [`RIGID ${ok ? 'PASS' : 'FAIL'}  ${new Date().toISOString()}  ${v}`,
   `stepping on twos (TILE-TWOS): ${twos.length}`, ...twos.map(l => '  ' + l),
   `tile kicks: ${kicks.length} in ${cl.length} places; looked at frame by frame: ${cl.length - open.length}; still to look at: ${open.length}`,
   ...cl.map(c => `  ${open.includes(c) ? 'LOOK ' : 'seen '} ${c.a.toFixed(2)}-${c.b.toFixed(2)} s (${c.n} flags)`)].join('\n');
-fs.writeFileSync(out, rep + '\n'); console.log(rep); process.exit(ok ? 0 : 2);
+fs.writeFileSync(out, rep + "\n"); console.log(rep); process.exitCode = ok ? 0 : 2;
 }
 
 function selfTest() {
   if (spawnSync('ffmpeg', ['-version']).error) { console.log('rigidcheck self-test: ok (skipped: no ffmpeg)'); process.exit(0); }
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rigidcheck test ')), self = fileURLToPath(import.meta.url), bad = [], tex = path.join(d, 'tex.png');
-  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  const ff = (...a) => spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...a]);
   const clip = (name, x) => { const f = path.join(d, name); ff('-loop', '1', '-framerate', '30', '-i', tex, '-vf', `crop=1280:720:x='${x}':y=200,scale=640:360:flags=area,format=yuv420p`, '-t', '2', '-c:v', 'libx264', '-crf', '6', '-preset', 'veryfast', f); return f; };
-  const run = (...a) => { const q = spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', maxBuffer: 1 << 26 }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
+  const run = (...a) => { const q = spawnSync(process.execPath, [self, ...a], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
   try {
     ff('-f', 'lavfi', '-i', 'color=c=gray:s=2560x1440,noise=alls=100:allf=t,gblur=sigma=4', '-frames:v', '1', tex);
     const ok = clip('ok.mp4', '400+4*n'), kick = clip('kick.mp4', '400+4*n+if(eq(n,30),4,0)'), rep = path.join(d, 'r.txt');

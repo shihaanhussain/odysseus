@@ -21,7 +21,7 @@ import { spectrum, shift } from './phase.js';
 const N = 128;
 // the picture's own move per frame (0 for the first), in 128-px units
 export function measure(file) {
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `scale=${N}:${N}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
+  const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-i', file, '-vf', `scale=${N}:${N}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
   if (r.error) throw new Error('ffmpeg is not installed or not found (node scripts/doctor.mjs says how to install it).');
   const F = Math.floor((r.stdout ? r.stdout.length : 0) / (N * N)); if (!F) throw new Error(`ffmpeg could not read ${file}: ${String(r.stderr || '').slice(0, 200)}`);
   const speed = [0]; let prev = spectrum(r.stdout, 0, N);
@@ -61,8 +61,8 @@ function selfTest() {
   if (!spawnSync('ffmpeg', ['-version']).error) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'grainhold test ')), tex = path.join(d, 'tex.png'), clip = path.join(d, 'pan.mp4');
     try {
-      spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=2048x2048,noise=alls=100:allf=t,gblur=sigma=6', '-frames:v', '1', tex]);
-      spawnSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-framerate', '30', '-i', tex, '-vf', "crop=1024:1024:x='if(lt(n,10),100+n,110+(n-10)*32)':y=100,scale=512:512:flags=area,format=yuv420p", '-t', '1', '-c:v', 'libx264', '-crf', '4', '-preset', 'veryfast', clip]);
+      spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=2048x2048,noise=alls=100:allf=t,gblur=sigma=6', '-frames:v', '1', tex]);
+      spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-loop', '1', '-framerate', '30', '-i', tex, '-vf', "crop=1024:1024:x='if(lt(n,10),100+n,110+(n-10)*32)':y=100,scale=512:512:flags=area,format=yuv420p", '-t', '1', '-c:v', 'libx264', '-crf', '4', '-preset', 'veryfast', clip]);
       const s = measure(clip); const drift = s.slice(2, 9), pan = s.slice(12, 28);
       t('a 0.5 px drift on 512 reads small but not zero', drift.every(v => v > 0.02 && v < 0.2), true);
       t('a 16 px pan on 512 measures about 4 on 128', pan.every(v => v > 3.5 && v < 4.5), true);

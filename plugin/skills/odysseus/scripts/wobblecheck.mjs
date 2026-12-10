@@ -20,7 +20,7 @@ const SKIP = opt('skip') ? opt('skip').split('-').map(Number) : null;   // --ski
 const [GX, GY] = (opt('grid') || (+FH > +FW ? '4x6' : '6x4')).split('x').map(Number);
 const pre = from ? ['-ss', String(from)] : [], len = opt('to') ? ['-t', String(+opt('to') - from)] : [];
 const MW = 480, MH = Math.max(2, Math.round(MW * +FH / +FW / 2) * 2), mp = MW * MH, K = +FW / MW;
-const r = spawnSync('ffmpeg', ['-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=0.8,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
+const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=0.8,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
 const M = r.stdout, n = Math.floor((M ? M.length : 0) / mp); if (!n) { console.error('ffmpeg could not read', src); process.exit(1); }
 const t = i => +(from + i / FPS).toFixed(2);
 // cuts: a big change over a quarter of the frame
@@ -94,4 +94,4 @@ console.log(`Wobble, worst one-frame break per tile (px of the full frame, limit
 console.log(`${n} frames, ${cuts.length - 2} cuts, ${GX}x${GY} tiles. ${ev.length} wobble flags, ${bad.length} unplanned.`);
 for (const f of ev) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s${f.t2 !== f.t ? '-' + f.t2 : ''} tiles ${[...f.tiles].join(' ')}: ${f.txt}`);
 if (bad.length) console.log('\nFix it where it is made (an outline or texture on twos over a camera on ones, a clamp, a per-object ease), never hide it. Tile x,y counts from the top left.');
-process.exit(bad.length ? 2 : 0);
+process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)

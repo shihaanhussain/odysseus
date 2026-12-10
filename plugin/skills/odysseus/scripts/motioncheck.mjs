@@ -57,4 +57,4 @@ for (const f of merged) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind} 
 const by = k => bad.filter(f => f.kind === k).length;
 if (bad.length) console.log(`\nFix: CADENCE ${by('CADENCE')} (make every overlay layer change every frame, or not at all), REPEAT ${by('REPEAT')} (re-render or retime the frame; never blend), POP ${by('POP')} (start the shot after the cast is in), FREEZE ${by('FREEZE')}.`);
 if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ frames: n, flags: merged, unplanned: bad }, null, 1));
-process.exit(bad.length ? 2 : 0);
+process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)

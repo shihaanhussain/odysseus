@@ -101,14 +101,14 @@ export function makeBoard(pinsFile, o = {}) {
       const dt = text ? rows.map(([t, sz, y, col], i) => { const tf = path.join(tmp, `${si}_${i}.txt`); fs.writeFileSync(tf, t); return `drawtext=${font ? `fontfile='${esc(font)}':` : ''}textfile='${esc(tf)}':fontsize=${sz}:fontcolor=${col}:x=24:y=${y}:shadowx=2:shadowy=2`; }) : [];
       fc.push(`[${last}]${dt.length ? dt.join(',') : 'null'},format=rgb24[out]`);
       s.png = `shot${s.id}.png`;
-      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', fc.join(';'), '-map', '[out]', '-frames:v', '1', path.join(out, s.png)], { encoding: 'utf8' });
+      const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...inputs, '-filter_complex', fc.join(';'), '-map', '[out]', '-frames:v', '1', path.join(out, s.png)], { encoding: 'utf8' });
       if (r.error) throw new Error('ffmpeg is not installed or not found (node scripts/doctor.mjs says how to install it).');
       if (r.status) throw new Error(`Shot ${s.id}: ffmpeg could not draw the frame: ${r.stderr.slice(0, 300)}`);
     });
     // the contact sheet: every frame small, in order
     const list = path.join(tmp, 'list.txt'), cols = Math.min(9, shots.length), rowsN = Math.ceil(shots.length / cols), tw = aw >= ah ? 320 : 180, th = Math.round(tw * H / W / 2) * 2;
     fs.writeFileSync(list, shots.map(s => `file '${path.join(out, s.png).replace(/\\/g, '/').replace(/'/g, "'\\''")}'\nduration 1`).join('\n') + '\n');
-    const sh = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=${tw}:${th},tile=${cols}x${rowsN}`, '-frames:v', '1', path.join(out, 'sheet.jpg')], { encoding: 'utf8' });
+    const sh = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=${tw}:${th},tile=${cols}x${rowsN}`, '-frames:v', '1', path.join(out, 'sheet.jpg')], { encoding: 'utf8' });
     if (sh.status) throw new Error('ffmpeg could not make the contact sheet: ' + sh.stderr.slice(0, 300));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   const missing = [...new Set(shots.flatMap(s => s.cast.filter(c => !c.file).map(c => c.who)))];
@@ -127,7 +127,7 @@ function selfTest() {
     t('a place keeps its colour', colourFor('Throne hall'), colourFor('throne hall'));
     t('sets.json wins', colourFor('the throne hall', { 'throne': '#112233' }), '#112233');
     fs.mkdirSync(path.join(cut, 'hero'), { recursive: true });
-    const png = (f, c) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${c}:s=60x120,format=rgba`, '-frames:v', '1', f]);
+    const png = (f, c) => spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${c}:s=60x120,format=rgba`, '-frames:v', '1', f]);
     const ff = png(path.join(cut, 'hero', 'hero_front.png'), 'red');
     if (ff.error) { console.log('cutboard self-test: ok (skipped the drawing: no ffmpeg)'); return; }
     png(path.join(cut, 'hero', 'hero_kneel.png'), 'orange'); png(path.join(cut, 'guard_34.png'), 'blue'); png(path.join(cut, 'prop_ring.png'), 'yellow');
