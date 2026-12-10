@@ -148,8 +148,19 @@ export function loadTemplate(name) {
   return t;
 }
 // plain options (--prompt, --image, --seed...) become --set and --upload through the template's slots
+// --mask x,y,w,h (shares of the still): a white box on black at the still's exact size, written in code, so one part is remade
+export function maskFile(still, box) {
+  const b = String(box).split(',').map(Number); if (b.length !== 4 || b.some(v => !(v >= 0 && v <= 1))) throw Error(`--mask ${box}: give x,y,width,height as shares of the picture, each 0 to 1 (0.25,0.5,0.5,0.5 is the lower middle)`);
+  if (!still || !fs.existsSync(still)) throw Error('--mask needs the still it masks: --image <picture>');
+  const [W, H] = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', still], { encoding: 'utf8' }).stdout.trim().split(',').map(Number);
+  if (!W) throw Error(`${still} is not a picture ffprobe can read`);
+  const [x, y, w, h] = [b[0] * W, b[1] * H, b[2] * W, b[3] * H].map(Math.round), out = path.join(os.tmpdir(), `ody-mask-${process.pid}-${Date.now()}.png`);
+  ffv('-f', 'lavfi', '-i', `color=c=black:s=${W}x${H},format=gray`, '-vf', `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=white:t=fill`, '-frames:v', '1', out);
+  return out;
+}
 export function fillSlots(t, o) {
   const set = [...(o.set || [])], upload = [...(o.upload || [])];
+  if (o.mask !== undefined && /^[\d.]+(,[\d.]+){3}$/.test(String(o.mask))) o = { ...o, mask: maskFile(o.image, o.mask) };
   for (const [k, where] of Object.entries(t.slots)) {
     if (k === 'seed' || o[k] === undefined) continue;
     if (typeof where === 'object') upload.push(`${where.upload}=${o[k]}`); else set.push(`${where}=${o[k]}`);

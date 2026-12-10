@@ -26,4 +26,6 @@ const s=http.createServer((q,r)=>{let b=[];q.on('data',c=>b.push(c));q.on('end',
  if(q.url.startsWith('/view')&&/\.png$/.test(new URL(q.url,'http://x').searchParams.get('filename')))return r.end(PNG);
  if(q.url.startsWith('/view'))return r.end('FILE:'+new URL(q.url,'http://x').searchParams.get('filename')+':seed='+got?.['3']?.inputs?.seed+':img='+got?.['10']?.inputs?.image);
  r.writeHead(404);r.end()})});
+// the test runner reuses connections across long steps; Node's 5 s idle close would reset them mid-request (ECONNRESET)
+s.keepAliveTimeout=10*60*1000;s.headersTimeout=10*60*1000+1000;
 s.listen(Number(process.argv[2]||0),'127.0.0.1',()=>console.log('port '+s.address().port));

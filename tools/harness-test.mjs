@@ -310,6 +310,17 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     refuse('long take: a join that jumps is caught', /jumps at 2\.0/, S('local.mjs'), 'seams', path.join(L, 'jump.mp4'), '--at', '2');
     fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
   }
+  { // fixing one part of a still: a mask box written in code at the right pixels and uploaded with the still
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=200x100', '-frames:v', '1', path.join(root, 'still.png')]);
+    fs.writeFileSync(path.join(root, 'inpaint wf.json'), JSON.stringify({ 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImageMask', inputs: { image: 'm.png' } }, 9: { class_type: 'SaveImage', inputs: { filename_prefix: 'fix' } } }));
+    run('inpaint: the maker adds an inpaint template', /added template inpaint/, S('local.mjs'), 'templates', 'add', 'inpaint', 'inpaint wf.json', '--slots', 'prompt=6.text,image=10.image,mask=11.image');
+    run('inpaint: a mask box is written and sent with the still', /wrote/, S('local.mjs'), 'run', '--template', 'inpaint', '--prompt', 'a red mug', '--image', 'still.png', '--mask', '0.25,0.5,0.5,0.5', '--out', 'inpainted', '--url', url, '--poll', '50');
+    const rec = JSON.parse(fs.readFileSync(path.join(root, 'inpainted', 'local-run.json'), 'utf8')), up = (rec.uploads || []).find(u => u.startsWith('11.image=')), mf = up && up.slice(9);
+    const px = mf && fs.existsSync(mf) ? spawnSync('ffmpeg', ['-v', 'error', '-i', mf, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 }).stdout : Buffer.alloc(0), at = (x, y) => px[y * 200 + x];
+    { const ok = px.length === 20000 && at(100, 75) === 255 && at(10, 10) === 0 && at(49, 75) === 0 && at(50, 75) === 255 && at(100, 49) === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' inpaint: the mask is the still\'s size, white exactly inside the box'); }
+    delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }
@@ -388,6 +399,17 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('smooth: a vague reason is refused', /why|reason|vague|say/i, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--why', 'ok');
   run('smooth: with a real reason the shot is made at 50 fps and its planned list written', /50 frames[\s\S]*planned/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--at', '12', '--why', 'slow-motion splash in the rain beat, the maker asked for smooth motion, strip checked', '--out', path.join(I, 'shot.smooth.mp4'));
   { const p = path.join(I, 'shot.smooth.mp4.planned.txt'), ok = fs.existsSync(p) && /^12(\.0+)?-13(\.0+)? .*slow-motion/m.test(fs.readFileSync(p, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' smooth: the planned list covers the shot where it sits in the film'); }
+}
+{ // panels: one grid picture cut into exact panels, one panel replaced without touching the rest, panels laid out as a page
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), P = path.join(root, 'panels'); fs.mkdirSync(P, { recursive: true });
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x1024', '-frames:v', '1', path.join(P, 'grid.png'));
+  run('panels: a 2x2 grid cut into four 512x512 panels', /4 panels of 512x512/, S('panels.mjs'), 'cut', path.join(P, 'grid.png'), '--grid', '2x2', '--out', path.join(P, 'cut'));
+  ff('-f', 'lavfi', '-i', 'color=c=red:size=512x512', '-frames:v', '1', path.join(P, 'new3.png'));
+  run('panels: panel 3 replaced', /panel 3 replaced/, S('panels.mjs'), 'paste', path.join(P, 'grid.png'), '--grid', '2x2', '--panel', '3', '--from', path.join(P, 'new3.png'), '--out', path.join(P, 'grid2.png'));
+  { const rd = f => spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 }).stdout, A = rd(path.join(P, 'grid.png')), B = rd(path.join(P, 'grid2.png'));
+    let inside = 0, outside = 0; for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const d = A[y * 1024 + x] !== B[y * 1024 + x]; if (x < 512 && y >= 512) inside += d; else outside += d; }
+    const ok = A.length === B.length && inside > 100000 && outside === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` panels: only the bottom-left quarter changed (${inside} inside, ${outside} outside)`); }
+  run('panels: four panels laid out as a page with gutters', /page: 1060x1060/, S('panels.mjs'), 'page', ...[1, 2, 3, 4].map(i => path.join(P, 'cut', `panel${i}.png`)), '--layout', '2x2', '--gutter', '12', '--out', path.join(P, 'page.png'));
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
