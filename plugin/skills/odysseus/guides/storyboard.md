@@ -224,3 +224,5 @@ node scripts/finish.mjs boards/animatic.mp4 boards/animatic-voice.mp4 --audio sc
 - **First video:** a shot list, one line per shot, timed by the words.
 - **Getting good:** drawn boards in the real frame shape, joined by the rules above, and an animatic with a scratch voice.
 - **Pro:** beat boards for the look, a full animatic with music and sound, light boarded, and every paid shot approved from its board first.
+
+**For Obsidian:** `board.mjs script.txt <folder> --canvas` also writes `board.canvas` (JSON Canvas, an open format): the shots left to right, each picture above its lines, linked in order, to browse beside the maker's own notes. Idea from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) (MIT).

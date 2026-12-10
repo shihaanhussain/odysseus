@@ -938,6 +938,22 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const rd = f => { try { return fs.readFileSync(path.join(SW, 'agents', f), 'utf8') } catch { return null } };
   T('sweep: agents.mjs writes the model line into that stage agent, and none where the sweep chose none', () => /^model: haiku$/m.test(rd('style-package.md') || '') && rd('style-idea.md') !== null && !/^model:/m.test(rd('style-idea.md')));
 }
+{ // JSON Canvas: the brain graph and the storyboard as .canvas files Obsidian opens beside the maker's notes
+  const CV = path.join(root, 'canvas'), cb = path.join(root, 'canvas-brain'); fs.mkdirSync(CV, { recursive: true }); fs.mkdirSync(cb, { recursive: true });
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const valid = c => Array.isArray(c.nodes) && Array.isArray(c.edges) && c.nodes.every(n => n.id && ['text', 'file', 'link', 'group'].includes(n.type) && [n.x, n.y, n.width, n.height].every(Number.isFinite)) && c.edges.every(e => e.id && c.nodes.some(n => n.id === e.fromNode) && c.nodes.some(n => n.id === e.toNode)) && new Set(c.nodes.map(n => n.id)).size === c.nodes.length;
+  const env = { ...process.env, ODYSSEUS_BRAIN: cb };
+  const mm = (...a) => spawnSync(process.execPath, [S('megamind.mjs'), ...a], { encoding: 'utf8', env, cwd: root });
+  mm('fault', 'camera judder on the push in', '--project', 'p1', '--stage', 'make'); const fx = mm('fix', 'camera judder', 'clamp the camera path once', '--project', 'p1');
+  const out = path.join(CV, 'brain.canvas'), r = mm('export', '--canvas', out);
+  const c = (() => { try { return JSON.parse(fs.readFileSync(out, 'utf8')) } catch { return {} } })();
+  T('canvas: megamind export --canvas writes a valid JSON Canvas with the fault, its fix and the link', () => r.status === 0 && valid(c) && c.nodes.some(n => /judder/.test(n.text || '')) && c.nodes.some(n => /clamp/.test(n.text || '')) && c.edges.length >= 1);
+  const sc = path.join(CV, 'script.txt'); fs.writeFileSync(sc, '[Hook] SEE: a lantern in the dark\nHEAR: Nobody lit it.\n\n[Turn] SEE: a hand on the glass\nHEAR: Then it moved.\n');
+  fs.mkdirSync(path.join(CV, 'b', 'pics'), { recursive: true }); fs.writeFileSync(path.join(CV, 'b', 'pics', 'shot01.png'), 'x');
+  const b = spawnSync(process.execPath, [S('board.mjs'), sc, path.join(CV, 'b'), '--canvas'], { encoding: 'utf8', cwd: root });
+  const bc = (() => { try { return JSON.parse(fs.readFileSync(path.join(CV, 'b', 'board.canvas'), 'utf8')) } catch { return {} } })();
+  T('canvas: board.mjs --canvas writes the shots in order, each picture beside its lines, linked shot to shot', () => b.status === 0 && valid(bc) && bc.nodes.some(n => n.type === 'file' && /shot01\.png$/.test(n.file)) && bc.nodes.some(n => /Then it moved/.test(n.text || '')) && bc.edges.length >= 1);
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
