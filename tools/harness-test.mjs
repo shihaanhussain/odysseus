@@ -290,6 +290,26 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     { const ok = !fs.existsSync(path.join(cd, 'models', 'loras', 'a.safetensors')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' fetch: the bad file was not kept'); }
     delete process.env.CIVITAI_API;
   }
+  { // long takes: segments chained on each other's last frame, only a failed segment made again, every join measured, a loop closed
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home'); const L = path.join(root, 'long take'); fs.mkdirSync(L, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x406080:size=160x120:rate=25', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'extend wf.json'), JSON.stringify({ 3: { class_type: 'KSampler', inputs: { seed: 1 } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: 'x' } }, 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadImage', inputs: { image: 'b.png' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'ext' } } }));
+    run('long take: the maker adds an extend template', /added template extend/, S('local.mjs'), 'templates', 'add', 'extend', 'extend wf.json', '--slots', 'prompt=6.text,seed=3.seed,image=10.image,end=11.image');
+    fs.writeFileSync(path.join(L, 'plan.json'), JSON.stringify([{ prompt: 'she walks to the door', seconds: 2 }, { prompt: 'she opens it', seconds: 2 }, { prompt: 'she steps out', seconds: 2 }]));
+    const cnt = async () => (await (await fetch(url + '/count')).json()).prompts;
+    let c0 = await cnt();
+    run('long take: three segments chained into one 6 s take, every join measured', /3 segments[\s\S]*joins: 2 measured, none jumps/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'take.mp4'), '--url', url, '--poll', '50');
+    const sent = (await cnt()) - c0, ch = fs.existsSync(path.join(L, 'take.mp4.parts', 'chain.json')) ? JSON.parse(fs.readFileSync(path.join(L, 'take.mp4.parts', 'chain.json'), 'utf8')) : {};
+    const d = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(L, 'take.mp4')], { encoding: 'utf8' }).stdout);
+    { const ok = sent === 3 && Math.abs(d - 6) <= 0.05 && ch.segments?.length === 3 && ch.segments.every(x => Number.isFinite(x.seed)); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` long take: 3 runs (${sent}), 6 s (${d}), each segment's seed kept`); }
+    c0 = await cnt();
+    run('long take: --redo 3 makes only the third segment again', /segment 3 made again/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'take.mp4'), '--redo', '3', '--url', url, '--poll', '50');
+    { const ok = (await cnt()) - c0 === 1; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' long take: one run for one redone segment'); }
+    run('long take: --loop closes the take on its first frame', /loops back to the first frame/, S('local.mjs'), 'chain', path.join(L, 'plan.json'), '--image', 'start.png', '--out', path.join(L, 'loop.mp4'), '--loop', 'yes', '--url', url, '--poll', '50');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:size=160x120:rate=25:d=2', '-f', 'lavfi', '-i', 'color=c=blue:size=160x120:rate=25:d=2', '-filter_complex', '[0][1]concat=n=2:v=1:a=0', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(L, 'jump.mp4')]);
+    refuse('long take: a join that jumps is caught', /jumps at 2\.0/, S('local.mjs'), 'seams', path.join(L, 'jump.mp4'), '--at', '2');
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }

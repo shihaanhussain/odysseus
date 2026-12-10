@@ -180,6 +180,22 @@ export function probeClip(f) {
   const [w, h, rate, n] = (r.stdout || '').trim().split(','), [a, b = 1] = String(rate).split('/').map(Number);
   return { w: +w, h: +h, fps: +(a / b).toFixed(3), frames: +n };
 }
+// shared by talk, swap and chain: run ffmpeg or stop with its last line; one template run cut to an exact length; parts joined with a sound
+const ffv = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.error) throw Error('ffmpeg is needed and was not found'); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
+async function makePiece(t, name, o, values, len, fps, part) {
+  const so = { ...o, ...values, out: part.replace(/\.mp4$/, ''), quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+  const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(values.seed ?? o.seed) }, 'template ' + name);
+  const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`${path.basename(part)}: the ${name} template saved no video`);
+  // exactly the piece's length at one frame rate: trimmed, or the last frame held
+  ffv('-i', path.join(rec.out, got), '-vf', `fps=${fps},tpad=stop_mode=clone:stop_duration=${len},trim=duration=${len},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', part);
+  return rec;
+}
+function joinParts(parts, work, out, sound, dur) {
+  fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+  ffv('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), ...(sound ? ['-i', sound, '-map', '0:v', '-map', '1:a?', '-c:a', 'aac'] : ['-map', '0:v']), '-c:v', 'copy', ...(dur ? ['-t', String(dur)] : []), out);
+}
+const lastFrame = (part, png) => ffv('-sseof', '-0.1', '-i', part, '-frames:v', '1', '-update', '1', png);
+
 // talking heads: cut points for a long voice, at its pauses, so no piece is longer than the model takes
 export function talkPlan(voice, max = 10) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-i', voice, '-af', 'silencedetect=noise=-35dB:d=0.25', '-f', 'null', '-'], { encoding: 'utf8' });
@@ -196,19 +212,13 @@ async function talk(o) {
   const name = o.template || 'talk', t = loadTemplate(name), out = o.out || 'talk.mp4', work = out + '.pieces', fps = Number(o.fps || 25);
   const plan = talkPlan(o.voice, Number(o.max || 10)); fs.mkdirSync(work, { recursive: true });
   console.log(`${plan.pieces.length} pieces, cut at ${plan.cuts.map(c => c.toFixed(1) + ' s').join(', ') || 'no pause needed'} (${plan.dur.toFixed(1)} s of voice)`);
-  const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
   let start = path.resolve(o.still); const parts = [], seeds = [];
   for (const [i, [a, b]] of plan.pieces.entries()) {
-    const n = String(i + 1).padStart(2, '0'), wav = path.join(work, n + '.wav'), len = +(b - a).toFixed(3); ff('-i', o.voice, '-ss', String(a), '-t', String(len), wav);
-    const so = { ...o, image: start, audio: wav, seconds: Math.ceil(len), out: path.join(work, n), quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
-    const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name); seeds.push(rec.seed);
-    const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`piece ${n}: the ${name} template saved no video`);
-    const part = path.join(work, n + '.mp4'); // exactly the piece's length at one frame rate: trimmed, or the last frame held
-    ff('-i', path.join(rec.out, got), '-vf', `fps=${fps},tpad=stop_mode=clone:stop_duration=${len},trim=duration=${len},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', part); parts.push(part);
-    start = path.join(work, n + '-last.png'); ff('-sseof', '-0.1', '-i', part, '-frames:v', '1', '-update', '1', start);
+    const n = String(i + 1).padStart(2, '0'), wav = path.join(work, n + '.wav'), len = +(b - a).toFixed(3); ffv('-i', o.voice, '-ss', String(a), '-t', String(len), wav);
+    const part = path.join(work, n + '.mp4'), rec = await makePiece(t, name, o, { image: start, audio: wav, seconds: Math.ceil(len) }, len, fps, part); seeds.push(rec.seed); parts.push(part);
+    start = path.join(work, n + '-last.png'); lastFrame(part, start);
   }
-  fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-  ff('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), '-i', o.voice, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-t', String(plan.dur), out);
+  joinParts(parts, work, out, o.voice, plan.dur);
   fs.writeFileSync(path.join(work, 'talk.json'), JSON.stringify({ still: path.resolve(o.still), voice: path.resolve(o.voice), template: name, pieces: plan.pieces, seeds }, null, 2));
   console.log(`talking clip: ${path.resolve(out)} (${plan.dur.toFixed(1)} s, the original voice laid back)`);
   if (o.mouth) { const sy = process.env.ODYSSEUS_SYNC_SCRIPT || fileURLToPath(new URL('./sync.mjs', import.meta.url)); const r = spawnSync(process.execPath, [sy, out, '--mouth', o.mouth], { stdio: 'inherit' }); if (r.status === 2) throw Error('The lips are off the voice by more than a frame: shift the voice by the offset above, or remake the piece where it slips') }
@@ -233,19 +243,13 @@ async function swap(o) {
   const name = o.template || 'swap', t = loadTemplate(name), out = o.out || clip.replace(/(\.\w+)$/, '.swap$1'), work = out + '.shots', fps = Number(o.fps || probeClip(clip).fps || 25);
   const dur = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', clip], { encoding: 'utf8' }).stdout), cuts = shotCuts(clip, Number(o.scene || 0.3));
   const shots = [0, ...cuts].map((a, i) => [a, cuts[i] ?? dur]); fs.mkdirSync(work, { recursive: true });
-  const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
   console.log(`${shots.length} shots, cut at ${cuts.map(c => c.toFixed(2) + ' s').join(', ') || 'none'}`);
   const parts = [], report = [];
   for (const [i, [a, b]] of shots.entries()) {
-    const n = String(i + 1).padStart(2, '0'), len = +(b - a).toFixed(3), piece = path.join(work, n + '-in.mp4'); ff('-ss', String(a), '-t', String(len), '-i', clip, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', piece);
-    const so = { ...o, video: piece, image: o.image, out: path.join(work, n), quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
-    const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name);
-    const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`shot ${n}: the ${name} template saved no video`);
-    const part = path.join(work, n + '.mp4'); ff('-i', path.join(rec.out, got), '-vf', `fps=${fps},tpad=stop_mode=clone:stop_duration=${len},trim=duration=${len},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', part);
-    parts.push(part); report.push({ shot: n, from: a, to: b, seconds_on_card: rec.seconds, seed: rec.seed });
+    const n = String(i + 1).padStart(2, '0'), len = +(b - a).toFixed(3), piece = path.join(work, n + '-in.mp4'); ffv('-ss', String(a), '-t', String(len), '-i', clip, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', piece);
+    const part = path.join(work, n + '.mp4'), rec = await makePiece(t, name, o, { video: piece, image: o.image }, len, fps, part); parts.push(part); report.push({ shot: n, from: a, to: b, seconds_on_card: rec.seconds, seed: rec.seed });
   }
-  fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-  ff('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), '-i', clip, '-map', '0:v', '-map', '1:a?', '-c:v', 'copy', '-c:a', 'aac', '-t', String(dur), out);
+  joinParts(parts, work, out, clip, dur);
   const gpu = report.reduce((x, r) => x + r.seconds_on_card, 0);
   fs.writeFileSync(path.join(work, 'swap-report.json'), JSON.stringify({ clip: path.resolve(clip), who: o.who, as: o.as || null, template: name, shots: report, seconds_on_card: gpu }, null, 2));
   console.log(`recast film: ${path.resolve(out)} (${dur.toFixed(1)} s, the original sound kept)\ncost: ${gpu} s on the graphics card for ${shots.length} shots, no credits (${path.join(work, 'swap-report.json')})\nCheck the new face in every shot: node scripts/face.mjs ${o.image} ${out}. Label the film as AI-altered where the platform asks.`);
@@ -279,6 +283,45 @@ async function fetchModel(o) {
   const dest = path.join(to, path.basename(f.name)); fs.writeFileSync(dest, buf);
   fs.appendFileSync(path.join(to, 'odysseus-models.md'), `| ${path.basename(f.name)} | civitai.com/models/${id} | ${m.creator?.username || '?'} | commercial: ${commercial.join(', ') || 'no'} | ${new Date().toISOString().slice(0, 10)} |\n`);
   console.log(`saved ${dest}, hash matches (${sha.slice(0, 12)}...). Logged in ${path.join(to, 'odysseus-models.md')} for the rights sheet.`);
+}
+
+// how far the picture jumps at each join, against the clip's own frame-to-frame steps; a join over twice the usual step (and over 4) jumps
+export function seams(film, at, fps = 25) {
+  const W = 64, H = 36, raw = spawnSync('ffmpeg', ['-v', 'error', '-i', film, '-vf', `fps=${fps},scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 }).stdout;
+  const n = Math.floor(raw.length / (W * H)), step = i => { let d = 0; for (let k = 0; k < W * H; k++) d += Math.abs(raw[i * W * H + k] - raw[(i - 1) * W * H + k]); return d / (W * H) };
+  const steps = Array.from({ length: Math.max(0, n - 1) }, (_, i) => step(i + 1)), sorted = [...steps].sort((a, b) => a - b), median = sorted[Math.floor(sorted.length / 2)] || 0, limit = Math.max(2 * median, 4);
+  return at.map(t => { const i = Math.round(t * fps); const s = steps[i - 1] ?? 0; return { t, step: +s.toFixed(2), limit: +limit.toFixed(2), jumps: s > limit } });
+}
+function seamsCmd(o) {
+  const film = o._[1]; if (!film || !fs.existsSync(film) || !o.at) throw Error('node scripts/local.mjs seams film.mp4 --at 2,4,6 (the join times in seconds)');
+  const r = seams(film, String(o.at).split(',').map(Number), Number(o.fps || 25)), bad = r.filter(x => x.jumps);
+  for (const x of r) console.log(`join at ${x.t.toFixed(1)} s: step ${x.step} (limit ${x.limit})${x.jumps ? ' JUMPS' : ''}`);
+  if (bad.length) throw Error(`The picture jumps at ${bad.map(x => x.t.toFixed(1) + ' s').join(', ')}: make that segment again (chain --redo), or cut there on purpose`);
+}
+// a take longer than the model makes: segments, each starting on the last frame of the one before; --redo N keeps 1..N-1; --loop ends on the first frame
+async function chain(o) {
+  const planFile = o._[1]; if (!planFile || !fs.existsSync(planFile) || !o.image) throw Error('node scripts/local.mjs chain plan.json --image start.png [--template extend] [--redo 3] [--loop yes] --out take.mp4');
+  const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')); if (!Array.isArray(plan) || !plan.length) throw Error(`${planFile} must be a list of segments: [{ "prompt": "...", "seconds": 4 }]`);
+  const name = o.template || 'extend', t = loadTemplate(name), out = o.out || 'take.mp4', work = out + '.parts', fps = Number(o.fps || 25), redo = Number(o.redo || 0); fs.mkdirSync(work, { recursive: true });
+  const recFile = path.join(work, 'chain.json'), old = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, 'utf8')) : null;
+  if (redo && (!old || old.segments.length < redo - 1)) throw Error(`Nothing to keep before segment ${redo}: run the whole chain first`);
+  if (o.loop === 'yes' && !t.slots?.end) throw Error(`--loop needs an end slot in the ${name} template (the last frame it must reach): add it with --slots ...,end=<node>.image`);
+  const first = path.resolve(o.image), segs = [], parts = [];
+  let start = first;
+  for (const [i, sg] of plan.entries()) {
+    const n = String(i + 1).padStart(2, '0'), part = path.join(work, n + '.mp4'), len = Number(sg.seconds || 4);
+    if (redo && i + 1 < redo) { segs.push(old.segments[i]); parts.push(part); start = path.join(work, n + '-last.png'); continue }
+    // a known seed per segment, so any one segment can be made again
+    const last = i === plan.length - 1, values = { prompt: sg.prompt, image: start, seconds: len, seed: sg.seed ?? o.seed ?? 'random', ...(o.loop === 'yes' && last ? { end: first } : {}) };
+    const rec = await makePiece(t, name, o, values, len, fps, part); parts.push(part); segs.push({ prompt: sg.prompt, seconds: len, seed: rec.seed, start: path.basename(start) });
+    if (redo) console.log(`segment ${i + 1} made again (seed ${rec.seed})`);
+    start = path.join(work, n + '-last.png'); lastFrame(part, start);
+  }
+  joinParts(parts, work, out, null, null);
+  const joins = plan.slice(0, -1).reduce((a, sg) => [...a, +((a.at(-1) || 0) + Number(sg.seconds || 4)).toFixed(3)], []), r = seams(out, joins, fps), jumps = r.filter(x => x.jumps);
+  fs.writeFileSync(recFile, JSON.stringify({ template: name, image: first, loop: o.loop === 'yes', segments: segs, joins: r }, null, 2));
+  console.log(`${plan.length} segments, ${plan.reduce((a, x) => a + Number(x.seconds || 4), 0)} s: ${path.resolve(out)}${o.loop === 'yes' ? '\nthe last segment loops back to the first frame' : ''}\njoins: ${r.length} measured, ${jumps.length ? 'JUMPS at ' + jumps.map(x => x.t + ' s').join(', ') : 'none jumps'}`);
+  if (jumps.length) throw Error(`The picture jumps at ${jumps.map(x => x.t + ' s').join(', ')}: make the segment after it again with --redo <its number>`);
 }
 
 async function upscale(o) {
@@ -424,7 +467,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'talk') await talk(o);
     else if (cmd === 'swap') await swap(o);
     else if (cmd === 'fetch') await fetchModel(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk, swap, fetch or sd (node scripts/local.mjs check)`);
+    else if (cmd === 'chain') await chain(o);
+    else if (cmd === 'seams') seamsCmd(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk, swap, fetch, chain, seams or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));

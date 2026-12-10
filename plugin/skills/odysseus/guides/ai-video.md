@@ -175,6 +175,23 @@ Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/Com
 - **Match the colour** of all clips to one hero shot: `grade.mjs --match` (see `guides/colour.md`).
 - **One frame rate** for the whole video; convert all clips to it.
 
+
+### Long takes on a local model
+
+A take longer than the model makes in one go is built from segments, each starting on the last frame of the one before:
+
+```
+node scripts/local.mjs chain plan.json --image start.png --template extend --out take.mp4
+```
+
+- **The plan:** `plan.json` is a list of segments, each `{ "prompt": "she opens the door", "seconds": 4 }`, one action each. Every segment's seed is kept in `chain.json`.
+- **Every join is measured:** the picture's step at each join is compared with the take's usual frame-to-frame step. A join that jumps stops the run and names the time. `node scripts/local.mjs seams film.mp4 --at 4,8` measures the joins of any film.
+- **Redo only what failed:** `--redo 3` keeps segments 1 and 2 and makes segment 3 and the ones after it again (each depends on the last frame before it).
+- **Loops:** `--loop yes` gives the last segment the first frame as its end frame, so the take closes on itself (the template needs an end-frame slot).
+- **Transitions:** a template that takes a start and an end frame also makes a generated move between two shots.
+
+Built from: [stuttlepress/ComfyUI-Wan-VACE-Prep](https://github.com/stuttlepress/ComfyUI-Wan-VACE-Prep) (MIT), extending and joining on frames; [harlixay7/Kinoloom](https://github.com/harlixay7/Kinoloom) (MIT); [supElement/ComfyUI_MinimaxH3_AutoContext](https://github.com/supElement/ComfyUI_MinimaxH3_AutoContext) (Apache-2.0), continuity anchors; [ZenHG/ComfyUI-H3-Latent-Relay](https://github.com/ZenHG/ComfyUI-H3-Latent-Relay) (MIT); [jdnichollsc/seam](https://github.com/jdnichollsc/seam) (MIT), transitions; [Saganaki22/ComfyUI-VDN-H3](https://github.com/Saganaki22/ComfyUI-VDN-H3) (Apache-2.0); ideas only: [1113800942/comfy-h3md-director](https://github.com/1113800942/comfy-h3md-director) (AGPL-3.0, only failed seconds made again), [NikoDemon80/ComfyUI-H3-Motion-Context](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context) and [seesee75-commits/ComfyUI-MiniMaxH3-Director](https://github.com/seesee75-commits/ComfyUI-MiniMaxH3-Director) (GPL-3.0, motion carried across joins), [Artificial-Sweetener/WhiteRabbit](https://github.com/Artificial-Sweetener/WhiteRabbit) (AGPL-3.0, loops), [pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow](https://github.com/pixelaigc/ComfyUI-MiniMax-H3-pi-H3-Workflow) (no licence).
+
 ## Sound
 
 **A talking character made locally:** `local.mjs talk` (guides/local-ai.md, "Talking heads"), checked for lip sync with `sync.mjs --mouth`.
