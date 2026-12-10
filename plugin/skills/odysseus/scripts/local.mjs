@@ -180,6 +180,41 @@ export function probeClip(f) {
   const [w, h, rate, n] = (r.stdout || '').trim().split(','), [a, b = 1] = String(rate).split('/').map(Number);
   return { w: +w, h: +h, fps: +(a / b).toFixed(3), frames: +n };
 }
+// talking heads: cut points for a long voice, at its pauses, so no piece is longer than the model takes
+export function talkPlan(voice, max = 10) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', voice, '-af', 'silencedetect=noise=-35dB:d=0.25', '-f', 'null', '-'], { encoding: 'utf8' });
+  if (r.error) throw Error('ffmpeg is needed and was not found');
+  const e = r.stderr || '', dur = Number((/Duration: (\d+):(\d+):([\d.]+)/.exec(e) || []).slice(1).reduce((a, x, i) => a + Number(x) * [3600, 60, 1][i], 0));
+  const starts = [...e.matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]), ends = [...e.matchAll(/silence_end: ([\d.]+)/g)].map(m => +m[1]);
+  const pauses = starts.map((st, i) => +(((st + (ends[i] ?? st)) / 2).toFixed(2))).filter(p => p > 0.5 && p < dur - 0.5);
+  const cuts = []; let at = 0;
+  while (dur - at > max) { const p = pauses.filter(x => x > at + 1 && x <= at + max).pop(); at = p ?? at + max; cuts.push(at) }
+  return { dur, cuts, pieces: [0, ...cuts].map((s, i) => [s, cuts[i] ?? dur]) };
+}
+async function talk(o) {
+  if (!o.still || !o.voice || !fs.existsSync(o.still) || !fs.existsSync(o.voice)) throw Error('node scripts/local.mjs talk --still face.png --voice line.wav [--template talk] [--max 10] [--mouth x,y,w,h] --out talk.mp4');
+  const name = o.template || 'talk', t = loadTemplate(name), out = o.out || 'talk.mp4', work = out + '.pieces', fps = Number(o.fps || 25);
+  const plan = talkPlan(o.voice, Number(o.max || 10)); fs.mkdirSync(work, { recursive: true });
+  console.log(`${plan.pieces.length} pieces, cut at ${plan.cuts.map(c => c.toFixed(1) + ' s').join(', ') || 'no pause needed'} (${plan.dur.toFixed(1)} s of voice)`);
+  const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
+  let start = path.resolve(o.still); const parts = [], seeds = [];
+  for (const [i, [a, b]] of plan.pieces.entries()) {
+    const n = String(i + 1).padStart(2, '0'), wav = path.join(work, n + '.wav'), len = +(b - a).toFixed(3); ff('-i', o.voice, '-ss', String(a), '-t', String(len), wav);
+    const so = { ...o, image: start, audio: wav, seconds: Math.ceil(len), out: path.join(work, n), quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+    const rec = await runGraph(t.graph, { ...so, set, upload, seed: resolveSeed(o.seed) }, 'template ' + name); seeds.push(rec.seed);
+    const got = rec.files.find(f => /\.(mp4|mov|webm|mkv)$/i.test(f)); if (!got) throw Error(`piece ${n}: the ${name} template saved no video`);
+    const part = path.join(work, n + '.mp4'); // exactly the piece's length at one frame rate: trimmed, or the last frame held
+    ff('-i', path.join(rec.out, got), '-vf', `fps=${fps},tpad=stop_mode=clone:stop_duration=${len},trim=duration=${len},setpts=PTS-STARTPTS`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', part); parts.push(part);
+    start = path.join(work, n + '-last.png'); ff('-sseof', '-0.1', '-i', part, '-frames:v', '1', '-update', '1', start);
+  }
+  fs.writeFileSync(path.join(work, 'list.txt'), parts.map(p => `file '${path.resolve(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+  ff('-f', 'concat', '-safe', '0', '-i', path.join(work, 'list.txt'), '-i', o.voice, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-t', String(plan.dur), out);
+  fs.writeFileSync(path.join(work, 'talk.json'), JSON.stringify({ still: path.resolve(o.still), voice: path.resolve(o.voice), template: name, pieces: plan.pieces, seeds }, null, 2));
+  console.log(`talking clip: ${path.resolve(out)} (${plan.dur.toFixed(1)} s, the original voice laid back)`);
+  if (o.mouth) { const sy = process.env.ODYSSEUS_SYNC_SCRIPT || fileURLToPath(new URL('./sync.mjs', import.meta.url)); const r = spawnSync(process.execPath, [sy, out, '--mouth', o.mouth], { stdio: 'inherit' }); if (r.status === 2) throw Error('The lips are off the voice by more than a frame: shift the voice by the offset above, or remake the piece where it slips') }
+  else console.log('Check the lips: node scripts/sync.mjs ' + out + ' --mouth x,y,w,h (the mouth box)');
+}
+
 async function upscale(o) {
   const clip = o._[1]; if (!clip || !fs.existsSync(clip)) throw Error('node scripts/local.mjs upscale <clip.mp4> [--template upscale-video] [--out clip.up.mp4] [--ref face.jpg]');
   const name = o.template || 'upscale-video', before = probeClip(clip), out = o.out || clip.replace(/(\.\w+)$/, '.up$1');
@@ -320,7 +355,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'batch') await batch(o);
     else if (cmd === 'sweep') await sweep(o);
     else if (cmd === 'upscale') await upscale(o);
-    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale or sd (node scripts/local.mjs check)`);
+    else if (cmd === 'talk') await talk(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run, templates, batch, sweep, upscale, talk or sd (node scripts/local.mjs check)`);
   } catch (e) { // oops.js prints one line and adds its own full stop
     if (e?.code) throw e;
     throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));
