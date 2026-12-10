@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Recast a person · Faster and smaller · Licences · Safety · Takes, prompts and where a picture came from · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Recast a person · Singing voices · Faster and smaller · Licences · Safety · Takes, prompts and where a picture came from · No graphics card · What it does not fix
 <!-- /contents -->
 
 ## When to use it
@@ -175,6 +175,16 @@ Check the new face on every shot with `face.mjs`, and label the film as AI-alter
 Built from: [garycaogan/gary-mv-swap](https://github.com/garycaogan/gary-mv-swap) (MIT), shot-by-shot recasting with a cost report.
 
 **A clean room plate for a recast** (the maker's own or licensed footage only; from scenario-labs/skills, MIT). Edit the clip's own first frame: remove the person, keep the walls, floor, window, camera and light, and keep the frame's exact pixel size. Lay the plate over the frame (`ffmpeg -i frame.png -i plate.png -filter_complex "[0][1]blend=all_mode=average" check.png`): edges must line up within a few pixels. Never paint the new person into the plate, and never use a plate shot from another angle: the person is drawn at the clip's scale and the proportions break. Name fragile details in the prompt (hair length and how it hangs, gloves, jewellery), or they drift. Any change to the room re-renders the person, so it means new takes. After laying the song back, measure its offset against the movement; one test was off by tens of milliseconds.
+## Singing voices
+
+A sung vocal from lyrics and notes (DiffSinger, SoulX-Singer, LeapSinger), or one singer's take turned into another voice (DDSP-SVC, RVC, so-vits-svc), run as a ComfyUI template like any other (`local.mjs templates add singer ...`, see Templates and batches).
+
+- **Consent first.** A guide vocal fed to a singer or voice-conversion model is that singer's voice. `local.mjs` refuses it until the singer has a yes under People and voices in `rights.md` (`--project <folder> --who "<name>"`), the same as a cloned speaking voice.
+- **Notes in:** write the melody with `compose.mjs` (or hum it, `compose.mjs hear`) and give the singer the MIDI and the lyrics.
+- **Check by ear:** wrong vowels and robotic held notes are the tells; mix it with the band (`mix.mjs`) and time the captions with `lyrics.mjs`.
+- **Licences** differ per model and per voice bank: a voice bank's own terms count, not only the code's.
+
+Built from: [MoonInTheRiver/DiffSinger](https://github.com/MoonInTheRiver/DiffSinger), [yxlllc/DDSP-SVC](https://github.com/yxlllc/DDSP-SVC), [Akunda123/SVIXAGENT](https://github.com/Akunda123/SVIXAGENT) (MIT); [Soul-AILab/SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) (Apache-2.0); ideas only: [prophesier/diff-svc](https://github.com/prophesier/diff-svc) (AGPL-3.0), [wavtechyukky/LeapSinger](https://github.com/wavtechyukky/LeapSinger) (no clear licence).
 
 ## Faster and smaller
 

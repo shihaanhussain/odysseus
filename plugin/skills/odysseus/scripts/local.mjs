@@ -410,10 +410,10 @@ async function upscale(o) {
 
 const AUDIO = /\.(wav|mp3|flac|m4a|ogg|opus|aac|webm|aiff?|wma)$/i, VIDEO = /\.(mp4|mov|mkv|webm|avi|m4v|gif)$/i;
 // models that speak in someone's voice, or move a character with someone's performance: any recording or clip fed to them is checked
-const VOICE_MODEL = /tts|voice|clone|speaker|f5|chatterbox|cosy|higgs|fishspeech|xtts|rvc|so-?vits|seed-?vc/i, MOTION_MODEL = /animate|motion|pose|recast|viggle|mimic|transfer|reangle|unianimate|controlnet.*video|dwpose/i;
+const VOICE_MODEL = /tts|voice|clone|speaker|f5|chatterbox|cosy|higgs|fishspeech|xtts|rvc|so-?vits|seed-?vc|singer|singing|svc|ddsp/i, MOTION_MODEL = /animate|motion|pose|recast|viggle|mimic|transfer|reangle|unianimate|controlnet.*video|dwpose/i;
 const fileOf = u => (/^[^.=]+\.[^=]+=(.+)$/.exec(u) || [])[1] || '';
 const hasModel = (g, re) => Object.values(g || {}).some(n => re.test(n?.class_type || ''));
-// a voice cloned from a recording: the speaker's yes must be on the rights sheet first (guides/rights.md, People and voices)
+// a voice cloned from a recording, or a guide vocal sung through a singer or voice-conversion model: the person's yes must be on the rights sheet first (guides/rights.md, People and voices)
 function cloneGuard(o, g) {
   const fed = [...o.upload, ...(o.set || [])].filter(u => AUDIO.test(fileOf(u)));
   const refs = fed.filter(u => hasModel(g, VOICE_MODEL) || /^[^.=]+\.[^=]*(voice|speaker|ref|clone|prompt_audio)[^=]*=/i.test(u) || (o.voice && u.endsWith('=' + o.voice)));

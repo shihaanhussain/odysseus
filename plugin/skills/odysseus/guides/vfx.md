@@ -9,7 +9,7 @@ node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```
 
 <!-- contents -->
-**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Effects from AI tools · Planning effects · Game effects · No slop in effects · Check before export · Levels
+**Contents:** First question: does the story need it? · The kinds of effect · Making an effect sit in the shot · Effects in code-made films · Music you can see · Effects from AI tools · Planning effects · Game effects · No slop in effects · Check before export · Levels
 <!-- /contents -->
 
 ## First question: does the story need it?
@@ -101,6 +101,18 @@ From pixelfx by Patch (MIT); its method and toolkit come from Hugo Duprez's Spri
 | Pops off at the end | Let it shrink, dither out or fall away before the last frame |
 
 Make three to five genuinely different drafts when the direction is open, and fix the worst thing for at least three rounds. Judge motion from consecutive frames, not a sampled contact sheet: motion bugs hide between samples. The flash frames and hit shakes are planned moments: log each in `planned.mjs` so the frame checks pass them.
+## Music you can see
+
+Pictures that move with the music, from the song itself, free and offline (`scripts/viz.mjs`, needs ffmpeg):
+
+- **Data for any film:** `node scripts/viz.mjs data song.wav --fps 30 --bands 8` writes the song's loudness, its frequency bands and its hits for each frame of the film, scaled 0 to 1. A code film (Remotion, HyperFrames, three.js) or a Blender script reads `frames[i]` for frame i: scale a shape by `level`, light bars by `bands`, drop an object or flash on `hit` (the list of hits is in `onsets`, in seconds).
+- **A ready visualiser:** `node scripts/viz.mjs video song.wav --style bars --size 1080x1920` (bars, wave, spectrum or circle) for a lyric video, a podcast clip or a music Short.
+- **Falling notes:** `node scripts/viz.mjs piano song.mid --audio song.wav` draws a keyboard with the notes falling onto it, from any MIDI file (`compose.mjs` makes one, `compose.mjs hear` turns a hummed line into one).
+- **Notes as keyframes:** `node scripts/viz.mjs keys song.mid --fps 24` lists every note with its start and end frame. In Blender, name an object after each note (C4, G4, kick) and key it down at `frame_on` and up at `frame_off`: piano keys, drum pads, marbles that hit a bar on the note.
+- **Bigger tools, by hand:** TouchDesigner (an MCP server lets an assistant build its networks), TiXL, MilkDrop or projectM presets, and Astrofox are routes for live or heavy visuals; feed them the same song and the `data` file.
+- **Check:** watch it once with sound. A hit that flashes a frame late reads as wrong; move it, never the music.
+
+Built from: [astrofox-io/astrofox](https://github.com/astrofox-io/astrofox), [8beeeaaat/touchdesigner-mcp](https://github.com/8beeeaaat/touchdesigner-mcp), [Pantani/tdmcp](https://github.com/Pantani/tdmcp), [SyanChen7/dancing-notes](https://github.com/SyanChen7/dancing-notes), [AndrewB330/MusicMarbles](https://github.com/AndrewB330/MusicMarbles), [dylanroscover/Embody](https://github.com/dylanroscover/Embody), [tixl3d/tixl](https://github.com/tixl3d/tixl), [kaganin/iwrzwr-visual-archive](https://github.com/kaganin/iwrzwr-visual-archive), [ruvnet/musica](https://github.com/ruvnet/musica), [mrsarac/ff-unmute](https://github.com/mrsarac/ff-unmute), [CaYatur/SoundVisualizer](https://github.com/CaYatur/SoundVisualizer), [kajukabla/3d-life-sim](https://github.com/kajukabla/3d-life-sim), [frank890417/WebToe](https://github.com/frank890417/WebToe) (MIT); [nolangz/3D-Chladni](https://github.com/nolangz/3D-Chladni) (Apache-2.0); ideas only: [PolyMeilex/Neothesia](https://github.com/PolyMeilex/Neothesia), [okdalto/siljangnim](https://github.com/okdalto/siljangnim), [Picorims/wav2bar](https://github.com/Picorims/wav2bar), [jamesa08/MIDIAnimator](https://github.com/jamesa08/MIDIAnimator), [Cornerback24/Blender-NLA-Midi-Copier](https://github.com/Cornerback24/Blender-NLA-Midi-Copier) (GPL-3.0), [luoyily/Trifle](https://github.com/luoyily/Trifle) (AGPL-3.0), [Picorims/wav2bar-reborn](https://github.com/Picorims/wav2bar-reborn) (MPL-2.0), [10291124jcjc-dotcom/guiji-marble-video](https://github.com/10291124jcjc-dotcom/guiji-marble-video), [milkdrop2077/MilkDrop3](https://github.com/milkdrop2077/MilkDrop3), [n1m21n/Infinite](https://github.com/n1m21n/Infinite) (no clear licence).
 
 ## Effects from AI tools
 
