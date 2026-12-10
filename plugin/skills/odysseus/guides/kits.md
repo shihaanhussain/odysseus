@@ -107,3 +107,5 @@ node scripts/series.mjs episode <series> 1 --out <episode project>   # episode.m
 ## Universe bible
 
 When two projects on one idea are hits, `loop.mjs universe <folder>` writes universe.md: every idea family (the original and all its sequels, retellings and reboots), its hits, and the newest characters and world. Every new story in that universe obeys it: the same faces, the same rules of the world, a fixed format. Spin-offs start with `loop.mjs next <folder> --from <project> --as sequel` and a new title.
+
+A kit can also be the maker's own manual or brand book, distilled with `distill.mjs` (guides/research.md, "Your own manuals").
