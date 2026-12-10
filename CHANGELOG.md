@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.76.0
+## 3.77.0
 
 - **The summit has a check.** `data/coverage.json` lists every find from the December 2026 gap report that Odysseus must build (175 show stoppers, 229 gaps, 4 old but valuable, 2,008 partly covered: 2,416 repos), each with its status (open, built, built but not yet tried, skipped) and the ability that covers it. `node tools/coverage.mjs` counts them and refuses a built find whose script or guide heading does not exist, code taken from a GPL or unlicensed repo, a skip without the maker's signoff, and a repo listed twice; `--summit` also refuses while any find is open, and `--theme <name>` lists a theme's open finds. `ready.mjs` runs it. Every theme of the summit plan fills its rows; the summit is `coverage.mjs --summit` passing.
 
