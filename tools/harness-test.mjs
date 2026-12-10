@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
 let bad = 0;
@@ -155,6 +155,23 @@ refuse('missing picture is refused in plain words', /not found|no file|cannot fi
 refuse('missing film page is refused in plain words', /not found|no file|cannot find/i, S('render.mjs'), 'gone.html', 'z.mp4');
 refuse('missing clip is refused in plain words', /./, S('finish.mjs'), 'gone.mp4', 'z.mp4', '--style', 'warli');
 refuse('missing film to review is refused in plain words', /not found|no file|cannot find/i, S('review.mjs'), 'gone.mp4');
+{ // local AI: a ComfyUI workflow run end to end against a stand-in server (no graphics card needed), and its refusals
+  const { spawn } = await import('child_process');
+  const m = spawn(process.execPath, [fileURLToPath(new URL('./mock-comfy.mjs', import.meta.url)), '0']);
+  const port = await new Promise((ok, no) => { m.stdout.on('data', d => { const p = /port (\d+)/.exec(String(d)); if (p) ok(p[1]) }); m.on('exit', () => no(Error('stand-in ComfyUI did not start'))); setTimeout(() => no(Error('stand-in ComfyUI did not start')), 15000) });
+  const wf = { 3: { class_type: 'KSampler', inputs: { seed: 1, steps: 20 } }, 4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sdxl_base.safetensors' } }, 6: { class_type: 'CLIPTextEncode', inputs: { text: '' } }, 10: { class_type: 'LoadImage', inputs: { image: 'x.png' } }, 9: { class_type: 'SaveImage', inputs: {} } };
+  fs.writeFileSync(path.join(root, 'wf.json'), JSON.stringify(wf)); fs.writeFileSync(path.join(root, 'screen wf.json'), '{"nodes":[],"links":[]}'); fs.writeFileSync(path.join(root, 'start.png'), 'PNG');
+  const url = 'http://127.0.0.1:' + port;
+  run('local AI: a ComfyUI workflow runs with its prompt, seed and start picture set, and the models are recorded', /wrote 2 files[\s\S]*sdxl_base\.safetensors/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out', '--set', '6.text=a lighthouse', '--seed', '42', '--upload', '10.image=start.png', '--url', url, '--poll', '100');
+  const clip = path.join(root, 'local out', 'clip.mp4'), rec = path.join(root, 'local out', 'local-run.json');
+  const sent = fs.existsSync(clip) && /seed=42:img=start\.png/.test(fs.readFileSync(clip, 'utf8')) && fs.existsSync(rec) && JSON.parse(fs.readFileSync(rec, 'utf8')).models.includes('sdxl_base.safetensors');
+  if (!sent) bad++; console.log((sent ? 'ok  ' : 'FAIL') + ' local AI: the seed and the uploaded picture reached ComfyUI, and local-run.json was written');
+  refuse('local AI: ComfyUI\'s refusal names the node in plain words', /node 6 \(CLIPTextEncode\): text missing/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 2', '--url', url, '--poll', '100');
+  refuse('local AI: the screen format is refused with how to export the right one', /Export \(API\)/, S('local.mjs'), 'run', 'screen wf.json', '--out', 'local out 3');
+  refuse('local AI: a --set for a node the workflow lacks is refused', /no node 77/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 3', '--set', '77.text=x');
+  run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
+  m.kill();
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);

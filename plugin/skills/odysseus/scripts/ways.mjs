@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, findBrowser } from './browser.mjs';
+import { gpu, comfyDirs, tier } from './local.mjs';
 
 const run = (c, a) => spawnSync(c, a, { encoding: 'utf8', timeout: 20000 });
 const ok = (c, a = ['--version']) => { const r = run(c, a); return !r.error && r.status === 0 };
@@ -66,12 +67,13 @@ export const JOBS = [
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
   ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],
-  ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, or your own photos', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
+  ['music on your own graphics card', 'ACE-Step through ComfyUI (local.mjs, guides/local-ai.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
+  ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],
   ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js', 'Canva, an AI video tool'],
   ['3D scenes and characters', 'Blender (free, open source), Unreal Engine (free under $1M a year, near-real and real-time), Godot or Bevy in Rust (open source, light or all in code), three.js in the browser (film.mjs, zach-d-films); which suits what: guides/engines.md', 'an AI video tool, 3D model generators'],
-  ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
+  ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use; open video models on your own graphics card (Wan 2.2, LTX through ComfyUI: local.mjs, guides/local-ai.md)', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
   ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
 ];
@@ -82,6 +84,7 @@ export const REACH = {
   remotion: { '2d': ['high', 'flat drawings, text, maps and stills moved exactly'], '3d': ['low', 'no 3D characters; only pre-rendered clips cut together'], real: ['low', 'edits real footage or AI clips, cannot make them'] },
   blender: { '2d': ['medium', 'grease pencil or inked toon shading, slow to set up'], '3d': ['high', 'real models, light and camera'], real: ['medium', 'near-real only with good models and textures and hours of rendering'] },
   unreal: { '2d': ['low', 'built for real-time 3D; 2D looks take work'], '3d': ['high', 'real-time worlds with film light, fast once built'], real: ['high', 'Lumen light and MetaHuman people: the free route closest to near-real'] },
+  local: { '2d': ['medium', 'drawn styles drift between clips, as with any AI video; a LoRA of the style holds it'], '3d': ['high', 'cartoon 3D is what open video models do well'], real: ['medium', 'near-real clips at 480p to 720p on a home card; faces drift more than with the paid models'] },
   kit: { '2d': ['high', 'what the kit was made for'], '3d': ['medium', 'procedural shapes in three.js read as a toy; with free CC0 models, an HDRI sky and the Water example (guides/tools/threejs.md) an outdoor shot reads as real'], real: ['medium', 'near-real vehicles, creatures and landscapes from loaded models; cannot draw near-real people'] },
 };
 export const reach = (route, look) => REACH[route]?.[look] ? `Reaches a ${look} look: ${REACH[route][look][0].toUpperCase()} (${REACH[route][look][1]}).` : null;
@@ -89,18 +92,23 @@ export const reach = (route, look) => REACH[route]?.[look] ? `Reaches a ${look} 
 function report({ look = 'any', connected = '', job = '' }) {
   const tools = connected.split(',').map(s => s.trim()).filter(Boolean).map(n => { const k = KNOWN.find(([re]) => re.test(n)); return { name: n, kind: k?.[1] || 'other', what: k?.[2] || 'see its own tools' } });
   const vid = tools.filter(t => t.kind === 'video'), vo = tools.filter(t => t.kind === 'voice');
-  const B = blender(), U = unreal(), R = remotion(), br = !!findBrowser(), ff = ok('ffmpeg', ['-version']), voices = computerVoices();
+  const G = gpu(), CD = comfyDirs(), B = blender(), U = unreal(), R = remotion(), br = !!findBrowser(), ff = ok('ffmpeg', ['-version']), voices = computerVoices();
   const out = ['WHAT YOU HAVE',
     `- Connected: ${tools.length ? tools.map(t => `${t.name} (${t.what})`).join(', ') : 'none'}`,
-    `- On this computer: ${[br && 'a browser', ff && 'ffmpeg', R && 'Remotion (' + R + ')', B && 'Blender', U && 'Unreal Engine', voices.length && voices.length + ' computer voice' + (voices.length > 1 ? 's' : '')].filter(Boolean).join(', ') || 'nothing yet (run doctor.mjs)'}`, '', 'WAYS TO MAKE IT'];
+    `- On this computer: ${[br && 'a browser', ff && 'ffmpeg', G && `${G.name} (${(G.vram / 1024 ** 3).toFixed(0)} GB)`, CD.length && 'ComfyUI', R && 'Remotion (' + R + ')', B && 'Blender', U && 'Unreal Engine', voices.length && voices.length + ' computer voice' + (voices.length > 1 ? 's' : '')].filter(Boolean).join(', ') || 'nothing yet (run doctor.mjs)'}`, '', 'WAYS TO MAKE IT'];
   const ways = [];
-  const ready = { tool: vid.length > 0, remotion: !!R, blender: !!B, unreal: !!U, kit: br && ff }; // what already works here wins a tie over what must be installed first
+  const ready = { local: !!(G && CD.length), tool: vid.length > 0, remotion: !!R, blender: !!B, unreal: !!U, kit: br && ff }; // what already works here wins a tie over what must be installed first
   const add = (id, name, fit, lines) => ways.push({ id, name, fit: fit + ({ high: 0.5, medium: 0.2 }[REACH[id]?.[look]?.[0]] || 0) + (ready[id] ? 0.3 : 0), lines: reach(id, look) ? [reach(id, look), ...lines] : lines });
   add('tool', vid.length ? `Connected tool: ${vid.map(t => t.name).join(' or ')}` : 'A connected AI tool (Higgsfield, Magnific, Kling and others)', look === 'real' ? 3 : look === 'any' ? 1 : 0, [
     vid.length ? 'Needs: nothing more; quote the credits and get a yes before each batch.' : 'Needs: connect one in Claude (Settings > Connectors), then come back. Nothing to install.',
     'Happens: you approve a still per shot, the tool animates each one into a clip, the clips are cut to the voice.',
     'Speed: minutes per clip, waiting on the service. Cost: credits for every clip and every redo.',
     'Best for: near-real or painted looks. Risk: faces and props drift between clips; check every frame.']);
+  add('local', 'Local AI: open models on your graphics card (ComfyUI)', G ? (look === 'real' ? 2.5 : look === '3d' ? 2 : 1) : 0, [
+    G ? `Needs: ${CD.length ? 'ComfyUI is here; open it and pick a model that fits' : 'ComfyUI (the free Desktop app from comfy.org) and one model that fits'} the ${(G.vram / 1024 ** 3).toFixed(0)} GB card: ${tier(G.vram / 1024 ** 3)}. Check: node scripts/local.mjs check.` : 'Needs: an NVIDIA card with 8 GB or more (or a Mac with Apple silicon), ComfyUI and a model of 5 to 30 GB. Without one, a rented GPU works the same way.',
+    'Happens: the same as a connected tool (approve a still, animate it, cut to the voice), but every clip is made on this computer by an open model, run by local.mjs.',
+    'Speed: minutes per clip on a strong card, much longer on an 8 GB one. Cost: free after the download; no credits, nothing uploaded.',
+    'Best for: many tries and redos without paying per clip. Watch: the model\'s own licence (guides/local-ai.md, "Licences"), and the same face drift checks as any AI video.']);
   add('remotion', 'Local: Remotion', look === '2d' ? 3 : look === 'any' ? 2 : 1, [
     R ? 'Needs: already installed.' : 'Needs: Node 18 or newer, then `npm i remotion @remotion/cli` in the project (it fetches its own Chrome on the first render, a few hundred MB).',
     'Happens: the video is React code. Pictures, text, captions, charts and maps are laid out and moved frame by frame, timed to the voice.',

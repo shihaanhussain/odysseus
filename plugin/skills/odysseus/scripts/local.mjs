@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+// Free AI pictures, video and music on the maker's own graphics card: ComfyUI (any open model) or stable-diffusion.cpp
+// (one program, no Python). No credits, no upload. guides/local-ai.md says which model fits which card and its licence.
+//   node scripts/local.mjs check [--dir <ComfyUI folder>]           what this computer can run, and what is missing (reads only)
+//   node scripts/local.mjs run <workflow.json> --out <folder> [--set 6.text="a lighthouse"] [--upload 10.image=still.png] [--seed 42]
+//   node scripts/local.mjs sd --model <file> --prompt "..." --out still.png [--size 1024x1024] [--steps 20] [--seed 42] [--bin sd.exe]
+// run talks to a ComfyUI that is already open (the app, or main.py); it never installs or downloads anything.
+// The workflow must be the API format: in ComfyUI, Workflow > Export (API). Every run writes local-run.json next to the
+// results: the models the graph used, the seed and the settings, for rights.mjs and the archive.
+import './oops.js'; // plain-English errors
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const GB = 1024 ** 3, gb = n => (n / GB).toFixed(1) + ' GB';
+const sh = (c, a, t = 15000) => spawnSync(c, a, { encoding: 'utf8', timeout: t });
+
+// the options: --key value, and --set / --upload may repeat
+export function opts(list) {
+  const o = { _: [], set: [], upload: [] };
+  for (let i = 0; i < list.length; i++) {
+    const k = list[i];
+    if (k === '--') { o.rest = list.slice(i + 1); break }
+    if (!k.startsWith('--')) { o._.push(k); continue }
+    const name = k.slice(2), v = list[++i];
+    if (v === undefined) throw Error(`${k} needs a value after it.`);
+    if (name === 'set' || name === 'upload') o[name].push(v); else o[name] = v;
+  }
+  return o;
+}
+
+// the graphics card, from nvidia-smi (NVIDIA only; others are named as unknown, not guessed)
+export function gpu() {
+  const r = sh('nvidia-smi', ['--query-gpu=name,memory.total', '--format=csv,noheader,nounits']);
+  if (r.error || r.status) return null;
+  const [name, mib] = r.stdout.trim().split(/\r?\n/)[0].split(',').map(s => s.trim());
+  return { name, vram: Number(mib) * 1024 ** 2 };
+}
+
+// which open models a card of this size can run comfortably. Rough, from the model makers' own notes; checked on the
+// date in guides/local-ai.md. Bigger models can still run with offloading to system memory, much slower.
+export const TIERS = [
+  [6, 'pictures: SDXL, FLUX.1 schnell (GGUF); video: short clips only, with offloading'],
+  [8, 'pictures: SDXL, FLUX.1 schnell or Z-Image (GGUF or fp8); video: Wan 2.2 TI2V-5B or LTX at low resolution, with offloading; music: ACE-Step'],
+  [12, 'pictures: FLUX.1, Qwen-Image (GGUF); video: Wan 2.2 5B at 720p, Wan 2.2 14B (GGUF) at 480p; music: ACE-Step'],
+  [16, 'pictures: FLUX.1, Qwen-Image (fp8); video: Wan 2.2 14B (fp8 or GGUF) at 480p to 720p, LTX-2 distilled; music: ACE-Step'],
+  [24, 'pictures: every open model; video: Wan 2.2 14B at 720p, LTX-2, HunyuanVideo; music: ACE-Step, YuE'],
+];
+export const tier = vramGB => (TIERS.filter(([g]) => vramGB >= g - 0.5).pop() || [0, 'too little graphics memory for local video; pictures only, slowly, or a rented GPU'])[1];
+
+// where ComfyUI keeps its models: the folder given, $COMFY_DIR, the Desktop app's Documents\ComfyUI, or ~/ComfyUI
+export function comfyDirs(extra) {
+  const c = [extra, process.env.COMFY_DIR, path.join(os.homedir(), 'Documents', 'ComfyUI'), path.join(os.homedir(), 'ComfyUI')].filter(Boolean);
+  const real = d => { try { return fs.realpathSync(d) } catch { return path.resolve(d) } };
+  return [...new Set(c.map(real))].filter(d => fs.existsSync(path.join(d, 'models')));
+}
+// every model file over 50 MB under models/, by kind (checkpoints, loras, text_encoders...)
+export function models(dir) {
+  const out = [], walk = (d, kind) => { let e = []; try { e = fs.readdirSync(d, { withFileTypes: true }) } catch { return }
+    for (const f of e) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p, kind || f.name); else if (/\.(safetensors|gguf|ckpt|pt|pth|bin|sft)$/i.test(f.name)) { const s = fs.statSync(p).size; if (s > 50 * 1024 ** 2) out.push({ kind: kind || '.', file: f.name, size: s }) } } };
+  walk(path.join(dir, 'models'), '');
+  return out.sort((a, b) => b.size - a.size);
+}
+
+// a running ComfyUI: $COMFY_URL, else the portable or git install (8188), else the Desktop app (8000)
+export async function findServer(url) {
+  for (const u of [url, process.env.COMFY_URL, 'http://127.0.0.1:8188', 'http://127.0.0.1:8000'].filter(Boolean)) {
+    try { const r = await fetch(u.replace(/\/$/, '') + '/system_stats', { signal: AbortSignal.timeout(2500) }); if (r.ok) return { url: u.replace(/\/$/, ''), stats: await r.json() } } catch { }
+  }
+  return null;
+}
+
+function sdBin(given) {
+  for (const b of [given, process.env.SD_CPP, 'sd', 'sd-cli'].filter(Boolean)) { const r = sh(b, ['--help']); if (!r.error && /usage|--prompt|-p,/i.test(r.stdout + r.stderr)) return b }
+  return null;
+}
+
+async function check(o) {
+  const g = gpu(), srv = await findServer(o.url), dirs = comfyDirs(o.dir), sd = sdBin(o.bin), lines = ['THIS COMPUTER, FOR LOCAL AI'];
+  lines.push(g ? `- Graphics card: ${g.name}, ${gb(g.vram)} of memory. Fits: ${tier(g.vram / GB)}.` : '- Graphics card: no NVIDIA card found by nvidia-smi. An AMD or Intel card can run stable-diffusion.cpp (its Vulkan build); a Mac runs ComfyUI on Apple silicon. Without one, use a rented GPU (guides/local-ai.md, "No graphics card").');
+  lines.push(srv ? `- ComfyUI: running at ${srv.url}${srv.stats?.system?.comfyui_version ? ' (version ' + srv.stats.system.comfyui_version + ')' : ''}. Ready for: node scripts/local.mjs run <workflow.json> --out <folder>` : '- ComfyUI: not running (looked at $COMFY_URL, port 8188 and port 8000). Open the ComfyUI app, or start it, then run this check again.');
+  if (!dirs.length) lines.push('- ComfyUI folder: none found (looked in Documents\\ComfyUI, ~/ComfyUI and $COMFY_DIR; give another with --dir).');
+  for (const d of dirs) {
+    const m = models(d), nodes = (() => { try { return fs.readdirSync(path.join(d, 'custom_nodes'), { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('__')).map(e => e.name) } catch { return [] } })();
+    lines.push(`- ComfyUI folder: ${d}`);
+    lines.push(m.length ? `  models: ${m.map(x => `${x.file} (${x.kind}, ${gb(x.size)})`).join('; ')}` : '  models: none yet. guides/local-ai.md, "First model", says which to get for this card.');
+    const big = g ? m.filter(x => /checkpoints|diffusion_models|unet/.test(x.kind) && x.size > g.vram) : [];
+    if (big.length) lines.push(`  bigger than the card's ${gb(g.vram)}: ${big.map(x => x.file).join(', ')}. These run only by offloading to system memory: many times slower, and they may run out of memory. A smaller or GGUF version of the same model is the fix (guides/local-ai.md).`);
+    if (nodes.length) lines.push(`  add-ons (custom nodes): ${nodes.join(', ')}. Add-ons run code with your rights: install only ones you trust (guides/local-ai.md, "Safety").`);
+  }
+  lines.push(sd ? `- stable-diffusion.cpp: found (${sd}).` : '- stable-diffusion.cpp: not found (set SD_CPP to its sd.exe, or pass --bin). Optional: one program, no Python, pictures and some video.');
+  lines.push('', srv ? 'NEXT: export a workflow in API format and run it (guides/local-ai.md, "Run a workflow").' : dirs.length ? 'NEXT: open ComfyUI, then run this check again.' : 'NEXT: install ComfyUI (the official Desktop app from comfy.org) after the maker says yes, then run this check again.');
+  console.log(lines.join('\n'));
+}
+
+// the API-format graph with --set changes applied: "6.text=a lighthouse" sets input text of node 6
+export function apply(graph, sets, seed) {
+  if (!graph || typeof graph !== 'object' || Array.isArray(graph) || graph.nodes) throw Error('This is the ComfyUI screen format. Export it again with Workflow > Export (API) and give that file.');
+  const g = structuredClone(graph);
+  for (const s of sets) {
+    const m = /^([^.=]+)\.([^=]+)=([\s\S]*)$/.exec(s);
+    if (!m) throw Error(`--set ${s}: write it as node.input=value, for example 6.text="a lighthouse".`);
+    const [, id, key, raw] = m;
+    if (!g[id]) throw Error(`--set ${s}: the workflow has no node ${id}. Its nodes: ${Object.keys(g).join(', ')}.`);
+    g[id].inputs = g[id].inputs || {};
+    g[id].inputs[key] = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw === 'true' ? true : raw === 'false' ? false : raw;
+  }
+  if (seed !== undefined) { const n = seed === 'random' ? crypto.randomInt(2 ** 48) : Number(seed); for (const v of Object.values(g)) for (const k of ['seed', 'noise_seed']) if (v.inputs && typeof v.inputs[k] === 'number') v.inputs[k] = n }
+  return g;
+}
+// the model files a graph loads, for rights and the archive
+export const usedModels = g => [...new Set(Object.values(g).flatMap(v => Object.entries(v.inputs || {}).filter(([k, x]) => typeof x === 'string' && /(ckpt|unet|lora|clip|vae|model)_?name$|^model$/.test(k) && /\.\w{2,12}$/.test(x)).map(([, x]) => x)))];
+// every file a finished prompt made, from its history entry
+export const outputsOf = h => Object.entries(h?.outputs || {}).flatMap(([node, o]) => Object.values(o).filter(Array.isArray).flat().filter(f => f && typeof f.filename === 'string').map(f => ({ node, ...f })));
+
+async function runWorkflow(o) {
+  const file = o._[1]; if (!file) throw Error('Give the workflow: node scripts/local.mjs run <workflow.json> --out <folder>');
+  if (!o.out) throw Error('Give a folder for the results: --out <folder>');
+  let raw; try { raw = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { throw Error(e.code === 'ENOENT' ? 'File not found: ' + path.resolve(file) : `${file} is not a workflow file (not JSON). Export it from ComfyUI with Workflow > Export (API).`) }
+  const graph = apply(raw, o.set, o.seed); // checked before ComfyUI is reached, so a wrong file is named at once
+  const srv = await findServer(o.url); if (!srv) throw Error('ComfyUI is not running (looked at $COMFY_URL, port 8188 and port 8000). Open it, then run this again; node scripts/local.mjs check says what is set up.');
+  for (const u of o.upload) { // send a start picture to ComfyUI's input folder and point the node at it
+    const m = /^([^.=]+)\.([^=]+)=(.+)$/.exec(u); if (!m) throw Error(`--upload ${u}: write it as node.input=picture.png`);
+    const [, id, key, pic] = m; if (!graph[id]) throw Error(`--upload ${u}: the workflow has no node ${id}.`);
+    const fd = new FormData(); fd.append('image', new Blob([fs.readFileSync(pic)]), path.basename(pic)); fd.append('overwrite', 'true');
+    const r = await fetch(srv.url + '/upload/image', { method: 'POST', body: fd }); if (!r.ok) throw Error(`ComfyUI would not take ${pic}: ${r.status} ${await r.text()}`);
+    graph[id].inputs[key] = (await r.json()).name;
+  }
+  const client_id = crypto.randomUUID(), t0 = Date.now();
+  const q = await fetch(srv.url + '/prompt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: graph, client_id }) });
+  const qj = await q.json().catch(() => ({}));
+  if (!q.ok || !qj.prompt_id) { const errs = Object.entries(qj.node_errors || {}).map(([n, e]) => `node ${n} (${e.class_type}): ${(e.errors || []).map(x => x.message + (x.details ? ' ' + x.details : '')).join('; ')}`); throw Error(`ComfyUI refused the workflow: ${qj.error?.message || q.status}${errs.length ? '\n' + errs.join('\n') : ''}\nA missing model or add-on is the usual cause; node scripts/local.mjs check lists what is installed.`) }
+  const limit = Number(o.timeout || 3600) * 1000; let h, said = 0;
+  for (;;) {
+    await new Promise(r => setTimeout(r, Number(o.poll || 2000)));
+    const r = await fetch(srv.url + '/history/' + qj.prompt_id); h = (await r.json())[qj.prompt_id];
+    if (h?.status?.status_str === 'error') { const m = (h.status.messages || []).find(([k]) => k === 'execution_error')?.[1]; throw Error(`ComfyUI stopped with an error${m ? ` in node ${m.node_id} (${m.node_type}): ${m.exception_message}` : ''}. ${/out of memory|OOM|CUDA/i.test(m?.exception_message || '') ? 'The card ran out of memory: lower the size or length, or use a smaller (GGUF) model.' : ''}`.trim()) }
+    if (h?.status?.completed || (h && outputsOf(h).length && h.status?.status_str === 'success')) break;
+    if (Date.now() - t0 > limit) throw Error(`Still running after ${limit / 1000} s. It keeps going in ComfyUI; raise --timeout, or stop it there.`);
+    const s = Math.floor((Date.now() - t0) / 60000); if (s > said) { said = s; console.log(`still working: ${s} min`) }
+  }
+  fs.mkdirSync(o.out, { recursive: true });
+  const files = [];
+  for (const f of outputsOf(h)) {
+    const r = await fetch(srv.url + '/view?' + new URLSearchParams({ filename: f.filename, subfolder: f.subfolder || '', type: f.type || 'output' }));
+    if (!r.ok) continue;
+    const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + f.filename); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
+  }
+  const rec = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
+  fs.writeFileSync(path.join(o.out, 'local-run.json'), JSON.stringify(rec, null, 2));
+  console.log(`wrote ${files.length} file${files.length === 1 ? '' : 's'} to ${path.resolve(o.out)} in ${rec.seconds} s${files.length ? ':\n' + files.map(f => '  ' + path.basename(f)).join('\n') : ' (the workflow saved nothing: add a Save Image or Save Video node)'}\nmodels used: ${rec.models.join(', ') || 'none named'} (licences: guides/local-ai.md)`);
+}
+
+function runSd(o) {
+  const bin = sdBin(o.bin); if (!bin) throw Error('stable-diffusion.cpp was not found. Set SD_CPP to its sd.exe, or pass --bin <path> (guides/local-ai.md, "stable-diffusion.cpp").');
+  if (!o.model || !o.prompt || !o.out) throw Error('Give --model <file> --prompt "..." --out <picture.png>');
+  const [W, H] = String(o.size || '1024x1024').split('x').map(Number);
+  const a = [/diffusion|unet|flux|qwen|wan|z-?image/i.test(path.basename(o.model)) && !/\.ckpt$/i.test(o.model) && o.full !== 'yes' ? '--diffusion-model' : '-m', o.model, '-p', o.prompt, '-o', o.out, '-W', String(W), '-H', String(H), '--steps', String(o.steps || 20)];
+  if (o.seed) a.push('-s', String(o.seed === 'random' ? crypto.randomInt(2 ** 31) : o.seed));
+  if (o.negative) a.push('-n', o.negative);
+  a.push(...(o.rest || [])); // anything after -- goes to sd as it is (--vae, --clip_l, --t5xxl, --cfg-scale)
+  const t0 = Date.now(), r = spawnSync(bin, a, { stdio: 'inherit', timeout: Number(o.timeout || 3600) * 1000 });
+  if (r.status) throw Error(`stable-diffusion.cpp stopped (code ${r.status}). A separate text encoder or VAE may be needed: pass them after --, for example -- --vae ae.safetensors --clip_l clip_l.safetensors.`);
+  fs.writeFileSync(o.out + '.local-run.json', JSON.stringify({ when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), program: 'stable-diffusion.cpp', models: [path.basename(o.model)], prompt: o.prompt, seed: o.seed ?? null, size: `${W}x${H}`, gpu: gpu()?.name || null }, null, 2));
+  console.log(`wrote ${path.resolve(o.out)}`);
+}
+
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
+  try {
+    const o = opts(process.argv.slice(2)), cmd = o._[0];
+    if (cmd === 'check' || !cmd) await check(o);
+    else if (cmd === 'run') await runWorkflow(o);
+    else if (cmd === 'sd') runSd(o);
+    else throw Error(`Unknown command ${cmd}. Use check, run or sd (node scripts/local.mjs check)`);
+  } catch (e) { // oops.js prints one line and adds its own full stop
+    if (e?.code) throw e;
+    throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; '));
+  }
+}
