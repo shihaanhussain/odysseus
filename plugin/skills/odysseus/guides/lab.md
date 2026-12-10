@@ -1,6 +1,6 @@
 # The Lab: professor mode
 
-Someone drops a link or a file of something spectacular and asks how it was made, or to make it, or to make it better. The Lab studies it the way a scientist would: measure first, then guess with the evidence written down, then test our version against the reference, number by number. Web pages and site animations are not for the Lab: the installed `reanimate` skill clones those frame by frame (say so in one line).
+Someone drops a link or a file of something spectacular and asks how it was made, or to make it, or to make it better. The Lab studies it the way a scientist would: measure first, then guess with the evidence written down, then test our version against the reference, number by number. Web pages, site animations and one moving element copied exactly are not for the Lab: `scripts/framestudy.mjs` studies those frame by frame (`guides/frame-study.md`; say so in one line).
 
 `node scripts/lab.mjs <link | video | image | folder of frames> [--from s --to s] [--out folder]`
 
