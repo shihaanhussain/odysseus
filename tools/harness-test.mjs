@@ -305,6 +305,33 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('lora: test stills where the face drifts fail', /does not hold M1's face/, S('lora.mjs'), 'check', pj, 'M1', '--ref', path.join(pics, 'front-0.png'), '--stills', path.join(root, 'tests drift'));
   delete process.env.ODYSSEUS_FACE_SCRIPT;
 }
+{ // special masters: VR side by side from a depth clip, a flat shot from a 360 clip, an HDR10 master with its SDR copy, ACES/EXR frames to video
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), M = path.join(root, 'masters'); fs.mkdirSync(M, { recursive: true });
+  const probe = f => spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_read_frames,color_transfer,color_primaries,pix_fmt', '-of', 'json', f], { encoding: 'utf8' }).stdout;
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'film.mp4'));
+  ff('-f', 'lavfi', '-i', 'gradients=size=320x180:rate=25:c0=black:c1=white:x0=0:y0=0:x1=320:y1=0:nb_colors=2', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'depth.mp4'));
+  run('masters: a VR side-by-side copy from a depth clip', /side by side: 640x180, 25 frames/, S('masters.mjs'), 'vr', path.join(M, 'film.mp4'), '--depth', path.join(M, 'depth.mp4'), '--out', path.join(M, 'film.vr.mp4'));
+  refuse('masters: VR without a depth clip says how to make one', /depth/, S('masters.mjs'), 'vr', path.join(M, 'film.mp4'), '--out', path.join(M, 'x.mp4'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x512:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'pano.mp4'));
+  run('masters: a 360 clip reframed into a flat 9:16 shot', /flat shot: 540x960/, S('masters.mjs'), '360', path.join(M, 'pano.mp4'), '--view', '90,0,80', '--size', '540x960', '--out', path.join(M, 'flat.mp4'));
+  refuse('masters: a clip that is not 2:1 is not taken for 360', /not a 360/, S('masters.mjs'), '360', path.join(M, 'film.mp4'), '--out', path.join(M, 'y.mp4'));
+  run('masters: an HDR10 master and its SDR copy', /HDR10 master[\s\S]*SDR copy/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4'), '--sdr', path.join(M, 'film.sdr.mp4'));
+  { const p = probe(path.join(M, 'film.hdr.mp4')), ok = /smpte2084/.test(p) && /bt2020/.test(p) && /10le/.test(p) && /"nb_read_frames": "25"/.test(p); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' masters: the HDR master is 10-bit, BT.2020, PQ, every frame kept'); }
+  fs.mkdirSync(path.join(M, 'exr'), { recursive: true }); ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25', '-t', '0.4', '-pix_fmt', 'gbrpf32le', path.join(M, 'exr', 'f%04d.exr'));
+  run('masters: linear EXR frames become a Rec. 709 film', /10 frames[\s\S]*Rec\. 709/, S('masters.mjs'), 'aces', path.join(M, 'exr'), '--fps', '25', '--out', path.join(M, 'from exr.mp4'));
+}
+{ // game look: frames packed into a sprite sheet and cut back, pixel art raised into voxels, a square tile turned isometric
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), G = path.join(root, 'game look'); fs.mkdirSync(path.join(G, 'run'), { recursive: true });
+  for (let i = 0; i < 8; i++) ff('-f', 'lavfi', '-i', `color=c=0x${(i * 30 + 16).toString(16).padStart(2, '0')}4080:size=32x24`, '-frames:v', '1', path.join(G, 'run', `run${i + 1}.png`));
+  run('game look: eight frames packed into a 4-wide sprite sheet with its map', /sprite sheet: 128x48, 8 frames/, S('sprites.mjs'), 'sheet', path.join(G, 'run'), '--cols', '4', '--out', path.join(G, 'run.png'));
+  { const j = fs.existsSync(path.join(G, 'run.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'run.json'), 'utf8')) : {}, ok = j.frames?.length === 8 && j.frames[5].x === 32 && j.frames[5].y === 24; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sheet map gives each frame its place'); }
+  run('game look: a sheet cut back into its frames', /8 frames/, S('sprites.mjs'), 'slice', path.join(G, 'run.png'), '--size', '32x24', '--out', path.join(G, 'cut'));
+  { const raw = Buffer.alloc(64); for (let k = 0; k < 16; k++) raw.set([255, 0, 0, (k % 4) + Math.floor(k / 4) < 2 ? 0 : 255], k * 4); fs.writeFileSync(path.join(G, 'px.rgba'), raw); ff('-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '4x4', '-i', path.join(G, 'px.rgba'), '-frames:v', '1', path.join(G, 'px.png')); } // 3 see-through pixels in a corner
+  run('game look: pixel art raised into voxels, one cube per solid pixel', /13 cubes/, S('sprites.mjs'), 'voxel', path.join(G, 'px.png'), '--out', path.join(G, 'px.obj'));
+  { const o = fs.existsSync(path.join(G, 'px.obj')) ? fs.readFileSync(path.join(G, 'px.obj'), 'utf8') : '', v = (o.match(/^v /gm) || []).length, f = (o.match(/^f /gm) || []).length, ok = v === 13 * 8 && f === 13 * 6; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` game look: the voxel model has 8 corners and 6 faces per cube (${v}, ${f})`); }
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=64x64', '-frames:v', '1', path.join(G, 'tile.png'));
+  run('game look: a square tile turned into an isometric diamond twice as wide as tall', /isometric tile: 9\d+x45/, S('sprites.mjs'), 'iso', path.join(G, 'tile.png'), '--out', path.join(G, 'tile-iso.png'));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
