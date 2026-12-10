@@ -131,6 +131,7 @@ Some tricks are made in the edit. Each has a full recipe (`node scripts/camera.m
 ## Zoom and camera in the edit
 
 - **Punch-ins** (a digital zoom to about 115 to 130 percent) belong to talking heads, podcasts and clips: they hide jump cuts and stress a word. Not on every cut.
+- **Multicam from one take:** cuts in the breaths between static framings (punch-in, side crops, a wide reframe), the last back to the original; `multicam.mjs` plans, checks and cuts it for free, or writes the prompt for a model that invents new angles (`guides/talking-head-ai.md`).
 - **Cartoons, films and drawn explainers move the camera in the shot**, for a reason the character or the idea gives. A digital zoom on a drawing looks like a mistake.
 - **Slow pushes across stills** (photos, documents, maps) keep a held image alive in documentaries and true crime.
 
