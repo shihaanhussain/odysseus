@@ -86,6 +86,8 @@ See `guides/storyboard.md` for shot sizes, angles and moves, and `guides/lightin
 - **Hold the important shot longer than feels safe.** Villeneuve and Tarkovsky hold for many seconds; even on a Short, hold the reveal for two.
 - **Stretch the decisive moment** with several short cuts of the same second (Hitchcock). **Compress** the boring parts with a fast montage (Edgar Wright, Aronofsky).
 - **Speed up towards the end** when timelines meet; slow down after the climax.
+- **Pattern, pause, payoff.** Set a pattern, break it once, hold the break about 2 s so a phone viewer finds it, then pay it off with one overshoot. One odd one out, never two.
+- **Wait for the eye.** A joke about size needs the small thing and the big thing in one frame long enough to read; a reveal needs a still beat after the move.
 
 ## Direct every second: keep them watching
 

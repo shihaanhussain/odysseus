@@ -42,6 +42,8 @@ Free asset libraries: Poly Haven (CC0 models, textures and skies) and the Quater
 
 **Rigging something that is not a person.** UniRig (VAST-AI, MIT) predicts a skeleton and skin weights for any mesh, creatures and objects included, where Mixamo only takes humanoids. It needs a CUDA graphics card with 8 GB or more and a Python install, and its output is checked like any rig (blender-asset-qa, a bend test) before animation.
 
+**Poly Haven through the community Blender MCP add-on.** The ahujasid add-on listens on localhost port 9876 and takes JSON commands: `execute_code` with `{code}`; `search_polyhaven_assets` with `{asset_type, categories}`; `download_polyhaven_asset` with `{asset_id, asset_type: hdris|textures|models, resolution: 1k|2k|4k, file_format: hdr|jpg}`; `set_texture`. Turn on Poly Haven in the add-on's sidebar first. Newer builds name these differently (`search_assets`, `import_asset`), so read the connector's tool list rather than assuming. A texture put on an object gets its scale on a Mapping node (start at 1.0).
+
 ## Local image-to-3D props
 
 A prop or set piece from a picture or a line of text, made on the maker's own graphics card (props only: explainer casts stay 2D drawings).

@@ -114,6 +114,17 @@ A code film's colour comes from its palette (`palettes.json`, the style's colour
 
 Most people watch on phones in SDR. Unless you shot in a log or HDR format and know how to grade it, deliver SDR in the standard colour space (Rec. 709). `export.mjs` tags every file as Rec. 709, so platforms do not guess and shift your colours.
 
+### Map palettes
+
+From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
+
+- **Atlas paper:** sea #d9e3eb, land #f2efe7. Fills terracotta #c96c4c, sage #91ad61, cobalt #4d67ba (86 % for a comparison shape). Borders #242424 at 2.2 px for the two countries in the story, #9aa3ac at 1.0 px for neighbours. Real hillshade multiplied over at 0.32 to 0.38, never flat fills.
+- **Grey relief:** grayscale 0.92, contrast 1.28, brightness 0.74. Behind a photo panel, grayscale 1, contrast 1.25, brightness 0.45 to 0.7.
+- **Border glow:** an #f97316 glow with an #fffbeb core. Pulse rings #fb923c or #f43f5e, dashed 18/12.
+- **Washes:** crimson rgba(145,42,36,.78) → rgba(105,28,25,.88) at 120°; charcoal rgba(16,22,30,.68) → rgba(11,15,21,.82); closing shot a radial rgba(145,26,34,.34) → rgba(14,10,14,.62).
+- **Finish:** a vignette clear to 56 %, then out to rgba(8,10,14,.44); grain a 3 px dot pattern in overlay at 5.5 %.
+- **Pin labels:** cobalt #4d67ba, red #c53636, dark #191d24 with a 1.5 px white edge at 28 %, amber #f5d142 with #14161a text.
+
 ## No slop in colour
 
 - No orange-and-teal on everything. It is the default look of every stock trailer; use it only when the story is a blockbuster.

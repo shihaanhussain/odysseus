@@ -23,6 +23,8 @@ The watchdog watches as CinemaSins would: it counts every sin. The film is done 
 | A piece borrowed across a source cut | `framegate.mjs edl` (refuses; `watch.mjs` refuses the render) |
 | Flashing that can cause a seizure | `qc.mjs` (refuses) |
 | Two frame rates in one film, a resampled judder | `export.mjs --check`; `review.mjs` |
+| A count, timer or simulation that differs between the viewport and the background render | bake it (a text object per value; Bake To Keyframes); `guides/blender.md` test still |
+| Numbers on screen that disagree with the objects counted | count in code and print it; the shot's Check line |
 
 Every frame flag must be named in the watchdog's notes with why it is meant (lightning, a hit shake, a held title card), or the verdict refuses it.
 
@@ -41,6 +43,11 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A grip nobody uses, a weight nobody feels | stunt and physics, subject expert (research) |
 | A camera move a person could not make, or with no reason | camera operator, cinematographer; `camera.mjs --check` |
 | Speed that hides a broken motion | pace and rhythm (edit): review at normal speed first |
+| Labels or callouts that leave the frame during a move | `guides/blender.md` in-frame check; bkit camera_frustum_check |
+| Leader lines, strings or cables that do not touch what they join | a hook or constraint at both ends, checked at several frames |
+| Parts that pass through each other (an exploded view, a probe in foam, a latch) | bkit objects_overlap at the midpoint frame; the shot's Check line |
+| Contact that slips (a rolling wheel, a belt, a follower on a cam) | motion driven from the geometry, never by eye |
+| A wrong-handed helix, wrong base pairs, or a mechanism that could not work | subject expert (research) |
 
 ## Continuity (the ledger finds these)
 

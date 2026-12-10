@@ -146,3 +146,5 @@ node scripts/clips.mjs long.mp4 --words <file> --cut 1 --vertical --center 0.5
 - Each clip starts on its own first sentence and ends on a full stop.
 - The cut is frame-accurate, re-encoded with no blended frames, and cropped to 9:16 when asked.
 - Every clip then goes through captions, `soundcheck` and `score`, like any film.
+
+Clipping someone else's stream (rights first, finding the moment from chat spikes, the facecam stack) is in `guides/style-kits.md`.
