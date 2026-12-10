@@ -270,3 +270,5 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 **Getting good.** A character card and a light card for every scene, prompts from `make.mjs --video`, linted, a pilot of the hardest shot, drafts at low resolution, colour matched to one hero shot.
 
 **Pro.** Reference sheets per character, shot lists that hide what drifts, end-frame to start-frame continuity, a measured record of tries and credits per kind of shot, and AI shots that sit unnoticed between filmed and drawn ones.
+
+For AI clips that must land on the narration word by word, see "Flat-ink 2D world, 3D camera" in `guides/style-kits.md`: pinned keyframes every 0.7 s, at most 9 pictures a take, and retiming each pin onto its word.

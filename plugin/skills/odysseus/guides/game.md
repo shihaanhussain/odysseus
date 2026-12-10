@@ -97,3 +97,5 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
 
 Built from: [Orama-Interactive/VoxeloramaExtension](https://github.com/Orama-Interactive/VoxeloramaExtension) (MIT), pixel art to voxels; [0xheycat/isometric-game-skills](https://github.com/0xheycat/isometric-game-skills) (MIT), isometric tiles; ideas only: [brunocpf/spritekiln](https://github.com/brunocpf/spritekiln) (GPL-3.0), sprite sheets and tilesets.
+
+For blocky game-world story Shorts (walk speeds, 9:16 framing in blocks, light by beat, Blender traps) and block diorama story reels, see `guides/style-kits.md`.

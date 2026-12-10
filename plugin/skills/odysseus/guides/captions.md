@@ -161,3 +161,5 @@ Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/Comfy
 **Getting good.** Word timings (`-ml 1`) for short-form, your brand font and colour, titles and labels drawn in the film's style, a real vertical edit instead of a crop, and a check of every export. Upload SRTs everywhere they are accepted, and translate them for your biggest other-language audiences.
 
 **Pro.** Caption design as part of the film's look, from the storyboard on. Subtitles made to broadcast rules (timing to shot changes, speaker labels, sound descriptions for the deaf and hard of hearing), versions per language and platform from one master and stems, and every export checked before it goes out.
+
+Caption presets measured from style kits (golden lowercase, block-font one word, phrase captions at y 1330, keyword-only boxes, stream clip seams) are in `guides/style-kits.md`.

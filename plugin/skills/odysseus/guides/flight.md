@@ -34,6 +34,57 @@ The camera never parks. A fast eased move of 0.3 to 0.6 s brings in each picture
 - Character faces stay pure white and unlit in every scene. Grade the world, never the faces.
 - The ending is the biggest spectacle, then a reaction or an ironic sign, and the film ends about 0.3 s after the last word.
 
+## The first frame: the hook is already happening
+
+Most swipe-aways happen on a slow first frame. In all eight hooks studied:
+- frame 0 is already mid-action and shows the hook sentence literally (the spear goes through the shield on "pierce", the ticket glows gold on "winner");
+- the camera is already moving fast;
+- a second visual beat lands by 2.5 s: a reveal, an impact, a glow, or the camera following a thrown object.
+
+Never open on an establishing shot, an empty set or a slow push. Check it on the storyboard: the first panel has to show the action, not the place.
+
+## Hook lines and the story skeleton
+
+**The first sentence** runs about 3 s, in 8 to 20 words. Four shapes carry almost every studied hook:
+1. An action with one absurd detail. Used in 10 of 19. "He sawed gaps into a railroad every 39 feet."
+2. A paradox. "Gambling is illegal in Japan, yet there's a gambling hall on almost every street."
+3. A challenge to the viewer. "Look at these two scratch cards. One's a winner."
+4. A rule or a legend. "There's a button in the middle of town, and nobody's allowed to press it."
+
+**The skeleton nearly every script follows:**
+1. The hook.
+2. One sentence of context ("You see, …"), or straight into the story.
+3. Someone mocks the hero in a short quoted line, written as a joke.
+4. It escalates, marked by time: "Weeks later… then one night… then all eight at once."
+5. The viewer's confusion is said out loud: "Wait, what's a mirror going to do?"
+6. The twist: the hero is proven right, often with a dark or ironic turn.
+7. The real explanation, with one everyday analogy (blowing on soup, a car on a hairpin turn).
+8. The last line is a short physical image that closes the loop, often a callback to the hook. No call to action.
+
+**The voice that carries it:**
+- 145 to 246 words, at about 3.7 words a second, with almost no pauses (0.45 s at most). The rhythm comes from short sentences, not silence.
+- A joke about every 10 s, usually a comparison pushed too far.
+- The story is in the present tense, and it says "you" to put the viewer inside it.
+- Exact numbers (39 feet, 15 minutes, 47 scratches) make it real.
+
+The strongest idea lane in the study was money, gambling and betting tricks (6 of 19). After that came old inventions that sound crazy, the brain and odd rules or institutions. Each is told as a small heist or mystery.
+
+## Sets that look expensive
+
+From a frame-by-frame study of one 68 s cartoon Short whose sets read as high-budget (the kit's second study). Hold every set to it before rendering:
+1. **Real architecture, not boxes.** Every building has 6 to 10 parts: framed windows with trim, panelled doors, steps, porches, roof overhangs, brick or board textures.
+2. **No flat ground.** The ground is a painted texture with 3D clutter on top: ruts, tufts, pebbles, puddles, hay.
+3. **Clutter everywhere.** Barrels, crates, sacks, lanterns, posters layered on posters. No empty wall or floor in frame.
+4. **Something alive in every set.** Birds, animals, a dog crossing.
+5. **Atmosphere.** Haze that fades the distance, a low sun with long soft shadows, shading in the corners, dust in light beams, a soft background on dialogue.
+6. **Light follows the story.** Day, rain at night, a red sunset, moonlight. The characters take the scene's tint.
+7. **Deep backgrounds.** Every exterior shows four layers: near street, middle buildings, far town and sky. Every interior has a window or a doorway onto more world.
+8. **Hero props up close.** A poster with full print, an engraved plaque, a glint on a badge. Each is held 1 to 2 s with a slow push.
+9. **The analogy becomes a character.** "Like hiring a fox to guard the henhouse" is shown literally: a designed fox in its own dressed set.
+10. **Words live in the world.** Signs, plaques and posters in a period typeface, aged and weathered, never clean text on a coloured rectangle.
+
+**How a set usually falls short:** flat untextured floors and walls, boxes for buildings, clean rectangle signs, empty walls, no haze, nothing alive, one light for every scene, no depth of field.
+
 ## Sound: blended under a voice, lifted without one
 
 - **With a voice:** the music sits about 20 dB under the voice and never drops to silence. Effects land about 8 times every 10 s, around 12 dB under the voice: whooshes on moves, chimes on reveals, and foley locked to every action (footsteps, scrapes, thuds, a door, a cash register). `mix.mjs` ducks the music, and `voiceclear.mjs` checks that the voice stays on top.

@@ -1,0 +1,105 @@
+# Style kits: measured numbers for eight looks
+
+Creators share and sell small kits for one look each. This page keeps what they measured that Odysseus did not already say: numbers, timings and checks, in our own words, with a credit line on each. No kit's text, code, faces, fonts or files are copied. Where a kit's number fights an Odysseus rule, the section says which one wins. The general rules (stills first, -14 LUFS, a word never on screen before it is said, the audit) still apply to every look here.
+
+The Ricks Clips continuous-flight look has its own page: `guides/flight.md`.
+
+## Flat-ink 2D world, 3D camera (pinned keyframes for AI video)
+
+From the free zelva-style-story kit. The look is credited to Zelva Studio and the pinned-keyframe method to Samarth (@samarthg1911). No licence is stated, so ideas and numbers only.
+
+- **Takes, not shots.** Group shots into takes of 3 to 7 s. Pin a keyframe about every 0.7 s, or every 0.5 s in action. A shot's first pin is its first frame. A take carries at most 9 pictures, pins and character sheets together. Ask for the take's length plus 0.4 s, rounded up, between 4 and 15 s.
+- **Write the prompt as a list of pictures.** Say "picture 3 is a keyframe of shot 2 at 1.6 s". Say each sheet is a sheet, not a frame, so the model does not copy its white background. Put hard cuts inside a take at exact times. Name the character in every pin that shows them, even a hand, or a stranger appears.
+- **Land every pin on its word.** Find the clip frame most like each pin, searching only 1.2 s either side of where it was planned. Remap time in straight segments so each pin lands on its narration second. Where the clip would play slower than 0.7x, make motion-warped in-betweens, not blends.
+- **Whip pans in the edit.** Use the 4 frames round the cut. Blur them sideways by 40, 120, 120 and 40 px and shift them 60, 220, −220 and −60 px in the whip's direction.
+- **Look.** Every character has the same flat skin (#EB949E). Thin, slightly wobbly black ink with short scratchy ticks, flat matte colour with at most one hard shadow tone. Dark, rich values; only the sky and lights glow. One colour wash per scene (sunset orange, or navy and teal at night). Something blurred in the near foreground. Close shots sit on a soft long-lens backdrop with no outlines.
+- **Captions.** Golden yellow (226, 176, 16) with a heavy black outline, lowercase as spoken, 1 to 3 words (about 13 characters at most), broken at punctuation. 74 px on a 1080 px-wide frame, at 78.5 % of the height.
+- **Finish.** 24 fps. Voice speed 1.05 to 1.1. Mean voice level −14 dB, then a limiter at 0.95.
+- **Cost.** About $0.10 per finished second at 2K, so about $3 for a 30 s story. State it before any clip.
+
+## Pixel science explainer (the Science in 8-bit look)
+
+From the free science-8bit-style kit, drawn entirely in code. No author or licence is stated, so ideas and numbers only. The look is credited to the channel Science in 8-bit. Make it with `guides/tools/pixelcore.md` or the built-in kit.
+
+- **Canvas.** Draw at 360x640 and scale ×3, nearest-neighbour.
+- **Sky.** A navy-to-violet gradient (#151a45 to #2a1a4a), a purple glow (#5a2a6a) behind the subject, slow drifting star specks.
+- **Finish order.** Glow first (blur radius 6). Then snap each colour channel to 22 levels through a 4x4 Bayer dither. Then scale up. Round shapes get a dark pixel outline and one small highlight.
+- **The world zooms, the words do not.** Captions sit on a fixed layer above the camera. Ease the zoom in log space so it feels even. A tiny constant drift, never shake.
+- **Type.** A 5x7 pixel font in capitals with a drop shadow (#120c24). Words are cream (#f4efe2); keywords and numbers are yellow (#ffd23f). A big number gets its own line at 4 to 6 times size. Captions fade in over 0.15 s. Keep 16 px margins. Cards: fill #f2ecd8, border #2b2140.
+- **Between scenes.** A dither dissolve of about 0.3 s.
+- **Sound made in code** (mono, 44.1 kHz, the mix peaking at 0.7): coin 988 Hz for 0.07 s then 1319 Hz for 0.22 s; zip a square sweep 400 to 1600 Hz over 0.35 s at 25 % duty; buzz 110 and 116 Hz squares for 0.28 s; charge 200 to 2000 Hz over 0.22 s; zap noise plus a fall 1600 to 90 Hz over 0.7 s; ding 1568 and 2093 Hz triangles for 1.2 s; whoosh 0.45 s of noise rising and falling; cascade 16 rising blips 0.085 s apart.
+- **Never a bare subject.** Put a world round it (vessels, bones, a ground line, particles). Characters bob slightly on a sine so nothing freezes.
+- **Pace.** A new scene or a big camera move every 3 to 5 s. This is the style's own pace, slower than the explainer default of 1.5 to 3 s. Render takes about 1.5 s per second of film.
+
+## Zack D. Films look: the measured numbers
+
+From the zack-d-films-style kit (author not named; its credits allow free use in videos and name the parts' licences: MakeHuman CC0, three.js MIT, Fredoka OFL). Numbers in our own words. The style is `zack-d-films`; the installed `zach-d-films` skill is a separate maker.
+
+- **Look.** The backdrop is a radial gradient in screen space, #98bfd0 in the middle to #58abc5 at the edges, with no floor line and no horizon. Fog #6db3ca from 2.2 to 7.5 m. Sky light #f4fbff over #9a8478 at 0.8; a warm key (#ffe8d0, 2.0) from high front left; fill #dff2ff at 0.85. Light bloom (strength 0.1, threshold 0.92), saturation 1.08, a very faint grain (0.012), vignette 0.93. The kit's men are realistic with eyes that follow the action; the library entry's "plastic mannequin" is the simpler version of the same look.
+- **One lens.** 42° vertical for the whole film. The subject sits at 44 % of the frame height so captions at 78 % stay clear. Frame closer by changing the subject's size, not the lens.
+- **Fill.** Measure framing as subject width ÷ frame width: 0.5 is half the frame, 1.0 edge to edge, 1.5 and up is macro. Open on a macro of the smallest detail (1.5 to 1.8). Pull-back 1.5 → 0.55, push-in 0.5 → 0.85, held shot 0.62 → 0.74. A reveal starts level with the cut face and rises to about 24°.
+- **Moves.** Travel 0.6 s between subjects, 0.45 s on the same subject, never more than 45 % of the line. A whip travels in 0.28 s with 1.5x motion blur. A change of place (going inside the body) is a card flip: 0.16 s out, 0.25 s in. Never the same move three lines running, flips aside.
+- **Stations.** Build insides (joints, organs, vessels) as separate models far from the set, filling 60 to 90 % of the width. Real scale: a glass is 12.5 cm, a table top 0.75 m.
+- **Hands on props.** Measure contact: no finger point more than 1 mm inside the object, and while holding, the nearest finger within 4 mm of the surface. Solve the grip at the pose where it is used, then move the prop with the wrist.
+- **Words.** No text in the 3D scene. Captions: at most 3 words, lowercase as spoken, white with a dark outline (Fredoka 600, 70 px, 7 px outline), centred at 78 % of the height.
+- **Blur and focus.** 180° shutter. Aperture 0.0042 on a macro down to 0.0005 on a wide. 4 sub-frames per frame for preview, 16 for the final.
+
+## Blocky game-world story Shorts (Minecraft-like)
+
+Numbers checked against the Minecraft-Animation kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved). Techniques and numbers in our own words; nothing copied. Ship no game textures, logos or known characters: invent the world in the blocky look (`minecraft` style).
+
+- **Moving like the game.** Arms and legs swing in opposite pairs; bodies never lean, even at a run. Match body speed to the leg cycle: about 2.6 blocks a second walking, 3.4 running (faster legs read as slipping). A walker faces where it is going (turn = atan2(dx, −dy)). A character with fixed arms acts with its head.
+- **Framing in 9:16.** Hook: camera about 0.3 blocks off the ground, 7 back, looking up, 27 mm. One face: 2 to 2.6 blocks away at eye height 1.7, 40 to 45 mm. Two people: 4 to 5 blocks away, 27 to 30 mm, no more than 2.2 blocks apart. Crowd: 2.5 to 4 blocks high, 24 to 28 mm. Push in a little on every shot. Shake 0.01 to 0.03, more only on the one or two impact frames.
+- **Light by beat.** Hard sun by day, purple dusk for an opening, orange sunrise for a return. Caves have no sun: warm torches, cyan ore glow, a green fill near monsters. A cave too dark on a phone gets more torches, never a global brighten.
+- **Pace.** Voice sped 1.15 to 1.2x with pauses capped at 0.17 to 0.25 s: 3.3 to 3.8 words a second. Cut on the first word of a sentence. No shot past about 3.5 s. A run of three beats gets three equal short shots.
+- **Captions.** One lowercase word in a block font, about 126 px, white with a 6 px dark stroke and a 9 px drop shadow, about 60 % down the frame. Hold each word to the next when the gap is under 0.4 s, otherwise 0.2 s after it is said.
+- **Finish.** Screen-blend a blurred copy of the highlights (threshold 0.72, blur sigma 22, 45 %), then saturation 1.12 and contrast 1.05. Level the voice with gain and a limiter only.
+- **Blender traps.** Pose every character in a set on every frame from one idle pose, because keys blend across shots. Park unused characters far away and below ground, never at ground level, where they show as specks. Keep sets hundreds of units apart. Offset faces that share a plane by at least 0.03. Turn off shadows on lights inside solid blocks. Never hide a thing by scaling it to zero across a cut with motion blur on (it vanishes for one frame).
+
+## Night toy-world explainer (three.js)
+
+Numbers from the Night 3D Explainer Style kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved; the look credited there as inspired by @wanted.engineer). Our own words; nothing copied.
+
+- **Render.** Average 48 sub-frames into each frame: motion blur, soft shadows and clean edges in one step. Use 4 to 8 for previews and 16 for stills. Expect about 1.1 s a frame on a fast laptop, so about 30 minutes for 50 s.
+- **Camera.** One 52° lens on one path that never stops (this style overrides "hold still for the rest"). Blend the eased move 55 % with a straight line so it keeps drifting. Bank at most 0.08 rad into a turn. Each move lasts 2 to 6 s. Put far-away places high above the stage and fly there with one whoosh.
+- **Light.** The moon key (0.62, 0.74, 1.0 at 2.6) is the only shadow caster. A warm fill (1.0, 0.6, 0.28 at 1.7) and a cyan rim from behind (0.3, 0.92, 1.0 at 1.0). Lanterns #ff9a3c at 1 to 1.6, flickering on three slow sines. Sky (linear) horizon 0.011/0.045/0.07, zenith 0.012/0.004/0.04; fog exp2 0.0085. Bloom low (0.3 strength, 0.45 radius, threshold 1.0): lamps glow, nothing burns. Grade: saturation ×1.28, a gentle S-curve (0.22), teal shadows, warm highlights, grain 0.022.
+- **Labels.** The leader line draws out in 0.16 s and the card pops with a small overshoot; everything shrinks away 0.25 to 0.3 s after its idea. 1 to 3 words, clear of the caption band and the bottom 320 px. A number (about 168 px) counts up and lands on its spoken word, never before it.
+- **Picture per line.** A thing gets a glide and a label. A number gets a big numeral. A far place gets a fly-up. An angle gets dashed lines and a filling arc. A problem turns red with a click. The answer turns gold and the camera settles. The last line pulls back to the hero object.
+- **Sound.** Duck the music with a sidechain (threshold 0.02, ratio 5, attack 20 ms, release 350 ms). Effects 15 to 17 dB under the voice, one per visible event. Final limiter −1.5 dB. On ffmpeg 8, place each layer by shifting its timestamps (`asetpts`) and padding with silence: `adelay` into `amix` sometimes drops the delay.
+- **Captions.** Top of the frame, at most 5 words on 2 lines, grey turning white as each word is said. Only keywords and numbers get a box; never a box on every line.
+
+## Block diorama story reel (built in Blender)
+
+Numbers from the "Oogway" Roblox Style kit by MIRFAN Studios (@mirfanstudios; single-user licence, all rights reserved). Our own words; nothing copied. Made in Blender, not Roblox Studio, with no Roblox assets or logo.
+
+- **Shape.** Calm 35 to 60 s reels about family, time or habits: a question ("Have you ever…"), the past ("When you're…"), the turn ("But then…"), the ask ("So today…"), the comment word. The triple hook and story arc still apply.
+- **World.** Yellow block people with dot eyes and a thin mouth, in cut-away houses on floating grass islands with earth sides. A person is about 5.3 units tall (eyes at 4.6 standing, 4.0 sitting); a child is the same rig at 0.6 to 0.68. Keep people 3+ units from furniture and each other.
+- **Faces.** Swap the face decal on the spoken word. For talking, flip between the talk and smile faces 8 times a second.
+- **Camera.** Every shot moves (this style overrides "end on stillness"): an orbit, a crane or a push. Open wide on the island and reach the hero within 3 s. Rise from low to make someone feel big; pull up and away for endings. Night and sunset shots start outside and drift in. Lens 30 to 42 mm, f/3 to 5 close, about f/8 wide. Each shot starts on a unique phrase of 2 or 3 words, never "And", and first resets every object to its rest pose.
+- **Render.** EEVEE, 24 samples, motion blur at shutter 0.5, fast GI as ambient occlusion only (distance 3), raytracing off, Standard view with the Medium High Contrast look, vertical 36 mm sensor.
+- **Finish.** Copy the frame, keep only the highlights (input black at 0.7), blur with sigma 24 and screen it back at 30 %. Saturation ×1.08. x264 CRF 20, maxrate 4M.
+- **Captions.** Bold white, 54 px, a 4 px dark outline and a soft shadow, at about y 1330. Break at punctuation, after 4 words, or at a pause over 0.25 s. Hold a phrase to the next when the gap is under 0.5 s, otherwise 0.3 s after its last word.
+- **Sound.** Voice sped about 1.15x with a 1 s tail; gain and a limiter only. Music about 22 dB under. No pops. One footstep per stride, panned (running steps every 0.145 s); one key click per typed letter and a ding when a reply lands; a shimmer for a glow.
+
+## Clipping someone else's stream
+
+Numbers from GTA 6 Clipper by MIRFAN Studios (@mirfanstudios; all rights reserved). Our own words; nothing copied. For cutting your own long video into Shorts, see `guides/pins.md`.
+
+- **Rights first.** Only clip streamers who run a clipping campaign or allow fan clips, and follow its rules. Permission is not monetisation: YouTube still refuses reposted clips with no story of their own, and Instagram does not count a watermark, crop or credit as a change. Game publishers usually allow non-commercial fan videos only. Never post a cutscene on its own, a full trailer or leaked footage. Skip moments with music in them. See `guides/rights.md`.
+- **Find the moment.** Best signal first: the stream's own viewer clips with the most views, then chat spikes, then the most-replayed graph, then the transcript. Chat reacts 5 to 20 s late, so move each spike back about 10 s. Take 25 to 35 s before the reaction and 10 to 12 s after it.
+- **Cut it.** Start on the line a stranger needs, not the build-up. End 1 to 3 s after the biggest reaction, on the laugh. Aim for 15 to 45 s. A running joke can join 2 or 3 moments into a 30 to 60 s story clip.
+- **Lay it out.** Facecam panel on top at about 42 % of the height (35 to 50 %), gameplay below zoomed 1.2 to 1.5, captions on the seam. Punch in on the face panel only.
+- **The hook text.** The most extreme version that is still true, a person first, past tense, one question left open. 6 to 12 words on two lines, on screen 3 to 5 s, never repeating the first spoken line. No labels like "Day 3".
+- **Sound-word tags.** When something happens with no words, name it in asterisks (`*CRASH*`): 1 to 4 per clip, about a second each. No emoji.
+- **The money.** Campaigns pay about $1 per 1,000 counted views, usually from a $2 minimum to a $35 to $300 cap per clip, minus a 10 % fee; expect 20 to 30 % of views not to count (figures as of November 2026; check the campaign).
+
+## Faceless stick-figure reels
+
+Numbers from Stick Figure Studio by MIRFAN Studios (@mirfanstudios; all rights reserved). Our own words; nothing copied. A variant of `stick-figure`: no eyes or mouth, white lines on near-black, one accent colour only on the thing that matters. Feeling comes from head tilt, arms, posture and walking speed. Loudness stays at Odysseus's −14 LUFS.
+
+- **Metaphor short (8 to 15 s, no voice, no cuts).** One place, one idea. A crowd of 3 to 5 rows by 4 to 6 columns walks at 100 to 150 px a second; back rows smaller, greyer and see-through. Every crowd figure wears the same tag that names the metaphor (a blindfold, a phone). The hero is in the front row, brighter, softly glowing; dropping the tag is the turn. Beats come 0.7 to 1.5 s apart. The camera pushes in 8 to 16 % over the whole shot. Two typed lines of 3 to 7 words: the situation at about 0.5 s, the lesson on the turn. The last frame looks like the middle so the replay runs on.
+- **List reel.** 3 to 12 items, the number said first while a counter climbs to it. With no voice: hook 3 s, each item 3.5 to 4 s (never under 2.5 s, its payoff at least 1.2 s in), cards 1.8 s. End on "pick two, save this".
+- **Two-choice compare.** 3 to 5 steps, one every 1.8 to 2.4 s, numbers counting between them. The verdict, then "1 or 2?" 1.5 to 1.8 s later. Judge the habit, never the person.
+- **The ask.** One comment prompt with a one-word or one-number answer, about two thirds in, held 1.5 to 1.8 s inside a voice pause. One ask per video.
+- **Text cards.** One big key phrase every 8 to 10 s in voiced videos, 0.6 to 1.4 s, only in pauses.
+- **Effects.** 4 to 8 per video, at most one impact and four pops, never on the first word of a line.

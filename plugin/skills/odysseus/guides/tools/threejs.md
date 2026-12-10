@@ -29,3 +29,5 @@ A rough budget: a 36 second film at 30 fps is 1,080 frames; a headless browser d
 ## Styles it makes best
 
 `stick-figure`, `pixel-art`, `kinetic-type`, `paper-cut-outs`, `vector-icons`, `low-poly`, every style whose plan says "Drawn in code", and with loaded models the near-real "camera's world" shots of vehicles, creatures and landscapes.
+
+Measured three.js looks, with lens, light, fill and render numbers: the Zack D. Films look and the night toy-world explainer (48 sub-frames per frame for blur, soft shadows and clean edges) in `guides/style-kits.md`.

@@ -98,6 +98,8 @@ A shot that needs what this method does badly (a realistic human performance, a 
 
 ## Making it look filmed
 
+Before any render, hold the set to the ten points in `guides/flight.md` ("Sets that look expensive"): real architecture, no flat ground, clutter, something alive, haze, deep layers, hero props up close.
+
 | Problem | Fix |
 |---|---|
 | Anything behind glass goes dark | In the glass material, mix Glass with Transparent using Light Path "Is Shadow Ray" as the factor, so shadows pass through; or a small hidden light inside |

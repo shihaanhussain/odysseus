@@ -125,6 +125,8 @@ A good hook opens a gap the video really closes, early. Bait is a promise the vi
 
 Use the rules; do not repeat the folklore to your audience.
 
+For a story Short, `guides/flight.md` has the four measured shapes of a first sentence, the eight-step skeleton most studied Shorts follow, and the rule that the first frame shows the hook already happening.
+
 ## Step 2. Pick a shape
 
 Choose one method for the body. Run `--method <id>` to get its beats and word counts for your length.
