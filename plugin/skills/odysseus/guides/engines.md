@@ -15,6 +15,8 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 - 3D: `guides/tools/blender.md` (and `guides/blender.md` for one filmed shot), `guides/tools/unreal.md`, `guides/tools/godot.md`, `guides/tools/bevy.md`, `guides/tools/threejs.md` (the built-in route: HTML canvas, JavaScript, a headless browser, ffmpeg) with `guides/tools/three-quarks.md` for sparks, smoke and trails, `guides/tools/unity.md`
 - 2D and motion graphics: `guides/remotion.md`, `guides/tools/hyperframes.md`, `guides/tools/motion-canvas.md`, `guides/tools/manim.md`, `guides/tools/synfig.md`, `guides/tools/opentoonz.md`, `guides/tools/krita.md`, `guides/tools/pencil2d.md`, `guides/tools/grease-pencil.md`, `guides/tools/rough.md`, `guides/tools/lottie.md`, `guides/tools/line-art-animation.md`, `guides/tools/sakuga-vfx.md`, `guides/tools/gsap.md`, `guides/tools/theatre.md`
 - Editing and finishing: `guides/tools/ffmpeg.md`, `guides/tools/resolve.md`, `guides/tools/kdenlive-shotcut.md`, `guides/tools/natron.md`, `guides/tools/video-use.md`, `guides/tools/scarlet.md`, `guides/tools/openscreen.md`
+- Sound and music by hand: `guides/tools/ardour.md` (mix the film's sound in layers), `guides/tools/lmms.md` (write your own score), `guides/tools/audacity.md` (optional: hand-edit one recording)
+- Props and stills: `guides/tools/blockbench.md` (quick low-poly props), `guides/tools/gimp-darktable.md` (optional: real photos, thumbnails), `guides/tools/storyboarder.md` (optional: boards with no AI image tool)
 - AI on the maker's own graphics card (ComfyUI, stable-diffusion.cpp; open image, video and music models, no credits): `guides/local-ai.md`
 - Real places and acted motion: `guides/tools/gaussian-splat.md` (scan a real place, fly through it), `guides/tools/mocap.md` (act it yourself onto a character)
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`
@@ -122,6 +124,10 @@ Licences checked on 2026-12-10 on each tool's official repository or site. `node
 | **ffmpeg** | Open source | Every join, encode and level in this skill; the assistant runs it |
 | **DaVinci Resolve (free)** | Free, not open source | A hand edit, colour grade and sound mix at a professional level |
 | **Kdenlive**, **Shotcut** | Open source (GPL) | A lighter free editor for a hand pass |
+| **Ardour** | Open source (GPL-2.0); ready-made builds are pay-what-you-want, source free | The film's sound built and mixed by hand in layers: voice, room tone, footsteps, hits, music |
+| **LMMS** | Open source (GPL-2.0) | Your own score on a piano roll; plays `compose.mjs`'s `score.mid` on built-in instruments |
+| **Audacity** (optional) | Open source (GPL-3.0) | Hand-editing one recording; ffmpeg and `mix.mjs` already do this in code |
+| **GIMP**, **darktable** (optional) | Open source (GPL-3.0) | Real photos: thumbnails, reference photos, a quick still fix |
 | **Natron** | Open source (GPL) | Node compositing: keying, tracking, layering effects |
 | **video-use** | Open source (MIT); its speech-to-text uses a paid ElevenLabs key | A folder of raw takes cut in the chat: filler, dead air, grade, captions, overlays, a self-check |
 | **Scarlet** | Open source (MIT), desktop app | The same cut in an app the maker watches, using their own Claude plan; good for long recordings |
@@ -134,6 +140,8 @@ Licences checked on 2026-12-10 on each tool's official repository or site. `node
 | **MPFB (MakeHuman for Blender)** | Open source | Quick base human bodies to dress and pose in Blender |
 | **Mixamo** | Free, not open source | Auto-rigging and stock body motions for 3D characters |
 | **MetaHuman** | Free with Unreal | Near-real faces and bodies inside Unreal |
+| **Blockbench** | Open source (GPL-3.0) | Quick low-poly props and set pieces in minutes, out as glTF to Blender or three.js |
+| **Storyboarder** (optional) | Open source (MIT); no new releases for years | Boards with shot timing, and posable 3D figures, when the maker has no AI image tool |
 | **Rhubarb Lip Sync** | Open source | Mouth shapes timed to a voice, for drawn or 3D characters |
 
 ## Other Claude skills that make films
