@@ -12,6 +12,19 @@ run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "q
 run('mix', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--mix', 'film-noir', '--subject', 'a market');
 run('plan', /Accept it only/i, S('find.mjs'), '--video', 'stick-figure', '--subject', 'why the sky is blue', '--seconds', '30', '--shape', '9:16');
 run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
+{ // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
+  const td = path.join(root, 'taste test'), sc = path.join(td, 'script.txt'), an = path.join(td, 'taste', 'answers.md');
+  fs.mkdirSync(path.join(td, 'taste'), { recursive: true });
+  fs.writeFileSync(sc, 'The keeper locks the lighthouse door for the last time.\nHe hangs the brass key on a nail by the stove.\nThe council sends a letter. Two lines. No thanks.\nIn spring, a girl finds the key on the nail.\nShe climbs the stairs. The lamp still turns.\n');
+  run('taste: brief numbers the lines for a blind critic', /Wrote .*brief\.md/, S('taste.mjs'), 'brief', sc);
+  const good = ['HOOK: 4 | "The keeper locks the lighthouse door for the last time." | mid-moment', 'SPECIFIC: 4 | "He hangs the brass key on a nail by the stove." | concrete', 'SURPRISE: 3 | "In spring, a girl finds the key on the nail." | a turn', 'VOICE: 4 | "Two lines. No thanks." | human', 'EARNED: 4 | "She climbs the stairs. The lamp still turns." | earned', 'TIGHT: 4 | "The council sends a letter." | first to cut', 'STOP: none', 'BEST: "Two lines. No thanks."', 'WORST: "The council sends a letter." -> "A letter comes."', 'VERDICT: SHIP | give the girl a detail'];
+  fs.writeFileSync(an, good.join('\n') + '\n');
+  run('taste: an honest review with real quotes passes', /the critic would post it/, S('taste.mjs'), 'check', sc);
+  fs.writeFileSync(an, good.map(l => l.startsWith('HOOK') ? 'HOOK: 4 | "The sea was angry that night." | invented' : l).join('\n') + '\n');
+  refuse('taste: a quote that is not in the script is refused', /not in the script/, S('taste.mjs'), 'check', sc);
+  fs.writeFileSync(an, good.map(l => l.startsWith('STOP') ? 'STOP: L1' : l.startsWith('VERDICT') ? 'VERDICT: REWRITE | flat' : l).join('\n') + '\n');
+  refuse('taste: a swipe in the first fifth and a REWRITE are refused', /first fifth[\s\S]*REWRITE/, S('taste.mjs'), 'check', sc);
+}
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
 run('still sheet', /wrote/, S('render.mjs'), 'a film/film.html', 'sheet.jpg', '--still', '0.5,1', '--shape', '640x360');

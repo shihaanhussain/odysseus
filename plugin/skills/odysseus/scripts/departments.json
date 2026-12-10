@@ -176,6 +176,11 @@
    "catches": "a story only its writer follows"
   },
   {
+   "role": "blind critic",
+   "duty": "A fresh critic who has seen nothing else scores hook, detail, surprise, voice, ending and tightness, quoting the line behind every score (taste.mjs brief); taste.mjs check passes. A rewrite goes back blind against the old draft (--against) and must win.",
+   "catches": "a script that is understood and breaks no rule, but is not good"
+  },
+  {
    "role": "big-picture reader",
    "duty": "Cover every line but the first and last: do they alone tell what the video is and why it matters? A viewer who leaves after one line should know what they are leaving.",
    "catches": "a script that tells everything and says nothing"

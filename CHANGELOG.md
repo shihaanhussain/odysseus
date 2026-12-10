@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.74.0
+
+- **The taste check** (`taste.mjs`): a blind critic judges whether a script is good, not only understood (the cold read) or rule-abiding (`script.mjs --check`). Six qualities scored 1 to 5 (hook, specific detail, surprise, voice, earned ending, tightness), each with the quoted line that earned it; plus the line where they would swipe, the best and weakest lines, and SHIP or REWRITE.
+  - `taste.mjs check` refuses a quality under 3, an average under 3.5, a swipe in the first fifth, a REWRITE, a review older than the script, and any score whose quote is not really in the script, so an unread review fails like a weak script.
+  - `--against old.txt` runs a blind A/B in shuffled order: a rewrite passes only if it wins the hook and at least four of the six qualities.
+  - The watchdog runs it at the script stage beside the cold read; the script gate and a new "blind critic" role in the script department require it; four harness tests keep it working.
+
 ## 3.73.2
 
 - **The checks pass every time, not just most of the time.** Of the last 60 red checks, none was a broken test still on main: they were Mac jobs cancelled before a Mac machine was free (19), generated pages committed without a rebuild (20), and test failures already fixed in 3.69.0 and 3.71.0.
