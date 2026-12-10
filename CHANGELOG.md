@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.75.0
+
+- **Revisions rebuild only what changed** (from studying sculta's goal planner). New `rebuild.mjs`: a `rebuild.json` recipe names each product (render, overlay, mix, final), its command and its inputs. `plan` works back from the goals, fingerprints every input and lists the stale steps with the reason (an input changed, the command changed, the output was patched by hand, a step before it will rebuild); `run` builds only those and what follows them, in order, through `watch.mjs` where marked, and reuses the rest. A failed step stops the run and stays stale. Receipts live in `.rebuild/`, and every built output gets the build record `provenance.mjs check` reads. Silent when nothing changed: one line. Self-test in the harness.
+- **Fast revisions** section in `guides/remotion.md`: test a fix on its frame range, keep `public/` small (Remotion copies it on every render), splice a re-rendered stretch instead of re-rendering the film.
+- **Check you have all of it.** SKILL.md now ends with `End of SKILL.md.`; an agent whose copy lacks the line (a summary or a cut-short reload) reads the file before acting.
+- **`llms.txt`** at the repo root: a short machine-readable index of where to start, what to run and which checks matter.
+
 ## 3.74.2
 
 - **A/B taste check: a kept opening makes the hook a tie.** Tried for real: the Odyssey Short rewritten on two blind critics' notes, then judged blind against the posted version. Both critics picked the rewrite (6 of 6 and 4 of 6) and both said the hook was really a tie, since the two open with the same lines. When both scripts open with the same two sentences, the brief now asks for "HOOK: tie" and a rewrite needs three of the other five qualities.

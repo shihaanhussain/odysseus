@@ -34,6 +34,7 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
     run('taste: a rewrite that wins three of five with a tied hook passes', /wins 3 of 5[\s\S]*hook a tie/, S('taste.mjs'), 'check', sc);
   }
 }
+run('rebuild: only changed steps and what follows them run, hand patches and failures caught', /rebuild self-test: ok/, S('rebuild.mjs'), 'test');
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
 run('still sheet', /wrote/, S('render.mjs'), 'a film/film.html', 'sheet.jpg', '--still', '0.5,1', '--shape', '640x360');
