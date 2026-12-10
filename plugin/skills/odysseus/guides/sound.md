@@ -59,6 +59,18 @@ Allowed, if you say so where the platform asks, and if the words are yours. Make
 - Never use a real person's voice without their written yes.
 - An AI voice reading stock pictures with no point of view is what platforms now refuse to pay for ("inauthentic content" on YouTube since July 2025). The voice is a tool; the thinking must be yours.
 
+### Local voices
+
+Open voice models run free on the maker's own graphics card in ComfyUI (`guides/local-ai.md`). They are one more choice next to a recording, the computer voice and a paid tool. The maker still picks the voice tool for every video.
+
+- **A designed voice** comes from a description ("warm, low, slow"). **A clone** copies a real person's voice from a recording, and `local.mjs` refuses a clone until that person's consent is a row under People and voices in rights.md (`--project <folder> --who "<name>"`).
+- **Templates are the maker's own:** add the exported workflow once, for example `node scripts/local.mjs templates add voice-clone <file> --slots prompt=<node>.text,voice=<node>.audio`, then `local.mjs run --template voice-clone --prompt "<the line>" --line "<the line>" --out vo`.
+- **Length check:** `--line` compares each take with the line at about 2.5 words a second (`--wps` to change it). A take that is too short dropped or rushed words; one that is too long has dead pauses. Either way, listen and make it again.
+- **Split a mix** into dialogue, music and effects with a split template (`--audio mix.wav`), to remix or to replace one part.
+- **Check the licence of the weights, not only the code.** Some voice models' weights are non-commercial, and Microsoft withdrew VibeVoice's weights after misuse. guides/local-ai.md, "Licences".
+
+Built from: [Saganaki22/ComfyUI-OmniVoice-TTS](https://github.com/Saganaki22/ComfyUI-OmniVoice-TTS) (Apache-2.0), designed and cloned voices; [wildminder/ComfyUI-VoxCPM](https://github.com/wildminder/ComfyUI-VoxCPM) (Apache-2.0); [Saganaki22/ComfyUI-Breeze-TTS-2](https://github.com/Saganaki22/ComfyUI-Breeze-TTS-2) (Apache-2.0); [gokhaneraslan/chatterbox-finetuning](https://github.com/gokhaneraslan/chatterbox-finetuning) (Apache-2.0), tuning a voice; [hiroki-abe-58/ComfyUI-DBS](https://github.com/hiroki-abe-58/ComfyUI-DBS) (MIT), the three-way split; [Enemyx-net/VibeVoice-ComfyUI](https://github.com/Enemyx-net/VibeVoice-ComfyUI) (MIT) and [wildminder/ComfyUI-VibeVoice](https://github.com/wildminder/ComfyUI-VibeVoice) (MIT), two speakers in one take (check the weights' status first); ideas only: [fishaudio/fish-speech](https://github.com/fishaudio/fish-speech) (weights non-commercial), [diodiogod/TTS-Audio-Suite](https://github.com/diodiogod/TTS-Audio-Suite) (lines timed from subtitles), [PedroMarinhoDev/ComfyUI-Drama3](https://github.com/PedroMarinhoDev/ComfyUI-Drama3) and [T8mars/Comfyui-Drama-3](https://github.com/T8mars/Comfyui-Drama-3) (GPL-3.0), [Saganaki22/Moss_TTS-ComfyUI](https://github.com/Saganaki22/Moss_TTS-ComfyUI) (no licence).
+
 ### Line direction
 
 A narrator reads a direction; a reader reads words. Before the session, `direct.mjs sheet script.txt --out sound/voice-direction.md` writes one entry per spoken line with first guesses from the punctuation: the pace (slow, measured, normal, quick, rushed), the one stressed word (it must be in the line), the pause before it, the feeling in one or two words a person can act. Change what is wrong, then `direct.mjs check`: a blank, a stressed word not in the line, or one pace for every line over five lines is refused. `direct.mjs prompt` prints the lines with their directions in brackets for a voice tool that reads them; for a tool that does not, direct the take line by line and retake the lines that do not match.

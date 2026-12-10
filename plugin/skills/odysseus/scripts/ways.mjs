@@ -63,7 +63,7 @@ export function say(textFile, out) {
 // every job in a video: the free way (open source, run in code by the assistant) and the paid way (a connected tool)
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
-  ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB)', 'Fish Audio, ElevenLabs, HeyGen'],
+  ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
   ['music', 'free libraries (YouTube Audio Library, Pixabay), or a simple bed made in code with sound.mjs', 'a music generator (ElevenLabs, Suno)'],

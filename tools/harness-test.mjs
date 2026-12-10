@@ -248,6 +248,19 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
     run('voices: a mix is split into dialogue, music and effects', /dialogue\.wav[\s\S]*music\.wav[\s\S]*effects\.wav/, S('local.mjs'), 'run', '--template', 'split', '--audio', 'sam.wav', '--out', 'stems', '--url', url, '--poll', '50');
     await extra({}); delete process.env.ODYSSEUS_HOME;
   }
+  { // talking heads: a long voice is cut at its pauses into pieces the model can take, each piece starts on the last frame before it, the join keeps the voice
+    process.env.ODYSSEUS_HOME = path.join(root, 'ody home');
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='if(between(t\\,5.7\\,6.3)+between(t\\,12.7\\,13.3)\\,0\\,0.5*sin(2*PI*220*t))':d=20", path.join(root, 'long voice.wav')]);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=25', '-t', '10', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(mockFiles, 'clip.mp4')]);
+    fs.writeFileSync(path.join(root, 'talk wf.json'), JSON.stringify({ 10: { class_type: 'LoadImage', inputs: { image: 'a.png' } }, 11: { class_type: 'LoadAudio', inputs: { audio: 'a.wav' } }, 12: { class_type: 'SaveVideo', inputs: { filename_prefix: 'talk' } }, 20: { class_type: 'Length', inputs: { seconds: 5 } } }));
+    run('talk: the maker adds a talking-head template', /added template talk/, S('local.mjs'), 'templates', 'add', 'talk', 'talk wf.json', '--slots', 'image=10.image,audio=11.audio,seconds=20.seconds');
+    const sy = path.join(root, 'sync stub.mjs'); fs.writeFileSync(sy, "(await import('node:fs')).default.writeFileSync('sync.txt', process.argv.slice(2).join(' '))"); process.env.ODYSSEUS_SYNC_SCRIPT = sy;
+    run('talk: a 20 s voice is cut at its two pauses into three pieces', /3 pieces[\s\S]*6\.0[\s\S]*13\.0/, S('local.mjs'), 'talk', '--still', 'start.png', '--voice', 'long voice.wav', '--max', '10', '--mouth', '0.4,0.3,0.2,0.1', '--out', 'talk.mp4', '--url', url, '--poll', '50');
+    const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'csv=p=0', path.join(root, 'talk.mp4')], { encoding: 'utf8' }).stdout;
+    const dur = Number((pr.match(/^[\d.]+$/m) || [0])[0]), synced = fs.existsSync(path.join(root, 'sync.txt')) && /--mouth 0\.4,0\.3,0\.2,0\.1/.test(fs.readFileSync(path.join(root, 'sync.txt'), 'utf8'));
+    const ok = Math.abs(dur - 20) <= 0.05 && /audio/.test(pr) && synced; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` talk: the joined clip lasts 20 s (${dur}), carries the voice and went through the lip-sync check`);
+    fs.rmSync(path.join(mockFiles, 'clip.mp4')); delete process.env.ODYSSEUS_SYNC_SCRIPT; delete process.env.ODYSSEUS_HOME;
+  }
   run('local AI: the check says what this computer can run', /THIS COMPUTER, FOR LOCAL AI[\s\S]*NEXT:/, S('local.mjs'), 'check');
   m.kill();
 }
