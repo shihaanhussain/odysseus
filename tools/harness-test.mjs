@@ -51,6 +51,22 @@ run('grain hold: held on slow runs, moving on mid-film freezes, held on the end 
 run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');
 run('camera: signature shots load, dolly-zoom math, sig: names read', /camera self-test: ok/, S('camera.mjs'), '--test');
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
+run('scroll: window, duplicates, seen links, 40/40/20 score, --add with nulls and provider shapes, routes, treg estimate and gate, YouTube skipped without a key', /scroll self-test: ok/, S('scroll.mjs'), '--test');
+run('scroll plan: time words left out of the searches', /searches: +blender animation \|(?![^\n]*week)/, S('scroll.mjs'), 'plan', 'blender animation this week', '--out', path.join(root, 'scroll plan'));
+{ // the doomscroll end to end with no network: vidIQ-shaped posts in by --add, every fetcher left out; a second run hides what was shown
+  const sd = path.join(root, 'scroll run'), af = path.join(root, 'vidiq posts.json'), ago = h => new Date(Date.now() - h * 36e5).toISOString();
+  fs.writeFileSync(af, JSON.stringify([{ platform: 'tiktok', url: 'https://www.tiktok.com/@a/video/1', text: 'walk cycle in 60 seconds', author: '@a', date: ago(5), likes: '12K', comments: 300, views: '1.1M' }, { platform: 'instagram', url: 'https://www.instagram.com/reel/x', title: 'geometry nodes rain', date: ago(30), likes: 800, views: 40000 }, { platform: 'x', url: 'https://x.com/b/status/2', text: 'too old', date: ago(24 * 9), likes: 5 }]));
+  run('scroll run: --add merged, old post dropped, scroll.md written, cost 0', /1 too old[\s\S]*Cost: 0[\s\S]*Wrote .*scroll\.md/, S('scroll.mjs'), 'run', 'blender animation', '--since', '7d', '--sources', 'none', '--add', af, '--out', sd);
+  run('scroll run again: links already shown are left out', /2 already shown/, S('scroll.mjs'), 'run', 'blender animation', '--since', '7d', '--sources', 'none', '--add', af, '--out', sd);
+  refuse('scroll run with no topic is refused plainly', /Usage: scroll\.mjs run/, S('scroll.mjs'), 'run');
+  // TikTok, Instagram and X routes: treg is never called without the maker's yes to the estimate (no network: the gate stops first)
+  const tw = process.env.TREG_TOKEN; process.env.TREG_TOKEN = 'harness-offline';
+  run('scroll plan: treg picked when TREG_TOKEN is set and no browser yes', /TikTok: treg/, S('scroll.mjs'), 'plan', 'blender animation', '--out', sd);
+  run('scroll run: treg refused without --yes-spend, nothing spent', /Not run: treg: 3 calls planned[\s\S]*--yes-spend 0\.06/, S('scroll.mjs'), 'run', 'blender animation', '--sources', 'tiktok', '--out', sd);
+  if (tw === undefined) delete process.env.TREG_TOKEN; else process.env.TREG_TOKEN = tw;
+  refuse('scroll browse: refused until the maker says yes to the browser risk', /may go against their terms/, S('scroll.mjs'), 'browse', 'blender animation', '--out', sd);
+  run('scroll browse: after the yes, the pages to read and the read-only rules', /tiktok\.com\/search[\s\S]*never like, follow/, S('scroll.mjs'), 'browse', 'blender animation', '--i-accept-browser-risk', '--out', sd);
+  run('scroll plan: the signed-in browser comes first once the yes is kept', /TikTok: browser/, S('scroll.mjs'), 'plan', 'blender animation', '--out', sd); }
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
 { // 3.85.0: one take, four methods (guides/talking-head-ai.md)
