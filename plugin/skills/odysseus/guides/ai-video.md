@@ -177,6 +177,8 @@ Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/Com
 
 ## Sound
 
+**A talking character made locally:** `local.mjs talk` (guides/local-ai.md, "Talking heads"), checked for lip sync with `sync.mjs --mouth`.
+
 Model audio is usually thin or wrong. Plan the sound separately (`guides/sound.md`): voice, music, and effects added in the edit, with room tone and ambience under every shot.
 
 ## Rules and disclosure
