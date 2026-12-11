@@ -34,6 +34,8 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 | **Bevy (Rust)** | Free and open source (MIT or Apache) | Developers who write Rust: procedural, data-driven or generative 3D rendered from code, the same every run | No editor, young and changing every release (0.20 in October 2026), few film tools | Yes, as code: Claude writes the Rust; slow to compile the first time | Needs the Rust toolchain (a few GB with builds) |
 | **three.js (built in)** | Free and open source (MIT) | 3D in the browser rendered by this skill (`film.mjs`, `kit.js`) with no install: procedural shapes for drawn looks, and with free CC0 models, an HDRI sky, the Water example and a heightmap ground, near-real outdoor shots (a truck on a beach, a dragon over the sea) with no Blender (`guides/tools/threejs.md`, "Models and worlds") | Film-lit interiors with soft bounced light; near-real people; procedural shapes with default light read as a toy | Yes, it is what this skill already uses | Nothing to install |
 | **Unity** | Free (Personal) under $200,000 a year in revenue and funding; not open source | Real-time stylised 3D if the maker already knows it; Timeline and Recorder for frames | Not worth learning only for video when Blender or Unreal fit | Community MCP servers exist | Several GB |
+| **Gaussian splatting** (nerfstudio to train, SuperSplat to view and edit) | nerfstudio open source (Apache); SuperSplat open source (MIT) | A real room, street or landscape filmed on a phone, turned into a 3D scene any camera can fly through: an FPV fly-through or a 360 orbit of a real place, with no modelling | Anything drawn, inked or toon: a splat is a photograph in 3D and breaks a drawn world's look (the look gate refuses it there); moving people; thin or shiny things | Yes, from the command line (nerfstudio trains, exports a `.ply`); Blender and three.js have splat viewers | Training wants a graphics card with 8 GB or more and a few minutes to an hour a scene |
+| **Material Maker** | Open source (MIT) | Procedural textures (stone, wood, cloth, paper grain) exported as maps for Blender or a game: texture for a built set with no photo and no AI picture | Hand-painted looks; a texture that must match a reference exactly | Partly: graphs are files it can write, but most work is done in its window | Small; runs on modest machines |
 
 ## The hybrid route
 
@@ -70,7 +72,7 @@ Model in Blender, animate and render in three.js. The characters, props and sets
 
 **Making a game, not a film:** the models still come from Blender, the game runs in Godot, Unity, Unreal or Bevy; budgets, LODs, collision and export settings are in `guides/game.md`.
 
-**Choosing:** a stylised, inked, toon or explainer 3D shot: **Blender**. Near-real people, big real-time worlds, many shots of one environment: **Unreal**. Something light or interactive: **Godot**. The maker writes Rust and wants it all in code: **Bevy**. No install at all, or an outdoor near-real shot of a vehicle, creature or landscape from free models: the built-in **three.js** route. Already a Unity user: Unity.
+**Choosing:** a stylised, inked, toon or explainer 3D shot: **Blender**. Near-real people, big real-time worlds, many shots of one environment: **Unreal**. Something light or interactive: **Godot**. The maker writes Rust and wants it all in code: **Bevy**. No install at all, or an outdoor near-real shot of a vehicle, creature or landscape from free models: the built-in **three.js** route. Already a Unity user: Unity. A real place the camera flies through (a fly-through or orbit of a room, street or landscape the maker can film): **Gaussian splatting**, never in a drawn world.
 
 ## 2D animation and motion graphics
 
@@ -147,6 +149,12 @@ Licences checked on 2026-12-10 on each tool's official repository or site. `node
 | **Blockbench** | Open source (GPL-3.0) | Quick low-poly props and set pieces in minutes, out as glTF to Blender or three.js |
 | **Storyboarder** (optional) | Open source (MIT); no new releases for years | Boards with shot timing, and posable 3D figures, when the maker has no AI image tool |
 | **Rhubarb Lip Sync** | Open source | Mouth shapes timed to a voice, for drawn or 3D characters |
+| **MediaPipe** | Open source (Apache) | Body, hand and face points from an ordinary webcam video: the maker acts a move and a rigged Blender or three.js character copies it. Light, runs on any machine |
+| **FreeMoCap** | Open source (AGPL: fine for making videos; a service built on it must share its code) | Fuller motion capture from one or more webcams, exported for Blender. Needs a decent graphics card |
+| **Cascadeur** | Free tier, not open source (check its current terms before using it for paid work) | Keyframing with physics: jumps, falls and hits that land with real weight on a rigged character |
+| **Rive** | Runtimes open source (MIT); the editor is a paid product | Interactive vector characters with state machines (blink, talk, react) |
+
+**Only with a rig.** MediaPipe, FreeMoCap and Cascadeur drive a character that has a skeleton (MPFB, Mixamo or your own rig). Flat painted cutouts, like the inked explainers' cast, have nothing for them to move: there, a cutout swap or Rhubarb mouth shapes do the job.
 
 ## Other Claude skills that make films
 
