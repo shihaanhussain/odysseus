@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.95.0
+
+- **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
+
 ## 3.94.0
 
 - **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
