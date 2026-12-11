@@ -166,6 +166,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
 | **papercraft** and **Papertrails** (xikhar) | MIT | Pop-up paper worlds made in code (`guides/tools/papercraft.md`) |
 | **pixelcore** (xikhar) | MIT | Lit pixel art in code: stills, loops, small games, character sheets (`guides/tools/pixelcore.md`) |
+| **playbanana3** (xikhar) | MIT | One picture turned into a small 3D set you can orbit and relight (`guides/tools/playbanana3.md`) |
 | **roblox-in-this-town** | MIT | Narrated Roblox story Shorts filmed in Roblox Studio, know-how only (`guides/tools/roblox-in-this-town.md`) |
 | **Scales Blender MCP** (fuckscales) | MIT | A Blender connector that builds, checks and renders a shot (`guides/tools/scales-blender-mcp.md`) |
 | **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
