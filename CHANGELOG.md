@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.97.0
+
+- **9 new styles: blueprint, city symphony, microgame, tablet sketch timelapse, firefly pointillism, halftone dossier, isometric picture book, crayon world 3D and pen plotter.** We checked all 99 looks in the Lemo-Opuscar gallery against the library by name, by search and by look text. About 90 were already here under our own names (ukiyo-e, risograph, thermal, x-ray, spy titles and more). These 9 were real gaps. Each was written new from the look's name alone: look, prompt, signature move, what it must not become, and video plan (data/video/styles-codefilm-gaps.txt, plus 5 rows in explainers.txt). Each has a gallery picture made with Nano Banana 2 and checked by eye. Three were remade once, either for labels printed on them or for coming out flat instead of 3D. No text, prompts or films from Lemo-Opuscar are included.
+- **Short name: ody.** Saying "ody" or "load ody" now loads Odysseus, for anyone who has it installed. The slash command stays `/odysseus:odysseus` for the plugin, because Claude Code puts the plugin's name in front.
+
 ## 3.96.0
 
 - **Watchdog lessons from Ramayana Part 1.** `popin.mjs` flags a patch of the picture that changes in one frame and stays (a set piece or a sun shadow switched on mid-shot); a planned caption window now excuses only the caption rows. `voicestuck.mjs` refuses a frozen or repeated syllable in the voice. `guides/watchdog.md` gains eight rules learnt from the faults the maker found (re-look after every re-render, no toon step crossed by a light change, colour cycles land before the cut, rubberband not atempo, re-voice a bad take at its real onset, re-render the cast-hidden pass, wait on the file, a full clean round before the maker sees it); `guides/faults.md` gains four rows.

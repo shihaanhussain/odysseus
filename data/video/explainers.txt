@@ -637,3 +637,8 @@ Night void kinetic type | kinetic | essay | Words light up out of the dark one b
 Beanie stickman studio | toon | how | Stick host points and the screen panel answers
 Hardware panel UI | hud | how | Knobs turn and the readout follows
 Big number stage | kinetic | data | One huge number counts up, the label lands after
+Blueprint | schematic | how | White line draws, dimension arrows snap out
+City symphony | archive | observe | Shapes rhyme across cuts on the beat
+Microgame | gameplay | challenge | Command slams in, fuse burns, one action wins
+Tablet sketch timelapse | sketch | making | Sketch, ink and colour wipe over each other
+Halftone dossier | evidence | case | Stamp thumps, black bar redacts a line
