@@ -4,13 +4,14 @@
 // cheap scripts that run first, the job (one of this skill's scripts, or a brief for the agent), its state and its history.
 // Ideas from superdesigndev/loopany-platform (MIT), written in our own words. See guides/loops.md.
 //   node scripts/loops.mjs due [folder] [--json]           loops due now, briefs waiting for the agent, paused loops, steps held for the maker
-//   node scripts/loops.mjs run <name> [--in <folder>]      one run (exec): the pre-stage scripts, then the job
+//   node scripts/loops.mjs run <name> [--in <folder>] [--force]   one run (exec) under a lease: the pre-stage scripts, then the job; a guarded loop skips when nothing changed (--force runs)
 //   node scripts/loops.mjs tick [folder]                   every due loop once: what a scheduler calls
 //   node scripts/loops.mjs report <name> --ok|--fail|--nothing-new [--note "..."] [--set key=value,key=value] [--hold "..."]   the agent's run, recorded
 //   node scripts/loops.mjs add <folder> --name <name> (--every 7d | --cron "0 9 * * 1") [--kind open|closed --goal "..."] [--pre "loop.mjs due {folder} --json ; ..."]
 //        [--nothing "<regex>"] [--done "<regex>"] (--job "loop.mjs board {folder}" | --brief "...") [--starter trends|results|comments] [--fast] [--tz Europe/London] [--max-fails 3]
+//        [--watch "results.json, notes.md"]   guarded: a due run does work only when a watched file changed and nothing waits on the maker (guides/long-runs.md)
 //   node scripts/loops.mjs list [folder] | pause <name> [--why ".."] | resume <name> | finish <name> [--note ".."] | clear <name>   (--in <folder> for a name)
-//   node scripts/loops.mjs evolve <name> [--every ..|--cron ..] [--brief ".."] [--job ".."] [--pre ".."] [--yes]   the only pass that rewrites a loop's brief or cadence
+//   node scripts/loops.mjs evolve <name> [--every ..|--cron ..] [--brief ".."] [--job ".."] [--pre ".."] [--watch ".."] [--yes]   the only pass that rewrites a loop's brief or cadence
 //   node scripts/loops.mjs starters <channel>              the three starter loops, offered as commands (creates nothing)
 //   node scripts/loops.mjs schedule [folder]               the one line for Task Scheduler, cron or a Claude Code scheduled task (installs nothing)
 //   node scripts/loops.mjs --test
@@ -20,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { take, release, fingerprint, decide, writeCard, leaseLine, CARD } from './guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -105,8 +107,34 @@ const log = (l, now, role, did, note = '') => { l.history = [...(l.history || []
 const hold = (l, now, what, step) => { l.held = [...(l.held || []), { at: now.toISOString(), what, ...(step ? { step: step.join(' ') } : {}) }]; };
 function fail(l, now, role, note) { l.fails = (l.fails || 0) + 1; log(l, now, role, 'fail', note); if (l.fails >= (l.maxFails || 3)) { l.status = 'paused'; l.why = `${l.fails} failures in a row; the last: ${String(note).split('\n')[0].slice(0, 160)}`; log(l, now, 'breaker', 'paused', l.why); } }
 
+// ---- the guarded heartbeat (guides/long-runs.md): a run spends work only when something changed. A held job is never run twice
+// while the maker has not dealt with it; a guarded loop (--watch) also skips while any step waits on the maker, and while its
+// watched files are as the last run left them. --force runs anyway. Returns the one line to print, or '' to run.
+const watchList = s => { const w = (Array.isArray(s) ? s : String(s).split(/\s*[,;]\s*/)).map(x => String(x).trim()).filter(Boolean); for (const x of w) if (path.isAbsolute(x) || x.split(/[\\/]/).includes('..')) throw new Error(`--watch names files inside the loop's folder, not "${x}"`); return w; };
+export function skipOf(l, dir) {
+  const job = l.job?.script ? l.job.script.join(' ') : '', jobHeld = job && holdOf(l.job.script) && (l.held || []).find(h => h.step === job);
+  const waiting = jobHeld ? jobHeld.what : l.watch && (l.held || []).length ? l.held[0].what : '';
+  return decide({ waiting, same: !!l.watch && !!l.fp && l.fp === fingerprint(dir, { watch: l.watch }).all }).say || '';
+}
 // ---- one run (exec). Returns what happened; the caller saves the file.
-export function runLoop(D, l, dir, now = new Date()) {
+export function runLoop(D, l, dir, now = new Date(), { force = false } = {}) {
+  if (l.status === 'active' && !l.waiting && !force) { const s = skipOf(l, dir); if (s) { l.last = now.toISOString(); log(l, now, 'exec', 'skipped', s.slice(6)); return { did: 'skip', say: `${s} (${l.name})` }; } }
+  const r = runOnce(D, l, dir, now);
+  if (l.watch && r.did !== 'refused') l.fp = fingerprint(dir, { watch: l.watch }).all; // what this run read and left: the next run compares with it
+  return r;
+}
+// the loop's recovery card, loops/<name>/card.md: goal, done-when, the last evidence, the next step, who it waits on, the lease
+export function loopCard(D, l, dir, by) {
+  const h = (l.history || []).at(-1), held = l.held || [], first = s => String(s || '').split(/(?<=[.!?])\s/)[0];
+  return writeCard(path.join(dir, 'loops', l.name, CARD), `Loop card: ${l.name} (${l.kind}, ${l.every ? 'every ' + l.every : 'cron ' + l.cron}, ${l.status}${l.watch ? ', guarded' : ''})`, {
+    by, goal: l.goal || (l.job.brief ? first(l.job.brief) : 'runs ' + l.job.script.join(' ')),
+    done: l.kind === 'closed' ? `${l.goal}${l.done ? ` (or a pre-stage output matching /${l.done}/)` : ''}` : 'never: an open loop runs until the maker pauses it',
+    evidence: h ? `${when(h.at, D.timezone)} ${h.role}: ${h.did}${h.note ? ' (' + h.note + ')' : ''}` : 'no run yet',
+    next: l.status === 'finished' ? 'nothing: the loop is finished' : l.status === 'paused' ? `the maker resumes it after a fix: loops.mjs resume ${l.name} --in "${dir}"` : l.waiting ? `the agent does the brief ${l.brief} and records it: loops.mjs report ${l.name} --in "${dir}"` : `the next run, ${when(nextRun(l, D.timezone), D.timezone)}: loops.mjs run ${l.name} --in "${dir}"`,
+    waiting: held.length ? `the maker for ${held[0].what}${held.length > 1 ? ` (and ${held.length - 1} more held)` : ''}` : l.status === 'paused' ? `the maker: paused (${l.why || 'by the maker'})` : l.waiting ? 'the agent (a brief is waiting)' : 'nothing',
+    lease: leaseLine(dir, ['loop-' + l.name]) });
+}
+function runOnce(D, l, dir, now) {
   if (l.status === 'paused') return { did: 'refused', say: `${l.name} is paused (${l.why || 'by the maker'}). Resume it with loops.mjs resume ${l.name}.` };
   if (l.status === 'finished') return { did: 'refused', say: `${l.name} is finished.` };
   if (l.waiting) return { did: 'refused', say: `${l.name} has a brief waiting for the agent since ${when(l.waiting, D.timezone)}: do it and record it with loops.mjs report ${l.name} first.` };
@@ -166,7 +194,7 @@ export function make(o2, now = new Date()) {
   const kind = x.kind || 'open'; if (!['open', 'closed'].includes(kind)) throw new Error('--kind is open (runs forever) or closed (ends when its goal is met)');
   if (kind === 'closed' && !x.goal) throw new Error('a closed loop needs its --goal, such as "this Short reaches 10k views"');
   if (!!x.job === !!x.brief) throw new Error('give the job: --job "<one of this skill\'s scripts and its words>" or --brief "what the agent does each run"');
-  const l = { name: x.name, kind, ...(x.goal ? { goal: x.goal } : {}), ...(x.every ? { every: x.every } : { cron: x.cron }), ...(x.fast ? { fast: true } : {}), pre: steps(x.pre), ...(x.nothing ? { nothing: x.nothing } : {}), ...(x.done ? { done: x.done } : {}), job: x.job ? { script: stepOf(x.job) } : { brief: x.brief }, maxFails: +(x.maxFails || 3), status: 'active', fails: 0, created: now.toISOString(), state: {}, history: [], held: [] };
+  const l = { name: x.name, kind, ...(x.goal ? { goal: x.goal } : {}), ...(x.every ? { every: x.every } : { cron: x.cron }), ...(x.fast ? { fast: true } : {}), ...(x.watch ? { watch: watchList(x.watch) } : {}), pre: steps(x.pre), ...(x.nothing ? { nothing: x.nothing } : {}), ...(x.done ? { done: x.done } : {}), job: x.job ? { script: stepOf(x.job) } : { brief: x.brief }, maxFails: +(x.maxFails || 3), status: 'active', fails: 0, created: now.toISOString(), state: {}, history: [], held: [] };
   if (l.every) everyMs(l.every); else parseCron(l.cron);
   for (const r of [l.nothing, l.done]) if (r) new RegExp(r);
   if (tooFast(l) && !l.fast) throw new Error('This runs more than once a day. Loops run at most daily unless the maker asks for faster: add --fast only with their yes.');
@@ -180,6 +208,7 @@ export function evolve(l, ch, yes) {
   if (tooFast(n) && !l.fast) throw new Error('A loop cannot reschedule itself to run more than once a day; only the maker sets that (loops.mjs add --fast).');
   if (ch.job) n.job = { script: stepOf(ch.job) }; else if (ch.brief) n.job = { brief: ch.brief };
   if (ch.pre) n.pre = steps(ch.pre);
+  if (ch.watch) { n.watch = watchList(ch.watch); delete n.fp; }
   const risk = [...(ch.job ? [holdOf(n.job.script)] : []), ...(ch.pre ? n.pre.map(holdOf) : []), ...(ch.brief && risky(ch.brief) && !(l.job?.brief && risky(l.job.brief)) ? ['brings in spending or posting'] : [])].filter(Boolean);
   if (risk.length && !yes) { const e = new Error(`This change ${risk.join(', ')}: ask the maker, and only with their yes run it again with --yes.`); e.code = 2; throw e; }
   if (!n.every) delete n.every; if (!n.cron) delete n.cron;
@@ -227,6 +256,15 @@ if (o.test || cmd === 'test') {
   ok(r.did === 'finished' && gd.status === 'finished' && !isDue(gd, tz, new Date('2030-01-01')), 'a closed loop finishes when its goal is met');
   ok(throws(() => make({ name: 'c', kind: 'closed', every: '1d', brief: 'x' }), /goal/), 'a closed loop needs a goal');
   ok(make({ name: 'trend-digest', starter: 'trends' }).every === '7d' && make({ name: 'r', starter: 'results' }).pre[0][0] === 'loop.mjs', 'starters make full loops');
+  // the guarded heartbeat: a held job is not run twice; a watched loop skips when nothing changed or the maker owes an answer; --force runs
+  ok(runLoop(D, s, t, T0).did === 'skip' && s.held.length === 1 && runLoop(D, s, t, T0, { force: true }).did === 'held', 'a held job is skipped until the maker deals with it, --force runs it');
+  fs.writeFileSync(path.join(t, 'notes.txt'), 'one'); const w = make({ name: 'watched', every: '1d', watch: 'notes.txt', job: 'guard.mjs card {folder}' }, T0);
+  ok(runLoop(D, w, t, T0).did === 'ok' && w.fp && /^skip: nothing changed/.test(runLoop(D, w, t, T0).say), 'a guarded loop runs once, then skips while nothing changed');
+  fs.writeFileSync(path.join(t, 'notes.txt'), 'one, two'); ok(runLoop(D, w, t, T0).did === 'ok', 'a changed watched file runs it');
+  fs.writeFileSync(path.join(t, 'notes.txt'), 'three'); w.held = [{ at: T0.toISOString(), what: 'ask the maker which title' }];
+  ok(runLoop(D, w, t, T0).say === 'skip: waiting on the maker for ask the maker which title (watched)' && runLoop(D, w, t, T0, { force: true }).did === 'ok', 'a guarded loop skips while the maker owes an answer, --force runs');
+  ok(throws(() => make({ name: 'w2', every: '1d', watch: '../secret', job: 'guard.mjs card {folder}' }), /inside the loop's folder/), 'a watch outside the folder is refused');
+  ok(loopCard(D, w, t, 'test') <= 15 && /Waiting on:\*\* the maker for ask the maker/.test(fs.readFileSync(path.join(t, 'loops', 'watched', CARD), 'utf8')), 'the loop card says who it waits on');
   fs.rmSync(t, { recursive: true, force: true });
   console.log('loops self-test: ok'); process.exit(0);
 }
@@ -238,7 +276,7 @@ if (cmd === 'add') {
   const dir = path.resolve(rest[0] || die('loops.mjs add <folder> --name <name> --every 7d --brief "..." (or --starter trends|results|comments)')); if (!fs.existsSync(dir)) die(`No folder ${dir}`);
   const f = path.join(dir, FILE), D = fs.existsSync(f) ? load(f) : { timezone: str('tz') || localTz(), loops: [] };
   if (str('tz')) { safe(() => new Intl.DateTimeFormat('en-US', { timeZone: str('tz') })); D.timezone = str('tz'); }
-  const l = safe(() => make({ starter: str('starter'), name: str('name') || (STARTERS[str('starter')] || {}).name, kind: str('kind'), goal: str('goal'), every: str('every'), cron: str('cron'), fast: !!o.fast, pre: str('pre'), nothing: str('nothing'), done: str('done'), job: str('job'), brief: str('brief'), maxFails: str('max-fails') }, now));
+  const l = safe(() => make({ starter: str('starter'), name: str('name') || (STARTERS[str('starter')] || {}).name, kind: str('kind'), goal: str('goal'), every: str('every'), cron: str('cron'), fast: !!o.fast, pre: str('pre'), nothing: str('nothing'), done: str('done'), job: str('job'), brief: str('brief'), maxFails: str('max-fails'), watch: str('watch') }, now));
   if (D.loops.some(x => x.name === l.name)) die(`${dir} already has a loop called ${l.name}: evolve it, or pick another name.`);
   D.loops.push(l); W(f, D);
   console.log(`Added ${l.name} (${l.kind}, ${l.every ? 'every ' + l.every : 'cron ' + l.cron} in ${D.timezone}${l.fast ? ', faster than daily by the maker\'s choice' : ''}) to ${f}.\nNext run: ${when(nextRun(l, D.timezone), D.timezone)}. It runs when a chat opens (wake lists it) or a scheduler calls loops.mjs tick (loops.mjs schedule prints the line).`); process.exit(0);
@@ -260,17 +298,25 @@ if (cmd === 'due' || cmd === 'list') {
   console.log(L.join('\n')); process.exit(0);
 }
 if (cmd === 'run') {
-  const h = find(rest[0] || die('loops.mjs run <name> [--in <folder>]')); const r = runLoop(h.D, h.l, h.dir, now); if (r.did !== 'refused') saveLoop(h, h.l);
+  const h = find(rest[0] || die('loops.mjs run <name> [--in <folder>] [--force]')), lk = take(h.dir, 'loop-' + h.l.name, { ttl: '30m' }); // one run of a loop at a time
+  if (!lk.ok) die(`${h.l.name} is running elsewhere: ${lk.say}`, 2);
+  if (lk.took === 'expired') console.log(`(Took over the expired lease of ${lk.from.holder}; logged in .leases/log.txt.)`);
+  let r; try { r = runLoop(h.D, h.l, h.dir, now, { force: !!o.force }); if (r.did !== 'refused') saveLoop(h, h.l); } finally { release(h.dir, 'loop-' + h.l.name); }
+  loopCard(h.D, h.l, h.dir, 'loops.mjs run');
   console.log(r.say); if (r.brief) console.log(`\n(For the agent, not the maker: read that brief, do it once, then record it with loops.mjs report. Never spend credits or post in a loop run.)`);
   process.exit(r.did === 'refused' ? 1 : r.did === 'fail' ? 2 : 0);
 }
 if (cmd === 'tick') {
   const root = path.resolve(rest[0] || '.'), out = [];
-  for (const f of scan(root)) { const D = load(f); for (const l of D.loops) if (isDue(l, D.timezone, now)) { const r = runLoop(D, l, path.dirname(f), now); W(f, D); out.push(r.say.split('\n')[0]); } }
+  for (const f of scan(root)) { const D = load(f), dir = path.dirname(f); for (const l of D.loops) if (isDue(l, D.timezone, now)) {
+    const lk = take(dir, 'loop-' + l.name, { ttl: '30m' }); if (!lk.ok) { out.push(`skip: ${lk.say.split('. ')[0]} (${l.name})`); continue; }
+    try { const r = runLoop(D, l, dir, now); W(f, D); out.push(r.say.split('\n')[0]); } finally { release(dir, 'loop-' + l.name); } loopCard(D, l, dir, 'loops.mjs tick'); } }
   console.log(out.length ? out.join('\n') : 'No loop due.'); process.exit(0);
 }
 if (cmd === 'report') {
-  const h = find(rest[0] || die('loops.mjs report <name> --ok|--fail|--nothing-new [--note ".."]')); safe(() => report(h.l, now, { ok: !!o.ok, failed: !!o.fail, nothing: !!o['nothing-new'], note: str('note'), set: str('set'), held: str('hold') })); saveLoop(h, h.l);
+  const h = find(rest[0] || die('loops.mjs report <name> --ok|--fail|--nothing-new [--note ".."]')); safe(() => report(h.l, now, { ok: !!o.ok, failed: !!o.fail, nothing: !!o['nothing-new'], note: str('note'), set: str('set'), held: str('hold') }));
+  if (h.l.watch) h.l.fp = fingerprint(h.dir, { watch: h.l.watch }).all; // what the agent's run left is the new baseline
+  saveLoop(h, h.l); loopCard(h.D, h.l, h.dir, 'loops.mjs report');
   console.log(`Recorded ${h.l.name}: ${h.l.history.at(-1).did}${h.l.status === 'paused' ? `. Paused: ${h.l.why}` : ''}${str('hold') ? '. Held for the maker: ' + str('hold') : ''}.`); process.exit(0);
 }
 if (['pause', 'resume', 'finish', 'clear'].includes(cmd)) {
@@ -279,11 +325,11 @@ if (['pause', 'resume', 'finish', 'clear'].includes(cmd)) {
   if (cmd === 'resume') { if (l.status === 'finished') die(`${l.name} is finished: add a new loop instead.`); l.status = 'active'; l.fails = 0; delete l.why; delete l.waiting; delete l.brief; log(l, now, 'maker', 'resumed'); }
   if (cmd === 'finish') { if (l.kind !== 'closed') die(`${l.name} is an open loop: it runs until paused (loops.mjs pause). Only a closed loop finishes.`); l.status = 'finished'; l.finished = now.toISOString(); delete l.waiting; delete l.brief; log(l, now, 'exec', 'finished', str('note') || `goal met: ${l.goal}`); }
   if (cmd === 'clear') { console.log((l.held || []).length ? `Cleared ${l.held.length} held step(s) of ${l.name}.` : 'Nothing held.'); l.held = []; }
-  saveLoop(h, l); if (cmd !== 'clear') console.log(`${l.name}: ${l.status}.`); process.exit(0);
+  saveLoop(h, l); loopCard(h.D, l, h.dir, 'loops.mjs ' + cmd); if (cmd !== 'clear') console.log(`${l.name}: ${l.status}.`); process.exit(0);
 }
 if (cmd === 'evolve') {
   const h = find(rest[0] || die('loops.mjs evolve <name> [--every ..|--cron ..] [--brief ..] [--job ..] [--pre ..] [--yes]'));
-  const ch = { every: str('every'), cron: str('cron'), brief: str('brief'), job: str('job'), pre: str('pre') }; if (!Object.values(ch).some(Boolean)) die('Say what changes: --every, --cron, --brief, --job or --pre.');
+  const ch = { every: str('every'), cron: str('cron'), brief: str('brief'), job: str('job'), pre: str('pre'), watch: str('watch') }; if (!Object.values(ch).some(Boolean)) die('Say what changes: --every, --cron, --brief, --job, --pre or --watch.');
   const n = safe(() => evolve(h.l, ch, !!o.yes)); log(n, now, 'evolve', 'changed', Object.entries(ch).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ') + (o.yes ? " (the maker's yes)" : ''));
   saveLoop(h, n); console.log(`Evolved ${n.name}. Next run: ${when(nextRun(n, h.D.timezone), h.D.timezone)}.`); process.exit(0);
 }

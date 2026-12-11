@@ -2,9 +2,11 @@
 // The agentic operating system: one agent per stage, each hands its work to the next, and the maker approves at every gate.
 // See guides/lifecycle.md ("Run it with agents").
 //   node scripts/agents.mjs list                         the agents (21 core, 5 film-set), what each reads, does and hands on
-//   node scripts/agents.mjs go [folder] [--every]        the whole road in one command: every checked stage moves on, one line each; stops for the next agent, the maker's two OKs and posting (--every: the maker OKs every stage)
+//   node scripts/agents.mjs go [folder] [--every]        the whole road in one command: every checked stage moves on, one line each; stops for the next agent, the maker's two OKs and posting (--every: the maker OKs every stage); rewrites card.md
+//        (--wake: the guarded heartbeat for a scheduler or a fresh chat: "skip: ..." when nothing changed, a stage is leased to another chat, or the maker owes an answer; --force runs)
 //   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
-//   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
+//   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself), card.md first;
+//        it takes the stage's lease (.leases/<stage>.json): a second chat on the same stage is refused (exit 2) until the gate gives it back or it expires
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
@@ -19,6 +21,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import * as G from './guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -133,10 +136,12 @@ const wdReview = (k, d) => spawnSync(process.execPath, [path.join(here, 'watchdo
 const wdNext = (k, dir) => `(For the agent, not the maker: ${S('agents.mjs')} brief watchdog ${k} ${dir || ''}; answer the hard questions in watchdog/${k}.md${['edit', 'finish', 'package'].includes(k) ? `; the critic's second opinion: ${S('critic.mjs')} run ${k} ${dir || ''} --with codex (or a person fills watchdog/${k}-second.md)` : ''}, then ${S('watchdog.mjs')} verdict ${k} ${dir || ''} --approve, or --back "notes"; then ${S('agents.mjs')} go ${dir || ''} again.)`;
 const pjFile = d => path.join(d, 'project.json');
 const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')); f(p); fs.writeFileSync(pjFile(d), JSON.stringify(p, null, 2) + '\n'); };
-// the project lock: a brief marks its stage as being worked on, so a second chat on the same project does not do it twice or build on it half-done
-// shortcut: chats are told apart only by CLAUDE_CODE_SESSION_ID; elsewhere two chats on the same stage pass, upgrade if other hosts give an id
-const me = process.env.CLAUDE_CODE_SESSION_ID || '', LOCK_MS = 2 * 3600000;
-const busy = (p, k) => { const w = p.working; return w && Date.now() - w.since < LOCK_MS && (w.stage !== k || w.by !== me) ? `Another chat started the ${w.stage} stage of this project ${Math.round((Date.now() - w.since) / 60000)} min ago and has not handed it in. Finish or close that chat first, so the work is not done twice. If that chat is gone, add --force.` : ''; };
+// the lease (guides/long-runs.md): a brief takes <project>/.leases/<stage>.json, so a second chat on the same stage is refused instead of
+// doing it twice or building on it half-done; the gate gives it back; an expired one (2 hours) is taken over and the takeover logged.
+// Chats are told apart by --holder, ODYSSEUS_HOLDER or CLAUDE_CODE_SESSION_ID, else user@machine.
+const me = G.holderId(o.holder);
+const heldBy = (d, k) => { const L = G.readLease(d, k); return G.isLive(L) && L.holder !== me ? L : null; };
+const takeLease = (d, k) => { const r = G.take(d, k, { holder: me, force: !!o.force }); if (!r.ok) { console.error(`Refused: another chat is working this stage. ${r.say}`); process.exit(2); } return r.took === 'expired' || r.took === 'forced' ? `(Took over the ${k} lease from ${r.from.holder}${r.took === 'expired' ? ', which expired ' + G.local(r.from.expires) : ' by --force'}; logged in .leases/log.txt.)` : ''; };
 
 if (cmd === 'list' || !cmd) {
   console.log('One agent per stage; each project runs only the stages it needs (project.mjs road). Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
@@ -153,36 +158,63 @@ if (cmd === 'list' || !cmd) {
 
 if (cmd === 'run' || cmd === 'go') {
   // go: the whole road in one command, one plain line per stage, stopping only where the maker or an agent is needed; --every stops at every stage
-  const go = cmd === 'go', every = go && o.every, dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {};
-  if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } }); // the maker's live page follows every run
+  const go = cmd === 'go', every = go && o.every, dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {}, D0 = path.resolve(first.folder);
+  // the guarded heartbeat (guides/long-runs.md): go --wake, from a scheduler or a fresh chat, works only when a file in the project changed,
+  // nobody else holds a stage, and the maker does not owe an answer (their yes or no rewrites project.json); --force runs anyway
+  if (go && o.wake) {
+    const b = G.readBeat(D0), fp = G.fingerprint(D0), other = G.list(D0).find(x => x.live && x.holder !== me);
+    const v = G.decide({ force: !!o.force, held: other && `${other.holder} is working ${other.name} until ${G.local(other.expires)}`, waiting: b.waiting && b.pj === fp.pj ? b.waiting : '', same: !!b.fp && b.fp === fp.all });
+    if (!v.run) { console.log(v.say); process.exit(0); }
+  }
+  // what this run found, for the recovery card (card.md) and the heartbeat (.heartbeat.json), both rewritten on the way out
+  const R = { evidence: 'no stage checked yet', next: '', waiting: 'nothing', maker: '' };
+  if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } try { goCard(D0, first, R) } catch (e) { console.error('card not updated: ' + e.message) } }); // the maker's live page and the card follow every run
+  const cmdLine = (c, k) => `agents.mjs ${c} ${k} "${D0}"`;
   for (const k of first.road) {
     const [, name] = agentOf(k);
     // a re-time or a re-export after approval re-opens that stage and every one after it: nothing passes on an old check
     if (appr[k] && (k === 'edit' || k === 'finish' || k === 'package')) { const s0 = stage(k, dir); if (s0.stage.reopen) { save(s0.folder, q => { for (const x of KEYS.slice(KEYS.indexOf(k))) for (const f of ['approved', 'done', 'auto']) if (q[f]) delete q[f][x]; if (q.handedIn) for (const x of KEYS.slice(KEYS.indexOf(k))) delete q.handedIn[x]; }); for (const x of KEYS.slice(KEYS.indexOf(k))) delete appr[x]; console.log(`reopen ${k} (${name}): ${s0.stage.note}`); } }
-    if (appr[k]) { if (go) console.log(`done  ${k} (${name}): approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`); continue; }
+    if (appr[k]) { R.evidence = `${k}: approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`; if (go) console.log(`done  ${k} (${name}): approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`); continue; }
     // look always gets its own agent: a Look line written earlier (by the producer, say) is not a hand-in, and skipping the art director needs the maker's yes
     const s = stage(k, dir), early = AGENT_RUNS.has(k) && s.stage.state === 'done' && !(p.handedIn || {})[k], handed = (s.stage.state === 'done' && !early) || (p.handedIn || {})[k];
     if (handed && !early && !wdOk(p, k, s)) { // the watchdog sits between every hand-in and the maker
       const r = wdReview(k, s.folder), refused = r.stdout.split('\n').filter(l => l.startsWith('- ') && !/^- nothing:/.test(l) && r.stdout.indexOf(l) > r.stdout.indexOf('## Refused') && r.stdout.indexOf(l) < r.stdout.indexOf('## The hard questions'));
-      if (r.status) { console.log(`\nstop  ${k} (${name}): the watchdog refused it.\n${refused.join('\n')}\n(For the agent, not the maker: fix it (${S('agents.mjs')} brief ${k} ${dir || ''}), hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then ${S('agents.mjs')} go ${dir || ''} again.)`); process.exit(0); }
+      if (r.status) { R.evidence = `${k}: the watchdog's checks refused it (${(refused[0] || '').replace(/^- /, '') || 'see watchdog/' + k + '.md'})`; R.next = `the ${name} fixes it: ${cmdLine('brief', k)}`;
+        console.log(`\nstop  ${k} (${name}): the watchdog refused it.\n${refused.join('\n')}\n(For the agent, not the maker: fix it (${S('agents.mjs')} brief ${k} ${dir || ''}), hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then ${S('agents.mjs')} go ${dir || ''} again.)`); process.exit(0); }
+      R.evidence = `${k}: handed in, its checks pass (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''})`; R.next = `the watchdog reviews ${k}: ${cmdLine('brief watchdog', k)}`;
       console.log(`\nnext  watchdog (studio executive) reviews ${k}: its checks pass; now its own look, and nothing reaches the maker before its yes.\n${wdNext(k, dir)}`); process.exit(0);
     }
-    if (early && go) { console.log(`\nnext  ${k} (${name}) works now: the look "${lookLine(s.folder)}" was set before its agent ran, so the ${name} checks it against the idea and the library.\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again. To skip the ${name}, ask the maker first and wait for a clear yes; only then ${S('agents.mjs')} gate ${k} ${dir || ''} --approve.)`); process.exit(0); }
-    if (handed && s.stage.state !== 'done' && !STOPS[k]) { await trayFaults(s.folder, k, s.stage.note || s.stage.state); console.log(`\nstop  ${k} (${name}): handed in, but its check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}).\n(For the agent, not the maker: fix it and hand it in again with ${S('agents.mjs')} gate ${k} ${dir || ''}; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${dir || ''}.)`); process.exit(2); }
-    if (handed && !STOPS[k] && !every) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); if (k === 'edit') proj(['done', 'edit', s.folder]); if (go) console.log(`done  ${k} (${name}): handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`); continue; }
-    if (handed && go) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', k, ...(dir ? [dir] : []), ...(every ? ['--every'] : [])], { encoding: 'utf8' }); process.stdout.write('\n' + r.stdout + r.stderr); process.exit(r.status || 0); }
+    if (early && go) { R.evidence = `${k}: a Look line was set before its agent ran ("${lookLine(s.folder)}")`; R.next = `the ${name} checks it: ${cmdLine('brief', k)}`; console.log(`\nnext  ${k} (${name}) works now: the look "${lookLine(s.folder)}" was set before its agent ran, so the ${name} checks it against the idea and the library.\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again. To skip the ${name}, ask the maker first and wait for a clear yes; only then ${S('agents.mjs')} gate ${k} ${dir || ''} --approve.)`); process.exit(0); }
+    if (handed && s.stage.state !== 'done' && !STOPS[k]) { R.evidence = `${k}: handed in, but its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`; R.next = `the ${name} fixes it and hands it in: ${cmdLine('gate', k)}`; await trayFaults(s.folder, k, s.stage.note || s.stage.state); console.log(`\nstop  ${k} (${name}): handed in, but its check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}).\n(For the agent, not the maker: fix it and hand it in again with ${S('agents.mjs')} gate ${k} ${dir || ''}; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${dir || ''}.)`); process.exit(2); }
+    if (handed && !STOPS[k] && !every) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); if (k === 'edit') proj(['done', 'edit', s.folder]); R.evidence = `${k}: handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`; if (go) console.log(`done  ${k} (${name}): handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`); continue; }
+    if (handed && go) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', k, ...(dir ? [dir] : []), ...(every ? ['--every'] : [])], { encoding: 'utf8' }); process.stdout.write('\n' + r.stdout + r.stderr);
+      R.evidence = `${k}: handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`;
+      if (/YOUR OK NEEDED/.test(r.stdout)) { R.maker = `their OK at ${(STOPS[k] || [`the ${k} stage`])[0]}`; R.waiting = 'the maker for ' + R.maker; R.next = `the maker says yes (${cmdLine('gate', k)} --approve) or no (--redo "their words"), then agents.mjs go`; }
+      else R.next = `${(r.stdout + r.stderr).trim().split('\n')[0].slice(0, 160)}`;
+      process.exit(r.status || 0); }
     if (handed) {
       console.log(`${STOPS[k][0]}: the maker reviews it now.\n  ${S('agents.mjs')} gate ${k} ${dir || ''}`);
     } else if (go) {
-      if (busy(p, k)) console.log('\nwait  ' + busy(p, k));
+      const L = heldBy(s.folder, k); if (L) console.log(`\nwait  another chat is working this stage: ${G.refusal(L, k)}`);
+      R.next = `the ${name} works the ${k} stage: ${cmdLine('brief', k)}${(p.redo || {})[k] ? ` (the maker asked: ${p.redo[k]})` : ''}`;
       console.log(`\nnext  ${k} (${name}) works now.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n(For the agent, not the maker: ${S('agents.mjs')} brief ${k} ${dir || ''}; do it or give it to a subagent, hand it in with ${S('agents.mjs')} gate ${k} ${dir || ''}, then run ${S('agents.mjs')} go ${dir || ''}${every ? ' --every' : ''} again.)`);
     } else {
       console.log(`Agent ${s.stage.index} ${k} (${name}) works next.${(p.redo || {})[k] ? `\nThe maker asked: ${p.redo[k]}` : ''}\n  ${S('agents.mjs')} brief ${k} ${dir || ''}\nGive that brief to a subagent (Claude Code or OpenCode: the style-${k} agent), or follow it yourself.`);
     }
     process.exit(0);
   }
+  R.evidence = `every gate on the road approved (${first.road.length} stages)`; R.next = 'log the numbers at 7 and 28 days after posting (loop.mjs due lists them), then project.mjs learn';
   console.log(`Every gate is approved for "${p.title}". Log the numbers again in a week and a month, then: ${S('project.mjs')} learn`);
   process.exit(0);
+}
+// the recovery card (guides/long-runs.md): goal, done-when, the last evidence, the next step, who it waits on and the lease, in under 15 lines;
+// with it the heartbeat's fingerprint, taken after this run so the run's own writes are not counted as news next time
+function goCard(d, first, R) {
+  const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')), ap = p.approved || {}, road = first.road, idea = (first.brief || {})['The idea in one sentence'];
+  G.writeCard(path.join(d, G.CARD), `Card: ${p.title}`, { by: 'agents.mjs go', goal: `${idea && !/^\s*$/.test(idea) ? idea : p.title}, for ${p.for || 'the maker'}`,
+    done: `all ${road.length} stages on its road approved (${road.filter(x => ap[x]).length} so far), the last ${road.at(-1)}; posting stays the maker's`,
+    evidence: R.evidence, next: R.next || '-', waiting: R.waiting, lease: G.leaseLine(d) });
+  const fp = G.fingerprint(d); G.writeBeat(d, { fp: fp.all, pj: fp.pj, waiting: R.maker });
 }
 
 if (cmd === 'brief' && rest[0] === 'critic') {
@@ -196,7 +228,7 @@ if (cmd === 'brief' && rest[0] === 'critic') {
 if (cmd === 'brief' && rest[0] === 'watchdog') {
   const k = rest[1], dir = rest[2]; if (!k) { console.error(`Which stage does the watchdog review? ${S('agents.mjs')} brief watchdog <stage> <folder>`); process.exit(1); }
   const [, name, role] = agentOf('watchdog'), [, aname, , out] = agentOf(k), s = stage(k, dir), p = s.project;
-  save(s.folder, q => { q.working = { stage: 'watchdog:' + k, since: Date.now(), by: me }; });
+  const took = takeLease(s.folder, 'watchdog-' + k); if (took) console.log(took + '\n');
   const r = wdReview(k, s.folder);
   const L = [`# Agent 27: ${name} (watchdog), reviewing the ${k} stage (${aname})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s. Folder: ${s.folder}`, '', '## Your job', role, '', `Read first: guides/watchdog.md, then ${s.stage.guide} (what the ${aname} was held to).`, '', `## What the ${aname} handed in`, out, `Files: ${(s.stage.files || []).join(', ') || '(none)'}`, '', '## The review the checks already made (watchdog/' + k + '.md)', r.stdout.trim(), '', '## Now your own look', '- Open every file of the hand-in and read or watch all of it, not a sample. For a cut or an export: the cinema sheet, every flagged frame, then the whole thing at normal speed, then muted, then at publishing speed.', '- Answer every hard question in one line each under "## Notes" in watchdog/' + k + '.md. A question you cannot answer from the files is a refusal.', '- Notes a fixer can act on: timecode or file, what is wrong, what fixed looks like. Numbers, not adjectives.', '- The bar is a film the maker would put their name on with nothing to apologise for: a single stray frame, an unsourced number, a generic AI look or a skipped step is a refusal, however small, however late.', '', '## Your verdict (one of these, nothing else)', `- Pristine: ${S('watchdog.mjs')} verdict ${k} ${s.folder} --approve`, `- Anything less: ${S('watchdog.mjs')} verdict ${k} ${s.folder} --back "your notes" (it goes back to the ${aname}, and returns to you after the fix)`, '', '## Rules', '- You never fix the work yourself and never soften a refusal because time or credits are short.', '- You approve only a version you reviewed: the verdict is refused if the files changed after the review.', '- One simple command per call, as printed here. Report in three lines: what you checked (with numbers), what you refused, your verdict.'];
   console.log(L.join('\n')); process.exit(0);
@@ -242,15 +274,17 @@ if (cmd === 'brief') {
   if (!s.road.includes(k)) { console.error(`${k} is not on this project's road (${S('project.mjs')} road ${rest[1] || ''} --add ${k} if it needs it).`); process.exit(2); }
   const before = KEYS.slice(0, i).filter(x => s.road.includes(x) && !(p.approved || {})[x]);
   if (before.length && !o.force) { console.error(`Gate ${before[0]} is not approved yet. The maker approves it first (their command, not an agent's): ${S('agents.mjs')} gate ${before[0]} ${rest[1] || ''} --approve`); process.exit(2); }
-  if (busy(p, k) && !o.force) { console.error(busy(p, k)); process.exit(2); }
+  { const L = heldBy(s.folder, k); if (L && !o.force) { console.error(`Refused: another chat is working this stage. ${G.refusal(L, k)}`); process.exit(2); } }
   if (k === 'make') { // the look gate: no batch of pictures or renders before the plan is clean and one test still beside the references has the maker's yes
     const lg = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', s.folder], { encoding: 'utf8' });
     if (lg.status) { console.error(`The look gate refuses to start the make stage:\n${(lg.stdout + lg.stderr).trim()}\nThis is not skipped with --force: fix the plan, make one test still, put it beside the reference frames (lookgate.mjs test) and get the maker's yes (lookgate.mjs approve).`); process.exit(2); }
   }
-  save(s.folder, q => { q.working = { stage: k, since: Date.now(), by: me }; });
+  const took = takeLease(s.folder, k);
   spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'mark', s.folder], { encoding: 'utf8' }); // the token learner counts this stage from here
-  const L = [];
-  L.push(`# Agent ${i}: ${name} (${k})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
+  const L = [], card = G.cardText(path.join(s.folder, G.CARD), s.folder);
+  if (card) L.push('## Where the project stands (card.md: read this first)', '', ...card.split('\n').filter(l => !/^# /.test(l)), '');
+  if (took) L.push(took, '');
+  L.push(`# Agent ${i}: ${name} (${k})`, '',`Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
   L.push('## Your job', role, '', `Read first: ${s.stage.guide} (in the odysseus skill folder).`);
   if (Object.keys(s.brief).length) L.push('', '## The brief so far', ...Object.entries(s.brief).map(([a, b]) => `- ${a}: ${b}`));
   if (Object.keys(s.picks).length) L.push('', '## Picks logged so far (a pick the maker did not say is a default: mark it (default), never the maker\'s pick)',...Object.entries(s.picks).map(([a, b]) => `- ${a}: ${b}`));
@@ -294,7 +328,7 @@ if (cmd === 'brief') {
 
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
-  save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
+  for (const n of [k, 'watchdog-' + k]) G.release(d, n, { force: true }); // a hand-in, a yes or a no ends the work on that stage: its lease is given back
   if (o.approve) {
     const opn = (s.project.notes || []).filter(n => !n.done);
     if (o.force && (!wdOk(s.project, k, s) || opn.length)) { // a forced yes says why; the reason is logged where the maker sees it (watchdog/overrides.md, project.mjs status)
