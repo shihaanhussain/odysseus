@@ -9,6 +9,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // [id, name, kind, pipelines, commands that prove it is installed, what it fixes, what it gains, official link, problems it answers, test on one shot first]
 // kind: open = free, runs on the machine (open source unless its name says otherwise); online = a website or connector, free tier; paid = credits or a subscription
@@ -103,13 +104,17 @@ const found = c => spawnSync(WIN ? 'where' : 'which', [c], { stdio: 'ignore' }).
 // shortcut: open tools with no command (Python libraries) cannot be detected; they are listed as "ask the maker", upgrade with a python import check
 const allowed = { open: ['open'], online: ['open', 'online'], paid: ['open', 'paid'], mix: ['open', 'online', 'paid'] };
 
-// [tools here, tools missing ranked], from what the maker wants, the pipeline and any problem that keeps coming back
+// skills bundled inside Odysseus (vendor/<folder>/): always here, read in place, nothing to install
+export const BUNDLED = { anidoodle: 'anidoodle', mgstyles: 'mg-styles-15', makethefilm: 'make-the-film', unslop: 'unslop', hallmark: 'hallmark', papercraft: 'papercraft' };
+
+// [tools here, tools missing ranked, bundled tools that answer the problem], from what the maker wants, the pipeline and any problem that keeps coming back
 export function advise({ pipeline = 'all', make = 'mix', problem = '', has = found, connected = '' } = {}) {
   const kinds = allowed[make] || allowed.mix, conn = connected.toLowerCase();
   const fits = TOOLS.filter(t => (t[3] === 'all' || pipeline === 'all' || t[3].split(',').includes(pipeline)) && (kinds.includes(t[2]) || (problem && t[8].test(problem) && t[2] === 'open')));
-  const here = t => t[4].length ? t[4].some(has) : conn && t[1].toLowerCase().split(/[ ,()]+/).some(w => w.length > 3 && conn.includes(w));
+  const here = t => !!BUNDLED[t[0]] || (t[4].length ? t[4].some(has) : conn && t[1].toLowerCase().split(/[ ,()]+/).some(w => w.length > 3 && conn.includes(w)));
   const score = t => (problem && t[8].test(problem) ? 100 : 0) + (t[3] === 'all' ? 0 : 5) + (t[2] === 'open' ? 2 : 0) - t[9];
-  return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a))];
+  const inside = problem ? fits.filter(t => BUNDLED[t[0]] && t[8].test(problem)).sort((a, b) => score(b) - score(a)) : [];
+  return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a)), inside];
 }
 
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -124,8 +129,12 @@ if (pos[0] === 'test') {
   const [h3, m3] = advise({ has: c => c === 'git' }); ok(h3.some(t => t[0] === 'git') && !m3.some(t => t[0] === 'git'), 'an installed tool is not suggested');
   const [h4] = advise({ connected: 'Fish Audio', has: none }); ok(h4.some(t => t[0] === 'voice-online'), 'a connected tool counts as here');
   ok(!advise({ pipeline: 'code', has: none })[1].some(t => t[0] === 'flamenco'), 'a code film is not offered a Blender queue');
-  for (const [p, id] of [['my landing page looks vibe coded', 'unslop'], ['I want to edit my diagram by hand', 'excalidraw'], ['my code film has no story', 'makethefilm']])
-    ok(advise({ pipeline: 'code', make: 'mix', problem: p, has: none })[1][0][0] === id, `"${p}" puts ${id} first`);
+  ok(advise({ pipeline: 'code', make: 'mix', problem: 'I want to edit my diagram by hand', has: none })[1][0][0] === 'excalidraw', 'editing a diagram by hand puts Excalidraw first');
+  for (const [p, id] of [['my landing page looks vibe coded', 'unslop'], ['my code film has no story', 'makethefilm'], ['a hand-drawn doodle look', 'anidoodle'], ['a pop-up paper diorama', 'papercraft']]) {
+    const [h, m, inside] = advise({ pipeline: 'code', make: 'mix', problem: p, has: none });
+    ok(inside[0] && inside[0][0] === id && h.some(t => t[0] === id) && !m.some(t => t[0] === id), `"${p}": ${id} is bundled, here, and named first`);
+  }
+  for (const d of Object.values(BUNDLED)) ok(['LICENSE', 'SOURCE.md'].every(f => fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'vendor', d, f))), `vendor/${d} has its licence and SOURCE.md`);
   console.log('advise self-test: ok'); process.exit(0);
 }
 
@@ -133,8 +142,9 @@ let make = str('make'), pipeline = str('pipeline') || 'all';
 if (pos[0] && fs.existsSync(path.join(pos[0], 'project.json'))) { const p = JSON.parse(fs.readFileSync(path.join(pos[0], 'project.json'), 'utf8')); make = make || p.make || ''; pipeline = str('pipeline') || p.pipeline || pipeline; }
 const word = (make.toLowerCase().match(/open|online|paid|mix/) || [])[0] || (/ai/i.test(make) ? 'paid' : '');
 if (!word) console.log('How the maker wants to work is not known yet. Ask in the intake (paid AI, online tools, open source on their machine, or a mix); showing everything for now.\n');
-const [here, missing] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
+const [here, missing, inside] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
 const kindName = { open: 'free, runs on this computer', online: 'online, free tier', paid: 'paid' };
+if (inside.length) console.log(`Inside Odysseus for this, nothing to install:\n${inside.map(t => `  ${t[1]}: read vendor/${BUNDLED[t[0]]}/${t[0] === 'mgstyles' ? 'README.md and prompts/' : 'SKILL.md'} and follow it in place\n    gain: ${t[6]}`).join('\n')}\n`);
 console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
 if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }
 console.log(`\nMissing, most help first${str('problem') ? ` for "${str('problem')}"` : ''}:`);

@@ -600,7 +600,7 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   const C = decodeURIComponent(new URL('./coverage.mjs', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), cf = path.join(root, 'coverage test.json'), seed = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8'));
   const put = f => { const r = structuredClone(seed); f(r.rows); fs.writeFileSync(cf, JSON.stringify(r)); };
   const row = (o) => ({ repo: 'test/row', stars: 1, licence: 'MIT', tier: 'gap', theme: 'test', missing: 'x', status: 'built', abilities: [{ name: 'x', where: 'scripts/find.mjs' }], use: 'code', ...o });
-  put(() => {}); run('coverage: the seed is valid and every find is counted', /2451 finds: \d+ open/, C, '--file', cf, '--skill', skill);
+  put(() => {}); run('coverage: the seed is valid and every find is counted', /2458 finds: \d+ open/, C, '--file', cf, '--skill', skill);
   refuse('coverage: summit mode fails while finds are open', /open/, C, '--file', cf, '--skill', skill, '--summit');
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'scripts/nope.mjs' }] }))); refuse('coverage: a built find pointing at a missing file fails', /nope\.mjs/, C, '--file', cf, '--skill', skill);
   put(r => r.push(row({ abilities: [{ name: 'x', where: 'guides/models.md#No Such Heading' }] }))); refuse('coverage: a built find pointing at a missing guide heading fails', /No Such Heading/, C, '--file', cf, '--skill', skill);
@@ -1587,6 +1587,52 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     run('tracklook: tracks a moving box and writes the mp4', /wrote/, TL, clip, '--out', out, '--json', path.join(root, 'box.json'));
     T('tracklook: the tracked mp4 exists', () => fs.statSync(out).size > 1000);
   } else console.log('skip tracklook: no ffmpeg for the clip test');
+}
+{ // diagrams as a whiteboard: the same spec as an editable Excalidraw file, and a hand-drawn look for the SVG
+  const DX = path.join(root, 'diagram-sketch'); fs.mkdirSync(DX, { recursive: true });
+  const spec = { type: 'flow', title: 'How a letter crossed the sea', nodes: [{ id: 'w', label: 'Writer' }, { id: 'p', label: 'Port office' }, { id: 's', label: 'Ship' }, { id: 'r', label: 'Reader' }], links: [['w', 'p'], ['p', 's', 'six weeks'], ['s', 'r']], highlight: 's', palette: { ink: '#2b2118', paper: '#efe6d2', accent: '#b3341f' } };
+  const f = n => path.join(DX, n), read = n => { try { return fs.readFileSync(f(n), 'utf8') } catch { return '' } }, T = (name, ok) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name) };
+  fs.writeFileSync(f('spec.json'), JSON.stringify(spec));
+  run('diagram excalidraw: the spec becomes an editable whiteboard file', /4 shapes, 3 arrows/, S('diagram.mjs'), 'excalidraw', f('spec.json'), '--out', f('a.excalidraw'));
+  let X = null; try { X = JSON.parse(read('a.excalidraw')) } catch { }
+  const els = X?.elements || [], by = t => els.filter(e => e.type === t), ids = new Map(els.map(e => [e.id, e]));
+  const shapes = by('rectangle'), arrows = by('arrow'), texts = by('text');
+  T('diagram excalidraw: the file parses as Excalidraw with the paper as background', X?.type === 'excalidraw' && X.version === 2 && X.appState?.viewBackgroundColor === '#efe6d2' && X.files && typeof X.files === 'object');
+  T('diagram excalidraw: one shape per node, one arrow per link, a bound label in each shape and on the labelled link, the title free',
+    shapes.length === 4 && arrows.length === 3 && texts.filter(t => shapes.some(s => s.id === t.containerId)).length === 4 && texts.filter(t => arrows.some(a => a.id === t.containerId)).length === 1 && texts.filter(t => t.containerId == null && t.text === spec.title).length === 1
+    && ['Writer', 'Port office', 'Ship', 'Reader', 'six weeks'].every(w => texts.some(t => t.originalText === w)));
+  T('diagram excalidraw: every arrow binds to existing shapes and each shape lists its arrows and text back',
+    arrows.length > 0 && arrows.every(a => ['startBinding', 'endBinding'].every(k => { const s = ids.get(a[k]?.elementId); return s && s.type === 'rectangle' && (s.boundElements || []).some(b => b.id === a.id && b.type === 'arrow') }))
+    && shapes.every(s => (s.boundElements || []).every(b => ids.has(b.id)) && texts.some(t => t.containerId === s.id && s.boundElements.some(b => b.id === t.id && b.type === 'text')))
+    && texts.filter(t => t.containerId).every(t => (ids.get(t.containerId)?.boundElements || []).some(b => b.id === t.id)));
+  T('diagram excalidraw: the highlighted node is filled with the accent and the rest are not', shapes.filter(s => s.backgroundColor === '#b3341f').length === 1 && texts.find(t => t.originalText === 'Ship')?.containerId === shapes.find(s => s.backgroundColor === '#b3341f')?.id);
+  run('diagram excalidraw: the same spec again', /4 shapes/, S('diagram.mjs'), 'excalidraw', f('spec.json'), '--out', f('b.excalidraw'));
+  T('diagram excalidraw: the same spec writes a byte-identical file', read('a.excalidraw').length > 0 && read('a.excalidraw') === read('b.excalidraw'));
+  fs.writeFileSync(f('bad.json'), JSON.stringify({ ...spec, links: [...spec.links, ['s', 'nowhere']] }));
+  refuse('diagram excalidraw: a spec the check refuses is refused here too', /nowhere/, S('diagram.mjs'), 'excalidraw', f('bad.json'), '--out', f('bad.excalidraw'));
+  T('diagram excalidraw: a refused spec writes no file', !fs.existsSync(f('bad.excalidraw')));
+  // the hand-drawn look: optional, seeded, labels unchanged; the flat default stays as it was
+  run('diagram hand: --hand yes draws the SVG hand-drawn', /4 nodes, 3 links/, S('diagram.mjs'), 'draw', f('spec.json'), '--out', f('hand.svg'), '--hand', 'yes');
+  run('diagram hand: the flat default still draws', /4 nodes, 3 links/, S('diagram.mjs'), 'draw', f('spec.json'), '--out', f('flat.svg'));
+  run('diagram hand: the hand look again', /4 nodes/, S('diagram.mjs'), 'draw', f('spec.json'), '--out', f('hand2.svg'), '--hand', 'yes');
+  { const h = read('hand.svg'), fl = read('flat.svg'), open = (h.match(/<g[\s>]/g) || []).length, close = (h.match(/<\/g>/g) || []).length;
+    T('diagram hand: the hand SVG is well formed, one group per node, every label kept, and two wobbly strokes in place of each line',
+      /^<svg[^>]*viewBox/.test(h) && h.trim().endsWith('</svg>') && open === close && (h.match(/<g data-node=/g) || []).length === 4 && !/<line /.test(h) && (h.match(/<path /g) || []).length >= 2 * (4 * 4 + 3)
+      && ['Writer', 'Port office', 'Ship', 'Reader', 'six weeks'].every(w => h.includes('>' + w + '<')) && !/drop-shadow|feDropShadow|linearGradient/.test(h));
+    T('diagram hand: the hand SVG differs from the flat one and is the same twice', h && h !== fl && h === read('hand2.svg'));
+    const crypto = createRequire(import.meta.url)('crypto');
+    T('diagram hand: the flat default is unchanged byte for byte', crypto.createHash('sha1').update(fl).digest('hex') === '4750c3f5b1e352bbe0ad8a408e44105a50f53271'); }
+  run('diagram test: its own self test passes', /passed/, S('diagram.mjs'), 'test');
+}
+{ // bundled skills: each runs inside Odysseus from vendor/<name>/, keeps its licence and source, and the advisor names it first for its problem
+  const V = path.join(skill, 'vendor'), T = (name, ok) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name) };
+  const names = ['anidoodle', 'hallmark', 'make-the-film', 'mg-styles-15', 'papercraft', 'unslop'];
+  for (const n of names) {
+    const d = path.join(V, n), src = (() => { try { return fs.readFileSync(path.join(d, 'SOURCE.md'), 'utf8') } catch { return '' } })();
+    T(`bundled ${n}: its instructions, its licence and a SOURCE.md with the upstream commit`, fs.existsSync(path.join(d, n === 'mg-styles-15' ? 'README.md' : 'SKILL.md')) && fs.existsSync(path.join(d, 'LICENSE')) && /Commit: [0-9a-f]{40}/.test(src) && /Licence: /.test(src));
+  }
+  run('advisor: bundled skills count as here and are named first for their problem', /advise self-test: ok/, S('advise.mjs'), 'test');
+  run('advisor: a vibe-coded page is sent to the bundled unslop, nothing to install', /Inside Odysseus for this, nothing to install:\s+unslop[^\n]*read vendor\/unslop\/SKILL\.md/, S('advise.mjs'), '--pipeline', 'code', '--make', 'mix', '--problem', 'my landing page looks vibe coded');
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.

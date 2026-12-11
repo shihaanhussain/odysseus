@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.102.0
+
+- **Other people's best skills now run inside Odysseus.** Six free skills are bundled in `vendor/`, each as it is upstream, with its licence, its NOTICE where it has one and a `SOURCE.md` naming the commit; nothing to install. Each passed `toolbox.mjs vet` with no high risk.
+  - anidoodle (hand-drawn films as code), papercraft (pop-up paper worlds), Hallmark (new pages that look designed), unslop (AI-looking pages and screens redesigned pass by pass), make-the-film (the working loop for films written as code), and the prompts, template and rubric of mg-styles-15 (fifteen motion-design styles; its demo videos stay upstream).
+  - The tool advisor (`advise.mjs --problem`) counts them as here and names the bundled one first: "Inside Odysseus for this, nothing to install". SKILL.md lists them.
+- **Excalidraw.** `diagram.mjs excalidraw` writes a diagram as an Excalidraw file to change by hand at excalidraw.com, then `drawon.mjs` draws it on screen; `--hand yes` gives any diagram a sketched look. The flat look is unchanged byte for byte.
+- **make-the-film's working loop** in `guides/code-film.md`: a subject where things happen, the film in two sentences, the biggest doubt tested first, a workprint with sound early, and why a finished film handed to the model gets copied.
+- **unslop's method** in `guides/no-slop.md`, "Pages and screens"; **Open Design** (the free local design workspace app) in the engines table and the advisor.
+- The link check skips `vendor/` (upstream files link to parts that stay upstream); the key and private-path check still covers it. CC-BY-4.0 counts as a permissive licence in the coverage check.
+- Coverage: 7 new finds (theme sketch), all built and waiting for a real try; Hallmark now points at its bundled copy.
+
 ## 3.101.0
 
 - **The maker's own footage** (the footage theme of the gap report, all 17 finds). New guide `guides/footage.md`, ideas only from the finds:
