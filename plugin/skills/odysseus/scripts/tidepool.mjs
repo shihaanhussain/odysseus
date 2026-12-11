@@ -207,5 +207,5 @@ async function main() {
   if (a._.length) fail('test takes no names');
   return test(a);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url)))
   main().catch(e => { console.error('tidepool: ' + (e instanceof Refuse ? e.message : e.message || String(e))); process.exit(1) });

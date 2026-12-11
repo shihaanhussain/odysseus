@@ -364,4 +364,4 @@ async function main() {
   if (cmd === 'test') return test();
   refuse(USE);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { if (e && e.refuse) { console.error(e.message); process.exit(1) } throw e });
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) main().catch(e => { if (e && e.refuse) { console.error(e.message); process.exit(1) } throw e });

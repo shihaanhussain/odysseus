@@ -508,7 +508,7 @@ async function selfTest() {
   console.log(`ascii self-test: ${pass} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   const usage = 'node scripts/ascii.mjs make <photo> --out <folder> | still <photo> --out art.png [--txt art.txt] | lens --text "<text or file>" --out <folder> | test';
   if (cmd === 'test') await selfTest();

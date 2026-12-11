@@ -30,12 +30,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 import { scenePage, filmShell, Refuse, fail, parseFlags, num, oneOf, sizeOf, validParams, patch, wavBuffer, isMain } from './livefilm.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), skill = path.join(here, '..');
 export const VENDOR = path.join(skill, 'vendor', 'cardia-survey');
 export const MODEL = path.join(VENDOR, 'assets', 'heart.glb');
-const THREE_FILE = path.join(skill, 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js'), ADDONS = path.join(skill, 'vendor', 'three-addons');
+const THREE_FILE = threePath(), ADDONS = path.join(skill, 'vendor', 'three-addons');
 export const CREDIT = '"Realistic Human Heart" by neshallads (sketchfab.com/neshallads), CC BY 4.0';
 const SR = 44100;
 
@@ -171,13 +172,14 @@ export function config(list) {
     if (!fs.existsSync(model) || !fs.statSync(model).isFile()) fail(`--model: file not found: ${model}`);
     const head = Buffer.alloc(4), fd = fs.openSync(model, 'r'); fs.readSync(fd, head, 0, 4, 0); fs.closeSync(fd);
     if (head.toString('latin1') !== 'glTF') fail(`--model must be a binary glTF (.glb) file; ${path.basename(model)} is not one`);
-  } else if (!fs.existsSync(MODEL)) fail(`the bundled heart is missing (${MODEL}); give your own with --model <file.glb>`);
+  } else if (!fs.existsSync(MODEL)) fail(`the bundled heart model is not in this copy of Odysseus (vendor/cardia-survey/assets/heart.glb; installed plugins leave it out): give your own with --model <file.glb>, or get the full repo: git clone https://github.com/shihaanhussain/odysseus`);
   const cfg = {
     out: a.out, bpm: num(a.bpm, '--bpm', 40, 180, 68), scan: oneOf(a.scan, '--scan', ['survey', 'hold', 'off'], 'survey'), region: num(a.region, '--region', 1, 6, 1, true),
     hud: yesNo(a.hud, '--hud', true), sound: yesNo(a.sound, '--sound', true), model, w, h, seconds: num(a.seconds, '--seconds', 1, 600, 12), fps: num(a.fps, '--fps', 1, 120, 24, true),
     seed: num(a.seed, '--seed', 0, 4294967295, 1, true), warmup: num(a.warmup, '--warmup', 0, 60, 1), live: oneOf(a.interactive, '--interactive', ['yes', 'no'], 'no') === 'yes',
   };
-  for (const f of [THREE_FILE, path.join(ADDONS, 'loaders', 'GLTFLoader.js')]) if (!fs.existsSync(f)) fail(`three.js is missing at ${f}; the vendor folders must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
+  for (const f of [path.join(ADDONS, 'loaders', 'GLTFLoader.js')]) if (!fs.existsSync(f)) fail(`three.js is missing at ${f}; the vendor folders must be complete`);
   return cfg;
 }
 export async function make(list) {

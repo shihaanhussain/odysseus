@@ -23,11 +23,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 
 class Refuse extends Error { constructor(m, exit = 1) { super(m); this.exit = exit } }
 const fail = m => { throw new Refuse(m) };
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const THREE_FILE = path.join(here, '..', 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js');
+export const THREE_FILE = threePath();
 
 // ---------- the loop: the only way time reaches the scene ----------
 // f = (t / seconds) % 1, so t = seconds lands on exactly the same numbers as t = 0
@@ -472,7 +473,7 @@ function make(kind, f) {
   const turns = +(f.turns || 1); if (!Number.isInteger(turns) || turns < 1) fail('--turns must be a whole number, 1 or more, so the loop closes');
   const seed = +(f.seed || 1); if (!Number.isInteger(seed)) fail('--seed must be a whole number');
   const [w, h] = size(f.size, '1080x1920');
-  if (!fs.existsSync(THREE_FILE)) fail(`three.js is missing at ${THREE_FILE}; the vendor/anidoodle folder must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
   const { html, pal, cfg } = page(kind, { seconds, w, h, seed, turns, palette: f.palette, atmosphere: yesno(f.atmosphere, 'atmosphere'), clouds: yesno(f.clouds, 'clouds') });
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);
   const scripts = posix(path.relative(process.cwd(), here) || '.');

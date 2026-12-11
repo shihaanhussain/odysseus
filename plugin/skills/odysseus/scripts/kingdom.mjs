@@ -150,7 +150,7 @@ window.film.ready = boot().then(() => draw(0));
 }
 
 export function page() {
-  if (!fs.existsSync(FILE)) fail(`the bundled kingdom page is missing (${FILE})`);
+  if (!fs.existsSync(FILE)) fail(`the kingdom page is not in this copy of Odysseus (vendor/annals-kingdom/index.html; installed plugins leave it out): get the full repo: git clone https://github.com/shihaanhussain/odysseus`);
   let src = fs.readFileSync(FILE, 'utf8');
   for (const [what, a, b] of PATCHES) {
     const n = typeof a === 'string' ? src.split(a).length - 1 : (src.match(new RegExp(a.source, 'g')) || []).length;
@@ -263,5 +263,5 @@ async function main() {
   if (a._.length) fail('test takes no names');
   return test(a);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url)))
   main().catch(e => { console.error('kingdom: ' + (e instanceof Refuse ? e.message : e.message || String(e))); process.exit(1) });

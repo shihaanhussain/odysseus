@@ -39,6 +39,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 
@@ -405,7 +406,7 @@ export function camPath(spec, v, { seconds = 12, height = 120 } = {}) {
   return { ...P, pts, fwd: [dx / L, dz / L] };
 }
 
-export const THREE_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js');
+export const THREE_FILE = threePath();
 // the live settings of the film page (window.film.params / set): a pure state, so draw(t) stays a function of t and params
 export function flyState(base, p = {}) {
   const P = JSON.parse(JSON.stringify(base.path)), look = p.look ?? base.look, height = +(p.height ?? base.height), turn = +(p.turn ?? (P.turn || 0.5));
@@ -601,7 +602,7 @@ function flyover(a) {
   if (!(seconds > 0 && seconds <= 600)) throw new Use('--seconds is the length, above 0 and up to 600');
   if (!(height > 1 && height < 5000)) throw new Use('--height is the camera height in metres, 1 to 5000');
   const data = readOsm(o._[0]), vo = voxOpts(o, data, 'voxel');
-  if (!fs.existsSync(THREE_FILE)) throw new Use(`three.js is missing at ${THREE_FILE}: the vendor/anidoodle folder must be complete`);
+  if (!findThree()) throw new Use(THREE_MISSING);
   // the page lays snow itself (the look is live there), so its grid is the dry one
   const v = { ...voxelize(data, { ...vo, look: vo.look === 'snow' ? 'day' : vo.look }), look: vo.look }, P = camPath(o.path || 'orbit', v, { seconds, height });
   fs.mkdirSync(o.out, { recursive: true });

@@ -476,6 +476,9 @@ export const ROUTES = [
   ['ocean waves underwater', 'ocean'], ['airliner taking off', 'airliner'], ['evolving creatures', 'tidepool'], ['rivers carve mountains', 'terrain-rivers'],
   ['planet spinning', 'planet'], ['logo reveal from dots', 'blinkreveal'], ['ascii portrait', 'ascii'], ['koi pond', 'scene'], ['how big is a size comparison', 'scale'],
   ['a looping silk background', 'bgloop'], ['a pop-up paper diorama of a village', 'papercraft'], ['a flowchart of how a bill becomes law', 'diagram'],
+  ['visuals that pulse with my track', 'audioviz'], ['a heart beating on a medical monitor', 'heart'], ['a fantasy realm whose history plays out', 'kingdom'],
+  ['what happens inside chatgpt when I type', 'llmatlas'], ['adam and sgd racing down a loss valley', 'losslands'], ['what colour is the moon behind smoke', 'mie-moon'],
+  ['a drone shot flying over endless mountains', 'terrainviewer'], ['a little island made of wool', 'yarn'],
 ];
 export const NOTHING = ['bake a chocolate cake', 'file my tax return', 'translate my email into French', 'a love song with guitar', 'fix my car brakes'];
 const pick = (req, want) => { const top = rank(req)[0]; if (!top) return null; const e = top.e; return e.id === want || e.tool === want + '.mjs' || e.bundled === want ? want : e.id };
@@ -553,7 +556,7 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
   if (failed) process.exitCode = 1;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2), a = opts(rest);
   try {

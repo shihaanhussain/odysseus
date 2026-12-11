@@ -334,6 +334,7 @@ body.tw-film .kbd-btn, body.tw-film .drawer, body.tw-film .hint { display: none 
 .welcome, .loader { display: none !important; }`;
 
 export function page(values, opts) {
+  if (!['three.module.min.js', 'three.core.min.js'].every(f => fs.existsSync(path.join(APP, 'js', 'vendor', f)))) die('The typewriter\'s three.js (vendor/platen/js/vendor/three.module.min.js and three.core.min.js) is not in this copy of Odysseus (installed plugins leave it out): get the full repo: git clone https://github.com/shihaanhussain/odysseus');
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const head = /<link rel="preconnect"[\s\S]*?<script type="importmap">[\s\S]*?<\/script>/.exec(html);
   const body = /<body[^>]*>([\s\S]*?)<script type="module" src="js\/app\.js"><\/script>/.exec(html);

@@ -28,11 +28,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 import { scenePage, filmShell, Refuse, fail, parseFlags, num, oneOf, sizeOf, validParams, patch, isMain } from './livefilm.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), skill = path.join(here, '..');
 export const VENDOR = path.join(skill, 'vendor', 'yarn-world');
-const THREE_FILE = path.join(skill, 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js'), ADDONS = path.join(skill, 'vendor', 'three-addons');
+const THREE_FILE = threePath(), ADDONS = path.join(skill, 'vendor', 'three-addons');
 export const PALETTES = ['meadow', 'winter', 'autumn', 'dusk'];
 export const KNIT_S = 9.5; // s from the pull to the finished world (weave.js: 1.0 reel + 6.8 front + landing)
 
@@ -143,11 +144,14 @@ export function make(list) {
     orbit: yesNo(a.orbit, '--orbit', true), dof: yesNo(a.dof, '--dof', true), seconds: num(a.seconds, '--seconds', 1, 600, 12), w, h, fps: num(a.fps, '--fps', 1, 120, 24, true),
     warmup: num(a.warmup, '--warmup', 0, 60, 1), live: oneOf(a.interactive, '--interactive', ['yes', 'no'], 'no') === 'yes',
   };
-  for (const f of [THREE_FILE, path.join(ADDONS, 'misc', 'Timer.js'), path.join(VENDOR, 'src', 'main.js')]) if (!fs.existsSync(f)) fail(`missing ${f}; the vendor folders must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
+  for (const f of [path.join(ADDONS, 'misc', 'Timer.js'), path.join(VENDOR, 'src', 'main.js')]) if (!fs.existsSync(f)) fail(`missing ${f}; the vendor folders must be complete`);
   const r = build(cfg);
   fs.mkdirSync(cfg.out, { recursive: true }); const file = path.join(cfg.out, 'film.html'); fs.writeFileSync(file, r.html);
   return [`wrote ${file} and ${path.join(cfg.out, 'yarn')} (${w}x${h}, ${cfg.seconds} s at ${cfg.fps} fps, progress ${cfg.progress}, palette ${cfg.palette}, seed ${cfg.seed}, orbit ${cfg.orbit ? 'yes' : 'no'}, dof ${cfg.dof ? 'yes' : 'no'}${cfg.live ? ', interactive: own clock, pokes and thread pulls' : ''})`,
     cfg.progress === 0 && !cfg.live ? `the knit-in starts at 0.5 s and finishes near ${(0.5 + KNIT_S).toFixed(1)} s` : '',
+    // films are silent anyway; only the live page plays the ambience, and an installed plugin leaves those files out
+    cfg.live && ['amb-birds', 'amb-river', 'amb-wind'].some(n => !fs.existsSync(path.join(VENDOR, 'public', 'sfx', n + '.mp3'))) ? 'note: the ambience (vendor/yarn-world/public/sfx/amb-*.mp3) is not in this copy of Odysseus (installed plugins leave it out), so the live page plays without birds, river and wind. For them, get the full repo: git clone https://github.com/shihaanhussain/odysseus' : '',
     `render: node ${posix(path.relative(process.cwd(), here) || '.')}/render.mjs "${posix(file)}" "${posix(path.join(cfg.out, 'yarn.mp4'))}" --fps ${cfg.fps} --shape ${w}x${h}`].filter(Boolean).join('\n');
 }
 

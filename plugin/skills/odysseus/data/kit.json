@@ -382,6 +382,96 @@
       "notes": "arrives with 3.104.0. A small sample (16 to 64 px) works best."
     },
     {
+      "id": "audioviz", "tool": "audioviz.mjs", "name": "Music visualiser",
+      "makes": "a 3D particle visualiser that moves to a song (bass, beats, highs), analysed offline so the same song gives the same film",
+      "words": ["music visualiser", "music visualizer", "audio visualiser", "audio visualizer", "visualiser", "visualizer", "sound reactive", "audio reactive", "music reactive", "beat reactive", "reacts to music", "moves to the music", "dance to the beat", "pulse to the beat", "song visual", "visuals for my song", "visuals for a track", "spotify canvas", "lyric video background", "particles to music", "equaliser", "equalizer", "spectrum", "dj visuals", "vj loop", "phase viz", "music video background", "pulse", "visuals"],
+      "command": "node scripts/audioviz.mjs analyse {song} --fps 30 --out {out}/song.features.json && node scripts/audioviz.mjs make {out}/song.features.json --out {out} --look {look=neon} --seconds auto --size 1080x1920 --seed 1",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "7g3n/phase-viz (MIT), bundled at vendor/phase-viz",
+      "needs": ["ffmpeg"],
+      "notes": "needs a song (--song <file>); WAV is read directly, mp3 and the rest need ffmpeg. Looks: neon, minimal, glitch, organic. A film grade sits on top by default so it reads on a phone; --faithful yes keeps phase-viz's own look exactly. The film is silent: make prints the ffmpeg line that puts the song back under it. --interactive yes adds a Play button driven by the live song."
+    },
+    {
+      "id": "heart", "tool": "heart.mjs", "name": "Beating heart scan",
+      "makes": "a photoreal human heart beating under a sci-fi scanner HUD, six regions locked one by one with a live ECG, and its own sound",
+      "words": ["beating heart", "heart beating", "human heart", "heart anatomy", "anatomical heart", "realistic heart", "heart scan", "heart scanner", "scanning a heart", "heartbeat", "heart rate", "ecg", "ekg", "cardiac", "cardiology", "medical scan", "medical hud", "anatomy hud", "sci fi scanner", "body scan", "aorta", "ventricle", "lub dub", "cardia survey"],
+      "command": "node scripts/heart.mjs make --out {out} --bpm {bpm=68} --scan {scan=survey} --seconds 12 --size 1920x1080 --seed 1",
+      "outputs": ["film", "interactive", "sound"], "interactive": true, "params": true,
+      "source": "carolinacherry/cardia-survey (MIT code), bundled at vendor/cardia-survey; the heart model is CC BY 4.0",
+      "needs": ["browser"],
+      "notes": "the bundled heart is \"Realistic Human Heart\" by neshallads (sketchfab.com/neshallads), CC BY 4.0: credit it in any film that shows it. --scan survey, hold (with --region 1-6) or off; --hud no shows the heart alone; --model takes your own .glb. heart.wav (the page's own synthesised sound) needs Chrome or Edge; --sound no skips it. Not a medical model."
+    },
+    {
+      "id": "kingdom", "tool": "kingdom.mjs", "name": "Living medieval kingdom",
+      "makes": "a medieval realm on a painted 3D map whose history writes itself (harvests, plagues, dynasties, wars, a dragon) into a chronicle",
+      "words": ["medieval kingdom", "medieval kingdom simulation", "kingdom simulation", "living kingdom", "fantasy kingdom", "fantasy map", "medieval map", "realm map", "kingdom map", "medieval world", "castles and towns", "kings and dynasties", "dynasty", "chronicle", "royal chronicle", "civil war", "plague", "middle ages", "history simulation", "world history generator", "dragon attack", "heraldry", "annals", "game of thrones map", "worldbuilding", "realm", "fantasy realm", "history plays out"],
+      "command": "node scripts/kingdom.mjs make --out {out} --seed {seed=1} --seconds 20 --years-per-second 1 --size 1920x1080 --view {view=both}",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "emollick/annals-kingdom (MIT), bundled at vendor/annals-kingdom",
+      "needs": ["nothing"],
+      "notes": "an invented realm, not real history; the same seed gives the same history. --view map, chronicle or both. A jump back forges the world again from the seed and replays the history, so scrubbing backwards is slow; the picture can differ by a level in a few pixels between runs (GPU rounding)."
+    },
+    {
+      "id": "llmatlas", "tool": "llmatlas.mjs", "name": "How an LLM works",
+      "makes": "a language model explained on screen: tokens flowing through layers, attention links, quantization FP32 to INT4 and temperature sampling",
+      "words": ["how chatgpt works", "explain how chatgpt works", "how ai works", "how llms work", "llm explainer", "large language model", "language model", "transformer", "attention", "self attention", "attention heads", "tokens", "tokenizer", "tokenization", "next token", "next word prediction", "quantization", "quantisation", "int4", "temperature sampling", "neural network layers", "gpt", "chatbot inside", "ai explainer", "llm atlas", "chatgpt", "llm", "inside chatgpt", "inside an ai"],
+      "command": "node scripts/llmatlas.mjs make --out {out} --stage {stage=all} --text \"{text=The cat sat on the warm mat}\" --seconds 16 --size 1920x1080 --seed 1",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "engineering87/llm-atlas (MIT), bundled at vendor/llm-atlas",
+      "needs": ["nothing"],
+      "notes": "illustrative, not a real network (fixed weights, a six-number embedding); the tokenizer is approximate and only the first 21 tokens enter. Stages: tokens, attention, quantization, sampling, all; all gives each stage a quarter of --seconds, so keep it at about 16 s or more."
+    },
+    {
+      "id": "losslands", "tool": "losslands.mjs", "name": "Optimisers on loss surfaces",
+      "makes": "gradient descent and its cousins (SGD, momentum, Adam, RMSprop) rolling over famous loss surfaces, each path drawn with the formula and the paper",
+      "words": ["gradient descent", "gradient descent animation", "loss landscape", "loss surface", "optimizer", "optimiser", "optimizers compared", "adam vs sgd", "adam optimizer", "sgd", "momentum", "rmsprop", "rosenbrock", "himmelblau", "rastrigin", "saddle point", "local minimum", "global minimum", "finding the minimum", "how neural networks learn", "machine learning training", "learning rate", "ball rolling downhill"],
+      "command": "node scripts/losslands.mjs make {surface=rosenbrock} --out {out} --optimizers sgd,momentum,adam,rmsprop --steps 300 --seconds 10 --size 1920x1080 --view 3d",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "hematteo/atlas-of-loss-surfaces (MIT), the surfaces' formulas, windows and papers; our own code",
+      "needs": ["nothing"],
+      "notes": "two-dimensional test surfaces, not a real network's loss; full-batch steps with no noise. Surfaces from losslands.mjs list (rosenbrock, himmelblau, rastrigin, ackley, camel, saddle, staircase, lora, igr); --view contour for a flat map; the citation goes on screen."
+    },
+    {
+      "id": "mie-moon", "tool": "mie.mjs", "name": "Moon through cloud droplets (Mie scattering)",
+      "makes": "a moon seen through cloud droplets that grow over the clip, its colour computed by Mie scattering per frame, with a row of small moons for each step",
+      "words": ["why is the moon red", "red moon", "blue moon", "moon colour", "moon color", "coloured moon", "moon through clouds", "moon through haze", "moon through smoke", "mie scattering", "light scattering", "why is the sky blue", "why sunsets are red", "cloud droplets", "droplet size", "smoke and haze colour", "rayleigh scattering", "atmosphere colour", "what colour is the moon", "smoke", "wildfire smoke"],
+      "command": "node scripts/mie.mjs moon --out {out} --from 100 --to 3000 --seconds 10 --depth 2 --size 1080x1920",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "bsumlin/PyMieScatt (MIT), Mie.py ported; CIE 1931 and D65 tables",
+      "needs": ["nothing"],
+      "notes": "spheres of one size in one thin cloud (Beer-Lambert), daylight D65 as the light; a teaching picture, not a sky render. --from and --to are droplet diameters in nm; --m is the refractive index (1.33 water)."
+    },
+    {
+      "id": "mie-colour", "tool": "mie.mjs", "name": "Mie scattering numbers",
+      "makes": "the colour of daylight after a cloud of droplets of one size, and what each band kept, as numbers (mie.mjs q gives Qext, Qsca, Qabs, g)",
+      "words": ["mie colour numbers", "droplet colour value", "scattering efficiency", "extinction efficiency", "qext", "mie calculator", "colour of light through droplets"],
+      "command": "node scripts/mie.mjs colour --diameter {diameter=800} --depth 1 --json",
+      "outputs": ["data"], "interactive": false, "params": false,
+      "source": "bsumlin/PyMieScatt (MIT), Mie.py ported; CIE 1931 and D65 tables",
+      "needs": ["nothing"],
+      "notes": "writes no file: prints JSON (sRGB colour, the hue at full brightness, each band kept). node scripts/mie.mjs q --m 1.33 --wavelength 550 --diameter 1000 --json gives the efficiencies for one wavelength."
+    },
+    {
+      "id": "terrainviewer", "tool": "terrainviewer.mjs", "name": "Live procedural terrain",
+      "makes": "invented land drawn live on the GPU (ridges, biomes, snow line, sea): one board, endless ground for a fly-over, or a whole world from space",
+      "words": ["fly over mountains", "flying over mountains", "mountain flyover", "terrain flyover", "fly over terrain", "fly over land", "drone over mountains", "endless terrain", "infinite terrain", "procedural terrain", "procedural landscape", "generated landscape", "fantasy landscape", "made up landscape", "mountain range", "snowy peaks", "valleys and peaks", "island from above", "landscape from above", "planet from orbit terrain", "terrain viewer", "minecraft like world", "endless mountains", "drone shot", "flying over", "fly over"],
+      "command": "node scripts/terrainviewer.mjs make --out {out} --mode {mode=infinite} --path flyover --seed 1337 --height 560 --seconds 12 --size 1920x1080",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "ZyFou/ProceduralTerrains (MIT), the runtime library, bundled at vendor/procedural-terrains",
+      "needs": ["browser"],
+      "notes": "needs WebGL2 on the graphics card: render with FILM_GPU=1 (software GL takes minutes to compile the shaders and the page freezes). Invented land only; for real places or Blender use terrain-real or terrain-gen. Modes: tile, infinite, planet; paths: orbit, flyover, still."
+    },
+    {
+      "id": "yarn", "tool": "yarn.mjs", "name": "Knitted yarn island",
+      "makes": "a ball of yarn that knits itself into a little island (river, bridge, house, trees, sheep, kite) stitch by stitch, then comes alive",
+      "words": ["knitted world", "knitted island", "knitting", "knitted", "knit", "yarn", "wool", "woolly", "crochet", "made of yarn", "made of wool", "yarn world", "ball of yarn", "stitch by stitch", "cosy diorama", "cozy diorama", "felt world", "handmade world", "craft world", "knitted sheep"],
+      "command": "node scripts/yarn.mjs make --out {out} --palette {palette=meadow} --progress 0 --seconds 12 --size 1920x1080 --seed 1",
+      "outputs": ["film", "interactive"], "interactive": true, "params": true,
+      "source": "krisyangdev/yarn-world (MIT; sounds CC0), bundled at vendor/yarn-world",
+      "needs": ["nothing"],
+      "notes": "one island whose layout stays the same (the seed changes only the live motion); palettes meadow, winter, autumn, dusk. The knit-in takes about 9.5 s from --progress 0. No sound in the film; the CC0 sounds play only with --interactive yes."
+    },
+    {
       "id": "anidoodle", "tool": null, "bundled": "anidoodle", "name": "Hand-drawn films as code",
       "makes": "hand-drawn looking illustrations, loops and films with their score, written as code in 32 styles",
       "words": ["hand drawn", "hand-drawn", "doodle", "sketchy", "scribble", "line boil", "pencil look", "marker look", "drawn animation", "illustrated explainer"],

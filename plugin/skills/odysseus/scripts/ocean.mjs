@@ -30,11 +30,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 
 class Refuse extends Error { constructor(m, exit = 1) { super(m); this.exit = exit } }
 const fail = m => { throw new Refuse(m) };
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const THREE_FILE = path.join(here, '..', 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js');
+export const THREE_FILE = threePath();
 export const OCEAN_FILE = path.join(here, '..', 'vendor', 'abyssal-ocean', 'index.html');
 const G = 9.81;
 
@@ -356,7 +357,7 @@ export function options(f) {
 function make(f) {
   if (!f.out) fail('--out <folder> is needed: node scripts/ocean.mjs make --out <folder>');
   const o = options(f);
-  if (!fs.existsSync(THREE_FILE)) fail(`three.js is missing at ${THREE_FILE}; the vendor/anidoodle folder must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
   if (!fs.existsSync(OCEAN_FILE)) fail(`the ocean page is missing at ${OCEAN_FILE}; the vendor/abyssal-ocean folder must be complete`);
   const { html, cfg } = page(o);
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);

@@ -35,6 +35,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findThree, THREE_MISSING } from './three-path.mjs';
 
 class Refuse extends Error { }
 const fail = m => { throw new Refuse(m) };
@@ -140,8 +141,8 @@ export function shim(W, o) {
 
 // ---------- the offline libraries ----------
 function threeScript() {
-  const f = [path.join(skill, 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js'), path.join(skill, 'node_modules', 'three', 'build', 'three.module.js')].find(p => fs.existsSync(p));
-  if (!f) fail('three.js is not in this copy of the skill (vendor/anidoodle/engine/vendor/three or node_modules/three); run npm install in the skill folder');
+  const f = findThree();
+  if (!f) fail(THREE_MISSING);
   let src = fs.readFileSync(f, 'utf8');
   const m = src.match(/\nexport\s*\{([^}]*)\};?\s*$/);
   if (!m || /^\s*import\s/m.test(src)) fail('the bundled three.js is not one self-contained module, so it cannot be turned into a plain script');
@@ -246,7 +247,7 @@ export function wrap(a) {
   if (a._.length > 1) fail(`wrap takes one page, not "${a._.join(' ')}"`);
   const sc = SCENES[src];
   const file = sc ? sc.file : path.resolve(src);
-  if (!fs.existsSync(file)) fail(sc ? `the bundled scene ${src} is missing (${file})` : `page not found: ${file}`);
+  if (!fs.existsSync(file)) fail(sc ? `the bundled scene ${src} is not in this copy of Odysseus (${path.relative(skill, file).replace(/\\/g, '/')}; installed plugins leave it out): get the full repo: git clone https://github.com/shihaanhussain/odysseus, or wrap your own page.html` : `page not found: ${file}`);
   if (!sc && !/\.html?$/i.test(file)) fail(`the page must be an .html file, not ${path.basename(file)}`);
   const seconds = num(a.seconds, '--seconds', 0.1, 3600, 10), fps = num(a.fps, '--fps', 1, 120, 24), warmup = num(a.warmup, '--warmup', 0, 600, 2);
   const seed = num(a.seed, '--seed', 0, 4294967295, 1);
@@ -375,5 +376,5 @@ async function main() {
   if (a._.length) fail('test takes no names');
   return test(a);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url)))
   main().catch(e => { console.error('scene: ' + (e instanceof Refuse ? e.message : e.message || String(e))); process.exit(1) });

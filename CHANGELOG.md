@@ -1,5 +1,48 @@
 # Changelog
 
+## 3.105.0
+
+- **Code-made scenes and interactive videos from a plain request** (29 open-source repos sent by the maker, each bundled in `vendor/` with its licence, a `SOURCE.md` and a pinned commit). New guide `guides/scenes.md`.
+  - **The kit.** `scripts/kit.mjs` with `data/kit.json` (53 scenes) answers plain requests.
+    - `find` ranks the scenes that fit, and returns nothing for requests none fits.
+    - `make` runs a scene with sensible defaults.
+    - `interactive` writes a player page: play, scrub, loop, speed and live sliders. `--export yes` makes one file that opens by double-click; `--serve yes` opens it on a local address.
+    - `check` keeps every command and flag in step with the real tools.
+    - The tool advisor now lists matching scenes for a problem.
+  - **One page contract for every scene:** `window.film = { seconds, ready, draw(t), params, set() }`. Frames are deterministic and seekable, with 3 to 6 live settings.
+  - **Earth and sky:**
+    - `planet.mjs`: six kinds of turning planet.
+    - `earthdata.mjs`: live feeds and data on a globe or chart, with a source file beside every fetch.
+    - `sun.mjs`: NREL SPA sun position, shadows and light for Blender and three.js.
+    - `glacier.mjs`: a live glacier model.
+    - `terrain.mjs rivers`: landscape erosion.
+    - `terrainviewer.mjs`: a live terrain as tile, fly-over or planet.
+    - `osm.mjs voxel` and `flyover`: a real place in voxels, with coast and trees.
+    - `ocean.mjs`: seas at any hour, a storm, under the water.
+  - **Maps and history:**
+    - `route.mjs`: sea journeys on real shipping lanes, with a finer coast for regional trips and labels that never collide.
+    - `battle.mjs`: a battle on real terrain.
+    - `scale.mjs`: the size of 79 objects, from moons to black holes.
+    - `kingdom.mjs`: a medieval realm living out its history.
+  - **Life and motion:**
+    - `flock.mjs`: starlings, birds, fish, insects, crowds and particle life.
+    - `tidepool.mjs`: evolving creatures.
+    - `scene.mjs`: any interactive three.js page filmed frame-exact; the koi pond is bundled.
+    - `airliner.mjs`: an A380 at the gate, taking off, or in cutaway.
+    - `heart.mjs`: a beating heart under a scanner, with its sound. The model is CC BY 4.0, by neshallads, and is credited on every make.
+    - `yarn.mjs`: a knitted island knitting itself.
+  - **Science explainers:**
+    - `llmatlas.mjs`: how an LLM works.
+    - `losslands.mjs`: optimisers on nine cited loss surfaces.
+    - `mie.mjs`: Mie scattering and the moon's colour. It matches PyMieScatt and uses the official CIE tables.
+  - **Looks and sound:**
+    - `ascii.mjs`: ASCII portraits and a black-hole lens.
+    - `blinkreveal.mjs`: a photon-by-photon reveal.
+    - `typewriter.mjs`: a title typed on camera with key sounds.
+    - `audioviz.mjs`: a visualiser on the song's beats.
+    - `foley.mjs`: interface sounds.
+  - **The installed plugin leaves out files over 256 KiB.** Every new tool then works or says in one line what is missing and how to get it; `tools/installed-copy.mjs` checks this.
+
 ## 3.104.0
 
 - **Finishing jobs** (the clean theme of the gap report, all 26 finds). New guide `guides/clean.md`:

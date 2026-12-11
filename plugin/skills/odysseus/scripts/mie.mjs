@@ -369,7 +369,7 @@ function makeMoon(o) {
 }
 
 // ---------- command line ----------
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = argv(process.argv.slice(2)), cmd = a._[0];
   if (cmd === 'q') {
     const m = parseM(a.m ?? '1.33'), w = num(a, 'wavelength', undefined, 1, 1e7, 'the wavelength in nm'), d = num(a, 'diameter', undefined, 0.001, 1e7, 'the diameter in nm');

@@ -265,7 +265,7 @@ window.film.ready = boot().then(() => draw(0));
 
 export function page(time) {
   const file = path.join(VENDOR, time === 'day' ? 'a380-light.html' : 'a380.html');
-  if (!fs.existsSync(file)) fail(`the bundled A380 page is missing (${file})`);
+  if (!fs.existsSync(file)) fail(`the A380 page is not in this copy of Odysseus (${path.basename(file)}; installed plugins leave it out): get the full repo: git clone https://github.com/shihaanhussain/odysseus`);
   let src = fs.readFileSync(file, 'utf8');
   for (const [a, b] of PATCHES) {
     const n = src.split(a).length - 1;
@@ -398,5 +398,5 @@ async function main() {
   if (a._.length) fail('test takes no names');
   return test(a);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url)))
   main().catch(e => { console.error('airliner: ' + (e instanceof Refuse ? e.message : e.message || String(e))); process.exit(1) });

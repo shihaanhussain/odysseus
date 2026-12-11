@@ -30,12 +30,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 import { scenePage, filmShell, Refuse, fail, parseFlags, num, oneOf, sizeOf, validParams, isMain } from './livefilm.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), skill = path.join(here, '..');
 export const VENDOR = path.join(skill, 'vendor', 'procedural-terrains');
 const PKG = path.join(VENDOR, 'packages', 'procedural-terrains');
-const THREE_FILE = path.join(skill, 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js'), ADDONS = path.join(skill, 'vendor', 'three-addons');
+const THREE_FILE = threePath(), ADDONS = path.join(skill, 'vendor', 'three-addons');
 export const MODES = ['tile', 'infinite', 'planet'], PATHS = ['orbit', 'flyover', 'still'];
 
 // the settings: one function for Node and the page (no outside names)
@@ -160,7 +161,8 @@ export function make(list) {
     ridge: num(a.ridge, '--ridge', 0, 2, 0.65), sun: num(a.sun, '--sun', 5, 90, 42), path: oneOf(a.path, '--path', PATHS, 'orbit'), seconds: num(a.seconds, '--seconds', 1, 600, 12),
     w, h, fps: num(a.fps, '--fps', 1, 120, 24, true), warmup: num(a.warmup, '--warmup', 0, 60, 1), live: oneOf(a.interactive, '--interactive', ['yes', 'no'], 'no') === 'yes',
   };
-  for (const f of [THREE_FILE, path.join(PKG, 'index.js'), path.join(VENDOR, 'src', 'runtime', 'FiniteTerrain.js')]) if (!fs.existsSync(f)) fail(`missing ${f}; the vendor folders must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
+  for (const f of [path.join(PKG, 'index.js'), path.join(VENDOR, 'src', 'runtime', 'FiniteTerrain.js')]) if (!fs.existsSync(f)) fail(`missing ${f}; the vendor folders must be complete`);
   const r = build(cfg);
   fs.mkdirSync(cfg.out, { recursive: true }); const file = path.join(cfg.out, 'film.html'); fs.writeFileSync(file, r.html);
   return [`wrote ${file} (${cfg.mode}, ${w}x${h}, ${cfg.seconds} s at ${cfg.fps} fps, seed ${cfg.seed}, height ${cfg.height}, ridge ${cfg.ridge}, sun ${cfg.sun}, path ${cfg.path}${cfg.live ? ', interactive: drag, zoom and sliders' : ''})`,

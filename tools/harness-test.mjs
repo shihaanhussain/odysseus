@@ -1722,5 +1722,641 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   if (unresolved.length) bad++; console.log((unresolved.length ? 'FAIL' : 'ok  ') + ' every start check compares real paths' + (unresolved.length ? ': ' + unresolved.join(', ') : ''));
   if (made) fs.rmSync(linked, { recursive: false, force: true });
 }
+{ // foley: free interface sounds made in code (eakbulut/foley, MIT), one cue or a whole effects track as WAV for mix.mjs --sfx
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const F = S('foley.mjs'), V = path.join(skill, 'vendor', 'foley'), fd = path.join(root, 'foley'); fs.mkdirSync(fd, { recursive: true });
+  T('foley: bundled with its licence, the upstream commit and the engine itself', () => { const src = fs.readFileSync(path.join(V, 'SOURCE.md'), 'utf8'); return fs.existsSync(path.join(V, 'LICENSE')) && fs.existsSync(path.join(V, 'foley.js')) && /Commit: [0-9a-f]{40}/.test(src) && /Licence: MIT/.test(src) });
+  T('foley: the script names where it was built from', () => /Built from: eakbulut\/foley \(MIT\), bundled at vendor\/foley/.test(fs.readFileSync(F, 'utf8')));
+  run('foley: list reads all 28 cues from foley.js, each in plain words', /28 cues[\s\S]*\btap\b[^\n]*click[\s\S]*\bsuccess\b[\s\S]*\bwhoosh\b/, F, 'list');
+  refuse('foley: an unknown cue is refused in one line', /no cue called "boing"/, F, 'make', 'boing', '--out', path.join(fd, 'x.wav'));
+  refuse('foley: a pitch that is not a number is refused', /--pitch/, F, 'make', 'tap', '--pitch', 'high', '--out', path.join(fd, 'x.wav'));
+  refuse('foley: an unknown flag is refused', /--colour/, F, 'make', 'tap', '--colour', 'red', '--out', path.join(fd, 'x.wav'));
+  refuse('foley: a hit with no time is refused', /"soon=tap"/, F, 'track', '--at', 'soon=tap', '--seconds', '3', '--out', path.join(fd, 't.wav'));
+  refuse('foley: a hit after the end is refused', /after the end/, F, 'track', '--at', '5=tap', '--seconds', '3', '--out', path.join(fd, 't.wav'));
+  refuse('foley: a track with an unknown cue is refused', /no cue called "boing"/, F, 'track', '--at', '1=boing', '--seconds', '3', '--out', path.join(fd, 't.wav'));
+  // the plan needs no browser: five taps in a row are never the same sample unchanged (sounddesign's sameness check)
+  const q = spawnSync(process.execPath, [F, 'track', '--at', '0.5=tap,1=tap,1.5=tap,2=tap,2.5=tap', '--seconds', '3', '--out', path.join(fd, 'p.wav'), '--plan'], { cwd: root, encoding: 'utf8' });
+  const rows = (q.stdout.match(/^\s*[\d.]+ s\s+tap\b.*$/gm) || []);
+  T('foley: --plan lists every hit with its pitch, level and seed', () => q.status === 0 && rows.length === 5);
+  T('foley: repeats of one cue are each pitched or seeded differently', () => new Set(rows.map(r => r.replace(/^\s*[\d.]+ s/, ''))).size === 5);
+  // a sounddesign spotting sheet: the hits whose words name a cue are placed, the rest skipped and named
+  const sj = path.join(fd, 'spots.json'); fs.writeFileSync(sj, JSON.stringify({ fps: 30, spots: [
+    { t: 0.8, kind: 'foley', what: 'a click on the Save button' }, { t: 1.6, kind: 'whoosh', what: 'into "whip pan"' },
+    { t: 2.4, kind: 'hard', what: 'success tick when the upload lands' }, { t: 3, kind: 'ambience', what: 'the sound of the office' }] }));
+  run('foley: --spots takes the hits whose words match a cue and names the rest', /0\.8\d* s\s+tap[\s\S]*1\.6\d* s\s+whoosh[\s\S]*2\.4\d* s\s+success[\s\S]*skipped 1[\s\S]*office/, F, 'track', '--spots', sj, '--seconds', '4', '--out', path.join(fd, 's.wav'), '--plan');
+  run('foley: self-test (renders in the browser when there is one, else skips)', /foley self-test: ok/, F, 'test');
+}
+{ // blinkreveal: a blurred picture turns sharp one blink at a time (jungmannlab/picasso, MIT: DNA-PAINT ideas, our own code)
+  const { pathToFileURL } = await import('url');
+  const { encodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const B = S('blinkreveal.mjs'), bd = path.join(root, 'blink'); fs.mkdirSync(bd, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8');
+  // a dark ring with a dot in it, on white
+  const W = 120, H = 120, px = new Uint8Array(W * H * 3).fill(255);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - 60, y - 60); if ((d > 38 && d < 48) || d < 9) px.fill(0, (y * W + x) * 3, (y * W + x) * 3 + 3) }
+  const pic = path.join(bd, 'ring.png'); fs.writeFileSync(pic, encodePng(W, H, px, { channels: 3 }));
+  const blank = path.join(bd, 'blank.png'); fs.writeFileSync(blank, encodePng(W, H, new Uint8Array(W * H * 3).fill(255), { channels: 3 }));
+  run('blinkreveal: make from a picture writes film.html and prints the render command', /render\.mjs[\s\S]*--shape 540x960/, B, 'make', pic, '--out', path.join(bd, 'a'), '--seconds', '6', '--size', '540x960', '--points', '1500', '--seed', '2', '--labels', 'yes');
+  T('blinkreveal: the page keeps the film contract, its labels and no network', () => { const h = page(path.join(bd, 'a')); return /window\.film\s*=/.test(h) && /"seconds":6\b/.test(h) && /seconds: D\.seconds/.test(h) && /draw\s*\(t\)/.test(h) && /one blink at a time/.test(h) && !/https?:\/\//.test(h.replace(/http:\/\/www\.w3\.org[^"']*/g, '')) });
+  T('blinkreveal: the page is interactive: film.params (photons live, sigma fixed) and film.set()', () => { const h = page(path.join(bd, 'a')), m = /const P = (\[.*?\]);\n/.exec(h), P = JSON.parse(m[1]), q = n => P.find(x => x.name === n); return /params: P/.test(h) && /set\(o\)/.test(h) && q('photons').live === true && q('sigma').live === false && q('glow').type === 'color' && q('stages').type === 'choice' && q('labels').value === true });
+  run('blinkreveal: the default sigma keeps blobs under 6 % of the frame (a frame-filling ring: 0.06 x 540 = 32.4 px)', /blur sigma 32\.4 px/, B, 'make', pic, '--out', path.join(bd, 'd'), '--size', '540x960', '--points', '600');
+  run('blinkreveal: the same seed again', /wrote/, B, 'make', pic, '--out', path.join(bd, 'b'), '--seconds', '6', '--size', '540x960', '--points', '1500', '--seed', '2', '--labels', 'yes');
+  run('blinkreveal: another seed', /wrote/, B, 'make', pic, '--out', path.join(bd, 'c'), '--seconds', '6', '--size', '540x960', '--points', '1500', '--seed', '3', '--labels', 'yes');
+  T('blinkreveal: the same seed gives the same page, another seed a different one', () => page(path.join(bd, 'a')) === page(path.join(bd, 'b')) && page(path.join(bd, 'a')) !== page(path.join(bd, 'c')));
+  run('blinkreveal: --text with the built-in letters and only two stages', /wrote[\s\S]*render\.mjs/, B, 'make', '--text', 'ODY', '--font', 'builtin', '--out', path.join(bd, 't'), '--size', '540x960', '--points', '1200', '--stages', 'blink,sharp', '--palette', '#000000,#ff6a3d,#fff4e0');
+  run('blinkreveal: self-test (schedule, precision, reconstruction, blinking share, refusals)', /blinkreveal self-test: \d+ passed/, B, 'test');
+  refuse('blinkreveal: no picture is refused in one line', /no picture/, B, 'make', path.join(bd, 'none.png'), '--out', path.join(bd, 'x'));
+  refuse('blinkreveal: a blank picture is refused in one line', /nothing to light up/, B, 'make', blank, '--out', path.join(bd, 'x'));
+  refuse('blinkreveal: an unknown stage is refused in one line', /stages/, B, 'make', pic, '--out', path.join(bd, 'x'), '--stages', 'blur,zoom');
+  refuse('blinkreveal: a bad size is refused in one line', /size/, B, 'make', pic, '--out', path.join(bd, 'x'), '--size', 'big');
+}
+{ // earthdata: real Earth data (USGS, EONET, ISS, SWPC, OpenSky, FIRMS, GML, GISTEMP, HadCRUT, NSIDC, NOAA LSA, GIBS) from saved answers, no network
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const { pathToFileURL } = createRequire(import.meta.url)('url');
+  const E = S('earthdata.mjs'), fx = path.join(root, 'earth fixtures'), ed = path.join(root, 'earth out'); fs.mkdirSync(fx, { recursive: true }); fs.mkdirSync(ed, { recursive: true });
+  const N = (...a) => spawnSync(process.execPath, [E, ...a], { cwd: root, encoding: 'utf8', env: { ...process.env, ODYSSEUS_EARTH_FIXTURE: fx }, timeout: 240000 });
+  const W = (f, s) => fs.writeFileSync(path.join(fx, f), s), R = f => fs.readFileSync(path.join(ed, f), 'utf8'), out = q => q.stdout + q.stderr;
+  // provider answers in their real shapes (trimmed)
+  W('quakes.json', '{"type":"FeatureCollection","metadata":{"status":200,"count":3},"features":[{"type":"Feature","properties":{"mag":5,"place":"south of the Fiji Islands","time":1796117207046,"tsunami":0,"url":"u1"},"geometry":{"type":"Point","coordinates":[179.0002,-23.5039,576.381]},"id":"us1"},{"type":"Feature","properties":{"mag":6.2,"place":"off the coast of Chile","time":1796200000000,"tsunami":1,"url":"u2"},"geometry":{"type":"Point","coordinates":[-72.5,-35.1,20]},"id":"us2"},{"type":"Feature","properties":{"mag":4.6,"place":"Kuril Islands","time":1796300000000,"tsunami":0,"url":"u3"},"geometry":{"type":"Point","coordinates":[150,45,30]},"id":"us3"}]}');
+  W('events.json', '{"title":"EONET Events","events":[{"id":"E1","title":"Wildfire X","categories":[{"id":"wildfires"}],"sources":[{"url":"https://x"}],"geometry":[{"magnitudeValue":1088.0,"magnitudeUnit":"acres","date":"2026-12-08T12:38:00Z","type":"Point","coordinates":[-117.53,48.81]}]},{"id":"E2","title":"Tropical Cyclone Kaani","categories":[{"id":"severeStorms"}],"sources":[{"url":"https://y"}],"geometry":[{"magnitudeValue":35.0,"magnitudeUnit":"kts","date":"2026-12-08T06:00:00Z","type":"Point","coordinates":[80.8,3.6]},{"magnitudeValue":45.0,"magnitudeUnit":"kts","date":"2026-12-08T18:00:00Z","type":"Point","coordinates":[79.6,3.3]}]}]}');
+  W('iss.json', '{"name":"iss","id":25544,"latitude":-45.2975,"longitude":18.3768,"altitude":418.2,"velocity":27580.1,"timestamp":1797012716}');
+  W('aurora.json', '{"Observation Time":"2026-12-11T18:02:00Z","Forecast Time":"2026-12-11T19:01:00Z","Data Format":"[Longitude, Latitude, Aurora]","coordinates":[[0,-90,5],[0,-89,0],[200,67,40],[359,70,12]]}');
+  W('flights.json', '{"time":1797012700,"states":[["4b1805","SWR123  ","Switzerland",1,1,8.55,47.45,10972.8,false,230.1,85.2,0.0,null,11010.9,"1000",false,0],["abc123","","United States",1,1,-80.1,25.8,null,true,0,0,0,null,null,null,false,0]]}');
+  W('fires.csv', 'latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight\n-12.5,131.2,330.1,0.4,0.4,2026-12-10,0412,N20,n,2.0NRT,295.2,12.3,D\n34.1,-118.3,360.0,0.4,0.4,2026-12-10,2150,N20,h,2.0NRT,300.1,85.0,N\n');
+  W('co2.csv', '# USE OF NOAA GML DATA\n#\nyear,month,decimal date,average,deseasonalized,ndays,sdev,unc\n1958,3,1958.2027,315.71,314.44,-1,-9.99,-0.99\n1958,4,1958.2877,317.45,315.16,-1,-9.99,-0.99\n1964,2,1964.1257,-99.99,-99.99,-1,-9.99,-0.99\n2026,10,2026.7917,426.69,427.51,27,0.30,0.11\n');
+  W('temp-gistemp.csv', 'Land-Ocean: Global Means\nYear,Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec,J-D,D-N,DJF,MAM,JJA,SON\n1880,-.19,-.25,-.09,-.16,-.10,-.21,-.18,-.10,-.14,-.23,-.22,-.18,-.17,***,***,-.12,-.16,-.20\n');
+  W('temp-hadcrut.csv', 'Year,HadCRUT5 (degC),HadCRUT5 uncertainty\n1850,-0.09,0.173\n2025,1.45,0.05\n');
+  W('seaice-north.csv', 'Year, Month, Day,     Extent,    Missing, Source Data\nYYYY,    MM,  DD, 10^6 sq km, 10^6 sq km, Source\n1978,    10,  26,     10.231,      0.000, [x]\n2026,    12,  09,     10.050,      0.000, [y]\n');
+  W('sealevel.csv', "#title = mean sea level anomaly global ocean\n#comment = 'Altimetry data are provided by NOAA Laboratory for Satellite Altimetry.'\nyear,TOPEX/Poseidon,Jason-1,Jason-2,Jason-3,Sentinel-6MF\n1992.96140,-19.33000,,,,\n2025.50000,,,,60.20000,61.00000\n");
+  W('kp.json', '[{"time_tag":"2026-12-04T00:00:00","Kp":2.33},{"time_tag":"2026-12-04T03:00:00","Kp":3.33}]');
+  let mod = null; try { mod = await import(pathToFileURL(S('terrain.mjs')).href) } catch {}
+  const rgba = v => mod.encodePng(16, 8, Array(16 * 8 * 4).fill(v).map((x, i) => i % 4 === 3 ? 255 : x), { channels: 4 });
+  if (mod) W('gibs.png', rgba(120));
+
+  run('earthdata: self-check passes', /passed/, E, 'test');
+  const fd = N('feeds');
+  T('earthdata: feeds table gives commercial yes / no / unclear and the credit line', () => fd.status === 0 && /quakes\s+USGS\s+yes/.test(fd.stdout) && /flights\s+OpenSky Network\s+no/.test(fd.stdout) && /temp-gistemp\s+NASA GISS\s+unclear/.test(fd.stdout) && /U\.S\. Geological Survey/.test(fd.stdout));
+  T('earthdata: feeds names wind (GFS) as not in this tool, with the reason', () => /not in this tool:[\s\S]*wind[^\n]*GRIB2/.test(fd.stdout));
+  const q = N('fetch', 'quakes', '--from', '2026-12-01', '--to', '2026-12-08', '--out', path.join(ed, 'quakes.geojson'));
+  T('earthdata: quakes from the USGS answer into GeoJSON with time, magnitude and name', () => { const g = JSON.parse(R('quakes.geojson')), f = g.features[1].properties; return q.status === 0 && g.features.length === 3 && f.magnitude === 6.2 && f.name === 'off the coast of Chile' && /^2026-12-02T/.test(f.time) && g.earthdata.commercial === 'yes' });
+  T('earthdata: quakes .source.txt has the url, time, licence, commercial yes and the credit', () => { const s = R('quakes.geojson.source.txt'); return /url: https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/query\?/.test(s) && /starttime=2026-12-01/.test(s) && /fetched: \d{4}-/.test(s) && /Public Domain/.test(s) && /commercial use: yes/.test(s) && /Credit: U\.S\. Geological Survey\s*$/.test(s) });
+  T('earthdata: a public-domain feed prints no commercial warning', () => q.status === 0 && /For the description/.test(q.stdout) && !/Commercial use:/.test(out(q)));
+  N('fetch', 'quakes', '--min', '5.5', '--out', path.join(ed, 'big.geojson')); N('fetch', 'quakes', '--bbox', '170,-50,-60,-10', '--out', path.join(ed, 'box.geojson'));
+  T('earthdata: --min and --bbox (across the 180th meridian) filter the points', () => JSON.parse(R('big.geojson')).features.length === 1 && JSON.parse(R('box.geojson')).features.map(f => f.properties.name).join() === 'south of the Fiji Islands,off the coast of Chile');
+  const fl = N('fetch', 'flights', '--out', path.join(ed, 'flights.geojson'));
+  T('earthdata: OpenSky flights parsed, and a one-line NO commercial warning', () => fl.status === 0 && JSON.parse(R('flights.geojson')).features.length === 1 && /^Commercial use: NO for flights[^\n]*$/m.test(fl.stdout) && /commercial use: no/.test(R('flights.geojson.source.txt')));
+  const gi = N('fetch', 'temp-gistemp', '--out', path.join(ed, 'gis.csv'));
+  T('earthdata: GISTEMP monthly CSV, UNCLEAR warning pointing to HadCRUT5', () => gi.status === 0 && R('gis.csv').split('\n')[1] === '1880-01,-0.19' && /UNCLEAR[^\n]*temp-hadcrut/.test(gi.stdout) && /commercial use: unclear/.test(R('gis.csv.source.txt')));
+  const co = N('fetch', 'co2', '--from', '1958', '--to', '1958', '--out', path.join(ed, 'co2.csv'));
+  T('earthdata: CO2 series by year range, missing months dropped', () => co.status === 0 && R('co2.csv') === 'date,co2_ppm,deseasonalized_ppm\n1958-03,315.71,314.44\n1958-04,317.45,315.16\n' && /NOAA Global Monitoring Laboratory/.test(R('co2.csv.source.txt')));
+  N('fetch', 'co2', '--out', path.join(ed, 'co2.json'));
+  T('earthdata: a series also writes JSON when --out ends .json', () => { const j = JSON.parse(R('co2.json')); return j.units === 'ppm' && j.rows.length === 3 && j.commercial === 'yes' });
+  const several = [['temp-hadcrut', 'h.csv', /^2025,1\.45,0\.05$/m], ['seaice-north', 's.csv', /^2026-12-09,10\.05$/m], ['sealevel', 'l.csv', /^2025-07-02,61,Sentinel-6MF$/m], ['kp', 'k.csv', /^2026-12-04T03:00:00\.000Z,3\.33$/m]].map(([f, o, re]) => N('fetch', f, '--out', path.join(ed, o)).status === 0 && re.test(R(o)));
+  T('earthdata: HadCRUT5, NSIDC sea ice, NOAA sea level and Kp series parsed', () => several.every(Boolean));
+  const ev = N('fetch', 'events', '--category', 'severeStorms', '--out', path.join(ed, 'ev.geojson'));
+  T('earthdata: EONET storm as its latest point plus its track', () => { const g = JSON.parse(R('ev.geojson')); return ev.status === 0 && g.features.length === 2 && g.features[0].geometry.coordinates[0] === 79.6 && g.features[1].geometry.type === 'LineString' });
+  const au = N('fetch', 'aurora', '--min', '20', '--out', path.join(ed, 'au.geojson')), is = N('fetch', 'iss', '--out', path.join(ed, 'iss.geojson')), fi = N('fetch', 'fires', '--min', '50', '--out', path.join(ed, 'fi.geojson'));
+  T('earthdata: aurora (0..359 to -180..180), ISS and FIRMS fires parsed', () => au.status + is.status + fi.status === 0 && JSON.parse(R('au.geojson')).features[0].geometry.coordinates[0] === -160 && JSON.parse(R('iss.geojson')).features[0].properties.altitude_km === 418.2 && JSON.parse(R('fi.geojson')).features.length === 1);
+  refuse('earthdata: a live-only feed refuses a past date range and says so', /^[^\n]*only[^\n]*now[^\n]*\n?$/, E, 'fetch', 'iss', '--from', '2026-12-01', '--out', path.join(ed, 'x.geojson'));
+  if (mod) {
+    const gb = N('fetch', 'gibs', 'true-color', '--date', '2026-12-08', '--bbox', '-30,30,45,72', '--out', path.join(ed, 'day.png'));
+    T('earthdata: gibs writes the picture and its source note with the GIBS acknowledgement', () => gb.status === 0 && fs.readFileSync(path.join(ed, 'day.png')).subarray(1, 4).toString() === 'PNG' && /VIIRS_NOAA20_CorrectedReflectance_TrueColor/.test(R('day.png.source.txt')) && /Global Imagery Browse Services/.test(R('day.png.source.txt')) && /--bbox -30,30,45,72/.test(gb.stdout));
+    W('gibs.png', rgba(0)); const gz = N('fetch', 'gibs', 'true-color', '--date', '2026-12-08', '--out', path.join(ed, 'empty.png'));
+    T('earthdata: an empty GIBS picture is called out (exit 2)', () => gz.status === 2 && /EMPTY/.test(gz.stdout));
+  } else T('earthdata: terrain.mjs loads for the PNG fixtures', () => false);
+  const po = N('points', path.join(ed, 'quakes.geojson'), '--out', path.join(ed, 'globe.json'), '--size', '1000x1000', '--projection', 'ortho', '--lon', '-72.5', '--lat', '-35.1');
+  T('earthdata: ortho points: the facing quake at the centre, the far side hidden', () => { const s = JSON.parse(R('globe.json')), c = s.points.find(p => p.name === 'off the coast of Chile'); return po.status === 0 && c.x === 500 && c.y === 500 && s.hidden === 2 && s.points.length === 1 && c.value === 6.2 && /^2026-12-02/.test(c.time) });
+  N('points', path.join(ed, 'quakes.geojson'), '--out', path.join(ed, 'flat.json'), '--size', '1920x1080');
+  T('earthdata: equirect points: known lon/lat to pixel', () => { const p = JSON.parse(R('flat.json')).points.find(p => p.name === 'Kuril Islands'); return p.x === 1760 && p.y === 270 });
+  const pg = N('page', path.join(ed, 'quakes.geojson'), '--out', path.join(ed, 'page'), '--look', 'night');
+  T('earthdata: page writes film.html with the film contract, live params, set() and the credit', () => { const h = fs.readFileSync(path.join(ed, 'page', 'film.html'), 'utf8'); return pg.status === 0 && /window\.film = \{ seconds: D\.seconds, ready: Promise\.resolve\(\), draw, params, set/.test(h) && /Credit: U\.S\. Geological Survey/.test(h) && /name: 'lon'[^}]*live: true/.test(h) && /name: 'from'[^}]*type: 'date'/.test(h) && /Kuril Islands/.test(h) });
+  T('earthdata: the page carries Natural Earth land and draws it', () => { const h = fs.readFileSync(path.join(ed, 'page', 'film.html'), 'utf8'); return /function landRings/.test(h) && /"land":\{"type":"FeatureCollection"/.test(h) && /c\.fill\('evenodd'\)/.test(h) });
+  T('earthdata: data/land-110m.json is a FeatureCollection of Polygons and MultiPolygons with its source, under 150 KB', () => { const f = path.join(skill, 'data', 'land-110m.json'), j = JSON.parse(fs.readFileSync(f, 'utf8')); return fs.statSync(f).size < 150000 && j.type === 'FeatureCollection' && j.features.length > 100 && j.features.every(x => ['Polygon', 'MultiPolygon'].includes(x.geometry.type)) && /Natural Earth/.test(j.source) && /public domain/i.test(j.source) && /naturalearthdata\.com/.test(j.source) });
+  const lp = N('points', path.join(ed, 'quakes.geojson'), '--out', path.join(ed, 'lp.json'), '--size', '360x180', '--png', path.join(ed, 'lp.png'), '--look', 'ink');
+  T('earthdata: points --png draws a check plot with land (Africa land-coloured, mid-Atlantic sea-coloured)', () => { if (lp.status !== 0 || !mod) return false; const p = mod.decodePng(fs.readFileSync(path.join(ed, 'lp.png'))), at = (lon, lat) => { const o = ((90 - lat) * p.width + lon + 180) * p.channels; return [0, 1, 2].map(k => p.data[o + k].toString(16).padStart(2, '0')).join('') }; return at(20, 10) === 'd6c9ab' && at(-25, 5) === 'e3e8e6' && /Natural Earth/.test(lp.stdout) });
+  refuse('earthdata: --look without --png is refused in one line', /^[^\n]*--png[^\n]*\n?$/, E, 'points', path.join(ed, 'quakes.geojson'), '--out', path.join(ed, 'x.json'), '--look', 'ink');
+  run('earthdata: page also draws a series as a line',/line of 3 values/, E, 'page', path.join(ed, 'co2.json'), '--out', path.join(ed, 'page2'));
+  refuse('earthdata: an unknown flag is refused in one line', /^[^\n]*not a flag[^\n]*\n?$/, E, 'fetch', 'quakes', '--colour', 'red', '--out', 'x.geojson');
+  refuse('earthdata: a bad box is refused in one line', /^[^\n]*box[^\n]*\n?$/, E, 'fetch', 'quakes', '--bbox', '10,50,20', '--out', 'x.geojson');
+  refuse('earthdata: dates out of order are refused in one line', /^[^\n]*after[^\n]*\n?$/, E, 'fetch', 'quakes', '--from', '2026-12-08', '--to', '2026-12-01', '--out', 'x.geojson');
+  refuse('earthdata: a made-up date is refused in one line', /^[^\n]*not a date[^\n]*\n?$/, E, 'fetch', 'quakes', '--from', '2026-02-30', '--out', 'x.geojson');
+  refuse('earthdata: wind is named as not in this tool', /^[^\n]*not in this tool[^\n]*\n?$/, E, 'fetch', 'wind', '--out', 'x.geojson');
+  refuse('earthdata: a bad projection is refused in one line', /^[^\n]*equirect or ortho[^\n]*\n?$/, E, 'points', path.join(ed, 'quakes.geojson'), '--out', 'x.json', '--projection', 'mercator');
+}
+{ // sun: true sun position, sunrise/sunset/twilight, shadows and a Sun lamp (klausbrunner/solarpositioning, MIT: NREL SPA ported)
+  const { pathToFileURL } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const U = S('sun.mjs'), { spawnSync: sp } = await import('child_process');
+  const json = (...a) => { const q = sp(process.execPath, [U, ...a], { cwd: root, encoding: 'utf8', timeout: 60000 }); return JSON.parse(q.stdout) };
+  run('sun: self-test (NREL SPA case, repo cases, USNO sunrise, polar day and night, equator, south, refusals)', /sun self-test: \d+ passed, 0 failed/, U, 'test');
+  T('sun: at --json matches the NREL SPA example (Golden CO, 2003-10-17 12:30:30 -7h) to 0.001 degrees', () => { const j = json('at', '39.742476,-105.1786', '2003-10-17 12:30:30', '--tz', '-07:00', '--height', '1830.14', '--pressure', '820', '--temp', '11', '--deltat', '67', '--json'); return Math.abs(j.azimuth - 194.34024) < 0.001 && Math.abs(j.zenith - 50.11162) < 0.001 });
+  run('sun: at prints the shadow direction and length in words and the light phase', /shadows point [a-z-]+, [\d.]+× as long as the object is tall[\s\S]*(day|golden hour)/, U, 'at', '6.9271,79.8612', '2026-06-21 16:30', '--tz', 'Asia/Colombo');
+  run('sun: at after sunset says blue hour or twilight', /(blue hour|twilight)/, U, 'at', '51.5074,-0.1278', '2026-06-21 21:45', '--tz', 'Europe/London');
+  run('sun: day lists dawn, sunrise, golden hours, solar noon, sunset and dusk', /dawn[\s\S]*golden hour[\s\S]*sunrise[\s\S]*solar noon[\s\S]*golden hour[\s\S]*sunset[\s\S]*dusk/, U, 'day', '6.9271,79.8612', '2026-06-21', '--tz', '+05:30');
+  run('sun: polar day in Longyearbyen in June', /never sets/, U, 'day', '78.2232,15.6267', '2026-06-21', '--tz', 'Europe/Oslo');
+  run('sun: polar night in Longyearbyen in December', /never rises/, U, 'day', '78.2232,15.6267', '2026-12-21', '--tz', 'Europe/Oslo');
+  run('sun: light for Blender gives rotation_euler and a bpy line', /rotation_euler[\s\S]*bpy\.data\.objects[\s\S]*north is \+Y/, U, 'light', '6.9271,79.8612', '2026-06-21 08:00', '--tz', 'Asia/Colombo', '--for', 'blender');
+  run('sun: light for three.js gives the DirectionalLight position and its axes', /DirectionalLight[\s\S]*position\.set\([\s\S]*-Z is north/, U, 'light', '6.9271,79.8612', '2026-06-21 08:00', '--tz', 'Asia/Colombo', '--for', 'three');
+  T('sun: light --for json has the sky hint warm when low', () => { const j = json('light', '6.9271,79.8612', '2026-06-21 06:20', '--tz', 'Asia/Colombo', '--for', 'json'); return j.blender && j.three && /warm/.test(j.sky.mood) && Array.isArray(j.blender.rotation_euler) });
+  run('sun: find gives the time the sun stands 6 degrees up', /6° (up|above)[\s\S]*\d\d:\d\d/, U, 'find', '6.9271,79.8612', '2026-06-21', '--elevation', '6', '--rising', 'yes', '--tz', 'Asia/Colombo');
+  const m = await import(pathToFileURL(U)).catch(() => ({}));
+  T('sun: sunPosition and sunTimes import (Auckland noon sun in the north, Singapore equinox noon shadow short)', () => { const a = m.sunPosition(-36.8485, 174.7633, new Date('2026-06-21T00:20:00Z')), s = m.sunPosition(1.3521, 103.8198, new Date('2026-03-20T05:10:00Z')), t = m.sunTimes(-36.8485, 174.7633, '2026-06-21', { tz: 'Pacific/Auckland' }); return (a.azimuth > 330 || a.azimuth < 30) && 1 / Math.tan(s.elevation * Math.PI / 180) < 0.1 && t.sunrise instanceof Date && t.sunset > t.sunrise });
+  const pd = path.join(root, 'sunpage');
+  run('sun: page writes film.html for Colombo in June and prints the render command', /wrote[\s\S]*Colombo[\s\S]*hour, day, city, lat, lon, utc[\s\S]*render\.mjs/, U, 'page', '6.9271,79.8612', '--out', pd, '--date', '2026-06-21', '--tz', 'Asia/Colombo');
+  T('sun: the page keeps the film contract, its live params and set(), with no network', () => { const h = fs.readFileSync(path.join(pd, 'film.html'), 'utf8'); return /window\.film = \{ seconds: 12, ready:/.test(h) && /draw\(t\)/.test(h) && /set\(obj\)/.test(h) && /"name":"hour"[\s\S]*"name":"day"[\s\S]*"name":"city"[\s\S]*"name":"lat"[\s\S]*"name":"lon"[\s\S]*"name":"utc"[\s\S]*"name":"sweep"/.test(h) && !/"live":false/.test(h) && /function spaTime/.test(h) && !/https?:\/\//.test(h) });
+  refuse('sun: page without --out is refused in one line', /--out/, U, 'page', '6.9271,79.8612');
+  refuse('sun: a latitude past 90 is refused in one line', /latitude/, U, 'at', '95,10', '2026-06-21 12:00');
+  refuse('sun: an unknown time zone is refused in one line', /time zone/, U, 'at', '6.9,79.8', '2026-06-21 12:00', '--tz', 'Mars/Olympus');
+  refuse('sun: a broken date is refused in one line', /date/, U, 'day', '6.9,79.8', '2026-13-45');
+  refuse('sun: an unknown command is refused in one line', /use: node scripts\/sun\.mjs/, U, 'dance');
+}
+{ // glacier: one OGGM flowline glacier (shallow-ice flux, linear mass balance) seen side-on, a seekable film page and its numbers
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch { } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const G = (...a) => spawnSync(process.execPath, [S('glacier.mjs'), ...a], { cwd: root, encoding: 'utf8', timeout: 120000 });
+  run('glacier: self-test passes (steady state, ELA up and down, mass, time step, hole fill, same flags same output)', /glacier self-test: \d+ passed/, S('glacier.mjs'), 'test');
+  const out = path.join(root, 'glacier film'), m1 = G('make', '--out', out, '--years', '300', '--seconds', '4', '--size', '320x180', '--stripes', 'yes', '--counter', 'yes', '--caption', 'yes');
+  const html = (() => { try { return fs.readFileSync(path.join(out, 'film.html'), 'utf8') } catch { return '' } })();
+  T('glacier: make writes film.html with the film contract and prints the render command', () => m1.status === 0 && /window\.film = \{ seconds: 4, ready/.test(html) && /draw\(t\)/.test(html) && /render\.mjs/.test(m1.stdout));
+  T('glacier: the page carries the precomputed run, the model for live settings (film.params, film.set), says what is simplified and loads nothing', () => /const DATA = /.test(html) && /function simulate\(/.test(html) && /params,/.test(html) && /set\(p\)/.test(html) && /no sliding/i.test(html) && /constant width/i.test(html) && !/fetch\(|https?:\/\/|<script src/.test(html.replace(/<!--[\s\S]*?-->/g, '')));
+  const m2 = G('make', '--out', path.join(root, 'glacier film 2'), '--years', '300', '--seconds', '4', '--size', '320x180', '--stripes', 'yes', '--counter', 'yes', '--caption', 'yes');
+  T('glacier: the same flags give the same page, byte for byte', () => m2.status === 0 && fs.readFileSync(path.join(root, 'glacier film 2', 'film.html'), 'utf8') === html);
+  const js = path.join(root, 'glacier run.json'), r = G('run', '--years', '400', '--ela-at', '0=2800,200=3100', '--json', js);
+  const tl = (() => { try { return JSON.parse(fs.readFileSync(js, 'utf8')) } catch { return null } })();
+  T('glacier: run --json writes length, volume and terminus year by year', () => r.status === 0 && tl && tl.timeline.length === 401 && ['year', 'ela_m', 'length_m', 'volume_km3', 'terminus_m'].every(k => k in tl.timeline[200]) && /OGGM/.test(tl.source));
+  T('glacier: raising the ELA makes the glacier retreat', () => tl.timeline[400].length_m < tl.timeline[200].length_m && tl.timeline[200].length_m > 0);
+  const hj = path.join(root, 'glacier hole.json'), h = G('run', '--years', '400', '--start', 'steady', '--dig', '1500-2500:60@50', '--json', hj);
+  const hole = (() => { try { return JSON.parse(fs.readFileSync(hj, 'utf8')) } catch { return null } })();
+  T('glacier: a hole dug under the ice fills and the fill year is reported', () => h.status === 0 && hole && Number.isInteger(hole.hole.fillYear) && hole.hole.fillYear > 50 && hole.hole.yearsToFill === hole.hole.fillYear - 50);
+  refuse('glacier: an unknown flag is refused in one line', /^[^\n]*--colour[^\n]*\n?$/, S('glacier.mjs'), 'make', '--out', path.join(root, 'g bad'), '--colour', 'red');
+  refuse('glacier: a bad --dig is refused in one line', /^[^\n]*--dig[^\n]*\n?$/, S('glacier.mjs'), 'run', '--dig', 'here', '--json', path.join(root, 'g bad.json'));
+  refuse('glacier: a bed with too few points is refused in one line', /^[^\n]*bed[^\n]*\n?$/, S('glacier.mjs'), 'run', '--bed', '0:3000', '--json', path.join(root, 'g bad.json'));
+}
+{ // osm voxel and flyover: a voxel city from the fetched map, and a three.js flyover film page (no network, no browser)
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch { } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const vd = path.join(root, 'osm voxel place'), fx = path.join(root, 'overpass voxel fixture.json'), film = path.join(root, 'osm voxel film');
+  // a made-up place round 51.5,-0.12, laid out in metres (x east, z south)
+  const mx = 6371008.8 * Math.PI / 180, ll = (x, z) => [51.5 - z / mx, -0.12 + x / (mx * Math.cos(51.5 * Math.PI / 180))];
+  let id = 0; const els = [], node = (x, z, tags) => { const [lat, lon] = ll(x, z); els.push({ type: 'node', id: ++id, lat, lon, ...(tags ? { tags } : {}) }); return id };
+  const area = (x1, z1, x2, z2, tags) => { const ids = [[x1, z1], [x2, z1], [x2, z2], [x1, z2]].map(([x, z]) => node(x, z)); els.push({ type: 'way', id: 1000 + ++id, nodes: [...ids, ids[0]], tags }) };
+  const line = (pts, tags) => els.push({ type: 'way', id: 1000 + ++id, nodes: pts.map(([x, z]) => node(x, z)), tags });
+  area(-60, -60, -40, -40, { building: 'yes', 'building:levels': '4' }); area(40, -60, 60, -40, { building: 'yes', height: '25' }); area(-10, -60, 10, -40, { building: 'yes' });
+  area(-60, 40, -20, 70, { building: 'yes', 'building:levels': '2', 'roof:shape': 'pyramidal' }); area(30, 30, 80, 80, { natural: 'water' }); area(-140, -30, -90, 30, { leisure: 'park' });
+  line([[-150, 110], [150, 110]], { highway: 'motorway' }); line([[0, -140], [0, -90]], { highway: 'footway' }); line([[-150, -110], [150, -110]], { railway: 'rail' }); node(120, 0, { natural: 'tree' });
+  fs.writeFileSync(fx, JSON.stringify({ version: 0.6, generator: 'fixture', elements: els }));
+  process.env.ODYSSEUS_OSM_FIXTURE = fx;
+  run('osm voxel: fetch reads the fixture, no network', /osm\.json/, S('osm.mjs'), 'fetch', '51.5,-0.12', '--m', '200', '--out', vd);
+  delete process.env.ODYSSEUS_OSM_FIXTURE;
+  run('osm voxel: voxel writes voxels.json', /voxels\.json.*cells of 2 m/, S('osm.mjs'), 'voxel', vd, '--size', '2', '--seed', '5', '--default-levels', '5');
+  const V = fs.existsSync(path.join(vd, 'voxels.json')) ? JSON.parse(fs.readFileSync(path.join(vd, 'voxels.json'), 'utf8')) : null;
+  const at = (x, z) => { // decode the run-length file at a point in metres
+    const i = Math.floor((x - V.x0) / V.size), j = Math.floor((z - V.z0) / V.size), q = j * V.n + i; let c = 0, k = 0;
+    for (; k < V.ground.length; k += 2) { if (q < c + V.ground[k + 1]) break; c += V.ground[k + 1] }
+    const out = { ground: V.classes[V.ground[k]], runs: [], top: 0 };
+    for (let p = 0; p < V.cols.length; p += 3 + V.cols[p + 2] * 3) if (V.cols[p] === i && V.cols[p + 1] === j) { for (let r = 0; r < V.cols[p + 2]; r++) { const [z0, len, pi] = V.cols.slice(p + 3 + r * 3, p + 6 + r * 3); out.runs.push([z0, len, V.paints[pi][0]]) } out.top = out.runs.length ? out.runs.at(-1)[0] + out.runs.at(-1)[1] : 0 }
+    return out };
+  T('osm voxel: building heights land in their columns (4 levels = 6 voxels, height 25 = 13, untagged = 5 levels give or take one)', () => at(-50, -50).top === 6 && at(50, -50).top === 13 && [4, 5, 6].map(l => Math.round(l * 3 / 2)).includes(at(0, -50).top));
+  T('osm voxel: a building is walls under a roof, and a tagged pyramid rises in the middle', () => at(-50, -50).runs[0][2] === 'wall' && at(-50, -50).runs.at(-1)[2] === 'roof' && at(-40, 55).top > at(-59, 55).top);
+  T('osm voxel: water, park, motorway, footway and rail land in their cells', () => at(55, 55).ground === 'water' && at(-115, 0).ground === 'park' && at(0, 110).ground === 'road' && at(0, -115).ground === 'path' && at(50, -110).ground === 'rail' && at(0, 150).ground === 'ground' && at(199, 199).ground === 'none');
+  T('osm voxel: a tree stands on the tree node, and the park has trees', () => at(120, 0).runs.some(r => r[2] === 'trunk') && V.stats.trees >= 2);
+  T('osm voxel: run-length, not one entry per voxel, and the credit carried', () => V.cols.length < V.stats.voxels * 3 && V.ground.length < V.n * V.n / 4 && /OpenStreetMap contributors/.test(V.source) && V.format === 'odysseus-voxels/1');
+  run('osm voxel: the same seed again', /again\.json/, S('osm.mjs'), 'voxel', vd, '--size', '2', '--seed', '5', '--default-levels', '5', '--out', 'again.json');
+  run('osm voxel: another seed', /other\.json/, S('osm.mjs'), 'voxel', vd, '--size', '2', '--seed', '6', '--default-levels', '5', '--out', 'other.json');
+  T('osm voxel: the same seed gives the same file, another seed another', () => { const r = f => fs.readFileSync(path.join(vd, f), 'utf8'); return r('voxels.json') === r('again.json') && r('voxels.json') !== r('other.json') });
+  run('osm voxel: flyover writes a film page and prints the render command', /film\.html[^]*render\.mjs[^]*--shape 640x360/, S('osm.mjs'), 'flyover', vd, '--out', film, '--seconds', '6', '--size', '640x360', '--look', 'dusk', '--path', 'line:51.4995,-0.1215>51.5005,-0.1185', '--height', '90');
+  const page = fs.existsSync(path.join(film, 'film.html')) ? fs.readFileSync(path.join(film, 'film.html'), 'utf8') : '';
+  T('osm voxel: the page keeps window.film = { seconds, ready, draw(t) } with params and set()', () => /window\.film = \{ seconds: 6, ready: /.test(page) && /draw\(t\)/.test(page) && /params: CFG\.params/.test(page) && /set\(p\)/.test(page));
+  T('osm voxel: three.js from the bundled copy, nothing from the network', () => { const m = /from '(file:[^']+)'/.exec(page); return m && fs.existsSync(fileURLToPath(m[1])) && !/https?:\/\//.test(page.replace(/<!--[^]*?-->/g, '')) });
+  T('osm voxel: params are 3 to 6 valid entries, look and height live, seed set when made', () => { const p = JSON.parse(/CFG = (\{.*?\}), s = V\.size/.exec(page)[1]).params, by = k => p.find(x => x.name === k); return p.length >= 3 && p.length <= 6 && by('look').live && by('look').options.includes('night') && by('height').live && by('height').value === 90 && !by('seed').live && /set when made/.test(by('seed').label) });
+  T('osm voxel: the credit goes to the film folder and on screen', () => /OpenStreetMap contributors/.test(fs.readFileSync(path.join(film, 'CREDIT.txt'), 'utf8')) && /id="credit">© OpenStreetMap contributors/.test(page) && fs.existsSync(path.join(film, 'voxels.js')));
+  { // the sea: a coastline from the south-west corner to the north-east keeps land on its left, so the sea is south-east
+    const cv = path.join(root, 'osm coast place'), cfx = path.join(root, 'overpass coast fixture.json'), ce = []; let k = 0;
+    const cn = (x, z) => { const [lat, lon] = ll(x, z); ce.push({ type: 'node', id: ++k, lat, lon }); return k };
+    ce.push({ type: 'way', id: 900, nodes: [cn(-220, 220), cn(0, 0), cn(220, -220)], tags: { natural: 'coastline' } });
+    fs.writeFileSync(cfx, JSON.stringify({ version: 0.6, generator: 'fixture', elements: ce }));
+    process.env.ODYSSEUS_OSM_FIXTURE = cfx;
+    run('osm voxel: a coastline place fetches from the fixture', /osm\.json/, S('osm.mjs'), 'fetch', '51.5,-0.12', '--m', '200', '--out', cv);
+    delete process.env.ODYSSEUS_OSM_FIXTURE;
+    run('osm voxel: the coastline place voxelizes', /voxels\.json/, S('osm.mjs'), 'voxel', cv);
+    const C = JSON.parse(fs.readFileSync(path.join(cv, 'voxels.json'), 'utf8')), g = (x, z) => { const i = Math.floor((x - C.x0) / C.size), j = Math.floor((z - C.z0) / C.size), q = j * C.n + i; let c = 0, m = 0; for (; m < C.ground.length; m += 2) { if (q < c + C.ground[m + 1]) break; c += C.ground[m + 1] } return C.classes[C.ground[m]] };
+    T('osm voxel: sea on the coastline\'s right (south-east) only, land on its left', () => g(100, 100) === 'water' && g(120, 20) === 'water' && g(-100, -100) === 'ground' && g(-20, -120) === 'ground');
+    T('osm voxel: the place with no coastline has no sea', () => at(-100, 100).ground !== 'water' && at(150, -150).ground !== 'water');
+  }
+  refuse('osm voxel: an unknown voxel look is refused', /day, dusk, night, snow/, S('osm.mjs'), 'voxel', vd, '--look', 'neon');
+  refuse('osm voxel: a bad voxel size is refused', /voxel size in metres/, S('osm.mjs'), 'voxel', vd, '--size', '0');
+  refuse('osm voxel: a bad path is refused', /is not a path/, S('osm.mjs'), 'flyover', vd, '--out', film, '--path', 'spiral');
+  refuse('osm voxel: flyover without --out says so', /--out/, S('osm.mjs'), 'flyover', vd);
+  T('osm voxel: refusals are one line', () => { const q = spawnSync(process.execPath, [S('osm.mjs'), 'voxel', vd, '--trees', 'maybe'], { encoding: 'utf8' }); return q.status === 1 && q.stderr.trim().split('\n').length === 1 && /yes or no/.test(q.stderr) });
+}
+{ // planet: procedural planets (dgreenheck/threejs-procedural-planets, MIT) as film pages that turn and loop with no seam
+  const { pathToFileURL, fileURLToPath } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const P = S('planet.mjs'), pd = path.join(root, 'planets'); fs.mkdirSync(pd, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8');
+  run('planet: kinds lists earth, desert, ice, lava, gas and moon', /earth[\s\S]*desert[\s\S]*ice[\s\S]*lava[\s\S]*gas[\s\S]*moon/, P, 'kinds');
+  for (const kind of ['earth', 'desert', 'ice', 'lava', 'gas', 'moon']) {
+    const o = path.join(pd, kind);
+    run(`planet: make ${kind} writes film.html and prints the render command`, /render\.mjs[\s\S]*--shape 540x960/, P, 'make', kind, '--out', o, '--seconds', '6', '--size', '540x960', '--seed', '3');
+    T(`planet: ${kind} page keeps the film contract and its shaders, no network`, () => { const h = page(o); return /window\.film\s*=/.test(h) && /seconds:\s*6\b/.test(h) && /draw\s*\(t\)/.test(h) && /gl_FragColor/.test(h) && /simplex3/.test(h) && !/https?:\/\//.test(h) });
+    T(`planet: ${kind} page loads three.js from the bundled copy, and that file is there`, () => { const m = /from '(file:[^']+three\.module\.js)'/.exec(page(o)); return m && /vendor\/anidoodle\/engine\/vendor\/three\/three\.module\.js$/.test(m[1]) && fs.existsSync(fileURLToPath(m[1])) });
+  }
+  run('planet: the same seed again', /wrote/, P, 'make', 'earth', '--out', path.join(pd, 'earth2'), '--seconds', '6', '--size', '540x960', '--seed', '3');
+  run('planet: another seed', /wrote/, P, 'make', 'earth', '--out', path.join(pd, 'earth4'), '--seconds', '6', '--size', '540x960', '--seed', '4');
+  T('planet: the same seed gives the same page, another seed a different one', () => page(path.join(pd, 'earth')) === page(path.join(pd, 'earth2')) && page(path.join(pd, 'earth')) !== page(path.join(pd, 'earth4')));
+  { const { loopState, KINDS } = await import(pathToFileURL(P));
+    T('planet: the turn closes (t = 0 equals t = seconds for whole turns, and moves in between)', () => [[10, 1], [6, 2], [12.5, 3]].every(([s, n]) => { const a = loopState(0, s, n), b = loopState(s, s, n), m = loopState(s * 0.37, s, n); return a.angle === b.angle && a.cs.every((v, i) => v === b.cs[i]) && Math.abs(a.angle - m.angle) > 0.1 }));
+    T('planet: moon has no water, no atmosphere and no clouds', () => KINDS.moon && KINDS.moon.water === false && KINDS.moon.atmosphere === false && KINDS.moon.clouds === false); }
+  const o2 = path.join(pd, 'bare');
+  run('planet: --atmosphere no --clouds no --turns 2 --palette', /wrote/, P, 'make', 'ice', '--out', o2, '--atmosphere', 'no', '--clouds', 'no', '--turns', '2', '--palette', '#1d2318,#46553a,#a3a77a,#ece6cf');
+  T('planet: the switches and the palette reach the page', () => { const h = page(o2); return /"atmosphere":false/.test(h) && /"clouds":false/.test(h) && /"turns":2\b/.test(h) && /#a3a77a/i.test(h) });
+  refuse('planet: an unknown kind is refused in one line', /^[^\n]*unknown kind[^\n]*\n?$/, P, 'make', 'plasma', '--out', path.join(pd, 'x'));
+  refuse('planet: a malformed palette is refused in one line', /^[^\n]*palette[^\n]*\n?$/, P, 'make', 'earth', '--out', path.join(pd, 'x'), '--palette', 'red,#zz0000');
+  refuse('planet: a turn count that is not whole is refused in one line', /^[^\n]*turns[^\n]*\n?$/, P, 'make', 'earth', '--out', path.join(pd, 'x'), '--turns', '1.5');
+  run('planet: self-check passes', /planet self-test: \d+ passed/, P, 'test');
+}
+{ // ascii: animated ASCII portraits (Ethannju/ascii-portrait, MIT, code only) and a black hole bending a page of text (SiddDevZ/horizon, MIT) as film pages
+  const { pathToFileURL } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const A = S('ascii.mjs'), ad = path.join(root, 'ascii art'); fs.mkdirSync(ad, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8');
+  // a face drawn here: a light oval with two dark eyes and a dark mouth on a black ground
+  const { encodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  const W = 120, H = 160, rgb = new Uint8Array(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const inFace = ((x - 60) / 42) ** 2 + ((y - 80) / 60) ** 2 < 1, eye = ((x - 44) ** 2 + (y - 66) ** 2 < 49) || ((x - 76) ** 2 + (y - 66) ** 2 < 49), mouth = Math.abs(y - 112) < 4 && Math.abs(x - 60) < 18;
+    const v = inFace && !eye && !mouth ? 225 : 12, i = (y * W + x) * 3; rgb[i] = v; rgb[i + 1] = Math.round(v * 0.9); rgb[i + 2] = Math.round(v * 0.8);
+  }
+  const face = path.join(ad, 'face.png'); fs.writeFileSync(face, encodePng(W, H, rgb, { channels: 3 }));
+  run('ascii: self-test passes', /ascii self-test: \d+ passed, 0 failed/, A, 'test');
+  const o = path.join(ad, 'mono');
+  run('ascii: make writes film.html and prints the render command', /render\.mjs[\s\S]*--shape 540x960/, A, 'make', face, '--out', o, '--seconds', '6', '--size', '540x960', '--cols', '60', '--motion', 'breathe', '--loop', 'yes', '--seed', '3');
+  T('ascii: the page keeps the film contract, its params and set(), with no network', () => { const h = page(o); return /window\.film\s*=/.test(h) && /seconds:\s*6\b/.test(h) && /draw\s*\(t\)/.test(h) && /params/.test(h) && /set\s*\(/.test(h) && !/https?:\/\//.test(h) });
+  run('ascii: the same seed again', /wrote/, A, 'make', face, '--out', path.join(ad, 'mono2'), '--seconds', '6', '--size', '540x960', '--cols', '60', '--motion', 'breathe', '--loop', 'yes', '--seed', '3');
+  run('ascii: another seed', /wrote/, A, 'make', face, '--out', path.join(ad, 'mono4'), '--seconds', '6', '--size', '540x960', '--cols', '60', '--motion', 'breathe', '--loop', 'yes', '--seed', '4');
+  T('ascii: the same seed gives the same page, another seed a different one', () => page(o) === page(path.join(ad, 'mono2')) && page(o) !== page(path.join(ad, 'mono4')));
+  const txt = path.join(ad, 'art.txt');
+  run('ascii: still --txt writes the plain text', /wrote/, A, 'still', face, '--txt', txt, '--cols', '48', '--size', '540x960');
+  T('ascii: the text is 48 columns wide on every line, and the face shows dense glyphs in its middle', () => { const L = fs.readFileSync(txt, 'utf8').replace(/\n$/, '').split('\n'); const mid = L[L.length >> 1]; return L.length > 20 && L.every(l => [...l].length === 48) && /[mWBR]/.test(mid) });
+  refuse('ascii: an unknown charset is refused in one line', /^[^\n]*charset[^\n]*\n?$/, A, 'make', face, '--out', path.join(ad, 'x'), '--charset', 'emoji');
+  refuse('ascii: a malformed palette is refused in one line', /^[^\n]*colou?r[^\n]*\n?$/, A, 'make', face, '--out', path.join(ad, 'x'), '--color', 'palette:"#zz0000,#fff"');
+  refuse('ascii: an unknown motion is refused in one line', /^[^\n]*motion[^\n]*\n?$/, A, 'make', face, '--out', path.join(ad, 'x'), '--motion', 'spin');
+  refuse('ascii: an exposure outside 0.5 to 2 is refused in one line', /^[^\n]*exposure[^\n]*\n?$/, A, 'make', face, '--out', path.join(ad, 'x'), '--exposure', '3');
+  T('ascii: the page offers exposure as a live setting', () => /"name":"exposure"[^}]*"live":true/.test(page(o)));
+  refuse('ascii: a missing photo is refused in one line', /^[^\n]*(photo|picture)[^\n]*\n?$/, A, 'make', path.join(ad, 'none.png'), '--out', path.join(ad, 'x'));
+  const lo = path.join(ad, 'lens');
+  run('ascii: lens writes a black-hole page from the given text and prints the render command', /render\.mjs[\s\S]*--shape 540x960/, A, 'lens', '--text', 'Call the page a sea of letters. A small dark mass falls onto it and every line nearby bends.', '--out', lo, '--seconds', '8', '--size', '540x960', '--mass', '1.2', '--path', '0.2,0.3>0.8,0.7', '--seed', '2');
+  T('ascii: the lens page keeps the film contract, carries its text and a live mass, with no network', () => { const h = page(lo); return /window\.film\s*=/.test(h) && /seconds:\s*8\b/.test(h) && /sea of letters/.test(h) && /"name":"mass"[^}]*"live":true/.test(h) && !/https?:\/\//.test(h) });
+  refuse('ascii: a lens path that is not x,y>x,y is refused in one line', /^[^\n]*path[^\n]*\n?$/, A, 'lens', '--text', 'words', '--out', path.join(ad, 'x'), '--path', '0.2;0.3');
+}
+{ // terrain rivers: rising land cut by rivers, hard and soft rock (stream power, D8 and Lithology ported from landlab), heightmaps and a film page
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const { pathToFileURL } = createRequire(import.meta.url)('url');
+  const N = (...a) => spawnSync(process.execPath, [S('terrain.mjs'), ...a], { cwd: root, encoding: 'utf8', timeout: 240000 });
+  const rv = (n, ...a) => N('rivers', '--size', '48', '--years', '4e5', '--dt', '2000', '--out', path.join(root, n), ...a), at = (n, k) => path.join(root, n, k);
+  const r1 = rv('rv one', '--hard-text', 'ODY'), r2 = rv('rv two', '--hard-text', 'ODY'), r3 = rv('rv three', '--seed', '2', '--hard-text', 'ODY');
+  let mod = null; try { mod = await import(pathToFileURL(S('terrain.mjs')).href) } catch {}
+  T('terrain rivers: writes height.png, height.json, rivers.png, rock.png and relief.png and says whether steady state was reached', () => r1.status === 0 && ['height.png', 'height.json', 'rivers.png', 'rock.png', 'relief.png'].every(k => fs.existsSync(at('rv one', k))) && /steady state/.test(r1.stdout) && r1.stdout.trim().split('\n').length <= 3);
+  T('terrain rivers: height.png is 16-bit grey of the size, height.json names the run and the landlab commit', () => { const b = fs.readFileSync(at('rv one', 'height.png')), j = JSON.parse(fs.readFileSync(at('rv one', 'height.json'), 'utf8')); return b.readUInt32BE(16) === 48 && b[24] === 16 && b[25] === 0 && j.size === 48 && /rivers, seed 1/.test(j.source) && /landlab\/landlab \(MIT\) commit [0-9a-f]{40}/.test(j.rivers.ported) && j.minM === 0 && j.maxM > 0 });
+  T('terrain rivers: the same seed gives identical bytes, another seed other land', () => r2.status === 0 && r3.status === 0 && fs.readFileSync(at('rv one', 'height.png')).equals(fs.readFileSync(at('rv two', 'height.png'))) && !fs.readFileSync(at('rv one', 'height.png')).equals(fs.readFileSync(at('rv three', 'height.png'))));
+  const hm = mod.readHeightmap(path.join(root, 'rv one')), rock = mod.decodePng(fs.readFileSync(at('rv one', 'rock.png'))), riv = mod.decodePng(fs.readFileSync(at('rv one', 'rivers.png')));
+  T('terrain rivers: rock.png is dark under the word and light elsewhere', () => rock.width === 48 && rock.data.some(v => v === 0) && rock.data.filter(v => v === 255).length > rock.data.length / 2);
+  T('terrain rivers: hard rock stands higher than the soft land around it', () => { let hi = 0, hn = 0, lo = 0, ln = 0; rock.data.forEach((v, i) => { if (hm.m[i] <= 0) return; if (v === 0) { hi += hm.m[i]; hn++ } else { lo += hm.m[i]; ln++ } }); return hn && ln && hi / hn > lo / ln });
+  T('terrain rivers: rivers.png holds a few bright trunk rivers over many dim hillslope cells', () => { const land = Array.from(riv.data).filter(v => v > 0).sort((a, b) => a - b); return land.length > 100 && land[land.length - 1] > 150 && land[Math.floor(land.length / 2)] < land[land.length - 1] / 2 });
+  const mq = N('mesh', path.join(root, 'rv one'), '--step', '4');
+  T('terrain rivers: mesh works on the result', () => mq.status === 0 && fs.existsSync(at('rv one', 'terrain.obj')) && /Blender/.test(mq.stdout));
+  const film = path.join(root, 'rv film'), fq = N('rivers', '--size', '32', '--years', '1e5', '--film', film, '--seconds', '4', '--look', 'ink', '--hard-draw', '0.2,0.5 0.8,0.5');
+  T('terrain rivers: --film writes film.html with the film contract, live params and the model inside, and prints the render command', () => { const h = fs.readFileSync(path.join(film, 'film.html'), 'utf8'); return fq.status === 0 && /window\.film = \{ seconds: D\.seconds, ready:/.test(h) && /draw\(t\)/.test(h) && /set\(p\)/.test(h) && /name: 'look'[^\n]*live: true/.test(h) && /name: 'years'[^\n]*live: false/.test(h) && /function riverRun\(/.test(h) && /"seconds":4/.test(h) && /render\.mjs/.test(fq.stdout) && !fs.existsSync(path.join(film, 'height.png')) });
+  refuse('terrain rivers: an unknown flag is refused in one line', /^[^\n]*unknown flag --bogus[^\n]*\n?$/i, S('terrain.mjs'), 'rivers', '--bogus', '1');
+  refuse('terrain rivers: a word with letters it cannot draw is refused in one line', /^[^\n]*hard-text[^\n]*\n?$/i, S('terrain.mjs'), 'rivers', '--hard-text', 'Ω!');
+  refuse('terrain rivers: two rock masks at once are refused in one line', /^[^\n]*one of --hard[^\n]*\n?$/i, S('terrain.mjs'), 'rivers', '--hard-text', 'AB', '--hard-draw', '0.1,0.1 0.5,0.5');
+  refuse('terrain rivers: a missing mask file is refused in one line', /^[^\n]*not there[^\n]*\n?$/i, S('terrain.mjs'), 'rivers', '--size', '16', '--years', '2000', '--hard', path.join(root, 'no such mask.png'));
+  run('terrain: self-check passes with the river checks', /rivers: at steady state hard rock stands higher[\s\S]*all passed/, S('terrain.mjs'), 'test');
+}
+{ // scale: cosmic size comparisons (LegendaCR/size-of-space, MIT, its object table and log-scale journey) as film pages
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const P = S('scale.mjs'), sd = path.join(root, 'scale'); fs.mkdirSync(sd, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8');
+  T('scale: data/space-objects.json ships with the skill: sizes in metres (diameters), a colour hint and a source each', () => { const d = JSON.parse(fs.readFileSync(path.join(skill, 'data', 'space-objects.json'), 'utf8')); return d.source.licence === 'MIT' && d.objects.length > 50 && d.objects.every(o => o.size_m > 0 && o.size_is === 'diameter' && /^#[0-9a-f]{6}$/i.test(o.colour) && /^https:/.test(o.source)) });
+  run('scale: list --category star gives the stars with their sizes, smallest first', /TRAPPIST-1[\s\S]*The Sun\s+1\.39 million km[\s\S]*Betelgeuse\s+7\.11 AU/, P, 'list', '--category', 'star');
+  run('scale: compare earth jupiter says the true ratio in plain words', /^Jupiter is 11\.0 times as wide as Earth; about 1,321 Earths would fit inside it\.\s*$/, P, 'compare', 'earth', 'jupiter');
+  const j = path.join(sd, 'journey');
+  run('scale: make, a 20 s journey from Bennu to the observable universe, prints its stops and the render command', /Bennu, 490 m across[\s\S]*Observable Universe, 93 billion light-years across[\s\S]*render\.mjs[\s\S]*--shape 1080x1920/, P, 'make', '--out', j, '--from', 'bennu', '--to', 'observable universe', '--seconds', '20');
+  T('scale: the journey page keeps the film contract (with params and set), carries the object table and needs no network', () => { const h = page(j); return /window\.film = \{ seconds: S\.seconds, ready/.test(h) && /"seconds":20\b/.test(h) && /draw\(t\)/.test(h) && /set\(p\)/.test(h) && /const params = \[\{"name":"from"/.test(h) && /"from":"bennu","to":"observable universe"/.test(h) && /"id":"bennu","name":"Bennu","size_m":490\b/.test(h) && !/(src|href)=["']?https?:/.test(h) });
+  const l = path.join(sd, 'row');
+  run('scale: make --line, a row at true scale with a pull-back', /Earth, 12,742 km \(7,918 miles\) across[\s\S]*The Sun, 1\.39 million km \(864,576 miles\) across[\s\S]*Earth, Neptune, Jupiter and the Sun, to scale/, P, 'make', '--out', l, '--line', 'earth,neptune,jupiter,sun', '--seconds', '14', '--size', '1920x1080', '--units', 'both');
+  T('scale: the row page carries the object table and the row as a live param, and the made labels match', () => { const h = page(l); return /"line":"earth,neptune,jupiter,sun"/.test(h) && /"name":"line"[^}]*"live":true/.test(h) && /"id":"universe"/.test(h) });
+  run('scale: --labels no and a paper palette', /\(no label\)/, P, 'make', '--out', path.join(sd, 'quiet'), '--pick', 'moon,earth', '--seconds', '6', '--labels', 'no', '--palette', 'paper');
+  refuse('scale: an unknown object is refused in one line with the nearest name', /^[^\n]*unknown object "jupitor"; did you mean Jupiter\?[^\n]*\n?$/, P, 'compare', 'earth', 'jupitor');
+  refuse('scale: more stops than fit the length are refused in one line', /^[^\n]*at most \d+ fit[^\n]*\n?$/, P, 'make', '--out', path.join(sd, 'x'), '--pick', 'bennu,ceres,moon,mars,earth,neptune,jupiter,sun,sirius,pollux', '--seconds', '4');
+  refuse('scale: a malformed palette is refused in one line', /^[^\n]*--palette[^\n]*\n?$/, P, 'make', '--out', path.join(sd, 'x'), '--pick', 'earth,sun', '--palette', 'red');
+  run('scale: self-check passes (data, ratios, zoom band, labels, refusals)', /scale self-test: \d+ passed/, P, 'test');
+}
+{ // ocean: a spectral FFT sea (squall01337/abyssal-ocean, MIT) as a film page: seekable, seeded, loops with no seam
+  const { pathToFileURL, fileURLToPath } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const O = S('ocean.mjs'), od = path.join(root, 'oceans'); fs.mkdirSync(od, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8'), cfg = o => JSON.parse(/\nconst CFG = (\{.*\});\n/.exec(page(o))[1]);
+  run('ocean: seas lists calm, choppy, storm and swell, the times of day and the cameras', /calm[\s\S]*choppy[\s\S]*storm[\s\S]*swell[\s\S]*noon[\s\S]*golden[\s\S]*dusk[\s\S]*night[\s\S]*above[\s\S]*surface[\s\S]*under/, O, 'seas');
+  for (const sea of ['calm', 'choppy', 'storm', 'swell']) {
+    const o = path.join(od, sea);
+    run(`ocean: make --sea ${sea} writes film.html and prints the render command`, /render\.mjs[\s\S]*--shape 640x360/, O, 'make', '--out', o, '--sea', sea, '--seconds', '6', '--size', '640x360', '--ui', 'no');
+    T(`ocean: ${sea} page keeps the film contract (draw, params, set) and the FFT ocean, no animation loop`, () => { const h = page(o); return /window\.film = \{ seconds: CFG\.seconds, ready: Promise\.resolve\(\), params: FILM_PARAMS, set: filmSet/.test(h) && /draw\(t\)/.test(h) && /jonswap/.test(h) && /butterfly/i.test(h) && !/requestAnimationFrame\(loop\)/.test(h) && cfg(o).seconds === 6 && cfg(o).sea === sea });
+    T(`ocean: ${sea} page loads three.js from the bundled copy, nothing from a CDN`, () => { const h = page(o), m = /"three": "(file:[^"]+three\.module\.js)"/.exec(h); return m && /vendor\/anidoodle\/engine\/vendor\/three\/three\.module\.js$/.test(m[1]) && fs.existsSync(fileURLToPath(m[1])) && !/cdn\.jsdelivr|unpkg\.com/.test(h) });
+  }
+  T('ocean: --ui no hides the panel; the storm brings its own wind, foam streaks and overcast sky', () => /#panel,#tools-show\{display:none!important\}/.test(page(path.join(od, 'storm'))) && cfg(path.join(od, 'storm')).P.windSpeed === 26 && cfg(path.join(od, 'storm')).P.overcast[3] === 1 && cfg(path.join(od, 'storm')).P.streak > 0 && cfg(path.join(od, 'calm')).P.windSpeed < 6 && cfg(path.join(od, 'calm')).P.overcast[3] === 0);
+  run('ocean: the same seed again', /wrote/, O, 'make', '--out', path.join(od, 'calm2'), '--sea', 'calm', '--seconds', '6', '--size', '640x360', '--ui', 'no');
+  run('ocean: another seed', /wrote/, O, 'make', '--out', path.join(od, 'calm7'), '--sea', 'calm', '--seconds', '6', '--size', '640x360', '--ui', 'no', '--seed', '7');
+  T('ocean: the same seed gives the same page, another seed changes only the seed', () => page(path.join(od, 'calm')) === page(path.join(od, 'calm2')) && cfg(path.join(od, 'calm7')).seed === 7 && JSON.stringify({ ...cfg(path.join(od, 'calm')), seed: 0 }) === JSON.stringify({ ...cfg(path.join(od, 'calm7')), seed: 0 }));
+  const lp = path.join(od, 'loop');
+  run('ocean: --loop yes with a custom camera, dusk, under-sized FFT', /seam/, O, 'make', '--out', lp, '--loop', 'yes', '--seconds', '8', '--camera', '10,3,-400>60,1,-300', '--time-of-day', 'dusk', '--fft', '256');
+  T('ocean: the loop, the camera, the time of day and the FFT size reach the page', () => { const c = cfg(lp); return c.loop === true && Math.abs(c.w0 - 2 * Math.PI / 8) < 1e-12 && c.cam.pos.join() === '10,3,-400' && c.cam.look.join() === '60,1,-300' && c.time === 'dusk' && c.n === 256 && /if \(uW0 > 0\.0\) w = max\(1\.0, floor\(w\/uW0 \+ 0\.5\)\)\*uW0;/.test(page(lp)) });
+  { const { loopFreq, loopW0, dispersion, wrap, foamDrift } = await import(pathToFileURL(O));
+    T('ocean: every rounded wave frequency turns a whole number of times per loop, none stops', () => [5, 8, 12.5].every(L => [768, 121, 19].every(Ln => [1, 3, 17, 90].every(i => { const q = loopFreq(dispersion(2 * Math.PI * i / Ln, 420), L), n = q * L / (2 * Math.PI); return Math.abs(n - Math.round(n)) < 1e-9 && n >= 1 }))) && loopW0(8) === 2 * Math.PI / 8);
+    T('ocean: in a loop t = seconds reads as t = 0 and the foam drift closes its circle', () => wrap(8, 8) === 0 && wrap(9, 8) === 1 && wrap(3, 0) === 3 && foamDrift(0, 8).every((v, i) => Math.abs(v - foamDrift(8, 8)[i]) < 1e-12)); }
+  refuse('ocean: an unknown sea is refused in one line', /^[^\n]*unknown sea[^\n]*\n?$/, O, 'make', '--out', path.join(od, 'x'), '--sea', 'tsunami');
+  refuse('ocean: an unknown camera is refused in one line', /^[^\n]*unknown camera[^\n]*\n?$/, O, 'make', '--out', path.join(od, 'x'), '--camera', 'drone');
+  refuse('ocean: a bad --loop is refused in one line', /^[^\n]*--loop[^\n]*\n?$/, O, 'make', '--out', path.join(od, 'x'), '--loop', 'maybe');
+  refuse('ocean: an unknown flag is refused in one line', /^[^\n]*unknown flag --colour[^\n]*\n?$/, O, 'make', '--out', path.join(od, 'x'), '--colour', 'red');
+  refuse('ocean: make without --out is refused in one line', /^[^\n]*--out[^\n]*\n?$/, O, 'make');
+  run('ocean: self-check passes', /ocean self-test: \d+ passed/, O, 'test');
+}
+{ // battle: 3D battle documentaries on real terrain (keithligh/battle-of-hong-kong-1941, MIT), from one timeline JSON
+  const { fileURLToPath } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const B = S('battle.mjs'), bd = path.join(root, 'battle docs'); fs.mkdirSync(bd, { recursive: true });
+  const hk = path.join(bd, 'hk 1941.json'), J = f => JSON.parse(fs.readFileSync(f, 'utf8')), W = (f, o) => fs.writeFileSync(f, JSON.stringify(o, null, 1));
+  run('battle: example hk1941 writes the Hong Kong timeline as a battle.json', /wrote[\s\S]*units/, B, 'example', 'hk1941', '--out', hk);
+  T('battle: the example keeps its sides, units, arrows, fronts, places, events and phases, and credits its source', () => { const j = J(hk); return j.sides.length === 2 && j.units.length >= 20 && j.arrows.length >= 14 && j.fronts.length >= 9 && j.places.length >= 20 && j.events.length >= 10 && j.phases.length >= 15 && /keithligh\/battle-of-hong-kong-1941/.test(j.credit) && /CC BY 4\.0/.test(j.credit) && j.arrows.every(a => j.units.some(u => u.id === a.unit)) });
+  run('battle: check passes the example', /^ok\b/m, B, 'check', hk);
+  const o = path.join(bd, 'film one'), o2 = path.join(bd, 'film two');
+  run('battle: make --flat writes film.html and prints the render command', /render\.mjs[\s\S]*--shape 640x360/, B, 'make', hk, '--out', o, '--flat', 'yes', '--size', '640x360', '--seconds', '30', '--look', 'ink');
+  const page = d => fs.readFileSync(path.join(d, 'film.html'), 'utf8');
+  T('battle: the page keeps the film contract, no network, no random, no clock', () => { const h = page(o); return /window\.film\s*=\s*\{\s*seconds:\s*30\b/.test(h) && /ready/.test(h) && /draw\(t\)/.test(h) && !/https?:\/\//.test(h) && !/Math\.random|Date\.now|performance\.now/.test(h) });
+  T('battle: the page loads three.js from the bundled copy, and that file is there', () => { const m = /from '(file:[^']+three\.module\.js)'/.exec(page(o)); return m && /vendor\/anidoodle\/engine\/vendor\/three\/three\.module\.js$/.test(m[1]) && fs.existsSync(fileURLToPath(m[1])) });
+  run('battle: the same file twice', /wrote/, B, 'make', hk, '--out', o2, '--flat', 'yes', '--size', '640x360', '--seconds', '30', '--look', 'ink');
+  T('battle: the same file gives the same page (directed, deterministic)', () => page(o) === page(o2));
+  run('battle: --seconds auto and --look 1941', /wrote[\s\S]*render\.mjs/, B, 'make', hk, '--out', path.join(bd, 'auto'), '--flat', 'yes', '--size', '640x360', '--seconds', 'auto', '--look', '1941');
+  T('battle: auto length comes from the phases', () => { const m = /seconds:\s*([\d.]+)/.exec(page(path.join(bd, 'auto'))); return m && +m[1] > 60 });
+  const broken = path.join(bd, 'broken.json');
+  try { const j = J(hk); j.arrows[0].unit = 'nobody'; j.events[0].place = 'Atlantis'; j.units[3].path[1].date = '1941-11-01'; j.units[4].path[0].at = [0, 0]; W(broken, j) } catch { W(broken, {}) }
+  const q = spawnSync(process.execPath, [B, 'check', broken], { cwd: root, encoding: 'utf8' }), lines = (q.stdout + q.stderr).trim().split('\n');
+  T('battle: check refuses a broken file, one plain line per fault', () => q.status !== 0 && lines.some(l => /arrow[^\n]*nobody/i.test(l)) && lines.some(l => /Atlantis/.test(l)) && lines.some(l => /order/i.test(l)) && lines.some(l => /outside/i.test(l)) && !/\n\s+at /.test(q.stdout + q.stderr));
+  try { const gap = J(hk); gap.phases.splice(3, 1); W(path.join(bd, 'gap.json'), gap) } catch { W(path.join(bd, 'gap.json'), {}) }
+  refuse('battle: camera beats that leave a gap are refused', /phase|camera|cover/i, B, 'check', path.join(bd, 'gap.json'));
+  refuse('battle: make refuses a broken file in plain words', /nobody|Atlantis/, B, 'make', broken, '--out', path.join(bd, 'x'), '--flat', 'yes');
+  refuse('battle: an unknown look is refused in one line', /^[^\n]*look[^\n]*\n?$/, B, 'make', hk, '--out', path.join(bd, 'x'), '--flat', 'yes', '--look', 'neon');
+  refuse('battle: an unknown example is refused in one line', /^[^\n]*example[^\n]*\n?$/, B, 'example', 'waterloo', '--out', path.join(bd, 'w.json'));
+  run('battle: self-check passes', /battle self-test: \d+ passed/, B, 'test');
+}
+{ // route: real-route journey maps (sea lanes over Eurostat marnet with Dijkstra, great-circle flights, straight walks) as film pages; no network
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const U = S('route.mjs'), rd = path.join(root, 'route test'), V = path.join(skill, 'vendor', 'triptrail'); fs.mkdirSync(rd, { recursive: true });
+  const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '', json = f => { try { return JSON.parse(read(f)) } catch { return null } };
+  T('route: marnet is bundled with its licences (MIT, full EUPL-1.2 and MPL-2.0 texts) and source note', () => fs.statSync(path.join(V, 'marnet.json')).size > 500000 && /MIT/.test(read(path.join(V, 'LICENSE'))) && /EUROPEAN UNION PUBLIC LICENCE v\. 1\.2/.test(read(path.join(V, 'LICENSE-EUPL-1.2.txt'))) && /Mozilla Public License Version 2\.0/.test(read(path.join(V, 'LICENSE-MPL-2.0.txt'))) && /EUPL-1\.2/.test(read(path.join(V, 'SOURCE.md'))) && /a6ce96e0395baf4b3a0ecea2652302d517c26a75/.test(read(path.join(V, 'SOURCE.md'))));
+  run('route: self-test (sea never crosses land, sea/great-circle ratio, air midpoint, marker, camera, params, refusals)', /route self-test: \d+ passed, 0 failed/, U, 'test');
+  const sea = path.join(rd, 'sea.geojson');
+  run('route: line by sea writes a trip and says how far each stop is from the lanes', /wrote[\s\S]*sea[\s\S]*km/, U, 'line', 'Piraeus:37.94,23.63 > Venice:45.43,12.33', '--by', 'sea', '--out', sea);
+  const g = json(sea), ls = g ? g.features.filter(f => f.geometry.type === 'LineString') : [];
+  T('route: the sea trip has 2 stops and 1 sea leg with many points', () => g.features.filter(f => f.geometry.type === 'Point').length === 2 && ls.length === 1 && ls[0].properties.by === 'sea' && ls[0].geometry.coordinates.length > 20 && ls[0].properties.km > 1100 && ls[0].properties.km < 2000);
+  T('route: <out>.source.txt credits marnet, Eurostat and triptrail', () => /Eurostat/.test(read(sea + '.source.txt')) && /EUPL/.test(read(sea + '.source.txt')) && /triptrail/.test(read(sea + '.source.txt')));
+  const mix = path.join(rd, 'mix.geojson'), csv = path.join(rd, 'stops.csv');
+  fs.writeFileSync(csv, 'name,lat,lon\nColombo,6.93,79.85\nDubai,25.2,55.27\n"London, UK",51.5,-0.12\n');
+  run('route: a CSV of stops with --by per leg (sea then air)', /wrote/, U, 'line', csv, '--by', 'sea,air', '--out', mix);
+  T('route: mixed trip keeps the leg modes in order and the air leg is a great circle', () => { const l = json(mix).features.filter(f => f.geometry.type === 'LineString'); const c = l[1].geometry.coordinates; return l.map(f => f.properties.by).join() === 'sea,air' && c.length > 50 && c[c.length >> 1][1] > (25.2 + 51.5) / 2 + 1 && json(mix).features.some(f => f.properties.name === 'London, UK') });
+  refuse('route: road without --online yes is refused in one line and names the server', /--online yes[\s\S]*OSRM|OSRM[\s\S]*--online yes/, U, 'line', 'A:51.5,-0.12 > B:48.85,2.35', '--by', 'road', '--out', path.join(rd, 'road.geojson'));
+  T('route: the refused road trip wrote no file', () => !fs.existsSync(path.join(rd, 'road.geojson')));
+  refuse('route: a stop without lat,lon is refused in one line', /Atlantis/, U, 'line', 'Troy:39.957,26.239 > Atlantis', '--out', path.join(rd, 'x.geojson'));
+  refuse('route: a latitude past 90 is refused', /latitude|lat/i, U, 'line', 'A:95,10 > B:10,10', '--out', path.join(rd, 'x.geojson'));
+  refuse('route: --by with the wrong number of modes is refused', /--by/, U, 'line', 'A:1,1 > B:2,2 > C:3,3', '--by', 'sea,air,air', '--out', path.join(rd, 'x.geojson'));
+  refuse('route: an unknown way to travel is refused', /teleport/, U, 'line', 'A:1,1 > B:2,2', '--by', 'teleport', '--out', path.join(rd, 'x.geojson'));
+  const fd = path.join(rd, 'film one');
+  run('route: film writes film.html and prints the render command', /film\.html[\s\S]*render\.mjs/, U, 'film', mix, '--out', fd, '--look', 'night', '--marker', 'auto', '--camera', 'follow', '--size', '1080x1920');
+  const page = read(path.join(fd, 'film.html'));
+  T('route: the page has the film contract, params and set, and loads nothing from the internet', () => /window\.film\s*=/.test(page) && /params/.test(page) && /set\(/.test(page) && /draw/.test(page) && !/<script[^>]+src=|https?:\/\/[^"'\s]*\.(js|css)/.test(page) && /width="1080" height="1920"/.test(page));
+  T('route: the film folder carries the attributions', () => /Eurostat/.test(read(path.join(fd, 'source.txt'))));
+  run('route: film with fixed seconds, fit camera, ship marker, paper look', /film\.html/, U, 'film', sea, '--out', path.join(rd, 'film two'), '--seconds', '12', '--camera', 'fit', '--marker', 'ship', '--look', 'paper', '--labels', 'no', '--hold', '0.5');
+  refuse('route: seconds too short for the legs is refused', /--seconds/, U, 'film', mix, '--out', path.join(rd, 'f3'), '--seconds', '2');
+  refuse('route: an unknown look is refused', /look/, U, 'film', sea, '--out', path.join(rd, 'f4'), '--look', 'neon');
+  refuse('route: an unknown camera is refused', /camera/, U, 'film', sea, '--out', path.join(rd, 'f5'), '--camera', 'drone');
+  refuse('route: a missing trip file is refused', /not found|no file/i, U, 'film', path.join(rd, 'none.geojson'), '--out', path.join(rd, 'f6'));
+  refuse('route: an unknown command is refused with the usage', /node scripts\/route\.mjs/, U, 'dance');
+}
+{ // typewriter: a 3D manual typewriter types a title on camera (winchxyz/platen, MIT), with its key sounds as a WAV and keys.json
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const F = S('typewriter.mjs'), V = path.join(skill, 'vendor', 'platen'), td = path.join(root, 'typewriter');
+  T('typewriter: platen bundled with its licence, three.js licence, the upstream commit and the app', () => { const src = fs.readFileSync(path.join(V, 'SOURCE.md'), 'utf8'); return ['LICENSE', 'index.html', 'js/app.js', 'js/audio.js', 'js/machine.js', 'js/vendor/three.module.min.js', 'js/vendor/THREE-LICENSE', 'css/app.css'].every(f => fs.existsSync(path.join(V, f))) && /Commit: f7497c83dee41f660443ebaf23f64bae15886ca3/.test(src) && /Licence: MIT/.test(src) });
+  T('typewriter: the 21 MB of docs, dev pages and tests are left out', () => fs.existsSync(path.join(V, 'index.html')) && !['docs', 'dev', 'tests', 'dev-server.js'].some(f => fs.existsSync(path.join(V, f))));
+  T('typewriter: the script names where it was built from', () => /Built from: winchxyz\/platen \(MIT\), bundled at vendor\/platen/.test(fs.readFileSync(F, 'utf8')));
+  run('typewriter: make writes the film page and keys.json without a browser, and prints the render command', /2 lines, 17 strikes[\s\S]*keys\.json: 20 keystrokes[\s\S]*Render: node scripts\/render\.mjs .*film\.html.*--fps 30 --shape 1920x1080/, F, 'make', 'THE ODYSSEY\\nBook One', '--out', td, '--sound', 'no', '--seed', '3');
+  T('typewriter: keys.json has each keystroke with its time, in order, and the film length', () => { const j = JSON.parse(fs.readFileSync(path.join(td, 'keys.json'), 'utf8')); const k = j.keys; return k.length === 20 && k[0].c === 'T' && k[11].c === '\n' && k[11].kind === 'return' && k.every((x, i) => !i || x.t > k[i - 1].t) && j.seconds > k[k.length - 1].t });
+  T('typewriter: the film page loads the bundled app and keeps the film contract with its params', () => { const h = fs.readFileSync(path.join(td, 'film.html'), 'utf8'); return /<base href="file:[^"]*vendor\/platen\/">/.test(h) && /js\/app\.js/.test(h) && /window\.film = \{ seconds/.test(h) && /"name":"text"[\s\S]*"name":"cpm"[\s\S]*"name":"paper"[\s\S]*"name":"ink"/.test(h) && /"interactive":false/.test(h) });
+  run('typewriter: --interactive yes keeps the film contract for render.mjs', /Interactive: open/, F, 'make', 'Hello', '--out', path.join(td, 'live'), '--sound', 'no', '--interactive', 'yes');
+  T('typewriter: the interactive page says so', () => /"interactive":true/.test(fs.readFileSync(path.join(td, 'live', 'film.html'), 'utf8')));
+  refuse('typewriter: an unknown flag is refused in one line', /Unknown flag --font/, F, 'make', 'Hi', '--out', td, '--font', 'elite');
+  refuse('typewriter: a speed that is not a number is refused', /--cpm must be a number/, F, 'make', 'Hi', '--out', td, '--cpm', 'fast');
+  refuse('typewriter: an unknown camera is refused', /--camera must be title, paper, machine, close, wide/, F, 'make', 'Hi', '--out', td, '--camera', 'drone');
+  refuse('typewriter: a film too short for its text is refused', /--seconds 1 is too short/, F, 'make', 'A longer sentence to type', '--out', td, '--seconds', '1');
+  run('typewriter: self-test (timing, pauses, seeds, keys.json, params, refusals; no browser)', /typewriter self-test: ok/, F, 'test', '--browser', 'no');
+}
+{ // audioviz: a music-reactive 3D visualiser (7g3n/phase-viz, MIT) filmed exactly from features analysed offline
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const A = S('audioviz.mjs'), ad = path.join(root, 'audioviz'); fs.mkdirSync(ad, { recursive: true });
+  // a tiny WAV writer: mono 16-bit 44.1 kHz; a click every 0.5 s (120 BPM) over a 60 Hz hum, 6 s
+  const wav = (file, x, sr = 44100) => { const b = Buffer.alloc(44 + x.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40); x.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2)); fs.writeFileSync(file, b) };
+  const x = new Float32Array(6 * 44100); for (let i = 0; i < x.length; i++) x[i] = 0.2 * Math.sin(2 * Math.PI * 60 * i / 44100);
+  for (let t = 0.5; t < 5.8; t += 0.5) { const s = Math.round(t * 44100); for (let i = 0; i < 400; i++) x[s + i] += 0.7 * Math.exp(-i / 60) * Math.sin(2 * Math.PI * 1800 * i / 44100) }
+  const song = path.join(ad, 'clicks song.wav'), fj = path.join(ad, 'clicks.features.json'); wav(song, x);
+  run('audioviz: analyse a WAV (no ffmpeg needed) finds 120 BPM', /180 frames at 30 fps[\s\S]*tempo 120 BPM/, A, 'analyse', song, '--fps', '30', '--out', fj);
+  T('audioviz: the features hold six bands, phase-viz\'s three, flux, rms, beats, raw and smoothed', () => { const F = JSON.parse(fs.readFileSync(fj, 'utf8')); return F.frames === 180 && ['rms', 'sub', 'bass', 'lowmid', 'mid', 'high', 'air', 'flux'].every(k => F.raw[k].length === 180 && F.smooth[k].length === 180) && ['bass', 'mid', 'high'].every(k => F.phaseViz.smooth[k].length === 180) && Math.abs(F.tempo - 120) <= 1 && F.beats.length >= 9 && F.raw.sub[97] > 0.3 && F.raw.air[97] < 0.01 }); // frame 97 sits between two clicks: the hum alone
+  run('audioviz: analysing again gives the same features', /wrote/, A, 'analyse', song, '--fps', '30', '--out', fj + '2');
+  T('audioviz: the same song gives the same features, to the byte', () => fs.readFileSync(fj, 'utf8') === fs.readFileSync(fj + '2', 'utf8'));
+  const o = path.join(ad, 'film');
+  run('audioviz: make writes film.html and prints the render and mux commands', /render\.mjs[\s\S]*--shape 270x480 --fps 30[\s\S]*ffmpeg -y -i[\s\S]*-map 1:a/, A, 'make', fj, '--out', o, '--look', 'glitch', '--size', '270x480', '--seed', '2');
+  T('audioviz: the page keeps the film contract, film.params and film.set, the bundled three.js, nothing from the network', () => { const h = fs.readFileSync(path.join(o, 'film.html'), 'utf8'); return /window\.film = \{ seconds: 6\b/.test(h) && /draw\(t\)/.test(h) && /params: params\(state\)/.test(h) && /set\(o\) \{/.test(h) && /Bass causes radial expansion/.test(h) && /vendor\/anidoodle\/engine\/vendor\/three\/three\.module\.js'/.test(h) && !/https?:\/\//.test(h.replace(/<!--[\s\S]*?-->/g, '')) && !/createAnalyser/.test(h) });
+  run('audioviz: --interactive yes embeds the song and a live analyser', /interactive/, A, 'make', fj, '--out', path.join(ad, 'live'), '--size', '270x480', '--interactive', 'yes');
+  T('audioviz: the interactive page plays through an AnalyserNode', () => /createAnalyser\(\)/.test(fs.readFileSync(path.join(ad, 'live', 'film.html'), 'utf8')));
+  refuse('audioviz: a missing song is refused in one line', /^[^\n]*no such song[^\n]*\n?$/, A, 'analyse', path.join(ad, 'nope.wav'));
+  refuse('audioviz: a features file that is not one is refused in one line', /^[^\n]*not (JSON|an audioviz features file)[^\n]*\n?$/, A, 'make', song, '--out', path.join(ad, 'x'));
+  refuse('audioviz: an unknown look is refused in one line', /^[^\n]*unknown look[^\n]*\n?$/, A, 'make', fj, '--out', path.join(ad, 'x'), '--look', 'plasma');
+  run('audioviz: self-check passes', /audioviz self-test: \d+ passed/, A, 'test');
+}
+{ // kit: the catalogue of code-made scenes (data/kit.json): find from a plain request, make, a player page, export, check against the tools
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const K = S('kit.mjs'), kd = path.join(root, 'kit films'); fs.mkdirSync(kd, { recursive: true });
+  run('kit: self-test (routing, player, export, local server, check, refusals)', /kit self-test: \d+ passed, 0 failed/, K, 'test');
+  run('kit: check finds every catalogued script, subcommand and flag in its tool', /kit check: \d+ ok, 0 mismatched, 0 pending/, K, 'check');
+  run('kit: find routes a glacier request and says it can be interactive', /^1\. glacier:[\s\S]*run: node scripts\/glacier\.mjs make[\s\S]*interactive: yes/m, K, 'find', 'an interactive video of a glacier');
+  run('kit: find routes a sea voyage to route', /^1\. route:/m, K, 'find', "Troy's voyage by sea");
+  run('kit: find says plainly when nothing fits and points to advise.mjs', /Nothing in the kit fits[\s\S]*advise\.mjs/, K, 'find', 'bake a chocolate cake');
+  run('kit: list --outputs interactive', /planet[\s\S]*flock[\s\S]*entries that make interactive/, K, 'list', '--outputs', 'interactive');
+  const fo = path.join(kd, 'flock one');
+  run('kit: make flock runs the tool with flags passed through', /flock\.mjs make starlings[\s\S]*--count 60[\s\S]*wrote/, K, 'make', 'flock', '--out', fo, '--', '--seconds', '3', '--count', '60', '--size', '320x568');
+  run('kit: interactive writes the player', /wrote [\s\S]*index\.html/, K, 'interactive', fo, '--title', 'Starlings');
+  T('kit: the player has the controls and carries the film inline', () => { const h = fs.readFileSync(path.join(fo, 'index.html'), 'utf8'); return ['id="play"', 'id="scrub"', 'id="loop"', 'id="speed"', 'id="full"', 'id="time"', 'frame.srcdoc = FILM'].every(s => h.includes(s)) && /flockCore/.test(h) });
+  const po = path.join(kd, 'planet one');
+  run('kit: make planet (three.js from disk)', /wrote/, K, 'make', 'planet', '--out', po, '--', '--seconds', '2', '--size', '256x256');
+  run('kit: interactive --export writes one file with nothing loading from disk', /share\.html[\s\S]*nothing in it loads from disk/, K, 'interactive', po, '--export', 'yes');
+  T('kit: share.html has no file:// link and carries three.js as a data: URL', () => { const h = fs.readFileSync(path.join(po, 'share.html'), 'utf8'); return !/file:\/\//i.test(h) && /data:text\/javascript;base64,/.test(h) });
+  refuse('kit: an unknown id is refused in one line', /^[^\n]*no kit entry "dragons"[^\n]*\n?$/, K, 'make', 'dragons', '--out', path.join(kd, 'x'));
+  refuse('kit: make without --out is refused in one line', /^[^\n]*--out <folder>[^\n]*\n?$/, K, 'make', 'flock');
+  refuse('kit: interactive on a folder with no film.html is refused in one line', /^[^\n]*no film\.html[^\n]*\n?$/, K, 'interactive', kd);
+}
+{ // losslands: loss surfaces from the optimization literature and four optimizers descending them (hematteo/atlas-of-loss-surfaces, MIT)
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const L = S('losslands.mjs'), ld = path.join(root, 'losslands');
+  run('losslands: self-test (known minima, one step of each rule, same path twice, the page, refusals)', /losslands self-test: \d+ passed, 0 failed/, L, 'test');
+  run('losslands: list names the surfaces with formulas, minima and papers', /rosenbrock[\s\S]*\(1, 1\) f 0[\s\S]*Rosenbrock, H\. H\. \(1960\)[\s\S]*himmelblau[\s\S]*saddle[\s\S]*Dauphin/, L, 'list');
+  run('losslands: make rosenbrock writes film.html, reports each optimizer and prints the render command', /wrote[\s\S]*SGD[\s\S]*Momentum[\s\S]*Adam[\s\S]*RMSprop[\s\S]*citation: Rosenbrock[\s\S]*render\.mjs[\s\S]*--shape 960x540/, L, 'make', 'rosenbrock', '--out', path.join(ld, 'ros'), '--steps', '120', '--seconds', '4', '--size', '960x540');
+  T('losslands: the page keeps the film contract, its params and set(), the citation, and no network', () => { const h = fs.readFileSync(path.join(ld, 'ros', 'film.html'), 'utf8'); return /window\.film = \{ seconds: CFG\.seconds, ready:/.test(h) && /draw\(t\)/.test(h) && /set\(o\)/.test(h) && /name: 'view'/.test(h) && /Rosenbrock, H\. H\. \(1960\)/.test(h) && !/https?:\/\//.test(h) });
+  run('losslands: make saddle in contour view with two optimizers, its own rates and start', /A strict saddle[\s\S]*SGD\s+η 0\.04[\s\S]*Adam\s+η 0\.01/, L, 'make', 'saddle', '--out', path.join(ld, 'sad'), '--optimizers', 'sgd,adam', '--lr', 'sgd=0.04,adam=0.01', '--view', 'contour', '--start', '1.5,0.0001', '--steps', '200');
+  refuse('losslands: an unknown surface is refused in one line', /no surface called/, L, 'make', 'everest', '--out', ld);
+  refuse('losslands: an unknown optimizer is refused in one line', /no optimizer called/, L, 'make', 'rosenbrock', '--out', ld, '--optimizers', 'lbfgs');
+  refuse('losslands: a start outside the window is refused in one line', /--start/, L, 'make', 'rosenbrock', '--out', ld, '--start', '9,9');
+}
+{ // mie: Mie scattering after Bohren and Huffman (1983), ported from bsumlin/PyMieScatt (MIT); droplet-cloud colour and the moon film
+  const { pathToFileURL } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const M = S('mie.mjs'), md = path.join(root, 'mie');
+  run('mie: self-test (extinction paradox, Rayleigh λ^-4, PyMieScatt values, CIE tables, colour turn, page, refusals)', /mie self-test: \d+ passed, 0 failed; the light turns blue at \d+ nm/, M, 'test');
+  run('mie: q prints Qext, Qsca, Qabs and g (water, 550 nm, 1 µm: Qext 3.92412)', /Qext 3\.92412[\s\S]*Qsca[\s\S]*Qabs[\s\S]*g\s+0\.85580/, M, 'q', '--m', '1.33', '--wavelength', '550', '--diameter', '1000');
+  run('mie: q takes an absorbing index (1.77+0.63i, 375 nm, 300 nm: PyMieScatt gives Qext 2.8582366)', /Qext 2\.8582366/, M, 'q', '--m', '1.77+0.63i', '--wavelength', '375', '--diameter', '300');
+  run('mie: colour of 150 nm droplets is orange, blue stopped most', /orange[\s\S]*blue light is stopped most/, M, 'colour', '--diameter', '150', '--depth', '2');
+  run('mie: colour of 1.4 µm droplets is blue, blue stopped least', /: blue[\s\S]*blue light is stopped least/, M, 'colour', '--diameter', '1400', '--depth', '2');
+  const m = await import(pathToFileURL(M)).catch(() => ({}));
+  T('mie: mieQ imports and Qext tends to 2 for a 100 µm droplet', () => Math.abs(m.mieQ(1.33, 550, 1e5).Qext - 2) < 0.05);
+  run('mie: moon writes film.html and prints where the light turns blue and the render command', /wrote[\s\S]*turns blue at 1\.\d+ µm[\s\S]*render\.mjs[\s\S]*--shape 540x960/, M, 'moon', '--out', md, '--seconds', '4', '--size', '540x960');
+  T('mie: the moon page keeps the film contract, its params (diameter live) and set(), and no network', () => { const h = fs.readFileSync(path.join(md, 'film.html'), 'utf8'); return /window\.film = \{ seconds: CFG\.seconds, ready:/.test(h) && /draw\(t\)/.test(h) && /set\(o\)/.test(h) && /name: 'diameter'[^}]*live: true/.test(h) && /function mieAB/.test(h) && !/https?:\/\//.test(h) });
+  refuse('mie: a broken refractive index is refused in one line', /refractive index/, M, 'q', '--m', 'water', '--wavelength', '550', '--diameter', '1000');
+  refuse('mie: moon without --out is refused in one line', /--out/, M, 'moon');
+}
+{ // scene: film any single-page real-time scene on a virtual clock; the koi pond is the first bundled scene
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const SC = S('scene.mjs'), dir = path.join(root, 'scene films');
+  run('scene test: the virtual clock passes in Node (seed, replay, 1/fps steps, timers, Date)', /^all \d+ passed$/m, SC, 'test', '--no-browser');
+  run('scene scenes: lists the bundled koi pond', /^koi\s+a Japanese koi pond garden.*souranyp-stack\/koi-pond-garden \(MIT\)/m, SC, 'scenes');
+  run('scene wrap koi: writes film.html and the render command', /^wrote .*film\.html \(1280x720, 4 s at 24 fps, seed 7, 1 s warm-up\)\nrender: node scripts\/render\.mjs .* --fps 24 --shape 1280x720$/m, SC, 'wrap', 'koi', '--out', path.join(dir, 'koi'), '--seconds', '4', '--size', '1280x720', '--seed', '7', '--warmup', '1');
+  const koi = () => fs.readFileSync(path.join(dir, 'koi', 'film.html'), 'utf8');
+  T('scene wrap koi: the clock goes in, three.js is the offline copy, dat.gui a stand-in, the UI is hidden', () => { const h = koi(); return /__scene/.test(h) && /self\.THREE = \{ /.test(h) && !/cdnjs\.cloudflare\.com\/ajax\/libs\/(three|dat-gui)/.test(h) && /window\.dat=make\(\)/.test(h) && /#toolbar,\.dg\{display:none!important\}/.test(h) && /seconds: 4, fps: FPS/.test(h) && /\\"seed\\":7/.test(h) });
+  T('scene wrap koi: the film page meets the film contract (seconds, ready, draw)', () => { const h = koi(); return /window\.film = \{ seconds: 4/.test(h) && /window\.film\.ready = boot\(\)/.test(h) && /const draw = t =>/.test(h) });
+  T('scene wrap koi: film.params lists seed and camera, both live, and film.set exists', () => { const h = koi(); const p = JSON.parse(h.match(/const PARAMS = (\[.*\]);/)[1]); return p.map(x => x.name + ':' + x.type + ':' + x.live).join() === 'seed:number:true,camera:text:true' && p[0].value === 7 && /params: PARAMS, set, draw/.test(h) });
+  run('scene wrap koi --interactive yes: keeps the page\'s own clock and UI', /^wrote .*film\.html \(1920x1080, 10 s at 24 fps, seed 1, interactive: real clock, own UI\)$/m, SC, 'wrap', 'koi', '--out', path.join(dir, 'live'), '--interactive', 'yes');
+  T('scene wrap koi --interactive yes: live mode on, the bundled UI is not hidden', () => { const h = fs.readFileSync(path.join(dir, 'live', 'film.html'), 'utf8'); return /LIVE = true/.test(h) && /\\"live\\":true/.test(h) && !/display:none!important/.test(h) });
+  refuse('scene wrap: a bad --interactive is refused in one line', /^scene: --interactive must be yes or no, not "maybe"\n?$/, SC, 'wrap', 'koi', '--out', dir, '--interactive', 'maybe');
+  const own = path.join(root, 'my scene.html');
+  fs.writeFileSync(own, '<!doctype html><html><head><script src="https://cdn.example.com/three.min.js"></script><script src="https://cdn.example.com/extra.js"></script></head><body><script>requestAnimationFrame(function f(){requestAnimationFrame(f)})</script></body></html>');
+  run('scene wrap: an own page gets the clock, the camera hold, and a note about other network scripts', /^note: still loads from the network: https:\/\/cdn\.example\.com\/extra\.js\nwrote .*film\.html/m, SC, 'wrap', own, '--out', path.join(dir, 'own'), '--camera', '1,2,3>0,0.5,0', '--hide', '#panel');
+  T('scene wrap: the camera and --hide reach the page', () => { const h = fs.readFileSync(path.join(dir, 'own', 'film.html'), 'utf8'); return /\\"camera\\":\[\[1,2,3\],\[0,0\.5,0\]\]/.test(h) && /#panel\{display:none!important\}/.test(h) && /<base href=\\"file:/.test(h) });
+  refuse('scene wrap: an unknown flag is refused in one line', /^scene: unknown flag --bogus for wrap[^\n]*\n?$/, SC, 'wrap', 'koi', '--out', dir, '--bogus', '1');
+  refuse('scene wrap: a bad --size is refused in one line', /^scene: --size must look like 1920x1080, not "big"\n?$/, SC, 'wrap', 'koi', '--out', dir, '--size', 'big');
+  refuse('scene wrap: a bad --camera is refused in one line', /^scene: --camera must look like "x,y,z>lx,ly,lz", not "1,2>3"\n?$/, SC, 'wrap', 'koi', '--out', dir, '--camera', '1,2>3');
+  refuse('scene wrap: a missing page is refused in one line', /^scene: page not found: .*nope\.html\n?$/, SC, 'wrap', path.join(root, 'nope.html'), '--out', dir);
+  refuse('scene: an unknown command is refused in one line', /^scene: unknown command film[^\n]*\n?$/, SC, 'film');
+}
+// airliner.mjs: the A380 filmed on a virtual clock (no browser here: the film page, its contract and the refusals)
+run('airliner: test without a browser (patch points, contract, params, shots, refusals)', /all \d+ passed/, S('airliner.mjs'), 'test', '--no-browser');
+{ const o = path.join(root, 'a380 film');
+  run('airliner: make a take-off shot', /wrote .*film\.html \(1280x720, 4 s at 24 fps, shot takeoff, night\)/, S('airliner.mjs'), 'make', '--out', o, '--shot', 'takeoff', '--seconds', '4', '--size', '1280x720');
+  const h = fs.existsSync(path.join(o, 'film.html')) ? fs.readFileSync(path.join(o, 'film.html'), 'utf8') : '';
+  const ok = /window\.film = \{ seconds: SECONDS/.test(h) && /const PARAMS = \[\{"name":"shot"/.test(h) && /__filmTurn/.test(h) && /__scene/.test(h);
+  if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'airliner: the film page carries the contract, the params, the director and the clock');
+  run('airliner: make a custom camera at dusk', /shot custom camera: bearing 56\.3, zoom 1\.63, dusk/, S('airliner.mjs'), 'make', '--out', o, '--shot', '60,20,40>0,5,0', '--time', 'dusk'); }
+refuse('airliner: a bad shot is refused', /^airliner: --shot must be gate, taxi, takeoff, climb, cabin, orbit/, S('airliner.mjs'), 'make', '--out', path.join(root, 'x'), '--shot', 'barrel-roll');
+refuse('airliner: doors open on the climb is refused', /^airliner: --doors open: the doors open only at the stand/, S('airliner.mjs'), 'make', '--out', path.join(root, 'x'), '--shot', 'climb', '--doors', 'open');
+refuse('airliner: gear up at the gate is refused', /^airliner: --gear up: the gear goes up only in the air/, S('airliner.mjs'), 'make', '--out', path.join(root, 'x'), '--gear', 'up', '--shot', 'gate');
+// tidepool.mjs: evolving creatures, seeded and stepped tick by tick (no browser here: same seed same history, the film page, refusals)
+run('tidepool: test without a browser (contract, params, same seed same lineages, replay, refusals)', /all \d+ passed/, S('tidepool.mjs'), 'test', '--no-browser');
+{ const o = path.join(root, 'tide pool');
+  run('tidepool: make 5 s with the brain inspector', /wrote .*film\.html \(1280x720, 5 s at 24 fps, seed 3, 240 ticks a second, brain inspector open\)/, S('tidepool.mjs'), 'make', '--out', o, '--seconds', '5', '--size', '1280x720', '--seed', '3', '--years-per-second', '240', '--inspect', 'yes');
+  const h = fs.existsSync(path.join(o, 'film.html')) ? fs.readFileSync(path.join(o, 'film.html'), 'utf8') : '';
+  const ok = /window\.film = film/.test(h) && /"name":"seed"/.test(h) && /"name":"inspect"/.test(h) && /function step\(\)/.test(h);
+  if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'tidepool: the film page carries the contract, the params and the page\'s own world'); }
+refuse('tidepool: a bad speed is refused', /^tidepool: --years-per-second must be a number from 1 to 2000/, S('tidepool.mjs'), 'make', '--out', path.join(root, 'x'), '--years-per-second', 'fast');
+refuse('tidepool: an unknown flag is refused', /^tidepool: unknown flag --trails/, S('tidepool.mjs'), 'make', '--out', path.join(root, 'x'), '--trails', 'yes');
+// kingdom.mjs: a living medieval kingdom, forged and chronicled from a seed (no browser here: patch points, the film page, refusals)
+run('kingdom: test without a browser (patch points, contract, params, offline page, refusals)', /all \d+ passed/, S('kingdom.mjs'), 'test', '--no-browser');
+{ const o = path.join(root, 'the realm');
+  run('kingdom: make 6 s of the chronicle', /wrote .*film\.html \(1280x720, 6 s at 24 fps, seed oak, 2 years a second, view chronicle\)/, S('kingdom.mjs'), 'make', '--out', o, '--seconds', '6', '--size', '1280x720', '--seed', 'oak', '--years-per-second', '2', '--view', 'chronicle');
+  const h = fs.existsSync(path.join(o, 'film.html')) ? fs.readFileSync(path.join(o, 'film.html'), 'utf8') : '';
+  const ok = /window\.film = \{ seconds: SECONDS/.test(h) && /"name":"view"/.test(h) && /__kgOpt\.set\.seed/.test(h) && !/fonts\.googleapis/.test(h);
+  if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'kingdom: the film page carries the contract, the params and the seed, and is offline'); }
+refuse('kingdom: a bad view is refused', /^kingdom: --view must be map, chronicle or both, not "globe"/, S('kingdom.mjs'), 'make', '--out', path.join(root, 'x'), '--view', 'globe');
+refuse('kingdom: a bad seed is refused', /^kingdom: --seed must be 1 to 40 letters/, S('kingdom.mjs'), 'make', '--out', path.join(root, 'x'), '--seed', 'two words');
+{ // heart: the cardia-survey heart scanner as a film page (beat rate, scan mode, HUD; the sound as an offline WAV)
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const HT = S('heart.mjs'), dir = path.join(root, 'heart films');
+  run('heart make: writes film.html, names the CC BY heart and prints the render command', /^wrote .*film\.html \(1280x720, 4 s at 24 fps, 90 bpm, scan hold region 3, hud no, seed 5\)\ncredit in the film: "Realistic Human Heart" by neshallads \(sketchfab\.com\/neshallads\), CC BY 4\.0\nrender: node .*render\.mjs .* --fps 24 --shape 1280x720$/m, HT, 'make', '--out', path.join(dir, 'a'), '--bpm', '90', '--scan', 'hold', '--region', '3', '--hud', 'no', '--sound', 'no', '--seconds', '4', '--size', '1280x720', '--seed', '5');
+  const page = () => fs.readFileSync(path.join(dir, 'a', 'film.html'), 'utf8');
+  T('heart make: the film contract (seconds, ready, draw, params, set) is on the page', () => { const h = page(); return /window\.film = \{ seconds: 4, fps: FPS/.test(h) && /window\.film\.ready = boot\(\)/.test(h) && /const draw = t =>/.test(h) && /params: paramsOf\(window\.__sceneOpt\), set, draw/.test(h) });
+  T('heart make: the settings reach the page; three.js r170 and the model come from disk, nothing from the network', () => { const h = page(); return /\\"bpm\\":90/.test(h) && /\\"scan\\":\\"hold\\"/.test(h) && /\\"region\\":3/.test(h) && /\\"hud\\":false/.test(h) && /three\.module\.js/.test(h) && /heart\.glb/.test(h) && !/cdn\.jsdelivr|fonts\.googleapis/.test(h) });
+  T('heart: film.params lists bpm, scan, region, hud, sound and seed with ranges and live flags; sound is set when made', () => { const h = page(); return /name: 'bpm'[^}]*min: 40, max: 180[^}]*live: true[\s\S]*name: 'scan'[^}]*options: \['survey', 'hold', 'off'\][\s\S]*name: 'region'[\s\S]*name: 'hud'[\s\S]*name: 'sound'[^}]*live: false[\s\S]*name: 'seed'/.test(h) });
+  run('heart make --scan off: resolves', /scan off,/, HT, 'make', '--out', path.join(dir, 'off'), '--scan', 'off', '--sound', 'no', '--seconds', '2');
+  run('heart make --interactive yes: keeps the page\'s own clock and buttons', /interactive: own clock, buttons and live sound\)$/m, HT, 'make', '--out', path.join(dir, 'live'), '--interactive', 'yes');
+  T('heart make --interactive yes: live mode on, web font kept, no WAV', () => { const h = fs.readFileSync(path.join(dir, 'live', 'film.html'), 'utf8'); return /LIVE = true/.test(h) && /fonts\.googleapis/.test(h) && !fs.existsSync(path.join(dir, 'live', 'heart.wav')) });
+  refuse('heart make: a bad --scan is refused in one line', /^heart: --scan must be survey, hold or off, not "spin"\n?$/, HT, 'make', '--out', dir, '--scan', 'spin');
+  refuse('heart make: a --bpm out of range is refused in one line', /^heart: --bpm must be a number from 40 to 180, not "400"\n?$/, HT, 'make', '--out', dir, '--bpm', '400');
+  refuse('heart make: a --region of 7 is refused in one line', /^heart: --region must be a whole number from 1 to 6, not "7"\n?$/, HT, 'make', '--out', dir, '--region', '7');
+  refuse('heart make: a --model that is not a glb is refused in one line', /^heart: --model must be a binary glTF \(\.glb\) file; heart\.mjs is not one\n?$/, HT, 'make', '--out', dir, '--model', HT);
+  refuse('heart make: an unknown flag is refused in one line', /^heart: unknown flag --colour[^\n]*\n?$/, HT, 'make', '--out', dir, '--colour', 'red');
+  refuse('heart: an unknown command is refused in one line', /^heart: unknown command film[^\n]*\n?$/, HT, 'film');
+}
+{ // yarn: the yarn-world knitted diorama as a film page (knit progress over time, palette, seed)
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const Y = S('yarn.mjs'), dir = path.join(root, 'yarn films');
+  run('yarn make: writes film.html and the patched modules, and prints the render command', /^wrote .*film\.html and .*yarn \(1280x720, 4 s at 24 fps, progress 0\.4, palette winter, seed 6, orbit no, dof yes\)\nrender: node .*render\.mjs .* --fps 24 --shape 1280x720$/m, Y, 'make', '--out', path.join(dir, 'a'), '--progress', '0.4', '--palette', 'winter', '--seed', '6', '--orbit', 'no', '--seconds', '4', '--size', '1280x720');
+  const page = () => fs.readFileSync(path.join(dir, 'a', 'film.html'), 'utf8');
+  const mod = f => fs.readFileSync(path.join(dir, 'a', 'yarn', f), 'utf8');
+  T('yarn make: the film contract (seconds, ready, draw, params, set) is on the page', () => { const h = page(); return /window\.film = \{ seconds: 4, fps: FPS/.test(h) && /window\.film\.ready = boot\(\)/.test(h) && /const draw = t =>/.test(h) && /params: paramsOf\(window\.__sceneOpt\), set, draw/.test(h) });
+  T('yarn make: the settings reach the page; the import map points at three.js r170, the addons and the bvh stand-in', () => { const h = page(); return /\\"progress\\":0\.4/.test(h) && /\\"palette\\":\\"winter\\"/.test(h) && /\\"orbit\\":false/.test(h) && /three-addons/.test(h) && /three-mesh-bvh\.js/.test(h) && !/cdn\.|unpkg|esm\.sh/.test(h) });
+  T('yarn make: the modules are patched (palette, film timeline, own depth texture, no Vite env) and three.js gets Timer', () => /__yarnFilm/.test(mod('main.js')) && /renderTarget2\.depthTexture = new THREE\.DepthTexture/.test(mod('main.js')) && /__yarnPalette/.test(mod('world.js')) && !/import\.meta\.env/.test(mod('sound.js')) && /export \{ Timer \}/.test(mod('three.js')));
+  T('yarn: film.params lists progress, palette, seed, orbit and dof, all live', () => { const h = page(); return /name: 'progress'[^}]*min: 0, max: 1[^}]*live: true[\s\S]*name: 'palette'[^}]*options: \['meadow', 'winter', 'autumn', 'dusk'\][\s\S]*name: 'seed'[\s\S]*name: 'orbit'[\s\S]*name: 'dof'/.test(h) });
+  run('yarn make: the knit starts half a second in by default', /the knit-in starts at 0\.5 s and finishes near 10\.0 s/, Y, 'make', '--out', path.join(dir, 'b'), '--palette', 'dusk', '--seconds', '2');
+  run('yarn make --interactive yes: keeps the page\'s own clock, pokes and thread pulls', /interactive: own clock, pokes and thread pulls\)$/m, Y, 'make', '--out', path.join(dir, 'live'), '--interactive', 'yes');
+  T('yarn make --interactive yes: live mode on', () => /LIVE = true/.test(fs.readFileSync(path.join(dir, 'live', 'film.html'), 'utf8')));
+  refuse('yarn make: a bad --palette is refused in one line', /^yarn: --palette must be meadow, winter, autumn or dusk, not "neon"\n?$/, Y, 'make', '--out', dir, '--palette', 'neon');
+  refuse('yarn make: a --progress over 1 is refused in one line', /^yarn: --progress must be a number from 0 to 1, not "2"\n?$/, Y, 'make', '--out', dir, '--progress', '2');
+  refuse('yarn make: a bad --orbit is refused in one line', /^yarn: --orbit must be yes or no, not "fast"\n?$/, Y, 'make', '--out', dir, '--orbit', 'fast');
+  refuse('yarn make: an unknown flag is refused in one line', /^yarn: unknown flag --speed[^\n]*\n?$/, Y, 'make', '--out', dir, '--speed', '2');
+  refuse('yarn: an unknown command is refused in one line', /^yarn: unknown command knit[^\n]*\n?$/, Y, 'knit');
+}
+{ // terrainviewer: ProceduralTerrains as a live film in tile, infinite and planet modes (terrain.mjs stays for real places and Blender)
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const TV = S('terrainviewer.mjs'), dir = path.join(root, 'terrain films');
+  run('terrainviewer make: writes film.html and prints the render command', /^wrote .*film\.html \(tile, 1280x720, 4 s at 24 fps, seed 42, height 400, ridge 1\.1, sun 30, path orbit\)\nrender: node .*render\.mjs .* --fps 24 --shape 1280x720$/m, TV, 'make', '--out', path.join(dir, 'a'), '--mode', 'tile', '--seed', '42', '--height', '400', '--ridge', '1.1', '--sun', '30', '--seconds', '4', '--size', '1280x720');
+  const page = () => fs.readFileSync(path.join(dir, 'a', 'film.html'), 'utf8');
+  T('terrainviewer make: the film contract (seconds, ready, draw, params, set) is on the page', () => { const h = page(); return /window\.film = \{ seconds: 4, fps: FPS/.test(h) && /window\.film\.ready = boot\(\)/.test(h) && /const draw = t =>/.test(h) && /params: paramsOf\(window\.__sceneOpt\), set, draw/.test(h) });
+  T('terrainviewer make: the settings reach the page; the bundled library and three.js r170 come from disk', () => { const h = page(); return /\\"seed\\":42/.test(h) && /\\"height\\":400/.test(h) && /\\"ridge\\":1\.1/.test(h) && /\\"sun\\":30/.test(h) && /vendor\/procedural-terrains\/packages\/procedural-terrains\/index\.js/.test(h) && /three\.module\.js/.test(h) && !/cdn\.|unpkg|esm\.sh/.test(h) && fs.existsSync(path.join(dir, 'a', 'terrain', 'fflate.js')) });
+  T('terrainviewer: film.params lists mode, seed, height, ridge, sun and path, all live', () => { const h = page(); return /name: 'mode'[^}]*options: \['tile', 'infinite', 'planet'\][^}]*live: true[\s\S]*name: 'seed'[\s\S]*name: 'height'[^}]*min: 40, max: 2000[\s\S]*name: 'ridge'[\s\S]*name: 'sun'[\s\S]*name: 'path'[^}]*options: \['orbit', 'flyover', 'still'\]/.test(h) });
+  run('terrainviewer make --mode infinite --path flyover: resolves', /\(infinite, .*path flyover\)/, TV, 'make', '--out', path.join(dir, 'inf'), '--mode', 'infinite', '--path', 'flyover', '--seconds', '2');
+  run('terrainviewer make --mode planet: resolves and loads the planet entry point', /\(planet, .*path orbit\)/, TV, 'make', '--out', path.join(dir, 'planet'), '--mode', 'planet', '--seconds', '2');
+  T('terrainviewer make --mode planet: the page names the planet entry point', () => /procedural-terrains\/planet\.js/.test(fs.readFileSync(path.join(dir, 'planet', 'film.html'), 'utf8')));
+  run('terrainviewer make --interactive yes: drag, zoom and sliders on the page\'s own clock', /interactive: drag, zoom and sliders\)$/m, TV, 'make', '--out', path.join(dir, 'live'), '--interactive', 'yes');
+  T('terrainviewer make --interactive yes: live mode on', () => /LIVE = true/.test(fs.readFileSync(path.join(dir, 'live', 'film.html'), 'utf8')));
+  T('terrainviewer: the header says what it adds and that terrain.mjs stays for real places and Blender', () => { const s = fs.readFileSync(TV, 'utf8').split('\n').slice(0, 12).join('\n'); return /live viewer with planet and infinite modes/.test(s) && /scripts\/terrain\.mjs stays the tool for real places/.test(s) && /Blender/.test(s) });
+  refuse('terrainviewer make: a bad --mode is refused in one line', /^terrainviewer: --mode must be tile, infinite or planet, not "mini"\n?$/, TV, 'make', '--out', dir, '--mode', 'mini');
+  refuse('terrainviewer make: a bad --path is refused in one line', /^terrainviewer: --path must be orbit, flyover or still, not "spin"\n?$/, TV, 'make', '--out', dir, '--path', 'spin');
+  refuse('terrainviewer make: a --height out of range is refused in one line', /^terrainviewer: --height must be a number from 40 to 2000, not "5"\n?$/, TV, 'make', '--out', dir, '--height', '5');
+  refuse('terrainviewer make: an unknown flag is refused in one line', /^terrainviewer: unknown flag --water[^\n]*\n?$/, TV, 'make', '--out', dir, '--water', 'yes');
+  refuse('terrainviewer: an unknown command is refused in one line', /^terrainviewer: unknown command fly[^\n]*\n?$/, TV, 'fly');
+}
+{ // llmatlas: LLM Atlas as a film stepping through tokens, attention, quantization and sampling
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const LA = S('llmatlas.mjs'), dir = path.join(root, 'llm atlas films');
+  run('llmatlas make: writes film.html with the stage and text, and prints the render command', /^wrote .*film\.html \(stage quantization, 1280x720, 4 s at 24 fps, int4, temp 0\.7, seed 3\)\ntext: "Why is the sky blue"\nrender: node .*render\.mjs .* --fps 24 --shape 1280x720$/m, LA, 'make', '--out', path.join(dir, 'a'), '--stage', 'quantization', '--text', 'Why is the sky blue', '--seconds', '4', '--size', '1280x720', '--seed', '3');
+  const page = () => fs.readFileSync(path.join(dir, 'a', 'film.html'), 'utf8');
+  T('llmatlas make: the film contract (seconds, ready, draw, params, set) is on the page', () => { const h = page(); return /window\.film = \{ seconds: 4, fps: FPS/.test(h) && /window\.film\.ready = boot\(\)/.test(h) && /const draw = t =>/.test(h) && /params: paramsOf\(window\.__sceneOpt\), set, draw/.test(h) });
+  T('llmatlas make: the settings reach the page and the web fonts are left out of the film', () => { const h = page(); return /\\"stage\\":\\"quantization\\"/.test(h) && /Why is the sky blue/.test(h) && !/fonts\.googleapis/.test(h) });
+  T('llmatlas: film.params lists stage, text, precision, temp and seed, all live', () => { const h = page(); return /name: 'stage'[^}]*options: \['tokens', 'attention', 'quantization', 'sampling', 'all'\][^}]*live: true[\s\S]*name: 'text'[\s\S]*name: 'precision'[\s\S]*name: 'temp'[^}]*min: 0\.1, max: 2[\s\S]*name: 'seed'/.test(h) });
+  for (const s of ['tokens', 'attention', 'sampling', 'all']) run(`llmatlas make --stage ${s}: resolves`, new RegExp(`\\(stage ${s},`), LA, 'make', '--out', path.join(dir, s), '--stage', s, '--seconds', '2');
+  run('llmatlas make --interactive yes: keeps the page\'s own clock and controls', /interactive: own clock and controls\)$/m, LA, 'make', '--out', path.join(dir, 'live'), '--interactive', 'yes');
+  T('llmatlas make --interactive yes: live mode on, web fonts kept', () => { const h = fs.readFileSync(path.join(dir, 'live', 'film.html'), 'utf8'); return /LIVE = true/.test(h) && /fonts\.googleapis/.test(h) });
+  refuse('llmatlas make: a bad --stage is refused in one line', /^llmatlas: --stage must be tokens, attention, quantization, sampling or all, not "layers"\n?$/, LA, 'make', '--out', dir, '--stage', 'layers');
+  refuse('llmatlas make: an empty --text is refused in one line', /^llmatlas: text must be 1 to 200 characters\n?$/, LA, 'make', '--out', dir, '--text', ' ');
+  refuse('llmatlas make: a bad --precision is refused in one line', /^llmatlas: precision must be one of fp32, fp16, int8, int4, not "int2"\n?$/, LA, 'make', '--out', dir, '--precision', 'int2');
+  refuse('llmatlas make: an unknown flag is refused in one line', /^llmatlas: unknown flag --colour[^\n]*\n?$/, LA, 'make', '--out', dir, '--colour', 'red');
+  refuse('llmatlas: an unknown command is refused in one line', /^llmatlas: unknown command tour[^\n]*\n?$/, LA, 'tour');
+}
+{ // installed copy: files over 256 KiB and node_modules left out, as the plugin host does; every new tool works or says in one line what is missing
+  run('installed copy: each new tool works or refuses plainly, and finds three.js in node_modules', /installed copy: all passed/, fileURLToPath(new URL('./installed-copy.mjs', import.meta.url)));
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

@@ -150,6 +150,10 @@ const word = (make.toLowerCase().match(/open|online|paid|mix/) || [])[0] || (/ai
 if (!word) console.log('How the maker wants to work is not known yet. Ask in the intake (paid AI, online tools, open source on their machine, or a mix); showing everything for now.\n');
 const [here, missing, inside] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
 const kindName = { open: 'free, runs on this computer', online: 'online, free tier', paid: 'paid' };
+if (str('problem')) { // code-made scenes that answer the request (guides/scenes.md), from the kit catalogue
+  let scenes = []; try { scenes = (await import('./kit.mjs')).rank(str('problem')).slice(0, 3) } catch {}
+  if (scenes.length) console.log(`Code-made scenes for this, nothing to install (guides/scenes.md):\n${scenes.map(r => `  ${r.e.name}: node scripts/kit.mjs make ${r.e.id} --out <folder>\n    makes: ${r.e.makes}`).join('\n')}\n`);
+}
 if (inside.length) console.log(`Inside Odysseus for this, nothing to install:\n${inside.map(t => `  ${t[1]}: read vendor/${BUNDLED[t[0]]}/${t[0] === 'mgstyles' ? 'README.md and prompts/' : 'SKILL.md'} and follow it in place\n    gain: ${t[6]}`).join('\n')}\n`);
 console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
 if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }

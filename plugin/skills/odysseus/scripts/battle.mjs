@@ -24,12 +24,13 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 import { realLand, metresPerPixel, worldPixel } from './terrain.mjs';
 
 class Refuse extends Error { constructor(m, exit = 1) { super(m); this.exit = exit } }
 const fail = (m, exit) => { throw new Refuse(m, exit) };
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const THREE_FILE = path.join(here, '..', 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js');
+export const THREE_FILE = threePath();
 export const HK_DIR = path.join(here, '..', 'vendor', 'battle-hk1941');
 const HK_SHA = '8d5089c8f863c427836be110f815f79a399592e8';
 const TERRAIN_CREDIT = 'Elevation: Terrain Tiles on AWS (Mapzen, USGS, NASA SRTM and others)';
@@ -621,7 +622,7 @@ export async function make(file, f) {
   const r = validate(readBattle(file)); if (r.faults.length) throw new Refuse(r.faults.join('\n'));
   const N = r.N, sec = f.seconds === undefined || f.seconds === 'auto' ? autoSeconds(N) : +f.seconds;
   if (!(sec >= 5 && sec <= 3600)) fail('--seconds must be auto or a number from 5 to 3600');
-  if (!fs.existsSync(THREE_FILE)) fail(`three.js is missing at ${THREE_FILE}; the vendor/anidoodle folder must be complete (in an installed plugin, run npm install in the skill folder)`);
+  if (!findThree()) fail(THREE_MISSING);
   const land = await landFor(N, { flat, zoom });
   const html = page(N, land, { seconds: sec, w, h, look });
   fs.mkdirSync(f.out, { recursive: true }); const out = path.join(f.out, 'film.html'); fs.writeFileSync(out, html);
@@ -707,7 +708,7 @@ export async function selfTest() {
 }
 const D_LEN = b => b.phases.length;
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const [cmd, ...rest] = process.argv.slice(2);
   try {
     const { flags, pos } = parse(rest);

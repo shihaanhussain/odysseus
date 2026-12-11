@@ -45,7 +45,9 @@ export const FINE_DEG = 60;
 export function landFor(box) {
   const wide = Math.max(box[2] - box[0], box[3] - box[1]) > FINE_DEG, fine = !wide && [loadLand(LAND_50), loadLand(LAND_ISLANDS)];
   if (fine && fine[0] && fine[1]) return { name: '50m', files: fine, credit: 'Land: Natural Earth 1:50m with 1:10m islands (public domain), data/land-50m.json and data/land-10m-islands.json.' };
-  const c = loadLand(LAND); return c ? { name: '110m', files: [c], credit: 'Land: Natural Earth 1:110m (public domain), data/land-110m.json.' } : { name: '', files: [], credit: '' };
+  // fallback: the regional trip wanted 1:50m but this copy has no land-50m/land-10m-islands (an installed plugin leaves them out)
+  const fallback = !wide && !(fs.existsSync(LAND_50) && fs.existsSync(LAND_ISLANDS));
+  const c = loadLand(LAND); return c ? { name: '110m', files: [c], credit: 'Land: Natural Earth 1:110m (public domain), data/land-110m.json.', fallback } : { name: '', files: [], credit: '', fallback };
 }
 export const TRIPTRAIL_SHA = 'a6ce96e0395baf4b3a0ecea2652302d517c26a75';
 export const MARNET_CREDIT = 'Sea lanes: Eurostat SeaRoute "marnet" network (EUPL-1.2), based on the Oak Ridge National Laboratory CTA Global Shipping Lane Network (2000), via searoute-js (MPL-2.0) and triptrail (MIT). Not for navigation.';
@@ -78,7 +80,7 @@ export function greatCircle(a, b, stepKm = 25) {
 let SEA = null;
 export function seaGraph(file = MARNET) {
   if (SEA) return SEA;
-  if (!fs.existsSync(file)) throw new Use(`the sea-lane network is missing (${file}): reinstall the skill, or use --by air`);
+  if (!fs.existsSync(file)) throw new Use(`the sea-lane network is not in this copy of Odysseus (${file}; installed plugins leave it out): get the full repo: git clone https://github.com/shihaanhussain/odysseus, or use --by air or --by walk`);
   const gj = JSON.parse(fs.readFileSync(file, 'utf8')), id = new Map(), lon = [], lat = [], adj = [], lines = [];
   const norm = l => { const x = ((l % 360) + 540) % 360 - 180; return x === 180 ? -180 : x };
   const node = c => { const k = norm(c[0]).toFixed(3) + ',' + c[1].toFixed(3); let i = id.get(k); if (i === undefined) { i = lon.length; id.set(k, i); lon.push(norm(c[0])); lat.push(c[1]); adj.push([]) } return i };
@@ -503,7 +505,9 @@ export async function film(a, say = console.log) {
   const hold = o.hold === undefined ? 0.8 : +o.hold; if (!(Number.isFinite(hold) && hold >= 0.2 && hold <= 4)) throw new Use('--hold is the pause at each stop in seconds, 0.2 to 4');
   let seconds = 0; if (o.seconds !== undefined && o.seconds !== 'auto') { seconds = +o.seconds; if (!(Number.isFinite(seconds) && seconds > 0 && seconds <= 600)) throw new Use('--seconds is auto or a length in seconds up to 600') }
   const init = { look: l, marker, camera, labels: yes(o.labels, '--labels', true), hold, lanes: yes(o.lanes, '--lanes', false), seconds };
-  const D = filmData(trip, seaGraph(), landFor), TL = routeCore().timeline(D, init, size[0] / size[1]);
+  // the lanes are only drawn behind the trip, so a copy without marnet.json still films air and walk trips, without them
+  let picked = null; const lanesHere = fs.existsSync(MARNET) || !!SEA;
+  const D = filmData(trip, lanesHere ? seaGraph() : null, box => (picked = landFor(box))), TL = routeCore().timeline(D, init, size[0] / size[1]);
   if (seconds && TL.total > seconds + 0.01) throw new Use(`--seconds ${seconds} is too short for ${D.legs.length} legs with ${hold} s at each stop: give at least ${Math.ceil(TL.total)}, or auto`);
   fs.mkdirSync(o.out, { recursive: true });
   const page = path.join(o.out, 'film.html'); fs.writeFileSync(page, pageHtml(D, init, size));
@@ -511,6 +515,8 @@ export async function film(a, say = console.log) {
   const mp4 = path.join(o.out, 'route.mp4'), R = path.join(HERE, 'render.mjs'), stills = [0.5, TL.arrive[1], TL.arrive[Math.ceil(D.legs.length / 2)] - 0.4, TL.total - 0.1].map(v => Math.max(0, v).toFixed(2)).join(',');
   say(`wrote ${path.resolve(page)}: ${D.stops.length} stops, ${D.legs.length} legs (${D.legs.map(x => x.by).join(', ')}), ${TL.total.toFixed(1)} s at ${size.join('x')}, look ${l}, marker ${marker}, camera ${camera}, land ${D.landName || 'none'}.`);
   say(`wrote ${path.resolve(path.join(o.out, 'source.txt'))} (credits: put them on screen or in the description).`);
+  if (picked && picked.fallback) say('note: data/land-50m.json and data/land-10m-islands.json are not in this copy (installed plugins leave them out), so the land is the coarser 1:110m and small islands are missing. For the finer coast, get the full repo: git clone https://github.com/shihaanhussain/odysseus');
+  if (!lanesHere) say('note: vendor/triptrail/marnet.json is not in this copy, so no shipping lanes are drawn behind the trip. For them, get the full repo: git clone https://github.com/shihaanhussain/odysseus');
   say(`Render: node "${R}" "${page}" "${mp4}" --fps 30 --shape ${size.join('x')}`);
   say(`Contact sheet: node "${R}" "${page}" "${path.join(o.out, 'sheet.jpg')}" --shape ${size.join('x')} --still ${stills}`);
   say('Open film.html in a browser to look around: drag to pan, wheel to zoom, double click to reset.');

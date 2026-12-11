@@ -34,12 +34,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threePath, findThree, THREE_MISSING } from './three-path.mjs';
 
 class Refuse extends Error { constructor(m, exit = 1) { super(m); this.exit = exit } }
 const fail = m => { throw new Refuse(m) };
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const VENDOR = path.join(here, '..', 'vendor', 'phase-viz');
-export const THREE_FILE = path.join(here, '..', 'vendor', 'anidoodle', 'engine', 'vendor', 'three', 'three.module.js');
+export const THREE_FILE = threePath();
 
 // ---------- phase-viz's analyser, as its live 3D view sets it (src/ui/VisualizerCanvas.tsx) ----------
 export const SR = 44100, N = 2048, BINS = N / 2, MIN_DB = -100, MAX_DB = -30; // AnalyserNode defaults for the dB range
@@ -491,7 +492,7 @@ function cmdMake(file, f) {
   if (!(seconds > 0) || seconds > full + 1e-6) fail(`--seconds must be auto or a number above 0 and at most the song's ${full.toFixed(2)} s`);
   const [w, h] = size(f.size), seed = +(f.seed || 1);
   const interactive = f.interactive === undefined ? false : /^(yes|true|1)$/i.test(f.interactive) ? true : /^(no|false|0)$/i.test(f.interactive) ? false : fail('--interactive must be yes or no');
-  if (!fs.existsSync(THREE_FILE)) fail(`three.js is missing at ${THREE_FILE}; the vendor/anidoodle folder must be complete`);
+  if (!findThree()) fail(THREE_MISSING);
   let song = null;
   if (interactive) { if (!F.file || !fs.existsSync(F.file)) fail(`--interactive yes embeds the song, but ${F.file || 'the song'} is not there any more; analyse it again`);
     const ext = path.extname(F.file).slice(1).toLowerCase(); song = { data: fs.readFileSync(F.file).toString('base64'), type: { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac' }[ext] || 'audio/' + ext } }
