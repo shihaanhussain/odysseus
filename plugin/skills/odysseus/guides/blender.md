@@ -513,6 +513,8 @@ Headless notes from GameFactory-3A (Apache-2.0), in our own words.
 
 ### Making an asset in steps
 
+**A hero model from concept art** (a robot, machine, prop or character that must hold up close) runs the steered asset loop, `guides/asset-loop.md`: a builder agent writes it part by part and renders the same fixed cameras every round, a fresh reviewer scores the parts, the maker steers with paint-overs and freezes what is fine (`assetloop.mjs`).
+
 From scenario-labs/skills (MIT). Make the geometry first, then the UVs, then the texture, and rig last. Check scale and pivot after every step. Keep the `.blend` and a GLB master: an FBX round trip dropped the PBR maps. Check the triangle count after any AI reshape: one reshape blew a 4,817-triangle model up to 788,954.
 
 ## The Blender kit
