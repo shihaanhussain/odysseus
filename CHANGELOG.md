@@ -1,8 +1,17 @@
 # Changelog
 
-## 3.104.0
+## 3.105.0
 
 - **Scale journeys.** `guides/scale.md` covers films that lay things side by side from small to huge (a grain of sand to a mountain, an asteroid to the universe): each thing beside the one before, an even zoom in log space, true-scale comparisons with a point and a magnifier when one is too small, units said in everyday terms, and music that grows with size. `scripts/scale.mjs` plans the ladder from a list of names, sizes and sources (`plan`), refuses a missing source, a jump too wide to feel or two near-identical sizes (`check`), gives width and volume ratios (`compare`) and the frame widths for an even zoom (`zoom`). Ideas from Size of Space (MIT), credited in CREDITS.md.
+
+## 3.104.0
+
+- **Finishing jobs** (the clean theme of the gap report, all 26 finds). New guide `guides/clean.md`:
+  - `fit.mjs smooth` uses **RIFE** (rife-ncnn-vulkan, free, MIT, no Python) for made-up in-between frames when it is installed, with `--model rife-anime` for drawn clips, and ffmpeg's own interpolation otherwise; `--engine rife` without it says where to get it. Smooth frames stay off unless a reason is given.
+  - `scripts/shopcheck.mjs`: a main product photo checked for a shop (pure white background, how much of the frame the product fills, size, shape), one plain line per fault. Etsy's and Shopify's rules are from their help pages; Amazon's are marked unconfirmed (its page needs a seller login).
+  - `scripts/bgloop.mjs`: five looping shader backgrounds (aura, silk, chrome, grain, flow) in the style's colours, the first frame equal to the last; and tile patterns grown from one small sample (wave function collapse), seamless with `--wrap yes`.
+  - The guide also covers upscaling drawn styles (Real-CUGAN, Anime4K), restoring old photos (FaithDiff, labelled as restored), cutting out without Python (bg0 in the browser), steady video mattes, VBench scores, making AI pictures on a Mac (mlx-gen) or on a free borrowed GPU (Colab), and After Effects through its MCP connector.
+  - The tool advisor knows RIFE, the drawn-style upscalers, FaithDiff, mlx-gen and the After Effects connector; Real-ESRGAN now answers slow renders only, not slow motion.
 
 ## 3.103.0
 

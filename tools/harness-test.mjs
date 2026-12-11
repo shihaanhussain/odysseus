@@ -677,6 +677,7 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('smooth: a vague reason is refused', /why|reason|vague|say/i, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--why', 'ok');
   run('smooth: with a real reason the shot is made at 50 fps and its planned list written', /50 frames[\s\S]*planned/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--at', '12', '--why', 'slow-motion splash in the rain beat, the maker asked for smooth motion, strip checked', '--out', path.join(I, 'shot.smooth.mp4'));
   { const p = path.join(I, 'shot.smooth.mp4.planned.txt'), ok = fs.existsSync(p) && /^12(\.0+)?-13(\.0+)? .*slow-motion/m.test(fs.readFileSync(p, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' smooth: the planned list covers the shot where it sits in the film'); }
+  if (!process.env.RIFE) refuse('smooth: asking for RIFE when it is not installed says where to get it, in one line', /rife-ncnn-vulkan[\s\S]*--engine ffmpeg/, S('fit.mjs'), 'smooth', path.join(I, 'shot.mp4'), '--fps', '50', '--engine', 'rife', '--why', 'slow-motion splash in the rain beat, the maker asked for smooth motion, strip checked', '--out', path.join(I, 'shot.rife.mp4'));
 }
 { // panels: one grid picture cut into exact panels, one panel replaced without touching the rest, panels laid out as a page
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), P = path.join(root, 'panels'); fs.mkdirSync(P, { recursive: true });
@@ -1635,6 +1636,75 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   }
   run('advisor: bundled skills count as here and are named first for their problem', /advise self-test: ok/, S('advise.mjs'), 'test');
   run('advisor: a vibe-coded page is sent to the bundled unslop, nothing to install', /Inside Odysseus for this, nothing to install:\s+unslop[^\n]*read vendor\/unslop\/SKILL\.md/, S('advise.mjs'), '--pipeline', 'code', '--make', 'mix', '--problem', 'my landing page looks vibe coded');
+}
+{ // shopcheck: a product photo checked against a marketplace's main-image rules (white background, fill, size, shape)
+  const { pathToFileURL } = await import('url');
+  const { encodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const sd = path.join(root, 'shop check'); fs.mkdirSync(sd, { recursive: true });
+  // a W x H picture: background colour bg, a product box [x0, y0, x1, y1) in a dark blue, optional specks
+  const draw = (name, W, H, bg, box, specks = []) => {
+    const px = new Uint8Array(W * H * 3).fill(bg);
+    const put = (x, y, c) => { const i = (y * W + x) * 3; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2] };
+    if (box) for (let y = box[1]; y < box[3]; y++) for (let x = box[0]; x < box[2]; x++) put(x, y, [30, 50, 120]);
+    for (const [sx, sy] of specks) for (let y = sy; y < sy + 2; y++) for (let x = sx; x < sx + 2; x++) put(x, y, [0, 0, 0]);
+    const f = path.join(sd, name); fs.writeFileSync(f, encodePng(W, H, px, { channels: 3 })); return f;
+  };
+  const C = S('shopcheck.mjs');
+  const q = (...a) => { const r = spawnSync(process.execPath, [C, ...a], { cwd: root, encoding: 'utf8', timeout: 120000 }); return { code: r.status, t: r.stdout + r.stderr, out: r.stdout } };
+  const good = draw('good.png', 1000, 1000, 255, [70, 70, 930, 930]);
+  run('shopcheck: a centred product on pure white passes for Amazon', /pass/i, C, 'check', good, '--market', 'amazon');
+  const off = draw('off white.png', 1000, 1000, 240, [70, 70, 930, 930]);
+  T('shopcheck: an off-white background fails (exit 2) and says how far off', () => { const r = q('check', off, '--market', 'amazon'); return r.code === 2 && /background: 100% of the border is not pure white/.test(r.t) && /240/.test(r.t) });
+  const tiny = draw('tiny.png', 1000, 1000, 255, [450, 450, 550, 550]);
+  T('shopcheck: a tiny product fails fill', () => { const r = q('check', tiny, '--market', 'amazon'); return r.code === 2 && /fill: the product fills 10% of the frame/.test(r.t) });
+  const cut = draw('cut.png', 1000, 1000, 255, [0, 100, 900, 900]);
+  T('shopcheck: a product cut by the edge is reported, naming the edge', () => { const r = q('check', cut, '--market', 'amazon'); return r.code === 2 && /edge: the product touches the left edge/.test(r.t) && /worst at the left edge/.test(r.t) });
+  const small = draw('small.png', 600, 600, 255, [40, 40, 560, 560]);
+  T('shopcheck: a picture under 1000 px fails size for Amazon', () => { const r = q('check', small, '--market', 'amazon'); return r.code === 2 && /size: 600x600/.test(r.t) && /1000/.test(r.t) });
+  const wide = draw('wide.png', 1600, 1000, 255, [100, 70, 1500, 930]);
+  T('shopcheck: a landscape picture fails the square rule for Amazon, passes for Etsy', () => { const a = q('check', wide, '--market', 'amazon'), e = q('check', wide, '--market', 'etsy'); return a.code === 2 && /shape: 1600x1000/.test(a.t) && e.code === 0 });
+  T('shopcheck: Etsy does not ask for white, but checks its 635 px minimum', () => { const a = q('check', off, '--market', 'etsy'), b = q('check', draw('etsy small.png', 600, 600, 200, null), '--market', 'etsy'); return a.code === 0 && b.code === 2 && /635/.test(b.t) });
+  const speck = draw('speck.png', 1000, 1000, 255, [300, 70, 700, 930], [[60, 500], [940, 40]]);
+  T('shopcheck: isolated specks do not stretch the product box', () => { const r = q('check', speck, '--json'); const j = JSON.parse(r.out); return Math.abs(j.fill.box[0] - 300) <= 6 && Math.abs(j.fill.box[2] - 400) <= 12 && j.fill.share >= 0.85 });
+  T('shopcheck: --json gives market, pass, faults and the numbers', () => { const j = JSON.parse(q('check', tiny, '--json').out); return j.market === 'generic' && j.pass === false && j.faults.length >= 1 && typeof j.background.borderOff === 'number' && j.size.width === 1000 });
+  refuse('shopcheck: an unknown market is a bad command', /amazon\|etsy\|shopify\|generic/, C, 'check', good, '--market', 'ebay');
+  T('shopcheck: a bad command exits 1', () => q('frobnicate').code === 1 && q('check').code === 1);
+  run('shopcheck: self-test draws its own pictures', /shopcheck self-test: ok/, C, 'test');
+}
+{ // bgloop: perfect-loop shader backgrounds as film pages, and tile backgrounds grown from one sample picture (WFC)
+  const { pathToFileURL } = await import('url');
+  const { encodePng, decodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const B = S('bgloop.mjs'), bd = path.join(root, 'bgloop'); fs.mkdirSync(bd, { recursive: true });
+  run('bgloop: looks lists aura, silk, chrome, grain and flow', /aura[\s\S]*silk[\s\S]*chrome[\s\S]*grain[\s\S]*flow/, B, 'looks');
+  for (const look of ['aura', 'silk', 'chrome', 'grain', 'flow']) {
+    const o = path.join(bd, look);
+    run(`bgloop: make ${look} writes film.html and prints the render command`, /render\.mjs/, B, 'make', look, '--out', o, '--seconds', '6', '--size', '540x960', '--palette', '#1d2318,#46553a,#a3a77a,#ece6cf', '--seed', '2');
+    T(`bgloop: ${look} page keeps the film contract and its shader`, () => { const h = fs.readFileSync(path.join(o, 'film.html'), 'utf8'); return /window\.film\s*=/.test(h) && /seconds:\s*6\b/.test(h) && /draw\s*\(/.test(h) && /gl_FragColor|out vec4/.test(h) && /#a3a77a|0\.639/i.test(h) });
+  }
+  { const { loopUniforms, LOOKS } = await import(pathToFileURL(B));
+    T('bgloop: the phase maths is closed (t = 0 equals t = seconds, and moves in between)', () => { const a = loopUniforms(0, 8), b = loopUniforms(8, 8), m = loopUniforms(3, 8); return a.every((v, i) => Math.abs(v - b[i]) < 1e-9) && a.some((v, i) => Math.abs(v - m[i]) > 0.1) });
+    T('bgloop: every look reads time only through the loop uniforms', () => Object.values(LOOKS).length >= 5 && Object.values(LOOKS).every(l => /u_loop/.test(l.frag) && !/u_time|u_t\b|iTime/.test(l.frag))) }
+  run('bgloop: a purple to blue palette gets the no-slop warning', /no-slop/, B, 'make', 'aura', '--out', path.join(bd, 'pb'), '--palette', '#7b2ff7,#4a3df5,#2d6cf0');
+  refuse('bgloop: an unknown look is refused in one line', /unknown look/, B, 'make', 'lava', '--out', path.join(bd, 'x'));
+  refuse('bgloop: a bad palette is refused in one line', /palette/, B, 'make', 'aura', '--out', path.join(bd, 'x'), '--palette', 'red,#zz0000');
+  // a drawn sample: brown bricks with cream mortar lines and one moss green spot
+  const W = 8, H = 8, px = new Uint8Array(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3, mortar = y % 4 === 3 || (x + (y < 4 ? 0 : 4)) % 8 === 7, c = mortar ? [236, 226, 207] : (x === 2 && y === 1 ? [70, 85, 58] : [140, 82, 52]); px.set(c, i) }
+  const smp = path.join(bd, 'sample.png'); fs.writeFileSync(smp, encodePng(W, H, px, { channels: 3 }));
+  const t1 = path.join(bd, 't1.png'), t2 = path.join(bd, 't2.png'), tw = path.join(bd, 'tw.png');
+  run('bgloop: tiles grows a picture from the sample', /wrote/, B, 'tiles', smp, '--out', t1, '--size', '40x32', '--n', '3', '--seed', '4');
+  run('bgloop: tiles again with the same seed', /wrote/, B, 'tiles', smp, '--out', t2, '--size', '40x32', '--n', '3', '--seed', '4');
+  run('bgloop: tiles --wrap yes', /wrote/, B, 'tiles', smp, '--out', tw, '--size', '32x32', '--n', '3', '--seed', '1', '--wrap', 'yes');
+  const cols = new Set(); for (let i = 0; i < px.length; i += 3) cols.add(px[i] * 65536 + px[i + 1] * 256 + px[i + 2]);
+  const pairs = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (y * W + x) * 3, b = (y * W + (x + 1) % W) * 3; pairs.add(`${px[a]},${px[a + 1]},${px[a + 2]}|${px[b]},${px[b + 1]},${px[b + 2]}`) }
+  T('bgloop: tiles is the size asked for', () => { const p = decodePng(fs.readFileSync(t1)); return p.width === 40 && p.height === 32 });
+  T('bgloop: tiles uses only colours from the sample', () => { const p = decodePng(fs.readFileSync(t1)), c = p.channels; for (let i = 0; i < p.data.length; i += c) if (!cols.has(p.data[i] * 65536 + p.data[i + 1] * 256 + p.data[i + 2])) return false; return true });
+  T('bgloop: the same seed gives the same file', () => fs.readFileSync(t1).equals(fs.readFileSync(t2)));
+  T('bgloop: --wrap output left and right edges meet as neighbours from the sample', () => { const p = decodePng(fs.readFileSync(tw)), c = p.channels, w = p.width, at = (x, y) => { const i = (y * w + x) * c; return `${p.data[i]},${p.data[i + 1]},${p.data[i + 2]}` }; for (let y = 0; y < p.height; y++) if (!pairs.has(at(w - 1, y) + '|' + at(0, y))) return false; return p.width === 32 });
+  refuse('bgloop: a missing sample is refused in one line', /no sample/, B, 'tiles', path.join(bd, 'nope.png'), '--out', path.join(bd, 'n.png'));
+  run('bgloop: self-test (a browser check passes or skips)', /passed/, B, 'test');
 }
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
