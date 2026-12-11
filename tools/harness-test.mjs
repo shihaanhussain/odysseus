@@ -1476,6 +1476,118 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   refuse('datastory: a missing file is refused in one line', /^[^\n]*(not found|missing)[^\n]*\n?$/i, S('datastory.mjs'), path.join(root, 'none.csv'));
   run('datastory: test', /all passed/, S('datastory.mjs'), 'test');
 }
+{ // footage: the maker's own footage logged once (usable seconds, a cached description), searched by words or a picture, a clip per script line, and a check on footage someone else filmed
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const { pathToFileURL } = await import('url');
+  const node = (...a) => spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 60000 });
+  let F = {}; try { F = await import(pathToFileURL(S('footage.mjs'))) } catch {}
+  const { encodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  // synthetic grey frames: a sharp checkerboard, the same blurred, a shifted copy, noise
+  const W = 64, H = 48, img = f => { const a = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = f(x, y); return a };
+  const check = img((x, y) => ((x >> 2) + (y >> 2)) & 1 ? 230 : 25);
+  const blur = img((x, y) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = Math.min(W - 1, Math.max(0, x + i)), Y = Math.min(H - 1, Math.max(0, y + j)); s += check[Y * W + X]; c++ } return s / c });
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const scene = img((x, y) => 128 + 90 * Math.sin(x / 5) * Math.cos(y / 7) + (x * 3 + y * 5) % 17);
+  const moved = img((x, y) => scene[y * W + Math.max(0, x - 3)]), noise = img(() => rnd() * 255);
+  T('footage: a sharp checkerboard scores sharper than a blurred one', () => F.sharpness(check, W, H) > 4 * F.sharpness(blur, W, H));
+  T('footage: a shifted copy is not shake but noise is', () => { const a = F.shake(scene, moved, W, H), b = F.shake(scene, noise, W, H); return a.diff < 3 && Math.abs(a.shift[0]) === 3 && b.diff > 30 });
+  T('footage: usable ranges join the good seconds', () => JSON.stringify(F.usableRanges([1, 1, 0, 1, 1, 1].map((ok, t) => ({ t, ok: !!ok })), 1)) === '[[0,2],[3,6]]');
+
+  // a library of sidecars written by hand, as log writes them (no ffmpeg needed)
+  const lib = path.join(root, 'foot lib'); fs.mkdirSync(path.join(lib, 'day two'), { recursive: true });
+  const rgb = (r, g, b) => { const a = new Uint8Array(32 * 32 * 3); for (let i = 0; i < 32 * 32; i++) { a[i * 3] = r; a[i * 3 + 1] = (g + (i % 32)) & 255; a[i * 3 + 2] = b } return a };
+  const pics = { red: rgb(220, 30, 40), blue: rgb(20, 40, 210), green: rgb(30, 190, 60) };
+  const secs = (n, bad = []) => Array.from({ length: n }, (_, t) => ({ t, sharp: 50, shake: 2, expo: 0.01, ok: !bad.includes(t) }));
+  const car = (file, describe, tags, n, badS, pic, words = []) => { const seconds = secs(n, badS), usable = F.usableRanges ? F.usableRanges(seconds, 1) : [];
+    fs.writeFileSync(path.join(lib, file + '.footage.json'), JSON.stringify({ file: path.basename(file), sha256: 'x', facts: { duration: n }, seconds, usable, best: usable[0] || null, words, describe, tags, look: F.signature ? [{ t: 1, ...F.signature(pics[pic], 32, 32) }] : [] })) };
+  try {
+    car('dog.mp4', 'a brown dog runs across the park chasing a ball', ['dog', 'park'], 12, [0, 1], 'green');
+    car('day two/kitchen.mov', 'pouring coffee in a sunny kitchen', ['coffee', 'morning'], 10, [5], 'red');
+    car('beach.mp4', 'waves at sunset on an empty beach', ['sea', 'sunset'], 8, [], 'blue', [{ from: 1, to: 3, text: 'the dogs love the water' }]);
+  } catch {}
+  let q = node(S('footage.mjs'), 'search', 'dogs running in a park', lib);
+  T('footage: search ranks the clip whose describe matches', () => q.status === 0 && /not a learned/i.test(q.stdout) && /^\s*1\.\s+dog\.mp4/m.test(q.stdout) && /match(ed)?:.*\bdog/i.test(q.stdout));
+  fs.writeFileSync(path.join(root, 'shot.png'), encodePng(32, 32, pics.red, { channels: 3 }));
+  q = node(S('footage.mjs'), 'search', '--like', path.join(root, 'shot.png'), lib);
+  T('footage: search --like ranks the clip that looks like the picture', () => q.status === 0 && /^\s*1\.\s+day two[\\/]kitchen\.mov/m.test(q.stdout));
+  fs.writeFileSync(path.join(root, 'script.txt'), 'My dog loves the park.\n\n[music up]\nThen coffee in the kitchen every morning, slowly, while the house is quiet.\nAnother dog shot here.\n');
+  const picks = path.join(root, 'picks.json'), cut = path.join(root, 'cut.edl');
+  q = node(S('footage.mjs'), 'pick', path.join(root, 'script.txt'), lib, '--out', picks, '--edl', cut);
+  let P = []; try { P = JSON.parse(fs.readFileSync(picks, 'utf8')) } catch {}
+  const inUsable = p => { const j = JSON.parse(fs.readFileSync(path.join(lib, p.file + '.footage.json'), 'utf8')); return j.usable.some(([a, b]) => p.from >= a - 1e-9 && p.to <= b + 1e-9) };
+  T('footage: pick gives one range per line, inside a usable range', () => q.status === 0 && P.length === 3 && P.every(p => p.to - p.from >= 2 - 1e-9 && inUsable(p)) && /dog\.mp4$/.test(P[0].file) && /kitchen\.mov$/.test(P[1].file) && P[1].to - P[1].from >= 14 / 2.5 - 0.01 - 1 );
+  T('footage: pick does not reuse a clip while another matches', () => P.length === 3 && /beach\.mp4$/.test(P[2].file));
+  T('footage: --edl writes a CMX 3600 EDL', () => { const e = fs.readFileSync(cut, 'utf8'); return /^TITLE: /.test(e) && /FCM: NON-DROP FRAME/.test(e) && (e.match(/^\d{3} {2}AX {7}V {5}C {8}\d\d:\d\d:\d\d:\d\d \d\d:\d\d:\d\d:\d\d \d\d:\d\d:\d\d:\d\d \d\d:\d\d:\d\d:\d\d$/gm) || []).length === 3 && /FROM CLIP NAME: dog\.mp4/.test(e) });
+  refuse('footage: a missing folder is refused in one line', /^[^\n]+\n?$/, S('footage.mjs'), 'search', 'dog', path.join(root, 'no such folder'));
+  run('footage: test passes', /ok/i, S('footage.mjs'), 'test');
+
+  // only where ffmpeg is installed: a real 3-second clip logged, cached, verified
+  if (!spawnSync('ffmpeg', ['-version']).error) {
+    const real = path.join(root, 'real clips'); fs.mkdirSync(real);
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=duration=3:size=320x240:rate=25', '-pix_fmt', 'yuv420p', path.join(real, 'test.mp4')]);
+    q = node(S('footage.mjs'), 'log', real);
+    let j = null; try { j = JSON.parse(fs.readFileSync(path.join(real, 'test.mp4.footage.json'), 'utf8')) } catch {}
+    T('footage: (ffmpeg) log writes a sidecar with seconds, usable and a hash', () => q.status === 0 && j && j.seconds.length >= 3 && j.usable.length >= 1 && /^[0-9a-f]{64}$/.test(j.sha256) && Math.abs(j.facts.duration - 3) < 0.2 && j.look.length >= 1);
+    q = node(S('footage.mjs'), 'log', real);
+    T('footage: (ffmpeg) a second log says cached', () => q.status === 0 && /cached/.test(q.stdout));
+    q = node(S('footage.mjs'), 'verify', path.join(real, 'test.mp4'));
+    T('footage: (ffmpeg) verify saves keyframes and names the search sites', () => q.status === 0 && fs.readdirSync(path.join(real, 'test.verify')).some(f => /\.jpg$/.test(f)) && /Google Lens/.test(q.stdout) && /Yandex/.test(q.stdout) && /weather\.mjs/.test(q.stdout));
+  } else console.log('skip footage: (ffmpeg) section, ffmpeg is not installed');
+}
+{ // handoff formats and tracklook: the cut as Final Cut XML and OpenTimelineIO, and the machine-vision overlay made from the footage
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  // a tiny well-formed check: every tag closed in order, nothing left open
+  const wellFormed = x => { const st = []; const body = x.replace(/<\?[\s\S]*?\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<![^>]*>/g, ''); const re = /<(\/?)([A-Za-z][\w:.-]*)((?:\s+[\w:.-]+="[^"]*")*)\s*(\/?)>/g; let m, last = 0; while ((m = re.exec(body))) { if (/[<>]/.test(body.slice(last, m.index))) return false; last = re.lastIndex; if (m[1]) { if (st.pop() !== m[2]) return false } else if (!m[4]) st.push(m[2]) } return st.length === 0 && !/[<>]/.test(body.slice(last)) };
+  const rat = s => { const m = /^(\d+)(?:\/(\d+))?s$/.exec(s); return m ? [BigInt(m[1]), BigInt(m[2] || 1)] : null };
+  const radd = (a, b) => [a[0] * b[1] + b[0] * a[1], a[1] * b[1]], req = (a, b) => a[0] * b[1] === b[0] * a[1];
+  const proj = path.join(root, 'cut proj'), mk = path.join(proj, 'make'), ed = path.join(proj, 'edit');
+  fs.mkdirSync(mk, { recursive: true });
+  fs.writeFileSync(path.join(proj, 'project.json'), JSON.stringify({ title: 'Cut & Test' }));
+  for (const f of ['shot01_v01.mp4', 'shot01_v02.mp4', 'shot02_v01.mp4', 'shot03_v01.mov']) fs.writeFileSync(path.join(mk, f), 'not a real clip');
+  const H = S('handoff.mjs');
+  run('handoff: default still writes only the EDL', /cut\.edl/, H, proj, '--secs', '2');
+  T('handoff: default writes no fcpxml or otio', () => fs.existsSync(path.join(ed, 'cut.edl')) && !fs.existsSync(path.join(ed, 'cut.fcpxml')) && !fs.existsSync(path.join(ed, 'cut.otio')));
+  fs.rmSync(ed, { recursive: true, force: true });
+  run('handoff: --format fcpxml writes cut.fcpxml', /cut\.fcpxml/, H, proj, '--format', 'fcpxml', '--secs', '2', '--fps', '23.976', '--sound', 'sound/mix.wav');
+  let x = ''; try { x = fs.readFileSync(path.join(ed, 'cut.fcpxml'), 'utf8') } catch {}
+  T('handoff: fcpxml is well-formed FCPXML 1.10', () => wellFormed(x) && /<fcpxml version="1\.10">/.test(x) && /&amp;/.test(x));
+  const spine = (x.match(/<spine>([\s\S]*)<\/spine>/) || [])[1] || '';
+  const clips = [...spine.matchAll(/<asset-clip ([^>]*?)\/?>/g)].map(m => Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(a => [a[1], a[2]])));
+  const vid = clips.filter(c => c.lane === undefined), aud = clips.filter(c => c.lane === '-1');
+  T('handoff: fcpxml has one asset-clip per shot, in order', () => vid.map(c => c.name).join() === 'shot01_v02,shot02_v01,shot03_v01');
+  T('handoff: fcpxml times are 23.976 rationals and add up to the sum of the shots', () => { let t = [0n, 1n]; for (const c of vid) { if (!req(rat(c.offset), t)) return false; t = radd(t, rat(c.duration)) } const seq = rat((x.match(/<sequence [^>]*duration="([^"]+)"/) || [])[1]); return vid[0].duration === '48048/24000s' && req(t, [144n * 1001n, 24000n]) && req(seq, t) });
+  T('handoff: fcpxml media-rep is a file URL and the mix sits at lane -1', () => /<media-rep kind="original-media" src="file:\/\/\/[^"]*shot01_v02\.mp4"/.test(x) && aud.length === 1 && req(rat(aud[0].duration), [144n * 1001n, 24000n]));
+  fs.rmSync(ed, { recursive: true, force: true });
+  run('handoff: --format otio writes cut.otio', /cut\.otio/, H, proj, '--format', 'otio', '--secs', '2', '--sound', 'sound/mix.wav');
+  let o = null; try { o = JSON.parse(fs.readFileSync(path.join(ed, 'cut.otio'), 'utf8')) } catch {}
+  T('handoff: otio parses with the right schema names', () => o.OTIO_SCHEMA === 'Timeline.1' && o.tracks.OTIO_SCHEMA === 'Stack.1' && o.tracks.children.every(t => t.OTIO_SCHEMA === 'Track.1') && o.tracks.children[0].kind === 'Video' && o.tracks.children[1].kind === 'Audio');
+  T('handoff: otio has three Clip.2 shots with external references and the right total', () => { const v = o.tracks.children[0].children; return v.length === 3 && v.every(c => c.OTIO_SCHEMA === 'Clip.2' && c.media_references.DEFAULT_MEDIA.OTIO_SCHEMA === 'ExternalReference.1' && /^file:\/\//.test(c.media_references.DEFAULT_MEDIA.target_url) && c.source_range.OTIO_SCHEMA === 'TimeRange.1' && c.source_range.duration.OTIO_SCHEMA === 'RationalTime.1') && v.reduce((a, c) => a + c.source_range.duration.value, 0) === 144 && o.tracks.children[1].children[0].source_range.duration.value === 144 });
+  fs.rmSync(ed, { recursive: true, force: true });
+  run('handoff: --format all writes three files', /cut\.edl[\s\S]*cut\.fcpxml[\s\S]*cut\.otio/, H, proj, '--format', 'all', '--secs', '2');
+  T('handoff: all three files there', () => ['cut.edl', 'cut.fcpxml', 'cut.otio'].every(f => fs.existsSync(path.join(ed, f))));
+  refuse('handoff: an unknown format refused in one line', /format/i, H, proj, '--format', 'capcut');
+  run('handoff: self-test', /ok/, H, 'test');
+
+  // tracklook: pure functions on synthetic frames
+  const TL = S('tracklook.mjs');
+  let L = null; try { L = await import((await import('url')).pathToFileURL(TL).href) } catch {}
+  const w = 96, h = 64, sq = (fr, x, y) => { for (let j = y; j < y + 8; j++) for (let i = x; i < x + 8; i++) fr[j * w + i] = 220 };
+  const moving = Array.from({ length: 30 }, (_, k) => { const fr = new Uint8Array(w * h).fill(40); sq(fr, 4 + 2 * k, 8); sq(fr, 84 - 2 * k, 44); return fr });
+  const still = Array.from({ length: 30 }, () => { const fr = new Uint8Array(w * h).fill(40); sq(fr, 30, 20); return fr });
+  T('tracklook: two moving squares give two tracks, steady ids, right direction', () => { const masks = L.background(moving, w, h), bl = masks.map(m => L.blobs(m, w, h)), tr = L.track(bl).filter(t => t.points.length >= 10); if (tr.length !== 2) return false; const [a, b] = tr.sort((p, q) => p.points[0].cy - q.points[0].cy); const dx = t => t.points[t.points.length - 1].cx - t.points[0].cx; return dx(a) > 20 && dx(b) < -20 && a.id !== b.id && a.points.length >= 20 && b.points.length >= 20 });
+  T('tracklook: a still frame gives no tracks', () => L.track(L.background(still, w, h).map(m => L.blobs(m, w, h))).length === 0);
+  refuse('tracklook: a missing clip refused in one line', /not found|no clip|missing/i, TL, path.join(root, 'nope.mp4'));
+  run('tracklook: self-test', /ok/, TL, 'test');
+
+  // with ffmpeg only: a real clip with a moving box
+  const ff = process.env.ODYSSEUS_FFMPEG || 'ffmpeg';
+  if (!spawnSync(ff, ['-version']).error) {
+    const clip = path.join(root, 'box.mp4'), out = path.join(root, 'box tracked.mp4');
+    spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=24:d=3', '-f', 'lavfi', '-i', 'color=c=white:s=40x40:r=24:d=3', '-filter_complex', '[0]hue=s=0,eq=brightness=-0.3[b];[b][1]overlay=x=20+t*80:y=100', '-pix_fmt', 'yuv420p', clip]);
+    run('tracklook: tracks a moving box and writes the mp4', /wrote/, TL, clip, '--out', out, '--json', path.join(root, 'box.json'));
+    T('tracklook: the tracked mp4 exists', () => fs.statSync(out).size > 1000);
+  } else console.log('skip tracklook: no ffmpeg for the clip test');
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
