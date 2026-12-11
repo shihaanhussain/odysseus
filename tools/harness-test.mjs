@@ -1363,6 +1363,119 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   T('blockout check: --json gives an array of faults', () => { const q = spawnSync(process.execPath, [B, 'check', w('bc-json.blockout.json', { ...ex, pillar: null, camera: { path: 'crane', lens: 35, from: 1, to: 4 } }), '--json'], { encoding: 'utf8' }); const j = JSON.parse(q.stdout); return q.status === 2 && Array.isArray(j) && j.length > 0 && j[0].kind && j[0].from >= 1 && j[0].fix });
   refuse('blockout check: a missing file is refused in one line', /^blockout check: .*not found[^\n]*\n?$/, B, 'check', path.join(root, 'nope.blockout.json'));
 }
+{ // drawon: a picture redrawn stroke by stroke, then coloured, with a pen following the tip; handwriting the same way
+  const { pathToFileURL } = await import('url');
+  const { encodePng, decodePng } = await import(pathToFileURL(S('terrain.mjs')));
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const dw = path.join(root, 'drawon'); fs.mkdirSync(dw, { recursive: true });
+  // a black square outline filled red, a black circle outline filled blue, on white
+  const W = 160, H = 120, px = new Uint8Array(W * H * 3).fill(255);
+  const put = (x, y, c) => { const i = (y * W + x) * 3; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2] };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x >= 20 && x <= 70 && y >= 30 && y <= 80) put(x, y, (x < 23 || x > 67 || y < 33 || y > 77) ? [0, 0, 0] : [220, 30, 30]);
+    const d = Math.hypot(x - 115, y - 60); if (d <= 26) put(x, y, d > 23 ? [0, 0, 0] : [30, 60, 210]);
+  }
+  const pic = path.join(dw, 'shapes.png'); fs.writeFileSync(pic, encodePng(W, H, px, { channels: 3 }));
+  const D = S('drawon.mjs'), read = f => decodePng(fs.readFileSync(f)).data;
+  const dark = d => { let c = 0; for (let i = 0; i < d.length; i += 3) if (d[i] + d[i + 1] + d[i + 2] < 200) c++; return c };
+  const sat = d => { let c = 0; for (let i = 0; i < d.length; i += 3) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 100) c++; return c };
+  const darkIn = (d, [bx, by, bw, bh]) => { let c = 0; for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) { const i = (y * W + x) * 3; if (d[i] + d[i + 1] + d[i + 2] < 600) c++ } return c };
+
+  run('drawon: plan finds strokes and colour groups', /strokes/, D, 'plan', pic, '--out', path.join(dw, 'p'));
+  const sj = (() => { try { return JSON.parse(fs.readFileSync(path.join(dw, 'p', 'strokes.json'), 'utf8')) } catch { return { strokes: [], groups: [] } } })();
+  T('drawon: strokes cover the square and the circle', () => { const xs = sj.strokes.flatMap(s => s.points.map(p => p[0])); return xs.some(x => x < 72) && xs.some(x => x > 92) && sj.strokes.every(s => s.points.length >= 2) });
+  T('drawon: two-plus colour groups, largest first', () => sj.groups.length >= 2 && sj.groups.every((g, i) => !i || g.area <= sj.groups[i - 1].area));
+  T('drawon: a preview strokes.png is written', () => fs.statSync(path.join(dw, 'p', 'strokes.png')).size > 100);
+  T('drawon: each stroke starts near where the last ended', () => { const s = sj.strokes; let j = 0; for (let i = 1; i < s.length; i++) { const a = s[i - 1].points.at(-1), b = s[i].points[0]; j += Math.hypot(a[0] - b[0], a[1] - b[1]) } return s.length > 1 && j / (s.length - 1) < 0.5 * Math.hypot(W, H) });
+
+  const r1 = path.join(dw, 'r1');
+  run('drawon: render writes frames', /frames/, D, 'render', pic, '--out', r1, '--seconds', '2', '--fps', '5');
+  const fr = d => fs.readdirSync(d).filter(f => /^f\d{5}\.png$/.test(f)).sort();
+  T('drawon: frame count = seconds x fps', () => fr(path.join(r1, 'frames')).length === 10);
+  T('drawon: the first frame is near-blank paper', () => { const d = read(path.join(r1, 'frames', 'f00001.png')); let c = 0; for (let i = 0; i < d.length; i += 3) if (d[i] + d[i + 1] + d[i + 2] < 700) c++; return c < 0.03 * W * H });
+  T('drawon: the last frame equals the picture', () => Buffer.from(read(path.join(r1, 'frames', 'f00010.png'))).equals(Buffer.from(px)));
+
+  const r2 = path.join(dw, 'r2');
+  run('drawon: render at ink 0.5 with no hand', /frames/, D, 'render', pic, '--out', r2, '--seconds', '2', '--fps', '10', '--ink', '0.5', '--hand', 'none');
+  T('drawon: at the ink/colour boundary lines are drawn but little colour', () => { const f = read(path.join(r2, 'frames', 'f00009.png')); return dark(f) > 0.5 * dark(px) && sat(f) < 0.15 * sat(px) });
+
+  const plan = path.join(dw, 'plan.json'), box = [86, 28, 60, 64];
+  fs.writeFileSync(plan, JSON.stringify([{ box, from: 1.0, to: 1.6 }]));
+  const r3 = path.join(dw, 'r3');
+  run('drawon: render with a voice plan', /frames/, D, 'render', pic, '--out', r3, '--seconds', '2', '--fps', '10', '--plan', plan, '--hand', 'none');
+  T('drawon: --plan box stays blank before its time, square drawn first', () => { const f = read(path.join(r3, 'frames', 'f00009.png')); return darkIn(f, box) < 5 && darkIn(f, [18, 28, 55, 55]) > 100 });
+  T('drawon: --plan box is drawn by the end of its time', () => { const f = read(path.join(r3, 'frames', 'f00018.png')); return darkIn(f, box) > 0.8 * darkIn(px, box) });
+
+  const wr = path.join(dw, 'w');
+  run('drawon: write "Hi"', /frames/, D, 'write', 'Hi', '--out', wr, '--size', '320x160', '--seconds', '1', '--fps', '4');
+  T('drawon: handwriting goes letter by letter, left to right', () => { const s = JSON.parse(fs.readFileSync(path.join(wr, 'strokes.json'), 'utf8')).strokes; const cx = s.map(t => t.points.reduce((a, p) => a + p[0], 0) / t.points.length); return s.length >= 4 && Math.max(...cx.slice(0, 3)) < Math.min(...cx.slice(3)) });
+
+  refuse('drawon: a missing picture is refused in one line', /no picture/, D, 'render', path.join(dw, 'nope.png'), '--out', path.join(dw, 'x'));
+  run('drawon: self-check', /passed/, D, 'test');
+  if (spawnSync('ffmpeg', ['-version']).status === 0) {
+    const r4 = path.join(dw, 'r4');
+    run('drawon: --mp4 yes joins the frames (ffmpeg found)', /drawon\.mp4/, D, 'render', pic, '--out', r4, '--seconds', '1', '--fps', '6', '--mp4', 'yes');
+    T('drawon: the mp4 exists', () => fs.statSync(path.join(r4, 'drawon.mp4')).size > 500);
+  }
+}
+{ // pick and datastory: the maker's pick comes back to the agent, and a CSV becomes a checked data story with charts
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const { spawn } = await import('child_process'); const http = await import('http');
+  // pick: three options in a folder, a real server on 127.0.0.1, a real answer
+  const opt = path.join(root, 'pick opts'); fs.mkdirSync(opt, { recursive: true });
+  fs.writeFileSync(path.join(opt, 'a.png'), Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'));
+  fs.writeFileSync(path.join(opt, 'b frame.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+  fs.writeFileSync(path.join(opt, 'c.txt'), 'Hook three: the door was open <b>all along</b>');
+  fs.writeFileSync(path.join(root, 'secret.txt'), 'not yours');
+  const req = (port, method, p, body, headers = {}) => new Promise(res => { const r = http.request({ host: '127.0.0.1', port, method, path: p, headers }, x => { let d = ''; x.setEncoding('utf8'); x.on('data', c => d += c); x.on('end', () => res({ code: x.statusCode, body: d })) }); r.on('error', e => res({ code: 0, body: String(e) })); if (body) r.write(body); r.end() });
+  const start = (...a) => { const c = spawn(process.execPath, [S('pick.mjs'), ...a], { cwd: root }); let out = ''; c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d); const done = new Promise(r => c.on('exit', code => r(code))); const addr = new Promise(r => { const t0 = Date.now(), iv = setInterval(() => { const m = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(out); if (m || Date.now() - t0 > 8000) { clearInterval(iv); r(m ? +m[1] : 0) } }, 50) }); return { c, done, addr, out: () => out } };
+  const p1 = start(opt, '--question', 'Which hook frame?', '--timeout', '20'), port = await p1.addr;
+  T('pick: prints a 127.0.0.1 address', () => port > 0);
+  const page = port ? await req(port, 'GET', '/') : { body: '' };
+  T('pick: the page holds the three options and the question', () => page.code === 200 && /a\.png/.test(page.body) && /b frame\.jpg/.test(page.body) && /c\.txt/.test(page.body) && /Which hook frame\?/.test(page.body));
+  T('pick: the page has no links or scripts from other hosts', () => !/https?:\/\/(?!127\.0\.0\.1)/i.test(page.body) && !/<script[^>]+src=/i.test(page.body));
+  T('pick: text options are escaped', () => /&lt;b&gt;all along/.test(page.body));
+  const f1 = port ? await req(port, 'GET', '/f/' + encodeURIComponent('b frame.jpg')) : {};
+  T('pick: an option file is served', () => f1.code === 200);
+  const esc = [await req(port, 'GET', '/f/../secret.txt'), await req(port, 'GET', '/f/..%2F..%2Fsecret.txt'), await req(port, 'GET', '/f/secret.txt'), await req(port, 'GET', '/f/' + encodeURIComponent(path.join(root, 'secret.txt')))];
+  T('pick: paths outside the option list are refused', () => esc.every(r => (r.code === 403 || r.code === 404) && !/not yours/.test(r.body)));
+  const xsite = await req(port, 'POST', '/answer', JSON.stringify({ picked: ['a.png'] }), { 'content-type': 'application/json', origin: 'http://evil.example' });
+  T('pick: an answer from another site is refused', () => xsite.code === 403);
+  const sent = await req(port, 'POST', '/answer', JSON.stringify({ picked: ['b frame.jpg'], comments: { 'b frame.jpg': 'warmer light' }, note: 'go with this' }), { 'content-type': 'application/json' });
+  const code1 = await Promise.race([p1.done, new Promise(r => setTimeout(() => r('hung'), 8000))]); if (code1 === 'hung') p1.c.kill();
+  T('pick: the answer is taken and it exits 0 with the pick', () => sent.code === 200 && code1 === 0 && /b frame\.jpg/.test(p1.out()));
+  let ans = {}; try { ans = JSON.parse(fs.readFileSync(path.join(opt, 'answer.json'), 'utf8')) } catch {}
+  T('pick: answer.json holds the question, the pick and the comment', () => ans.question === 'Which hook frame?' && ans.picked[0] === 'b frame.jpg' && ans.picked.length === 1 && ans.comments['b frame.jpg'] === 'warmer light' && ans.note === 'go with this' && ans.at);
+  const p2 = start(opt, '--timeout', '1'); const code2 = await Promise.race([p2.done, new Promise(r => setTimeout(() => r('hung'), 8000))]); if (code2 === 'hung') p2.c.kill();
+  T('pick: no answer before the timeout exits 2 in one line', () => code2 === 2 && /no answer/i.test(p2.out()) && p2.out().trim().split('\n').filter(l => !/127\.0\.0\.1/.test(l)).length === 1 && !/\n\s+at /.test(p2.out()));
+  refuse('pick: a missing folder is refused', /not found|missing|no such/i, S('pick.mjs'), path.join(root, 'nope'));
+  run('pick: test', /all passed/, S('pick.mjs'), 'test');
+
+  // datastory: years x regions with sales, one quoted region with a comma in it
+  const csv = path.join(root, 'sales.csv');
+  fs.writeFileSync(csv, 'year,region,sales\n2019,Asia,100\n2019,Europe,80\n2019,"Americas, North",60\n2021,Asia,150\n2021,Europe,85\n2021,"Americas, North",70\n2023,Asia,200\n2023,Europe,90\n2023,"Americas, North",75\n');
+  const outDir = path.join(root, 'story');
+  run('datastory: writes a story', /finding/i, S('datastory.mjs'), csv, '--out', outDir);
+  const story = fs.existsSync(path.join(outDir, 'story.md')) ? fs.readFileSync(path.join(outDir, 'story.md'), 'utf8') : '';
+  T('datastory: the biggest region with its exact total and share', () => /Asia/.test(story) && /450/.test(story) && /49\.5\s?%/.test(story));
+  T('datastory: the smallest region parsed whole from a quoted field', () => /Americas, North/.test(story) && /205/.test(story));
+  T('datastory: the biggest change first to last date, with rows', () => /2019/.test(story) && /2023/.test(story) && /100/.test(story) && /200/.test(story) && /rows?\s+\d/i.test(story));
+  const svgs = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter(f => /^chart-\d\d\.svg$/.test(f)) : [];
+  T('datastory: one chart per finding', () => svgs.length >= 3 && svgs.every(f => story.includes(f)));
+  const bar = svgs.length ? fs.readFileSync(path.join(outDir, svgs[0]), 'utf8') : '';
+  const acc = (/data-accent="(#[0-9a-f]{6})"/i.exec(bar) || [])[1];
+  T('datastory: a bar chart with the accent on one bar, axis at zero, source line', () => acc && (bar.match(/<rect[^>]*class="bar"[^>]*>/g) || []).length === 3 && (bar.match(new RegExp('<rect[^>]*class="bar"[^>]*fill="' + acc + '"', 'gi')) || []).length === 1 && /data-min="0"/.test(bar) && /Source: sales\.csv/.test(bar) && !/gradient|filter|shadow/i.test(bar));
+  T('datastory: a line chart for the dates', () => svgs.some(f => /<polyline/.test(fs.readFileSync(path.join(outDir, f), 'utf8'))));
+  const good = path.join(root, 'good.txt'), wrong = path.join(root, 'wrong.txt');
+  fs.writeFileSync(good, 'Asia sales doubled from 2019 to 2023\nAsia is 49% of the total\nThe sky is blue in 2042\n');
+  fs.writeFileSync(wrong, 'Asia sales doubled from 2019 to 2023\nAsia is 60% of the total\n');
+  run('datastory: true claims are ok, an unknown one is cannot check', /ok.*doubled[\s\S]*ok.*49%[\s\S]*can't check/i, S('datastory.mjs'), csv, '--out', path.join(root, 'story2'), '--claims', good);
+  refuse('datastory: a wrong claim exits 2 naming the right number', /off \(data says 49\.5\s?%\)/, S('datastory.mjs'), csv, '--out', path.join(root, 'story3'), '--claims', wrong);
+  const w = spawnSync(process.execPath, [S('datastory.mjs'), csv, '--out', path.join(root, 'story4'), '--claims', wrong], { cwd: root, encoding: 'utf8' });
+  T('datastory: the wrong claim exit code is 2', () => w.status === 2);
+  refuse('datastory: a missing file is refused in one line', /^[^\n]*(not found|missing)[^\n]*\n?$/i, S('datastory.mjs'), path.join(root, 'none.csv'));
+  run('datastory: test', /all passed/, S('datastory.mjs'), 'test');
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
