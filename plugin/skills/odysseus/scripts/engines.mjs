@@ -94,12 +94,25 @@ export const TOOLS = [
   { id: 'luxcore', name: 'LuxCoreRender', licence: 'Apache-2.0', checked: C, verified: true, url: 'https://github.com/LuxCoreRender/LuxCore', needs: 'any', install: 'the BlendLuxCore add-on from luxcorerender.org, inside Blender', into: 'frames from the Blender scene with exact glass and caustics; slow, so only the shots that need it', guide: 'guides/engines.md#New open tools and when Odysseus picks them' },
   { id: 'mitsuba', name: 'Mitsuba 3', licence: 'BSD-3-Clause (with a contribution clause)', checked: C, verified: true, url: 'https://github.com/mitsuba-renderer/mitsuba3', needs: 'any', install: 'pip install mitsuba', into: 'a still or frames from a scene file (spectral light, exact optics); a research renderer, driven in Python', guide: 'guides/engines.md#New open tools and when Odysseus picks them' },
   { id: 'natron', name: 'Natron', licence: 'GPL-2.0; last stable release 2.5.0 (2022-11-26), weekly test builds only since', checked: C, verified: true, url: 'https://github.com/NatronGitHub/Natron', needs: 'any', install: 'the installer from natrongithub.github.io', into: 'composited frames, cut with ffmpeg; for new work prefer the Blender compositor or Resolve Fusion', guide: 'guides/tools/natron.md' },
+  // sound, music, props and stills by hand
+  { id: 'ardour', name: 'Ardour', licence: 'GPL-2.0 (ready-made builds pay-what-you-want; source free)', checked: C, verified: true, url: 'https://github.com/Ardour/ardour', needs: 'any', install: 'ardour.org (or the Linux package)', into: 'a 48 kHz mix WAV and stems, laid under the film by mix.mjs', guide: 'guides/tools/ardour.md' },
+  { id: 'lmms', name: 'LMMS', licence: 'GPL-2.0 (the music you make is yours)', checked: C, verified: true, url: 'https://github.com/LMMS/lmms', needs: 'any', install: 'winget install LMMS.LMMS (or lmms.io)', into: 'score.wav and stems from lmms --render, set under the voice by mix.mjs', guide: 'guides/tools/lmms.md' },
+  { id: 'audacity', name: 'Audacity', licence: 'GPL-3.0', checked: C, verified: true, url: 'https://github.com/audacity/audacity', needs: 'any', install: 'winget install Audacity.Audacity (or audacityteam.org)', into: 'a cleaned 48 kHz WAV of one recording', guide: 'guides/tools/audacity.md' },
+  { id: 'blockbench', name: 'Blockbench', licence: 'GPL-3.0', checked: C, verified: true, url: 'https://github.com/JannisX11/blockbench', needs: 'any', install: 'winget install JannisX11.Blockbench, or nothing at web.blockbench.net', into: 'a glTF prop loaded into Blender or film.html', guide: 'guides/tools/blockbench.md' },
+  { id: 'storyboarder', name: 'Storyboarder', licence: 'MIT (no new releases for years)', checked: C, verified: true, url: 'https://github.com/wonderunit/storyboarder', needs: 'any', install: 'the installer from wonderunit.com/storyboarder', into: 'shot01.png... boards for board.mjs', guide: 'guides/tools/storyboarder.md' },
+  { id: 'gimp', name: 'GIMP', licence: 'GPL-3.0', checked: C, verified: true, url: 'https://gitlab.gnome.org/GNOME/gimp', needs: 'any', install: 'the installer from gimp.org', into: 'edited stills and thumbnails (gimp-console for batches)', guide: 'guides/tools/gimp-darktable.md' },
+  { id: 'darktable', name: 'darktable', licence: 'GPL-3.0', checked: C, verified: true, url: 'https://github.com/darktable-org/darktable', needs: 'any', install: 'the installer from darktable.org', into: 'developed photos, one look on a batch (darktable-cli)', guide: 'guides/tools/gimp-darktable.md' },
+  // a 3D model built from concept art by agents, steered by the maker (guides/asset-loop.md)
+  { id: 'assetloop', name: 'The steered asset loop (assetloop.mjs)', licence: 'part of Odysseus (method after Kenneth Loebenberg\'s hero-skills, MIT)', checked: C, verified: true, url: 'https://github.com/kenneth705/hero-skills', needs: 'any', install: 'nothing: scripts/assetloop.mjs and Blender', into: 'a model built part by part in Blender by script, scored each round by a fresh reviewer, rendered into the film like any Blender asset', guide: 'guides/asset-loop.md' },
+  { id: 'anymachine', name: 'AnyMachine', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/apekshik/anymachine', needs: 'any', install: 'git clone the repository (plain Blender Python, no add-on); optional', into: 'its part-by-part hard-surface method and helpers in the builder\'s Blender scripts', guide: 'guides/tools/anymachine.md' },
+  { id: 'anypainter', name: 'AnyPainter', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/kenneth705/anypainter', needs: 'any', install: 'git clone, then ./run.sh (macOS or Linux; on Windows through WSL); a fal key only to generate new materials; optional', into: 'baked PBR texture sets from a JSON layer stack (edge wear, dirt, dust, decals) on the finished model', guide: 'guides/tools/anymachine.md' },
   { id: 'materialmaker', name: 'Material Maker', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/RodZill4/material-maker', needs: 'any', install: 'the release from GitHub or rodzilla.itch.io/material-maker', into: 'PBR texture maps (colour, normal, roughness) for Blender or three.js materials', guide: 'guides/engines.md#New open tools and when Odysseus picks them' },
 ];
 const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 
 // ---------- routing: the job in words to the tool, in order of preference ----------
 export const RULES = [
+  { id: 'asset-from-concept', test: /\b(3d|blender)\b[^.\n]{0,40}\b(models?|characters?|props?|robots?|machines?|vehicles?|creatures?|assets?|mechs?)\b[^.\n]{0,60}\b(concept( art| sheet)?|turnaround|model sheet|character sheet|reference sheet|paint.?over)\b|\b(concept art|concept sheet|turnaround|model sheet)\b[^.\n]{0,40}\b(into|to|as) (an? )?(3d|blender)\b/i, tools: ['assetloop', 'anymachine', 'anypainter'], chain: true, why: 'a 3D model built from concept art: a builder agent, a fresh reviewer each round, the maker steering' },
   { id: 'math', test: /\b(math\w*|equation|proof|theorem|geometry|calculus|algebra|formula|graph of)\b/i, tools: ['manim', 'motion-canvas'], why: 'maths that draws and transforms' },
   { id: 'explainer', test: /\b(explain\w*|diagram|chart|infographic|data|stats|timeline|map)\b/i, tools: ['remotion', 'hyperframes', 'motion-canvas', 'revideo'], why: 'an explainer or diagram timed to the voice' },
   { id: 'icons', test: /\b(icons?|ui|interface|logo|buttons?|app screens?|lottie)\b/i, tools: ['lottie', 'dotlottie'], why: 'icons and UI motion' },
@@ -116,6 +129,12 @@ export const RULES = [
   { id: 'browser-physics', test: /\b(babylon|physics in the browser|browser 3d with physics)\b/i, tools: ['babylon'], why: 'browser 3D with built-in physics and GUI' },
   { id: 'playcanvas', test: /\bplaycanvas\b/i, tools: ['playcanvas'], why: 'the maker builds in PlayCanvas' },
   { id: 'product-viewer', test: /\b(product (turntable|viewer)|android|native app|pbr product)\b/i, tools: ['filament'], why: 'a real-time PBR product in an app' },
+  { id: 'mix-by-hand', test: /\b(mix(ed|ing)? (it |the sound |the audio )?by hand|(sound|audio) (mix(ed|ing)?|design(ed)?) by hand|sound design|foley|daw|ardour|mixing studio|(sound|audio) layers?|layer(ed|ing)? (the )?(sound|audio)|(every|each) (footstep|step|hit|sound effect))\b/i, tools: ['ardour'], why: 'the film\'s sound built and mixed by hand in layers' },
+  { id: 'own-music', test: /\b(my own (music|score|beat)|write (the |my own )?(music|score)|compose (the |my own )?(music|score)|lmms|piano roll)\b/i, tools: ['lmms'], why: 'a score written by hand, rights yours' },
+  { id: 'edit-recording', test: /\b(audacity|record (my|a) voice|clean (up )?(a|my|the) recording)\b/i, tools: ['audacity'], why: 'one recording edited by hand' },
+  { id: 'props', test: /\b(blockbench|voxel|blocky|quick (low.?poly )?props?|low.?poly props?)\b/i, tools: ['blockbench'], why: 'quick low-poly props' },
+  { id: 'boards-by-hand', test: /\b(storyboarder|no (ai )?image (tool|maker)|draw (the )?boards?|boards? by hand)\b/i, tools: ['storyboarder', 'krita'], why: 'boards with no AI image tool' },
+  { id: 'photos', test: /\b(raw photos?|camera photos?|my (own )?photos?|retouch\w*|gimp|darktable)\b/i, tools: ['darktable', 'gimp'], why: 'real photos edited by hand' },
   { id: 'composite', test: /\b(composit\w*|keying|green ?screen|roto\w*)\b/i, tools: ['natron'], why: 'node compositing' },
 ];
 
@@ -299,6 +318,12 @@ function selfTest() {
   for (const x of TOOLS) t(x.licence && x.checked && x.install && x.into && x.guide, `tool ${x.id} lacks a licence, date, install line, way in or guide`);
   t(ids('an explainer about taxes', P.mid).includes('remotion') && ids('an explainer about taxes', P.mid).includes('motion-canvas'), 'explainer -> Remotion and Motion Canvas');
   t(ids('a maths proof animation', P.mid)[0] === 'manim', 'maths -> Manim first');
+  t(ids('I want to mix the sound by hand in layers', P.weak)[0] === 'ardour', 'mix by hand -> Ardour');
+  t(ids('I want the sound mixed by hand, every footstep and hit layered', P.weak)[0] === 'ardour', 'sound mixed by hand -> Ardour');
+  t(ids('write my own music for the film', P.weak)[0] === 'lmms', 'own music -> LMMS');
+  t(ids('quick low-poly props for the set', P.weak).includes('blockbench'), 'props -> Blockbench');
+  t(ids('I have no image tool, draw the boards', P.weak)[0] === 'storyboarder', 'no image tool -> Storyboarder');
+  t(ids('edit my own photos for the thumbnail', P.weak)[0] === 'darktable', 'photos -> darktable');
   t(ids('animated icons for the app UI', P.weak)[0] === 'lottie', 'icons -> Lottie');
   t(ids('an interactive vector character', P.weak)[0] === 'rive', 'interactive vector character -> Rive');
   t(ids('fpv fly-through of a real place', P.strong).join() === 'nerfstudio,supersplat,spark', 'real place fly-through -> splat route on a strong card');
@@ -311,6 +336,7 @@ function selfTest() {
   t(ids('a big real-time world', P.strong)[0] === 'unreal' && !ids('a big real-time world', P.weak).includes('unreal'), 'big world -> Unreal, not on a weak machine');
   t(ids('physics-weighted keyframes for a jump', P.weak)[0] === 'cascadeur', 'weighted keyframes -> Cascadeur');
   t(ids('a toon 3d explainer with many frames', P.weak).includes('hybrid'), 'toon 3D -> hybrid route');
+  t(ids('build a 3D robot from one piece of concept art', P.weak)[0] === 'assetloop' && ids('turn this concept sheet into a 3D model', P.mid)[0] === 'assetloop' && ids('a low-poly 3D prop from the turnaround', P.weak)[0] === 'assetloop', 'a 3D model from concept art -> the steered asset loop first');
   const fake = [...TOOLS, { id: 'mystery', name: 'Mystery', licence: null, verified: false, needs: 'any' }], rr = [{ id: 'x', test: /mystery/, tools: ['mystery'], why: 'x' }];
   const u = routeJob('mystery job', P.strong, fake, rr); t(!u.picks.length && /licence not verified/.test(u.held[0]?.reason), 'an unverified licence is never auto-routed');
   t(pickRender(P.strong, null).engine === 'cycles' && pickRender(P.mid, null).engine === 'eevee' && pickRender(P.weak, null).engine === 'three', 'machine guess: strong Cycles, mid Eevee, weak three.js');

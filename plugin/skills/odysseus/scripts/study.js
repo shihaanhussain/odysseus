@@ -101,7 +101,7 @@ export function measure(video, out, { threshold = 0.3, frames = true, grids = fa
   const events = [...cuts.map(t => [t, 'cut']), ...moves.map(t => [t, 'camera move']), ...ev.whips.map(w => [w.t, `fast move or whip (${w.len} frames)`]),
     ...ev.flashes.map(t => [t, 'flash']), ...ev.dips.map(x => [x.t, 'dip to ' + x.to]), ...snd.hits.map(h => [h.t, `sound hit ${h.db} dB${h.onCut ? ', on the cut' : ''}`]),
     ...lines.map(l => [l.t, `says: "${l.text}"`])].sort((p, q) => p[0] - q[0]).map(([t, what]) => ({ t: +t.toFixed(2), what }));
-  return { spec, shots, lines, events };
+  return { spec, shots, lines, events, frames: F };
 }
 const ok = c => !run(c, ['--version']).error;
 
