@@ -102,6 +102,13 @@ if (typeof topic === 'string') {
 }
 const long = sentences.filter(s => s.split(/\s+/).length > 20);
 if (long.length) { warn(`${long.length} sentences over 20 words. Split them:`); for (const s of long.slice(0, 5)) out.push('    ' + s.slice(0, 110) + (s.length > 110 ? '...' : '')); }
+if (sentences.length >= 4) { // rhythm (guides/script.md, "Rhythm"): long, short, long, short; a short line has 5 words or fewer
+  const shape = sentences.map(s => { const k = s.split(/\s+/).filter(w => /[a-z0-9]/i.test(w)).length; return k <= 5 ? 'S' : k >= 10 ? 'L' : 'M'; }).join('');
+  const flat = [...shape.matchAll(/[LM]{4,}/g)], chop = [...shape.matchAll(/S{4,}/g)];
+  ok(`Rhythm ${shape.length > 48 ? shape.slice(0, 48) + '...' : shape} (S = 5 words or fewer, M = 6 to 9, L = 10 or more)`);
+  if (flat.length) warn(`Flat rhythm: ${flat.length} run${flat.length > 1 ? 's' : ''} of 4 or more sentences with no short one, the first from sentence ${flat[0].index + 1} ("${sentences[flat[0].index].slice(0, 60)}"). Put a line of 5 words or fewer between them: long, short, long, short.`);
+  if (chop.length) warn(`Choppy: 4 or more short sentences in a row from sentence ${chop[0].index + 1}. Join two, or let a longer one breathe.`);
+}
 (grade > 9 ? warn : ok)(`Reading level about school year ${Math.max(1, Math.round(grade))}${grade > 9 ? '. Aim for 6 to 8: shorter words and sentences.' : '.'}`);
 const low = ' ' + spoken.toLowerCase().replace(/[’]/g, "'") + ' ';
 const found = M.slop.filter(p => low.includes(p));
