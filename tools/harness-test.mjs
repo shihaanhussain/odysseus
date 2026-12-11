@@ -2358,5 +2358,38 @@ refuse('kingdom: a bad seed is refused', /^kingdom: --seed must be 1 to 40 lette
 { // installed copy: files over 256 KiB and node_modules left out, as the plugin host does; every new tool works or says in one line what is missing
   run('installed copy: each new tool works or refuses plainly, and finds three.js in node_modules', /installed copy: all passed/, fileURLToPath(new URL('./installed-copy.mjs', import.meta.url)));
 }
+{ // flock: boids flocks (kreptiliri/murmuration, MIT: its three rules, soft edges and force cap, ported) as film pages that seek
+  const { pathToFileURL } = await import('url');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const F = S('flock.mjs'), fd = path.join(root, 'flocks'); fs.mkdirSync(fd, { recursive: true });
+  const page = o => fs.readFileSync(path.join(o, 'film.html'), 'utf8');
+  run('flock: kinds lists starlings, birds, fish, swarm, crowd and life', /starlings[\s\S]*birds[\s\S]*fish[\s\S]*swarm[\s\S]*crowd[\s\S]*life/, F, 'kinds');
+  const ol = path.join(fd, 'life');
+  run('flock: make life (3 types, 3D, a matrix of rows) writes film.html', /render\.mjs[\s\S]*--shape 540x960/, F, 'make', 'life', '--out', ol, '--seconds', '4', '--size', '540x960', '--types', '3', '--count', '200', '--dims', '3', '--matrix', '0.5,1,-0.3;-1,0.5,0.2;0.1,-0.4,0.6');
+  T('flock: the life page carries the matrix, 3D, and params with set()', () => { const h = page(ol); return /"dims":3/.test(h) && /0\.5,1,-0\.3;-1,0\.5,0\.2/.test(h) && /params: F\.params/.test(h) && /set\(v\)/.test(h) });
+  refuse('flock: a life matrix of the wrong shape is refused in one line', /^[^\n]*matrix[^\n]*\n?$/, F, 'make', 'life', '--out', path.join(fd, 'x'), '--types', '3', '--matrix', '1,0;0,1');
+  for (const kind of ['starlings', 'birds', 'fish', 'swarm', 'crowd']) {
+    const o = path.join(fd, kind);
+    run(`flock: make ${kind} writes film.html and prints the render command`, /render\.mjs[\s\S]*--shape 540x960/, F, 'make', kind, '--out', o, '--seconds', '4', '--size', '540x960', '--seed', '2', '--count', '60');
+    T(`flock: ${kind} page keeps the film contract, carries the simulation core, no network`, () => { const h = page(o); return /window\.film = \{ seconds: 4, ready/.test(h) && /draw\(t\)/.test(h) && /function flockCore\(/.test(h) && !/https?:\/\//.test(h) });
+  }
+  run('flock: the same seed again', /wrote/, F, 'make', 'starlings', '--out', path.join(fd, 'again'), '--seconds', '4', '--size', '540x960', '--seed', '2', '--count', '60');
+  run('flock: another seed', /wrote/, F, 'make', 'starlings', '--out', path.join(fd, 'seed3'), '--seconds', '4', '--size', '540x960', '--seed', '3', '--count', '60');
+  T('flock: the same seed gives the same page, another seed a different one', () => page(path.join(fd, 'starlings')) === page(path.join(fd, 'again')) && page(path.join(fd, 'starlings')) !== page(path.join(fd, 'seed3')));
+  { const { flockCore } = await import(pathToFileURL(F)); const C = flockCore();
+    T('flock: the page runs the very same simulation code as the tool', () => page(path.join(fd, 'fish')).includes(flockCore.toString()));
+    T('flock: seeking back gives the same flock as playing straight to that time', () => {
+      const a = C.makeSim('fish', { count: 80, seconds: 4, seed: 5, w: 540, h: 960 }), b = C.makeSim('fish', { count: 80, seconds: 4, seed: 5, w: 540, h: 960 });
+      a.at(3.5); a.at(0.2); const x = Array.from(a.at(1.4).x); return x.every((v, i) => v === b.at(1.4).x[i]) && x.some((v, i) => v !== a.at(3).x[i]) }); }
+  const o2 = path.join(fd, 'cued');
+  run('flock: --path and --palette', /wrote/, F, 'make', 'birds', '--out', o2, '--seconds', '4', '--size', '540x960', '--path', '0.1,0.8 0.5,0.5 1.2,0.2', '--palette', '#e8e2d4,#2a2724');
+  T('flock: the path and the palette reach the page', () => { const h = page(o2); return /\[\[0\.1,0\.8\],\[0\.5,0\.5\],\[1\.2,0\.2\]\]/.test(h) && /#2a2724/i.test(h) });
+  refuse('flock: an unknown kind is refused in one line', /^[^\n]*unknown kind[^\n]*\n?$/, F, 'make', 'bats', '--out', path.join(fd, 'x'));
+  refuse('flock: a malformed palette is refused in one line', /^[^\n]*palette[^\n]*\n?$/, F, 'make', 'fish', '--out', path.join(fd, 'x'), '--palette', '#123456');
+  refuse('flock: a malformed path is refused in one line', /^[^\n]*path[^\n]*\n?$/, F, 'make', 'fish', '--out', path.join(fd, 'x'), '--path', '0.1,0.2 0.5');
+  refuse('flock: a count that is not a whole number is refused in one line', /^[^\n]*count[^\n]*\n?$/, F, 'make', 'fish', '--out', path.join(fd, 'x'), '--count', '12.5');
+  refuse('flock: an unknown flag is refused in one line', /^[^\n]*--speed[^\n]*\n?$/, F, 'make', 'fish', '--out', path.join(fd, 'x'), '--speed', '3');
+  run('flock: self-check passes (same seed, seek back, separation floor, order, one group, fish split and rejoin)', /flock self-test: \d+ passed/, F, 'test');
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
