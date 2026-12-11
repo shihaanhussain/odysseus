@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.90.0
+
+- **Long runs: leases, a guarded heartbeat and a recovery card, so a project or a loop survives a closed chat and a second chat cannot do the same work twice.** New `scripts/guard.mjs` and `guides/long-runs.md`.
+  - Leases: `agents.mjs brief <stage>` takes `<project>/.leases/<stage>.json` (holder, started, expires, process, machine; 2 hours), the watchdog's brief takes `watchdog-<stage>`, and `agents.mjs gate` gives both back. A second chat on the same stage is refused (exit 2) with who holds it and until when; an expired lease is taken over and the takeover written to `.leases/log.txt`. `loops.mjs run` and `tick` hold `loop-<name>` for the run. `guard.mjs lease take|release|list`. This replaces the old `working` mark in project.json, which told chats apart only by the Claude Code session id.
+  - The guarded heartbeat: `agents.mjs go <project> --wake` and a loop added with `--watch "<files>"` do work only when a file they read changed (text by its words, other files by size and time) and nobody else holds a stage; while the maker owes an answer they print `skip: waiting on the maker for ...`, else `skip: nothing changed`, and exit 0. `--force` runs anyway. Any loop skips a job already held for the maker instead of holding it again. Plain `agents.mjs go` is never guarded, and the once-a-day floor of loops holds.
+  - The recovery card: every `agents.mjs go` rewrites `card.md` in the project, and every loop run, report, pause or resume rewrites `loops/<name>/card.md`: goal, done when, last evidence, next step, waiting on, lease, under 15 lines. `wake.mjs` and `agents.mjs brief` print it first, with the lease line read live.
+  - `guard.mjs --test`, more of `loops.mjs --test`, and harness tests for a refused second lease, an expired lease taken over and logged, release, a skip when unchanged, a run when a watched file changes, a skip while the maker owes an answer, `--force`, and the card written and printed by the brief.
+  - Ideas from LoopX (loopx-project/loopx, Apache-2.0): leases on claimed work, the should-this-run decision before a wake spends anything, and the first-read recovery state. In our own words; nothing of LoopX is installed, called or copied, and nothing is sent anywhere.
+
 ## 3.89.0
 
 - **The steered asset loop: a 3D model from one piece of concept art.** New `guides/asset-loop.md` and `scripts/assetloop.mjs`, after Kenneth Loebenberg's article on building the Bruiser robot with Claude agents in Blender and his hero-skills repository (MIT), in our own words. A builder agent writes the model as Python part by part and renders the same fixed cameras every round; a fresh reviewer scores the named parts and lists the top fixes; the orchestrator shows the maker pictures and asks short either/or questions; the maker steers with paint-overs, says what is fine, freezes accepted parts and decides when it is done. Scores inform the next round, they never decide.
