@@ -248,6 +248,7 @@ const CMDS = [
     const done = run('oversee.mjs', ['close', 'purpose', p]), brief = run('agents.mjs', ['brief', 'purpose', p]).out; fs.rmSync(d, { recursive: true, force: true });
     const bad = [[/ghost director steps in/.test(one), 'called after one'], [!/ghost director steps in on purpose/.test(two), 'not called after two'], [hand.code !== 2, 'handed in before the ghost'], [blank.code !== 2, 'a blank sheet closed'], [done.code !== 0, 'a full sheet refused'], [!/1\. name one viewer/.test(brief), 'orders not in the brief']].filter(x => x[0]).map(x => x[1]);
     return { code: bad.length, out: bad.join('; ') }; }, r => r.code === 0],
+  ['no agent is given more to read or fill in than one agent can hold', () => run('load.mjs', ['--check']), r => r.code === 0],
   ['timed review notes', () => run('notes.mjs', ['test']), r => r.code === 0],
   ['the editor hand-off', () => run('handoff.mjs', ['test']), r => r.code === 0],
   ['the update check', () => run('update.mjs', ['test']), r => r.code === 0],

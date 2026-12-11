@@ -114,6 +114,14 @@ A check that fails on its own does not count as a send-back: the ghost is for wo
 
 The **second unit director** (camera) is a different job: it makes the scenes the director hands over by name (action, inserts, cutaways, places), matched to the main unit.
 
+## Load balancing
+
+Odysseus holds more than any one agent can read. `node scripts/load.mjs` shows what each agent carries, and `tools/evals.mjs` fails when one is over a line:
+
+- **Reading.** A guide over 3,000 words is never read whole: `agents.mjs brief` gives a map of its sections with their line numbers, and the agent opens the ones this film needs, always including the checks. No section is over 3,000 words.
+- **Filling in.** No department sheet is over 40 lines. A new role that would push one over goes to a craft of its own, or gets two tasks.
+- **The core.** `SKILL.md` stays under 8,500 words, because every chat loads it. Detail goes in `parts/` and `guides/`.
+
 ## Why the sheet, and not a longer checklist
 
 A checklist is read once and forgotten. A sheet with a blank the watchdog refuses is a gate: the role either did its job or wrote why it had none. The eight-hour render of a broken film happened because nobody was the render supervisor; now someone is, on every project, and the watchdog asks them by name.
