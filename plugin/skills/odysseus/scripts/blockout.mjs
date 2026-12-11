@@ -7,6 +7,11 @@
 //   node scripts/blockout.mjs shot01.blockout.json [--out <folder>] [--dry]
 //        writes <out>/blockout.py and blockout.plan.json, renders, and writes camera-move.mp4, first-frame.png, last-frame.png
 //        --dry writes the script and the plan only (no Blender); BLENDER=<path> picks the Blender to run
+//   node scripts/blockout.mjs check shot01.blockout.json [--json]      finds camera-path faults on the plan alone (no Blender), before any
+//        render or prompt: the camera inside a box, a stand-in (a 0.25 m cylinder) or outside the room; the target or a stand-in's
+//        head or feet leaving the frame (the target also within 5 % of an edge); an orbit centred more than 0.3 m off its stand-in;
+//        a box or stand-in covering the target for over a third of the shot (the planned pillar excepted); the camera within 0.3 m
+//        of a surface. Prints "ok: no faults in N frames" (exit 0) or one line per fault with its frames and a fix (exit 2)
 //   node scripts/blockout.mjs paths                                    the camera paths and what each one is for
 //   node scripts/blockout.mjs test                                     self-check (the maths always; a tiny render when Blender is installed)
 //
@@ -20,6 +25,8 @@
 //     "camera": { "path": "orbit", "lens": 35, "from": -35, "to": 28, "radius": 4.2, "height": 1.45, "ease": "in" } }
 //   ease: inout (default), in, out or linear. With a pillar the default is "in" for one at the end and "out" for one at the start,
 //   so the camera passes the pillar at full speed and the wipe takes a few frames instead of a second of plain wood.
+// Built from (ideas only, in our own words, no code taken): alchaincyf/seedance-skill (MIT): check the blockout camera path for
+//   geometry faults before writing the prompt; HaD0Yun/CozyClay (AGPL-3.0): browser previs with several cuts, the idea only.
 import './oops.js';
 import fs from 'fs';
 import os from 'os';
@@ -165,6 +172,112 @@ export function plan(spec) {
 }
 const withWipe = P => (P.wipe = wipe(P), P);
 
+// ---- check: geometry faults on the plan alone (no Blender), frame by frame, before anything is rendered or prompted ----
+const STAND_R = 0.25, NEAR = 0.3;
+const sub = (p, q) => p.map((x, i) => x - q[i]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) };
+const inBox = (p, b) => [0, 1, 2].every(i => Math.abs(p[i] - b.at[i]) < b.size[i] / 2);
+const boxDist = (p, b) => Math.hypot(...[0, 1, 2].map(i => Math.max(0, Math.abs(p[i] - b.at[i]) - b.size[i] / 2)));
+const axisDist = (p, c) => Math.hypot(p[0] - c.at[0], p[1] - c.at[1]);
+const inCyl = (p, c) => axisDist(p, c) < STAND_R && p[2] >= 0 && p[2] <= c.height;
+const cylDist = (p, c) => Math.hypot(Math.max(0, axisDist(p, c) - STAND_R), Math.max(0, -p[2], p[2] - c.height));
+// does the segment p -> q pass through the box (slab test), leaving out its two ends
+function segBox(p, q, b) {
+  let t0 = 0.02, t1 = 0.98;
+  for (let i = 0; i < 3; i++) {
+    const d = q[i] - p[i], lo = b.at[i] - b.size[i] / 2, hi = b.at[i] + b.size[i] / 2;
+    if (Math.abs(d) < 1e-9) { if (p[i] < lo || p[i] > hi) return false; continue }
+    let u = (lo - p[i]) / d, v = (hi - p[i]) / d; if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+  }
+  return true;
+}
+const segCyl = (p, q, c) => { for (let k = 1; k < 48; k++) { const t = 0.02 + 0.96 * k / 48; if (inCyl(p.map((x, i) => x + (q[i] - x) * t), c)) return true } return false };
+
+// where a point lands in the picture: [-1, 1] across and up is inside the frame; null when it is behind the camera.
+// The lens is fitted like Blender's 36 x 24 full-frame back: 36 mm across the longer side, scaled to the output aspect.
+export function project(cam, p, lens, w, h) {
+  const f = unit(sub(cam.look, cam.pos)), r = unit(cross(f, [0, 0, 1])), u = cross(r, f), v = sub(p, cam.pos), z = dot(v, f);
+  if (z <= 0.01) return null;
+  const tx = Math.tan(hfov(lens, w, h) / 2), ty = tx * h / w;
+  return [dot(v, r) / z / tx, dot(v, u) / z / ty];
+}
+
+export function check(spec) {
+  const P = plan(spec), c = P.camera, n = P.frames, T = P.target, room = spec && spec.room ? { w: spec.room.w || 8, d: spec.room.d || 8, h: spec.room.h || 3 } : null;
+  const param = { orbit: 'radius', 'push-in': 'to distance', 'pull-out': 'from distance', truck: 'distance', pan: 'distance', crane: 'distance', static: 'distance' }[c.path];
+  const backOff = dl => c.path === 'orbit' ? `make the radius ${(c.radius + dl).toFixed(1)} m or more` : c.path === 'push-in' ? `end the push-in at ${(c.to + dl).toFixed(1)} m or more` : c.path === 'pull-out' ? `start the pull-out at ${(c.from + dl).toFixed(1)} m or more` : `move the camera ${dl.toFixed(2)} m further back (a larger ${param})`;
+  const solid = P.boxes.filter(b => b.name !== 'pillar' && b.name !== 'window_light');
+  const subj = P.standins.slice().sort((p, q) => axisDist(T, p) - axisDist(T, q))[0] || null;
+  const chest = s => `"target": [${r3([s.at[0], s.at[1] - 0.15, s.height * 0.62]).join(', ')}]`;
+  const hits = new Map(), hit = (f, key, kind, what, fix, score = 0) => {
+    if (!hits.has(key)) hits.set(key, []); hits.get(key).push({ f, kind, what, fix, score });
+  };
+  const seen = P.standins.map(() => false), firstIn = [];
+  const occl = new Map();
+  for (let f = 0; f < n; f++) {
+    const k = P.cams[f], p = k.pos; let inside = false;
+    // the camera inside something, or outside the room
+    for (const b of P.boxes) if (b.name !== 'window_light' && inBox(p, b)) {
+      inside = true; const top = b.at[2] + b.size[2] / 2;
+      if (b.name === 'floor') hit(f, 'in:floor', 'outside-room', 'the camera is below the floor', 'raise the camera to 0.3 m or more');
+      else if (/^wall_/.test(b.name)) hit(f, 'in:' + b.name, 'inside-box', `the camera goes through the wall "${b.name}"`, `shorten the ${param} so the camera stays in the room`);
+      else hit(f, 'in:' + b.name, 'inside-box', `the camera is inside the box "${b.name}"`, top < 2.2 ? `raise the camera to ${(top + NEAR).toFixed(1)} m, or change the ${param} so the path misses it` : `change the ${param} so the path misses it`);
+    }
+    for (const s of P.standins) if (inCyl(p, s)) {
+      inside = true; const dl = STAND_R + NEAR - axisDist(p, s);
+      hit(f, 'in:' + s.name, 'too-close', `the camera is too close to the stand-in "${s.name}" (inside its body, ${axisDist(p, s).toFixed(2)} m from its middle)`, backOff(dl), dl);
+    }
+    if (room) {
+      const out = p[2] > room.h ? ['above', `the camera is outside the room (above the ${room.h} m ceiling)`, c.path === 'crane' ? `lower the camera: end the crane at ${(room.h - NEAR).toFixed(1)} m or less` : `lower the camera to ${(room.h - NEAR).toFixed(1)} m or less`]
+        : Math.abs(p[0]) > room.w / 2 || Math.abs(p[1]) > room.d / 2 ? ['side', 'the camera is outside the room (past its walls)', `shorten the ${param} so the camera stays inside the ${room.w} x ${room.d} m room`] : null;
+      if (out) { inside = true; hit(f, 'out:' + out[0], 'outside-room', out[1], out[2]) }
+    }
+    // closer than 0.3 m to a surface (a near-clip, or the lens through a wall)
+    if (!inside) {
+      for (const b of solid) { const d = boxDist(p, b); if (d < NEAR) { const top = b.at[2] + b.size[2] / 2; hit(f, 'near:' + b.name, 'too-close', `the camera passes ${d.toFixed(2)} m from the ${b.name} (too close: under ${NEAR} m clips the lens)`, b.name === 'floor' || p[2] >= top ? `raise the camera to ${(top + NEAR).toFixed(1)} m` : /^wall_/.test(b.name) ? `shorten the ${param} by ${(NEAR - d).toFixed(2)} m` : `move the path ${(NEAR - d).toFixed(2)} m clear of the ${b.name} (change the ${param})`, NEAR - d) } }
+      for (const s of P.standins) { const d = cylDist(p, s); if (d < NEAR) hit(f, 'near:' + s.name, 'too-close', `the camera passes ${d.toFixed(2)} m from the stand-in "${s.name}" (too close: under ${NEAR} m)`, backOff(NEAR - d), NEAR - d) }
+    }
+    // the subject in the picture (a pan only turns about the target, so the target is not held there)
+    if (c.path !== 'pan') {
+      const q = project(k, T, P.lens, P.size[0], P.size[1]), m = q ? Math.max(Math.abs(q[0]), Math.abs(q[1])) : 9;
+      const fx = c.path === 'truck' ? 'shorten the truck (from/to) or step back (a larger distance)' : 'aim the camera at the target';
+      if (m > 1) hit(f, 'target-out', 'subject-out', 'the target leaves the frame', fx);
+      else if (m > 0.9) hit(f, 'target-edge', 'subject-edge', 'the target is within 5 % of the frame edge', fx);
+      P.standins.forEach((s, i) => {
+        const head = project(k, [s.at[0], s.at[1], s.height * 0.875], P.lens, P.size[0], P.size[1]), feet = project(k, [s.at[0], s.at[1], 0], P.lens, P.size[0], P.size[1]);
+        const isIn = v => v && Math.abs(v[0]) <= 1 && Math.abs(v[1]) <= 1, sideOut = v => !v || Math.abs(v[0]) > 1;
+        if (f === 0) firstIn[i] = isIn(head) || isIn(feet);
+        if (s !== subj && !firstIn[i]) return; // a stand-in out of the shot from the start is off screen by plan
+        const fix = `aim at the stand-in's chest (${chest(s)}) or pull the camera back`;
+        if (!isIn(head)) hit(f, 'head:' + s.name, 'subject-out', `the head of "${s.name}" leaves the frame`, fix);
+        if (sideOut(feet)) hit(f, 'feet:' + s.name, 'subject-out', `"${s.name}" leaves the frame at the side`, fix);
+      });
+    }
+    // something between the camera and the target (the planned pillar is meant to)
+    for (const b of solid) if (b.name !== 'floor' && !inBox(T, b) && segBox(p, T, b)) occl.set(b.name, [...(occl.get(b.name) || []), f]);
+    for (const s of P.standins) if (!inCyl(T, s) && segCyl(p, T, s)) occl.set(s.name, [...(occl.get(s.name) || []), f]);
+  }
+  if (c.path === 'orbit' && subj && axisDist(T, subj) > NEAR) {
+    hit(0, 'off-centre', 'off-centre', `the orbit is off-centre: it circles a point ${axisDist(T, subj).toFixed(2)} m from "${subj.name}", so the subject drifts across the frame`, `aim at the stand-in's chest: ${chest(subj)}`);
+    hits.get('off-centre')[0].to = n - 1; // the whole shot
+  }
+  const faults = [];
+  for (const [, hs] of hits) {
+    let run = [hs[0]];
+    const flush = () => { const w = run.reduce((x, y) => y.score > x.score ? y : x); faults.push({ kind: w.kind, from: run[0].f + 1, to: (run.at(-1).to ?? run.at(-1).f) + 1, what: w.what, fix: w.fix }) };
+    for (const h of hs.slice(1)) { if (h.f === run.at(-1).f + 1) run.push(h); else { flush(); run = [h] } }
+    flush();
+  }
+  for (const [name, fs_] of occl) if (fs_.length > n / 3) {
+    const b = solid.find(x => x.name === name), top = b ? b.at[2] + b.size[2] / 2 : (P.standins.find(x => x.name === name) || {}).height;
+    faults.push({ kind: 'covered', from: fs_[0] + 1, to: fs_.at(-1) + 1, what: `"${name}" stands between the camera and the target on ${fs_.length} of ${n} frames`, fix: top && top < 2.2 ? `raise the camera to ${(top + 0.5).toFixed(1)} m to see over it, or move the camera sideways` : `move the camera sideways or move "${name}"` });
+  }
+  return { frames: n, fps: P.fps, faults: faults.sort((x, y) => x.from - y.from) };
+}
+const faultLine = (f, fps) => `${f.from === f.to ? 'frame ' + f.from : `frames ${f.from}-${f.to}`} (${((f.from - 1) / fps).toFixed(2)}-${((f.to - 1) / fps).toFixed(2)} s): ${f.what}. Fix: ${f.fix}`;
+
 // the Blender script: every number is baked in, so the .py alone rebuilds the shot
 export function python(P, framesDir) {
   const J = x => JSON.stringify(x);
@@ -246,6 +359,16 @@ const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path
 if (main) {
   if (a[0] === 'test') await selfTest();
   else if (a[0] === 'example') console.log(JSON.stringify(EXAMPLE, null, 2));
+  else if (a[0] === 'check') {
+    const json = flag('--json'), f = a[1];
+    if (!f) { console.error('Use: node scripts/blockout.mjs check <shot.blockout.json> [--json]'); process.exit(1) }
+    if (!fs.existsSync(f)) { console.error(`blockout check: file not found: ${f}`); process.exit(1) }
+    let r; try { r = check(JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''))) } catch (e) { console.error('blockout check: ' + String(e.message).replace(/:?\s*\n\s*/g, ': ').replace(/\.$/, '')); process.exit(1) }
+    if (json) console.log(JSON.stringify(r.faults, null, 2));
+    else if (!r.faults.length) console.log(`ok: no faults in ${r.frames} frames`);
+    else for (const x of r.faults) console.log(faultLine(x, r.fps));
+    process.exit(r.faults.length ? 2 : 0);
+  }
   else if (a[0] === 'paths') for (const [k, v] of Object.entries(PATHS)) console.log(`${k.padEnd(9)} ${v}  Defaults: ${JSON.stringify(CAM_DEF[k])}`);
   else if (a[0] && fs.existsSync(a[0])) {
     const out = arg('--out') || path.join(path.dirname(path.resolve(a[0])), 'blockout'), dry = flag('--dry');
@@ -255,7 +378,7 @@ if (main) {
     console.log(`Camera: ${r.P.camera.path}, ${r.P.lens} mm, ease ${r.P.camera.ease}.`);
     if (W) console.log(`Pillar: ${r.P.pillar.size[0]} m wide at ${r.P.pillar.at.slice(0, 2).join(', ')}. ` + (r.P.pillar.when === 'start' ? `It covers the frame to ${sec(W.covered)} and is gone by ${sec(W.clear)}.` : `It starts to enter at ${sec(W.clear)} and covers the frame from ${sec(W.covered)}.`) + (W.ok ? '' : ' WARNING: it never covers the whole frame; move it closer (a smaller gap) or widen it.'));
     if (!dry) console.log(NEXT(r.P).join('\n'));
-  } else { console.error('Use: node scripts/blockout.mjs <shot.blockout.json> [--out folder] [--dry] | example | paths | test'); process.exit(1) }
+  } else { console.error('Use: node scripts/blockout.mjs <shot.blockout.json> [--out folder] [--dry] | check <shot.blockout.json> [--json] | example | paths | test'); process.exit(1) }
 }
 
 async function selfTest() {
@@ -281,6 +404,14 @@ async function selfTest() {
   for (const [bad, why] of [[{ fps: 12 }, 'fps'], [{ seconds: 40 }, 'seconds'], [{ camera: { path: 'whip' } }, 'path'], [{ boxes: [{ name: 'x', at: [0, 0] }] }, 'box'], [{ pillar: { gap: 9 } }, 'gap']]) {
     let threw = false; try { plan({ ...EXAMPLE, ...bad }) } catch { threw = true } ok(threw, 'refuses a bad ' + why);
   }
+  const K = o => check({ ...EXAMPLE, pillar: null, ...o }).faults, has = (fl, kind, re) => fl.some(x => x.kind === kind && re.test(x.what) && x.fix);
+  ok(check(EXAMPLE).faults.length === 0, 'check: the example shot has no faults (got ' + JSON.stringify(check(EXAMPLE).faults[0]) + ')');
+  ok(has(K({ camera: { path: 'orbit', from: -20, to: 20, radius: 0.6, height: 0.6 } }), 'inside-box', /table/), 'check: an orbit through the table is inside a box');
+  ok(has(K({ target: [0.3, 1.95, 1.4], camera: { path: 'push-in', from: 3, to: 0.1, height: 1.4 } }), 'too-close', /clockmaker/), 'check: a push-in to 0.1 m from the face is too close');
+  ok(has(K({ target: [1.3, 1.95, 1.0] }), 'off-centre', /clockmaker/), 'check: an orbit 1 m off the stand-in is off-centre');
+  ok(has(K({ camera: { path: 'crane', from: 1, to: 4 } }), 'outside-room', /ceiling/), 'check: a crane through the ceiling is outside the room');
+  ok(has(K({ boxes: [{ name: 'shelf', at: [0.3, 0, 1.2], size: [1.5, 0.3, 2.4] }], camera: { path: 'static' } }), 'covered', /shelf/), 'check: a tall shelf between camera and target covers it');
+  ok(has(K({ camera: { path: 'truck', from: -3, to: 3, distance: 2 } }), 'subject-out', /target/), 'check: a wide truck loses the target');
   ok(/TRACK_TO/.test(python(P, '/tmp/x')) && /cams/.test(python(P, '/tmp/x')), 'the Blender script carries the camera keys');
   const bl = findBlender(), ff = spawnSync('ffmpeg', ['-version']).status === 0;
   if (bl && ff) {
