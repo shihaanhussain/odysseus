@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.104.0
+
+- **Scale journeys.** `guides/scale.md` covers films that lay things side by side from small to huge (a grain of sand to a mountain, an asteroid to the universe): each thing beside the one before, an even zoom in log space, true-scale comparisons with a point and a magnifier when one is too small, units said in everyday terms, and music that grows with size. `scripts/scale.mjs` plans the ladder from a list of names, sizes and sources (`plan`), refuses a missing source, a jump too wide to feel or two near-identical sizes (`check`), gives width and volume ratios (`compare`) and the frame widths for an even zoom (`zoom`). Ideas from Size of Space (MIT), credited in CREDITS.md.
+
 ## 3.103.0
 
 - **The setup check no longer calls a slow browser missing.** On a cold machine (GitHub's Windows test machines twice this week, a slow laptop the same) Chrome's very first start can take longer than its 20-second answer limit. `doctor.mjs` now tries once more when the browser did not answer or start, says so in one line, and only then reports it missing. Its temporary page is always cleaned up, even when the browser fails.
