@@ -17,7 +17,8 @@
 //   node scripts/megamind.mjs reflect                      writes MEGAMIND-LESSONS.md in the brain folder (every brief reads it)
 //   node scripts/megamind.mjs report                       god nodes, surprising links, what goes with the best films, faults with no fix
 //   node scripts/megamind.mjs graph [out.html]             one self-contained page: the graph, coloured by kind, with a search box
-//   node scripts/megamind.mjs test                         self-test on a throwaway brain
+//   node scripts/megamind.mjs export --canvas [file]       the graph as a JSON Canvas (Obsidian), a column per kind, links named
+//   node scripts/megamind.mjs test                        self-test on a throwaway brain
 import './oops.js'; // plain-English errors, --brain <folder>
 import fs from 'node:fs';
 import os from 'node:os';
@@ -137,6 +138,16 @@ if (cmd === 'status' || !cmd) {
   const N = d.prepare('SELECT id, kind, label, n FROM nodes').all().map(n => [n.id, n.kind, n.label, n.n]), E = d.prepare('SELECT src, dst, rel, how FROM edges WHERE superseded_by IS NULL').all().map(e => [e.src, e.dst, e.rel, e.how]);
   fs.writeFileSync(f, fs.readFileSync(path.join(here, 'megamind.html'), 'utf8').replace('__DATA__', () => JSON.stringify({ nodes: N, edges: E }).replace(/</g, '\\u003c')));
   say(`Written: ${f} (${N.length} nodes, ${E.length} links; open it in a browser, nothing is fetched)`);
+} else if (cmd === 'export') {
+  // --canvas [file]: the graph as a JSON Canvas for Obsidian, one column per kind (most-seen first), links with their relation
+  if (!o.canvas) fail('megamind.mjs export --canvas [file.canvas]');
+  const f = path.resolve(typeof o.canvas === 'string' ? o.canvas : rest[0] || B.dir('megamind.canvas')), { canvas } = await import('./canvas.js');
+  const rows = d.prepare('SELECT id, kind, label, n FROM nodes ORDER BY kind, n DESC').all(), kinds = [...new Set(rows.map(r => r.kind))], row = {};
+  const COL = { fault: '1', fix: '4', lesson: '6', taste: '5', style: '3', tool: '2' };
+  const nodes = rows.map(r => { const c = kinds.indexOf(r.kind), y = (row[c] = (row[c] ?? -1) + 1); return { id: String(r.id), text: `**${r.kind}**${r.n > 1 ? ` (seen ${r.n} times)` : ''}\n\n${r.label}`, x: c * 340, y: y * 150, w: 300, h: 130, color: COL[r.kind] } });
+  const edges = d.prepare('SELECT src, dst, rel FROM edges WHERE superseded_by IS NULL').all().map(e => ({ from: String(e.src), to: String(e.dst), label: e.rel }));
+  fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, canvas(nodes, edges));
+  say(`Written: ${f} (${nodes.length} nodes, ${edges.length} links). Open it in Obsidian, or any JSON Canvas viewer.`);
 } else fail('Unknown command. See the top of scripts/megamind.mjs.');
 
 async function selfTest() {

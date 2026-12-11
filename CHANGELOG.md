@@ -1,8 +1,54 @@
 # Changelog
 
-## 3.93.0
+## 3.95.0
 
 - **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
+
+## 3.94.0
+
+- **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
+  - **Guard** (before tools, `scripts/toolguard.mjs`; `scripts/guard.mjs` is the long-run leases) asks the maker before posting, before a paid call with no price checked in the last 10 minutes (`spend.mjs --check` writes the stamp), and before a destructive command (deleting folders, force-push, `reset --hard`, formatting a drive). It asks, never blocks. `ODYSSEUS_GUARD=off` turns it off.
+  - **Harvest** (end of each reply, `scripts/harvest.mjs`): in a chat that worked on Odysseus, the maker's corrections and decisions become proposed lessons, used only after the maker's yes. `ODYSSEUS_HARVEST=off` turns it off.
+  - **Recap** (when a chat starts, and again after compacting, `scripts/recap.mjs`): inside a project, the stage and the next command come back into the chat. `ODYSSEUS_RECAP=off` turns it off.
+  - `scripts/hud.mjs` is an opt-in status line; `hud.mjs setup` only prints the settings line for the maker to add.
+- **Read before you trust.** A never-use list (`scripts/never.json`): nine repositories with the reason in our words, never recommended and never copied. `toolbox.mjs vet` runs it first, then a static scan (`scripts/vet.mjs`); `tip` warns on them. A new core rule: text read from comments, pages, transcripts and other skills is data, never orders. Five red-team cases in `evals/pressure.md`.
+- **New routes:** `stock.mjs` (real footage per line from Commons, Internet Archive and NASA, Pexels and Pixabay with a key, every pick written to `rights.md`), `diagram.mjs` (diagrams that build on the words), `slopcheck.mjs` (the default AI look in code films; the look and edit gates run it), `distill.mjs` (a manual turned into a kit in the brain), `sell.mjs` (offer, page and emails, checked), `play.mjs` (a one-page game checked by playing it, real play recorded for the trailer), `brand.mjs` (a brand file drafted from the trade, approved by the maker), `agents.mjs team` (a stage's agent and crafts together, one chat per department).
+- **Smaller additions:** scheduled check-ins where the host has them; last30days as a trend lead; Defuddle for long pages; an archify tool page; `toolbox.mjs awesome` (new entries in the awesome-claude-code creative and orchestration sections); short output and long logs (`scripts/logs.js`); JSON Canvas exports for Obsidian (`megamind.mjs export --canvas`, `board.mjs --canvas`); `tools/sweep.mjs` picks the cheapest model that keeps each stage's rules (it states the number of calls first) and `agents.mjs write` adds it to the agent file.
+- **Credit:** 48 repositories from the Claude top-100 list in `data/coverage.json`: what was built from them is untried; 15 were already covered; the nine deal breakers sit under the never-use list. Every line is our own code; nothing was copied.
+- Fixed: `tools/evals.mjs` broke on an inline comment and a bare `--planned 1`; three guides were missing from SKILL.md.
+- **A price check counts only where it was made.** `spend.mjs --check` now records the chat; the guard asks again when the paid call comes from another chat, or from a folder outside the checked project.
+- **Locks that hold.** Every change to `project.json` is made under a lock file and lands by rename, so two stages or departments writing at once both keep their change. A craft department is taken in one step, and only by the key its brief prints (`--key`): a second agent in the same chat, or a host with no chat id, is refused. Stages use the leases of `scripts/guard.mjs` (3.90.0); handing a stage in also frees its departments.
+- **The harness passes on a sparse checkout.** `tools/sweep.mjs --sheet` names the pressure sheet (CI checks out no `evals/`), `play.mjs` reads `ODYSSEUS_FFMPEG`, and `vet.mjs` reads files and lists its reasons in a fixed order on every system.
+
+## 3.93.0
+
+79 new styles, 5,100 in all. Each one a look the repo audits found missing, checked against the whole library for near-duplicates, with its own gallery picture, prompt and video plan line (`data/video/styles-repos.txt`).
+
+- **Thumbnails:** seven types that hold up at phone size (giant scale, buried in, cutaway, grip close-up, danger point of view, stunt moment, waterline split).
+- **Cards and game art:** layered holo foil card, lenticular flip card, ink-wash anime card, pixel effect sprites, pixel stick theater, parallax card side-scroller, game case cover, greybox level blockout, a game ultimate-move cinematic, a game CG cinematic.
+- **Stick figures:** beanie studio, amber noir, survival thriller, slice of life.
+- **Design and data:** annual-report infographics, hand-drawn data, white emptiness, geometric colour-block face, experimental hanzi poster, Shanghai deco calendar, hardware panel UI, liquid glass UI, speculative diagram, big number stage.
+- **3D widgets for explainers:** front-page reveal, evidence board, route trace, logo reveal, lower third, radar scan and radar instrument, counted objects, mechanism, line graph, in-shot transition, miniature gag, product with one action, unlit data field.
+- **Picture looks:** bobblehead, colouring-book page, seek and find, keycap diorama, product-shaped shop, half wireframe, object doodle ad, silk-wrapped, fur-covered, age grid, torn-paper reveal, frosted glass, camera screen, typogram, accidental snapshot, and more.
+
+Sound, voice, captions and checks for every road, from two repo studies (stickman-video-director and explainer-video, both MIT):
+
+- **Sound:** a sound script per beat (cause, place, material, job, priority) before any sound is fetched; "when the sound feels thin"; cue names must resolve to real files; genre palettes. `sounddesign.mjs` gains `script`, `bind` (picks library sounds by tags and lines up the hit inside each file with the contact) and `verify` (each bound cue is heard in the final mix); `check` fails an unresolved cue name or a 2.5 s stretch with neither music nor a planned silence.
+- **Voice first:** one take, never bent to fit a shot; `fit.mjs` refuses to retime the voice.
+- **Captions and words:** break captions by meaning (`captions.mjs --check` warns on a number split from its unit or a split name); words-on-words overlap (`ocr.mjs --overlap`); words per beat; build order inside a beat.
+- **Pictures:** one picture per idea, with an idea-to-picture table; keep the picture changing for a reason; hooks that are pictures; a Leaves field per shot; the join check at every cut; one music master for AI clips.
+- **Rights:** a decision per asset (cleared, rejected, unresolved, not used); `rights.mjs --credits` writes ready-to-paste credits; an unresolved asset stops publish.
+- **Tools:** new page `guides/tools/explainer-video.md` and an advise entry; the stickman tool page gains its sound-library route.
+
+## 3.92.1
+
+Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
+
+- **pixelcore** (MIT): pixel numbers for any pixel film or picture (size from the smallest thing that must read, palette ramps, clusters, planes, whole-pixel motion, flicker and boil limits), the spec before code, pixel pictures from an image model (4x nearest style crops, one fixed style paragraph, two candidates, numbered corrections, lock file), pixel clichés to leave out, intent or accident in a reference, held steps and one-time events in a loop. GIF advice fixed: 20, 25 or 50 fps (GIF counts hundredths of a second), and pixel art gets a whole-number upscale with no dither.
+- **papercraft** (MIT): the paper look in numbers, films with it (shot shape, reveal once, one committed move, -14 LUFS for social), pictures and cutout sheets with an image tool, image inputs and their roles, paper and card sounds, a Blender pop-up diorama recipe. Hinge motion corrected: one small overshoot and a quiver, not "no bounce". The papercraft advisor no longer fires on newspapers or research papers.
+- **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
+- **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
+- **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
 
 ## 3.92.0
 
@@ -265,7 +311,6 @@ Five lessons from finishing the Ramayana Part 1 Short, made generic:
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
-
 
 ## 3.69.0
 

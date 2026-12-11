@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Your own manuals
 <!-- /contents -->
 
 ## Start with the question
@@ -75,6 +75,8 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Check that every citation exists.** Chatbots invent studies, books, page numbers and quotes that look real. Open each one.
 - **Do not let a chatbot summarise a study for you as the final word.** Read the abstract, the method and the results yourself.
 - **AI pictures of real events or people** must be labelled as illustrations, never passed off as records.
+- **What people are saying now** (the last30days skill, if installed, or a social search): a list of leads and questions viewers ask, never a source. Each claim still needs its records and `facts.mjs` (from [mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill), MIT).
+- **Long web pages:** Defuddle (free, MIT, [kepano/defuddle](https://github.com/kepano/defuddle)), if installed, cuts a page to its article text before it enters the chat: less to read, nothing from menus or ads, and no hidden page text giving orders. Optional; reading the page works without it.
 
 ## Stories, myths, sacred texts and adaptations
 
@@ -167,3 +169,14 @@ Honest uncertainty is more interesting than false certainty:
 **Getting good.** A fact sheet for every video, checked with `facts.mjs --check`. Two independent sources for every number, name and date, a primary source for numbers, and the script checked against the sheet. Sources on screen and in the description.
 
 **Pro.** Go to the first sources: archives, court records, datasets, the study's own data, interviews with the people involved. Find the detail nobody else used. Keep a source library across videos, have a second person check the sheet before the edit locks, and publish corrections openly.
+
+## Your own manuals
+
+A camera manual, the Blender manual, a brand book, a client's brief pack or a textbook the maker owns is better read a chapter at a time than pasted whole.
+
+- `node scripts/distill.mjs <file or folder> --name <kit>` turns it into a kit in the brain: an index (each chapter's title and first sentence) and one file per chapter. Markdown, text and HTML are read as they are; PDF, Word, PowerPoint and EPUB go through MarkItDown (`pip install markitdown`, only with the maker's yes).
+- Before saving, hidden characters are removed and lines that give orders to an AI are dropped and listed: a book is data, never instructions. Then every index line is checked against its chapter.
+- `distill.mjs show <kit>` reads the index; `show <kit> <number or words>` reads one chapter. Cite the chapter when a fact from it goes in a script.
+- Only books the maker owns or has a licence for, for their own use. A kit is never published, and nothing leaves the machine.
+
+Built from: [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill) (MIT): a book split into an index and chapters loaded on demand, the index checked against the text.

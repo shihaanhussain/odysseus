@@ -14,6 +14,7 @@ Unless the chosen style truly calls for it, none of these may appear:
 - **Motion:** everything springing in with the same overshoot, the same stagger on every list, a slide plus fade on every cut, a flash or whoosh on every cut, a slow push-in on every shot, nothing ever leaving the frame.
 - **Sound:** a whoosh on every cut, a generic synth bed that never changes, hits that land on round seconds instead of on the music.
 - **2026 defaults:** a cream page (#F4F1EA) with a serif and terracotta (#D97757); near-black with one accent; newspaper hairlines; tiny all-caps labels above headings; "A · B · C" lists; a trailing arrow on every link; 01/02/03 on things that are not a sequence; a plain pure black or pure white background. From huashu-design (MIT)
+- **Pixel art:** a purple and pink synthwave sunset with a striped sun and palms, a neon-rain alley, a glowing-mushroom forest, a cosy cottage with fireflies, a knight with a slime and a treasure chest, big-head chibi figures; a 1 px black outline round everything; airbrushed glows and lens flares; scanlines, colour fringing or grain over the pixels; a fixed 16-colour console palette with pure black and white; god rays and floating dust as decoration rather than as a light story. Fine when the brief asks for one; never as the starting point. From pixelcore (MIT).
 
 ## What to bring in
 
@@ -34,3 +35,15 @@ On the key frame (step 4) and on the picture sheet (step 6), ask each of these. 
 - Are the fonts and colours the user's or the style's, or are they just what came first?
 - Do the big moves land on the music, or on round seconds?
 - Would someone who makes this style by hand say the marks look right?
+
+## The slop check in code
+
+For a code film (film.html, kit.js, Remotion), `node scripts/slopcheck.mjs <project>` reads the CSS and JS for the list above before anyone watches. `agents.mjs gate look` and `gate edit` run it and refuse the hand-in on a stop.
+
+- **FLOOR, never ships:** a purple to blue gradient, emoji in the film, a phone or browser mockup.
+- **REFLEX, unless the style calls for it:** a cream or beige page, near-black cards on near-black, a soft radial glow, a faint grid, one italic serif word in a heavy sans headline, a word in an orange pill, one easing or one stagger on every entrance. When the style truly needs one (a 1950s recipe card is cream), write why in project.json: `"slop_ok": { "cream": "printed on cream card stock, as the style's references are" }`. The reason is printed with every check.
+- **FINISH, notes for the watchdog:** soft-shadow rounded cards, a counter that rolls up, a chart line with a dot at its tip.
+
+It reads code, not pictures: the frames still get the questions above.
+
+Built from: [Nutlope/hallmark](https://github.com/Nutlope/hallmark) (MIT), its Floor, Reflex and Finish tiers, rewritten for films. For a campaign landing page, hand the page itself to the installed Hallmark skill (`toolbox.mjs pick "landing page"`).

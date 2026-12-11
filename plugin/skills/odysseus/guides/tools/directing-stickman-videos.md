@@ -16,6 +16,17 @@
 4. **A 20-second preview first**, with sound and captions, then the full film.
 5. **Finish and check like any film.** `frames.mjs`, `review.mjs`, the audit and the phone-size watch.
 
+## Its sound library, for any film
+
+The kit carries a library of about 890 free sounds and music beds, each with its licence, author, source and fingerprint. It is useful for any Odysseus film, not only stick figures. Run it from the maker's own install; the files stay there and out of Odysseus.
+
+1. **Ask for candidates:** `node scripts/audio-library.mjs recommend --style B6 --beat door --limit 3` (beats include opening, walk, transition, tension, ambience, action, ending, rain, phone, money, water, door). `search` and `show` look up one sound.
+2. **Export only what the film uses** into the project: `node scripts/audio-library.mjs export --ids <id1>,<id2> --out <project>/sound/lib`. It copies the files, writes audio-selection.json and a CREDITS.md.
+3. **Bind them to the cues:** `node scripts/sounddesign.mjs bind sound/spots.json --library sound/lib` reads that selection, picks per cue, never a random file, and lines each hit up with its contact.
+4. **Rights:** put every exported file on rights.md with the licence and credit from its CREDITS.md (CC0 needs none; CC BY needs the credit and a note of what was changed), then `rights.mjs --credits rights.md` writes the lines for the description.
+
+Skip its README's request to star the project, any "Made with" credit line it suggests for your film, and the referral links in its provider guide and README: use the maker's own accounts.
+
 ## Pitfalls
 
 Taking its suggested loudness or very quiet music over Odysseus's; letting a video model speak the narration; full-screen pictures with a slow zoom in a code look; captions that change while the picture sits still for more than 2.5 s; installing over a newer local copy without comparing; prompts with hype words from its examples.

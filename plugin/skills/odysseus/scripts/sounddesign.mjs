@@ -15,14 +15,36 @@
 //         silence    each planned silence drops at least 10 dB under what came before
 //         pocket     with --voice and --music (the music AS IT SITS IN THE MIX, after its EQ and ducking, not the raw song): the music dips at least 3 dB in 1-4 kHz while the voice speaks (the voice's pocket)
 //         ending     the music ends on a tail (reverb or a ring of 0.4 s or more), never a slammed brake
+//         names      after bind: every cue resolved to a real file; a name the library does not know fails (never a silent default)
+//         covered    with --music: music or a planned silence (kind silence, with why and back) under the whole film; a gap of
+//                    2.5 s or more with neither fails
 // Exit 2 on any FAIL. Needs ffmpeg.
+//   node scripts/sounddesign.mjs script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md]
+//       the sound script, written before any sound is fetched: a bed per scene, then per cue its time, cause, place (near, far,
+//       behind a wall, on a phone), material, layer (place, contact, feeling or cut), priority (front, support, back) and the words
+//       said over it. Times read "pending alignment" until the real voice is lined up (--words).
+//   node scripts/sounddesign.mjs bind spots.json --library <folder> [--limit 3] [--style B6] [--temp]
+//       finds each cue's file in a sound library: its catalog.json or audio-selection.json if it has one (the stickman kit's format),
+//       else the file names and folders. Scores tags x2, roles x4, category x1, +2 for the style; never a random file ("no match"
+//       instead). Measures where the hit starts inside each chosen file (its onset) and stores asset, sha256, licence, credit,
+//       status (final, temp or needs-clearance) and onset in spots.json; the file is placed at t - onset so its hit lands on t.
+//   node scripts/sounddesign.mjs verify spots.json film.mp4 [--tol 2] [--rise 8]
+//       every bound hit is heard in the final mix within --tol frames of its time (the same rise test as cues.mjs).
+//       Prints present or missing per cue; exit 2 on any missing.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2), cmd = argv[0];
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
-const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2]';
+const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] | verify spots.json film.mp4 [--tol 2]';
+// shared: mono samples, 10 ms levels in dB, where a file's hit starts
+const samples = (f, SR) => { const b = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout || Buffer.alloc(0); const n = Math.floor(b.length / 4); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 4)); };
+const levels = (S, SR) => { const h = Math.round(SR / 100), e = []; for (let i = 0; i + h <= S.length; i += h) { let s = 0; for (let k = 0; k < h; k++) s += S[i + k] * S[i + k]; e.push(10 * Math.log10(s / h + 1e-12)); } return e; };
+const onsetOf = f => { const L = levels(samples(f, 22050), 22050); for (let i = 0; i < L.length; i++) if (L[i] > -60 && L[i] - (i ? L[i - 1] : -120) >= 8) return +(i * 0.01).toFixed(2); return 0; };
+const HIT = ['impact', 'foley', 'whoosh', 'hard'];
+const isBound = s => s.asset || s.match === 'no match' || s.name;
 
 // what a word in a pin sounds like
 const KIND = [
@@ -69,6 +91,7 @@ if (cmd === 'spot') {
   if (opt('music-in')) add(+opt('music-in') - 1, 'riser', 'the reversed first beat of the song (or its reversed tail), easing into the music', 'music never starts cold');
   if (opt('music-out')) { add(+opt('music-out'), 'impact', 'the last beat: cut before the next one, a reverb tail (a large hall) of 1.5 s or more', 'music never slams to a stop'); }
   spots.sort((x, y) => x.t - y.t);
+  for (const x of spots) if (x.kind === 'silence' && !x.back) { x.dur = x.dur || 1; x.back = 'the next line or beat brings the sound back'; }
   const thinShots = O.shots.filter(s => s.kind !== 'talk' && spots.filter(x => x.shot === (s.id || s.n) || (x.t >= s.a && x.t < s.b)).length < 3).map(s => s.id || s.n);
   // a near-duplicate at the same moment is one sound
   const out = spots.filter((x, i) => !spots.slice(0, i).some(y => y.kind === x.kind && Math.abs(y.t - x.t) < 0.08));
@@ -138,8 +161,101 @@ if (cmd === 'check') {
   // the music's ending: a tail, not a brake
   { const src = opt('music') ? env(pcm(opt('music'))) : E; let last = src.length - 1; while (last > 0 && src[last] < -60) last--; const pk = Math.max(...src.slice(Math.max(0, last - 300), last + 1)); let j = last; while (j > 0 && src[j] < pk - 6) j--; const tail = (last - j) * HOP;
     add('the music ends on a tail', tail >= 0.4, `${tail.toFixed(2)} s`, '>= 0.4 s of ring or reverb after the last beat (cut before the next beat, add a hall reverb); a hard stop feels like slammed brakes'); }
+  // cue names that resolve: after bind, a cue with no file stops the build (never a silent default or one stamp for every cue)
+  if (P.spots.some(isBound)) { const un = P.spots.filter(s => s.kind !== 'silence' && isBound(s) && !s.asset); add('cue names resolve to files', !un.length, `${P.spots.filter(s => s.asset).length} bound, ${un.length} not`, `every named cue has its file${un.length ? '; no file for: ' + un.slice(0, 6).map(s => `${s.id || s.t.toFixed(2) + ' s'} "${(s.name || s.what).slice(0, 30)}"`).join(', ') + ': rename the cue to a sound the library has, or add the file' : ''}`); }
+  // music or a planned silence under the whole film
+  if (opt('music')) {
+    const M = env(pcm(opt('music'))), len = E.length * HOP, quiet = [];
+    const planned = P.spots.filter(s => s.kind === 'silence' && s.why && s.back).map(s => [s.t, typeof s.back === 'number' ? s.back : s.t + (+s.dur || 1)]);
+    let from = null; const last = Math.floor((len - 0.5) / HOP), close = end => { if (from !== null && end - from >= 2.5 - 1e-6) quiet.push([from, end]); from = null; };
+    for (let i = 0; i <= last; i++) { const t = i * HOP, gap = (M[i] ?? -120) < -50 && !planned.some(([a, b]) => t >= a && t <= b); if (gap && from === null) from = t; else if (!gap) close(t); }
+    close((last + 1) * HOP);
+    add('music or a planned silence throughout', !quiet.length, quiet.length ? `${quiet.length} gap(s)` : 'covered', `no gap of 2.5 s or more with neither${quiet.length ? '; at ' + quiet.slice(0, 4).map(([a, b]) => `${a.toFixed(1)}-${b.toFixed(1)} s`).join(', ') + ': extend the music, or plan the silence in spots.json (kind "silence", t, dur, why, back)' : ''}`);
+  }
   console.log(`${film}: ${onsets.length} sound hits heard, ${P.spots.length} planned (${P.palette ? 'palette: ' + P.palette : 'no palette set'}).`);
   for (const r of res) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name.padEnd(38)} ${String(r.val).padStart(10)}   (${r.want})`);
   process.exit(res.every(r => r.ok) ? 0 : 2);
+}
+
+if (cmd === 'script') {
+  // the sound script: why each sound is there, written before any file is fetched (guides/sound.md, "Sound script")
+  const f = argv[1], tf = opt('text'); if (!f || !fs.existsSync(f) || !tf || !fs.existsSync(tf)) { console.log(usage); process.exit(1); }
+  const J = JSON.parse(fs.readFileSync(f, 'utf8')), lines = fs.readFileSync(tf, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^#/.test(l));
+  const aligned = !!(opt('words') && fs.existsSync(opt('words'))), time = t => aligned ? (+t).toFixed(2) : `pending alignment (~${(+t).toFixed(1)} s)`;
+  const PLACE = [[/\b(phone|radio|speaker|screen|tv)\b/i, 'on a phone or speaker'], [/\b(wall|next door|behind|outside the door|upstairs)\b/i, 'behind a wall'], [/\b(far|distant|across|horizon|off screen|offscreen)\b/i, 'far'], [/./, 'near']];
+  const MAT = [[/\b(wood|wooden|door|table|floor|plank|crate)\b/i, 'wood'], [/\b(metal|steel|iron|key|coin|car|pipe|sword)\b/i, 'metal'], [/\b(glass|cup|bottle|window)\b/i, 'glass'], [/\b(paper|book|card|letter|page)\b/i, 'paper'], [/\b(cloth|coat|bag|rustle)\b/i, 'cloth'], [/\b(water|rain|pour|sea|splash|wave)\b/i, 'water'], [/\b(stone|rock|brick|concrete)\b/i, 'stone'], [/\b(foot|hand|body|punch|fall|fell|step|kick)\b/i, 'body'], [/\b(whoosh|wind|air|swish)\b/i, 'air']];
+  const pick = (T, s) => (T.find(([re]) => re.test(s)) || [null, 'say which'])[1];
+  const LAYER = { ambience: 'place', impact: 'contact', foley: 'contact', steps: 'contact', hard: 'contact', whoosh: 'feeling', riser: 'feeling', silence: 'cut' };
+  const PRI = { impact: 'front', silence: 'front', riser: 'support', whoosh: 'support', foley: 'support', hard: 'support', ambience: 'back' };
+  const scenes = [];
+  if (J.shots) J.shots.forEach((s, k) => { const said = s.pins.map(p => p.Dialogue).filter(d => d && !/^none\b/i.test(d)).join(' ') || lines[k] || ''; const place = s.place || s.Place || (s.pins[0] || {}).Background || 'say where'; const cues = [];
+    for (const p of s.pins) { const parts = [p.Sound, p.Body, p.Objects].filter(x => !blank(x)); for (const part of String(p.Sound || '').split(/[;,+]| and /).map(x => x.trim()).filter(x => x && !blank(x))) cues.push({ t: p.t, kind: kindOf(part), what: part, ctx: parts.join(' ') }); const act = [p.Body, p.Objects].filter(x => !blank(x)).join('; '), m = act.match(ACTION); if (m && blank(p.Sound)) cues.push({ t: p.t, kind: /fall|fell|hit|slam|land|crash|punch|kick|smash|knock|drop/i.test(m[0]) ? 'impact' : 'foley', what: m[0] + ' (no Sound line in the pin yet)', ctx: act }); }
+    scenes.push({ id: s.id || s.n, a: s.a, place, said, cues }); });
+  else { const by = new Map(); for (const x of J.spots || []) { const k = x.shot ?? 'all'; if (!by.has(k)) by.set(k, []); by.get(k).push(x); } [...by.entries()].forEach(([id, xs], k) => scenes.push({ id, a: xs[0].t, place: (xs.find(x => x.kind === 'ambience') || {}).what || 'say where', said: lines[k] || '', cues: xs.map(x => ({ t: x.t, kind: x.kind, what: x.name || x.what, ctx: x.what })) })); }
+  const md = ['# Sound script', '', `From ${path.basename(f)} and ${path.basename(tf)}. ${aligned ? 'Times are lined up to the real voice.' : 'Times are planned, pending alignment: line the voice up (--words) and run this again.'}`, '',
+    'Write this before fetching any sound. Each cue says its cause, where it is heard from, what it is made of and which job it does: place (where are we), contact (what touched what), feeling (how it should land) or cut (a planned silence: which layers stop, what stays, how long, what brings the sound back). Front cues duck the support ones, support ducks the back.', ''];
+  for (const sc of scenes) {
+    md.push(`## Scene ${sc.id}`, '', `**Bed:** ${sc.place}: one quiet bed under the whole scene; it changes only when the place, the time or a machine changes.`, '', '| Time | Cause | Place | Material | Layer | Priority | Text |', '|---|---|---|---|---|---|---|');
+    for (const c of sc.cues.sort((x, y) => x.t - y.t)) md.push(`| ${time(c.t)} | ${c.what.replace(/\|/g, '/')} | ${pick(PLACE, c.ctx + ' ' + c.what)} | ${pick(MAT, c.ctx + ' ' + c.what)} | ${LAYER[c.kind] || 'contact'} | ${PRI[c.kind] || 'support'} | ${sc.said.replace(/\|/g, '/').slice(0, 80)} |`);
+    if (!sc.cues.length) md.push(`| ${time(sc.a)} | (no cue yet: what is heard here?) | - | - | - | - | ${sc.said.slice(0, 80)} |`);
+    md.push('');
+  }
+  md.push('Save the biggest hits for 2 or 3 earned moments. A sound that comes back keeps its voice (the same family, pitched or trimmed, never a new one).');
+  const out = opt('out') || path.join(path.dirname(f), 'sound', 'script.md'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, md.join('\n') + '\n');
+  const n = scenes.reduce((a, s) => a + s.cues.length, 0), unsure = scenes.reduce((a, s) => a + s.cues.filter(c => pick(MAT, c.ctx + ' ' + c.what) === 'say which').length, 0);
+  console.log(`Wrote ${out}: ${scenes.length} scene(s), ${n} cue(s)${aligned ? '' : ', times pending alignment'}.${unsure ? ` ${unsure} cue(s) need their material said.` : ''}`);
+  process.exit(0);
+}
+
+if (cmd === 'bind') {
+  const sj = argv[1], lib = opt('library'), limit = +(opt('limit') || 3), style = opt('style');
+  if (!sj || !fs.existsSync(sj) || !lib || !fs.existsSync(lib)) { console.log(usage); process.exit(1); }
+  const P = JSON.parse(fs.readFileSync(sj, 'utf8')), words = s => (String(s).toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !STOP.has(w));
+  const STOP = new Set(['the', 'and', 'with', 'into', 'from', 'onto', 'over', 'under', 'that', 'this', 'its', 'his', 'her', 'their', 'pin', 'says', 'sound', 'quiet', 'whole', 'shot', 'starts', 'before', 'after', 'cut', 'every']);
+  // the library: a catalog (stickman kit format) or plain files named for what they are
+  let lib0 = null; for (const c of ['catalog.json', 'audio-selection.json']) if (fs.existsSync(path.join(lib, c))) { lib0 = JSON.parse(fs.readFileSync(path.join(lib, c), 'utf8')); break; }
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(wav|mp3|ogg|flac|m4a|aiff?)$/i.test(e.name) ? [path.join(d, e.name)] : []);
+  const items = lib0 && Array.isArray(lib0.assets) ? lib0.assets.map(a => ({ id: a.id, file: path.join(lib, a.path), kind: a.kind || '', tags: (a.tags || []).map(String).map(x => x.toLowerCase()), roles: (a.roles || []).map(String).map(x => x.toLowerCase()), cat: String(a.category || '').toLowerCase(), style: a.style_hints || [], licence: (a.license || {}).id || null, credit: (a.license || {}).attribution_required ? (a.license || {}).attribution : null, catalogued: true }))
+    : walk(lib).map(file => { const rel = path.relative(lib, file).replace(/\.[^.]+$/, ''); return { id: rel.replace(/\\/g, '/'), file, kind: '', tags: words(rel.replace(/[_\-./\\]+/g, ' ')), roles: [], cat: path.basename(path.dirname(file)).toLowerCase(), style: [], licence: null, credit: null, catalogued: false }; });
+  if (!items.length) { console.log(`No sound files in ${lib}.`); process.exit(1); }
+  const score = (it, q) => { let s = 0; for (const w of q) { if (it.tags.includes(w)) s += 2; if (it.roles.some(r => r === w || r.split('-').includes(w))) s += 4; if (it.cat.split(/[-\s]/).includes(w)) s += 1; } if (s && style && it.style.includes(style)) s += 2; return s; };
+  const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+  let n = 0, miss = 0; const rows = [];
+  P.spots.forEach((s, i) => {
+    s.id = s.id || 'c' + String(i + 1).padStart(2, '0');
+    if (s.kind === 'silence') return;
+    // the cue's own words must match; its kind (impact, foley) only breaks ties, so an unknown name never lands on a generic hit
+    const q = [...new Set(words(s.name || s.what || ''))], kq = s.kind === 'hard' ? [] : [s.kind];
+    const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
+    s.candidates = ranked.map(([v, it]) => ({ id: it.id, score: v }));
+    if (!ranked.length || !fs.existsSync(ranked[0][1].file)) { delete s.asset; s.match = 'no match'; miss++; rows.push(`no match  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  "${(s.name || s.what).slice(0, 40)}"`); return; }
+    const it = ranked[0][1], on = onsetOf(it.file);
+    Object.assign(s, { asset: path.relative(path.dirname(path.resolve(sj)), it.file).replace(/\\/g, '/'), libraryId: it.id, sha256: sha(it.file), licence: it.licence, credit: it.credit, status: argv.includes('--temp') ? 'temp' : it.catalogued && it.licence ? 'final' : 'needs-clearance', onset: on, at: +Math.max(0, s.t - on).toFixed(3) }); delete s.match; n++;
+    rows.push(`bound     ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${it.id} (score ${ranked[0][0]}, hit ${on.toFixed(2)} s into the file, placed at ${s.at.toFixed(2)} s, ${s.status})`);
+  });
+  fs.writeFileSync(sj, JSON.stringify(P, null, 1));
+  rows.forEach(r => console.log(r));
+  const clear = P.spots.filter(s => s.status === 'needs-clearance').length;
+  console.log(`${n} cue(s) bound, ${miss} with no match, from ${items.length} file(s) in ${lib}${lib0 ? ' (catalog)' : ' (file names only: licences unknown)'}. Written back to ${sj}.`);
+  if (miss) console.log('A cue with no match is never filled with a random file: rename it to what the library has, add a file, or make the sound.');
+  if (clear) console.log(`${clear} file(s) need clearance: put each on rights.md with its licence and proof (rights.mjs --check).`);
+  process.exit(0);
+}
+
+if (cmd === 'verify') {
+  const [sj, film] = [argv[1], argv[2]]; if (!sj || !film || !fs.existsSync(sj) || !fs.existsSync(film)) { console.log(usage); process.exit(1); }
+  const P = JSON.parse(fs.readFileSync(sj, 'utf8')), fps = P.fps || 30, tol = +(opt('tol') || 2) / fps, RISE = +(opt('rise') || 8);
+  const bound = P.spots.filter(s => s.asset); if (!bound.length) { console.log(`No bound cues in ${sj}: run sounddesign.mjs bind first.`); process.exit(1); }
+  // the rise test of cues.mjs: 10 ms windows, a jump of RISE dB over the loudest of the last 50 ms, above -40 dB
+  const db = levels(samples(film, 8000), 8000); if (!db.length) { console.log('REFUSED the film has no sound track.'); process.exit(2); }
+  const hits = []; for (let i = 5; i < db.length; i++) { let prev = -100; for (let k = 1; k <= 5; k++) prev = Math.max(prev, db[i - k]); if (db[i] - prev >= RISE && db[i] > -40 && (!hits.length || i - hits.at(-1) > 2)) hits.push(i * 0.01); }
+  let missing = 0;
+  for (const s of bound) {
+    if (!HIT.includes(s.kind)) { console.log(`listen   ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  (a bed, riser or music: not a single hit, check by ear)`); continue; }
+    const lo = s.t - tol - (s.kind === 'whoosh' ? 0.6 : 0) - 0.01, hi = s.t + tol + 0.01, ok = hits.some(h => h >= lo && h <= hi);
+    if (!ok) missing++; console.log(`${ok ? 'present' : 'missing'}  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  ${s.asset}`);
+  }
+  console.log(missing ? `${missing} bound cue(s) not heard within ${opt('tol') || 2} frames in ${path.basename(film)}: placed at t - onset? muted or ducked under the voice?` : `Every bound hit is heard in ${path.basename(film)} within ${opt('tol') || 2} frames.`);
+  process.exit(missing ? 2 : 0);
 }
 console.log(usage); process.exit(1);

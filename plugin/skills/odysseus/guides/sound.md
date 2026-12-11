@@ -75,6 +75,17 @@ Built from: [Saganaki22/ComfyUI-OmniVoice-TTS](https://github.com/Saganaki22/Com
 
 A narrator reads a direction; a reader reads words. Before the session, `direct.mjs sheet script.txt --out sound/voice-direction.md` writes one entry per spoken line with first guesses from the punctuation: the pace (slow, measured, normal, quick, rushed), the one stressed word (it must be in the line), the pause before it, the feeling in one or two words a person can act. Change what is wrong, then `direct.mjs check`: a blank, a stressed word not in the line, or one pace for every line over five lines is refused. `direct.mjs prompt` prints the lines with their directions in brackets for a voice tool that reads them; for a tool that does not, direct the take line by line and retake the lines that do not match.
 
+### Voice first
+
+The voice is the clock. Every picture, cut and sound is timed to it, never the other way round.
+
+- **One take, one voice.** The whole narration is one voice from one tool with the same settings. A fixed line is re-voiced in that voice and spliced in (see "An AI voice").
+- **Never bend speech to fit a shot.** No slowing, speeding, padding or re-recording a line because a shot is too long or too short. The pictures move to the voice: hold a frame, cut the shot or re-time the clip (`fit.mjs`, which refuses the voice file).
+- **Air at the ends.** About 0.15 s before the first word and 0.35 s after the last.
+- **The voice tool's style box stays empty** unless the line needs acting. When it does, set stability around 30 to 40 % for a tense line and 65 to 75 % for a steady explaining one, and test one short line before voicing the script.
+
+From stickman-video-director (MIT).
+
 ## 2. Dialogue
 
 - **Record on set with a microphone near the mouth** (a clip-on or a boom just out of frame), never only the camera's microphone.
@@ -213,6 +224,18 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - Change it when the place changes; it tells the viewer you moved before the picture does.
 - Room tone fills every gap in the voice track, so the silence never sounds like a dropout.
 
+### Paper and card sounds
+
+From papercraft (MIT). Tuned by ear in a shipped paper game over four rounds; every round asked for less.
+
+- **Soft, dry, low, quiet, sparse.** Music leads; paper punctuates. One sound per gesture, then silence.
+- **Made from noise, not tones or samples.** Fibre crackle (sub-millisecond grains), a short band-passed ring, a brush bed, a tick on rising and a pat on landing. Oscillators sound like toys; samples repeat.
+- **Approved levels against the first build:** flap gain 0.13 (−15 dB); band limit 1.62 kHz (crisp 2.6, soft 1.38); pitch 0.45 to 0.74 (about 9.5 semitones down); footsteps 16 dB under the flaps.
+- **Spacing.** Group a piece's fold events within 0.5 s and voice one. About 0.55 s between flaps (0.35 to 0.75 s with jitter), so at most about 2 a second. Nearest and largest win; drop the rest.
+- **Under music.** Paper peaks 16 to 20 dB below the music's peak (18 is the default). At least 80 % of its energy sits under 1.5 kHz. Paper without music is never normalised.
+- **Room.** A 50 ms "book on a small table" reflection, not a reverb wash. No compressor: it flattens the 2 to 4 ms onset.
+- **Rewards.** A pickup gets one quiet note that belongs to the chord playing now, not a new effect.
+
 ### Effects that stay out of the way
 
 - Keep the bed and the effects apart: low-pass the music around 4 kHz and high-pass effects around 800 Hz.
@@ -225,6 +248,16 @@ Record it yourself: steps on the same floor as the picture, a jacket rubbed near
 - An effect prompt describes the physical event, then the style, then what to leave out ("no reverb").
 
 From huashu-design (MIT); from OpenMotion (Apache-2.0)
+
+### Cue names that resolve
+
+Every cue in the plan names a sound the library really has. A name the library does not know stops the build; it is never filled with a silent default or a random file. One kit we studied had 21 of its 100 styles calling a music bed that did not exist, and about 80 cues falling back to the same stamp sound: the films played, and sounded like nobody chose.
+
+- `sounddesign.mjs bind sound/spots.json --library <folder>` finds each cue's file (its catalog if it has one, else the file names), writes "no match" for a cue it cannot place, and stores the file, its fingerprint, licence and credit with the cue.
+- `sounddesign.mjs check` then fails while any cue has no file. Rename the cue to what the library has, add a file, or make the sound.
+- `sounddesign.mjs verify sound/spots.json film.mp4` hears every bound hit in the final mix within 2 frames of its time.
+
+From explainer-video (MIT).
 
 ### Free effects before paid ones
 
@@ -265,6 +298,9 @@ From scenario-labs/skills (MIT). State the price before each paid generation.
 - **Video-to-sound tools:** the picture sets the timing. A music pass that keeps only speech also wipes the foley and the ambience. Make the effects and the music as separate tracks and mix them yourself.
 - **Dubbing** replaces the sound, not the lips. Give it the names that must not change.
 - **Sample rate:** keep every file at 48 kHz. One master came out at 44.1 kHz, and a 192 kHz source made a 96 kHz one.
+- **Thunder arrives late.** Delay = distance ÷ 343 m/s: a strike 1.5 km away is heard 4.4 s after the flash, at 7.5 km 22 s after. Far thunder is quieter and duller: low-pass about 7 kHz at 1.5 km, falling to about 350 Hz by 9 km (7000 × e^(−(distance − 1500) ÷ 2500)). A flash is 1 to 4 pulses of 50 to 170 ms, 60 to 280 ms apart (the three-flashes-a-second rule still wins). In heavy rain, a strike every 9 to 31 s is plenty.
+- **Inside a car,** low-pass the whole outside world; rain on the roof and the engine are their own layer, unfiltered.
+- **Every steady source sits in its place:** a sign's hum, a gutter, a shop doorway, a vending machine. Only the nearest few play, within about 20 m. Crowd murmur low-passed near 4 kHz; footsteps, splashes and sirens get a little room (10 to 55 % reverb send). Pausing ducks everything to about 60 %. (These three from cybercity, no licence stated, so ideas and numbers only.)
 
 ## Sound design: as important as the mix
 
@@ -287,6 +323,45 @@ The spotting sheet comes from the pins. Every action heard, every place heard, e
 - **Pan with the picture.** A thing on the right is heard on the right; a bird crossing left to right moves left to right. Keep one layer centred for weight. Check on headphones too.
 - **Carve the voice's pocket.** Do not only turn the music down under the voice: cut a dip in its mids (1 to 4 kHz, a dynamic EQ keyed to the voice) so the voice sits in it.
 - **Music in and out like a trailer.** In: the song's first beat reversed (or its tail reversed) as a riser, with a swell or a suck-back under it. Out: cut before the next beat, put a large-hall reverb on the last one so it rings, and an impact under it. Never a song that stops like slammed brakes.
+
+### Sound script: cause, place, reason
+
+Write the sound plan beat by beat before fetching a single sound. A sound picked from a library before its reason is written is a sound nobody chose.
+
+```
+node scripts/sounddesign.mjs script order.json --text script.txt --out sound/script.md
+```
+
+- **A bed per scene.** One quiet bed under each scene (room tone, street, wind, a machine). It changes only when the place, the time of day or a machine changes, never at every cut.
+- **Every cue says four things.** The cause (what made it), the place (near, far, behind a wall, through a phone), the material (wood, metal, glass, cloth, water, body) and why it is there. Times stay "pending alignment" until the real voice is lined up; then run it again.
+- **Three jobs.** A cue tells the place (where are we), the contact (what touched what) or the feeling (how it should land). If it does none, cut it.
+- **Contact, body, tail.** A hit is the contact, then the body of the sound, then its tail. Line up the hit inside the file with the contact on screen, not the start of the file: `sounddesign.mjs bind` measures where the hit starts in each file and places it that much earlier.
+- **A returning sound keeps its voice.** The same door, machine or character's sound comes back from the same family, pitched or trimmed, never a new sample each time.
+- **Priority.** Each cue is front, support or back. Front ducks support, support ducks back; the voice ducks everything.
+- **Save the biggest hits** for 2 or 3 earned moments. A film that booms on every cut has no peaks.
+- **An AUDIO CUT is written like a cue.** Say which layers stop, what stays (often only the room tone or one held note), how long the silence lasts and what brings the sound back. In spots.json: kind "silence", with t, dur, why and back. `sounddesign.mjs check` fails a gap of 2.5 s or more that has neither music nor a planned silence.
+
+**A palette per genre** (one line each, then stay in it):
+
+- **Comedy:** dry, close, cartoon timing; pops and boings on the beat, real sounds a little too loud.
+- **Warm:** soft room tone, wood, cloth, light bells, nothing harsh.
+- **Science and business:** clean clicks, soft whooshes, gentle ticks under numbers, a tidy bed.
+- **Sci-fi:** synthetic hums, servo moves, filtered air, glitch accents.
+- **History:** paper, quill, stone, distant crowds, period instruments, no modern interface sounds.
+- **Suspense:** low drones, sparse ticks, held breath, long silences before the hit.
+- **Product ads:** the product's own click, a hand on a surface, the material it is made of; no trailer booms.
+
+### When the sound feels thin
+
+Do not add more sounds first. Find the fault:
+
+1. List what you actually hear in the export, layer by layer.
+2. Solo each layer (voice, bed, effects, music) and play it against the picture.
+3. Name the fault, from this list only: the wrong source, a weak contact, masked by the voice, the wrong distance, a gap between cause and result, the same sample repeated, or no quiet before the loud moment.
+4. Fix only those. Then compare the old and new mix at matched loudness, never louder against quieter.
+5. Never peak-normalise each cue: it makes every sound as loud as every other and flattens the mix.
+
+From stickman-video-director (MIT).
 
 ## 5. The mix and loudness
 

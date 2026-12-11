@@ -33,6 +33,18 @@ A rough budget: a 36 second film at 30 fps is 1,080 frames; a headless browser d
 - **True area.** To compare two places' size, scale the moved shape east–west by cos(source latitude) ÷ cos(target latitude).
 - **Black frames from local pictures.** A local image painted into a canvas under `file://` can taint it, and the texture upload then fails silently. Keep the allow-file-access flag that `render.mjs` passes, or serve the folder on 127.0.0.1.
 
+## A picture as a 3D set: depth, normals and height maps
+
+- **Data maps are not pictures.** Resize depth, normal and segment maps with nearest sampling. Averaging two depth colours or two segment colours invents a third value that was never there.
+- **Depth from one picture is right only up to scale and shift.** Scale leaves the shape alone; shift squashes or stretches everything along the view. Where there is a normal map, the slopes it gives fix the shift: take the median over many smooth runs of pixels.
+- **Normals sharpen depth.** Pull the depth surface towards the normals' slopes while keeping the depth steps the normals cannot explain. Those steps are real edges: cut the mesh there.
+- **Check the normal map's axes against the depth before using it.** One model's maps point x to the left. Flipped, its slopes matched the depth with a correlation near 0.7; unflipped, near 0.
+- **Shadows on a depth map or height field:** march from each point towards the sun, starting a little off the surface so a flat wall does not shadow itself, and treat anything in front of the ray within a plausible thickness as a blocker.
+- **Ground textures without a visible grid:** a tiling texture repeated on a square grid shows that grid. Blend three copies, each shifted and turned by a random amount fixed per cell, then restore the contrast the blend took away. On steep ground, lay the texture from the sides, not from above, or it smears into streaks on cliffs. Close to the camera, add the same material again about 6 times finer for grain.
+- **Height for export is 16-bit.** A canvas cannot write a 16-bit PNG; use an encoder that can, or a raw `.r16`.
+
+From playbanana3 (MIT); texture and height ideas only, from terrabanana.
+
 ## Make it look made: light, materials and shadows
 
 A primitive scene looks cheap for four reasons, not because it is primitive: no image light (PBR has nothing to reflect, so it reads as flat plastic), hard 90° edges, every surface left at roughness 1 and metalness 0, and a shadow camera that does not fit the set. Fix all four before adding detail. In order of effect per line: an environment, tone mapping, a fitted shadow camera, bevels, honest materials, contact shadows. Build the hardest object first, and check one before you copy it across the scene.
@@ -61,6 +73,16 @@ A primitive scene looks cheap for four reasons, not because it is primitive: no 
 - **Unusable-frame check** (Rec.709 luma 0 to 1, a 32 × 18 grid): near-black if the mean is under 0.04 and 85 % of pixels are under 0.06 (a lantern-lit night measures 0.047 and is fine); a block in front of the lens if one connected block covers 30 % or more and sits 0.25 off the median cell; a wall across the lens if flat columns cover at least 20 % of the width (column spread under 0.03); washed out if the luma spread is under 0.04. A flag means look, not reject.
 
 From GameFactory-3A (Apache-2.0) and 3dviz-pro-max (MIT).
+
+**A neon city in WebGPU** (three.js WebGPU renderer and TSL nodes).
+- **Compile before the first capture.** Call `renderer.compileAsync(scene, camera)` with frustum culling off and against the same render target and outputs as the post chain, then render two warm-up frames. Otherwise the first frames hitch or come out grey. Keep the WebGL2 fallback working.
+- **Stills mode:** a fixed step of 1/60 s, every random number seeded, random events (lightning) off, and a flag set after N frames that the capture waits for. Name each camera view with a one-line note of which reference panel it matches.
+- **One switch per effect in the URL** (no bloom, no reflections, no fog), so each pass can be judged on the same frame.
+- **Screen-space reflections** only where they hold up: on flat, glossy, up-facing surfaces at half resolution. Walls and glass get a weaker share; rough surfaces get none and use the environment.
+- **Crowds:** people within about 34 m are fully rigged (40 at most); beyond that, out to about 170 m, they are instanced with baked vertex animation. Give each their own start phase and idle (phone, umbrella) so nobody walks in step.
+- **Many lights:** clustered lighting handles hundreds of point lights, but bind real lights only to the nearest signs and cars (the light budget in `guides/lighting.md`, "Neon rain night in code").
+
+From cybercity (no licence stated, so ideas and numbers only).
 
 ## Pitfalls
 

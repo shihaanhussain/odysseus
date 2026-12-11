@@ -633,3 +633,7 @@ Recipe-style explainer | bench | process | Cause measured as ingredient
 Family-tree explainer | network | bio | Branch grows generations
 Split-timeline explainer | credits | compare | Two lives meet
 Letter-reading explainer | document | close | Ink line matches voice
+Night void kinetic type | kinetic | essay | Words light up out of the dark one beat at a time
+Beanie stickman studio | toon | how | Stick host points and the screen panel answers
+Hardware panel UI | hud | how | Knobs turn and the readout follows
+Big number stage | kinetic | data | One huge number counts up, the label lands after

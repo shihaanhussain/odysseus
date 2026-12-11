@@ -44,3 +44,7 @@ Each stage has a sheet to fill in and a check. `node scripts/shoot.mjs --sheet <
 `node scripts/shoot.mjs --dcp master.mp4` checks the master against a 2K cinema package: 24 fps (or 25, 48), 1998x1080 flat or 2048x858 scope, 48 kHz sound. Make the package itself with DCP-o-matic (free, open source), play it in its player, and test it on a real projector before a festival.
 
 The press kit: a one-line logline, a short and a long synopsis, a director's statement, the cast and crew list, five stills, a poster, the trailer link and a contact. Read `guides/promote.md` for where each version goes.
+
+## Short output, long logs
+
+Every script prints what the maker and the agent need to decide: a short summary, the verdict, the next command. Long output (ffmpeg and Blender logs, audit lists, frame tables) goes to a file in the project, and the script prints its path. A new script follows the same rule: `logTo(project, name, text)` in `scripts/logs.js` writes it to `<project>/logs/<name>.log` and returns the line to print. Idea from [mksglu/context-mode](https://github.com/mksglu/context-mode) (Elastic-2.0).
