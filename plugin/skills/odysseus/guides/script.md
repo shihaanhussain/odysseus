@@ -156,6 +156,16 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 
 Not sure? For a short, use **modern-arc**. For a how or why video, **explainer-curve**. For a story with a person, **three-act**. For an advert, **pas**.
 
+### Odysseus picks the techniques
+
+Nobody has to remember which technique fits. `node scripts/script.mjs --pick "<the idea>" --seconds <length>` reads the idea and the length and prints:
+- **the shape**, with the reason (a crime story gets **mystery**, a makeover **before-after**, a top-five list **countdown**, an epic told short **modern-arc**), and the command for its timed beats;
+- **the kind of hook** inside the triple hook (stakes for a crime, flip a belief for a myth, result first for a makeover, a warning for a how-to);
+- **the extras** the length calls for: rehooks every 10 to 15 s on any shape of 30 s or more, open and close loops on a short, the dopamine ladder at 60 s or less, callbacks across episodes in a series;
+- **what is always on**, whatever was picked: the triple hook, Chekhov's gun, the always story rules, but and therefore, rhythm, value inside 5 seconds, and no AI-sounding lines.
+
+The writer agent runs it before writing and puts the picks in the notes. The maker can swap any pick; the writer says why in one line.
+
 ### The modern story arc, in more detail
 
 Old stories climb slowly to one climax. Short videos cannot wait. Start at 70 out of 100, jump to 90 fast, then peak and release every 10 to 15 seconds. Each peak is a loop:
@@ -389,6 +399,33 @@ Before handing in, the writer adds one line to the notes: the shape used, the pl
 - **Write for the ear.** Read it aloud. Where you stumble, rewrite.
 - **Show it, then stop talking.** If the picture says it, delete the words.
 - **Tease, then pay.** Promise a reveal ("the third one is the strange one"), and deliver it later.
+- **Value inside 5 seconds.** By the end of the first 12 or so words the viewer knows what they get for staying (the promise, a number, the question). Context waits until after.
+- **Explain with what they know.** Each new idea lands through one example the viewer already has in their head ("a keel is the boat's spine"), then one small step they could take.
+
+### Rhythm
+
+Lines that are all the same length sound flat, however good each one is. Put a short line, 5 words or fewer, between the long ones: long, short, long, short. The short line is a turn ("But there was a problem."), a promise ("Let's find out."), or a punch ("It worked."). Vary it: four short lines in a row sound choppy too.
+
+```
+Flat:   Is it possible to study for 24 hours in a public library? I first have to find a local
+        library that opens for 24 hours. So I searched Google Maps for one near my house.   (L L L)
+Rhythm: Is it possible to study for 24 hours in a public library? Let's find out. I first have
+        to find a local library that opens for 24 hours. But there was a problem.          (L S L S)
+```
+
+`script.mjs --check` prints the shape (S = 5 words or fewer, M = 6 to 9, L = 10 or more), flags 4 or more sentences in a row with no short one, and 4 or more short ones in a row. The cut keeps the rhythm too: a short line gets its own short shot (`pace.mjs`). After a lesson by @ginyboi on TikTok, who credits Kallaway.
+
+### The seven checks, and where each one lives
+
+| Check | Where |
+|---|---|
+| Contrast (a broken expectation opens each question) | the triple hook's Snapback, Headfake and Rehook; "But and therefore" |
+| Speed to value | "Value inside 5 seconds" above; the hook under 14 words (`--check`) |
+| Density | "Cut what they do not need. Then cut a third more."; the time against `--seconds` |
+| Clarity | the reading level (`--check`), words a 12 year old knows, say the key point twice |
+| Anticipation | open and close loops; "Tease, then pay"; Chekhov's gun (`--story`) |
+| Emotion | the one feeling in "Before you write" |
+| Rhythm | "Rhythm" above (`--check`) |
 
 ### Two columns: what we see, what we hear
 
@@ -477,6 +514,7 @@ Run `node scripts/script.mjs --check script.txt --seconds <length>`. It prints:
 - the word count and the time it takes to say at your pace, against your length
 - whether the topic is in the first sentence (`--topic`)
 - sentences over 20 words
+- the rhythm shape, and runs of 4 or more sentences with no short one (flat) or with only short ones (choppy)
 - the reading level (aim for school year 6 to 8)
 - chatbot phrases and how many "and then" joins
 
