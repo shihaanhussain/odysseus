@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.95.0
+## 3.96.0
 
 - **Real places and land in the film** (the capture theme of the gap report, all 71 finds). New guide `guides/capture.md`: which way for which shot (a splat, photos into a model, real or invented land, real streets, flows, globes, weather, a teleprompter, a checked camera path), and the older ways with the reason each is not used. Five new free scripts, ideas only from the finds, every one tested without the network:
   - `scripts/terrain.mjs`: `real <lat>,<lon>` fetches free open elevation tiles into a 16-bit heightmap with its scale and credit; `gen --seed N --erode` makes an invented land with water erosion, the same land for the same seed; `mesh` writes a true-scale OBJ for Blender or three.js.
@@ -9,6 +9,10 @@
   - `scripts/weather.mjs`: the real weather on a shoot day or a date since 1940, hour by hour, with sunrise, sunset and two plain lines for the film (the light, what to show). Open-Meteo's non-commercial terms are printed every time.
   - `scripts/prompter.mjs`: an offline teleprompter page that records a take per script line and saves the kept ones in `takes.json`.
   - `scripts/blockout.mjs check`: finds camera-path faults on the plan before any render or prompt (inside a prop or wall, too close, subject off frame, off-centre orbit, subject covered) with a plain fix for each.
+
+## 3.95.0
+
+- **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
 
 ## 3.94.0
 
