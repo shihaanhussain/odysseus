@@ -11,6 +11,15 @@
 - **3D widgets for explainers:** front-page reveal, evidence board, route trace, logo reveal, lower third, radar scan and radar instrument, counted objects, mechanism, line graph, in-shot transition, miniature gag, product with one action, unlit data field.
 - **Picture looks:** bobblehead, colouring-book page, seek and find, keycap diorama, product-shaped shop, half wireframe, object doodle ad, silk-wrapped, fur-covered, age grid, torn-paper reveal, frosted glass, camera screen, typogram, accidental snapshot, and more.
 
+Sound, voice, captions and checks for every road, from two repo studies (stickman-video-director and explainer-video, both MIT):
+
+- **Sound:** a sound script per beat (cause, place, material, job, priority) before any sound is fetched; "when the sound feels thin"; cue names must resolve to real files; genre palettes. `sounddesign.mjs` gains `script`, `bind` (picks library sounds by tags and lines up the hit inside each file with the contact) and `verify` (each bound cue is heard in the final mix); `check` fails an unresolved cue name or a 2.5 s stretch with neither music nor a planned silence.
+- **Voice first:** one take, never bent to fit a shot; `fit.mjs` refuses to retime the voice.
+- **Captions and words:** break captions by meaning (`captions.mjs --check` warns on a number split from its unit or a split name); words-on-words overlap (`ocr.mjs --overlap`); words per beat; build order inside a beat.
+- **Pictures:** one picture per idea, with an idea-to-picture table; keep the picture changing for a reason; hooks that are pictures; a Leaves field per shot; the join check at every cut; one music master for AI clips.
+- **Rights:** a decision per asset (cleared, rejected, unresolved, not used); `rights.mjs --credits` writes ready-to-paste credits; an unresolved asset stops publish.
+- **Tools:** new page `guides/tools/explainer-video.md` and an advise entry; the stickman tool page gains its sound-library route.
+
 ## 3.85.1
 
 Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
