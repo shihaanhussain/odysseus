@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.101.0
+
+- **The maker's own footage** (the footage theme of the gap report, all 17 finds). New guide `guides/footage.md`, ideas only from the finds:
+  - `scripts/footage.mjs`: `log` reads every clip once (facts, and every second scored sharp, steady and well exposed) into a file beside it that later runs reuse, so footage is never watched twice; `describe` makes one sheet per clip for a one-time description; `search` finds clips by words or, with `--like`, by a picture; `pick` gives each script line its best clip and range, with an EDL for the rough cut; `verify` checks footage someone else filmed before it is shown as proof (its own facts, keyframes for a reverse image search, and the questions to answer).
+  - `scripts/handoff.mjs --format fcpxml|otio|all`: the cut as Final Cut XML and OpenTimelineIO as well as the EDL (the EDL stays the default); exact NTSC rates; a shot it cannot read is named instead of silently becoming zero frames.
+  - `scripts/tracklook.mjs`: the machine-vision overlay made from the footage itself, with brackets that follow what moves and true readouts.
+  - `guides/tools/openscreen.md`: phones (scrcpy, the emulators) and terminals (VHS, asciinema) recorded clean.
+
 ## 3.99.0
 
 - **Drawn on screen** (the white theme of the gap report, all 17 finds). New guide `guides/drawon.md` and three free scripts, ideas only from the finds:
