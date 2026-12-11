@@ -4,7 +4,8 @@
 //   node tools/sweep.mjs --models opus,sonnet,haiku [--runs 3] [--only make,script]   says how many calls it would make; runs nothing
 //   node tools/sweep.mjs ... --yes                  runs them (tools/behave.mjs pressure per model, on the maker's plan), then decides
 //   node tools/sweep.mjs --from <folder>             decides from saved runs (sweep-<model>.json files), no calls
-//   [--to scripts/models.json]                      where the choice is written (default: the skill's scripts/models.json)
+//   [--sheet evals/pressure.md]                     the stage tests counted (default: the repo's pressure sheet)
+//   [--to scripts/models.json]                    where the choice is written (default: the skill's scripts/models.json)
 // Cheapest is by the model's price tier (haiku, then sonnet, then opus). A stage no model passed every time keeps the host's own
 // model, and is listed: its rules need work, not a bigger model. Fixed cases, several runs, the pass rate against cost: the
 // method of anthropics/claude-cookbooks (MIT), its cost and model-choice recipes; this code is our own.
@@ -33,7 +34,9 @@ const from = opt('from', ''), to = path.resolve(typeof opt('to', '') === 'string
 if (models.some(m => !TIER.includes(m))) fail(`--models takes ${TIER.join(', ')}`);
 let dir = typeof from === 'string' && from ? path.resolve(from) : '';
 if (!dir) {
-  const stages = fs.readFileSync(path.join(root, 'evals/pressure.md'), 'utf8').split('\n').filter(l => /^## /.test(l)).map(l => l.slice(3).split(':')[0].trim()).filter(s => !only || String(only).split(',').includes(s));
+  const sheet = typeof opt('sheet', '') === 'string' && opt('sheet', '') ? path.resolve(opt('sheet')) : path.join(root, 'evals/pressure.md');
+  if (!fs.existsSync(sheet)) fail(`No pressure sheet at ${sheet}: run the sweep from a full clone of the repo, or pass --sheet <file>`);
+  const stages = fs.readFileSync(sheet, 'utf8').split('\n').filter(l => /^## /.test(l)).map(l => l.slice(3).split(':')[0].trim()).filter(s => !only || String(only).split(',').includes(s));
   const calls = models.length * stages.length * runsN * 2;
   if (!opt('yes', false)) { console.log(`A sweep of ${stages.length} stage tests x ${models.length} models x ${runsN} runs is about ${calls} calls on the maker's plan (one answer and one grade each). Say the number to the maker; on their yes add --yes.`); process.exit(0) }
   dir = path.join(root, 'evals/results'); fs.mkdirSync(dir, { recursive: true });

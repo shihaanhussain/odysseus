@@ -12,6 +12,9 @@
 - **Smaller additions:** scheduled check-ins where the host has them; last30days as a trend lead; Defuddle for long pages; an archify tool page; `toolbox.mjs awesome` (new entries in the awesome-claude-code creative and orchestration sections); short output and long logs (`scripts/logs.js`); JSON Canvas exports for Obsidian (`megamind.mjs export --canvas`, `board.mjs --canvas`); `tools/sweep.mjs` picks the cheapest model that keeps each stage's rules (it states the number of calls first) and `agents.mjs write` adds it to the agent file.
 - **Credit:** 48 repositories from the Claude top-100 list in `data/coverage.json`: what was built from them is untried; 15 were already covered; the nine deal breakers sit under the never-use list. Every line is our own code; nothing was copied.
 - Fixed: `tools/evals.mjs` broke on an inline comment and a bare `--planned 1`; three guides were missing from SKILL.md.
+- **A price check counts only where it was made.** `spend.mjs --check` now records the chat; the guard asks again when the paid call comes from another chat, or from a folder outside the checked project.
+- **Locks that hold.** Every change to `project.json` is made under a lock file and lands by rename, so two stages or departments writing at once both keep their change. A stage or department is taken in one step, and only by its own chat or by the key its brief prints (`--key`): a second agent in the same chat, or a host with no chat id, is refused. Handing a stage in frees its departments.
+- **The harness passes on a sparse checkout.** `tools/sweep.mjs --sheet` names the pressure sheet (CI checks out no `evals/`), `play.mjs` reads `ODYSSEUS_FFMPEG`, and `vet.mjs` reads files and lists its reasons in a fixed order on every system.
 
 ## 3.87.0
 

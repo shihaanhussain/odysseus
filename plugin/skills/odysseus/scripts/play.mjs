@@ -68,7 +68,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-play-')), outF = o.out && o.out !== true ? o.out : path.join(G, 'play.mp4'); let f = 0;
     const b = await open(url, W, H);
     try { const grab = async () => fs.writeFileSync(path.join(tmp, String(f++).padStart(5, '0') + '.jpg'), await b.shot()); await grab(); await press(b, steps, grab); await grab() } finally { await b.close() }
-    const q = spawnSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', path.join(tmp, '%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', outF], { encoding: 'utf8' });
+    const q = spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', path.join(tmp, '%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', outF], { encoding: 'utf8' });
     fs.rmSync(tmp, { recursive: true, force: true });
     if (q.error) throw Error('ffmpeg was not found, so no video was made: install ffmpeg (guides/tools/ffmpeg.md) and run it again');
     if (q.status) throw Error('ffmpeg could not make the video: ' + (q.stderr || '').trim().split('\n').pop());

@@ -2,7 +2,8 @@
 // The guard: run by the plugin's PreToolUse hook (plugin/hooks/hooks.json) before every tool call, so Odysseus's rules hold even when
 // the agent forgets them. It never blocks on its own: when a rule would be broken it has Claude Code ask the maker, with the reason.
 //   - posting or publishing anywhere: Odysseus never posts; the maker does
-//   - a paid generation with no `spend.mjs <project> --check` passed in the last 10 minutes: the price is said before every spend
+//   - a paid generation with no `spend.mjs <project> --check` passed in the last 10 minutes, in this chat, for this project: the
+//     price is said before every spend (a check made in another chat, or for a project this chat is not working in, does not count)
 //   - a destructive command (deleting folders, force push, hard reset, git clean): nothing is deleted without the maker's yes
 // ODYSSEUS_GUARD=off turns it off. Anything it cannot read lets the tool run: a broken guard must never stop the maker's work.
 //   node scripts/guard.mjs --replay commands.txt      past shell commands, one a line: how many it would have asked about, and which
@@ -50,6 +51,11 @@ export function judge(input, now = Date.now()) {
   if (PAID.test(name) && !FREE.test(name) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) {
     let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
     if (!s || !(now - s.at < FRESH)) return `This tool may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
+    // a check counts only in the chat that ran it, and only for work under the project it named (a chat working elsewhere asks again)
+    const sid = String(input?.session_id || process.env.CLAUDE_CODE_SESSION_ID || '');
+    if (s.session && sid && s.session !== sid) return `This tool may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
+    const inside = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
+    if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return `This tool may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
   }
   return null;
 }

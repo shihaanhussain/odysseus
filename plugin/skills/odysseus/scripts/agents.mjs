@@ -6,7 +6,8 @@
 //   node scripts/agents.mjs team <stage> [folder]       the stage's agent and every craft that applies, started at once, each locking its own sheet;
 //        the gate waits until the whole tree is closed (go --team prints it when the next stage has crafts)
 //   node scripts/agents.mjs run [folder]                 which agent works next, or which gate waits for the maker
-//   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself)
+//   node scripts/agents.mjs brief <stage> [folder]       the full task for that stage's agent (paste it to a subagent, or follow it yourself);
+//        it locks the stage (or department) and prints a key: the same work briefed again adds --key <key>, anyone else is refused
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
@@ -135,11 +136,32 @@ const wdOk = (p, k, s) => { const w = (p.watchdog || {})[k]; return !!w && w.ver
 const wdReview = (k, d) => spawnSync(process.execPath, [path.join(here, 'watchdog.mjs'), 'review', k, d], { encoding: 'utf8' });
 const wdNext = (k, dir) => `(For the agent, not the maker: ${S('agents.mjs')} brief watchdog ${k} ${dir || ''}; answer the hard questions in watchdog/${k}.md${['edit', 'finish', 'package'].includes(k) ? `; the critic's second opinion: ${S('critic.mjs')} run ${k} ${dir || ''} --with codex (or a person fills watchdog/${k}-second.md)` : ''}, then ${S('watchdog.mjs')} verdict ${k} ${dir || ''} --approve, or --back "notes"; then ${S('agents.mjs')} go ${dir || ''} again.)`;
 const pjFile = d => path.join(d, 'project.json');
-const save = (d, f) => { const p = JSON.parse(fs.readFileSync(pjFile(d), 'utf8')); f(p); fs.writeFileSync(pjFile(d), JSON.stringify(p, null, 2) + '\n'); };
-// the project lock: a brief marks its stage as being worked on, so a second chat on the same project does not do it twice or build on it half-done
-// shortcut: chats are told apart only by CLAUDE_CODE_SESSION_ID; elsewhere two chats on the same stage pass, upgrade if other hosts give an id
-const me = process.env.CLAUDE_CODE_SESSION_ID || '', LOCK_MS = 2 * 3600000;
-const busy = (p, k) => { const w = p.working; return w && Date.now() - w.since < LOCK_MS && (w.stage !== k || w.by !== me) ? `Another chat started the ${w.stage} stage of this project ${Math.round((Date.now() - w.since) / 60000)} min ago and has not handed it in. Finish or close that chat first, so the work is not done twice. If that chat is gone, add --force.` : ''; };
+// every change to project.json is read, changed and written under a lock file, and lands by rename: two stages or departments
+// writing at once both keep their change (a lock older than 10 s is from a crashed run and is taken over)
+const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const save = (d, f) => {
+  const pf = pjFile(d), lk = pf + '.lock', t0 = Date.now(); let fd;
+  for (;;) {
+    try { fd = fs.openSync(lk, 'wx'); break } catch (e) { if (e.code !== 'EEXIST') throw e }
+    try { if (Date.now() - fs.statSync(lk).mtimeMs > 10000) { fs.rmSync(lk, { force: true }); continue } } catch {}
+    if (Date.now() - t0 > 8000) { console.error(`${pf} is being changed by another chat right now; run the command again in a moment`); process.exit(2) }
+    pause(40);
+  }
+  try {
+    const p = JSON.parse(fs.readFileSync(pf, 'utf8')); f(p);
+    const tmp = `${pf}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(p, null, 2) + '\n');
+    for (let n = 0; ; n++) { try { fs.renameSync(tmp, pf); break } catch (e) { if (n > 20 || !/EPERM|EBUSY|EACCES/.test(e.code)) { fs.rmSync(tmp, { force: true }); throw e } pause(25) } }
+  } finally { fs.closeSync(fd); fs.rmSync(lk, { force: true }) }
+};
+// take a lock in one step: the check runs on the newest project.json under the file lock, so two chats cannot both pass it
+const take = (d, check, set) => { let why = ''; save(d, p => { why = check(p); if (why) throw Object.assign(Error(why), { held: true }); set(p) }); };
+const taking = (d, check, set) => { try { take(d, check, set) } catch (e) { if (!e.held) throw e; console.error(e.message); process.exit(2) } };
+// the project lock: a brief marks its stage as being worked on, so a second chat on the same project does not do it twice or build on it half-done.
+// The holder is the chat (CLAUDE_CODE_SESSION_ID) or whoever has the key the brief printed (--key): a host with no chat id, or a
+// second agent in the same chat, needs the key; no id never counts as "the same chat"
+const me = process.env.CLAUDE_CODE_SESSION_ID || '', LOCK_MS = 2 * 3600000, newKey = () => Math.random().toString(36).slice(2, 8);
+const mine = w => (o.key && o.key !== true && w.key && String(o.key) === w.key) || (me && w.by === me);
+const busy = (p, k) => { const w = p.working; return w && Date.now() - w.since < LOCK_MS && (w.stage !== k || !mine(w)) ? `Another chat started the ${w.stage} stage of this project ${Math.round((Date.now() - w.since) / 60000)} min ago and has not handed it in. Finish or close that chat first, so the work is not done twice. If this is that same work, add the --key its brief printed; if that chat is gone, add --force.` : ''; };
 
 if (cmd === 'list' || !cmd) {
   console.log('One agent per stage; each project runs only the stages it needs (project.mjs road). Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
@@ -239,9 +261,11 @@ if (cmd === 'tree') {
 if (cmd === 'brief' && CRAFT[rest[0]]) {
   const [k, name, host, award, role] = CRAFT[rest[0]], s = stage(host, rest[1]);
   { // one chat per department: another chat holding this craft's sheet is refused; the other departments of the team stay free
-    const lk = (s.project.deptWork || {})[k];
-    if (lk && lk.by !== me && Date.now() - lk.since < LOCK_MS && !o.force) { console.error(`Another chat took the ${k} department of this project ${Math.round((Date.now() - lk.since) / 60000)} min ago. Work on another department, or wait (--force only if that chat is gone).`); process.exit(2); }
-    save(s.folder, p => { p.deptWork = { ...(p.deptWork || {}), [k]: { since: Date.now(), by: me } }; });
+    // only the key the department's brief printed reopens it: a second agent of the same chat is refused like another chat
+    const held = q => { const lk = (q.deptWork || {})[k]; return lk && Date.now() - lk.since < LOCK_MS && !o.force && !(o.key && o.key !== true && lk.key && String(o.key) === lk.key) ? `Another chat or agent took the ${k} department of this project ${Math.round((Date.now() - lk.since) / 60000)} min ago. Work on another department, or wait. If this is that same agent, add the --key its brief printed (--force only if that chat is gone).` : '' };
+    const lk0 = (s.project.deptWork || {})[k], key = (lk0 && o.key && o.key !== true && String(o.key) === lk0.key && lk0.key) || newKey();
+    taking(s.folder, held, q => { q.deptWork = { ...(q.deptWork || {}), [k]: { since: Date.now(), by: me, key } }; });
+    console.log(`Your key for the ${k} department: ${key} (if you run this brief again, add --key ${key}).`);
   }
   const L = [`# Craft agent: ${name} (${k}), for ${award}`, '', `Works inside the ${host} stage of "${s.project.title}". Folder: ${s.folder}`, '', '## Your job', role, '', `Applies to this film: ${CRAFT[k][5](s.folder) ? 'yes' : 'no (write "not needed: why" on each task and close the tree)'}`, '', '## Your department: every role, and each role\'s tasks in order',
     ...DEPT[k].flatMap(r => [`- ${r.role}: ${r.duty} (catches: ${r.catches})`, ...tasksOf(r).map(t => '    - ' + t)]), '',
@@ -269,7 +293,9 @@ if (cmd === 'brief') {
     const lg = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', s.folder], { encoding: 'utf8' });
     if (lg.status) { console.error(`The look gate refuses to start the make stage:\n${(lg.stdout + lg.stderr).trim()}\nThis is not skipped with --force: fix the plan, make one test still, put it beside the reference frames (lookgate.mjs test) and get the maker's yes (lookgate.mjs approve).`); process.exit(2); }
   }
-  save(s.folder, q => { q.working = { stage: k, since: Date.now(), by: me }; });
+  { const key = (p.working && p.working.stage === k && mine(p.working) && p.working.key) || newKey();
+    taking(s.folder, q => o.force ? '' : busy(q, k), q => { q.working = { stage: k, since: Date.now(), by: me, key }; });
+    console.log(`Your key for the ${k} stage: ${key} (if this brief is run again for the same work, add --key ${key}).`); }
   spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'mark', s.folder], { encoding: 'utf8' }); // the token learner counts this stage from here
   const L = [];
   L.push(`# Agent ${i}: ${name} (${k})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
@@ -316,7 +342,7 @@ if (cmd === 'brief') {
 
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
-  save(d, p => { if (p.working && p.working.stage === k) delete p.working; }); // a hand-in, a yes or a no ends the work on that stage
+  save(d, p => { if (p.working && p.working.stage === k) delete p.working; for (const c of CRAFTS) if (c[2] === k && p.deptWork) delete p.deptWork[c[0]]; }); // a hand-in, a yes or a no ends the work on that stage and frees its departments
   if (o.approve) {
     const opn = (s.project.notes || []).filter(n => !n.done);
     if (o.force && (!wdOk(s.project, k, s) || opn.length)) { // a forced yes says why; the reason is logged where the maker sees it (watchdog/overrides.md, project.mjs status)
