@@ -167,6 +167,9 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **mg-styles-15** (Vincentwei1021) | MIT | Fifteen motion-design styles, each with its prompt and full source to learn from |
 | **rossark-motion-skill** (rossark0) | MIT | Any SVG (a logo, an icon, a drawing) brought to life at 60 fps, faces and bodies included |
 | **anidoodle** (alexgreensh) | Apache | Hand-drawn-looking illustration, loops and scored films written as code |
+| **make-the-film** (JamesDimachkie) | Apache | Not a look: a short working loop for any film written as code, from a two-sentence story to a checked file (`guides/code-film.md`, "The working loop") |
+| **unslop** (heydamir) | CC-BY-4.0 | Not films: turns an AI-looking page or app screen (a landing page, a dashboard, a live site from its link) into a designed one, pass by pass, and can make a before-to-after video of it (`guides/no-slop.md`, "Pages and screens") |
+| **Open Design** (nexu-io) | Apache; the app is free and local, its cloud credits are paid and never needed | Not a skill but a design workspace app: from a brief to prototypes, sites, slides, motion and pictures that follow one design system, with the team's comments in the same project. Use it when the maker already works in it; Odysseus hands it the brief and the style |
 | **Remotion Skills** (remotion-dev) | Remotion licence: free for people, non-profits and companies of up to 3 employees; larger companies buy a company licence | Remotion's own rules for agents (`guides/remotion.md` covers the essentials) |
 | **blender-skills** (EL4CTEO) | MIT | Not films on its own: 28 Blender 5 skills (toon, rigging, animation, light, weather, render, asset checks) that make every Blender step here more reliable (`guides/tools/blender.md`) |
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |

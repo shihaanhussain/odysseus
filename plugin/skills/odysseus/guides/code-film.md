@@ -27,6 +27,19 @@ This list comes from reading the 703 prompts collected in [awesome-opus5-5-video
 | **Exact text** | Words and numbers are typed in, never invented | From TEXT: lines |
 | **Decide, then report** | The model makes its own choices without asking, then lists them and shows a strip of frames | The last paragraph |
 
+## The working loop
+
+How to work while a film is made in code, as opposed to what the film should look like. From make-the-film (JamesDimachkie, Apache-2.0), whose short loop beat a 36,000-word skill in blind tests.
+
+1. **Pick a subject where things happen.** Things that act, react and change one another, not one object turning under nice light. If nothing causes anything, find another subject before writing code.
+2. **Say the film in two sentences**, "this happens, so that happens", and get a first frame on screen within minutes. Look at it before building on it.
+3. **Test your biggest doubt first**, cheaply: the riskiest look, the moment two things touch, the hardest change between scenes. Change the plan from what the test shows (the pilot rule in `guides/lab.md`).
+4. **Get a workprint early**: the whole film running end to end with its sound on the same clock, at any quality. Keep it and compare later passes with it (`guides/audit.md`, "Keep the first workprint").
+5. **Look, name, change**: the frames where films break, looked at on purpose, then the cause fixed, not the symptom (`guides/audit.md`).
+6. **Deliver what you saw**: the exported file measured and looked at, never the project (`scripts/delivercheck.mjs`).
+
+**What you give the model shows up in the film.** In make-the-film's tests, starter code given to the model copied itself into all ten films that saw it and none of the nine that did not, and films built inside a video framework were weaker than ones written from scratch. So for a film written as code, hand the model the brief, the style and the loop above, not a finished film to adapt, unless that film is the template the maker chose (`guides/footage.md`, "The maker's editing style, kept").
+
 ## Recording without surprises
 
 - The page sets a ready flag on its first drawn frame, and only after the fonts are ready. The recorder waits for that flag, jumps to time 0, then records.
