@@ -158,6 +158,12 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   if (cmd === 'test') { selfTest(); process.exit(0) }
   if (cmd === 'vet') { const q = spawnSync(process.execPath, [path.join(here, 'vet.mjs'), ...a.slice(1)], { stdio: 'inherit' }); process.exit(q.status ?? 1) }
   if (cmd === 'awesome') { console.log(await awesome()); process.exit(0) }
+  if (cmd === 'tip') { // the never-use list first, before the brain opens (it needs no database, so it works on any Node): a tip pointing at a
+    // repo that is unsafe or breaks its rules gets the reason, not a lesson (scripts/never.json)
+    const { neverUse } = await import('./vet.mjs'), text = a.slice(1).join(' ');
+    const hits = [...new Set((text.match(/github\.com\/[\w.-]+\/[\w.-]+/gi) || []))].map(neverUse).filter(Boolean);
+    if (hits.length) { console.log(hits.map(h => `NEVER USE ${h.repo}: ${h.why}`).join('\n') + '\nTell the maker the reason; do not install it, read its files into an agent or copy its code (never-use list, scripts/never.json).'); process.exit(0) }
+  }
   const B = await import('./brain-store.js'), d = await B.open();
   const load = () => d.prepare('SELECT * FROM tools').all().map(t => ({ ...t, depts: JSON.parse(t.depts) }));
   for (const c of ['ver', 'how']) try { d.exec(`ALTER TABLE tools ADD COLUMN ${c} TEXT`) } catch { }   // brains made before 3.9.0
@@ -228,9 +234,6 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   } else if (cmd === 'tip') {
     const claim = opt('--claim'), src = a.slice(1).join(' ');
     if (!src && !claim) { console.error('Use: toolbox.mjs tip <link or text> [--claim "..."]'); process.exit(1) }
-    // the never-use list first: a tip pointing at a repo that is unsafe or breaks its rules gets the reason, not a lesson (scripts/never.json)
-    { const { neverUse } = await import('./vet.mjs'); const hits = [...new Set((`${src} ${claim || ''}`.match(/github\.com\/[\w.-]+\/[\w.-]+/gi) || []))].map(neverUse).filter(Boolean);
-      if (hits.length) { console.log(hits.map(h => `NEVER USE ${h.repo}: ${h.why}`).join('\n') + '\nTell the maker the reason; do not install it, read its files into an agent or copy its code (never-use list, scripts/never.json).'); process.exit(0) } }
     if (/^https?:\/\//.test(src) && !claim) {
       console.log(`First watch it. Use the video tools the host has (TikTok, Instagram or YouTube watch-and-ask, or a transcript), and ask: "What exactly does it tell me to install, use or do, and what result does it show?" Then run:\n  node scripts/toolbox.mjs tip ${src} --claim "<that answer>"`); process.exit(0);
     }

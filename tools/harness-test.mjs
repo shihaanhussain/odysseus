@@ -1035,13 +1035,19 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const l1 = hv([log]);
   T('harvest: picks out the maker\'s corrections and decisions, not tool output, reminders or small talk', () => l1.code === 0 && /slower/.test(l1.out) && /Fish voice/.test(l1.out) && /whoosh/.test(l1.out) && !/tool output/.test(l1.out) && !/never harvest/.test(l1.out) && !/ok thanks/.test(l1.out));
-  const p1 = hv([log, '--propose']);
-  const st = spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root });
-  T('harvest: --propose puts them in the brain as proposed lessons, waiting for the maker', () => p1.code === 0 && /3 proposed/.test(p1.out) && /whoosh/.test(st.stdout + st.stderr) && /yes/i.test(st.stdout + st.stderr));
-  T('harvest: a second run on the same log proposes nothing new', () => /0 proposed/.test(hv([log, '--propose']).out));
-  fs.appendFileSync(log, J('user', 'too chubby, she must look fit') + '\n');
-  const h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
-  T('harvest: the Stop hook reads only what is new, proposes quietly and never blocks', () => h.code === 0 && h.out.trim() === '' && /too chubby/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+  if (sqliteOk) { // the brain needs Node 22.5 (node:sqlite)
+    const p1 = hv([log, '--propose']);
+    const st = spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root });
+    T('harvest: --propose puts them in the brain as proposed lessons, waiting for the maker', () => p1.code === 0 && /3 proposed/.test(p1.out) && /whoosh/.test(st.stdout + st.stderr) && /yes/i.test(st.stdout + st.stderr));
+    T('harvest: a second run on the same log proposes nothing new', () => /0 proposed/.test(hv([log, '--propose']).out));
+    fs.appendFileSync(log, J('user', 'too chubby, she must look fit') + '\n');
+    const h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
+    T('harvest: the Stop hook reads only what is new, proposes quietly and never blocks', () => h.code === 0 && h.out.trim() === '' && /too chubby/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+  } else { // older Node: --propose refuses in one line; the Stop hook stays silent and never blocks
+    const p1 = hv([log, '--propose']), h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
+    T('harvest on old Node: --propose refuses plainly (needs Node 22.5), no stack trace', () => p1.code !== 0 && /Node 22\.5/.test(p1.out) && !/at .*\(/.test(p1.out));
+    T('harvest on old Node: the Stop hook stays silent and exits 0', () => h.code === 0 && h.out.trim() === '');
+  }
   const other = path.join(HV, 'o.jsonl'); fs.writeFileSync(other, J('user', 'no, use tabs not spaces in this python file') + '\n');
   T('harvest: a chat that never touched Odysseus is left alone by the hook', () => { hv(['--hook'], JSON.stringify({ transcript_path: other })); return !/tabs not spaces/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout) });
   T('harvest: a broken hook input exits 0', () => hv(['--hook'], 'not json').code === 0);
@@ -1130,6 +1136,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   mm('fault', 'camera judder on the push in', '--project', 'p1', '--stage', 'make'); const fx = mm('fix', 'camera judder', 'clamp the camera path once', '--project', 'p1');
   const out = path.join(CV, 'brain.canvas'), r = mm('export', '--canvas', out);
   const c = (() => { try { return JSON.parse(fs.readFileSync(out, 'utf8')) } catch { return {} } })();
+  if (!sqliteOk) console.log('skip canvas: megamind export (Megamind needs Node 22.5; its plain refusal is tested above)'); else
   T('canvas: megamind export --canvas writes a valid JSON Canvas with the fault, its fix and the link', () => r.status === 0 && valid(c) && c.nodes.some(n => /judder/.test(n.text || '')) && c.nodes.some(n => /clamp/.test(n.text || '')) && c.edges.length >= 1);
   const sc = path.join(CV, 'script.txt'); fs.writeFileSync(sc, '[Hook] SEE: a lantern in the dark\nHEAR: Nobody lit it.\n\n[Turn] SEE: a hand on the glass\nHEAR: Then it moved.\n');
   fs.mkdirSync(path.join(CV, 'b', 'pics'), { recursive: true }); fs.writeFileSync(path.join(CV, 'b', 'pics', 'shot01.png'), 'x');
