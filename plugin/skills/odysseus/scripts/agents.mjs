@@ -11,6 +11,7 @@
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
+//   node scripts/agents.mjs write <dir> [--heavy fable] [--light opus]   the model per agent: heavy work (judgment, taste, craft) on the strongest model, light work (lists, logistics, paperwork) on a lighter one; 'inherit' uses the chat's model
 //   node scripts/agents.mjs write --opencode [dir]       the same agents as OpenCode subagents (default ~/.config/opencode/agents)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -347,6 +348,9 @@ if (cmd === 'gate') {
   process.exit(0);
 }
 
+// heavy agents need the strongest model: their output is judged by eye and ear, or they judge others'. The rest is lists and logistics.
+export const LIGHT = new Set(['archive', 'crew', 'deliver', 'finance', 'money', 'rights', 'schedule', 'locations', 'measure', 'package', 'publish', 'promote', 'purpose']);
+export const weight = k => LIGHT.has(k) ? 'light' : 'heavy';
 if (cmd === 'write') {
   const oc = !!o.opencode, dir = path.resolve(rest[0] || (typeof o.opencode === 'string' ? o.opencode : '') || (oc ? path.join(os.homedir(), '.config', 'opencode', 'agents') : 'agents')); fs.mkdirSync(dir, { recursive: true });
   for (const [k, name, role, out, ok] of AGENTS) {
@@ -355,7 +359,9 @@ if (cmd === 'write') {
     fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (stage ${k}). Use when an Odysseus project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and hands its work in at its gate.\n${oc ? 'mode: subagent\n' : ''}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run \`node <skill folder>/scripts/agents.mjs brief ${k} <project folder>\` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.\n2. Hand in: ${out}.\n3. Hand it in yourself with \`node <skill folder>/scripts/agents.mjs gate ${k} <project folder>\` (never --force). ${STOPS[k] ? `This stage is a stop: show the maker the gate's message in plain words and wait. Run it again with --approve only after the maker says yes; a no goes back with --redo "their words". The maker approves ${ok}.` : `Do not add --approve, and stop there. The maker approves ${ok} at their next stop; whoever runs the road starts the next agent, not you.`} Report in three lines what you made and where.\n`)
   }
   for (const [k, name, host, award, role] of CRAFTS) fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (${award}). Use when an Odysseus project (a folder with project.json) reaches its ${host} stage and the film needs this craft, or when agents.mjs tree ${host} lists ${k} as open. It fills its department's tree (every role, every task) and closes it.\n${oc ? 'mode: subagent\n' : ''}---\n\nYou are the ${name} of a small film team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run \`node <skill folder>/scripts/agents.mjs brief ${k} <project folder>\`.\n2. Write the sheet with \`agents.mjs department ${k} <project folder>\` and close every task with evidence, each role's review last.\n3. Hand back only when \`agents.mjs tree ${k} <project folder>\` exits 0.\n`);
-  console.log(`Wrote ${AGENTS.length + CRAFTS.length} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}`); process.exit(0);
+  const heavy = typeof o.heavy === 'string' ? o.heavy : 'fable', light = typeof o.light === 'string' ? o.light : 'opus';
+  if (!oc) for (const fn of fs.readdirSync(dir).filter(x => /^style-.+\.md$/.test(x))) { const k = fn.slice(6, -3), m = weight(k) === 'light' ? light : heavy, p = path.join(dir, fn), s = fs.readFileSync(p, 'utf8'); if (m !== 'inherit' && !/^model:/m.test(s.split('\n---')[0])) fs.writeFileSync(p, s.replace(/^(description: .*)$/m, `$1\nmodel: ${m}`)) }
+  console.log(`Wrote ${AGENTS.length + CRAFTS.length} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}${oc ? '' : ` (heavy work on ${heavy}, light work on ${light})`}`); process.exit(0);
 }
 
 if (cmd === 'show') { const f = progressPage(rest[0]); console.log(`Wrote ${f}\nOpen it in a browser: it refreshes itself, and every "agents.mjs go" rewrites it.`); process.exit(0); }
