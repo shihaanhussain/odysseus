@@ -28,6 +28,8 @@ node scripts/measure.mjs --project project-folder
 
 Videos younger than a week are left out of `--read` (`--min-days` to change it): early numbers move too much.
 
+The 48-hour, 7-day and 28-day looks can run themselves where the host has scheduled tasks: with the maker's yes, one task per look runs `loop.mjs due` and leaves the numbers waiting (`parts/loop.md`, "Scheduled check-ins"). Read-only: no posting, no replies, no spending. Idea from [shanraisshan/claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice) (MIT).
+
 ## Which number points to which part
 
 | Number | The part it judges | If it is low |

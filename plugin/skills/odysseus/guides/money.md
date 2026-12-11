@@ -11,6 +11,10 @@ node scripts/money.mjs --plan --level first                                     
 
 The numbers in this guide and in `money.mjs` are ranges creators reported up to late 2026. Platforms change their programmes every year: check the platform's own page before you plan around one.
 
+<!-- contents -->
+**Contents:** The five money streams · Platform programmes (check before relying on them) · Ad money in numbers · Pricing a sponsor · Selling the production system · Sell it: when the maker sells something of their own · What kills earnings · Three levels · No slop
+<!-- /contents -->
+
 ## The five money streams
 
 | Stream | Starts working | What it needs |
@@ -67,6 +71,18 @@ Once a channel's look is built (characters, sets, templates, sounds, the skill t
 **Getting buyers:** the demo channel and a "how I made this" video for each kit; the free sample as the way in; an affiliate cut for creators with the same audience; later, a monthly pack (new characters, sets or scripts) as a subscription.
 
 **The store:** any digital-product store that delivers the files after payment and handles sales tax as the seller of record (for example Gumroad, Lemon Squeezy or Pocketsflow; some connect to Claude). Check each one's fees on its own pricing page. Claude may draft the product page and the files, but creating products, changing prices, issuing codes or refunds, and publishing happen only after the maker's yes, every time.
+
+## Sell it: when the maker sells something of their own
+
+A course, a preset or brush pack, merch, a client service: one product file first, then the words that sell it.
+
+1. `node scripts/sell.mjs start <project>` writes `sell/product.md`. Fill it with the maker, in their words: who it is for, their problem, the proof (real buyers, reviews, a free sample's numbers), the offer, the price and what it was checked against (three similar products and their prices), the guarantee. A guess is not an answer.
+2. Draft `sell/page.md` from it: the problem in the buyer's words first, then what changes, the proof, the offer, the price, the guarantee, one button.
+3. Draft 3 to 5 launch emails in `sell/emails.md` (one `## Email n:` heading each): a free sample or story first, how it was made, the launch with the price, a last call. One idea and one link per email.
+4. `node scripts/sell.mjs check <project>` refuses blanks, an unchecked price, fewer than 3 or more than 5 emails, copy that reads as AI-written, and any number of buyers, users, reviews or results the product file does not hold as proof.
+5. Claude drafts; the maker publishes the page and sends the emails. Paid promotion and affiliate links are labelled (`rights.mjs --disclose`).
+
+Built from: [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT): its product-marketing context file and its launch, copywriting, email and pricing skills, rewritten here as one file and one check.
 
 ## What kills earnings
 

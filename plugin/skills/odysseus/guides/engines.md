@@ -164,6 +164,22 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Motion Design Skill** (LottieFiles) | MIT | Timing, easing and choreography rules for any motion (the animation principles made practical), with an optional export to MP4, GIF or Lottie |
 | **anatomy** (wheresryan22) | MIT | Interactive isometric cutaways of machines and systems in SVG (optional WebGL and 3D): "how it works" explainer beats, recorded with `render.mjs` |
 | **line-art-animation** | MIT | Ink figures that walk and react (`guides/tools/line-art-animation.md`) |
+| **papercraft** and **Papertrails** (xikhar) | MIT | Pop-up paper worlds made in code (`guides/tools/papercraft.md`) |
+| **pixelcore** (xikhar) | MIT | Lit pixel art in code: stills, loops, small games, character sheets (`guides/tools/pixelcore.md`) |
+| **playbanana3** (xikhar) | MIT | One picture turned into a small 3D set you can orbit and relight (`guides/tools/playbanana3.md`) |
+| **roblox-in-this-town** | MIT | Narrated Roblox story Shorts filmed in Roblox Studio, know-how only (`guides/tools/roblox-in-this-town.md`) |
+| **Scales Blender MCP** (fuckscales) | MIT | A Blender connector that builds, checks and renders a shot (`guides/tools/scales-blender-mcp.md`) |
+| **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
+| **rea** (morluto) | MIT | Not a video tool: how a website or app does what it does, read from its code (`guides/tools/rea.md`) |
+| **archify** (tt-a1i) | Apache-2.0 | Software diagrams built from the real code, played as a walk-through clip for tech explainers and SaaS ads (`guides/tools/archify.md`) |
+| **3dviz-pro-max** (viettranx) | MIT | A catalog of measured 3D decisions for three.js and Blender scenes (`guides/tools/3dviz-pro-max.md`) |
+| **directing-stickman-videos** (kaomei) | MIT (music CC BY 4.0: credit it) | Stickman and whiteboard videos in 20 looks (`guides/tools/directing-stickman-videos.md`) |
+| **explainer-video** (kaomei) | MIT | Explainer, data and launch films drawn in code (`guides/tools/explainer-video.md`) |
+| **GameFactory-3A** (OpenDCAI) | Apache-2.0 (some generators paid, some weights non-commercial) | Game assets and playable scenes from a brief, for a game made or faked in a film (`guides/tools/gamefactory-3a.md`) |
+| **Holo Card Studio** (EverettFish) | MIT (sample art excluded) | Foil and lenticular collectible cards in Blender and the browser (`guides/tools/holo-card-studio.md`) |
+| **OpenMotion** (nexu-io) | Apache-2.0 | A motion-film studio with agent skills for directing, recreating and editing (`guides/tools/openmotion.md`) |
+| **pixelfx** (patch-gg) | MIT (its gallery font is not) | Ready-made pixel effects with acting: fire, magic, impacts, weather, UI (`guides/tools/pixelfx.md`) |
+| **Scenario** | Paid connector, free skills | Many paid AI models in one connector, plus free expert skills; price stated first (`guides/tools/scenario.md`) |
 | **dream-loop** (achimala) | MIT | Not films on its own: the build-to-a-target-picture loop with a blind judge, for any built 3D or code shot (`guides/tools/dream-loop.md`) |
 
 ## Connectors and helper skills around the film

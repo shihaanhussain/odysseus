@@ -53,3 +53,5 @@ A finished film (package approved, or its delivery gate ingested) is scored: 100
 ## How links are known
 
 Every link says how it is known: seen (1.0), inferred (0.95 to 0.55) or unsure (0.1 to 0.3), and its source. Ids are the kind plus a normalised key (numbers, times and paths taken out of faults, so "jitter at 12.3 s" and "jitter at 40 s" are one fault); `alias` teaches two names. A newer fix supersedes an older one, which stays as history. Nothing private goes in: emails and file paths are taken out of every label.
+
+**For Obsidian:** `megamind.mjs export --canvas [file]` writes the graph as a JSON Canvas: a column per kind (faults, fixes, lessons, styles, tools), most-seen first, each link named by its relation. Idea from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) (MIT).

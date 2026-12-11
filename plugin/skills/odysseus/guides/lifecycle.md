@@ -9,7 +9,7 @@ Names in `code` are styles in this library. Guides named here are in `guides/`.
 To keep track, make one folder per video with `node scripts/project.mjs new "title"`; `project.mjs status` shows which stages are done and `project.mjs next` says what to do now. `examples/project-molasses/` is a first video taken through stages 0 to 7; `examples/project-launch/` is the real launch film taken through all 21 stages.
 
 <!-- contents -->
-**Contents:** Stage 0. What is it for? · Stage 1. Idea · Stage 2. Research · Stage 3. Plan · Stage 3c. Rights and safety · Stage 4. Script · Stage 5. Storyboard · Stage 6. Look · Stage 7. Camera · Stage 8. Light · Stage 9. Make · Stage 10. Edit · Stage 11. Sound · Stage 12. Finish · Stage 12b. Test screening · Stage 13. Package · Stage 14. Publish · Stage 15. Promote and distribute · Stage 16. Measure and learn · Stage 17. Make money · Stage 18. Archive and reuse · Run it with agents · The short version · The loop
+**Contents:** Stage 0. What is it for? · Stage 1. Idea · Stage 2. Research · Stage 3. Plan · Stage 3c. Rights and safety · Stage 4. Script · Stage 5. Storyboard · Stage 6. Look · Stage 7. Camera · Stage 8. Light · Stage 9. Make · Stage 10. Edit · Stage 11. Sound · Stage 12. Finish · Stage 12b. Test screening · Stage 13. Package · Stage 14. Publish · Stage 15. Promote and distribute · Stage 16. Measure and learn · Stage 17. Make money · Stage 18. Archive and reuse · Run it with agents · The short version · The loop · A team per stage
 <!-- /contents -->
 
 ## Stage 0. What is it for?
@@ -374,3 +374,14 @@ Purpose, idea, research, plan, rights, script, boards, look, camera, light, make
 ## The loop
 
 The last stage feeds the first stage of the next video. For a channel, run the stages inside the content loop (`guides/loop.md`, `scripts/loop.mjs`): each video tests one change, the numbers come in at 2, 7 and 28 days, and the formula keeps what wins.
+
+## A team per stage
+
+Board, look, make and sound each host craft agents (the director, costume, makeup, VFX, score, voice, song and the rest) when the film needs them. They work on separate sheets, so they can work at the same time.
+
+- `node scripts/agents.mjs team <stage> <folder>` (or `agents.mjs go <folder> --team`) lists the stage's own agent and every craft that applies, one brief each, to start at once in their own chats or subagents.
+- Each department is locked by the chat that took it: a second chat on the same department is refused, the others stay free.
+- The stage is handed in once, when `agents.mjs tree <stage>` shows every sheet closed; the watchdog reviews once, after all of them.
+- In make: the pilot shot goes first and alone, and the maker approves it. Then free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time, with the price said and `spend.mjs --check` run on the batch total first.
+
+Built from: [Yeachan-Heo/oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (MIT): a team of agents started together on one task, each with its own lane, joined at one review.

@@ -66,3 +66,7 @@ Paths in a tool's arguments (a project folder, a film) are read from the folder 
 ## What it is not
 
 It is not the skill. The rules, the stages, the stops and the craft live in `SKILL.md` and the guides, and a model that only sees these six tools knows none of them. For making a film, give the host the skill; use the server for the quick jobs it names, or alongside the skill where a host prefers tools to commands.
+
+## Long sessions: keeping the chat small
+
+Odysseus scripts print a short summary and write long logs (renders, audits, frame lists) to a file, with the path printed (SKILL.md, core rules). For very long sessions, a free add-on can keep tool output out of the chat as well: [mksglu/context-mode](https://github.com/mksglu/context-mode) (Elastic-2.0: free to use, not to resell as a service) or RTK. Optional; `tokens.mjs tips` shows when render or audit stages are the heavy ones.

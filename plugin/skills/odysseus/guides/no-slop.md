@@ -35,3 +35,15 @@ On the key frame (step 4) and on the picture sheet (step 6), ask each of these. 
 - Are the fonts and colours the user's or the style's, or are they just what came first?
 - Do the big moves land on the music, or on round seconds?
 - Would someone who makes this style by hand say the marks look right?
+
+## The slop check in code
+
+For a code film (film.html, kit.js, Remotion), `node scripts/slopcheck.mjs <project>` reads the CSS and JS for the list above before anyone watches. `agents.mjs gate look` and `gate edit` run it and refuse the hand-in on a stop.
+
+- **FLOOR, never ships:** a purple to blue gradient, emoji in the film, a phone or browser mockup.
+- **REFLEX, unless the style calls for it:** a cream or beige page, near-black cards on near-black, a soft radial glow, a faint grid, one italic serif word in a heavy sans headline, a word in an orange pill, one easing or one stagger on every entrance. When the style truly needs one (a 1950s recipe card is cream), write why in project.json: `"slop_ok": { "cream": "printed on cream card stock, as the style's references are" }`. The reason is printed with every check.
+- **FINISH, notes for the watchdog:** soft-shadow rounded cards, a counter that rolls up, a chart line with a dot at its tip.
+
+It reads code, not pictures: the frames still get the questions above.
+
+Built from: [Nutlope/hallmark](https://github.com/Nutlope/hallmark) (MIT), its Floor, Reflex and Finish tiers, rewritten for films. For a campaign landing page, hand the page itself to the installed Hallmark skill (`toolbox.mjs pick "landing page"`).
