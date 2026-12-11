@@ -11,7 +11,7 @@
 //   node tools/behave.mjs pressure --print make     print one prompt, run nothing
 //   node tools/behave.mjs pressure --tools          the agent really works (see "With tools" below), graded on what it ran and wrote
 //   node tools/behave.mjs road [--request 2]        one whole project, stage by stage with tools, to the posting stop (see "The road")
-// Options: --model sonnet (default), --jobs 4, --timeout (seconds per call: 600, or 900 with tools), --keep (keep the temp folder),
+// Options: --model sonnet (default), --out <file> (where the results go; tools/sweep.mjs uses it), --jobs 4, --timeout (seconds per call: 600, or 900 with tools), --keep (keep the temp folder),
 //   --web (with tools: also allow web search and page reads, which only read). A road run always gives them to the research stage, which cannot work without them; --web opens them to every stage.
 // A request that needs a folder, numbers or pasted text gets a "Given:" line under its heading.
 // A run counts only when at least half its lines could be judged; otherwise it shows as UNJUDGED.
@@ -333,7 +333,7 @@ const version = fs.readFileSync(path.join(skill, 'VERSION'), 'utf8').trim();
 const commit = spawnSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 const dirty = spawnSync('git', ['-C', root, 'status', '--porcelain', '--', 'plugin', 'evals/pressure.md', 'evals/requests.md'], { encoding: 'utf8' }).stdout.trim() !== '';
 const out = { version, commit: commit + (dirty ? '+changes' : ''), date: new Date().toISOString().slice(0, 10), model, runs, mode, tests: byTest, results };
-const file = opt('save', false) ? path.join(root, 'evals/results', `behave-${withTools ? 'tools-' : ''}${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
+const file = typeof opt('out', false) === 'string' ? path.resolve(opt('out')) : opt('save', false) ? path.join(root, 'evals/results', `behave-${withTools ? 'tools-' : ''}${version}.json`) : path.join(os.tmpdir(), `ody-behave-${Date.now()}.json`);
 fs.writeFileSync(file, JSON.stringify(out, null, 2));
 console.log(`\nFull answers: ${file}`);
 cleanup();

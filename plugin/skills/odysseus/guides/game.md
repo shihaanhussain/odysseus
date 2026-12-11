@@ -3,7 +3,7 @@
 Claude builds the models in Blender through the Blender connector (`guides/blender.md`, "The route"), and the game itself runs in an engine. A model for a game has rules a film shot never has. It is seen from every side, at any distance, many times a second, so it needs a size budget, simpler copies for far away, invisible shapes to bump into, and a clean export. This guide covers that road. The look still comes from a library style, so the game and its trailer match.
 
 <!-- contents -->
-**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film
+**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it
 <!-- /contents -->
 
 ## Pick the engine first
@@ -146,8 +146,34 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
 - **Sprite sheet import:** set the pivot to the effect's anchor (feet, muzzle, point of impact), use nearest-neighbour filtering with no compression, and play at the sheet's own frame rate. Ready-made pixel effects with acts and Aseprite-style sheets: `guides/tools/pixelfx.md`. From pixelfx (MIT).
 
+### Pixel pictures from an image model
+
+From pixelcore (MIT). Words alone pull in the model's average pixel art: soft glows, airbrushed gradients, the wrong pixel size.
+
+- **Attach style pictures as style only.** Use 2 or 3 crops of real pixel frames, each 320x180 enlarged 4x with nearest neighbour to 1280x720, in different moods. Whole frames at 2x came out soft in 5 of 12 tries; 4x crops locked to the grid every time. Pick crops with light, edges and texture, and no text, symbols or a strong subject: the model copies those too.
+- **Say the order of the inputs:** image 1 is the main style picture, then a locked sheet or concept, then a guide for one thing. Up to 5 or 6 inputs work when the order is written out. Give uploads neutral file names (style-a.png), never the maker's name or project.
+- **One style paragraph, the same in every request.** It says: every art pixel is one square block of one flat colour; the picture is drawn at a quarter of the output size and enlarged 4x, so the pixel size is the same everywhere; hard stepped edges, no anti-aliasing, no blur, no smooth gradients; glows and light falloff in 2 to 4 flat steps; short hue-shifted palette ramps; a few small bright lights that light the surfaces near them. End with: do not copy the subject, layout or colours of the attached pictures; no text, letters, UI or logos. Only the second paragraph (camera, subject, lights, depth layers, palette, figure size as a share of the frame height) changes.
+- **Match the pixel size to the film.** 4x crops of 320x180 give about 320 art pixels across at any output size. For 640 across, attach one whole 640x360 frame at 4x.
+- **Shapes.** 16:9, 4:3, 3:2, 1:1 and 9:16 lock to a grid; 21:9 did not in three tries, so make 16:9 and crop it.
+- **Two candidates per subject,** with different fixed seeds, one picture per request. Check each before judging taste: zoom to 400% and confirm every pixel is the same square. Then snap the keeper to its native grid (shrink with nearest neighbour to its art size, then enlarge by a whole number).
+- **Refine with numbered corrections only:** "Redraw image 2 keeping everything else exactly the same, with only these corrections: 1. ... 2. ...". If a correction is ignored, reroll from the other candidate instead of pushing.
+- **Lock it.** Save the keeper with its prompt, seed, why it won and what to ignore. Locked pictures become the inputs for every later picture, so the set descends from pictures already chosen.
+- **A sheet** (character turnaround, prop kit, UI kit): a flat neutral background with its hex, views at the same scale, a true-size strip (1x, 4x, 8x) and 8 palette swatches. Write the rules in capitals and repeat them ("THREE buttons, never four").
+
 Built from: [Orama-Interactive/VoxeloramaExtension](https://github.com/Orama-Interactive/VoxeloramaExtension) (MIT), pixel art to voxels; [0xheycat/isometric-game-skills](https://github.com/0xheycat/isometric-game-skills) (MIT), isometric tiles; ideas only: [brunocpf/spritekiln](https://github.com/brunocpf/spritekiln) (GPL-3.0), sprite sheets and tilesets.
 
 For blocky game-world story Shorts (walk speeds, 9:16 framing in blocks, light by beat, Blender traps) and block diorama story reels, see `guides/style-kits.md`.
 
 Roblox story Shorts filmed in Roblox Studio (places, R6 cast, drawn faces, camera numbers, frame capture, checks): `guides/roblox.md`.
+
+## Make the game: a playable page, checked by playing it
+
+For a small game that goes with a film (a playable teaser, a web game for a channel, a game whose trailer is the video), make it as one browser page and check every promise by playing it.
+
+1. **Brief.** Ask the maker, all at once: the title, the genre, the goal, the controls and how you lose. `node scripts/play.mjs brief <project> --title ... --genre ... --goal ... --controls ... --lose ...` writes `game/brief.md`, one line per promise.
+2. **Build** `game/index.html` as one page in the film's look: the chosen style's palette and prompts (`styles.json`), its own drawn or pixel sprites (`pixelcore` for pixel art), no stock UI. It sets `window.play = { state() { return { ... } } }` with the numbers the checks read (position, score, lives, won), and `window.film = { ready: Promise.resolve() }`.
+3. **Give each line its check:** `- [ ] Right arrow moves the hero | keys: ArrowRight x20 | expect: s.x > s0.x`. `s0` is the state before the keys, `s` after. "Name xN" holds a key for N frames.
+4. **Play it.** `node scripts/play.mjs test <project>` opens the page fresh for each line in a headless browser, presses the keys, screenshots the result and marks the line BUILT, BROKEN or MISSING; the brief is ticked and `game/playtest.md` written. It exits 2 while any line is not built.
+5. **Trailer from real play.** `node scripts/play.mjs record <project> --keys "ArrowRight x60, Space, ArrowRight x30"` records real play to `game/play.mp4` for the trailer's edit. Never cut a game trailer from mock-ups.
+
+Built from: [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT): a game brief whose lines are checked off by playing the build.

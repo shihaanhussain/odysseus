@@ -18,7 +18,7 @@ node scripts/rank.mjs --idea "why bridges collapse" --for youtube --goal explain
 ```
 
 <!-- contents -->
-**Contents:** What a director decides · Write the vision first · Direct the story order · Direct the camera · Direct time · Direct every second: keep them watching · Direct people · Directed like... · Before you shoot or generate · No slop in direction · Levels
+**Contents:** What a director decides · Write the vision first · Direct the story order · One picture per idea · Direct the camera · Direct time · Direct every second: keep them watching · Direct people · Directed like... · Before you shoot or generate · No slop in direction · Levels
 <!-- /contents -->
 
 ## What a director decides
@@ -67,6 +67,31 @@ Rules for any order that is not a straight line:
 - **Label every timeline:** a date, a colour, a texture or a place. A viewer who is lost leaves.
 - **Plant before you pay.** The fact that explains the ending must be visible earlier. A twist that hides information is a cheat.
 - **The ending re-reads the opening.** Bring back the first shot, so the viewer sees it with new eyes.
+
+## One picture per idea
+
+Before a beat is drawn, write it as one sentence: "The viewer sees [object] do [action] in [place], which shows [idea]." If the sentence will not come, the beat has no picture yet; it has words.
+
+**The two-second test.** Hide every word on screen and watch the beat for 2 s. If the idea still reads, the picture works. If it reads only through the words, find a picture.
+
+| The idea | A picture that carries it |
+|---|---|
+| Cause and effect | A path with something travelling along it, from the cause to the result |
+| A against B | A split stage, or the two things side by side at their true sizes |
+| Growth | A line or a rising object, with a label riding its tip |
+| Money | Money flowing into and out of containers |
+| A place or a route | A map with the route drawn and a pin |
+| Layers | A stack pulled apart along one axis |
+| Software | A screen being typed on, then a move to the cursor |
+| Chance or compounding | Many marks dropping into bins, with fixed random numbers so every render is the same |
+
+The style decides the material: in clay the route is a rolled snake of clay, in paper a torn strip, in a code film a drawn line. The table gives the picture; the look gives what it is made of.
+
+### Keep the picture changing for a reason
+
+The picture changes every 2 to 3 s, and every change has a reason. Use at least four of these devices in each beat, mixed: a body action, a change of place, a visual metaphor, a diagram or arrow, particles or light, a camera move, a foreground wipe, a match cut, a touch from a large object. An arrow joins two real objects on screen, never two words floating in space.
+
+From explainer-video and stickman-video-director (MIT).
 
 ## Direct the camera
 

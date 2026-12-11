@@ -53,6 +53,7 @@ node scripts/loops.mjs schedule .                               # the one line f
 - **Cadence floor.** No loop runs more than once a day unless the maker set it at `add` with `--fast`. Evolve can never go faster than daily on its own. A cron line counts as faster than daily when it names more than one minute or hour.
 - **Credits and posting are held.** A loop never spends a credit and never posts, schedules or uploads. A step that would (`spend.mjs --add`, anything with `--approve`, `--upload`, `--post` or `--yes`, `publish.mjs` beyond its plan and check, `critic.mjs run`) is not run. It is held and listed for the maker at the next wake, and `loops.mjs clear` empties the list once the maker has dealt with it. A brief job holds the same way: `report --hold "what, and why"`.
 - **Only this skill's scripts run.** A pre-stage or script job naming anything else is refused at `add`. Anything outside the skill goes in a brief, where the agent's usual rules apply.
+- **One run at a time, work only on news, a card to resume from.** Each run holds a lease (`.leases/loop-<name>.json`), so a second chat or scheduler is refused while it runs. A loop added with `--watch "<files>"` skips with one line when its watched files are unchanged or a step waits on the maker (`--force` runs anyway), and a held job is never held twice. Every run rewrites `loops/<name>/card.md`. See `guides/long-runs.md`.
 
 ## Starter loops
 

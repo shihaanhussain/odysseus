@@ -58,7 +58,8 @@ if (str('price')) {
 const d = pos[0]; if (!d || !fs.existsSync(pj(d))) { console.error('spend.mjs <project folder> --cap | --check | --add  (a folder with project.json)'); process.exit(1); }
 const p = JSON.parse(fs.readFileSync(pj(d), 'utf8')), unit = str('unit') || 'credits', save = () => fs.writeFileSync(pj(d), JSON.stringify(p, null, 2) + '\n');
 if (str('cap')) { p.caps = { ...(p.caps || {}), [unit]: num('cap') }; save(); console.log(`Cap set: ${num('cap')} ${unit} for this project.`); process.exit(0); }
-if (str('check')) { const [ok, s] = verdict(p, num('check'), unit); console.log(s); process.exit(ok ? 0 : 2); }
+// a check that passed is noted for the guard hook (toolguard.mjs), which lets the paid call through for ten minutes
+if (str('check')) { const [ok, s] = verdict(p, num('check'), unit); console.log(s); if (ok) { try { const st = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: num('check'), unit, session: process.env.CLAUDE_CODE_SESSION_ID || '' })); } catch {} } process.exit(ok ? 0 : 2); }
 if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), date: new Date().toISOString().slice(0, 10), ...(str('quoted') ? { quoted: num('quoted') } : {}) };
   p.spend = [...(p.spend || []), row]; save();
   if (row.tool) try { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.appendFileSync(LEDGER, JSON.stringify({ ...row, project: path.basename(path.resolve(d)) }) + '\n') } catch { }   // the price memory; a read-only brain only loses the memory

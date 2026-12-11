@@ -36,6 +36,8 @@ When the maker asks for a total before the tool's own estimate can run, quote fr
 
 For "redraw" (`parts/make.md`, "Bring your own art"), use an image model that takes a reference image and keeps its shapes: GPT Image 2 (in ChatGPT or through its API), Google's Nano Banana image model (in Gemini or Flow, which also takes several references), or a restyle tool that keeps the layout (Magnific's restyle, Flux Kontext). Give the maker's drawing as the reference, not as a loose "inspired by". Make one picture, compare it with the drawing side by side, and only then the rest. To move it, animate the approved picture with an image-to-video model from the table above, or cut it into parts and move them in code (free, and the shapes never drift).
 
+**A painted layout as the reference.** For a map, a set from above or a room plan, paint flat colours, one per kind of thing, and write the legend into the prompt ("grey: bare rock ridges; dark green: dense forest"). Ask that every region keep its place, size and shape, and that the rough painted edges become natural edges. Use the same legend every time, so one file holds the brush colours, the prompt lines and anything that reads the layout back. Ideas only, from terrabanana.
+
 ## A camera-reference video (a recorded 3D move the model copies)
 
 Checked 2026-12-09 in the connectors' own model lists. This is the "block it with cubes, record the camera, let the model copy the move" method (study #6).
@@ -51,6 +53,17 @@ Checked 2026-12-09 in the connectors' own model lists. This is the "block it wit
 The whole route, step by step with its real prices: guides/ai-video.md, "Camera reference"; the move itself comes from `scripts/blockout.mjs`.
 
 Without a reference video, the fallback is a start frame plus one written camera move (Seedance's `cameraMotion` values such as `orbitLeft` or `pushIn`), which is less exact.
+
+## Depth, normals and masks from one picture
+
+Some image models also return maps of a picture: depth, surface normals, an object or region mask, and the background with the front objects removed. Paid: Nano Banana 3 on fal, through its dense-perception and layer-decomposition endpoints, one call per map (4 calls for a picture plus depth, normals and one mask). Free: a depth template in ComfyUI on this computer (`guides/local-ai.md`); it gives gray depth with no scale, which is enough for a small move.
+- **Ask for what the shot needs, no more:** depth always, normals for sharp edges and light, a mask only where something has to be separated.
+- **Say what depth means here.** For a view straight down, depth is height: the highest ridges are nearest. Tell the model that height comes from the shape of the land, never from how light or dark a patch is (white ground can be low, dark trees can be high), or the map copies the colours.
+- **Read masks from the picture that was made,** not from the layout given to the model: the model decides where the shore and the river really are.
+- **Mind the input limit.** One endpoint refuses inputs over 20 MB; recompress to JPEG under 19 MB first.
+- **Keep the seed** with every map, so a redo matches.
+
+Ideas only, from terrabanana; map list from playbanana3 (MIT).
 
 ## Comparing models fairly
 

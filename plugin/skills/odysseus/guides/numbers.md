@@ -41,7 +41,11 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Easing | An entrance is 30 to 50% longer than its exit; a stagger totals under 500 ms; a close is quicker than an open (250 ms open, 150 ms close for a menu; 400 in, 350 out for a panel); overshoot on entrances only | eye (motion designer) |
 | Arrival | An object arriving from oversize starts about 3.5 times its final size; it decelerates to land and accelerates to leave; cut on motion, never on rest | eye |
 | Loop periods | Every period divides the loop (12 s: 1, 1.5, 2, 3, 4, 6, 12); scrolls move whole repeats; randomness is a fixed function of the element's index; the loop point sits in a hold; the ends are never crossfaded | `review.mjs --loop` |
+| Held steps in a loop | A part that turns in held steps takes a whole number of frames per step: fps × seconds per turn ÷ steps is whole (one turn in 6 s at 30 fps works at 20, 30, 36, 45 or 60 steps, not 16, 24, 32 or 48). Holds that differ by one frame read as a stutter. From pixelcore (MIT) | `review.mjs --loop`; eye at normal speed |
+| A one-time event in a loop | A change that happens once (lights on, a door opening) snaps back at the seam. Roll it (each instance on its own offset cycle, so the total stays constant), hide the reset behind a passing figure, a flash or a cut, or have a character act it each loop while the state never changes. From pixelcore (MIT) | `review.mjs --loop` |
 | Motion blur | 8 sub-frames, 180° shutter; it costs about 2.2 to 2.5 times the render time, so A/B the fastest 5 s first | eye |
+| Build order inside a beat | The ground first (0 to 0.3 s), the main shape by about 1.6 s, the highlight on its spoken word (1.6 to 2.4 s) with its sound, then a hold of 0.8 to 1.2 s. Nothing is on screen before the voice names it. From explainer-video (MIT) | `match.mjs`; eye |
+| Camera breath in a code film | A slow push of about 5% across a shot; a punch of 4 to 5% over about 0.3 s on a cut that matters; a shake of about 3 px for 0.15 s on an impact; drift under 10 px. Never the same push on every shot. From explainer-video (MIT) | eye; `motioncheck.mjs` for the drift |
 
 ## Sound
 
@@ -54,6 +58,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A hit on a music beat | Lands at 0 ms on hard hits; an entrance may lead the beat by 40 to 190 ms | `cues.mjs` |
 | The model's own clip audio | Never the soundtrack | eye (sound designer) |
 | Starting mix for a narrated code film | Voice at full level; music about 18 dB under; room sound about 23 dB under; each sound effect about 11 dB under. Music fades in over 0.45 s and out over 1.15 s; effect tails fade over 0.08 s. The loudness and music lines above still decide. From stickman-video-director (MIT) | `mix.mjs --check` |
+| Gain per layer in a code mix (linear, 1 = full) | A sound file from a library 0 to 1; a built-in synthetic accent 0.3 or less; ambience and music 0.2 or less. From stickman-video-director (MIT) | `mix.mjs --check`; eye on the cue list |
 
 ## Words on screen and safe areas
 
@@ -68,6 +73,9 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Digits in speech | Numbers are written as words in the voice script and as digits on screen | `say.mjs`; `script.mjs --check` |
 | A word repeated | No word twice within six words of narration unless it is the subject | eye (writer) |
 | Text size floor | Web body 14 px or more; slide body 24 px or more; a 1080-wide phone image body 36 px or more, labels 28 px or more; contrast 4.5:1 or more. For video, also watch at 360 px wide: titles of about 24 to 40 px and key copy of about 14 to 18 px at that size are starting points, not pass lines (from huashu-design, MIT; OpenMotion, Apache-2.0) | eye; `ocr.mjs` |
+| Words on words | Two pieces of text that are both at least about half visible may not overlap by more than a third of the smaller box. A stamp meant to sit on its word is the exception; fading text is ignored. Check at least 8 times per shot, in both shapes. From explainer-video (MIT) | `ocr.mjs --overlap --fps 8`; eye for a stamp |
+| Words per beat | One main phrase or number and one short line; no tiny all-caps tags unless the look is a terminal or a broadcast screen. From explainer-video (MIT) | eye (caption designer) |
+| Caption grouping in a stick-figure film | A new caption at a pause of 0.4 s, or at 8 words, 3.5 s or 58 characters, whichever comes first. From stickman-video-director (MIT) | eye; `captions.mjs --check` for length, timing and bad breaks |
 
 ## Script and pace
 
@@ -78,6 +86,8 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A beat | 6 to 12 s spoken, one picture, one idea; 45 to 60 s is 6 to 8 beats | `coldread.mjs` |
 | A hook | Reads with the sound off in the first 3 s; under 8 words when it is text; the result or the subject is visible in the first second | `coldread.mjs`; eye on frame 0 |
 | A code film's end | A loop closes 1.2 s after the last word; nothing is still moving when a scene ends | eye |
+| A guide track before the voice | A silent track at about 2.6 words a second; each clause gets time by its share of the letters. Build on it, then re-time everything to the real voice once it exists (the voice is never re-timed to the guide). From stickman-video-director (MIT) | `sounddesign.mjs script` (times "pending alignment"); `pace.mjs` |
+| Tension in a suspense film | Every 1 to 2 minutes a new question or threat, and a payoff for an old one | eye (writer); `coldread.mjs` |
 | Facts | Two sources for every fact in a history or science piece, opened on the day, with a "left out" list for what could not be backed | `facts.mjs --check`; `sources.mjs` |
 
 ## Make (AI pictures and clips)

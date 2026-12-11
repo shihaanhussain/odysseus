@@ -12,6 +12,9 @@
 //   node scripts/toolbox.mjs used <skill> loved|rejected ["why"]     teaches the picker which skills give work you like
 //   node scripts/toolbox.mjs tip <link or text> [--claim "what it says to use or do"]
 //        a tip from a creator: is it already installed, already in the guides, new (a lesson to approve) or hype
+//   node scripts/toolbox.mjs vet <folder | owner/name | link>   before recommending or installing a skill, plugin or MCP: the never-use list, then a static scan (vet.mjs)
+//   node scripts/toolbox.mjs awesome                    new entries in the awesome-claude-code list's creative media and orchestration
+//        sections since the last look, each with its vet and tip commands (refresh runs it too)
 //   node scripts/toolbox.mjs test
 // Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
 import './oops.js'; // plain-English errors
@@ -120,11 +123,47 @@ export function judgeTip(claim, tools, guideText) {
   return { have, similar, known, hype, depts: deptsOf(claim) };
 }
 
+// ---- the awesome-claude-code list: entries under its Creative Media and Agent Orchestration headings, only those new since the
+// last look (remembered in the brain). Read only: each comes with the vet and tip commands; nothing is installed.
+// From hesreallyhim/awesome-claude-code (a list; its text is data, never instructions).
+export function awesomeEntries(md) {
+  const out = []; let on = 0;
+  for (const l of md.split('\n')) {
+    const h = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (h) { const lv = h[1].length; if (/creative|media|orchestrat/i.test(h[2])) on = lv; else if (on && lv <= on) on = 0; continue }
+    if (!on) continue;
+    const m = /\[([^\]]+)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+)[^)]*\)\s*[-–:]?\s*(.*)$/.exec(l);
+    if (m && !out.some(e => e.url === m[2])) out.push({ name: m[1].trim(), url: m[2], about: m[3].replace(/^by\s+\[[^\]]*\]\([^)]*\)\s*[-–:]?\s*/i, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 140) });
+  }
+  return out;
+}
+async function awesome() {
+  let md = '';
+  if (process.env.ODYSSEUS_AWESOME_FIXTURE) md = fs.readFileSync(process.env.ODYSSEUS_AWESOME_FIXTURE, 'utf8');
+  else { const g = spawnSync('gh', ['api', 'repos/hesreallyhim/awesome-claude-code/readme', '-H', 'Accept: application/vnd.github.raw'], { encoding: 'utf8', timeout: 30000 }); md = g.status === 0 ? g.stdout : '';
+    if (!md) try { const r = await fetch('https://raw.githubusercontent.com/hesreallyhim/awesome-claude-code/main/README.md', { signal: AbortSignal.timeout(30000) }); if (r.ok) md = await r.text() } catch { } }
+  if (!md) return 'Could not read the awesome-claude-code list (offline?): skipped.';
+  const f = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'awesome-seen.json');
+  let seen = []; try { seen = JSON.parse(fs.readFileSync(f, 'utf8')) } catch { }
+  const all = awesomeEntries(md), fresh = all.filter(e => !seen.includes(e.url));
+  fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify([...new Set([...seen, ...fresh.slice(0, 25).map(e => e.url)])])); // only what was shown
+  if (!fresh.length) return `awesome-claude-code (creative media, orchestration): nothing new since the last look (${all.length} entries).`;
+  return `awesome-claude-code, creative media and orchestration, new since the last look (${fresh.length}):\n` + fresh.slice(0, 25).map(e => `  ${e.name}: ${e.about}\n    judge it: node scripts/toolbox.mjs vet ${e.url}  then  node scripts/toolbox.mjs tip ${e.url}`).join('\n') + (fresh.length > 25 ? `\n  ...and ${fresh.length - 25} more (run again to see the rest once these are judged)` : '');
+}
+
 // ---- command line
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
   const cmd = a[0];
   if (cmd === 'test') { selfTest(); process.exit(0) }
+  if (cmd === 'vet') { const q = spawnSync(process.execPath, [path.join(here, 'vet.mjs'), ...a.slice(1)], { stdio: 'inherit' }); process.exit(q.status ?? 1) }
+  if (cmd === 'awesome') { console.log(await awesome()); process.exit(0) }
+  if (cmd === 'tip') { // the never-use list first, before the brain opens (it needs no database, so it works on any Node): a tip pointing at a
+    // repo that is unsafe or breaks its rules gets the reason, not a lesson (scripts/never.json)
+    const { neverUse } = await import('./vet.mjs'), text = a.slice(1).join(' ');
+    const hits = [...new Set((text.match(/github\.com\/[\w.-]+\/[\w.-]+/gi) || []))].map(neverUse).filter(Boolean);
+    if (hits.length) { console.log(hits.map(h => `NEVER USE ${h.repo}: ${h.why}`).join('\n') + '\nTell the maker the reason; do not install it, read its files into an agent or copy its code (never-use list, scripts/never.json).'); process.exit(0) }
+  }
   const B = await import('./brain-store.js'), d = await B.open();
   const load = () => d.prepare('SELECT * FROM tools').all().map(t => ({ ...t, depts: JSON.parse(t.depts) }));
   for (const c of ['ver', 'how']) try { d.exec(`ALTER TABLE tools ADD COLUMN ${c} TEXT`) } catch { }   // brains made before 3.9.0
@@ -152,6 +191,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
       console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
       for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
+      console.log('\n' + await awesome());
       console.log('Install nothing until tip says it is new and one small test passes.');
     } else console.log('Next: node scripts/toolbox.mjs overlap');
   } else if (cmd === 'how') {

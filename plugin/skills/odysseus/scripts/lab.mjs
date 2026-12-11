@@ -2,7 +2,7 @@
 // The Lab ("professor mode"): one spectacular reference taken apart like a scientist would (guides/lab.md). Observe with
 // measures, never from memory; hypothesise with evidence (DATA or GUESS on every claim); experiment against the reference
 // with stated tolerances; exceed it; plan the road; learn into Megamind through its tray (nothing is remembered before the
-// watchdog's yes). Web pages and site animations go to the installed reanimate skill instead.
+// watchdog's yes). Web pages, site animations and one element copied exactly go to framestudy.mjs instead.
 //   node scripts/lab.mjs <link|video|image|folder of frames> [--from s --to s] [--out folder] [--fps 30] [--text-fps 2] [--project <folder>]
 //        observe + hypothesise: lab/measures.json, motion.json, motion.png and LAB.md in the out folder (default <name>-lab)
 //   node scripts/lab.mjs test <lab folder> <shot n> <our attempt.mp4>   every measure beside the reference: gap, pass or MISS (exit 2)
@@ -249,7 +249,7 @@ const readWords = f => { try { return (rd(f).transcription || []).map(t => ({ w:
 // ---------------------------------------------------------------- 1. observe and 2. hypothesise
 async function observe(src) {
   const isUrl = /^https?:\/\//.test(src); if (!isUrl && !fs.existsSync(src)) fail('Give a link, a video, an image or a folder of frames.');
-  if (isUrl && !/youtu|tiktok|instagram|vimeo|x\.com|twitter|facebook|reddit|\.(mp4|mov|webm)(\?|$)/i.test(src)) say('This looks like a web page, not a video. Web pages and site animations: the installed reanimate skill clones them frame by frame. Studying it as a video anyway.');
+  if (isUrl && !/youtu|tiktok|instagram|vimeo|x\.com|twitter|facebook|reddit|\.(mp4|mov|webm)(\?|$)/i.test(src)) say('This looks like a web page, not a video. Web pages and site animations: framestudy.mjs capture records them frame by frame on a virtual clock (guides/frame-study.md). Studying it as a video anyway.');
   const name = (isUrl ? 'reference' : path.basename(path.resolve(src)).replace(/\.[^.]+$/, '')).replace(/[^\w-]+/g, '-');
   const out = path.resolve(str('out') || name + '-lab'), lab = path.join(out, 'lab'); fs.mkdirSync(lab, { recursive: true });
   const B = await import('./brain-store.js'); if (!B.sqliteOk()) fail('The Lab needs Node 22.5 or newer (node:sqlite).');

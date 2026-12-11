@@ -162,6 +162,8 @@ Give the light a small arc, like a character.
 
 Keep one light motif if you can (a lantern, a window, a sign) and change it three times: `light-motif-object`.
 
+**Vary the light by act, not the look.** In a film of several acts, each act may get its own light (daylight gallery, then a dark room, then dawn), while the style, palette family and line stay the same. Changing the look itself between acts reads as a different film. From explainer-video (MIT).
+
 ## Keeping shots consistent
 
 Write a light card for each scene and paste it into every prompt of that scene:
@@ -275,6 +277,19 @@ Fill is a hemisphere light, ground #4a3a2a at 0.5, ACES Filmic at exposure 1.0. 
 - **Dark studio product** (`metal-strip-reflections`): three rect-area lights sized in metres (key 1.2 × 1.8, fill 2.0 × 1.2, rim strip 0.4 × 1.6), key to fill about 3:1; RoomEnvironment 0.15 for the small reflections between panels; background a vertical gradient #0d0f12 to #1c2026; bloom threshold 1.3 so the panels stay shapes. Turn the product 360°: no edge may merge into the background.
 
 From 3dviz-pro-max (MIT).
+
+**Neon rain night in code** (`neon-noir`, `rain-night-light`, `neon-sign-light`, `cyberpunk`, `cyberpunk-neon`). AgX, exposure 0.82.
+- **Bloom only on what is truly bright:** threshold 1.0, strength 0.32, radius 0.7, so only tubes, lamps and their reflections bloom. A faint horizontal streak from the brightest cores, about 6 %, tinted blue.
+- **Keep neon coloured.** Plain AgX turns saturated tubes white too early. Tone-map the brightest channel alone, scale the colour by it, and blend 45 % of that into the normal result: only the hottest cores go white.
+- **Fog:** the first 14 m clear, then height fog, density 0.0022 at street level, thinning by 0.028 for every metre up, never over 98.5 %. Fog colour is the sky's horizon colour. Mist near the street is up to 18 % brighter (neon-lit), fading over the first 35 m of height. Rain thickens it by about a third.
+- **Haze round far lights:** mix in a blurred copy of the frame by 1 − e^(−0.006 × distance in metres), at most 16 %. Far signs soften; near ones stay sharp.
+- **Sky:** a low cloud deck lit from below by the city. Thick cloud is brighter than thin (0.35 to 1.5 times the haze colour), with magenta, orange and blue glows low at different compass points. Never a black starry sky over a lit city.
+- **Ambient:** environment 0.3, hemisphere 0.12 (sky #4a5a9a, ground #1a1020). Build the environment from a small fake city, not a daytime HDRI: dark box silhouettes, about 260 small glowing panels in the sign colours at 3.5 times brightness, a few warm window strips, white strips over the road. Car paint and wet road then pick up neon, not grey.
+- **Light budget:** every sign glows, but only the 200 or so nearest the camera carry a real point light, re-ranked as the camera moves. The nearest 28 cars get a red tail light (range 7 m) and the nearest 14 a warm headlight (range 16 m); the rest get fake additive beam cones.
+- **Flicker is rare.** Most signs are steady. A few stutter: about every 1.4 s a 28 % chance of a burst, on and off 23 times a second down to 8 %. Others sit dim at 65 % or breathe ±18 % over about 4 s. The sign's light flickers with its tube.
+- **Grade, in order:** chromatic aberration only at the frame edges (growing with the square of the distance from centre), exposure, tone map, S-curve 0.42, teal-blue shadows and slightly pink highlights, saturation 1.12, blacks lifted toward blue (never crushed), vignette 0.42, grain 0.028, strongest in the mid-tones and new every frame.
+
+From cybercity (no licence stated, so ideas and numbers only).
 
 ## Free ways to make light
 

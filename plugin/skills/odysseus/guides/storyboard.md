@@ -54,6 +54,7 @@ CHECK: f384 [0:16.00] her hands are still, the plate not yet down
 - **What changes** inside the shot. A shot where nothing changes is a photo; make sure that is the point.
 - **Arrows** in the drawing: a thick arrow for the camera, a thin one for people and things. A frame drawn inside the frame shows where a push in ends.
 - **A Check** for every animated shot: one frame and one thing anyone pausing there can count or see ("at f72 only the teal seat is still down"). Write it before the shot is made; the maker pauses on it after.
+- **Leaves** for every shot: what the next shot picks up (a pose, an object in a hand, a direction of travel, a camera move). The next shot starts from it, so the join is planned, not found in the edit. From stickman-video-director (MIT).
 
 ## Step 2b. The action sheet: what every object does, and when
 
@@ -155,6 +156,7 @@ Boards can be quick pictures, which also become the first frames for a video mod
 - Write each board's prompt as: shot size and angle, who, doing what, where, the light card (`guides/lighting.md`).
 - Make the widest shot of each scene first. Its picture rules the rest.
 - No paid tool needed: the image makers in chat apps you may already pay for (ChatGPT, Grok and others) are fine for boards. Paste the shot's prompt, save the picture as `shot03.png` in the pictures folder, and run `board.mjs` again.
+- No AI image tool at all: draw or pose the boards in Storyboarder, Krita or Blender Grease Pencil, or run an open image model on your own graphics card (`guides/tools/storyboarder.md` lists them).
 - Rough is fine at this stage. Spend credits on finished frames only after the animatic works.
 - `board.mjs --style <slug>` prints a ready prompt per shot in `shots.md`.
 
@@ -257,3 +259,5 @@ From scenario-labs/skills (MIT).
 - **First video:** a shot list, one line per shot, timed by the words.
 - **Getting good:** drawn boards in the real frame shape, joined by the rules above, and an animatic with a scratch voice.
 - **Pro:** beat boards for the look, a full animatic with music and sound, light boarded, and every paid shot approved from its board first.
+
+**For Obsidian:** `board.mjs script.txt <folder> --canvas` also writes `board.canvas` (JSON Canvas, an open format): the shots left to right, each picture above its lines, linked in order, to browse beside the maker's own notes. Idea from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) (MIT).

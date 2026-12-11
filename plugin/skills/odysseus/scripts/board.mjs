@@ -114,6 +114,17 @@ if (warn.length) md += `\n## To fix\n\n${warn.map(w => '- ' + w).join('\n')}\n`;
 if (o.style) md += `\n## Prompts (${o.style})\n\nSame style lines in every board. Add each person's fixed description to every prompt they appear in.\n\n${shots.map((s, i) => `**Shot ${num(i)}** -> save as pics/shot${num(i)}.png\n\n${s.prompt}\n`).join('\n')}`;
 fs.writeFileSync(path.join(dir, 'shots.md'), md);
 
+// ---- board.canvas (--canvas): the shots left to right for Obsidian, each picture above its lines, linked in order
+if (o.canvas) {
+  const { canvas } = await import('./canvas.js'), W = 320, ph = Math.round(W * ah / aw), nodes = [], edges = [];
+  shots.forEach((s, i) => { const n = num(i), x = i * (W + 60), pic = ['png', 'jpg'].map(e => path.join(pics, `shot${n}.${e}`)).find(f => fs.existsSync(f));
+    if (pic) nodes.push({ id: 'pic' + n, file: path.relative(dir, pic), x, y: 0, w: W, h: ph });
+    nodes.push({ id: 'shot' + n, text: `**Shot ${n}** ${clock(s.t)}, ${s.d.toFixed(1)} s${s.beat ? ' · ' + s.beat : ''}\n\nSEE: ${s.see || ''}\nHEAR: ${s.hear || ''}${s.text ? '\nTEXT: ' + s.text : ''}${s.sound ? '\nSOUND: ' + s.sound : ''}${s.shot ? '\nSHOT: ' + s.shot : ''}`, x, y: ph + 30, w: W, h: 220 });
+    if (pic) edges.push({ from: 'pic' + n, to: 'shot' + n });
+    if (i) edges.push({ from: 'shot' + num(i - 1), to: 'shot' + n, label: shots[i - 1].cut || '' }); });
+  fs.writeFileSync(path.join(dir, 'board.canvas'), canvas(nodes, edges));
+}
+
 // ---- boards.html
 const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cols = aw >= ah ? 3 : 4;

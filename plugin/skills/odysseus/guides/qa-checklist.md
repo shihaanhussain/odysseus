@@ -66,6 +66,7 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 - [ ] Every big beat has its sound under the voice: Zeus's thunder before the arrow, roars, splashes, crunch.
 - [ ] Every name is said right, checked by ear. A wrong one is re-voiced and spliced, and the voice length is unchanged.
 - [ ] Loudness about -14 LUFS, true peak about -1 dBFS.
+- [ ] Every cue name resolves to a real file (`sounddesign.mjs bind`, then `check`): no cue left on "no match", no silent default, no one stamp standing in for many cues; `sounddesign.mjs verify` hears every bound hit on its time.
 
 ## G. Captions and finish
 - [ ] Caption spelling checked against lines.txt (Whisper mishears names).

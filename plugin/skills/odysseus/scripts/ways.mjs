@@ -3,6 +3,7 @@
 // built-in browser kit, plus the voice options. Says what each needs, what happens, how fast, what it costs.
 //   node scripts/ways.mjs [--look 2d|3d|real] [--connected "higgsfield, fish audio"] [--job voice]
 //   node scripts/ways.mjs --say script.txt vo.wav       free computer voice (Windows, Mac or Linux)
+//   node scripts/ways.mjs --ask "make my talking head look multicam"   which named method a request means (multicam, supers, collage, lookbook)
 // --connected: the agent passes the names of the connectors it can see in its own tool list.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -66,14 +67,21 @@ export function say(textFile, out) {
 export const JOBS = [
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
-  ['a score in a DAW', 'REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
+  ['a score in a DAW', 'LMMS (open source: piano roll, built-in instruments, renders without a window; guides/tools/lmms.md), REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
   ['sung lyric captions', 'lyrics.mjs time: your lyric words on the sung vocal, karaoke .ass and .srt (guides/captions.md)', 'a paid lyric-sync service'],
+  ['a diagram that builds on the words', 'diagram.mjs: a small spec drawn as an SVG in the style\'s palette, checked for overlaps and one highlight, revealed node by node on the voice words (guides/vfx.md, Diagrams)', 'Figma or Illustrator, by hand'],
+  ['a small playable game', 'play.mjs: a one-page browser game in the film\'s look, every brief line checked by pressing keys headless, real play recorded for the trailer (guides/game.md, Make the game)', 'Godot or Unity, by hand'],
+  ['real footage for each line', 'stock.mjs: search Wikimedia Commons, the Internet Archive and NASA (free keys add Pexels and Pixabay), take a pick with its rights row written (guides/editing.md, Documentary montage)', 'Storyblocks or Artgrid (paid subscriptions)'],
   ['cutting to the music', 'beats.mjs: the beats, the song sections (--sections) and a first cut on the beats (beats.mjs cut), free and offline', 'an editor with auto beat sync (CapCut, Premiere)'],
   ['word times and captions', 'whisper.cpp or faster-whisper (free, offline), captions drawn in code (captions.mjs, Remotion, HyperFrames)', 'none needed'],
   ['sound effects', 'free libraries (guides/sound.md), or made in code with sound.mjs', 'ElevenLabs sound effects'],
   ['music', 'free libraries (YouTube Audio Library, Pixabay), a simple bed made in code with sound.mjs, or a score written as notes with compose.mjs (MIDI, WAV and stems, chiptune too)', 'a music generator (ElevenLabs, Suno)'],
   ['music on your own graphics card', 'music.mjs make: ACE-Step, YuE or HeartMuLa through ComfyUI, or acestep.cpp with no Python; takes ranked, stems split, a song card (guides/sound.md): songs and beds, free, nothing uploaded', 'a music generator (ElevenLabs, Suno)'],
   ['pictures and stills', 'drawn in code (kit.js, SVG, canvas), Blender renders, your own photos, or open image models on your own graphics card (FLUX.1 schnell, Qwen-Image, SDXL through ComfyUI or stable-diffusion.cpp: local.mjs)', 'image models (Higgsfield, Magnific, ChatGPT or Grok images)'],
+  ['sound design and mixing by hand', 'Ardour (open source: every layer, voice, room tone, footsteps, hits and music, placed against the picture and mixed on faders; guides/tools/ardour.md), then soundcheck.mjs; Audacity to hand-edit one recording (optional)', 'Resolve Fairlight (free), Pro Tools, Logic Pro'],
+  ['props and set pieces', 'Blockbench for quick low-poly props (open source, glTF out; guides/tools/blockbench.md), Blender for detailed ones', 'Meshy, Tripo, other 3D generators'],
+  ['storyboard pictures', 'the image maker in a chat app you already pay for (ChatGPT, Grok); with none, Storyboarder, Krita or Blender Grease Pencil, an open image model on your graphics card, or boards drawn in code (guides/tools/storyboarder.md)', 'image models (Higgsfield, Magnific)'],
+  ['real photos and thumbnails by hand', 'darktable for camera photos, GIMP for cut-outs, text and retouching (both open source; guides/tools/gimp-darktable.md)', 'Photoshop, Lightroom, Canva'],
   ['cutouts (background removal)', 'rembg (Python, free)', 'Magnific, Canva'],
   ['upscaling', 'Real-ESRGAN (free, runs on the graphics card)', 'Magnific, Topaz'],
   ['motion graphics, text, maps', 'HyperFrames or Remotion (HTML or React to video), kit.js; Motion Canvas or Revideo (TypeScript, timed to a voice); Manim for maths', 'Canva, an AI video tool'],
@@ -87,7 +95,18 @@ export const JOBS = [
   ['moving footage', 'stills moved in code (pans, parallax, layers); archive footage you may use; open video models on your own graphics card (Wan 2.2, LTX through ComfyUI: local.mjs, guides/local-ai.md)', 'AI video (Higgsfield, Kling, Seedance, Veo)'],
   ['cutting and finishing', 'ffmpeg (free), finish.mjs, mix.mjs', 'none needed'],
   ['thumbnail or cover', 'thumb.mjs from your best frame', 'an image tool, Canva'],
+  ['talking-head edits (multicam, kinetic supers, collage reel)', 'multicam.mjs: virtual angles cropped from the real take with ffmpeg, supers cut from the spoken words, beats planned from the word times (guides/talking-head-ai.md)', 'a video-to-video model that invents new angles or restyles the take (Google Omni, Seedance)'],
+  ['lookbook ad from one product photo', 'lookbook.mjs: the frozen 10 s timeline, the fact gate and the prompt plan (the film itself needs a video model)', 'Google Omni or Flow, Seedance'],
 ];
+
+// Methods a request names in plain words. ways.mjs --ask "<request>" says which one it is, what runs, and where the guide is.
+export const METHODS = [
+  { id: 'multicam', re: /multi[\s-]?cam|multi[\s-]?angle|more (camera )?angles|camera angles|virtual (camera|angle)s?|cuts? between angles|punch[\s-]?ins?/i, name: 'Multicam from one talking-head take', run: 'node scripts/multicam.mjs plan <words.json>, then check, then angles (free, ffmpeg crops) or prompt (AI, price and yes first) and measure', guide: 'guides/talking-head-ai.md, "Multicam from one take"' },
+  { id: 'supers', re: /kinetic|\bsupers\b|call[\s-]?outs?|(animated|moving|bold) (text|words|type)|motion[\s-]?graphics? text/i, name: 'Kinetic supers (and optional whips)', run: 'node scripts/multicam.mjs plan <words.json> --kinetic, then supers, then supers --check (blocked words scanned before anything is generated)', guide: 'guides/talking-head-ai.md, "Kinetic supers"' },
+  { id: 'collage', re: /collage|cut[\s-]?paper|motion[\s-]?hack|(motion[\s-]?graphics?|animated|stylised|stylized) reel|reel from my (video|take|talking)/i, name: 'Collage reel from a talking head (motion hack)', run: 'node scripts/multicam.mjs anchor <take>, collage <words.json>, collage --check', guide: 'guides/talking-head-ai.md, "Collage reel"' },
+  { id: 'lookbook', re: /look[\s-]?book|product (photo|picture|shot|image)\b.*\b(ad|film|video)|\b(ad|film|video)\b.*\bproduct (photo|picture|shot|image)/i, name: 'Lookbook ad from one product photo', run: 'node scripts/lookbook.mjs fits <category>, dossier <dossier.md>, check', guide: 'guides/talking-head-ai.md, "Lookbook ad"' },
+];
+export const methodsFor = q => METHODS.filter(m => m.re.test(String(q)));
 
 // how close each route can get to a look, said plainly. A route that cannot reach the look fails however good the numbers are.
 export const REACH = {
@@ -158,5 +177,6 @@ function report({ look = 'any', connected = '', job = '' }) {
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = args(process.argv.slice(2));
   if (a.say) { console.log('Wrote ' + say(a.say, a._[0] || 'vo.wav')) }
+  else if (a.ask) { const M = methodsFor(a.ask); console.log(M.length ? M.map(m => `${m.name} [${m.id}]\n   Runs: ${m.run}\n   Guide: ${m.guide}`).join('\n') : 'No named method for that: use the routes in parts/routes.md.') }
   else console.log(report(a));
 }
