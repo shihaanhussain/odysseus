@@ -9,6 +9,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // [id, name, kind, pipelines, commands that prove it is installed, what it fixes, what it gains, official link, problems it answers, test on one shot first]
 // kind: open = free, runs on the machine (open source unless its name says otherwise); online = a website or connector, free tier; paid = credits or a subscription
@@ -51,7 +52,14 @@ export const TOOLS = [
   ['videouse', 'video-use (agent video editor, open source; paid speech-to-text key)', 'open', 'talk', [], 'raw takes cut by hand: filler words, dead air, captions', 'a folder of raw takes cut in the chat, graded and captioned, with a self-check at every cut (guides/tools/video-use.md)', 'https://github.com/browser-use/video-use', /filler|\bums?\b|dead air|raw (takes|clips|footage)|rough cut/i, 1],
   ['rea', 'REA (reverse engineer apps and websites, open source, MIT)', 'open', 'code', ['rea'], 'a web or app effect copied by eye when the exact rule (easing, speed, order) is in its code', 'the code behind one feature of a site or app the maker may examine, with what was seen and what is unknown; not for videos (guides/tools/rea.md)', 'https://github.com/morluto/rea', /how (does|did) (this|the) (site|app|website|game)|reverse engineer (a |the |this )?(site|app|website|game)|\basar\b|electron app|decompil/i, 1],
   ['scarlet', 'Scarlet (AI video editor app, open source)', 'open', 'talk', [], 'long recordings cleaned up by hand', 'ums, dead air, retakes and captions cut in an app the maker watches, with their own Claude plan (guides/tools/scarlet.md)', 'https://github.com/Forward-Future/scarlet', /retakes?|dead air|\bums?\b|podcast|long recording/i, 1],
-  ['blendermcp', 'Blender MCP (community connector, open source)', 'open', 'blender', [], 'Blender scripts pasted in by hand', 'Claude builds and changes scenes in the open Blender (guides/tools/blender.md)', 'https://github.com/ahujasid/mcp-for-blender', /blender (mcp|connector)|drive blender/i, 0],
+  ['anidoodle', 'anidoodle (hand-drawn films as code, open source, Apache-2.0)', 'open', 'code', [], 'a hand-drawn look faked with a filter, or drawn frame by frame by hand', 'hand-drawn-looking illustration, loops and films with their score, written as code (guides/engines.md)', 'https://github.com/alexgreensh/anidoodle', /hand.?drawn|doodle|sketchy|scribble|line boil|pencil (look|style)|marker (look|style)/i, 0],
+  ['mgstyles', 'mg-styles-15 (fifteen motion-design styles with full source, open source, MIT)', 'open', 'code', [], 'motion graphics in the one default look every model reaches for', 'fifteen worked motion-design styles, each a prompt plus the source behind it, to learn a look from (guides/engines.md)', 'https://github.com/Vincentwei1021/mg-styles-15', /motion (design|graphics?) (style|look)s?|mograph|looks? (all|the) same|generic motion/i, 0],
+  ['excalidraw', 'Excalidraw (hand-drawn whiteboard, free, open source, MIT; excalidraw.com needs no account)', 'open', 'code', [], 'diagrams and whiteboard pictures that cannot be changed once drawn', 'diagram.mjs writes the diagram as an Excalidraw file to adjust by hand, exported as a picture for drawon.mjs to draw on screen (guides/drawon.md)', 'https://github.com/excalidraw/excalidraw', /excalidraw|whiteboard|hand.?drawn (diagram|chart|sketch)|flow ?chart|edit (the|my) diagram/i, 0],
+  ['makethefilm', 'make-the-film (a short working loop for films written as code, Apache-2.0)', 'open', 'code', [], 'code films that wander: built scene by scene with no story, the sound added last', 'a two-sentence story, the riskiest shot tested first, the whole film with sound end to end early (guides/code-film.md, "The working loop")', 'https://github.com/JamesDimachkie/make-the-film', /code films? (wander|has no story|feels? random)|no story|sound (out of|not in) sync|start(ing)? a code film/i, 0],
+  ['unslop', 'unslop (AI-looking pages redesigned pass by pass, skill, CC-BY-4.0)', 'open', 'code', [], 'a film\'s landing page, link page or app screen in the default AI look', 'pages and screens redlined in passes (type, spacing, colour, copy) and a before-to-after video of it (guides/no-slop.md, "Pages and screens")', 'https://github.com/heydamir/unslop', /landing page|link.?in.?bio|web ?site|dashboard|app screen|(page|site|screen|ui) looks? (ai|generic|vibe.?coded)|vibe.?coded/i, 1],
+  ['hallmark', 'Hallmark (design skill for pages that look designed, MIT)', 'open', 'code', [], 'new pages built in the default AI look', 'a new page designed from a real direction; its slop tiers already run on every film in slopcheck.mjs (guides/no-slop.md)', 'https://github.com/Nutlope/hallmark', /new (page|site|landing)|design a (page|site)|page looks? designed/i, 2],
+  ['opendesign', 'Open Design (design workspace app, local and free, Apache-2.0; its cloud credits are paid and never needed)', 'open', 'code', [], 'design work spread over many tools with no shared design system', 'prototypes, sites, slides, motion and pictures from one brief and one design system, with the team\'s comments in the same project (guides/engines.md)', 'https://github.com/nexu-io/open-design', /open ?design|design system|prototype|slides|team (feedback|comments)/i, 2],
+  ['blendermcp','Blender MCP (community connector, open source)', 'open', 'blender', [], 'Blender scripts pasted in by hand', 'Claude builds and changes scenes in the open Blender (guides/tools/blender.md)', 'https://github.com/ahujasid/mcp-for-blender', /blender (mcp|connector)|drive blender/i, 0],
   ['scalesmcp', 'Scales Blender MCP (Blender connector, open source, MIT)', 'open', 'blender', [], 'full renders freeze Blender; no frames done or time left while frames render; bloom and vignette rebuilt by hand on Blender 5', 'Claude builds the shot, checks labels stay in frame, times a final still, then renders in a separate Blender with frames done, seconds a frame and time left, and encodes the MP4 even without ffmpeg; switch it off when not in use (guides/tools/scales-blender-mcp.md)', 'https://github.com/Ahmednadeem666/fuckscalesstyle', /render (progress|status|eta)|time left|blender (froze|freezes|blocked|hangs?)|bloom|vignette|(label|text|card)s? (off|out of) (the )?frame|no ffmpeg/i, 1],
   ['blenderskills', 'blender-skills (EL4CTEO: 28 Blender 5 agent skills, MIT)', 'open', 'blender', [], 'Blender 5 code written from memory: old API names, toon bands that go flat in Cycles, fog and rain guessed by eye, models with flipped normals and floating parts reaching the render', 'checked Blender 5.2+ recipes and scripts: the 5.x API, an asset check before every shot, toon and outlines, time of day and fog from visibility, rain, snow and lightning, rigging, mocap retargeting and render settings (guides/tools/blender.md)', 'https://github.com/EL4CTEO/blender-skills', /blender 5|bpy|attributeerror|api (changed|error)|toon|cel[- ]shad|outline|god ?rays?|rain|snow|lightning|weather|time of day|night scene|retarget|mocap|flipped normals|z-?fight|floating parts/i, 0],
   ['blenderkit', 'BlenderKit (asset add-on for Blender; some assets free, paid plan for the rest)', 'open', 'blender', [], 'every chair, car and building modelled by hand; empty or box-like sets', 'ready-made models, materials and HDRI skies dropped into the set from inside Blender; check each asset licence (guides/tools/blender.md)', 'https://www.blenderkit.com/get-blenderkit/', /empty set|box(-| )?like|props?|furniture|asset|hdri|materials?|car models?/i, 0],
@@ -96,13 +104,17 @@ const found = c => spawnSync(WIN ? 'where' : 'which', [c], { stdio: 'ignore' }).
 // shortcut: open tools with no command (Python libraries) cannot be detected; they are listed as "ask the maker", upgrade with a python import check
 const allowed = { open: ['open'], online: ['open', 'online'], paid: ['open', 'paid'], mix: ['open', 'online', 'paid'] };
 
-// [tools here, tools missing ranked], from what the maker wants, the pipeline and any problem that keeps coming back
+// skills bundled inside Odysseus (vendor/<folder>/): always here, read in place, nothing to install
+export const BUNDLED = { anidoodle: 'anidoodle', mgstyles: 'mg-styles-15', makethefilm: 'make-the-film', unslop: 'unslop', hallmark: 'hallmark', papercraft: 'papercraft' };
+
+// [tools here, tools missing ranked, bundled tools that answer the problem], from what the maker wants, the pipeline and any problem that keeps coming back
 export function advise({ pipeline = 'all', make = 'mix', problem = '', has = found, connected = '' } = {}) {
   const kinds = allowed[make] || allowed.mix, conn = connected.toLowerCase();
   const fits = TOOLS.filter(t => (t[3] === 'all' || pipeline === 'all' || t[3].split(',').includes(pipeline)) && (kinds.includes(t[2]) || (problem && t[8].test(problem) && t[2] === 'open')));
-  const here = t => t[4].length ? t[4].some(has) : conn && t[1].toLowerCase().split(/[ ,()]+/).some(w => w.length > 3 && conn.includes(w));
+  const here = t => !!BUNDLED[t[0]] || (t[4].length ? t[4].some(has) : conn && t[1].toLowerCase().split(/[ ,()]+/).some(w => w.length > 3 && conn.includes(w)));
   const score = t => (problem && t[8].test(problem) ? 100 : 0) + (t[3] === 'all' ? 0 : 5) + (t[2] === 'open' ? 2 : 0) - t[9];
-  return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a))];
+  const inside = problem ? fits.filter(t => BUNDLED[t[0]] && t[8].test(problem)).sort((a, b) => score(b) - score(a)) : [];
+  return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a)), inside];
 }
 
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -117,6 +129,12 @@ if (pos[0] === 'test') {
   const [h3, m3] = advise({ has: c => c === 'git' }); ok(h3.some(t => t[0] === 'git') && !m3.some(t => t[0] === 'git'), 'an installed tool is not suggested');
   const [h4] = advise({ connected: 'Fish Audio', has: none }); ok(h4.some(t => t[0] === 'voice-online'), 'a connected tool counts as here');
   ok(!advise({ pipeline: 'code', has: none })[1].some(t => t[0] === 'flamenco'), 'a code film is not offered a Blender queue');
+  ok(advise({ pipeline: 'code', make: 'mix', problem: 'I want to edit my diagram by hand', has: none })[1][0][0] === 'excalidraw', 'editing a diagram by hand puts Excalidraw first');
+  for (const [p, id] of [['my landing page looks vibe coded', 'unslop'], ['my code film has no story', 'makethefilm'], ['a hand-drawn doodle look', 'anidoodle'], ['a pop-up paper diorama', 'papercraft']]) {
+    const [h, m, inside] = advise({ pipeline: 'code', make: 'mix', problem: p, has: none });
+    ok(inside[0] && inside[0][0] === id && h.some(t => t[0] === id) && !m.some(t => t[0] === id), `"${p}": ${id} is bundled, here, and named first`);
+  }
+  for (const d of Object.values(BUNDLED)) ok(['LICENSE', 'SOURCE.md'].every(f => fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'vendor', d, f))), `vendor/${d} has its licence and SOURCE.md`);
   console.log('advise self-test: ok'); process.exit(0);
 }
 
@@ -124,8 +142,9 @@ let make = str('make'), pipeline = str('pipeline') || 'all';
 if (pos[0] && fs.existsSync(path.join(pos[0], 'project.json'))) { const p = JSON.parse(fs.readFileSync(path.join(pos[0], 'project.json'), 'utf8')); make = make || p.make || ''; pipeline = str('pipeline') || p.pipeline || pipeline; }
 const word = (make.toLowerCase().match(/open|online|paid|mix/) || [])[0] || (/ai/i.test(make) ? 'paid' : '');
 if (!word) console.log('How the maker wants to work is not known yet. Ask in the intake (paid AI, online tools, open source on their machine, or a mix); showing everything for now.\n');
-const [here, missing] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
+const [here, missing, inside] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
 const kindName = { open: 'free, runs on this computer', online: 'online, free tier', paid: 'paid' };
+if (inside.length) console.log(`Inside Odysseus for this, nothing to install:\n${inside.map(t => `  ${t[1]}: read vendor/${BUNDLED[t[0]]}/${t[0] === 'mgstyles' ? 'README.md and prompts/' : 'SKILL.md'} and follow it in place\n    gain: ${t[6]}`).join('\n')}\n`);
 console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
 if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }
 console.log(`\nMissing, most help first${str('problem') ? ` for "${str('problem')}"` : ''}:`);
