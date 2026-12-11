@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.95.0
+## 3.96.0
 
 - **Watchdog lessons from Ramayana Part 1.** `popin.mjs` flags a patch of the picture that changes in one frame and stays (a set piece or a sun shadow switched on mid-shot); a planned caption window now excuses only the caption rows. `voicestuck.mjs` refuses a frozen or repeated syllable in the voice. `guides/watchdog.md` gains eight rules learnt from the faults the maker found (re-look after every re-render, no toon step crossed by a light change, colour cycles land before the cut, rubberband not atempo, re-voice a bad take at its real onset, re-render the cast-hidden pass, wait on the file, a full clean round before the maker sees it); `guides/faults.md` gains four rows.
 - **BLINK: a flicker in part of the picture.** `frames.mjs` watches the frame as 16 x 28 patches and flags a patch that changes for one frame and changes back while the rest holds: an object flickering, a cutout card turned edge-on, a caption dipping to blank between two lines. FLASH averages the whole frame and missed all of these. Found on Ramayana Part 1 (a falling crown flickered as its card rolled edge-on; 20 caption swaps blinked out for a frame), where every other check passed. `guides/audit.md` and `guides/faults.md` say how to judge each one on the sheet.
@@ -9,6 +9,10 @@
 - **The watchdog goes round until clean** (`guides/watchdog.md`, "Round and round until clean"): every fix goes back through every check, not only the one that failed, and the maker sees nothing until a round finds nothing. A fault the maker finds becomes a check first, tested on the old file (fails) and the fixed one (passes).
 - **`voicecheck.mjs voice.wav --fit fit.txt`**: a voice cut into pieces and stretched to fit the picture is refused for a piece that repeats source the piece before played, two back-to-back pieces more than 0.08x apart with no pause to hide it, or a piece outside 0.9-1.12x. On Ramayana Part 1 it fails the old voice with 35 faults (the "voice jitters" the maker heard and no check did) and passes the refit one.
 - **`blender/cardclip.py`**: before rendering, steps through the film every 0.25 s and refuses any painted part of a cutout card inside a set piece (a box, a step, a pillar); see-through parts of the card and its feet on the floor are skipped. On Ramayana Part 1 the kings' cards stood inside their seat boxes and the stools flickered half and whole as the cards swayed.
+
+## 3.95.0
+
+- **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
 
 ## 3.94.0
 
