@@ -149,6 +149,7 @@ Never stop and never fake a result for a missing tool (stats, image or video mod
 | A continuous-flight cartoon Short (2D cast in an inked 3D world): the measured motion bar, seven motion layers, camera moves, and sound blended under a voice; `flight.mjs` checks a preview | `guides/flight.md` |
 | Making a game with Blender and Claude: the engine (Godot by default), grey box first, budgets, LODs, collision, UVs, names, export settings and a model check before export | `guides/game.md`; narrated Roblox story Shorts filmed in Roblox Studio: `guides/roblox.md` |
 | Measured numbers for eight looks creators sell as kits; 32 Blender shot recipes, 51 small story shots and six story formats | `guides/style-kits.md`, `guides/blender-recipes.md` |
+| A real place or real land in the film: a scanned room or prop, true terrain from elevation data or an invented eroded land, real streets as a poster plate or a 3D block set, flows between places, the real weather on a day, a teleprompter, and a previs camera path checked before rendering | `guides/capture.md` |
 | A series or an epic: what carries between episodes (the open promise paid, the recap, the last question, cast lock, a sound per character, the running map, matching covers) and the quality ladder (1080p, 2K, 4K, IMAX) | `guides/series.md` |
 | Everything | open every file above |
 

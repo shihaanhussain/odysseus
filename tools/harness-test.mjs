@@ -1204,6 +1204,165 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const hv = spawnSync(process.execPath, [S('harvest.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ transcript_path: HL }), env: { ...process.env, ODYSSEUS_BRAIN: fb, ODYSSEUS_HARVEST_MAX: '200000' } });
   T('fix: harvest caps a huge first read, still finds the latest words, and saves its place', () => { const st = JSON.parse(fs.readFileSync(path.join(fb, 'harvest.json'), 'utf8')); return hv.status === 0 && st[HL] && st[HL].at === fs.statSync(HL).size && st[HL].ody === true });
 }
+{ // terrain: real elevation tiles and invented land as heightmaps, and a mesh for Blender or three.js
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const zlib = createRequire(import.meta.url)('zlib'), { pathToFileURL } = createRequire(import.meta.url)('url');
+  // our own tiny 8-bit RGB PNG writer for the fixture tiles (filter 0 on every row)
+  const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0 }
+  const crc = b => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 };
+  const chunk = (type, data) => { const l = Buffer.alloc(4), t = Buffer.from(type), c = Buffer.alloc(4); l.writeUInt32BE(data.length); c.writeUInt32BE(crc(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, c]) };
+  const rgbPng = (w, h, f) => { const raw = Buffer.alloc(h * (1 + w * 3)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = f(x, y), o = y * (1 + w * 3) + 1 + x * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = b }
+    const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]) };
+  const terr = m => { const v = m + 32768, r = Math.floor(v / 256), g = Math.floor(v % 256), b = Math.round((v - Math.floor(v)) * 256); return [r, g, b] };
+  // lat 0, lon 0 sits on the corner of four zoom-12 tiles: give each a known height
+  const tiles = path.join(root, 'tiles'), special = { '2047,2047': 200, '2048,2047': 300, '2047,2048': -50, '2048,2048': 1234 };
+  for (let x = 2045; x <= 2050; x++) for (let y = 2045; y <= 2050; y++) { const d = path.join(tiles, '12', String(x)); fs.mkdirSync(d, { recursive: true }); const m = special[x + ',' + y] ?? 200; fs.writeFileSync(path.join(d, y + '.png'), rgbPng(256, 256, () => terr(m))) }
+  const env = { ...process.env, ODYSSEUS_TERRAIN_TILES: tiles }, N = (...a) => spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', env, timeout: 240000 });
+  const real = path.join(root, 'land real'), q = N(S('terrain.mjs'), 'real', '0,0', '--km', '2', '--zoom', '12', '--out', real);
+  T('terrain: real reads the fixture tiles and writes height.png + height.json', () => q.status === 0 && fs.existsSync(path.join(real, 'height.png')) && q.stdout.trim().split('\n').length <= 3);
+  T('terrain: real height.json has the right lowest and highest metres', () => { const j = JSON.parse(fs.readFileSync(path.join(real, 'height.json'), 'utf8')); return j.minM === -50 && j.maxM === 1234 && j.zoom === 12 && j.km === 2 && Math.abs(j.metresPerPixel - 38.22) < 0.1 && /Mapzen/.test(j.licence) && Math.abs(j.size - 2000 / j.metresPerPixel) <= 1 });
+  T('terrain: real height.png is a 16-bit greyscale PNG of that size', () => { const b = fs.readFileSync(path.join(real, 'height.png')), j = JSON.parse(fs.readFileSync(path.join(real, 'height.json'), 'utf8')); return b.readUInt32BE(16) === j.size && b.readUInt32BE(20) === j.size && b[24] === 16 && b[25] === 0 });
+  refuse('terrain: a bad coordinate is refused in one line', /^[^\n]*(lat|coordinate)[^\n]*\n?$/i, S('terrain.mjs'), 'real', '95,10');
+  refuse('terrain: a missing coordinate is refused in one line', /^[^\n]*(lat|coordinate)[^\n]*\n?$/i, S('terrain.mjs'), 'real', 'paris');
+  const g = (n, ...a) => N(S('terrain.mjs'), 'gen', '--size', '96', '--out', path.join(root, n), ...a), png = n => fs.readFileSync(path.join(root, n, 'height.png'));
+  const g1 = g('g1', '--seed', '7', '--erode', '3000'), g2 = g('g2', '--seed', '7', '--erode', '3000'), g3 = g('g3', '--seed', '8', '--erode', '3000'), g0 = g('g0', '--seed', '7', '--erode', '0');
+  T('terrain: gen with the same seed gives identical bytes', () => g1.status === 0 && g2.status === 0 && png('g1').equals(png('g2')));
+  T('terrain: gen with another seed gives different land', () => g3.status === 0 && !png('g1').equals(png('g3')));
+  T('terrain: gen height.json names the seed', () => /generated, seed 7/.test(JSON.parse(fs.readFileSync(path.join(root, 'g1', 'height.json'), 'utf8')).source));
+  let mod = null; try { mod = await import(pathToFileURL(S('terrain.mjs')).href) } catch {}
+  const slope = n => { const j = JSON.parse(fs.readFileSync(path.join(root, n, 'height.json'), 'utf8')), p = mod.decodePng(png(n)), s = j.size, H = i => j.minM + p.data[i] / 65535 * (j.maxM - j.minM); let m = 0;
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { if (x + 1 < s) m = Math.max(m, Math.abs(H(y * s + x) - H(y * s + x + 1))); if (y + 1 < s) m = Math.max(m, Math.abs(H(y * s + x) - H((y + 1) * s + x))) } return m };
+  T('terrain: erosion lowers the steepest slope', () => g0.status === 0 && slope('g1') < slope('g0'));
+  const mq = N(S('terrain.mjs'), 'mesh', path.join(root, 'g1'), '--step', '4', '--height', '2');
+  T('terrain: mesh writes terrain.obj with one vertex per grid point', () => { const o = fs.readFileSync(path.join(root, 'g1', 'terrain.obj'), 'utf8'), n = Math.floor(95 / 4) + 1, c = k => o.split('\n').filter(l => l.startsWith(k + ' ')).length; return mq.status === 0 && c('v') === n * n && c('vn') === n * n && c('vt') === n * n && c('f') === 2 * (n - 1) * (n - 1) && /Blender/.test(mq.stdout) && /three/i.test(mq.stdout) });
+  run('terrain: self-check passes', /pass/i, S('terrain.mjs'), 'test');
+}
+{ // osm and flowmap: real streets as a poster plate and a 3D block set, and flows between places
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch { } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const od = path.join(root, 'osm place'), fx = path.join(root, 'overpass fixture.json');
+  const n = (id, lat, lon) => ({ type: 'node', id, lat, lon });
+  const sq = (id0, lat, lon, d) => [n(id0, lat, lon), n(id0 + 1, lat, lon + d), n(id0 + 2, lat + d, lon + d), n(id0 + 3, lat + d, lon)];
+  const ring = id0 => [id0, id0 + 1, id0 + 2, id0 + 3, id0];
+  fs.writeFileSync(fx, JSON.stringify({ version: 0.6, generator: 'fixture', elements: [
+    n(1, 51.499, -0.123), n(2, 51.501, -0.117), n(3, 51.4995, -0.121), n(4, 51.5005, -0.119), n(5, 51.4985, -0.124), n(6, 51.5015, -0.116),
+    ...sq(10, 51.5002, -0.1205, 0.0001), ...sq(14, 51.4996, -0.1195, 0.00012), ...sq(18, 51.5008, -0.1212, 0.0001),
+    ...sq(20, 51.4992, -0.1222, 0.0004), ...sq(24, 51.5006, -0.1190, 0.0005),
+    { type: 'way', id: 100, nodes: [1, 2], tags: { highway: 'motorway' } },
+    { type: 'way', id: 101, nodes: [3, 4], tags: { highway: 'footway' } },
+    { type: 'way', id: 102, nodes: [5, 6], tags: { railway: 'rail' } },
+    { type: 'way', id: 200, nodes: ring(10), tags: { building: 'yes', 'building:levels': '4' } },
+    { type: 'way', id: 201, nodes: ring(14), tags: { building: 'yes', height: '25' } },
+    { type: 'way', id: 202, nodes: ring(18), tags: { building: 'yes' } },
+    { type: 'way', id: 300, nodes: ring(20), tags: { natural: 'water' } },
+    { type: 'way', id: 301, nodes: ring(24), tags: { leisure: 'park' } }] }));
+  process.env.ODYSSEUS_OSM_FIXTURE = fx;
+  run('osm: fetch reads the fixture, no network', /osm\.json/, S('osm.mjs'), 'fetch', '51.5,-0.12', '--m', '300', '--out', od);
+  delete process.env.ODYSSEUS_OSM_FIXTURE;
+  T('osm: osm.json keeps the elements and the ODbL credit line', () => { const j = JSON.parse(fs.readFileSync(path.join(od, 'osm.json'), 'utf8')); return j.elements.length > 20 && /OpenStreetMap contributors, ODbL 1\.0/.test(j.source) && j.centre.lat === 51.5 });
+  run('osm: plate writes a poster svg', /plate\.svg/, S('osm.mjs'), 'plate', od, '--look', 'night', '--size', '800x1200');
+  const plate = fs.existsSync(path.join(od, 'plate.svg')) ? fs.readFileSync(path.join(od, 'plate.svg'), 'utf8') : '';
+  const sw = k => +((new RegExp(`class="road ${k}"[^>]*stroke-width="([\\d.]+)"`).exec(plate) || [])[1] || 0);
+  T('osm: plate has the requested size', () => /<svg[^>]*width="800" height="1200"/.test(plate));
+  T('osm: plate roads of two widths (motorway thicker than footway)', () => sw('motorway') > sw('footway') && sw('footway') > 0);
+  T('osm: plate holds the buildings, the water and the park', () => (plate.match(/class="building"/g) || []).length === 3 && /class="water"/.test(plate) && /class="park"/.test(plate));
+  T('osm: plate railway is dashed', () => /class="rail"[^>]*stroke-dasharray/.test(plate));
+  T('osm: plate carries the credit line', () => /© OpenStreetMap contributors/.test(plate));
+  run('osm: blocks writes an obj', /blocks\.obj/, S('osm.mjs'), 'blocks', od, '--default-levels', '5');
+  const objTop = id => { const t = fs.readFileSync(path.join(od, 'blocks.obj'), 'utf8').split('\n'); let on = false, top = -1; for (const l of t) { if (l.startsWith('o ')) on = l.trim() === 'o building_' + id; else if (on && l.startsWith('v ')) top = Math.max(top, +l.split(/\s+/)[2]) } return top };
+  T('osm: blocks prism heights follow the tags (4 levels = 12 m, height 25, untagged = 5 levels)', () => objTop(200) === 12 && objTop(201) === 25 && objTop(202) === 15);
+  T('osm: blocks has a ground and road ribbons', () => { const t = fs.readFileSync(path.join(od, 'blocks.obj'), 'utf8'); return /^o ground$/m.test(t) && /^o roads$/m.test(t) && /^f /m.test(t) });
+  refuse('osm: a bad centre is refused in one line', /lat,lon/, S('osm.mjs'), 'fetch', 'london');
+  refuse('osm: a huge radius is refused (light use)', /light use/, S('osm.mjs'), 'fetch', '51.5,-0.12', '--m', '9000');
+  refuse('osm: plate without osm.json says what to run', /osm\.mjs fetch/, S('osm.mjs'), 'plate', path.join(root, 'nowhere'));
+  refuse('osm: an unknown look is refused', /ink, paper, night, blueprint/, S('osm.mjs'), 'plate', od, '--look', 'neon');
+  T('osm: refusals are one line', () => { const q = spawnSync(process.execPath, [S('osm.mjs'), 'fetch', 'london'], { encoding: 'utf8' }); return q.status === 1 && q.stderr.trim().split('\n').length === 1 && !/\.$/.test(q.stderr.trim()) });
+  run('osm: self-check passes', /passed/, S('osm.mjs'), 'test');
+
+  const fd = path.join(root, 'flow map'); fs.mkdirSync(fd, { recursive: true });
+  fs.writeFileSync(path.join(fd, 'places.csv'), 'name,lat,lon\nLondon,51.5,-0.12\nParis,48.85,2.35\n"Madrid, Spain",40.4,-3.7\n');
+  fs.writeFileSync(path.join(fd, 'flows.csv'), 'from,to,count\nLondon,Paris,100\nLondon,"Madrid, Spain",25\nParis,"Madrid, Spain",400\n');
+  run('flowmap: draws an svg from two csv files', /flowmap\.svg/, S('flowmap.mjs'), path.join(fd, 'flows.csv'), '--places', path.join(fd, 'places.csv'), '--out', path.join(fd, 'flowmap.svg'));
+  const fm = fs.existsSync(path.join(fd, 'flowmap.svg')) ? fs.readFileSync(path.join(fd, 'flowmap.svg'), 'utf8') : '';
+  const wOf = (s, a, b) => +((new RegExp(`data-from="${a}" data-to="${b}"[^>]*data-width="([\\d.]+)"`).exec(s) || [])[1] || 0);
+  T('flowmap: arrow widths ordered by count', () => wOf(fm, 'Paris', 'Madrid, Spain') > wOf(fm, 'London', 'Paris') && wOf(fm, 'London', 'Paris') > wOf(fm, 'London', 'Madrid, Spain') && wOf(fm, 'London', 'Madrid, Spain') > 0);
+  T('flowmap: a legend with 3 sample widths', () => /class="legend"/.test(fm) && (fm.match(/class="legend-sample"/g) || []).length === 3);
+  T('flowmap: places drawn as dots with labels', () => (fm.match(/class="place"/g) || []).length === 3 && />Madrid, Spain</.test(fm) && /width="1920" height="1080"/.test(fm));
+  fs.writeFileSync(path.join(fd, 'inline.csv'), 'from,to,count,from_lat,from_lon,to_lat,to_lon\nA,B,10,10,10,20,30\nB,A,5,20,30,10,10\n');
+  run('flowmap: coordinates inside flows.csv work alone', /svg/, S('flowmap.mjs'), path.join(fd, 'inline.csv'), '--out', path.join(fd, 'inline.svg'), '--look', 'blueprint');
+  const fr = path.join(fd, 'frames');
+  run('flowmap: --frames writes the reveal', /5 frames/, S('flowmap.mjs'), path.join(fd, 'flows.csv'), '--places', path.join(fd, 'places.csv'), '--frames', '5', '--out-dir', fr);
+  const frames = fs.existsSync(fr) ? fs.readdirSync(fr).filter(f => f.endsWith('.svg')).sort() : [];
+  const grow = f => [...fs.readFileSync(path.join(fr, f), 'utf8').matchAll(/data-from="([^"]+)" data-to="([^"]+)"[^>]*data-grow="([\d.]+)"/g)].reduce((o, m) => (o[m[1] + '>' + m[2]] = +m[3], o), {});
+  T('flowmap: --frames 5 writes 5 files', () => frames.length === 5);
+  T('flowmap: arrows grow frame by frame, the biggest flow first', () => { const g = frames.map(grow), sum = o => Object.values(o).reduce((a, b) => a + b, 0); return g.every((o, i) => !i || sum(o) >= sum(g[i - 1])) && sum(g[0]) < sum(g[4]) && g[4]['London>Paris'] === 1 && g[2]['Paris>Madrid, Spain'] >= g[2]['London>Madrid, Spain'] && g[1]['Paris>Madrid, Spain'] > g[1]['London>Madrid, Spain'] });
+  fs.writeFileSync(path.join(fd, 'lost.csv'), 'from,to,count\nLondon,Atlantis,3\n');
+  refuse('flowmap: a place missing from places.csv is refused', /Atlantis/, S('flowmap.mjs'), path.join(fd, 'lost.csv'), '--places', path.join(fd, 'places.csv'));
+  refuse('flowmap: a missing csv is refused', /not found|no such/i, S('flowmap.mjs'), path.join(fd, 'none.csv'));
+  fs.writeFileSync(path.join(fd, 'badcount.csv'), 'from,to,count\nLondon,Paris,lots\n');
+  refuse('flowmap: a count that is not a number is refused', /count/, S('flowmap.mjs'), path.join(fd, 'badcount.csv'), '--places', path.join(fd, 'places.csv'));
+  run('flowmap: self-check passes', /passed/, S('flowmap.mjs'), 'test');
+}
+{ // weather and prompter: real weather for a shoot day or a date in history, and a teleprompter that records a take per line
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const go = (...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 60000 }); return { code: q.status, out: q.stdout + q.stderr } };
+  const day = (d, cloud, extra = {}) => { const h = [...Array(24).keys()], p = n => String(n).padStart(2, '0');
+    return { latitude: 29.76, longitude: -95.37, timezone: 'America/Chicago',
+      hourly: { time: h.map(i => `${d}T${p(i)}:00`), temperature_2m: h.map(i => 20 + i / 4), cloud_cover: h.map(() => cloud),
+        precipitation: h.map(() => extra.rain || 0), wind_speed_10m: h.map(() => extra.wind || 6), wind_direction_10m: h.map(() => 45),
+        weather_code: h.map(() => extra.code ?? (cloud > 80 ? 3 : 0)) },
+      daily: { time: [d], sunrise: [`${d}T06:38`], sunset: [`${d}T20:24`] } } };
+  const p2 = n => String(n).padStart(2, '0'), now = new Date(), soon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+  const ahead = `${soon.getFullYear()}-${p2(soon.getMonth() + 1)}-${p2(soon.getDate())}`;
+  const fx = path.join(root, 'weather fixture'); fs.mkdirSync(fx, { recursive: true });
+  fs.writeFileSync(path.join(fx, 'geocode.json'), JSON.stringify({ results: [{ name: 'Houston', latitude: 29.76, longitude: -95.37, country: 'United States', admin1: 'Texas', timezone: 'America/Chicago' }] }));
+  fs.writeFileSync(path.join(fx, 'archive.json'), JSON.stringify(day('1969-07-20', 95, { rain: 0.6, code: 61, wind: 22 })));
+  fs.writeFileSync(path.join(fx, 'forecast.json'), JSON.stringify(day(ahead, 5)));
+  process.env.ODYSSEUS_WEATHER_FIXTURE = fx;
+  const past = go(S('weather.mjs'), 'Houston', '1969-07-20');
+  T('weather: a past date uses the archive data', () => past.code === 0 && /archive/i.test(past.out) && /Houston/.test(past.out) && /1969-07-20/.test(past.out));
+  T('weather: an overcast day reads as flat light', () => /overcast, flat light all day/.test(past.out));
+  T('weather: rain and wind become things to show', () => /wet ground/i.test(past.out) && /wind in (the )?trees/i.test(past.out));
+  T('weather: sunrise and sunset shown', () => /Sunrise 06:38/.test(past.out) && /Sunset 20:24/.test(past.out));
+  T('weather: the non-commercial licence line is printed', () => /free for non-commercial use/.test(past.out) && /open-meteo\.com\/en\/terms/.test(past.out) && /Weather data credit: Open-Meteo/.test(past.out));
+  const fut = go(S('weather.mjs'), '29.76,-95.37', ahead, '--hours', '8-21');
+  T('weather: a clear day ahead uses the forecast and gives the low sun', () => fut.code === 0 && /forecast/i.test(fut.out) && /clear, low sun after 18:54/.test(fut.out));
+  const js = go(S('weather.mjs'), 'Houston', '1969-07-20', '--json');
+  T('weather: --json gives the data', () => { const j = JSON.parse(js.out); return j.source === 'archive' && j.hours.length === 15 && /overcast/.test(j.light) && /non-commercial/.test(j.licence) });
+  refuse('weather: a bad date refused', /date/i, S('weather.mjs'), 'Houston', '1969-13-40');
+  T('weather: the bad date is one line', () => go(S('weather.mjs'), 'Houston', '1969-13-40').out.trim().split('\n').length === 1);
+  refuse('weather: a date too far ahead refused', /16 days|15 days/, S('weather.mjs'), 'Houston', '2199-01-01');
+  delete process.env.ODYSSEUS_WEATHER_FIXTURE;
+  run('weather: self-check', /weather self-check passed/, S('weather.mjs'), 'test');
+
+  const sc = path.join(root, 'talk script.txt');
+  fs.writeFileSync(sc, 'COLD OPEN, by the window\nSAY: Nobody tells you this about old houses.\nLook at the lens\nSAY: The walls breathe.\n\nBEAT 2\nSAY: So we opened one up.\n');
+  const po = path.join(root, 'prompter out');
+  run('prompter: page made', /prompter\.html/, S('prompter.mjs'), sc, '--out', po, '--speed', '2.5');
+  const page = fs.existsSync(path.join(po, 'prompter.html')) ? fs.readFileSync(path.join(po, 'prompter.html'), 'utf8') : '';
+  T('prompter: every SAY line in order', () => { const i = ['Nobody tells you this about old houses.', 'The walls breathe.', 'So we opened one up.'].map(s => page.indexOf(s)); return i.every(x => x > 0) && i[0] < i[1] && i[1] < i[2] });
+  T('prompter: stage lines dimmed', () => /class="stage"[^>]*>Look at the lens/.test(page) && /class="stage"[^>]*>COLD OPEN/.test(page));
+  T('prompter: no web addresses in the page', () => page.length > 500 && !/https?:\/\//i.test(page));
+  T('prompter: the embedded script parses', () => { const m = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)]; return m.length > 0 && m.every(x => (new Function(x[1]), true)) });
+  T('prompter: recording and take names', () => /getUserMedia/.test(page) && /MediaRecorder/.test(page) && /line-/.test(page) && /-take-/.test(page));
+  T('prompter: takes.json lists the lines', () => { const j = JSON.parse(fs.readFileSync(path.join(po, 'takes.json'), 'utf8')); return j.lines.length === 3 && j.lines[1].n === 2 && j.lines[1].text === 'The walls breathe.' });
+  refuse('prompter: a missing script refused', /script|not found|missing/i, S('prompter.mjs'), path.join(root, 'nope.txt'));
+  run('prompter: self-check', /prompter self-check passed/, S('prompter.mjs'), 'test');
+}
+{ // blockout check: camera-path faults found on the plan before any render or prompt
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const B = S('blockout.mjs'), w = (n, o) => { const f = path.join(root, n); fs.writeFileSync(f, JSON.stringify(o)); return f };
+  const ex = JSON.parse(spawnSync(process.execPath, [B, 'example'], { encoding: 'utf8' }).stdout);
+  const exF = w('bc-example.blockout.json', ex);
+  run('blockout check: the built-in example has no faults', /^ok: no faults in 192 frames/m, B, 'check', exF);
+  const chk = o => spawnSync(process.execPath, [B, 'check', w('bc-case.blockout.json', o)], { cwd: root, encoding: 'utf8' });
+  T('blockout check: an orbit through the table is flagged as inside a box', () => { const q = chk({ ...ex, pillar: null, camera: { path: 'orbit', lens: 35, from: -20, to: 20, radius: 0.6, height: 0.6 } }); return q.status === 2 && /frames? \d+.*inside the box "table"/.test(q.stdout) });
+  T('blockout check: a push-in that ends 0.1 m from the face is flagged too close', () => { const q = chk({ ...ex, pillar: null, target: [0.3, 1.95, 1.4], camera: { path: 'push-in', lens: 35, from: 3, to: 0.1, height: 1.4 } }); return q.status === 2 && /too close/.test(q.stdout) });
+  T('blockout check: an orbit aimed 1 m off the stand-in is flagged off-centre or leaving frame', () => { const q = chk({ ...ex, pillar: null, target: [1.3, 1.95, 1.0] }); return q.status === 2 && /off-centre|leaves the frame/.test(q.stdout) && /aim at/.test(q.stdout) });
+  T('blockout check: a crane above the ceiling is flagged outside the room', () => { const q = chk({ ...ex, pillar: null, camera: { path: 'crane', lens: 35, from: 1, to: 4 } }); return q.status === 2 && /outside the room/.test(q.stdout) && /lower the camera/.test(q.stdout) });
+  T('blockout check: --json gives an array of faults', () => { const q = spawnSync(process.execPath, [B, 'check', w('bc-json.blockout.json', { ...ex, pillar: null, camera: { path: 'crane', lens: 35, from: 1, to: 4 } }), '--json'], { encoding: 'utf8' }); const j = JSON.parse(q.stdout); return q.status === 2 && Array.isArray(j) && j.length > 0 && j[0].kind && j[0].from >= 1 && j[0].fix });
+  refuse('blockout check: a missing file is refused in one line', /^blockout check: .*not found[^\n]*\n?$/, B, 'check', path.join(root, 'nope.blockout.json'));
+}
 { // 3.67.0: a skill folder reached through a link (a home folder moved to another drive, a symlinked ~/.claude) must still talk.
   // A start check that compared the path as typed with the real path made toolbox, captions, edit and ways exit silently there.
   const linked = path.join(root, 'linked odysseus'), L = f => path.join(linked, 'scripts', f);
