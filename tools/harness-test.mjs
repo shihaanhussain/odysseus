@@ -51,8 +51,42 @@ run('grain hold: held on slow runs, moving on mid-film freezes, held on the end 
 run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');
 run('camera: signature shots load, dolly-zoom math, sig: names read', /camera self-test: ok/, S('camera.mjs'), '--test');
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
+run('scroll: window, duplicates, seen links, 40/40/20 score, --add with nulls and provider shapes, routes, treg estimate and gate, YouTube skipped without a key', /scroll self-test: ok/, S('scroll.mjs'), '--test');
+run('scroll plan: time words left out of the searches', /searches: +blender animation \|(?![^\n]*week)/, S('scroll.mjs'), 'plan', 'blender animation this week', '--out', path.join(root, 'scroll plan'));
+{ // the doomscroll end to end with no network: vidIQ-shaped posts in by --add, every fetcher left out; a second run hides what was shown
+  const sd = path.join(root, 'scroll run'), af = path.join(root, 'vidiq posts.json'), ago = h => new Date(Date.now() - h * 36e5).toISOString();
+  fs.writeFileSync(af, JSON.stringify([{ platform: 'tiktok', url: 'https://www.tiktok.com/@a/video/1', text: 'walk cycle in 60 seconds', author: '@a', date: ago(5), likes: '12K', comments: 300, views: '1.1M' }, { platform: 'instagram', url: 'https://www.instagram.com/reel/x', title: 'geometry nodes rain', date: ago(30), likes: 800, views: 40000 }, { platform: 'x', url: 'https://x.com/b/status/2', text: 'too old', date: ago(24 * 9), likes: 5 }]));
+  run('scroll run: --add merged, old post dropped, scroll.md written, cost 0', /1 too old[\s\S]*Cost: 0[\s\S]*Wrote .*scroll\.md/, S('scroll.mjs'), 'run', 'blender animation', '--since', '7d', '--sources', 'none', '--add', af, '--out', sd);
+  run('scroll run again: links already shown are left out', /2 already shown/, S('scroll.mjs'), 'run', 'blender animation', '--since', '7d', '--sources', 'none', '--add', af, '--out', sd);
+  refuse('scroll run with no topic is refused plainly', /Usage: scroll\.mjs run/, S('scroll.mjs'), 'run');
+  // TikTok, Instagram and X routes: treg is never called without the maker's yes to the estimate (no network: the gate stops first)
+  const tw = process.env.TREG_TOKEN; process.env.TREG_TOKEN = 'harness-offline';
+  run('scroll plan: treg picked when TREG_TOKEN is set and no browser yes', /TikTok: treg/, S('scroll.mjs'), 'plan', 'blender animation', '--out', sd);
+  run('scroll run: treg refused without --yes-spend, nothing spent', /Not run: treg: 3 calls planned[\s\S]*--yes-spend 0\.06/, S('scroll.mjs'), 'run', 'blender animation', '--sources', 'tiktok', '--out', sd);
+  if (tw === undefined) delete process.env.TREG_TOKEN; else process.env.TREG_TOKEN = tw;
+  refuse('scroll browse: refused until the maker says yes to the browser risk', /may go against their terms/, S('scroll.mjs'), 'browse', 'blender animation', '--out', sd);
+  run('scroll browse: after the yes, the pages to read and the read-only rules', /tiktok\.com\/search[\s\S]*never like, follow/, S('scroll.mjs'), 'browse', 'blender animation', '--i-accept-browser-risk', '--out', sd);
+  run('scroll plan: the signed-in browser comes first once the yes is kept', /TikTok: browser/, S('scroll.mjs'), 'plan', 'blender animation', '--out', sd); }
 { const sp = path.join(root, 'sig plan.txt'); fs.writeFileSync(sp, '[1] SHOT: WS, still SEE: a hall\n[2] SHOT: MCU, sig: dolly-zoom SEE: her face\n[3] SHOT: CU, orbit, sig: 360 SEE: the kiss\n[4] SHOT: ECU, still, sig: moonwalk-cam SEE: a key\n');
   refuse('camera --check: an unknown signature shot and two big ones without a reason are refused', /no signature shot called "moonwalk-cam"[\s\S]*2 big signature shots/, S('camera.mjs'), '--check', sp); }
+{ // 3.85.0: one take, four methods (guides/talking-head-ai.md)
+  run('multicam: planner rules, refusals, supers, collage, prompts, free render and measure', /multicam self-test: ok/, S('multicam.mjs'), 'test');
+  run('lookbook: the 10.00 s timeline, the worn-product gate and the dossier gates', /lookbook self-test: ok/, S('lookbook.mjs'), 'test');
+  const mw = (name, parts) => { let t = 0.3; const W = []; for (const [s, g] of parts) { for (const w of s.split(' ')) { W.push({ word: w, start: +t.toFixed(2), end: +(t + 0.28).toFixed(2) }); t += 0.34 } t += g } fs.writeFileSync(path.join(root, name), JSON.stringify(W)) };
+  mw('mc words.json', [['Stop editing like', 0.05], ['this.', 0.35], ['One take is enough', 0.4], ['when the cuts land', 0.3], ['on your breaths.', 0.4], ['Try it today.', 0]]);
+  run('multicam plan: cuts in breaths, opening held, last cut back to the original', /MULTICAM PLAN[\s\S]*original[\s\S]*Plan passes/, S('multicam.mjs'), 'plan', 'mc words.json', '--blocks', '4', '--out', 'mc plan.json');
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'mc plan.json'), 'utf8')); P.shots[1].at = 0.5; P.shots[2].at = 2.5; P.shots[P.shots.length - 1].angle = 'wide'; P.shots[1].text = 'a slow zoom in';
+  fs.writeFileSync(path.join(root, 'mc bad.json'), JSON.stringify(P));
+  refuse('multicam check: a short opening, a mid-word cut, a zoom and an ending off the original are refused', /^(?=[\s\S]*held 0\.5 s)(?=[\s\S]*describes a move)(?=[\s\S]*mid-word)(?=[\s\S]*return to the original)/, S('multicam.mjs'), 'check', 'mc bad.json', '--words', 'mc words.json');
+  mw('mc pills.json', [['Every single morning', 0.4], ['take these pills', 0.4], ['and feel better', 0]]);
+  run('kinetic plan for the supers', /KINETIC PLAN/, S('multicam.mjs'), 'plan', 'mc pills.json', '--kinetic', '--blocks', '2', '--out', 'mc kplan.json');
+  refuse('supers: a word models block is flagged before anything is generated', /BLOCKED WORD: pills/, S('multicam.mjs'), 'supers', 'mc pills.json', 'mc kplan.json');
+  fs.writeFileSync(path.join(root, 'mc dense.json'), JSON.stringify([0, 0.5, 1, 1.5, 2, 2.5].map(() => ({ from: 0, to: 3.4, text: 'EVERY SINGLE MORNING' }))));
+  refuse('supers --check: one every half second is too dense', /one every 0\.\d s/, S('multicam.mjs'), 'supers', '--check', 'mc dense.json', '--words', 'mc pills.json');
+  run('lookbook check: 15 cuts on the 120 BPM grid sum to exactly 10.00 s', /15 hard cuts[\s\S]*10\.00 s in all/, S('lookbook.mjs'), 'check');
+  refuse('lookbook fits: a carried bag does not fit', /does not fit/, S('lookbook.mjs'), 'fits', 'mini', 'crossbody', 'bag');
+  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+}
 run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, held credit and post steps, finish', /loops self-test: ok/, S('loops.mjs'), '--test');
 { // standing loops from the command line: offered not made, refused when too fast or not a skill script, a clean stop, a printed (never installed) schedule
   const lc = path.join(root, 'loop channel'); fs.mkdirSync(lc);
@@ -97,6 +131,35 @@ run('camera: the FPV fly-through names the splat route for a real place', /Real 
 run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
 run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
 run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: a 3D model from concept art routes to the steered asset loop', /Picked: The steered asset loop[\s\S]*then: AnyMachine[\s\S]*then: AnyPainter/, S('engines.mjs'), 'route', 'build a 3D robot from one piece of concept art', '--machine', 'weak');
+run('asset loop: every gate on tiny pictures (self-test)', /assetloop self-test: ok/, S('assetloop.mjs'), '--test');
+{ // the steered asset loop, step by step as an orchestrator runs it: 64 px colour frames from ffmpeg, nothing installed, nothing paid
+  const A = path.join(root, 'asset loop', 'bot'), AL = S('assetloop.mjs'), ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  const pic = (f, part, body) => { fs.mkdirSync(path.dirname(f), { recursive: true }); ff('-f', 'lavfi', '-i', `color=c=${body}:s=64x64`, '-vf', `drawbox=x=0:y=0:w=24:h=24:color=${part}:t=fill`, '-frames:v', '1', f); };
+  const cams = ['c01-hero', 'c02-front', 'c03-right'], shoot = (r, part, body, skip) => cams.filter(c => c !== skip).forEach(c => pic(path.join(A, 'rounds', r, c + '.png'), part, body));
+  const answer = (r, who, overall) => { const f = path.join(A, 'reviews', r + '-cold.md'), head = fs.readFileSync(f, 'utf8').split(/^## Review\s*$/m)[0]; fs.writeFileSync(f, head + `## Review\nReviewer: ${who}\nPART head: 5 | flat\nPART arm: 4 | plates\nOVERALL: ${overall}\nFIX 1: [GEOMETRY] arm: wrap the plates round the arm\nFIX 2: [GEOMETRY] arm: cut the chains back\nFIX 3: [TEXTURE] head: dust toward the cutter\n`); };
+  const round = (r, who, overall, part = 'red', body = 'blue') => { shoot(r, part, body); spawnSync(process.execPath, [AL, 'round', A, r, '--builder', who]); spawnSync(process.execPath, [AL, 'review', A, r]); answer(r, 'fresh-' + r, overall); spawnSync(process.execPath, [AL, 'review', A, r, '--read']); };
+  pic(path.join(root, 'asset loop', 'concept.png'), 'orange', 'gray');
+  run('asset loop: init saves the fixed cameras once', /3 fixed cameras saved/, AL, 'init', A, '--concept', path.join(root, 'asset loop', 'concept.png'), '--cams', '3', '--parts', 'head, arm');
+  shoot('r01', 'red', 'blue', 'c03-right');
+  refuse('asset loop: a round that misses a camera is refused', /does not cover every camera[\s\S]*c03-right/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  shoot('r01', 'red', 'blue'); run('asset loop: a round with every camera registers', /all 3 cameras rendered/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  run('asset loop: the sheet puts each render beside the concept', /Sheet: /, AL, 'sheet', A, 'r01');
+  run('asset loop: the cold brief is written', /Cold review brief/, AL, 'review', A, 'r01');
+  answer('r01', 'builder-1', 4); refuse('asset loop: the builder reviewing its own round is refused', /never scores its own round/, AL, 'review', A, 'r01', '--read');
+  answer('r01', 'fresh-r01', 4); run('asset loop: a fresh reviewer\'s scores are read', /overall 4/, AL, 'review', A, 'r01', '--read');
+  run('asset loop: take carries only the picked fixes', /Taken from r01: 1, 3/, AL, 'take', A, 'r01', '--fixes', '1,3');
+  { const b = fs.readFileSync(path.join(A, 'briefs', 'after-r01-builder.md'), 'utf8'), ok = /wrap the plates/.test(b) && /dust toward the cutter/.test(b) && !/cut the chains/.test(b); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' asset loop: the builder brief has fixes 1 and 3, not 2'); }
+  run('asset loop: the maker accepts the head (frozen)', /Frozen: head/, AL, 'accept', A, 'head', '--round', 'r01', '--box', 'c01-hero:0,0,24,24 c02-front:0,0,24,24');
+  round('r02', 'builder-2', 5, 'red', 'green'); run('asset loop: a round that leaves the frozen head alone passes', /all unchanged in r02/, AL, 'check', A, 'r02');
+  round('r03', 'builder-3', 5, 'yellow', 'green'); refuse('asset loop: a round that changed the frozen head is refused', /head changed on c01-hero/, AL, 'check', A, 'r03');
+  round('r04', 'builder-4', 4.5); run('asset loop: two rounds without a rise flag a STALL and suggest a paint-over', /STALL[\s\S]*paint over the concept/, AL, 'scores', A);
+  shoot('r05', 'red', 'white'); refuse('asset loop: a texture pass with no world-logic note is refused', /world-logic note/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: wear placed by noise is refused', /by noise/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'random grime -> everywhere; soot -> above the vents');
+  run('asset loop: a world-logic note with causes passes', /World-logic note: ready/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'rock dust -> faces toward the cutter; rubs -> shoulder pivots');
+  run('asset loop: then the texture pass registers', /\(texture\) by builder-5/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: a paint-over with no legend rule is refused', /green = plane change/, AL, 'paintover', A, path.join(root, 'asset loop', 'concept.png'), '--legend', 'red = forearm shell');
+}
 run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
 run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
 run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
@@ -112,6 +175,20 @@ run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', 
 // review sheets label frames with drawtext; an ffmpeg without it (Homebrew's on a Mac) still makes them, unlabelled
 run('colour sheet (labelled, or unlabelled where ffmpeg has no drawtext)', /wrote .*shot/, S('grade.mjs'), '--sheet', 'o.mp4', 'grade sheet.jpg');
 run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /pages [1-9]/, '--input-type=module', '-e', `const u = await import('node:url'), { frameGrids } = await import(u.pathToFileURL(${JSON.stringify(S('study.js'))}).href), r = frameGrids('o.mp4', 'study out', 2, 12); console.log('pages ' + r.pages)`);
+{ // 3.87.0: the frame study (ported from reanimate): a white box eases out from 0.5 s for 1 s; the numbers must come back to the frame
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
+  const box = (n, curve, delay) => { const p = `clip((t-${delay})/1\\,0\\,1)`; ff('-f', 'lavfi', '-i', 'color=c=black:s=320x180:r=25:d=2.5', '-f', 'lavfi', '-i', 'color=c=white:s=40x40:r=25:d=2.5', '-filter_complex', `[0][1]overlay=x='${curve === 'out' ? `20+240*(1-pow(1-${p}\\,3))` : `20+240*${p}`}':y=70:shortest=1,format=yuv420p`, '-c:v', 'libx264', '-crf', '12', n) };
+  box('ease ref.mp4', 'out', 0.5); box('ease late.mp4', 'out', 0.62); box('ease linear.mp4', 'linear', 0.5);
+  run('frame study: activity reads the move start (0.48-0.52 s), length (about 1 s) and ease-out from the frames alone', /starts 0\.(4[89]|5[0-2]) s, lasts (0\.9[2-9]|1\.0\d|1\.1[0-2]) s[\s\S]*frames rule: ease-out/, S('framestudy.mjs'), 'activity', 'ease ref.mp4', '--quiet');
+  run('frame study: track writes the box every frame', /63 frames at 25 fps/, S('framestudy.mjs'), 'track', 'ease ref.mp4', '--out', 'ease track.json');
+  run('frame study: ease fits an ease-out curve over about 1000 ms starting about 500 ms, travel 40 -> 280 px', /40 -> 280[\s\S]*family \(frames rule\): ease-out[\s\S]*best fit: \S+ easeOut\w+ over ~(9[5-9]\d|10[0-4]\d) ms from ~(4[89]\d|5[0-2]\d) ms/, S('framestudy.mjs'), 'ease', '--track', 'ease track.json', '--prop', 'cx');
+  refuse('frame study: compare refuses a rebuild 3 frames late, offset +3 frames (+0.12 s)', /3 frames \(\+0\.12 s\) late[\s\S]*start \+0\.12 s[\s\S]*FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease late.mp4', '--quiet');
+  refuse('frame study: compare refuses a linear rebuild of an ease-out (easing family)', /Easing family: ease-out against linear: FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease linear.mp4', '--quiet');
+  run('frame study: compare passes the reference against itself', /Timing error[\s\S]*PASS[\s\S]*MATCH: timing and easing agree/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease ref.mp4', '--quiet', '--sheet', 'ease cmp.jpg');
+  run('frame study: spec.md is written with a measured row and the pattern list', /wrote ease spec\.md/, S('framestudy.mjs'), 'spec', 'ease spec.md', '--from', 'ease ref.mp4');
+  { const t = fs.existsSync(path.join(root, 'ease spec.md')) ? fs.readFileSync(path.join(root, 'ease spec.md'), 'utf8') : ''; if (!/centre x \(px\) \| 40(\.\d+)? -> 280[^|]*\| (4[89]\d|5[0-2]\d) \| (9[5-9]\d|10[0-4]\d) \| ease-out/.test(t) || !/## Timeline/.test(t)) { bad++; console.log('FAIL frame study: spec.md row\n' + t.slice(0, 1200)) } else console.log('ok   frame study: spec.md row reads 40 -> 280 px, about 500 ms, about 1000 ms, ease-out') }
+  run('frame study self-test: sheets, compare sheet, and a web page on a virtual clock (or no browser)', /framestudy self-test: ok/, S('framestudy.mjs'), 'test');
+}
 { // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
   ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');
