@@ -3,13 +3,15 @@
 //   node scripts/wake.mjs [the maker's folder] [--brain <folder>]
 // Runs brain recall, status and suggest, doctor, update (check only), watch --clean (lists, closes nothing), toolbox refresh once a day,
 // then finds channels (channel.json) and projects (brief.md) up to three folders deep and runs loop.mjs due and project.mjs next on them,
-// and loops.mjs due for the maker's standing loops (loops.json).
+// and loops.mjs due for the maker's standing loops (loops.json). Each project's recovery card (card.md) and the card of each loop that
+// waits on someone is printed before its next step, so a fresh chat resumes in one read.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BRAIN } from './brain-store.js';
+import { cardText, CARD } from './guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.argv[2] || '.');
 const run = (title, ...a) => { const r = spawnSync(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { encoding: 'utf8', env: process.env }); const out = ((r.stdout || '') + (r.stderr || '')).trim(); console.log(`== ${title} ==\n${out || '(nothing)'}\n`); };
@@ -50,8 +52,12 @@ const real = chans.filter(c => !demo(c));
 const first = !chans.length && !projs.length && /^0 memories/m.test(spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '');
 console.log(`== Work in progress ==\n${first ? 'First-time maker: an empty brain and nothing in progress.\n' : ''}${real.length} channel(s), ${projs.length} project(s) outside channels${chans.length > real.length ? `, plus the demo channel (made-up numbers: never owed, offer to delete it)` : ''}.${!real.length && !projs.length ? ' Nothing in progress.' : ''}\n`);
 for (const c of real) run(`Due: ${path.basename(c)}`, 'loop.mjs', 'due', c);
-for (const d of projs.slice(0, 5)) run(`Next: ${path.basename(d)}`, 'project.mjs', 'next', d);
+// the recovery card first (guides/long-runs.md): where each project stands, written by the last agents.mjs go, so a fresh chat resumes in one read
+for (const d of projs.slice(0, 5)) { const card = cardText(path.join(d, CARD), d); if (card) console.log(`== Card: ${path.basename(d)} ==\n${card.split('\n').filter(l => !/^# /.test(l)).join('\n')}\n`); run(`Next: ${path.basename(d)}`, 'project.mjs', 'next', d); }
 // standing loops (loops.json in a channel or project): due ones, briefs waiting, paused ones and steps held for the maker; silent when there are none
-{ const r = spawnSync(process.execPath, [path.join(here, 'loops.mjs'), 'due', root], { encoding: 'utf8', env: process.env }), out = ((r.stdout || '') + (r.stderr || '')).trim(); if (out) console.log(`== Standing loops ==\n${out}\n(For the agent, not the maker: run each DUE loop with its command; name every PAUSED loop and every HELD step to the maker in one line each.)\n`); }
+{ const r = spawnSync(process.execPath, [path.join(here, 'loops.mjs'), 'due', root], { encoding: 'utf8', env: process.env }), out = ((r.stdout || '') + (r.stderr || '')).trim(); if (out) console.log(`== Standing loops ==\n${out}\n(For the agent, not the maker: run each DUE loop with its command; name every PAUSED loop and every HELD step to the maker in one line each.)\n`);
+  // a loop that waits on the agent or the maker: its card, so the work picks up where it stopped
+  if (out) { let J = []; try { J = JSON.parse(spawnSync(process.execPath, [path.join(here, 'loops.mjs'), 'due', root, '--json'], { encoding: 'utf8', env: process.env }).stdout || '[]'); } catch { }
+    for (const x of J.filter(x => x.waiting || x.status === 'paused' || (x.held || []).length).slice(0, 5)) { const c = cardText(path.join(x.folder, 'loops', x.name, CARD), x.folder, ['loop-' + x.name]); if (c) console.log(`== Loop card: ${x.name} ==\n${c.split('\n').filter(l => !/^# /.test(l)).join('\n')}\n`); } } }
 if (real.length > 1) console.log('More than one channel: offer the board (node scripts/loop.mjs board <folder>).\n');
 console.log(`(For the agent, not the maker: report this in three lines at most. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);

@@ -99,7 +99,23 @@ run('loops: due in the maker\'s timezone, breaker, cadence floor, clean stop, he
   run('loops: nothing owed is a clean stop', /results-check-in: nothing new/, S('loops.mjs'), 'run', 'results-check-in', '--in', lc);
   refuse('loops: evolve cannot go faster than daily', /cannot reschedule itself/, S('loops.mjs'), 'evolve', 'results-check-in', '--in', lc, '--every', '2h');
   run('loops: the scheduler line is printed, never installed', /installs none[\s\S]*schtasks[\s\S]*crontab/, S('loops.mjs'), 'schedule', lc);
+  // the guarded heartbeat and the lease on a loop (guides/long-runs.md)
+  fs.writeFileSync(path.join(lc, 'notes.txt'), 'one');
+  run('loops: a guarded loop is added', /Added watched/, S('loops.mjs'), 'add', lc, '--name', 'watched', '--every', '1d', '--watch', 'notes.txt', '--job', 'guard.mjs card {folder}');
+  run('loops: a guarded loop runs the first time', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: then skips when nothing changed', /skip: nothing changed \(watched\)/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  fs.writeFileSync(path.join(lc, 'notes.txt'), 'one and two');
+  run('loops: a changed watched file runs it', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: --force runs it unchanged', /watched: done/, S('loops.mjs'), 'run', 'watched', '--in', lc, '--force');
+  run('loops: a held job is added', /Added spender/, S('loops.mjs'), 'add', lc, '--name', 'spender', '--every', '1d', '--job', 'spend.mjs {folder} --add 5');
+  run('loops: the credit step is held, not run', /held for the maker/, S('loops.mjs'), 'run', 'spender', '--in', lc);
+  run('loops: then it waits on the maker', /skip: waiting on the maker for the job spends credits/, S('loops.mjs'), 'run', 'spender', '--in', lc);
+  run('loops: the card says so', /Waiting on:\*\* the maker for the job spends credits/, S('guard.mjs'), 'card', lc, '--loop', 'spender');
+  run('loops: a loop lease is taken by another chat', /Took loop-watched for other-chat/, S('guard.mjs'), 'lease', 'take', lc, 'loop-watched', '--holder', 'other-chat');
+  refuse('loops: a second run is refused while another chat runs it', /other-chat holds loop-watched until/, S('loops.mjs'), 'run', 'watched', '--in', lc);
+  run('loops: the other chat releases it', /Released loop-watched/, S('guard.mjs'), 'lease', 'release', lc, 'loop-watched', '--holder', 'other-chat');
 }
+run('guard: leases refused, renewed, taken over when expired and logged; heartbeat skips; the card', /guard self-test: ok/, S('guard.mjs'), '--test');
 run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
 { // design.md from a project's look, refused while blank; versions by direction, never by colour
   const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
@@ -115,6 +131,35 @@ run('camera: the FPV fly-through names the splat route for a real place', /Real 
 run('engines: routing rules, machine guess, bench override and unverified licences (self-test)', /engines self-test: ok/, S('engines.mjs'), '--test');
 run('engines: a fly-through of a real place on a strong card trains, cleans, then renders the splat', /Picked: nerfstudio[\s\S]*then: SuperSplat[\s\S]*then: Spark/, S('engines.mjs'), 'route', 'fpv fly-through of a real place', '--machine', 'strong');
 run('engines: a weak machine is not offered splat training, only the viewer', /Picked: SuperSplat[\s\S]*Held back: nerfstudio[^\n]*needs an NVIDIA card/, S('engines.mjs'), 'route', '360 orbit of a real location', '--machine', 'weak');
+run('engines: a 3D model from concept art routes to the steered asset loop', /Picked: The steered asset loop[\s\S]*then: AnyMachine[\s\S]*then: AnyPainter/, S('engines.mjs'), 'route', 'build a 3D robot from one piece of concept art', '--machine', 'weak');
+run('asset loop: every gate on tiny pictures (self-test)', /assetloop self-test: ok/, S('assetloop.mjs'), '--test');
+{ // the steered asset loop, step by step as an orchestrator runs it: 64 px colour frames from ffmpeg, nothing installed, nothing paid
+  const A = path.join(root, 'asset loop', 'bot'), AL = S('assetloop.mjs'), ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+  const pic = (f, part, body) => { fs.mkdirSync(path.dirname(f), { recursive: true }); ff('-f', 'lavfi', '-i', `color=c=${body}:s=64x64`, '-vf', `drawbox=x=0:y=0:w=24:h=24:color=${part}:t=fill`, '-frames:v', '1', f); };
+  const cams = ['c01-hero', 'c02-front', 'c03-right'], shoot = (r, part, body, skip) => cams.filter(c => c !== skip).forEach(c => pic(path.join(A, 'rounds', r, c + '.png'), part, body));
+  const answer = (r, who, overall) => { const f = path.join(A, 'reviews', r + '-cold.md'), head = fs.readFileSync(f, 'utf8').split(/^## Review\s*$/m)[0]; fs.writeFileSync(f, head + `## Review\nReviewer: ${who}\nPART head: 5 | flat\nPART arm: 4 | plates\nOVERALL: ${overall}\nFIX 1: [GEOMETRY] arm: wrap the plates round the arm\nFIX 2: [GEOMETRY] arm: cut the chains back\nFIX 3: [TEXTURE] head: dust toward the cutter\n`); };
+  const round = (r, who, overall, part = 'red', body = 'blue') => { shoot(r, part, body); spawnSync(process.execPath, [AL, 'round', A, r, '--builder', who]); spawnSync(process.execPath, [AL, 'review', A, r]); answer(r, 'fresh-' + r, overall); spawnSync(process.execPath, [AL, 'review', A, r, '--read']); };
+  pic(path.join(root, 'asset loop', 'concept.png'), 'orange', 'gray');
+  run('asset loop: init saves the fixed cameras once', /3 fixed cameras saved/, AL, 'init', A, '--concept', path.join(root, 'asset loop', 'concept.png'), '--cams', '3', '--parts', 'head, arm');
+  shoot('r01', 'red', 'blue', 'c03-right');
+  refuse('asset loop: a round that misses a camera is refused', /does not cover every camera[\s\S]*c03-right/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  shoot('r01', 'red', 'blue'); run('asset loop: a round with every camera registers', /all 3 cameras rendered/, AL, 'round', A, 'r01', '--builder', 'builder-1');
+  run('asset loop: the sheet puts each render beside the concept', /Sheet: /, AL, 'sheet', A, 'r01');
+  run('asset loop: the cold brief is written', /Cold review brief/, AL, 'review', A, 'r01');
+  answer('r01', 'builder-1', 4); refuse('asset loop: the builder reviewing its own round is refused', /never scores its own round/, AL, 'review', A, 'r01', '--read');
+  answer('r01', 'fresh-r01', 4); run('asset loop: a fresh reviewer\'s scores are read', /overall 4/, AL, 'review', A, 'r01', '--read');
+  run('asset loop: take carries only the picked fixes', /Taken from r01: 1, 3/, AL, 'take', A, 'r01', '--fixes', '1,3');
+  { const b = fs.readFileSync(path.join(A, 'briefs', 'after-r01-builder.md'), 'utf8'), ok = /wrap the plates/.test(b) && /dust toward the cutter/.test(b) && !/cut the chains/.test(b); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' asset loop: the builder brief has fixes 1 and 3, not 2'); }
+  run('asset loop: the maker accepts the head (frozen)', /Frozen: head/, AL, 'accept', A, 'head', '--round', 'r01', '--box', 'c01-hero:0,0,24,24 c02-front:0,0,24,24');
+  round('r02', 'builder-2', 5, 'red', 'green'); run('asset loop: a round that leaves the frozen head alone passes', /all unchanged in r02/, AL, 'check', A, 'r02');
+  round('r03', 'builder-3', 5, 'yellow', 'green'); refuse('asset loop: a round that changed the frozen head is refused', /head changed on c01-hero/, AL, 'check', A, 'r03');
+  round('r04', 'builder-4', 4.5); run('asset loop: two rounds without a rise flag a STALL and suggest a paint-over', /STALL[\s\S]*paint over the concept/, AL, 'scores', A);
+  shoot('r05', 'red', 'white'); refuse('asset loop: a texture pass with no world-logic note is refused', /world-logic note/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: wear placed by noise is refused', /by noise/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'random grime -> everywhere; soot -> above the vents');
+  run('asset loop: a world-logic note with causes passes', /World-logic note: ready/, AL, 'wear-note', A, '--does', 'breaks rock with a drum cutter', '--been', 'a hundred years in open-pit mines', '--causes', 'rock dust -> faces toward the cutter; rubs -> shoulder pivots');
+  run('asset loop: then the texture pass registers', /\(texture\) by builder-5/, AL, 'round', A, 'r05', '--builder', 'builder-5', '--pass', 'texture');
+  refuse('asset loop: a paint-over with no legend rule is refused', /green = plane change/, AL, 'paintover', A, path.join(root, 'asset loop', 'concept.png'), '--legend', 'red = forearm shell');
+}
 run('engines: the pick on a weak machine is three.js, with the reason', /Suggested for this machine[^\n]*three\.js in software[^\n]*no usable graphics card/, S('engines.mjs'), 'pick', '--machine', 'weak');
 run('engines: the bench skips an engine that is not installed and gives it no number', /Blender Cycles: skipped: Blender is not installed[\s\S]*Blender Eevee: skipped/, S('engines.mjs'), 'bench', '--engines', 'cycles,eevee', '--blender', path.join(root, 'no blender.exe'), '--save', 'no');
 run('ways: a job for acting it yourself picks MediaPipe', /PICKED FOR "act it yourself"[\s\S]*Picked: MediaPipe/, S('ways.mjs'), '--job', 'act it yourself');
@@ -139,6 +184,20 @@ run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', 
 // review sheets label frames with drawtext; an ffmpeg without it (Homebrew's on a Mac) still makes them, unlabelled
 run('colour sheet (labelled, or unlabelled where ffmpeg has no drawtext)', /wrote .*shot/, S('grade.mjs'), '--sheet', 'o.mp4', 'grade sheet.jpg');
 run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /pages [1-9]/, '--input-type=module', '-e', `const u = await import('node:url'), { frameGrids } = await import(u.pathToFileURL(${JSON.stringify(S('study.js'))}).href), r = frameGrids('o.mp4', 'study out', 2, 12); console.log('pages ' + r.pages)`);
+{ // 3.87.0: the frame study (ported from reanimate): a white box eases out from 0.5 s for 1 s; the numbers must come back to the frame
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
+  const box = (n, curve, delay) => { const p = `clip((t-${delay})/1\\,0\\,1)`; ff('-f', 'lavfi', '-i', 'color=c=black:s=320x180:r=25:d=2.5', '-f', 'lavfi', '-i', 'color=c=white:s=40x40:r=25:d=2.5', '-filter_complex', `[0][1]overlay=x='${curve === 'out' ? `20+240*(1-pow(1-${p}\\,3))` : `20+240*${p}`}':y=70:shortest=1,format=yuv420p`, '-c:v', 'libx264', '-crf', '12', n) };
+  box('ease ref.mp4', 'out', 0.5); box('ease late.mp4', 'out', 0.62); box('ease linear.mp4', 'linear', 0.5);
+  run('frame study: activity reads the move start (0.48-0.52 s), length (about 1 s) and ease-out from the frames alone', /starts 0\.(4[89]|5[0-2]) s, lasts (0\.9[2-9]|1\.0\d|1\.1[0-2]) s[\s\S]*frames rule: ease-out/, S('framestudy.mjs'), 'activity', 'ease ref.mp4', '--quiet');
+  run('frame study: track writes the box every frame', /63 frames at 25 fps/, S('framestudy.mjs'), 'track', 'ease ref.mp4', '--out', 'ease track.json');
+  run('frame study: ease fits an ease-out curve over about 1000 ms starting about 500 ms, travel 40 -> 280 px', /40 -> 280[\s\S]*family \(frames rule\): ease-out[\s\S]*best fit: \S+ easeOut\w+ over ~(9[5-9]\d|10[0-4]\d) ms from ~(4[89]\d|5[0-2]\d) ms/, S('framestudy.mjs'), 'ease', '--track', 'ease track.json', '--prop', 'cx');
+  refuse('frame study: compare refuses a rebuild 3 frames late, offset +3 frames (+0.12 s)', /3 frames \(\+0\.12 s\) late[\s\S]*start \+0\.12 s[\s\S]*FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease late.mp4', '--quiet');
+  refuse('frame study: compare refuses a linear rebuild of an ease-out (easing family)', /Easing family: ease-out against linear: FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease linear.mp4', '--quiet');
+  run('frame study: compare passes the reference against itself', /Timing error[\s\S]*PASS[\s\S]*MATCH: timing and easing agree/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease ref.mp4', '--quiet', '--sheet', 'ease cmp.jpg');
+  run('frame study: spec.md is written with a measured row and the pattern list', /wrote ease spec\.md/, S('framestudy.mjs'), 'spec', 'ease spec.md', '--from', 'ease ref.mp4');
+  { const t = fs.existsSync(path.join(root, 'ease spec.md')) ? fs.readFileSync(path.join(root, 'ease spec.md'), 'utf8') : ''; if (!/centre x \(px\) \| 40(\.\d+)? -> 280[^|]*\| (4[89]\d|5[0-2]\d) \| (9[5-9]\d|10[0-4]\d) \| ease-out/.test(t) || !/## Timeline/.test(t)) { bad++; console.log('FAIL frame study: spec.md row\n' + t.slice(0, 1200)) } else console.log('ok   frame study: spec.md row reads 40 -> 280 px, about 500 ms, about 1000 ms, ease-out') }
+  run('frame study self-test: sheets, compare sheet, and a web page on a virtual clock (or no browser)', /framestudy self-test: ok/, S('framestudy.mjs'), 'test');
+}
 { // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
   ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');
@@ -227,6 +286,27 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
+  { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
+    const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';
+    run('card: go rewrites card.md', /next  idea/, S('agents.mjs'), 'go', d);
+    { const c = fs.readFileSync(path.join(d, 'card.md'), 'utf8'), ok = ['Goal', 'Done when', 'Last evidence', 'Next step', 'Waiting on', 'Lease'].every(f => c.includes(`**${f}:**`)) && c.trim().split('\n').length <= 15 && /Last evidence:\*\* purpose: approved/.test(c) && /Next step:\*\* the ideas works the idea stage/.test(c); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' card: every field, under 15 lines' + (ok ? '' : '\n' + c)); }
+    run('heartbeat: go --wake skips when nothing changed', /skip: nothing changed/, S('agents.mjs'), 'go', d, '--wake');
+    run('lease: a brief takes the stage and prints the card first', /Where the project stands[\s\S]*Goal:[\s\S]*Lease:\*\* idea by chat-a[\s\S]*# Agent 1: ideas/, S('agents.mjs'), 'brief', 'idea', d);
+    process.env.ODYSSEUS_HOLDER = 'chat-b';
+    refuse('lease: a second chat on the same stage is refused with who and until when', /chat-a holds idea until/, S('agents.mjs'), 'brief', 'idea', d);
+    run('heartbeat: go --wake skips while another chat holds a stage', /skip: chat-a is working idea until/, S('agents.mjs'), 'go', d, '--wake');
+    { const lf = path.join(d, '.leases', 'idea.json'), L = JSON.parse(fs.readFileSync(lf, 'utf8')); L.expires = new Date(Date.now() - 6e4).toISOString(); fs.writeFileSync(lf, JSON.stringify(L)); }
+    run('lease: an expired lease is taken over', /Took over the idea lease from chat-a/, S('agents.mjs'), 'brief', 'idea', d);
+    { const ok = /chat-b took over idea from chat-a/.test(fs.readFileSync(path.join(d, '.leases', 'log.txt'), 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' lease: the takeover is logged'); }
+    process.env.ODYSSEUS_HOLDER = 'chat-a'; refuse('lease: only the holder releases a live lease', /chat-b holds idea/, S('guard.mjs'), 'lease', 'release', d, 'idea');
+    process.env.ODYSSEUS_HOLDER = 'chat-b'; run('lease: release', /Released idea/, S('guard.mjs'), 'lease', 'release', d, 'idea');
+    run('lease: none left', /No leases/, S('guard.mjs'), 'lease', 'list', d);
+    fs.writeFileSync(path.join(d, 'notes.txt'), 'a new note');
+    run('heartbeat: a changed file runs go --wake', /next  idea/, S('agents.mjs'), 'go', d, '--wake');
+    run('heartbeat: then it skips again', /skip: nothing changed/, S('agents.mjs'), 'go', d, '--wake');
+    run('heartbeat: --force runs', /next  idea/, S('agents.mjs'), 'go', d, '--wake', '--force');
+    if (env0 === undefined) delete process.env.ODYSSEUS_HOLDER; else process.env.ODYSSEUS_HOLDER = env0;
+  }
   // 3.0.0: the intake, and the four stages most makers skip
   run('intake questions with links', /better than the rest[\s\S]*Not sure\? https:/, S('project.mjs'), 'questions');
   run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01');

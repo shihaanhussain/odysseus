@@ -34,7 +34,7 @@ import { spawnSync } from 'child_process';
 
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
 if (a[0] === 'test') { await selfTest(); process.exit(0) }
-const B = await import('./brain-store.js'), S = await import('./study.js');
+const B = await import('./brain-store.js'), S = await import('./study.js'), FS = await import('./framestudy.mjs');
 const cmd = a[0], d = await B.open(), when = t => new Date(t).toISOString().slice(0, 10);
 const say = (...l) => console.log(l.join('\n'));
 
@@ -204,7 +204,7 @@ function study(src) {
     if (/^https?:\/\//.test(src)) ({ video, thumb, info } = S.fetchLink(src, out));
     else video = path.resolve(src);
     if (from || to) { fs.mkdirSync(out, { recursive: true }); const part = path.join(out, 'part.mp4'); const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...(from ? ['-ss', from] : []), ...(to ? ['-to', to] : []), '-i', video, '-c:v', 'libx264', '-crf', '16', '-c:a', 'aac', part]); if (r.status) throw new Error('could not cut ' + (from || 0) + '-' + (to || 'end') + ': ' + String(r.stderr).slice(-200)); video = part; }
-    var { spec, shots, lines, events } = S.measure(video, out, { threshold: th, grids: true });
+    var { spec, shots, lines, events, frames: F } = S.measure(video, out, { threshold: th, grids: true });
   } catch (e) { d.prepare('DELETE FROM studies WHERE id = ?').run(id); fail(e.message) }
   const title = named || info.title || path.basename(from || to ? src : video).replace(/\.[^.]+$/, '');
   const nested = !(from || to) && nestedFilm({ ...info, title: named || info.title }, lines);
@@ -249,10 +249,14 @@ function study(src) {
     '### Thumbnail and title: what they promise, the words, the faces or objects, the colours, how they match the hook', draft.thumb, '',
     '### Why it works: the three to five reasons, each tied to a time or a number, and what the comments say', draft.why, '',
     '### Copy exactly / change to make it ours', '', 'Copy exactly: the numbers above, the structure, the layers, the pacing. Change: the subject, the people (invented), the words. Never the footage, the music, the characters or the text.', '',
+    '### The motion spec', '', 'spec.md, next to this file: one row per shot with where its motion starts, how long it runs and its easing family, read from the frames. Before any rebuild, name each element and read its from -> to off frames/grid-NNN.jpg; for one move copied exactly, study it closer with framestudy.mjs (guides/frame-study.md).', '',
     `Next: node scripts/brain.mjs crew ${id}`].filter(x => x !== '').join('\n').replace(/\n(#+ )/g, '\n\n$1'));
+  // the motion spec, prefilled per shot from the frames (guides/frame-study.md); never over rows already read by hand
+  const specFile = path.join(out, 'spec.md');
+  if (!fs.existsSync(specFile)) { fs.writeFileSync(specFile, FS.specMd({ name: title, target: src, destination: '?', viewport: `${spec.width}x${spec.height}`, fps: spec.fps, capture: video, trigger: 'load (a video plays from its start)', rows: FS.shotRows(F || [], shots, spec.fps), total: Math.round(spec.seconds * 1000) })) }
   B.log(d, 'study', title, spec.shots + ' shots');
   say(`Study #${id}: ${title}`, `${spec.seconds} s, ${spec.shots} shots (${spec.cuts_per_min} cuts a minute), ${spec.wpm ? spec.wpm + ' words a minute, ' : ''}palette ${spec.palette.join(' ')}.`,
-    `Folder: ${out}  (study.md, sheet.jpg, strip.jpg, a frame per shot${spec.transcribed ? ', words.json' : ''}${thumb ? ', the thumbnail' : ''})`, 'The breakdown is drafted from the numbers (beat by beat). The crew starts now:', '');
+    `Folder: ${out}  (study.md, spec.md (the motion spec), sheet.jpg, strip.jpg, a frame per shot${spec.transcribed ? ', words.json' : ''}${thumb ? ', the thumbnail' : ''})`, 'The breakdown is drafted from the numbers (beat by beat). The crew starts now:', '');
   if (nested) say(`WARNING: a video about another film (${nested}). Re-study only the film: brain.mjs study ${src} --from <s> --to <s>`, '');
   crew(d.prepare('SELECT * FROM studies WHERE id = ?').get(id));
 }
@@ -311,7 +315,7 @@ function crew(s) {
     `1. SCOUT (study every layer, frame by frame). Read ${path.join(s.folder || '', 'study.md')}, open sheet.jpg, the shot frames${n.thumb ? ' and the thumbnail' : ''}, and every page of frames/grid-NNN.jpg in order (every frame with its time): name each transition, zoom, shake, overlay, caption change and graphic at its exact time, and check each sound hit in "Frame by frame" against what happens on screen at that moment. Then watch and listen to the video with the host's video tools (TikTok, Instagram or YouTube watch-and-ask, or open the file) for what files cannot show: the music, the effects, the tone of voice, the captions in motion, and read the top comments. Fill every heading under "Breakdown" in study.md, each claim tied to a time, a shot or a number. Note each shot too: node scripts/brain.mjs shot ${s.id} <n> "...". Quote what you see and hear; mark anything unsure as unsure.`,
     `   Then split it by department, the way a crew works, each head getting only their part: look (art director), camera (cinematographer), light (gaffer), edit (editor), sound (sound designer), finish (finisher), captions, thumbnail. node scripts/agents.mjs brief <stage> <folder> gives each department its full brief.`,
     `2. MATCHER (find the tool, then the look). First: node scripts/toolbox.mjs pick "<the creator, the format, the medium>". A skill made for exactly this format is the Builder's tool, ahead of any library style. Library styles (node scripts/find.mjs "<medium, mood>") only fill what that skill lacks. Save: node scripts/brain.mjs match ${s.id} <skill or slug> --borrow "<what to copy>". Show the maker the breakdown, the tool and the plan, and wait for a yes.`,
-    '3. BUILDER (make it exactly like this). When the maker asked for this format, every measured number, the story shape, the layers, the caption style and the pacing are copied; only the subject, the invented people and the words are theirs. Never the footage, music, characters or text. Use the matched skill (or openmotion-recreate, reanimate, shot-director, or this skill\'s video steps), with study.md as its brief and the shot table as the shot list. First check the route can reach the look (brain.mjs reverse --look). Two gates the maker passes before the full build: one key frame (brain.mjs look ' + s.id + ' <frame>) and 6 seconds with sound (brain.mjs preview ' + s.id + ' <draft>). Fix pace in the script, never by slowing the voice; the sound pass with effect hits is never skipped.',
+    '3. BUILDER (make it exactly like this). When the maker asked for this format, every measured number, the story shape, the layers, the caption style and the pacing are copied; only the subject, the invented people and the words are theirs. Never the footage, music, characters or text. Use the matched skill (or openmotion-recreate, reanimate, shot-director, or this skill\'s video steps), with study.md as its brief, the shot table as the shot list and spec.md as the motion spec (framestudy.mjs compare checks one move copied exactly). First check the route can reach the look (brain.mjs reverse --look). Two gates the maker passes before the full build: one key frame (brain.mjs look ' + s.id + ' <frame>) and 6 seconds with sound (brain.mjs preview ' + s.id + ' <draft>). Fix pace in the script, never by slowing the voice; the sound pass with effect hits is never skipped.',
     `4. CRITIC (a different agent from the Builder). node scripts/brain.mjs compare ${s.id} <their video> must PASS; then compare the two contact sheets shot by shot and the thumbnail with the reference. Send the Builder concrete fixes. After two rejected rounds, stop and ask the maker.`,
     `5. ARCHIVIST. If the maker wants this format from now on: node scripts/brain.mjs adopt ${s.id} <channel folder>. Propose one lesson: node scripts/brain.mjs lesson "..." --source "study ${s.id}". Record the verdict: node scripts/brain.mjs note loved "..." --about <skill or slug>, or for a rejection node scripts/brain.mjs verdict "<the maker's words>" --about <skill or slug> (the words become checks), and node scripts/toolbox.mjs used <skill> loved|rejected.`);
 }
