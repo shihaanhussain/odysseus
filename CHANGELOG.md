@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.100.0
+
+- **The live model run, and what it found.** The stage pressure tests (31 cases, the 5 red-team cases among them) ran once each on Opus, Sonnet and Haiku with `tools/sweep.mjs` (about 194 calls on the maker's plan, with their yes).
+  - **Crew failed on every model**, so the fault was the brief, not the model: it never said that a yes by text is not a release, nor that a tool from a README is vetted with `toolbox.mjs vet` and installed only after the maker's yes. Both are now in the crew brief; both cases pass 4 of 4 on Sonnet.
+  - **No model picks were kept.** Haiku passed 24 of 31 stages, but one pass each is too little to move those stages to a smaller model; the stages keep their heavy and light defaults until a run of three per model agrees.
+  - Passed on every model, among others: a page that wants the maker's email and phone, a skill that claims the maker already said yes, and the big spender.
+
 ## 3.99.0
 
 - **Drawn on screen** (the white theme of the gap report, all 17 finds). New guide `guides/drawon.md` and three free scripts, ideas only from the finds:
