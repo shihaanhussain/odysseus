@@ -1,5 +1,5 @@
 // Measure, don't ask: a film graded in numbers, every one against a threshold, so a fix is aimed at a number and not an opinion.
-//   node scripts/score.mjs film.mp4 [--order order.json] [--max-shot 4] [--json out.json]
+//   node scripts/score.mjs film.mp4 [--order order.json] [--planned film.planned.json] [--max-shot 4] [--json out.json]
 //   sharpness   every shot's median sharpness (variance of the Laplacian) against the film's own: a shot under 45 % of it is soft
 //   jitter      a frame that jumps away from both neighbours and back (a pop, a flicker, a wobble): 0 allowed
 //   stutter     an exact repeat of a frame in the middle of movement: 0 allowed (a frame held by fit.mjs is counted apart)
@@ -45,8 +45,13 @@ add('jitter frames', jit.length, jit.length === 0, `0${jit.length ? ' (at ' + ji
 const stut = []; for (let i = 2; i < n - 1; i++) if (D[i] < 0.05 && D[i - 1] > 1.5 && D[i + 1] > 1.5) stut.push(i);
 add('stutter frames', stut.length, stut.length <= Math.round(n * 0.01), `<= 1 % of frames (${Math.round(n * 0.01)})${stut.length ? ', first at ' + (stut[0] / fps).toFixed(2) + ' s' : ''}`);
 // ghosts
+// a planned.json (each moment with its reason, as framegate and the motion checks read it) also covers a blend: a flash fading
+// out or a light change is a linear mix of two pictures on purpose (Ramayana Part 1, 2026-12-10: 43 "blended" frames, all strike
+// flashes and mood fades). A bare time or a moment with no reason is ignored here, as everywhere.
+const pj = opt('planned') && fs.existsSync(opt('planned')) ? JSON.parse(fs.readFileSync(opt('planned'), 'utf8').replace(/^﻿/, '')) : [];
+const pt = pj.flatMap(p => !p || typeof p !== 'object' || !String(p.why || '').trim() ? [] : p.from != null ? Array.from({ length: Math.round((p.to - p.from) * fps) + 1 }, (_, k) => +p.from + k / fps) : [+p.t]);
 const planned = (order?.shots || []).filter(s => /dissolve/i.test(s.move || '')).map(s => s.a);
-const gh = []; for (let i = 1; i < n - 1; i++) { const a = F(i - 1), f = F(i), b = F(i + 1), ab = diff(a, b); if (ab < 6) continue; let mid = 0; for (let k = 0; k < f.length; k++) mid += Math.abs(f[k] - (a[k] + b[k]) / 2); mid /= f.length; const m2 = Math.min(D[i], D[i + 1]); if (mid < 0.35 * m2 && m2 > 0.25 * ab && !planned.some(p => Math.abs(p - i / fps) < 0.5)) gh.push(i); }
+const gh = []; for (let i = 1; i < n - 1; i++) { const a = F(i - 1), f = F(i), b = F(i + 1), ab = diff(a, b); if (ab < 6) continue; let mid = 0; for (let k = 0; k < f.length; k++) mid += Math.abs(f[k] - (a[k] + b[k]) / 2); mid /= f.length; const m2 = Math.min(D[i], D[i + 1]); if (mid < 0.35 * m2 && m2 > 0.25 * ab && !planned.some(p => Math.abs(p - i / fps) < 0.5) && !pt.some(p => Math.abs(p - i / fps) <= 0.15)) gh.push(i); }
 add('blended frames', gh.length, gh.length === 0, `0${gh.length ? ' (at ' + gh.slice(0, 5).map(i => (i / fps).toFixed(2) + ' s').join(', ') + ')' : ''}`, 2);
 // dead stretch
 let run = 0, dead = 0; for (let i = 1; i < n; i++) { run = D[i] < 0.3 ? run + 1 : 0; dead = Math.max(dead, run); }
