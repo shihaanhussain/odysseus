@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.89.1
+## 3.90.1
 
 Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
 
@@ -9,6 +9,15 @@ Five more repos by one maker checked against Odysseus. MIT ones brought over in 
 - **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
 - **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
 - **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
+
+## 3.90.0
+
+- **Long runs: leases, a guarded heartbeat and a recovery card, so a project or a loop survives a closed chat and a second chat cannot do the same work twice.** New `scripts/guard.mjs` and `guides/long-runs.md`.
+  - Leases: `agents.mjs brief <stage>` takes `<project>/.leases/<stage>.json` (holder, started, expires, process, machine; 2 hours), the watchdog's brief takes `watchdog-<stage>`, and `agents.mjs gate` gives both back. A second chat on the same stage is refused (exit 2) with who holds it and until when; an expired lease is taken over and the takeover written to `.leases/log.txt`. `loops.mjs run` and `tick` hold `loop-<name>` for the run. `guard.mjs lease take|release|list`. This replaces the old `working` mark in project.json, which told chats apart only by the Claude Code session id.
+  - The guarded heartbeat: `agents.mjs go <project> --wake` and a loop added with `--watch "<files>"` do work only when a file they read changed (text by its words, other files by size and time) and nobody else holds a stage; while the maker owes an answer they print `skip: waiting on the maker for ...`, else `skip: nothing changed`, and exit 0. `--force` runs anyway. Any loop skips a job already held for the maker instead of holding it again. Plain `agents.mjs go` is never guarded, and the once-a-day floor of loops holds.
+  - The recovery card: every `agents.mjs go` rewrites `card.md` in the project, and every loop run, report, pause or resume rewrites `loops/<name>/card.md`: goal, done when, last evidence, next step, waiting on, lease, under 15 lines. `wake.mjs` and `agents.mjs brief` print it first, with the lease line read live.
+  - `guard.mjs --test`, more of `loops.mjs --test`, and harness tests for a refused second lease, an expired lease taken over and logged, release, a skip when unchanged, a run when a watched file changes, a skip while the maker owes an answer, `--force`, and the card written and printed by the brief.
+  - Ideas from LoopX (loopx-project/loopx, Apache-2.0): leases on claimed work, the should-this-run decision before a wake spends anything, and the first-read recovery state. In our own words; nothing of LoopX is installed, called or copied, and nothing is sent anywhere.
 
 ## 3.89.0
 
