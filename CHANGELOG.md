@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.99.0
+
+- **The voice-splice check reads every fitting plan.** `voicecheck.mjs` only knew pieces stretched with `atempo`, so a voice fitted with `rubberband` (cleaner on speech) or one whose lines play at their natural speed, with no stretch at all, made it stop with "no pieces found" and the delivery gate could not pass. It now reads each piece's speed from `atempo=` or `rubberband=tempo=`, and takes 1.0 when there is none. Found on Ramayana Part 1, 2026-12-11: the maker heard the voice as distorted after many edits, so it was re-voiced with a fresh Fish take, and 17 of its 23 lines now play unstretched.
+
 ## 3.98.0
 
 - **Real places and land in the film** (the capture theme of the gap report, all 71 finds). New guide `guides/capture.md`: which way for which shot (a splat, photos into a model, real or invented land, real streets, flows, globes, weather, a teleprompter, a checked camera path), and the older ways with the reason each is not used. Five new free scripts, ideas only from the finds, every one tested without the network:
