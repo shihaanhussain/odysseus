@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.89.0
+## 3.90.0
 
 - **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
   - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
@@ -12,6 +12,17 @@
 - **Every guide is reachable from the map again:** 13 tool guides added to guides/engines.md and three guides (blender-recipes, style-kits, roblox) to SKILL.md.
 - **The frame-gate test passes again:** it now gives `--planned` the reason framegate.mjs requires.
 - **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
+
+## 3.89.0
+
+- **The steered asset loop: a 3D model from one piece of concept art.** New `guides/asset-loop.md` and `scripts/assetloop.mjs`, after Kenneth Loebenberg's article on building the Bruiser robot with Claude agents in Blender and his hero-skills repository (MIT), in our own words. A builder agent writes the model as Python part by part and renders the same fixed cameras every round; a fresh reviewer scores the named parts and lists the top fixes; the orchestrator shows the maker pictures and asks short either/or questions; the maker steers with paint-overs, says what is fine, freezes accepted parts and decides when it is done. Scores inform the next round, they never decide.
+  - `init` saves the fixed cameras once (18 by default, names, yaw and pitch); `round` refuses renders that miss a camera or change size, and a texture or wear pass with no world-logic note; `sheet` puts each camera's render beside the concept from the same angle.
+  - `review` writes the cold brief (no history, like the blind critic) or the progress brief (with it), and `review --read` reads the set form back: refused when signed by that round's builder, when a cold reviewer has seen an earlier round, a part is missing, a score is outside 0 to 10 or there are more than the top 8 fixes.
+  - `take --fixes 1,3,5`: the next builder brief carries only the maker's picks; the fixes left out are never asked for again.
+  - `accept`, `frozen`, `check`: an accepted part is frozen, and a later round that changes its crops (a pixel difference from ffmpeg against the accepted render) is refused and goes to Megamind's tray as a fault. The watchdog's make review runs `check` on every asset under `assets/`.
+  - `paintover --legend`: one colour = one mesh, green = plane change, or it is refused; the drawing joins every reviewer checklist and builder brief. `wear-note`: what it does, where it has been, and each cause with where its wear goes; wear "by noise" is refused. `scores`: the score per round and STALL after 2 rounds without a rise, suggesting a paint-over.
+- **Routing:** `engines.mjs route` (and `ways.mjs --job`) sends "a 3D model, prop or character from concept art" to the loop, then AnyMachine (MIT) and AnyPainter (MIT; a fal key only for new materials, paid, never by default) as optional tools. New tool page `guides/tools/anymachine.md`; pointers in SKILL.md's map, `guides/blender.md` and `guides/engines.md`.
+- Harness: the engines route, the asset loop self-test, and each gate step by step on 64 px colour frames (camera coverage, the builder's own review, frozen part held and changed, take, stall, the world-logic note, the paint-over legend).
 
 ## 3.88.0
 
