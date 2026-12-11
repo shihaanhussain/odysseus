@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.105.0
+
+- **Scale journeys.** `guides/scale.md` covers films that lay things side by side from small to huge (a grain of sand to a mountain, an asteroid to the universe): each thing beside the one before, an even zoom in log space, true-scale comparisons with a point and a magnifier when one is too small, units said in everyday terms, and music that grows with size. `scripts/scale.mjs` plans the ladder from a list of names, sizes and sources (`plan`), refuses a missing source, a jump too wide to feel or two near-identical sizes (`check`), gives width and volume ratios (`compare`) and the frame widths for an even zoom (`zoom`). Ideas from Size of Space (MIT), credited in CREDITS.md.
+
 ## 3.104.0
 
 - **Finishing jobs** (the clean theme of the gap report, all 26 finds). New guide `guides/clean.md`:
