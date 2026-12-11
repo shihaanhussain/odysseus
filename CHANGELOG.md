@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.91.0
+## 3.92.0
 
 - **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
   - **Guard** (before tools, `scripts/toolguard.mjs`; `scripts/guard.mjs` is the long-run leases) asks the maker before posting, before a paid call with no price checked in the last 10 minutes (`spend.mjs --check` writes the stamp), and before a destructive command (deleting folders, force-push, `reset --hard`, formatting a drive). It asks, never blocks. `ODYSSEUS_GUARD=off` turns it off.
@@ -15,6 +15,19 @@
 - **A price check counts only where it was made.** `spend.mjs --check` now records the chat; the guard asks again when the paid call comes from another chat, or from a folder outside the checked project.
 - **Locks that hold.** Every change to `project.json` is made under a lock file and lands by rename, so two stages or departments writing at once both keep their change. A craft department is taken in one step, and only by the key its brief prints (`--key`): a second agent in the same chat, or a host with no chat id, is refused. Stages use the leases of `scripts/guard.mjs` (3.90.0); handing a stage in also frees its departments.
 - **The harness passes on a sparse checkout.** `tools/sweep.mjs --sheet` names the pressure sheet (CI checks out no `evals/`), `play.mjs` reads `ODYSSEUS_FFMPEG`, and `vet.mjs` reads files and lists its reasons in a fixed order on every system.
+
+## 3.91.0
+
+- **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
+  - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
+  - **LMMS** (guides/tools/lmms.md): your own score on a piano roll; plays `compose.mjs`'s `score.mid` and renders without a window.
+  - **Blockbench** (guides/tools/blockbench.md): quick low-poly props in minutes, out as glTF to Blender or three.js.
+  - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
+  - `engines.mjs` and `ways.mjs` route "sound design", "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
+- **Heavy work on Fable, light work on Opus.** Every stage agent now names its model: the 25 whose work is judged by eye and ear, or who judge others (script, board, director, camera, edit, VFX, sound, watchdog, critic and the rest), run on Fable; the 13 doing lists and paperwork (archive, schedule, rights, money, publish and the rest) run on Opus. `agents.mjs write --heavy <model> --light <model>` changes it (`inherit` = the chat's model); SKILL.md says to pick the same way for any subagent.
+- **Every guide is reachable from the map again:** 13 tool guides added to guides/engines.md and three guides (blender-recipes, style-kits, roblox) to SKILL.md.
+- **The frame-gate test passes again:** it now gives `--planned` the reason framegate.mjs requires.
+- **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
 
 ## 3.90.0
 
