@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.97.0
+
+- **9 new styles: blueprint, city symphony, microgame, tablet sketch timelapse, firefly pointillism, halftone dossier, isometric picture book, crayon world 3D and pen plotter.** We checked all 99 looks in the Lemo-Opuscar gallery against the library by name, by search and by look text. About 90 were already here under our own names (ukiyo-e, risograph, thermal, x-ray, spy titles and more). These 9 were real gaps. Each was written new from the look's name alone: look, prompt, signature move, what it must not become, and video plan (data/video/styles-codefilm-gaps.txt, plus 5 rows in explainers.txt). Each has a gallery picture made with Nano Banana 2 and checked by eye. Three were remade once, either for labels printed on them or for coming out flat instead of 3D. No text, prompts or films from Lemo-Opuscar are included.
+
 ## 3.95.0
 
 - **Making the game itself** (guides/game-design.md), an optional route for a maker who asks for a game. It borrows the film road and adds what a game needs: the genre picked from data (web portal audiences, recent jam winners, Steam genre odds), camera and feeling, the story bible with the film story rules delivered through rules and scenery instead of text, Chekhov's gun in three layers (whole game, each level, each run; the first move taught is the last move that wins), three library styles for the look, Three.js for browser-first games, three build orders with a pick, the fun test in plain shapes before any art, and the release road (itch.io, CrazyGames and Poki, phone apps, Steam) with costs. First used on *The Last Lamplighter*. Linked from guides/game.md and the map in SKILL.md. Written on 2026-12-10 and never opened as a pull request; brought onto main here.
