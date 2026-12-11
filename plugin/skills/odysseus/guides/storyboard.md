@@ -54,6 +54,7 @@ CHECK: f384 [0:16.00] her hands are still, the plate not yet down
 - **What changes** inside the shot. A shot where nothing changes is a photo; make sure that is the point.
 - **Arrows** in the drawing: a thick arrow for the camera, a thin one for people and things. A frame drawn inside the frame shows where a push in ends.
 - **A Check** for every animated shot: one frame and one thing anyone pausing there can count or see ("at f72 only the teal seat is still down"). Write it before the shot is made; the maker pauses on it after.
+- **Leaves** for every shot: what the next shot picks up (a pose, an object in a hand, a direction of travel, a camera move). The next shot starts from it, so the join is planned, not found in the edit. From stickman-video-director (MIT).
 
 ## Step 2b. The action sheet: what every object does, and when
 

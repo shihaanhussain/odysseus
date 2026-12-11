@@ -315,6 +315,20 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   fs.writeFileSync(path.join(it, 'rights.md'), '| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| song.mp3 | music | a video | no copyright intended | - | - |\n| pic.jpg | image | Commons | CC BY-NC 4.0 | link | x |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
   refuse('rights check catches a bad licence and NC with money', /not a permission[\s\S]*forbids commercial use/, S('rights.mjs'), '--check', path.join(it, 'rights.md'), '--money', 'yes');
   run('rights labels per platform', /paid promotion/i, S('rights.mjs'), '--disclose', '--for', 'tiktok');
+  { // decisions and credit lines; then a cue bound to a real file in a library, heard on its time, and a name the library lacks
+    const rc = path.join(it, 'rights-credits.md'); fs.writeFileSync(rc, '| Asset | Kind | Source | Licence | Proof | Credit | Decision |\n|---|---|---|---|---|---|---|\n| bed.mp3 | music | a library | CC BY 4.0 | link | Bed by Ann Lee | cleared |\n| boom.wav | sound | a site | unknown | - | - | unresolved |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
+    refuse('rights: an unresolved asset fails the check', /unresolved/, S('rights.mjs'), '--check', rc);
+    run('rights: credit lines for the description', /1 credit line/, S('rights.mjs'), '--credits', rc, '--out', path.join(it, 'out', 'credits.md'));
+    const sd = path.join(it, 'sd'), lib = path.join(sd, 'lib', 'impacts'); fs.mkdirSync(lib, { recursive: true });
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='if(gt(t\\,0.25)\\,0.8*sin(2*PI*120*t)*exp(-(t-0.25)*12)\\,0)':d=1", path.join(lib, 'door_slam_wood.wav')]);
+    fs.writeFileSync(path.join(sd, 'spots.json'), JSON.stringify({ fps: 30, spots: [{ t: 1.5, kind: 'impact', what: 'door slam' }, { t: 3, kind: 'impact', what: 'glass shatter', name: 'glass shatter' }] }));
+    run('sound script: cause, place and material per cue, pending alignment', /pending alignment/, S('sounddesign.mjs'), 'script', path.join(sd, 'spots.json'), '--text', (fs.writeFileSync(path.join(sd, 'lines.txt'), 'The door slams.\n'), path.join(sd, 'lines.txt')), '--out', path.join(sd, 'script.md'));
+    run('bind: a cue finds its file and its hit inside it, a missing name says no match', /bound\s+c01[\s\S]*hit 0\.2\d s into the file[\s\S]*no match\s+c02/, S('sounddesign.mjs'), 'bind', path.join(sd, 'spots.json'), '--library', path.join(sd, 'lib'));
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=gray:size=160x120:rate=30', '-i', path.join(lib, 'door_slam_wood.wav'), '-filter_complex', '[1]adelay=1250:all=1,apad[a]', '-map', '0', '-map', '[a]', '-t', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', path.join(sd, 'film.mp4')]);
+    run('verify: the bound hit is heard on its time', /present\s+c01/, S('sounddesign.mjs'), 'verify', path.join(sd, 'spots.json'), path.join(sd, 'film.mp4'));
+    refuse('check: a cue name the library does not know fails', /FAIL\s+cue names resolve/, S('sounddesign.mjs'), 'check', path.join(sd, 'spots.json'), path.join(sd, 'film.mp4'));
+    refuse('fit: the voice is never retimed', /never slowed/, S('fit.mjs'), path.join(lib, 'door_slam_wood.wav'), '--to', '2');
+  }
   fs.writeFileSync(path.join(it, 'script.txt'), '[0:00] SEE: a tyre\nHEAR: Your tyres are lying.\n[0:05] SEE: a gauge\nHEAR: The gauge reads cold.\n');
   run('screening sheet', /wrote/, S('screen.mjs'), '--sheet', path.join(it, 'screening.md'), '--script', path.join(it, 'script.txt'));
   fs.writeFileSync(path.join(it, 'screening.md'), fs.readFileSync(path.join(it, 'screening.md'), 'utf8').replace('|---|---|---|---|---|---|', '|---|---|---|---|---|---|\n| A | 0:05 | | tyres | gauge | yes |\n| B | 6 | | tyres lie | tyres | yes |\n| C | | | cold tyres | cold | no |'));

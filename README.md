@@ -4,7 +4,7 @@
 
 <h1 align="center">Odysseus</h1>
 
-<p align="center"><b>5,021 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>5,100 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 
 <p align="center">
   <a href="https://odysseus.click/"><b>Open the gallery</b></a> ·
@@ -15,8 +15,8 @@
 
 <p align="center">
   <a href="https://odysseus.click/"><img src="https://img.shields.io/badge/gallery-live-c8330f" alt="Gallery: live"></a>
-  <img src="https://img.shields.io/badge/styles-5%2C021-111" alt="5,021 styles">
-  <img src="https://img.shields.io/badge/pictures-5%2C021-111" alt="5,021 pictures">
+  <img src="https://img.shields.io/badge/styles-5%2C100-111" alt="5,100 styles">
+  <img src="https://img.shields.io/badge/pictures-5%2C100-111" alt="5,100 pictures">
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
@@ -33,7 +33,7 @@
 Say *"make a video about why octopuses have three hearts"*. A couple of minutes later you have the video, its title, a description and a thumbnail. It is free, it runs on your own computer, and nothing is uploaded or posted for you.
 
 **In 30 seconds, what you get:**
-- **A finished video on the first try:** script, voice, a film in one of 5,021 styles, captions, plus a title, description and thumbnail. A "Made with Odysseus" line sits at the end of the description; delete it if you like.
+- **A finished video on the first try:** script, voice, a film in one of 5,100 styles, captions, plus a title, description and thumbnail. A "Made with Odysseus" line sits at the end of the description; delete it if you like.
 - **Free by default:** every step runs in code with free, open-source tools. If you already pay for an image model or a voice (ElevenLabs, Fish Audio), it plugs them in, and it asks before spending a single credit.
 - **A whole crew when you want more:** say *"full mode"* and 21 agents take it from idea to results, stopping for your yes only twice.
 
@@ -118,7 +118,7 @@ Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts
 
 ## What you get
 
-- **5,021 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
+- **5,100 styles**, each with a picture, a detailed prompt and a negative prompt. Plain text, for any image model.
 - **A video plan for each.** Movement, frame rate, camera, cuts, sound, finish, a five-part story with times, and checks to pass.
 - **A film command for each.** Your pictures become a film, free.
 - **Moving previews.** Every style page plays its picture as a film, live in your browser.
@@ -162,32 +162,32 @@ The source of each film is in [`examples`](plugin/skills/odysseus/examples).
 <tr><td align="center" width="33%"><a href="https://odysseus.click/styles/azulejo/"><img src="docs/img/azulejo.jpg" alt="Azulejo"><br>Azulejo</a></td><td align="center" width="33%"><a href="https://odysseus.click/styles/sashiko/"><img src="docs/img/sashiko.jpg" alt="Sashiko"><br>Sashiko</a></td><td align="center" width="33%"><a href="https://odysseus.click/styles/isometric/"><img src="docs/img/isometric.jpg" alt="Isometric"><br>Isometric</a></td></tr>
 </table>
 
-[See all 5,021](https://odysseus.click/)
+[See all 5,100](https://odysseus.click/)
 
 ## Sections
 
 | Section | Styles |
 |---|--:|
-| Explainer | 634 |
+| Explainer | 638 |
 | Direction | 69 |
-| Video editing | 106 |
-| Camera and shots | 204 |
-| Lighting | 297 |
-| Thumbnails and covers | 14 |
-| Animation | 554 |
-| Film and documentary | 204 |
-| Painting and illustration | 349 |
-| History and world art | 363 |
+| Video editing | 107 |
+| Camera and shots | 205 |
+| Lighting | 298 |
+| Thumbnails and covers | 22 |
+| Animation | 561 |
+| Film and documentary | 205 |
+| Painting and illustration | 352 |
+| History and world art | 364 |
 | Architecture and interiors | 206 |
 | Fashion and subcultures | 81 |
 | Traditional crafts | 236 |
-| Print and graphic design | 147 |
-| Data, maps and diagrams | 149 |
-| Photography | 141 |
-| Games | 179 |
-| 3D and miniature | 106 |
-| Light, motion and effects | 142 |
-| Internet and culture | 371 |
+| Print and graphic design | 154 |
+| Data, maps and diagrams | 153 |
+| Photography | 144 |
+| Games | 186 |
+| 3D and miniature | 128 |
+| Light, motion and effects | 145 |
+| Internet and culture | 377 |
 | Memes | 242 |
 | Horror | 148 |
 | Storytelling | 79 |

@@ -74,6 +74,19 @@ Never open with a greeting, your name, "in this video", or a long build-up. Say 
 
 Before writing a word of the hook, find the picture for the first three to five seconds. The hook is written to that picture, not the other way round. If you cannot show the idea (only abstract words like "the future of storytelling"), make a picture that shows it, or choose another idea. A hit and a flop by the same maker differed mostly here: "life-size floor plans" showed exactly what was said; "generative world models" showed rooms that did not match the words.
 
+### Hooks that are pictures
+
+Six openings that work with the sound off, because the picture is the hook:
+
+1. **Price against cost.** The price tag next to what it really costs (a 5 dollar coffee beside the 1,800 dollars it adds up to in a year).
+2. **Two lines that split.** Two paths, people or graphs start together and part, and the gap is the story.
+3. **The myth struck out.** The belief is written or shown, then crossed out, and the true version takes its place.
+4. **Scale shock.** Something placed beside a thing we know, so its size lands at once (a container ship beside a city block).
+5. **The narrow point.** Everything funnels to one small thing: a single valve, a single signature, one person.
+6. **Break the dull frame.** A boring, ordinary frame (a slide, an office, a spreadsheet) is torn, smashed or folded away to reveal the real subject. Once per film at most.
+
+From explainer-video and stickman-video-director (MIT).
+
 ### Four layers say one thing
 
 A hook has four layers, and they must agree:

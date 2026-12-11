@@ -4,6 +4,10 @@
 //   node scripts/rights.mjs --scan <project folder>            files in assets/ make/ sound/ the sheet does not list
 //   node scripts/rights.mjs --check rights.md [--money yes]    exit 0 passes, 2 has problems
 //   node scripts/rights.mjs --disclose --for youtube|tiktok|instagram|facebook
+//   node scripts/rights.mjs --credits rights.md [--out out/credits.md]   ready-to-paste credit lines for every CC BY or
+//        credit-required asset (and every bound cue in sound/spots.json with a credit), with the edit notice CC BY asks for
+// An optional last column, Decision, says what happened to each asset: cleared, rejected, unresolved or not used.
+// Unresolved fails --check (and so the rights and publish stages); rejected and not used are out of the film.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +15,7 @@ import path from 'node:path';
 const argv = process.argv.slice(2), o = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const KINDS = ['music', 'sound', 'footage', 'image', 'font', 'voice', 'person', 'brand', 'ai', 'code', 'data'];
+const DECISIONS = ['cleared', 'rejected', 'unresolved', 'not used'];
 
 const SHEET = `# Rights: ______
 
@@ -53,8 +58,11 @@ function check(t, money) {
   const probs = [], ok = [];
   const assets = table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
   if (!assets.length) probs.push('no assets listed: list every file you did not make from nothing (even "my own" ones that use a tool)');
-  for (const [a, kind = '', src = '', lic = '', proof = '', credit = ''] of assets) {
-    const L = lic.toLowerCase(), K = kind.toLowerCase(), own = /^(my own|own|mine)\b/.test(L);
+  for (const [a, kind = '', src = '', lic = '', proof = '', credit = '', decision = ''] of assets) {
+    const L = lic.toLowerCase(), K = kind.toLowerCase(), own = /^(my own|own|mine)\b/.test(L), D = decision.toLowerCase();
+    if (D && D !== '-' && !DECISIONS.includes(D)) probs.push(`${a}: decision "${decision}" is not one of ${DECISIONS.join(', ')}`);
+    if (D === 'unresolved') { probs.push(`${a}: unresolved: clear it (licence and proof) or replace it before publishing`); continue; }
+    if (D === 'rejected' || D === 'not used') continue; // out of the film: nothing to clear
     if (K && !KINDS.includes(K)) probs.push(`${a}: kind "${kind}" is not one of ${KINDS.join(', ')}`);
     if (!L || L === '-') { probs.push(`${a}: no licence`); continue; }
     if (/google|no copyright intended|credit to|found (it )?online|unknown|not sure|\?/.test(L)) probs.push(`${a}: "${lic}" is not a permission. Replace it with something you can prove (guides/rights.md, the licence ladder)`);
@@ -100,6 +108,21 @@ if (o.sheet) {
   for (const p of r.ok) console.log('  NOTE ' + p);
   console.log(r.probs.length ? 'Fix these before publishing. guides/rights.md has the licence ladder.' : 'Passes. Check it again the day before posting: licences and platform rules change.');
   process.exit(r.probs.length ? 2 : 0);
+} else if (o.credits) {
+  const f = o.credits === true ? 'rights.md' : o.credits; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
+  const t = fs.readFileSync(f, 'utf8'), lines = [], seen = new Set();
+  for (const [a, kind = '', src = '', lic = '', , credit = '', decision = ''] of table(t, '| Asset').filter(r => r[0] && r[0] !== '-')) {
+    if (/^(rejected|not used)$/i.test(decision)) continue;
+    const needs = (/\bby\b|attribution/i.test(lic) && /cc|creative commons|attribution/i.test(lic)) || (credit && credit !== '-');
+    if (!needs || /^(my own|own|mine)\b/i.test(lic)) continue;
+    const line = `- ${credit && credit !== '-' ? credit : a + ' (credit line missing: write it from the licence page)'}. ${lic}${src && src !== '-' ? ', ' + src : ''}.`; if (!seen.has(line)) { seen.add(line); lines.push(line); }
+  }
+  const sj = path.join(path.dirname(f), 'sound', 'spots.json');
+  if (fs.existsSync(sj)) for (const s of (JSON.parse(fs.readFileSync(sj, 'utf8')).spots || []).filter(s => s.asset && s.credit)) { const line = `- ${s.credit}${s.licence ? '. ' + s.licence : ''}.`; if (!seen.has(line)) { seen.add(line); lines.push(line); } }
+  const out = o.out && o.out !== true ? o.out : path.join(path.dirname(f), 'out', 'credits.md');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, ['# Credits', '', 'Paste into the description (or the end card).', '', ...(lines.length ? lines : ['- Nothing here needs a credit line.']), '', lines.length ? 'Changes: cut to length, faded, levels changed and timed to the picture. (Say any other change you made: pitch, speed, layering, remix.)' : '', ''].join('\n'));
+  console.log(`Wrote ${out}: ${lines.length} credit line(s).${lines.some(l => /credit line missing/.test(l)) ? ' Some need their credit written: see the lines marked.' : ''}`);
 } else if (o.disclose) {
   const p = String(o.for || 'youtube').toLowerCase().replace(/shorts?|long/, 'youtube').replace(/reels?/, 'instagram');
   const L = DISCLOSE[p]; if (!L) { console.error('Platforms: ' + Object.keys(DISCLOSE).join(', ')); process.exit(1); }

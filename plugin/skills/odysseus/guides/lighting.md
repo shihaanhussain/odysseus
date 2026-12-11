@@ -162,6 +162,8 @@ Give the light a small arc, like a character.
 
 Keep one light motif if you can (a lantern, a window, a sign) and change it three times: `light-motif-object`.
 
+**Vary the light by act, not the look.** In a film of several acts, each act may get its own light (daylight gallery, then a dark room, then dawn), while the style, palette family and line stay the same. Changing the look itself between acts reads as a different film. From explainer-video (MIT).
+
 ## Keeping shots consistent
 
 Write a light card for each scene and paste it into every prompt of that scene:

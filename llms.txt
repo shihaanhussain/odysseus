@@ -1,6 +1,6 @@
 # Odysseus
 
-> An agent skill that runs any video project (a Short, an explainer, an ad, a series) from the idea to release and results, with 5,021 animation, motion and image styles. Free, open-source tools first; every stage has a gate that refuses work below the bar. Node 18+, works offline; films also need ffmpeg and a Chromium browser.
+> An agent skill that runs any video project (a Short, an explainer, an ad, a series) from the idea to release and results, with 5,100 animation, motion and image styles. Free, open-source tools first; every stage has a gate that refuses work below the bar. Node 18+, works offline; films also need ffmpeg and a Chromium browser.
 
 ## Start here
 - [SKILL.md](plugin/skills/odysseus/SKILL.md): the core rules, the wake-up, and a map of every part and guide. Read it whole: it ends with the line "End of SKILL.md."
