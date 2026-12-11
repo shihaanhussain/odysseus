@@ -33,6 +33,7 @@ node scripts/soundcheck.mjs film.mp4                         # mastering, the be
 node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
 ```
 - FLASH: one odd frame between two that match. STUB: 1-11 frames between two cuts (a stray frame or a tail at a cut). FREEZE: 3+ identical frames inside a moving stretch.
+- BLINK: one part of the picture changes for a frame and changes back while the rest holds: an object flickering, a cutout card turned edge-on, a caption dipping to blank between two lines. FLASH averages the whole frame and misses these, so BLINK watches it as 16 x 28 patches. Ramayana Part 1 (2026-12-10): a falling crown flickered as its card rolled edge-on, and 20 caption swaps blinked out for a frame; every other check passed both. On the sheet, fast real motion crossing an edge (a falling object passing behind a step, flapping wings) is fine; a thing that vanishes, flips or dims for a frame is a fix.
 - Look at `flags.jpg` (before, flagged, after for each). Lightning, explosions, hit shakes, fast action and caption colour changes are fine. Everything else is a fix.
 - Also look at every big jump inside a shot, not only the flags. The eye finds what the numbers miss:
   - **Cast pops in late:** an empty set for one frame before the people appear. Start the piece a tenth of a second later.
