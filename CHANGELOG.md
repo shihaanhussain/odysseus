@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.99.0
+
+- **Drawn on screen** (the white theme of the gap report, all 17 finds). New guide `guides/drawon.md` and three free scripts, ideas only from the finds:
+  - `scripts/drawon.mjs`: any picture redrawn as if by hand. `plan` finds the strokes and the colour groups in pen order (big shapes first); `render` draws the lines stroke by stroke and then fills the colour group by group, with a marker, pencil, brush or ink-wash pen, a pen or the maker's own hand photo riding the tip, and `--plan` to tie parts of the picture to subtitle times; `write` writes words out letter by letter in pen order. The last frame is the picture exactly; dark pictures are drawn in chalk.
+  - `scripts/pick.mjs`: a local page where the maker picks between options and comments on each; the answer is saved as `answer.json` for the next step.
+  - `scripts/datastory.mjs`: a CSV into findings with exact numbers and one flat chart each, and every number in the script checked against the data (a wrong one stops it).
+  - Guides: a source-and-date tag on evidence footage (`guides/captions.md`) and path-traced frames in three.js (`guides/tools/threejs.md`).
+
 ## 3.98.0
 
 - **Real places and land in the film** (the capture theme of the gap report, all 71 finds). New guide `guides/capture.md`: which way for which shot (a splat, photos into a model, real or invented land, real streets, flows, globes, weather, a teleprompter, a checked camera path), and the older ways with the reason each is not used. Five new free scripts, ideas only from the finds, every one tested without the network:
