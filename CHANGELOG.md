@@ -7,7 +7,7 @@
   - **LMMS** (guides/tools/lmms.md): your own score on a piano roll; plays `compose.mjs`'s `score.mid` and renders without a window.
   - **Blockbench** (guides/tools/blockbench.md): quick low-poly props in minutes, out as glTF to Blender or three.js.
   - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
-  - `engines.mjs` routes "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
+  - `engines.mjs` and `ways.mjs` route "sound design", "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
 - **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
 
 ## 3.87.0

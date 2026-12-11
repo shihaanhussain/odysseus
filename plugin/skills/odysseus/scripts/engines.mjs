@@ -124,7 +124,7 @@ export const RULES = [
   { id: 'browser-physics', test: /\b(babylon|physics in the browser|browser 3d with physics)\b/i, tools: ['babylon'], why: 'browser 3D with built-in physics and GUI' },
   { id: 'playcanvas', test: /\bplaycanvas\b/i, tools: ['playcanvas'], why: 'the maker builds in PlayCanvas' },
   { id: 'product-viewer', test: /\b(product (turntable|viewer)|android|native app|pbr product)\b/i, tools: ['filament'], why: 'a real-time PBR product in an app' },
-  { id: 'mix-by-hand', test: /\b(mix (it |the sound )?by hand|sound design by hand|daw|ardour|mixing studio|layer(ed)? (sound|audio))\b/i, tools: ['ardour'], why: 'the film\'s sound built and mixed by hand in layers' },
+  { id: 'mix-by-hand', test: /\b(mix(ed|ing)? (it |the sound |the audio )?by hand|(sound|audio) (mix(ed|ing)?|design(ed)?) by hand|sound design|foley|daw|ardour|mixing studio|(sound|audio) layers?|layer(ed|ing)? (the )?(sound|audio)|(every|each) (footstep|step|hit|sound effect))\b/i, tools: ['ardour'], why: 'the film\'s sound built and mixed by hand in layers' },
   { id: 'own-music', test: /\b(my own (music|score|beat)|write (the |my own )?(music|score)|compose (the |my own )?(music|score)|lmms|piano roll)\b/i, tools: ['lmms'], why: 'a score written by hand, rights yours' },
   { id: 'edit-recording', test: /\b(audacity|record (my|a) voice|clean (up )?(a|my|the) recording)\b/i, tools: ['audacity'], why: 'one recording edited by hand' },
   { id: 'props', test: /\b(blockbench|voxel|blocky|quick (low.?poly )?props?|low.?poly props?)\b/i, tools: ['blockbench'], why: 'quick low-poly props' },
@@ -314,6 +314,7 @@ function selfTest() {
   t(ids('an explainer about taxes', P.mid).includes('remotion') && ids('an explainer about taxes', P.mid).includes('motion-canvas'), 'explainer -> Remotion and Motion Canvas');
   t(ids('a maths proof animation', P.mid)[0] === 'manim', 'maths -> Manim first');
   t(ids('I want to mix the sound by hand in layers', P.weak)[0] === 'ardour', 'mix by hand -> Ardour');
+  t(ids('I want the sound mixed by hand, every footstep and hit layered', P.weak)[0] === 'ardour', 'sound mixed by hand -> Ardour');
   t(ids('write my own music for the film', P.weak)[0] === 'lmms', 'own music -> LMMS');
   t(ids('quick low-poly props for the set', P.weak).includes('blockbench'), 'props -> Blockbench');
   t(ids('I have no image tool, draw the boards', P.weak)[0] === 'storyboarder', 'no image tool -> Storyboarder');
