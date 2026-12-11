@@ -15,6 +15,8 @@ The only stage the watchdog skips is one that is not on the road (a Short has no
 ### Round and round until clean (3.84.0)
 
 The loop has no exit but a clean pass. Watchdog finds a fault, the agent fixes it, the fixed work goes back to the watchdog in full (every check again, not only the one that failed: a fix moves things, and on Ramayana Part 1 a new voice moved the captions out of their planned windows and a new mix dropped the sound hits). Round after round, until a round finds nothing. The maker sees nothing in between: no "nearly there" version, no "two small flags left". A fault the agent cannot fix is told to the maker as a question, never shipped with a note.
+- picture: `popin.mjs <final.mp4> --planned <planned.json>`: a patch of the picture that changes in one frame and stays changed (a set piece or a shadow switched on mid-shot) is refused unless a planned entry gives its reason. A planned window marked as a caption excuses only the caption rows, never the whole frame (3.86.0: a pillar shadow snapped onto the dais at 31.47 s in Ramayana Part 1 and hid inside a caption window).
+- voice: `voicestuck.mjs <voice.wav> <from> <to>`: a syllable frozen for 150 ms or more, or an 80 to 250 ms slice that repeats right after itself, is refused. Slow a take with rubberband (formants kept), never with atempo under 1.0, which stutters (3.86.0: five such spots after 1:20 in Ramayana Part 1).
 
 And a fault the maker finds is a fault the watchdog missed. Before the fixed version goes back, the miss becomes a check that refuses it (exit 2), tested on the old file (it must fail) and on the fixed one (it must pass), and the check joins the watchdog's list below. Ramayana Part 1 added three this way: `frames.mjs` BLINK (a caption or object flickering for one frame), `voicecheck.mjs` (a fitted voice with speed jumps or speech said twice) and `blender/cardclip.py` (a painted card passing through a set piece, whose cut edge flickers as the card sways).
 
@@ -54,6 +56,19 @@ The watchdog counts sins the way CinemaSins does (guides/faults.md is the catalo
 ## Light mode and full mode
 
 In light mode the whole department is on sabbatical except the sin counter: `light.mjs` ends with the frame audit, the frame scanner and the cue check on the delivered file, refuses a skip or a flash, and reports the rest. In full mode everyone is present: every check above on every stage (guides/departments.md).
+
+## Lessons learnt: Ramayana Part 1 (3.86.0, 2026-12-10)
+
+Faults the maker found after the watchdog had passed the film. Each one is now a rule the watchdog holds every video to.
+
+1. **Nothing appears or vanishes mid-shot unless the story makes it.** Run `popin.mjs` on the final file and look at every flag on a before/after sheet. A dark block on the dais (a pillar's sun shadow sharpening as the camera pushed in) passed every other check.
+2. **A planned window excuses only what it names.** A caption window covers only the caption rows; every planned entry carries its reason; one wide window never covers a whole shot "to be safe".
+3. **Look again after every re-render.** A "looked at" list from an earlier version is never reused for a new file: the frames changed, so the eye checks them again.
+4. **Light and colour change smoothly.** A sun or colour change must not cross a toon shading step (a whole roof flipped dark in one frame). A colour cycle (day to night for "for years") finishes before its cut, never stops halfway and snaps back.
+5. **The voice is clean before the mix.** Slow pieces with rubberband, formants kept, never atempo below 1.0. Run `voicestuck.mjs` on the whole voice: no frozen or repeated syllables. A fault in the take itself is re-voiced with the same voice and spliced at the real start of the line (`silencedetect`, not the caption times), with the length unchanged so the captions stay in sync.
+6. **Every pass sees the fix.** When the set changes, re-render the cast-hidden pass as well, so the rigid check reads the new picture; re-stamp the rigid check after every remix.
+7. **Wait on the file, not the flag.** A build that calls another batch ending in `exit` never writes its own done file: wait for the final video's new time.
+8. **The maker sees nothing until a full round is clean.** Gate, rigid, sound, voice, blink, pop-in and card checks all run again after each fix, and the video goes out only when one round finds nothing.
 
 ## Rules
 

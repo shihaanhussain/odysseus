@@ -15,6 +15,10 @@ The watchdog watches as CinemaSins would: it counts every sin. The film is done 
 | A blink: one object or a caption flickers for a frame while the rest of the picture holds | `frames.mjs` BLINK (the watchdog names each as meant or sends it back) |
 | A painted card stands inside a set piece: the box cuts through the painting and the cut edge flickers as the card sways ("the stool is half, then whole") | `blender/cardclip.py` before rendering |
 | A voice that jitters: speed jumps inside a sentence, or a few syllables said twice where fitted pieces overlap | `voicecheck.mjs voice.wav --fit fit.txt` |
+| Something appears mid-shot and stays ("this frame no stool, next it is there"): a set piece switched on, or a sun shadow that sharpens as the camera pushes in | `popin.mjs final.mp4 --planned planned.json`, every flag looked at on a before/after sheet |
+| A planned window hides a real fault: a caption window excused the whole frame | `popin.mjs` excuses only the caption rows for a window marked caption; every planned entry needs its reason |
+| A colour or light change snaps: a toon shading step flips a whole surface in one frame, or a time-lapse stops halfway and jumps back at the cut ("the effect slowly comes in") | `popin.mjs` on the final; keep sun changes above the toon step, and land every colour cycle before its cut |
+| A voice freezes or stutters on a held vowel after slowing it, or in the take itself | `voicestuck.mjs voice.wav 0 <end>`; slow with rubberband (formants kept), never atempo; a fault in the take is re-voiced with the same voice and spliced at the real onset |
 | A strobe: three or more short pictures in a row (a camera through rings) | `framegate.mjs audit`; prevented by `camera.mjs --check` |
 | A stub: a 1 to 11 frame "shot" at a cut (a tail from the source) | `frames.mjs` STUB; prevented by `framegate.mjs edl` |
 | A freeze: three or more identical frames in a moving stretch | `frames.mjs` FREEZE |
