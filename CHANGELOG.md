@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.98.0
+
+- **Real places and land in the film** (the capture theme of the gap report, all 71 finds). New guide `guides/capture.md`: which way for which shot (a splat, photos into a model, real or invented land, real streets, flows, globes, weather, a teleprompter, a checked camera path), and the older ways with the reason each is not used. Five new free scripts, ideas only from the finds, every one tested without the network:
+  - `scripts/terrain.mjs`: `real <lat>,<lon>` fetches free open elevation tiles into a 16-bit heightmap with its scale and credit; `gen --seed N --erode` makes an invented land with water erosion, the same land for the same seed; `mesh` writes a true-scale OBJ for Blender or three.js.
+  - `scripts/osm.mjs`: `fetch` gets the streets, buildings, water and parks around a point from OpenStreetMap (one light request); `plate` draws a poster-style street map that fills the frame in four looks; `blocks` extrudes the buildings at their real height as a 3D set. The ODbL credit is printed every time.
+  - `scripts/flowmap.mjs`: curved arrows between places, as thick as their counts, with a legend; `--frames` grows them one by one for a reveal. No code from FlowmapBlue (its licence is non-commercial).
+  - `scripts/weather.mjs`: the real weather on a shoot day or a date since 1940, hour by hour, with sunrise, sunset and two plain lines for the film (the light, what to show). Open-Meteo's non-commercial terms are printed every time.
+  - `scripts/prompter.mjs`: an offline teleprompter page that records a take per script line and saves the kept ones in `takes.json`.
+  - `scripts/blockout.mjs check`: finds camera-path faults on the plan before any render or prompt (inside a prop or wall, too close, subject off frame, off-centre orbit, subject covered) with a plain fix for each.
+
 ## 3.97.0
 
 - **9 new styles: blueprint, city symphony, microgame, tablet sketch timelapse, firefly pointillism, halftone dossier, isometric picture book, crayon world 3D and pen plotter.** We checked all 99 looks in the Lemo-Opuscar gallery against the library by name, by search and by look text. About 90 were already here under our own names (ukiyo-e, risograph, thermal, x-ray, spy titles and more). These 9 were real gaps. Each was written new from the look's name alone: look, prompt, signature move, what it must not become, and video plan (data/video/styles-codefilm-gaps.txt, plus 5 rows in explainers.txt). Each has a gallery picture made with Nano Banana 2 and checked by eye. Three were remade once, either for labels printed on them or for coming out flat instead of 3D. No text, prompts or films from Lemo-Opuscar are included.
