@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.103.0
+
+- **The setup check no longer calls a slow browser missing.** On a cold machine (GitHub's Windows test machines twice this week, a slow laptop the same) Chrome's very first start can take longer than its 20-second answer limit. `doctor.mjs` now tries once more when the browser did not answer or start, says so in one line, and only then reports it missing. Its temporary page is always cleaned up, even when the browser fails.
+
 ## 3.102.0
 
 - **Other people's best skills now run inside Odysseus.** Six free skills are bundled in `vendor/`, each as it is upstream, with its licence, its NOTICE where it has one and a `SOURCE.md` naming the commit; nothing to install. Each passed `toolbox.mjs vet` with no high risk.
