@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.90.1
+## 3.91.1
 
 Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
 
@@ -9,6 +9,19 @@ Five more repos by one maker checked against Odysseus. MIT ones brought over in 
 - **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
 - **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
 - **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
+
+## 3.91.0
+
+- **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
+  - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
+  - **LMMS** (guides/tools/lmms.md): your own score on a piano roll; plays `compose.mjs`'s `score.mid` and renders without a window.
+  - **Blockbench** (guides/tools/blockbench.md): quick low-poly props in minutes, out as glTF to Blender or three.js.
+  - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
+  - `engines.mjs` and `ways.mjs` route "sound design", "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
+- **Heavy work on Fable, light work on Opus.** Every stage agent now names its model: the 25 whose work is judged by eye and ear, or who judge others (script, board, director, camera, edit, VFX, sound, watchdog, critic and the rest), run on Fable; the 13 doing lists and paperwork (archive, schedule, rights, money, publish and the rest) run on Opus. `agents.mjs write --heavy <model> --light <model>` changes it (`inherit` = the chat's model); SKILL.md says to pick the same way for any subagent.
+- **Every guide is reachable from the map again:** 13 tool guides added to guides/engines.md and three guides (blender-recipes, style-kits, roblox) to SKILL.md.
+- **The frame-gate test passes again:** it now gives `--planned` the reason framegate.mjs requires.
+- **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
 
 ## 3.90.0
 
