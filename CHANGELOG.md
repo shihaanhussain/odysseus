@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.98.0
+
+- **The voice-splice check reads every fitting plan.** `voicecheck.mjs` only knew pieces stretched with `atempo`, so a voice fitted with `rubberband` (cleaner on speech) or one whose lines play at their natural speed, with no stretch at all, made it stop with "no pieces found" and the delivery gate could not pass. It now reads each piece's speed from `atempo=` or `rubberband=tempo=`, and takes 1.0 when there is none. Found on Ramayana Part 1, 2026-12-11: the maker heard the voice as distorted after many edits, so it was re-voiced with a fresh Fish take, and 17 of its 23 lines now play unstretched.
+
 ## 3.97.0
 
 - **9 new styles: blueprint, city symphony, microgame, tablet sketch timelapse, firefly pointillism, halftone dossier, isometric picture book, crayon world 3D and pen plotter.** We checked all 99 looks in the Lemo-Opuscar gallery against the library by name, by search and by look text. About 90 were already here under our own names (ukiyo-e, risograph, thermal, x-ray, spy titles and more). These 9 were real gaps. Each was written new from the look's name alone: look, prompt, signature move, what it must not become, and video plan (data/video/styles-codefilm-gaps.txt, plus 5 rows in explainers.txt). Each has a gallery picture made with Nano Banana 2 and checked by eye. Three were remade once, either for labels printed on them or for coming out flat instead of 3D. No text, prompts or films from Lemo-Opuscar are included.
