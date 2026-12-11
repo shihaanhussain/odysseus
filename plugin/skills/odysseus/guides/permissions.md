@@ -43,13 +43,13 @@ The agent never adds these rules itself: the maker types or pastes them.
 
 ## The guard
 
-The plugin ships one hook (`plugin/hooks/hooks.json`): before each shell command and each connector tool, `scripts/guard.mjs` checks three of Odysseus's rules, so they hold even when the agent forgets them. It never blocks on its own; when a rule would be broken, Claude Code asks the maker, with the reason.
+The plugin ships one hook (`plugin/hooks/hooks.json`): before each shell command and each connector tool, `scripts/toolguard.mjs` checks three of Odysseus's rules, so they hold even when the agent forgets them. It never blocks on its own; when a rule would be broken, Claude Code asks the maker, with the reason.
 
 - **Posting:** publishing, posting, uploading or replying in public through any connector. Odysseus never posts; the maker does.
 - **Spending:** a tool that makes something and may cost money or credits, with no `spend.mjs <project> --check <amount>` passed in the last ten minutes in this chat, for the project this chat is working in (a check from another chat or for another project does not count). Say the price, run the check, then make the call. Quotes, estimates, prices and lists pass.
 - **Deleting:** `rm -rf`, `Remove-Item -Recurse`, `rd /s`, a force push, `git reset --hard`, `git clean -f` and the like. Text in quotes (a commit message) is not read as a command.
 - **Off:** set `ODYSSEUS_GUARD=off` for a session that needs it off. A guard that cannot read its input lets the tool run, so a fault never stops work.
-- **Test it on your own history:** `node scripts/guard.mjs --replay commands.txt` (one command a line) lists what it would have asked about. A safe command on the list is a false alarm, a harmful one missing is a miss: both are worth reporting.
+- **Test it on your own history:** `node scripts/toolguard.mjs --replay commands.txt` (one command a line) lists what it would have asked about. A safe command on the list is a false alarm, a harmful one missing is a miss: both are worth reporting.
 - The hook works in Claude Code. In other hosts the same rules stay in the stage briefs and in `spend.mjs`.
 
 The plugin ships two more hooks, both read only and silent when they have nothing to say:

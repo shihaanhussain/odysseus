@@ -4,6 +4,8 @@ When the maker drops a video (a link or a file) and wants one like it, this is t
 
 Copy the format, change the idea. Keep the skeleton, the beat rhythm, the camera grammar, the type and the sound bed. Describe the style in words. Never give a model the reference's frames, never copy its lines or footage, never name its creator in the video.
 
+One move copied exactly (a title animation, a logo sting, a transition, a widget, a web page's hover) is read to the frame, not by eye: `guides/frame-study.md` and `scripts/framestudy.mjs`. `brain.mjs analyze` already writes `spec.md`, the motion spec per shot; fill its rows before any rebuild, and check each copied move with `framestudy.mjs compare`.
+
 <!-- contents -->
 **Contents:** 1. Read it until you could rebuild it blind · 2. Map the idea · 3. The engines behind most short formats · 4. Upgrade list: fix these on purpose · 5. Build or generate, per beat · 6. Keyframes and shots that hold together · 7. The logic gate · 8. Hand it over
 <!-- /contents -->

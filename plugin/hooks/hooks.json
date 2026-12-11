@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/guard.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/toolguard.mjs\"",
             "timeout": 10
           }
         ]
