@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.91.0
+
+- **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
+  - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
+  - **LMMS** (guides/tools/lmms.md): your own score on a piano roll; plays `compose.mjs`'s `score.mid` and renders without a window.
+  - **Blockbench** (guides/tools/blockbench.md): quick low-poly props in minutes, out as glTF to Blender or three.js.
+  - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
+  - `engines.mjs` and `ways.mjs` route "sound design", "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
+- **Heavy work on Fable, light work on Opus.** Every stage agent now names its model: the 25 whose work is judged by eye and ear, or who judge others (script, board, director, camera, edit, VFX, sound, watchdog, critic and the rest), run on Fable; the 13 doing lists and paperwork (archive, schedule, rights, money, publish and the rest) run on Opus. `agents.mjs write --heavy <model> --light <model>` changes it (`inherit` = the chat's model); SKILL.md says to pick the same way for any subagent.
+- **Every guide is reachable from the map again:** 13 tool guides added to guides/engines.md and three guides (blender-recipes, style-kits, roblox) to SKILL.md.
+- **The frame-gate test passes again:** it now gives `--planned` the reason framegate.mjs requires.
+- **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
+
 ## 3.90.0
 
 - **Long runs: leases, a guarded heartbeat and a recovery card, so a project or a loop survives a closed chat and a second chat cannot do the same work twice.** New `scripts/guard.mjs` and `guides/long-runs.md`.

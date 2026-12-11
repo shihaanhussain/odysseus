@@ -1,0 +1,11 @@
+{
+  "version": "3.85.0",
+  "date": "2026-12-10",
+  "rules": "131/131",
+  "commands": "104/106",
+  "requests": 22,
+  "failed": [
+    "command: the frame gates catch a flash, a strobe, a crossed cut and a stale audit",
+    "command: every guide is one step from SKILL.md"
+  ]
+}
