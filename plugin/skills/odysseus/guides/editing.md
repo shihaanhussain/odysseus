@@ -127,6 +127,8 @@ From scenario-labs/skills (MIT).
 
 The script supervisor's ledger (`continuity.mjs sheet script.txt`, then `check`) carries what every scene inherits: who is there, what they wear and hold, which side the light comes from, which way they face, the time of day. Every change between scenes needs a Note that says how it happened on screen (she sets the hammer down; a caption says four hours later). The editor checks both sides of every cut against it: outfit, direction, stage of work and light side agree, or the jump is one a viewer can account for. Big films ship continuity errors because this sheet was skipped on the day; here the watchdog refuses a board without it.
 
+**The join check, at every cut.** Play the last second of the outgoing shot and the first second of the incoming one, and check four things: the action is at the same phase (a hand mid-swing stays mid-swing), the body and every prop are in the same state, the camera's momentum carries on (a push does not meet a sudden pull), and the rhythm sits on the locked voice and music. An insert has two joins, its way in and its way out: check both. A dissolve does not hide a mismatch; it only blurs it for half a second. From stickman-video-director (MIT).
+
 ## Sound on the cut
 
 A cut the ear does not feel is a cut that is not there. `cues.mjs film.mp4` finds the sound's own hits (sudden rises in level) and matches them to the picture's cuts: when fewer than half the cuts of a film with more than four have a hit within four frames, it refuses. Cut on the action and let the Foley land on the frame of contact; a hit two frames off is a sin the watchdog counts.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.93.0
+## 3.94.0
 
 - **Safety in the host, not only in the briefs.** The plugin now ships hooks (`plugin/hooks/hooks.json`):
   - **Guard** (before tools, `scripts/toolguard.mjs`; `scripts/guard.mjs` is the long-run leases) asks the maker before posting, before a paid call with no price checked in the last 10 minutes (`spend.mjs --check` writes the stamp), and before a destructive command (deleting folders, force-push, `reset --hard`, formatting a drive). It asks, never blocks. `ODYSSEUS_GUARD=off` turns it off.
@@ -15,6 +15,26 @@
 - **A price check counts only where it was made.** `spend.mjs --check` now records the chat; the guard asks again when the paid call comes from another chat, or from a folder outside the checked project.
 - **Locks that hold.** Every change to `project.json` is made under a lock file and lands by rename, so two stages or departments writing at once both keep their change. A craft department is taken in one step, and only by the key its brief prints (`--key`): a second agent in the same chat, or a host with no chat id, is refused. Stages use the leases of `scripts/guard.mjs` (3.90.0); handing a stage in also frees its departments.
 - **The harness passes on a sparse checkout.** `tools/sweep.mjs --sheet` names the pressure sheet (CI checks out no `evals/`), `play.mjs` reads `ODYSSEUS_FFMPEG`, and `vet.mjs` reads files and lists its reasons in a fixed order on every system.
+
+## 3.93.0
+
+79 new styles, 5,100 in all. Each one a look the repo audits found missing, checked against the whole library for near-duplicates, with its own gallery picture, prompt and video plan line (`data/video/styles-repos.txt`).
+
+- **Thumbnails:** seven types that hold up at phone size (giant scale, buried in, cutaway, grip close-up, danger point of view, stunt moment, waterline split).
+- **Cards and game art:** layered holo foil card, lenticular flip card, ink-wash anime card, pixel effect sprites, pixel stick theater, parallax card side-scroller, game case cover, greybox level blockout, a game ultimate-move cinematic, a game CG cinematic.
+- **Stick figures:** beanie studio, amber noir, survival thriller, slice of life.
+- **Design and data:** annual-report infographics, hand-drawn data, white emptiness, geometric colour-block face, experimental hanzi poster, Shanghai deco calendar, hardware panel UI, liquid glass UI, speculative diagram, big number stage.
+- **3D widgets for explainers:** front-page reveal, evidence board, route trace, logo reveal, lower third, radar scan and radar instrument, counted objects, mechanism, line graph, in-shot transition, miniature gag, product with one action, unlit data field.
+- **Picture looks:** bobblehead, colouring-book page, seek and find, keycap diorama, product-shaped shop, half wireframe, object doodle ad, silk-wrapped, fur-covered, age grid, torn-paper reveal, frosted glass, camera screen, typogram, accidental snapshot, and more.
+
+Sound, voice, captions and checks for every road, from two repo studies (stickman-video-director and explainer-video, both MIT):
+
+- **Sound:** a sound script per beat (cause, place, material, job, priority) before any sound is fetched; "when the sound feels thin"; cue names must resolve to real files; genre palettes. `sounddesign.mjs` gains `script`, `bind` (picks library sounds by tags and lines up the hit inside each file with the contact) and `verify` (each bound cue is heard in the final mix); `check` fails an unresolved cue name or a 2.5 s stretch with neither music nor a planned silence.
+- **Voice first:** one take, never bent to fit a shot; `fit.mjs` refuses to retime the voice.
+- **Captions and words:** break captions by meaning (`captions.mjs --check` warns on a number split from its unit or a split name); words-on-words overlap (`ocr.mjs --overlap`); words per beat; build order inside a beat.
+- **Pictures:** one picture per idea, with an idea-to-picture table; keep the picture changing for a reason; hooks that are pictures; a Leaves field per shot; the join check at every cut; one music master for AI clips.
+- **Rights:** a decision per asset (cleared, rejected, unresolved, not used); `rights.mjs --credits` writes ready-to-paste credits; an unresolved asset stops publish.
+- **Tools:** new page `guides/tools/explainer-video.md` and an advise entry; the stickman tool page gains its sound-library route.
 
 ## 3.92.1
 
@@ -287,7 +307,6 @@ Five lessons from finishing the Ramayana Part 1 Short, made generic:
 - **Writers** (`crew.mjs --writer`, `script.mjs --check script.txt --writer <id>`): 18 writers' working rules held against a script. Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle and Rod Serling. Measured rules can fail the check: Chekhov's a warm-up opening, named feelings, a spelled-out moral; Hemingway's long sentences and adverbs; Orwell's worn phrases, long words, filler and passives; Leonard's weather openings, exclamation marks and "suddenly". The rest are eye rules listed beside them. The script guide shows how.
 - **Every department's greats** (`crew.mjs list`): crew cards for editors (Murch, Schoonmaker, Kahn, Menke, Sixel, Dede Allen, Joe Walker), production designers, a set decorator, costume designers, make-up, sound designers and mixers, colourists, stunts, practical and visual effects, casting directors, producers and second unit. Methods to borrow, never shots, designs or lines to copy.
 - **Four new roles** in the departments: costume designer (crew), set decorator (look), second unit director (camera), special effects supervisor (make). Roles with crew cards now say "Borrow a method: crew.mjs --<kind> list" on the department sheet and in the brief.
-
 
 ## 3.69.0
 

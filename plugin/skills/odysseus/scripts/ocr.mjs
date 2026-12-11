@@ -6,6 +6,9 @@
 //       the project's words: script.txt, say.md, title.txt, description.txt, brief.md and out/*.txt; add more with --words a.txt,b.txt
 //       exit 2 on an unknown word of 4 letters or more, a word box within 1.5% of the frame edge, or a still whose words vanish at --small scale;
 //       exit 1 when the model is not installed: it prints the install command and stops. Never install without the maker's yes.
+//   --overlap: also refuse (exit 2) two read lines whose boxes overlap by more than a third of the smaller box in a sampled frame
+//       (sample at --fps 8 or more for a moving label). The model reads lines, not the film's labels, so two lines of one label never
+//       overlap and fading text it cannot read (confidence under 0.6) is ignored; a stamp meant to sit on its word is the eye check.
 import './oops.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
-const [target] = pos; if (!target || !fs.existsSync(target)) { console.log('node scripts/ocr.mjs film.mp4|thumb.jpg|folder --project <folder> [--py python] [--fps 1] [--small 0.25]'); process.exit(1); }
+const [target] = pos; if (!target || !fs.existsSync(target)) { console.log('node scripts/ocr.mjs film.mp4|thumb.jpg|folder --project <folder> [--py python] [--fps 1] [--small 0.25] [--overlap]'); process.exit(1); }
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
 const probe = spawnSync(py, ['-c', 'import rapidocr_onnxruntime, cv2; print("ok")'], { encoding: 'utf8' });
 if (probe.error || probe.status || !/ok/.test(probe.stdout)) { console.error(`The OCR model is not installed for ${py}. Free and local (about 60 MB): ${py} -m pip install rapidocr-onnxruntime opencv-python-headless\nAsk the maker before installing; until then the words on screen are the eye check (the frame sheet, caption by caption).`); process.exit(1); }
@@ -59,6 +62,11 @@ for (const clip of clips) {
     const [x0, y0, x1, y1] = w.box; if (x0 < 0.015 || y0 < 0.015 || x1 > 0.985 || y1 > 0.985) edge.push(`"${w.text}" at ${t(f)}`);
   }
   const uniq = a => [...new Set(a)];
+  if (o.overlap) { // words on words: two read lines whose boxes share more than a third of the smaller one, in the same sampled frame
+    const area = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]), over = [];
+    for (const f of res) { const ws = f.words.filter(w => w.conf >= 0.6); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const A = ws[i].box, B = ws[j].box, ix = Math.max(0, Math.min(A[2], B[2]) - Math.max(A[0], B[0])) * Math.max(0, Math.min(A[3], B[3]) - Math.max(A[1], B[1])), sm = Math.min(area(A), area(B)); if (sm > 0 && ix / sm > 1 / 3) over.push(`"${ws[i].text}" on "${ws[j].text}" at ${t(f)}`); } }
+    if (over.length) problems.push(`words on top of other words (more than a third of the smaller box): ${uniq(over).slice(0, 8).join(', ')}`);
+  }
   if (unknown.length) problems.push(`words in no text of the project (a typo or made-up lettering): ${uniq(unknown).slice(0, 12).join(', ')}`);
   if (edge.length) problems.push(`text touching the frame edge: ${uniq(edge).slice(0, 8).join(', ')}`);
   if (still && res[0] && res[0].small !== undefined) { const big = uniq(res[0].words.filter(w => w.conf >= 0.6).flatMap(w => tokens(w.text))), seen = new Set(res[0].small.flatMap(tokens)); const lost = big.filter(k => k.length >= 3 && !seen.has(k)); if (big.length && lost.length) problems.push(`not readable at ${Math.round(small * 100)}% size (a phone feed): ${lost.slice(0, 10).join(', ')}`); }

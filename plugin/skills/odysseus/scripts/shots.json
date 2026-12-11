@@ -361,7 +361,7 @@
     "fits": ["product", "food", "explainer"], "styles": "probe-lens-shot"
   },
   "oner": {
-    "group": "movement", "big": true, "aka": ["long-take", "one-take", "single-take", "hidden-cut"],
+    "group": "movement", "big": true, "aka": ["long-take", "one-take", "single-take"],
     "says": "No escape, no cheat: we live every second with them.",
     "use": "A walk into chaos, a fight, a party, the whole film's idea.",
     "not": "When the cuts are what carries the energy.",
@@ -886,7 +886,7 @@
     "fits": ["interview", "tension", "tutorial"], "styles": "over-the-shoulder-shot"
   },
   "two-shot": {
-    "group": "framing", "big": false, "extra": true, "aka": ["2s", "two-shot"],
+    "group": "framing", "big": false, "extra": true, "aka": ["2s"],
     "says": "These two together: their distance is the story.",
     "use": "Couples, partners, rivals; the wide of a talk.",
     "not": "When one face carries the line.",

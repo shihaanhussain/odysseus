@@ -1,6 +1,6 @@
 ---
 name: Odysseus
-description: 5,021 styles, one skill. A ship's log of a voyage through every art style: wine-dark sea, parchment, bronze and ink; one small ship repainted at every port.
+description: 5,100 styles, one skill. A ship's log of a voyage through every art style: wine-dark sea, parchment, bronze and ink; one small ship repainted at every port.
 colors:
   sea: "#120d12"
   sea-surface: "#1c1419"
@@ -87,7 +87,7 @@ components:
 
 ## Overview
 
-The site is a voyage. Odysseus's black-hulled ship under a terracotta sail crosses a storm sea, and every art style in the library is a port. The home page is the voyage itself (built with scroll-craft, words in `site/src/content/home.ts`); every other page, from the gallery to each of the 5,021 style pages, is a page of the ship's log: a painted header from the voyage, then the reading on parchment.
+The site is a voyage. Odysseus's black-hulled ship under a terracotta sail crosses a storm sea, and every art style in the library is a port. The home page is the voyage itself (built with scroll-craft, words in `site/src/content/home.ts`); every other page, from the gallery to each of the 5,100 style pages, is a page of the ship's log: a painted header from the voyage, then the reading on parchment.
 
 The look is inked and weathered: thick oil paint, hand-inked line, paper grain, bronze fittings, night sea. Nothing glossy, no neon, no glass.
 
