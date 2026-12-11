@@ -130,6 +130,20 @@ run('frame check', /\d+ frames, \d+ cuts, \d+ flags/, S('frames.mjs'), 'o.mp4', 
 // review sheets label frames with drawtext; an ffmpeg without it (Homebrew's on a Mac) still makes them, unlabelled
 run('colour sheet (labelled, or unlabelled where ffmpeg has no drawtext)', /wrote .*shot/, S('grade.mjs'), '--sheet', 'o.mp4', 'grade sheet.jpg');
 run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /pages [1-9]/, '--input-type=module', '-e', `const u = await import('node:url'), { frameGrids } = await import(u.pathToFileURL(${JSON.stringify(S('study.js'))}).href), r = frameGrids('o.mp4', 'study out', 2, 12); console.log('pages ' + r.pages)`);
+{ // 3.87.0: the frame study (ported from reanimate): a white box eases out from 0.5 s for 1 s; the numbers must come back to the frame
+  const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
+  const box = (n, curve, delay) => { const p = `clip((t-${delay})/1\\,0\\,1)`; ff('-f', 'lavfi', '-i', 'color=c=black:s=320x180:r=25:d=2.5', '-f', 'lavfi', '-i', 'color=c=white:s=40x40:r=25:d=2.5', '-filter_complex', `[0][1]overlay=x='${curve === 'out' ? `20+240*(1-pow(1-${p}\\,3))` : `20+240*${p}`}':y=70:shortest=1,format=yuv420p`, '-c:v', 'libx264', '-crf', '12', n) };
+  box('ease ref.mp4', 'out', 0.5); box('ease late.mp4', 'out', 0.62); box('ease linear.mp4', 'linear', 0.5);
+  run('frame study: activity reads the move start (0.48-0.52 s), length (about 1 s) and ease-out from the frames alone', /starts 0\.(4[89]|5[0-2]) s, lasts (0\.9[2-9]|1\.0\d|1\.1[0-2]) s[\s\S]*frames rule: ease-out/, S('framestudy.mjs'), 'activity', 'ease ref.mp4', '--quiet');
+  run('frame study: track writes the box every frame', /63 frames at 25 fps/, S('framestudy.mjs'), 'track', 'ease ref.mp4', '--out', 'ease track.json');
+  run('frame study: ease fits an ease-out curve over about 1000 ms starting about 500 ms, travel 40 -> 280 px', /40 -> 280[\s\S]*family \(frames rule\): ease-out[\s\S]*best fit: \S+ easeOut\w+ over ~(9[5-9]\d|10[0-4]\d) ms from ~(4[89]\d|5[0-2]\d) ms/, S('framestudy.mjs'), 'ease', '--track', 'ease track.json', '--prop', 'cx');
+  refuse('frame study: compare refuses a rebuild 3 frames late, offset +3 frames (+0.12 s)', /3 frames \(\+0\.12 s\) late[\s\S]*start \+0\.12 s[\s\S]*FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease late.mp4', '--quiet');
+  refuse('frame study: compare refuses a linear rebuild of an ease-out (easing family)', /Easing family: ease-out against linear: FAIL/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease linear.mp4', '--quiet');
+  run('frame study: compare passes the reference against itself', /Timing error[\s\S]*PASS[\s\S]*MATCH: timing and easing agree/, S('framestudy.mjs'), 'compare', 'ease ref.mp4', 'ease ref.mp4', '--quiet', '--sheet', 'ease cmp.jpg');
+  run('frame study: spec.md is written with a measured row and the pattern list', /wrote ease spec\.md/, S('framestudy.mjs'), 'spec', 'ease spec.md', '--from', 'ease ref.mp4');
+  { const t = fs.existsSync(path.join(root, 'ease spec.md')) ? fs.readFileSync(path.join(root, 'ease spec.md'), 'utf8') : ''; if (!/centre x \(px\) \| 40(\.\d+)? -> 280[^|]*\| (4[89]\d|5[0-2]\d) \| (9[5-9]\d|10[0-4]\d) \| ease-out/.test(t) || !/## Timeline/.test(t)) { bad++; console.log('FAIL frame study: spec.md row\n' + t.slice(0, 1200)) } else console.log('ok   frame study: spec.md row reads 40 -> 280 px, about 500 ms, about 1000 ms, ease-out') }
+  run('frame study self-test: sheets, compare sheet, and a web page on a virtual clock (or no browser)', /framestudy self-test: ok/, S('framestudy.mjs'), 'test');
+}
 { // 3.50.0: four eye rows of guides/numbers.md, measured; each refuses a bad fixture in plain words and passes a good one
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: root });
   ff('-f', 'lavfi', '-i', 'color=c=gray:s=108x192:d=1', '-pix_fmt', 'yuv420p', 'talk.mp4');

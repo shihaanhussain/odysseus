@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.87.1
+## 3.88.1
 
 Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
 
@@ -9,6 +9,13 @@ Five more repos by one maker checked against Odysseus. MIT ones brought over in 
 - **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
 - **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
 - **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
+
+## 3.88.0
+
+- **The frame study** (`scripts/framestudy.mjs`, `guides/frame-study.md`): one moving element (a title, a logo sting, a transition, a widget, a web page's animation) read to the frame, rebuilt and checked. `frames` and `sheet` give numbered frames and contact sheets labelled with the frame and its time; `capture` records a web page headless on a virtual clock (timers, animation frames, CSS and Web Animations, video and Date all move one frame at a time; seeded random; hover, click, pointer paths, drags and stepped scrolls at fixed times) and writes `inspect.json` (every declared animation with its timing and keyframes, fonts, libraries) and `track.json`; `track` follows what moves in a video; `ease` fits delay, duration, overshoot and the best named curve; `activity` reads the motion window and the easing family from the frames alone; `spec` writes the motion spec; `compare` lines the rebuild up with the reference and refuses (exit 2) a start, end or duration more than 0.08 s off or a different easing family, with a reference, rebuild and difference sheet.
+- **spec.md on every study**: `brain.mjs study` writes the motion spec beside `study.md`, one row per shot (start, length, easing family from the frames). The study route (`parts/loop.md`, `parts/routes.md`, `guides/remake.md`, `guides/lab.md`), the look, camera, make, edit and watchdog briefs, and `guides/watchdog.md` now point to it and to `framestudy.mjs compare`. `browser.mjs` gains `openPage` for any web page.
+- **Credit**: ported from reanimate by Niaz Morshed (MIT, Copyright (c) 2026 Niaz Morshed); the licence notice is in the header of `framestudy.mjs`. Not ported: its WebGL, WebGPU and canvas tracer (the method is in the guide) and its asset saver.
+- Harness: a box that eases out is read back to the frame (start, length, family, curve), a copy 3 frames late is refused with the right offset, a linear copy is refused on its easing, and spec.md carries the measured row.
 
 ## 3.87.0
 
