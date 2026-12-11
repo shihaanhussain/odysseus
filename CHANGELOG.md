@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.88.0
+## 3.89.0
 
 - **Seven more free, open-source tools, each with a method guide** (guides/tools/, listed in guides/engines.md and routed by `engines.mjs`):
   - **Ardour** (guides/tools/ardour.md): the film's sound built and mixed by hand in layers against the picture (voice, room tone, footsteps, hits, music), then checked by `soundcheck.mjs`.
@@ -9,6 +9,13 @@
   - **Optional stand-ins:** Audacity for hand-editing one recording (ffmpeg already does it in code); Storyboarder, Krita, Grease Pencil, local models or code-drawn boards when the maker has no ChatGPT or Grok for board pictures (guides/storyboard.md now says so); GIMP and darktable for real photos and thumbnails.
   - `engines.mjs` and `ways.mjs` route "sound design", "mix the sound by hand", "write my own music", "low-poly props", "no image tool, draw the boards" and "edit my own photos" to them, with five new self-test lines.
 - **`tools/evals.mjs` loads again:** since 3.79.0 a comment in the middle of a line cut the rest of the line out, so the script failed before it ran.
+
+## 3.88.0
+
+- **The frame study** (`scripts/framestudy.mjs`, `guides/frame-study.md`): one moving element (a title, a logo sting, a transition, a widget, a web page's animation) read to the frame, rebuilt and checked. `frames` and `sheet` give numbered frames and contact sheets labelled with the frame and its time; `capture` records a web page headless on a virtual clock (timers, animation frames, CSS and Web Animations, video and Date all move one frame at a time; seeded random; hover, click, pointer paths, drags and stepped scrolls at fixed times) and writes `inspect.json` (every declared animation with its timing and keyframes, fonts, libraries) and `track.json`; `track` follows what moves in a video; `ease` fits delay, duration, overshoot and the best named curve; `activity` reads the motion window and the easing family from the frames alone; `spec` writes the motion spec; `compare` lines the rebuild up with the reference and refuses (exit 2) a start, end or duration more than 0.08 s off or a different easing family, with a reference, rebuild and difference sheet.
+- **spec.md on every study**: `brain.mjs study` writes the motion spec beside `study.md`, one row per shot (start, length, easing family from the frames). The study route (`parts/loop.md`, `parts/routes.md`, `guides/remake.md`, `guides/lab.md`), the look, camera, make, edit and watchdog briefs, and `guides/watchdog.md` now point to it and to `framestudy.mjs compare`. `browser.mjs` gains `openPage` for any web page.
+- **Credit**: ported from reanimate by Niaz Morshed (MIT, Copyright (c) 2026 Niaz Morshed); the licence notice is in the header of `framestudy.mjs`. Not ported: its WebGL, WebGPU and canvas tracer (the method is in the guide) and its asset saver.
+- Harness: a box that eases out is read back to the frame (start, length, family, curve), a copy 3 frames late is refused with the right offset, a linear copy is refused on its easing, and spec.md carries the measured row.
 
 ## 3.87.0
 
