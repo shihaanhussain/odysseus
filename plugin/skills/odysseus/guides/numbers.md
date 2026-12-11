@@ -41,6 +41,8 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Easing | An entrance is 30 to 50% longer than its exit; a stagger totals under 500 ms; a close is quicker than an open (250 ms open, 150 ms close for a menu; 400 in, 350 out for a panel); overshoot on entrances only | eye (motion designer) |
 | Arrival | An object arriving from oversize starts about 3.5 times its final size; it decelerates to land and accelerates to leave; cut on motion, never on rest | eye |
 | Loop periods | Every period divides the loop (12 s: 1, 1.5, 2, 3, 4, 6, 12); scrolls move whole repeats; randomness is a fixed function of the element's index; the loop point sits in a hold; the ends are never crossfaded | `review.mjs --loop` |
+| Held steps in a loop | A part that turns in held steps takes a whole number of frames per step: fps × seconds per turn ÷ steps is whole (one turn in 6 s at 30 fps works at 20, 30, 36, 45 or 60 steps, not 16, 24, 32 or 48). Holds that differ by one frame read as a stutter. From pixelcore (MIT) | `review.mjs --loop`; eye at normal speed |
+| A one-time event in a loop | A change that happens once (lights on, a door opening) snaps back at the seam. Roll it (each instance on its own offset cycle, so the total stays constant), hide the reset behind a passing figure, a flash or a cut, or have a character act it each loop while the state never changes. From pixelcore (MIT) | `review.mjs --loop` |
 | Motion blur | 8 sub-frames, 180° shutter; it costs about 2.2 to 2.5 times the render time, so A/B the fastest 5 s first | eye |
 
 ## Sound

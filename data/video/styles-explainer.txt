@@ -612,7 +612,7 @@ faceless-stock-explainer | - | moody clip, one word blank, slow push | host, rea
 wojak-story-explainer | - | thin ink face, dark room, held look | shading, gore
 cartoon-heads-history | - | photo-cut heads, drawn coats, map | real persons, gore
 puppet-anchor-explainer | - | tiny desk, felt lips, over-shoulder card | known puppet, solemn
-pop-up-book-explainer | - | page turns, scene lifts, tab pull | flat page
+pop-up-book-explainer | a scene folds up from the page on a pulled tab, overshoots once and settles | page turns, scene lifts, tab pull | flat page
 toy-brick-explainer | - | studs, snapped step, hand-sized world | real brand
 comic-panel-explainer | - | numbered box, gutter, narrator strip blank | film, gloss
 museum-curator-explainer | - | one lit object, quiet guide, label blank | crowd, hype

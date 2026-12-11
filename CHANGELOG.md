@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.92.1
+
+Five more repos by one maker checked against Odysseus. MIT ones brought over in our own words with a credit line; the two with no licence as ideas and numbers only.
+
+- **pixelcore** (MIT): pixel numbers for any pixel film or picture (size from the smallest thing that must read, palette ramps, clusters, planes, whole-pixel motion, flicker and boil limits), the spec before code, pixel pictures from an image model (4x nearest style crops, one fixed style paragraph, two candidates, numbered corrections, lock file), pixel clichés to leave out, intent or accident in a reference, held steps and one-time events in a loop. GIF advice fixed: 20, 25 or 50 fps (GIF counts hundredths of a second), and pixel art gets a whole-number upscale with no dither.
+- **papercraft** (MIT): the paper look in numbers, films with it (shot shape, reveal once, one committed move, -14 LUFS for social), pictures and cutout sheets with an image tool, image inputs and their roles, paper and card sounds, a Blender pop-up diorama recipe. Hinge motion corrected: one small overshoot and a quiver, not "no bounce". The papercraft advisor no longer fires on newspapers or research papers.
+- **playbanana3** (MIT): one picture as a small 3D set (depth, normals, cut at depth edges, small orbit, moving lights); tool page and advisor entry.
+- **terrabanana** (no licence, ideas only): depth, normals and masks from one picture, a painted layout as the reference, flat light for pictures that will be lit again, invented land with relief, erosion, rock, tree and snow lines, 16-bit height.
+- **cybercity** (no licence, ideas only): a neon rain night in code (bloom, keeping neon coloured, fog, haze, a city-lit cloud deck, a light budget, rare flicker, grade order), wet road reflections, rain that knows where the roof is, drips and steam, late and duller far thunder, neon city dressing, WebGPU capture habits.
+
 ## 3.92.0
 
 - **Script rhythm, measured:** `script.mjs --check` prints each script's shape (S = 5 words or fewer, M = 6 to 9, L = 10 or more) and flags 4 or more sentences in a row with no short line (flat) or with only short lines (choppy). The fix is long, short, long, short, with a short line of 5 words or fewer between the long ones. After a lesson by @ginyboi on TikTok, who credits Kallaway; the video's own before and after are the harness test.

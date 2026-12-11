@@ -20,7 +20,8 @@
 Use the scripts first (`render.mjs`, `finish.mjs`, `mix.mjs`, `export.mjs`, `qc.mjs`); type ffmpeg only for what they do not cover. One simple command per call, so the maker can allow it once (`guides/permissions.md`).
 
 - **60 fps from a 30 fps render:** duplicate frames (`-r 60`), not minterpolate, which breaks playback in QuickTime and Safari. Encode H.264 high profile, level 4.0.
-- **GIF:** two passes, `palettegen=stats_mode=diff` then `paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, at 960 wide and 15 fps; 30 s comes to about 3 MB.
+- **GIF (footage, painted or smooth art; not pixel art):** two passes, `palettegen=stats_mode=diff` then `paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, at 960 wide and 20 or 25 fps. GIF timing counts hundredths of a second, so 15 and 30 fps hold frames unevenly. 30 s came to about 3 MB at 15 fps; expect about a third more at 20.
+- **Pixel-art GIF:** never the bullet above. Scale by a whole number with `scale=iw*3:ih*3:flags=neighbor`, then `palettegen=max_colors=256:reserve_transparent=0` and `paletteuse=dither=none`, at 20, 25 or 50 fps. Never resize pixel art to a fixed width such as 960. From pixelcore (MIT).
 - **Transparent output:** WebM VP9 or APNG. **Too big:** raise CRF to 23 to 28.
 
 From huashu-design (MIT)
