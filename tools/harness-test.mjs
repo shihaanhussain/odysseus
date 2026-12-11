@@ -1125,7 +1125,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   T('sweep: a missing pressure sheet fails with one line, no stack trace', () => gone.status === 1 && /No pressure sheet/.test(gone.stderr) && !/at .*\(/.test(gone.stderr));
   spawnSync(process.execPath, [S('agents.mjs'), 'write', path.join(SW, 'agents')], { encoding: 'utf8', cwd: root, env: { ...process.env, ODYSSEUS_MODELS: out } });
   const rd = f => { try { return fs.readFileSync(path.join(SW, 'agents', f), 'utf8') } catch { return null } };
-  T('sweep: agents.mjs writes the model line into that stage agent, and none where the sweep chose none', () => /^model: haiku$/m.test(rd('style-package.md') || '') && rd('style-idea.md') !== null && !/^model:/m.test(rd('style-idea.md')));
+  T('sweep: agents.mjs writes the swept model into that stage agent, and the heavy/light default where the sweep chose none', () => { const pk = rd('style-package.md') || '', id = rd('style-idea.md') || ''; return (pk.match(/^model: .+$/gm) || []).join() === 'model: haiku' && (id.match(/^model: .+$/gm) || []).join() === 'model: fable' });
 }
 { // JSON Canvas: the brain graph and the storyboard as .canvas files Obsidian opens beside the maker's notes
   const CV = path.join(root, 'canvas'), cb = path.join(root, 'canvas-brain'); fs.mkdirSync(CV, { recursive: true }); fs.mkdirSync(cb, { recursive: true });

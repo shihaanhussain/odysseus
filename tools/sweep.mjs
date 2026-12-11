@@ -6,8 +6,8 @@
 //   node tools/sweep.mjs --from <folder>             decides from saved runs (sweep-<model>.json files), no calls
 //   [--sheet evals/pressure.md]                     the stage tests counted (default: the repo's pressure sheet)
 //   [--to scripts/models.json]                    where the choice is written (default: the skill's scripts/models.json)
-// Cheapest is by the model's price tier (haiku, then sonnet, then opus). A stage no model passed every time keeps the host's own
-// model, and is listed: its rules need work, not a bigger model. Fixed cases, several runs, the pass rate against cost: the
+// Cheapest is by the model's price tier (haiku, then sonnet, then opus). A stage no model passed every time gets the heavy/light
+// default of agents.mjs write instead, and is listed: its rules need work, not a bigger model. Fixed cases, several runs, the pass rate against cost: the
 // method of anthropics/claude-cookbooks (MIT), its cost and model-choice recipes; this code is our own.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,6 +49,6 @@ const { pick, none, table } = choose(runs);
 console.log(table.map(t => `${t.stage.padEnd(10)} ${TIER.filter(m => t.row[m]).map(m => `${m} ${t.row[m].passed}/${t.row[m].runs}`).join('   ')}   -> ${t.best || 'none passed every run: fix the rules, keep the host model'}`).join('\n'));
 let old = {}; try { old = JSON.parse(fs.readFileSync(to, 'utf8')) } catch { }
 fs.mkdirSync(path.dirname(to), { recursive: true });
-const stages = { ...(old.stages || {}), ...pick }; for (const s of none) delete stages[s]; // no model passed: the host's own model, not an old pick
+const stages = { ...(old.stages || {}), ...pick }; for (const s of none) delete stages[s]; // no model passed: the heavy/light default, not an old pick
 fs.writeFileSync(to, JSON.stringify({ about: 'Per stage, the cheapest model that passed every pressure run (tools/sweep.mjs). agents.mjs write reads it.', date: new Date().toISOString().slice(0, 10), stages }, null, 2) + '\n');
 console.log(`\nWrote ${to}.${none.length ? ` No model passed every run for: ${none.join(', ')}.` : ''} Then: node plugin/skills/odysseus/scripts/agents.mjs write plugin/agents`);

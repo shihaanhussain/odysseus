@@ -25,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 import * as G from './guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-// the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); none: the host's own
+// the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
+// pick gets the heavy/light default of agents.mjs write (--heavy, --light)
 const MODEL = k => { try { const m = JSON.parse(fs.readFileSync(process.env.ODYSSEUS_MODELS || path.join(here, 'models.json'), 'utf8')).stages?.[k]; return /^(opus|sonnet|haiku)$/.test(m || '') ? `model: ${m}\n` : '' } catch { return '' } };
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
