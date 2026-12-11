@@ -71,7 +71,7 @@ const runs = p => [
   ['airliner', [S('airliner.mjs'), 'make', '--out', out(p + 'airliner'), ...tiny]],
   ['ascii', [S('ascii.mjs'), 'test']],
   ['audioviz', [S('audioviz.mjs'), 'make', features, '--out', out(p + 'audioviz'), '--size', '64x64']],
-  ['battle', [S('battle.mjs'), 'make', battleJson, '--out', out(p + 'battle'), '--seconds', '5', '--size', '64x64']],
+  ['battle', [S('battle.mjs'), 'make', battleJson, '--out', out(p + 'battle'), '--seconds', '5', '--size', '64x64', '--flat', 'yes']],
   ['blinkreveal', [S('blinkreveal.mjs'), 'make', '--text', 'HI', '--out', out(p + 'blink'), ...tiny]],
   ['earthdata', [S('earthdata.mjs'), 'test']],
   ['foley', [S('foley.mjs'), 'list']],
@@ -116,7 +116,7 @@ for (const [n, a] of runs('b-')) second[n] = check(n, a);
 const pages = d => fs.readdirSync(d, { recursive: true }).filter(f => /\.(html|js|mjs)$/.test(f)).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('').replace(/\\\//g, '/');
 for (const [n, d] of [['audioviz', 'audioviz'], ['battle', 'battle'], ['ocean', 'ocean'], ['planet', 'planet'], ['terrainviewer', 'terrainviewer'], ['yarn', 'yarn'], ['osm flyover', 'flyover']]) {
   const ok = !!second[n] && second[n].code === 0 && /node_modules\/three\/build\/three\.module\.js/.test(pages(out('b-' + d)));
-  if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${n} loads three.js from node_modules`);
+  if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${n} loads three.js from node_modules${ok ? '' : ` (exit ${second[n] && second[n].code}: ${second[n] ? second[n].t.trim().split('\n').pop().slice(0, 200) : 'not run'})`}`);
 }
 { const ok = /ambience[^\n]*not in this copy/.test(second['yarn --interactive yes'].t); if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} yarn --interactive yes says the ambience is missing`) }
 const glb = path.join(repoSkill, 'vendor', 'cardia-survey', 'assets', 'heart.glb');

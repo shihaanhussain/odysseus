@@ -574,6 +574,6 @@ function main() {
   for (const [t, k] of list) console.log(`  ${clock(t, tz, { seconds: true })}  ${k}, the sun's centre ${Math.abs(h)}° ${h >= 0 ? 'above' : 'below'} the horizon (geometric, before refraction)`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try { main() } catch (e) { if (!e.sun) throw e; console.error(e.message); process.exit(2) }
 }
