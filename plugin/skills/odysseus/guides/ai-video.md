@@ -272,6 +272,10 @@ Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; eac
 
 Common jobs: widen a picture to 16:9 or 9:16 (extend the scenery, add no new subjects, match the light); remove passers-by (fill with the surface behind them); translate signs or speech bubbles (keep the font weight and the surface: wall paint, grease, paper grain); lift a product onto a studio set (remove hands and clutter, keep the label exact). Feed the result back in for the next change; never stack several changes in one prompt. A character's face still follows `guides/characters.md`: always from the fresh references, never an edit of an edit.
 
+### A picture that will be lit again
+
+When a still will become a texture, a 3D set or a relit plate, ask for flat light: a grey, cloudy-day light from everywhere, so nothing throws a shadow and no side goes dark, and each surface shows only its own colour. Shadows painted into the picture fight the new light and cannot be taken out later. Ideas only, from terrabanana.
+
 ## Words, sizes and finishing order in pictures
 
 From scenario-labs/skills (MIT).
