@@ -52,6 +52,8 @@ run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self
 run('camera: signature shots load, dolly-zoom math, sig: names read', /camera self-test: ok/, S('camera.mjs'), '--test');
 run('camera: dolly-zoom end distance', /end 70 mm at 5\.83 m/, S('camera.mjs'), '--shot', 'dolly-zoom', '--from', '24mm@2m', '--to', '70mm');
 run('scroll: window, duplicates, seen links, 40/40/20 score, --add with nulls and provider shapes, routes, treg estimate and gate, YouTube skipped without a key', /scroll self-test: ok/, S('scroll.mjs'), '--test');
+run('scale: units, ladder order, gaps, near-duplicates, compare, point and magnifier, log zoom', /scale self-test: ok/, S('scale.mjs'), '--test');
+{ const sl = path.join(root, 'scale list.csv'); fs.writeFileSync(sl, 'name,size,source\nBennu,490 m,\nEarth,12742 km,https://example.org/earth\n'); refuse('scale check: a size with no source and an unfelt 26000x jump are refused', /no source[\s\S]*add a thing in between/, S('scale.mjs'), 'check', sl); run('scale plan: writes the ladder with everyday sizes', /2 things[\s\S]*Wrote/, S('scale.mjs'), 'plan', sl); }
 run('scroll plan: time words left out of the searches', /searches: +blender animation \|(?![^\n]*week)/, S('scroll.mjs'), 'plan', 'blender animation this week', '--out', path.join(root, 'scroll plan'));
 { // the doomscroll end to end with no network: vidIQ-shaped posts in by --add, every fetcher left out; a second run hides what was shown
   const sd = path.join(root, 'scroll run'), af = path.join(root, 'vidiq posts.json'), ago = h => new Date(Date.now() - h * 36e5).toISOString();

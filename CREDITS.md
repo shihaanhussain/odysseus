@@ -39,3 +39,4 @@
 **Multicam, kinetic supers, collage reel and lookbook ad** (3.86.0, guides/talking-head-ai.md, scripts/multicam.mjs, scripts/lookbook.mjs): rewritten in our own words from The Creator Stack by Paulo Shimas, the multicam, kinetic-multicam, motion-hack and lookbook-ad Claude Code skills (github.com/aipauloshimas, MIT licence). Their measured model limits are credited in the guide; none of their templates, prompts or code is included.
 
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
+- **Scale journeys (guides/scale.md, scripts/scale.mjs):** ideas from Size of Space by LegendaCR (github.com/LegendaCR/size-of-space, MIT), itself inspired by Neal Agarwal's Size of Life: each thing beside the one before, a log-space zoom, compare mode with a point and a magnifier, units explained, music that grows with scale, camera-relative 64-bit positions. Written in our own words; no code or text from it is included.
