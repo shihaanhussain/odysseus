@@ -1,0 +1,10 @@
+# 9 styles added 2026-12-11, each a checked gap, written from the look's name alone: slug | signature move | what makes its picture unmistakable | what it must not become
+blueprint | the white line draws itself, then the dimension arrows snap out to its ends | white technical lines on deep Prussian blue, title block, hatching and arrows | a cyanotype photo, glowing neon lines
+city-symphony | a tram, a loom and a crowd cut on the same beat so their shapes rhyme | black-and-white 1920s city footage, rhythmic cuts, low and high angles, grain | colour, slick drone shots, a narrator on screen
+microgame | the command word slams in, the fuse burns, one action wins in under five seconds | one flat bright scene, a huge one-word command, a bomb-fuse timer | a calm menu screen, small text, realism
+tablet-sketch | sketch, then ink, then flat colour, each pass wiping over the last | soft pencil layer under clean ink, flat fills, construction lines left in | the app's toolbar, a real hand, a photo
+firefly-pointillism | loose glowing dots drift together and lock into the shape, then scatter | warm points of light with bloom on a near-black night ground | solid filled shapes, daylight, neon tubes
+halftone-dossier | a page slides in, a stamp thumps down and a black bar redacts a line | halftone photos clipped to typed pages, redaction bars, stamps, manila edges | clean digital charts, a real agency logo
+isometric-picture-book | the camera glides along the fixed 30-degree angle from one busy room to the next | isometric cut-away rooms, soft watercolour fills, tiny busy characters | a strict flat icon set, dark grim tones
+crayon-world-3d | the scene turns slowly and the crayon strokes stay stuck to each surface | rounded 3D shapes textured with waxy crayon strokes and paper tooth | smooth plastic CG, photoreal textures
+pen-plotter | the machine's pen sweeps line after line and the shading builds from line density | thousands of fine machine-drawn lines on off-white paper, one or two inks | brush strokes, solid fills, a sketchy hand line
