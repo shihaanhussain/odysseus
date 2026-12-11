@@ -123,6 +123,9 @@ run('code board: one frame per shot from cutouts, a sheet and board.html', /cutb
   fs.writeFileSync(path.join(root, 'rh flat.txt'), 'Is it possible to study for 24 hours in a public library?\nI first have to find a local library that opens for 24 hours.\nSo I searched on Google Maps to find one near my house.\nBut the problem was all the libraries closed at 10pm.\n');
   fs.writeFileSync(path.join(root, 'rh beat.txt'), 'Is it possible to study for 24 hours in a public library?\nLet\'s find out.\nI first have to find a local library that opens for 24 hours.\nBut there was a problem.\nAll the libraries around me closed at 10pm.\n');
   refuse('script rhythm: four long sentences in a row are flat', /Rhythm LLLL[\s\S]*Flat rhythm/, S('script.mjs'), '--check', 'rh flat.txt');
+  run('script pick: a crime Short gets the mystery shape, a stakes hook and the always-on list', /Shape: mystery[\s\S]*Hook: Stakes[\s\S]*Chekhov's gun[\s\S]*rhythm/, S('script.mjs'), '--pick', 'the man who disappeared from a cruise ship', '--seconds', '60');
+  run('script pick: a makeover gets before-after and result first', /Shape: before-after[\s\S]*Hook: Result first/, S('script.mjs'), '--pick', 'kitchen makeover for 80 dollars', '--seconds', '45');
+  run('script pick: no clear kind and short falls back to the modern arc', /Shape: modern-arc/, S('script.mjs'), '--pick', 'my grandmother', '--seconds', '60');
   refuse('script rhythm: long, short, long, short is not flagged', /^(?![\s\S]*Flat rhythm)(?![\s\S]*Choppy)[\s\S]*Rhythm LSLSM/, S('script.mjs'), '--check', 'rh beat.txt');
 }
 refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'audit', S('planned.mjs'), '--planned', '12.3');

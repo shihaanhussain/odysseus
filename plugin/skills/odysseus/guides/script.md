@@ -156,6 +156,16 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 
 Not sure? For a short, use **modern-arc**. For a how or why video, **explainer-curve**. For a story with a person, **three-act**. For an advert, **pas**.
 
+### Odysseus picks the techniques
+
+Nobody has to remember which technique fits. `node scripts/script.mjs --pick "<the idea>" --seconds <length>` reads the idea and the length and prints:
+- **the shape**, with the reason (a crime story gets **mystery**, a makeover **before-after**, a top-five list **countdown**, an epic told short **modern-arc**), and the command for its timed beats;
+- **the kind of hook** inside the triple hook (stakes for a crime, flip a belief for a myth, result first for a makeover, a warning for a how-to);
+- **the extras** the length calls for: rehooks every 10 to 15 s on any shape of 30 s or more, open and close loops on a short, the dopamine ladder at 60 s or less, callbacks across episodes in a series;
+- **what is always on**, whatever was picked: the triple hook, Chekhov's gun, the always story rules, but and therefore, rhythm, value inside 5 seconds, and no AI-sounding lines.
+
+The writer agent runs it before writing and puts the picks in the notes. The maker can swap any pick; the writer says why in one line.
+
 ### The modern story arc, in more detail
 
 Old stories climb slowly to one climax. Short videos cannot wait. Start at 70 out of 100, jump to 90 fast, then peak and release every 10 to 15 seconds. Each peak is a loop:

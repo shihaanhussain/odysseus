@@ -3,6 +3,7 @@
 ## 3.91.0
 
 - **Script rhythm, measured:** `script.mjs --check` prints each script's shape (S = 5 words or fewer, M = 6 to 9, L = 10 or more) and flags 4 or more sentences in a row with no short line (flat) or with only short lines (choppy). The fix is long, short, long, short, with a short line of 5 words or fewer between the long ones. After a lesson by @ginyboi on TikTok, who credits Kallaway; the video's own before and after are the harness test.
+- **Odysseus picks the techniques:** `script.mjs --pick "<idea>" --seconds <n>` chooses the body shape (one of the 20 methods), the kind of hook and the extras the length calls for (rehooks, open and close loops, the dopamine ladder, callbacks in a series), each with its reason, and lists what is always on (triple hook, Chekhov's gun, story rules, but and therefore, rhythm, value in 5 s, humanize). The writer agent runs it before writing and records the picks in the notes.
 - **guides/script.md:** a new "Rhythm" section with the before and after, two new line rules ("Value inside 5 seconds" and "Explain with what they know"), and a table of the seven checks (contrast, speed to value, density, clarity, anticipation, emotion, rhythm) and where each one lives in Odysseus.
 
 ## 3.87.0

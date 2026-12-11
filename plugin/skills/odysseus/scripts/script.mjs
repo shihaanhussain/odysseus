@@ -41,6 +41,55 @@ if (has('director') && !has('method')) {
   console.log('Direction: ' + d.vision + '\nStory shape: ' + d.story + '\n');
 }
 
+// --pick: the techniques for this idea, chosen with a reason each (guides/script.md, "Odysseus picks the techniques")
+export function pickTechniques(idea, secs = 60) {
+  const t = ' ' + String(idea).toLowerCase() + ' ', has = re => re.test(t), short = secs <= 90, long = secs >= 300;
+  const SHAPES = [ // first match wins: the most specific kinds first
+    [/\b(ad|advert|offer|sale|discount|buy|product launch|sign ?up)\b/, 'pas', 'an advert: the pain, made worse, then the offer'],
+    [/\b(crime|murder|killer|missing|disappear\w*|unsolved|heist|case)\b/, 'mystery', 'a mystery: an odd fact, clues, a false answer, the real one'],
+    [/\b(myth|actually|truth about|wrong about|misconception|lie)\b/, 'myth-fact', 'a belief to bust: the myth, then the fact'],
+    [/\b(top \d+|\d+ (best|worst|things|ways|tools|places)|ranked|ranking|best of)\b/, 'countdown', 'a ranked list, best last'],
+    [/\b(review|vs\.?|versus|compare|comparison|worth it)\b/, 'verdict-first', 'a review: the verdict first, then the reasons'],
+    [/\b(before and after|makeover|renovat\w*|transform\w*|glow.?up|restor\w*)\b/, 'before-after', 'a transformation: before, after, then how'],
+    [/\b(how to|tutorial|step by step|diy|fix|recipe|build (a|my|your))\b/, 'tutorial', 'a how-to: the steps in order'],
+    [/\b(skit|sketch|funny|comedy|prank)\b/, 'escalation', 'comedy: each beat bigger than the last'],
+    [/\b(podcast|interview|talking head|story ?time)\b/, 'open-close', 'talk in short lines: every answer opens the next question'],
+    [/\b(travel|vlog|journey|route|road ?trip|voyage|day in)\b/, 'journey', 'a journey: the road is the shape'],
+    [/\b(pitch|keynote|manifesto|cause|campaign for)\b/, 'sparkline', 'a pitch: what is, against what could be'],
+    [/\b(calm|cosy|cozy|quiet|gentle|slice of life)\b/, 'kishotenketsu', 'a calm story with a twist and no villain'],
+    [/\b(essay|analysis|argument|why .* (failed|works|matters))\b/, long ? 'essay' : 'explainer-curve', long ? 'an argument told at length' : 'an argument kept short: the explainer curve'],
+    [/\b(life of|biography|who was|rise and fall|legend of)\b/, long ? 'heros-journey' : 'three-act', 'a real life: want, struggle, end and legacy (a life in four steps)'],
+    [/\b(myth(ology)?|epic|odyssey|iliad|hero|quest|saga)\b/, long ? 'heros-journey' : 'modern-arc', long ? 'an epic told at length' : 'an epic told short: peaks every 10 to 15 s'],
+    [/\b(how|why|what (if|happens)|explain\w*|science|works)\b/, 'explainer-curve', 'a how or why video'],
+  ];
+  const hit = SHAPES.find(([re]) => has(re));
+  const [, shape, why] = hit || [null, short ? 'modern-arc' : 'explainer-curve', short ? 'no clear kind, and short: the modern arc holds every second' : 'no clear kind, and long: the explainer curve'];
+  const HOOKS = [
+    [/\b(myth|actually|wrong|truth|lie)\b/, 'Flip a belief', '"You think X. It is Y."'],
+    [/\b(crime|missing|disappear\w*|danger|survive\w*|death|died|trapped)\b/, 'Stakes', 'someone could lose something'],
+    [/\b(before and after|makeover|renovat\w*|transform\w*|restor\w*|cost)\b/, 'Result first', 'show the end, then go back'],
+    [/\b(i tried|challenge|for \d+ (days|hours)|24 hours|bet)\b/, 'Challenge', 'a test or a bet'],
+    [/\b(how to|tutorial|diy|fix|mistake|stop)\b/, 'Warning', 'a mistake they are making'],
+    [/\d/, 'Exact number', 'a number too big or too small'],
+  ];
+  const h = HOOKS.find(([re]) => has(re)) || [null, 'Question with a gap', 'ask what they cannot answer'];
+  const extras = [];
+  if (shape !== 'modern-arc' && secs >= 30) extras.push('Rehooks every 10 to 15 s from the modern arc, laid over the ' + shape + ' beats');
+  if (short && shape !== 'open-close') extras.push('Open and close loops on the lines that turn ([OPEN]/[CLOSE]): a short has no room for a slow stretch');
+  if (secs <= 60) extras.push('The dopamine ladder: a new picture, sound or answer every few seconds');
+  if (has(/\b(series|episode|part \d|universe)\b/)) extras.push('Callbacks across episodes: plant in this one what pays off in the next (the series bible)');
+  return { shape, why, hook: h[1], hookWhy: h[2], extras, always: ['the triple hook (context, lean, snapback) in the first 4 s', 'Chekhov\'s gun: every [PLANT] gets its [PAYOFF] (--story)', 'the always story rules: stakes, open loops, want and agency, one feeling', 'but and therefore between beats, never "and then"', 'rhythm: long, short, long, short (--check)', 'value inside 5 seconds', 'no AI-sounding lines (humanize.mjs)'] };
+}
+if (has('pick')) {
+  const idea = opt('pick'), secs = +opt('seconds', 60);
+  if (typeof idea !== 'string') { console.error('Say the idea: node scripts/script.mjs --pick "why ships float" --seconds 60'); process.exit(1); }
+  const p = pickTechniques(idea, secs);
+  console.log(`PICKED FOR "${idea}" (${secs} s)\n- Shape: ${p.shape} (${p.why}). Beats: node scripts/script.mjs --method ${p.shape} --seconds ${secs}\n- Hook: ${p.hook} (${p.hookWhy}), inside the triple hook`);
+  for (const e of p.extras) console.log('- Also: ' + e);
+  console.log('Always on, every script:\n' + p.always.map(a => '  - ' + a).join('\n') + '\nWrite the picks in the script notes (Shape, Hook, Also). The maker can swap any of them; say why in one line.');
+  process.exit(0);
+}
+
 if (has('list') || (!has('method') && !has('check'))) {
   console.log('Methods (use the id with --method):\n');
   for (const [id, m] of Object.entries(M.methods)) console.log(`${id.padEnd(16)} ${m.name}  [${m.level}]\n${' '.repeat(17)}${m.for}`);
