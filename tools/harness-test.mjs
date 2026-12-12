@@ -1625,6 +1625,21 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('diagram hand: the flat default is unchanged byte for byte', crypto.createHash('sha1').update(fl).digest('hex') === '4750c3f5b1e352bbe0ad8a408e44105a50f53271'); }
   run('diagram test: its own self test passes', /passed/, S('diagram.mjs'), 'test');
 }
+{ // what the six installed skills added: the cleared library, effects against the voice, music slid to the cuts, a cut list made
+  const X = path.join(root, 'six'); fs.mkdirSync(X, { recursive: true }); const x = f => path.join(X, f), ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), T = (n, f) => { let ok = false; try { ok = !!f() } catch (e) { console.log(String(e.message)) } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + n) };
+  const lib = path.join(skill, 'vendor', 'sound-effects'), C = JSON.parse(fs.readFileSync(path.join(lib, 'catalog.json'), 'utf8')).assets;
+  T('sounds: every library file is there, CC0, and named with its source', () => C.length > 100 && C.every(a => a.license.id === 'CC0-1.0' && /^https/.test(a.license.source) && fs.statSync(path.join(lib, a.path)).size > 500) && /Commit: [0-9a-f]{40}/.test(fs.readFileSync(path.join(lib, 'SOURCE.md'), 'utf8')));
+  fs.writeFileSync(x('spots.json'), JSON.stringify({ spots: [{ t: 1, kind: 'hard', name: 'whoosh' }, { t: 2, kind: 'hard', name: 'riser' }, { t: 3, kind: 'hard', name: 'bagpipes' }] }));
+  run('sounds: cues find their cleared file, and an unknown one is never filled', /2 cue\(s\) bound, 1 with no match/, S('sounddesign.mjs'), 'bind', x('spots.json'), '--library', lib);
+  ff('-f', 'lavfi', '-i', 'sine=f=220:d=6', '-af', 'volume=-12dB', x('vo.wav')); ff('-f', 'lavfi', '-i', "aevalsrc='0.03*sin(2*PI*900*t)*lt(mod(t,2),0.2)':d=6", x('fx.wav')); ff('-f', 'lavfi', '-i', "aevalsrc='0.9*sin(2*PI*900*t)*lt(mod(t,2),0.2)':d=6", x('loud.wav'));
+  run('effects under the voice pass', /3 effects[\s\S]*0 to fix/, S('soundcheck.mjs'), '--effects', x('fx.wav'), '--against', x('vo.wav'));
+  refuse('an effect over the voice is refused', /over the voice: turn it down/, S('soundcheck.mjs'), '--effects', x('loud.wav'), '--against', x('vo.wav'));
+  ff('-f', 'lavfi', '-i', "aevalsrc='0.8*sin(2*PI*60*t)*exp(-30*mod(t,0.5))':d=30", x('kick.wav')); // 120 bpm, a kick on every half second
+  run('fit: the song starts where its beats fall on the cuts', /Start the song 0\.(19|20|21|69|70|71)\d* s in[\s\S]*3 of 3 cuts land/, S('beats.mjs'), 'fit', x('kick.wav'), '--cuts', '2.3,5.8,9.3');
+  ff('-f', 'lavfi', '-i', 'testsrc=s=320x180:r=30:d=6', '-f', 'lavfi', '-i', 'sine=f=220:d=6', '-shortest', '-pix_fmt', 'yuv420p', x('talk.mp4')); fs.writeFileSync(x('cuts.json'), JSON.stringify({ cuts: [{ from: 1, to: 2, kind: 'filler' }, { from: 4, to: 4.5, kind: 'filler' }] }));
+  run('cutjoin: the listed cuts are made', /2 joins, 6\.0 s to 4\.5 s/, S('cutjoin.mjs'), x('talk.mp4'), '--cuts', x('cuts.json'), '--out', x('tight.mp4'));
+  T('cutjoin: picture and sound come out the same length', () => { const d = s => Number(spawnSync('ffprobe', ['-v', 'error', '-select_streams', s, '-show_entries', 'stream=duration', '-of', 'csv=p=0', x('tight.mp4')], { encoding: 'utf8' }).stdout); return Math.abs(d('v:0') - 4.5) < 0.04 && Math.abs(d('a:0') - 4.5) < 0.05 });
+}
 { // bundled skills: each runs inside Odysseus from vendor/<name>/, keeps its licence and source, and the advisor names it first for its problem
   const V = path.join(skill, 'vendor'), T = (name, ok) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name) };
   const names = ['anidoodle', 'hallmark', 'make-the-film', 'mg-styles-15', 'papercraft', 'unslop'];
