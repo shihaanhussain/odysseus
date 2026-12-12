@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.106.0
+
+- **The whole film crew, and someone to oversee it** (asked for by the maker).
+  - **The ghost director**, the 29th agent: fresh eyes when the director has lost track. A stage sent back twice goes to it before anyone tries again; it writes what drifted, what stays and at most five orders, and the stage cannot be handed in until it has. Failing after that, the maker decides. The maker can call it at any time (`oversee.mjs call`).
+  - **Executive, line and co-producer** report on the whole job with every `agents.mjs go`: stages that will not hold, money against the cap, open notes and waiting reviews (`oversee.mjs`).
+  - **Every credit on a crew list is a role**: 27 added, from the unit production manager and key grip to the ADR mixer, VFX producer, publicist and sales agent. A check fails if one goes missing. Set-only jobs stay off films that are not shot.
+  - **Two new heads:** the showrunner (on a series) and the safety officer (on a shoot: safety coordinator, set medic, intimacy coordinator), who answers to no schedule.
+- **Load balancing** (`load.mjs`). A guide over 3,000 words is given as a map of its sections, so an agent opens the ones its film needs: the first stage now reads 678 words, not 4,320. A check fails when one agent is given too much to read or fill in.
+- **What six installed skills had that Odysseus lacked:**
+  - `cutjoin.mjs` makes the cuts `tighten.mjs` lists, with no click and no lost length (from ghost-editor).
+  - 109 recorded sound effects, all CC0, in `vendor/sound-effects`; `sounddesign.mjs bind` finds each cue's file (from motion-graphics).
+  - `soundcheck.mjs --effects` measures each effect against the voice; `beats.mjs fit` slides the music to fixed cuts.
+  - `pageshots.mjs` and "A film from a real page": a product film from the real web page, plus twelve interface shots (from video-shotcraft).
+  - `textfit.mjs` refuses words that leave before they can be read or are cut off (from motionforge).
+  - `adcheck.mjs` checks a playable ad for seven ad networks; game feel in numbers; a balance test (from openmotion-game).
+  - animation-styles: checked, all 39 looks were already here.
+- **Fixed:** a game whose page threw an error could still be marked BUILT; `play.mjs test` now marks it BROKEN, and tries every game at phone size. `sound.md` said effects are as loud as the voice while two other guides said under it; all now say under.
+
 ## 3.105.0
 
 - **Code-made scenes and interactive videos from a plain request** (29 open-source repos sent by the maker, each bundled in `vendor/` with its licence, a `SOURCE.md` and a pinned commit). New guide `guides/scenes.md`.
