@@ -50,7 +50,7 @@ export async function textfit(file, { size = '1080x1920', ignore = '', allow = [
   } finally { await b.close(); }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), o = {}, pos = []; for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? o[a[i].slice(2)] = a[++i] : pos.push(a[i]);
   if (pos[0] === 'test') {
     const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exitCode = 1; } };

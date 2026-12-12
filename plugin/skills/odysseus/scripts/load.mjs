@@ -42,7 +42,7 @@ export function balance() {
   return { rows, core, bad: [...rows.filter(r => r.over.length).map(r => `${r.k}: ${r.over.join('; ')}`), ...(core > CAP.core ? [`SKILL.md is ${core} words (at most ${CAP.core}: every chat loads it, so move detail into parts/ or guides/)`] : [])] };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const b = balance();
   for (const r of b.rows) console.log(`${r.over.length ? 'OVER' : 'ok  '}  ${r.k.padEnd(13)} ${String(r.roles).padStart(2)} roles  ${String(r.lines).padStart(2)} lines  ${r.guide ? `${r.guide}, ${r.how} (${r.words} words)` : 'no guide of its own'}`);
   console.log(`\nSKILL.md: ${b.core} words of ${CAP.core}.\n${b.bad.length ? 'REFUSED, too much for one agent:\n- ' + b.bad.join('\n- ') : `Balanced: no agent fills more than ${CAP.lines} lines, or opens more than ${CAP.section} words in one go.`}`);

@@ -55,16 +55,16 @@ export function cutjoin(film, cuts, out, crf = 16) {
   const { fps, fr, seconds } = probe(film); if (!fps || !seconds) throw Error(`${film} has no picture to cut`);
   const raw = ff(['-i', film, '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', String(CH), '-ar', String(SR), '-f', 'f32le', '-']), pcm = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length - raw.length % (4 * CH)));
   const pieces = keep(cuts, Math.floor(seconds * fps + 1e-6), fps, speaking(pcm)); if (!pieces.length) throw Error('the cuts take out the whole film: look at the list again');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cutjoin-')), wav = path.join(tmp, 'a.f32'), vf = path.join(tmp, 'v.txt'), snd = join(pcm, pieces, fps);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cutjoin-')), wav = path.join(tmp, 'a.f32'), snd = join(pcm, pieces, fps);
   try {
-    fs.writeFileSync(wav, Buffer.from(snd.buffer)); fs.writeFileSync(vf, `[0:v]fps=${fr},select='${pieces.map(([a, b]) => `between(n,${a},${b - 1})`).join('+')}',setpts=N/(${fr})/TB[v]`); // a file: a long list is too long for a Windows command line
-    ff(['-y', '-i', film, '-f', 'f32le', '-ar', String(SR), '-ac', String(CH), '-i', wav, '-filter_complex_script', vf, '-map', '[v]', '-map', '1:a', '-r', fr, '-c:v', 'libx264', '-crf', String(crf), '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out]);
+    fs.writeFileSync(wav, Buffer.from(snd.buffer)); const vf = `[0:v]fps=${fr},select='${pieces.map(([a, b]) => `between(n,${a},${b - 1})`).join('+')}',setpts=N/(${fr})/TB[v]`; // shortcut: on the command line, about 1,000 cuts on Windows; a filter file beyond that (its option differs between ffmpeg versions)
+    ff(['-y', '-i', film, '-f', 'f32le', '-ar', String(SR), '-ac', String(CH), '-i', wav, '-filter_complex', vf, '-map', '[v]', '-map', '1:a', '-r', fr, '-c:v', 'libx264', '-crf', String(crf), '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out]);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   let t = 0; const joins = pieces.slice(0, -1).map(([a, b]) => +(t += (b - a) / fps).toFixed(2));
   return { pieces, joins, before: seconds, after: pieces.reduce((n, [a, b]) => n + b - a, 0) / fps };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf('--' + k); return i < 0 ? null : a[i + 1]; };
   if (a[0] === 'test') {
     const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } };

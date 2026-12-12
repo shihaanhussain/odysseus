@@ -2,6 +2,10 @@
 
 A film's credits run to thousands of names because every one of them stops a fault the others would not see: the boom operator hears the fridge, the script supervisor sees the hammer that changed hands, the focus puller sees the soft eye. Odysseus has 29 agents, but each agent is a department head, and the department is the whole team. `scripts/departments.json` lists every role under every agent, what it does and which sin it exists to catch. The agent carries all of them.
 
+<!-- contents -->
+**Contents:** How an agent carries its department · Three levels, and nothing moves until the tree is closed · Every award has a head · Every credit on a crew list · Two modes, one crew · Evidence on every Done line · The 28th agent: the early-screening critic · The producers and the ghost director · Load balancing · Why the sheet, and not a longer checklist · Adding a role
+<!-- /contents -->
+
 ## How an agent carries its department
 
 1. The brief (`agents.mjs brief <stage>`) lists every role of the department with its duty.

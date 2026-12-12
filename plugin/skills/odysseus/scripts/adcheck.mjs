@@ -50,7 +50,7 @@ export function check(target, network) {
   return { n, bad: [...new Set(bad)], look, size, files: files.map(rel).length };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf('--' + k); return i < 0 ? null : a[i + 1]; };
   if (a[0] === 'list') { for (const [k, n] of Object.entries(NETWORKS)) console.log(`${k.padEnd(11)} ${n.form === 'one' ? 'one HTML file' : 'a zip'}, ${n.mb} MB${n.zipMb ? ` (zip ${n.zipMb} MB)` : ''}; the button calls ${n.call[1]}; ${n.src}${n.url ? ', ' + n.url : ''}`); console.log('Read 2026-12-11.'); process.exit(0); }
   if (a[0] === 'test') {
