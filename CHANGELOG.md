@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.106.0
+
+- **A finished film in another language, free, on the maker's own machine** (the dub theme: 29 finds, ideas only, no code taken). New `scripts/dub.mjs` and `guides/dub.md`. Until now Odysseus stopped at subtitles or handed the lines to a paid voice tool.
+  - **`voice`** says each translated line with any local voice model (`ODYSSEUS_VOICE_CMD`) or the computer's own voice for that language, and writes a review page with every take. Only changed lines are voiced again; `--only` and `--takes` redo one line, `pick` goes back to an earlier take.
+  - **Several speakers, and copied voices**, from one `voices.json`. A voice is never copied from a sample without that person's yes on file.
+  - **`join`** fits each line to the original's time (it may use the pause after it, 15% faster at most, never cut off), lays it over the film's own music and effects, and puts it on the film at -14 LUFS without touching the picture. The bed is the maker's own mix, or the film with its old voice lifted out by Demucs, or the original kept quietly underneath. `--keep yes` keeps the original sound as a second track.
+  - **`cover`** hides burned-in captions only while they are there, from an `ocr.mjs` reading, so the new language's captions can take their place.
+  - **`batch`** runs a list of films and languages; one bad row does not stop the rest.
+- **`ocr.mjs --overlap` fixed.** Run on real clips for the first time, the check added in 3.93.0 never caught two labels colliding, and it could refuse tight line spacing that was fine. Colliding words come back garbled or missing, not as overlapping boxes, so it now looks for a line that stops reading when another meets it.
+- **`ocr.mjs` no longer refuses good words read without their space** ("bronzearrives"), and checks a saved reading again without the model.
+
 ## 3.105.0
 
 - **Code-made scenes and interactive videos from a plain request** (29 open-source repos sent by the maker, each bundled in `vendor/` with its licence, a `SOURCE.md` and a pinned commit). New guide `guides/scenes.md`.
