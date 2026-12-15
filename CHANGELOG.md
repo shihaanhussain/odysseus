@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.113.0
+
+- **The voice of the video, free on the maker's machine.** New `scripts/voice.mjs` and `guides/voice.md`. `engines` lists 31 free voice models (licence, language, cloning, voice design, dialogue, timed lines, Python or not, CPU/GPU/Mac/Windows) with a starting `ODYSSEUS_VOICE_CMD`, and installs nothing. `narrate` reads the script's `HEAR:` lines one clip each through `dub.mjs voice` (every take kept, a changed sentence the only one made again), with "Name:" lines in each character's voice, and `stitch` joins them into `voice/narration.wav` with the direction sheet's pauses, faded seams and -16 LUFS. `--show` keeps a cast's voices in the brain across episodes. A copied voice (`ref`) is refused every run unless `rights.md` has that person's yes under People and voices (the same check as a face, `lora.mjs consented`). `score` measures every take (length, pace, peak, gaps, plus optional naturalness and likeness commands) and can switch to the best; `compare` reads one line through several models into a listening page; `tags` turns `voice-direction.md` into ElevenLabs v3 audio tags within a budget; `speakers` turns a diarizer's RTTM into turns, talk time and speaker-labelled words. 14 harness cases. All 93 voice finds are closed in `data/coverage.json` as built, not yet tried, each with the section that covers it; GPL and AGPL ones stay ideas only.
 ## 3.112.0
 
 - **Hint text you can read.** The grey hint in the site's search and form boxes (`tools/site.css`, `docs/site.css`) was too faint on the cream page; it is now #6f5d49, above the 4.5:1 reading minimum. The search box hint on the Megamind graph page now has its own lighter grey instead of the browser's default, which was too faint on the black field.

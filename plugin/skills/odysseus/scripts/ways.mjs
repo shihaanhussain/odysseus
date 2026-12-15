@@ -65,7 +65,7 @@ export function say(textFile, out) {
 // every job in a video: the free way (open source, run in code by the assistant) and the paid way (a connected tool)
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
-  ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
+  ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices; any free local voice model, picked by language and machine: voice.mjs engines, guides/voice.md)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
   ['a score in a DAW', 'LMMS (open source: piano roll, built-in instruments, renders without a window; guides/tools/lmms.md), REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
   ['sung lyric captions', 'lyrics.mjs time: your lyric words on the sung vocal, karaoke .ass and .srt (guides/captions.md)', 'a paid lyric-sync service'],
