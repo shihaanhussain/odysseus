@@ -2471,5 +2471,40 @@ refuse('kingdom: a bad seed is refused', /^kingdom: --seed must be 1 to 40 lette
   q = read([w('bronzearrives', 0.4)], [w('STONEAGEENDS', 0.4)]); T('ocr: words read without their spaces are still the project\'s words', () => q.code === 0);
   q = read([w('bronzearrivesNDS', 0.4)]); T('ocr: joined junk is still refused', () => q.code === 2 && /bronzearrivesnds/.test(q.t));
 }
+{ // the video's own voice: narration line by line, one line redone, takes scored, a copied voice only with a yes, tags, who speaks when
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const P = path.join(root, 'voice'), V = S('voice.mjs'); fs.mkdirSync(P, { recursive: true });
+  const go = (e, ...a) => { const q = spawnSync(process.execPath, [V, ...a], { cwd: P, encoding: 'utf8', timeout: 240000, env: { ...process.env, ODYSSEUS_BRAIN: path.join(P, 'brain'), ...e } }); return { code: q.status, t: q.stdout + q.stderr } };
+  fs.writeFileSync(path.join(P, 'say.mjs'), "import{spawnSync}from'node:child_process';import fs from'node:fs';const[,,t,o,ref]=process.argv,w=fs.readFileSync(t,'utf8').split(/\\s+/).length;fs.appendFileSync('said.log',w+' '+(ref||'')+'\\n');spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','sine=f=900:d='+(w*0.38),'-af','volume=0.5,adelay=300,apad=pad_dur=0.4',o])");
+  const E = { ODYSSEUS_VOICE_CMD: JSON.stringify([process.execPath, 'say.mjs', '{textfile}', '{out}', '{ref}']) };
+  fs.writeFileSync(path.join(P, 'script.txt'), '[0:00] SEE: a harbour\nHEAR: The ship left at dawn.\nHEAR: Ana: Wait for me!\nHEAR: Nobody waited.\n');
+  fs.writeFileSync(path.join(P, 'voice-direction.md'), '## [0:00] Nobody waited.\nPace: slow\nStress: nobody\nPause before: long\nFeeling: dry\n');
+  run('voice: self-test', /voice self-test: ok/, V, 'test');
+  let q = go(E, 'narrate', '.'); const N = path.join(P, 'voice', 'narration.wav');
+  T('voice: every HEAR line read once and stitched into one narration', () => q.code === 0 && /3 lines voiced/.test(q.t) && fs.existsSync(N) && fs.readFileSync(path.join(P, 'said.log'), 'utf8').trim().split('\n').length === 3);
+  const quiet = (a, b) => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-hide_banner', '-ss', String(a), '-t', String(b - a), '-i', N, '-af', 'volumedetect', '-f', 'null', '-'], { cwd: P, encoding: 'utf8' }).stderr)[1]);
+  const len = () => Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', N], { encoding: 'utf8' }).stdout);
+  const total = len(); T('voice: the narration holds all three lines and the long pause the direction asks for', () => total > 0.38 * 9 + 0.6 && total < 0.38 * 9 + 3 && quiet(0, 0.08) < -50);
+  q = go(E, 'narrate', '.'); T('voice: nothing is read twice', () => /0 lines voiced, 3 kept/.test(q.t));
+  fs.writeFileSync(path.join(P, 'script.txt'), '[0:00] SEE: a harbour\nHEAR: The ship left at dawn.\nHEAR: Ana: Wait for me, please!\nHEAR: Nobody waited.\n'); q = go(E, 'narrate', '.');
+  T('voice: one changed sentence is the only one made again', () => q.code === 0 && /1 line voiced, 2 kept/.test(q.t) && len() > total);
+  q = go(E, 'narrate', '.', '--only', '1', '--takes', '2'); q = go(E, 'score', 'voice/clips', '--repick', 'yes');
+  T('voice: takes measured and written to score.md', () => /Scored \d+ takes/.test(q.t) && /\| 1 \| \d/.test(fs.readFileSync(path.join(P, 'voice', 'clips', 'score.md'), 'utf8')));
+  fs.writeFileSync(path.join(P, 'ana.wav'), 'x'); fs.writeFileSync(path.join(P, 'voices.json'), JSON.stringify({ Ana: { ref: 'ana.wav' } }));
+  q = go(E, 'narrate', '.'); T('voice: a copied voice is refused without that person\'s yes in rights.md', () => q.code && /Ana[\s\S]*rights\.md[\s\S]*yes/.test(q.t) && !/\n\s+at /.test(q.t));
+  fs.writeFileSync(path.join(P, 'rights.md'), '## People and voices\n\n| Person | Consent | For |\n|---|---|---|\n| Ana | not yet | voice |\n'); q = go(E, 'narrate', '.');
+  T('voice: a row that says "not yet" is still a no', () => q.code && /no yes for Ana/.test(q.t));
+  fs.writeFileSync(path.join(P, 'rights.md'), '## People and voices\n\n| Person | Consent | For |\n|---|---|---|\n| Ana | yes, written 2 May | her voice copied for this film |\n'); q = go(E, 'narrate', '.', '--show', 'harbour');
+  T('voice: with the yes, Ana\'s line is read in her copied voice', () => q.code === 0 && /ana\.wav/.test(fs.readFileSync(path.join(P, 'said.log'), 'utf8').trim().split('\n').pop()));
+  T('voice: the show keeps Ana\'s voice for the next episode', () => !!JSON.parse(fs.readFileSync(path.join(P, 'brain', 'voices', 'harbour.json'), 'utf8')).Ana);
+  fs.writeFileSync(path.join(P, 'd.md'), ['warm', 'urgent', 'dry', 'sad', 'plain', 'calm'].map((f, i) => `## [0:0${i}] Line ${i}.\nFeeling: ${f}\n`).join(''));
+  q = go({}, 'tags', 'd.md'); T('voice: directions become v3 tags, two at most for six lines', () => q.code === 0 && (fs.readFileSync(path.join(P, 'd.v3.txt'), 'utf8').match(/\[/g) || []).length === 2);
+  fs.writeFileSync(path.join(P, 'talk.rttm'), 'SPEAKER t 1 0.00 3.00 <NA> <NA> SPEAKER_00 <NA> <NA>\nSPEAKER t 1 3.20 2.00 <NA> <NA> SPEAKER_01 <NA> <NA>\nSPEAKER t 1 5.40 1.00 <NA> <NA> SPEAKER_00 <NA> <NA>\n');
+  fs.writeFileSync(path.join(P, 'talk.json'), JSON.stringify({ words: [{ word: 'hello', start: 0.5, end: 0.9 }, { word: 'hi', start: 3.5, end: 3.7 }] }));
+  q = go({}, 'speakers', N, '--rttm', 'talk.rttm', '--words', 'talk.json', '--out', 'sp.json'); const sp = JSON.parse(fs.readFileSync(path.join(P, 'sp.json'), 'utf8'));
+  T('voice: who speaks when, with talk time and each word labelled', () => q.code === 0 && sp.turns.length === 3 && sp.speakers.SPEAKER_00 === 4 && sp.words[1].speaker === 'SPEAKER_01');
+  q = go({ ODYSSEUS_DIARIZE_CMD: '' }, 'speakers', N); T('voice: no diarizer is a plain refusal naming the free ones', () => q.code && /sherpa-onnx/.test(q.t) && !/\n\s+at /.test(q.t));
+  q = go({}, 'engines', '--lang', 'ar'); T('voice: a model for Arabic is named', () => q.code === 0 && /tts_arabic/.test(q.t));
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
