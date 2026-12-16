@@ -4,13 +4,27 @@
 
 ## Dub a finished film
 
-1. **Translate.** `node scripts/translate.mjs --sheet words.srt --to es`, replace every [TRANSLATE] line, then `--check` until it passes. Write for the mouth, not the page: a spoken line has the same time as the original, and most languages need more words than English, so cut.
+1. **Translate.** No subtitles yet, only word timings (a transcript)? `translate.mjs --split words.json` makes them first (below). Then `node scripts/translate.mjs --terms words.srt --to es` and decide each name once in terms.json, `--sheet words.srt --to es`, translate every [TRANSLATE] line (the three passes below for anything that matters), then `--check` until it passes. Write for the mouth, not the page: a spoken line has the same time as the original, and most languages need more words than English, so cut.
 2. **Voice it.** `node scripts/dub.mjs voice words.es.srt --from words.srt` makes one clip per line and `review.html`, with both languages and every take side by side. A line too long for its time is refused with how many words to cut.
 3. **Put it on the film.** `node scripts/dub.mjs join film.mp4 words.es.srt --clips words.es.dub --bed bed.wav` writes `film.es.mp4`, the voice alone (`film.es.voice.wav`) and `film.es.dub.md`, the list of what is left to do before posting.
 4. **Words on screen.** "Redo the words on screen", below.
 5. **Listen once, start to end,** and have a native speaker do the same. Say so when no one did.
 
-A line may run on into the pause after it, and is sped up by 15% at most. It is never slowed down and never cut off. Longer than that, change the words.
+## Subtitles that read well
+
+`translate.mjs --split words.json` turns word timings (words.json `[{"w","s","e"}]`, or whisper.cpp or WhisperX JSON) into subtitles the way the big streaming services ask for them: one idea a cue, a sentence end always ends one, a pause of more than 0.6 s too; two lines at most, 42 characters a line (16 in Chinese, Japanese, Korean), broken evenly at a comma or before "and", "but", "because"; each shown long enough to read and never over the next. A line spoken faster than anyone can read is named: the translation of it must be shorter.
+
+## Names said one way
+
+`translate.mjs --terms words.srt --to es,hi` writes terms.json: every name and key word said more than once, to decide once per language (the word itself means keep it). The sheet's how-to points at it, and `--check` refuses a cue that says Odysseus as "Odiseo" when terms.json says "Ulises". An empty one is listed until it is decided.
+
+## Three passes
+
+`translate.mjs --passes words.es.srt --from words.srt` writes words.es.passes.md, one block a cue with its time and how many characters fit. Write three lines under each, in order: **Literal** (the meaning word for word), **Reflect** (what in it sounds foreign, stiff or too long here), **Native** (how a native speaker says it, inside the length). `--apply words.es.passes.md` puts the native lines in, and only once every cue has all three. Then `--check`.
+
+## When a dubbed line runs long
+
+In this order, each within its limit: it runs on into the pause after it; it starts up to `--lead 0.25` s early, into the pause before (never over the line before); it is sped up to `--fast 1.15` (1.3 at most, past that it sounds rushed). `--slow 0.9` also lets a line far shorter than its subtitle be slowed to fill it; off unless asked. A line is never cut off. Past the limits it says how many words to cut: change the words, voice it again. `voice` and `join` take the same three.
 
 ## Pick the voice
 

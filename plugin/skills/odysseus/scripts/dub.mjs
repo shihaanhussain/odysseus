@@ -5,6 +5,8 @@
 //        one clip per line, every take kept; a line whose words and voice did not change is not voiced again. Writes review.html.
 //        The voice: ODYSSEUS_VOICE_CMD, a JSON list with {text} or {textfile}, {out} and, if the model takes them, {lang} {voice} {ref}
 //        {seconds} {seed} (any local voice model); without it, the computer's own voice for that language, if one is installed.
+//        A line a little long starts up to --lead 0.25 s early, then is sped up to --fast 1.15 (1.3 at most); --slow 0.9 lets a line far
+//        short of its subtitle be slowed to fill it. Past those limits it says how many words to cut. join takes the same three.
 //   node scripts/dub.mjs pick <folder> 4=2 9=1           use take 2 for line 4 and take 1 for line 9
 //   node scripts/dub.mjs join film.mp4 words.es.srt --clips folder (--bed bed.wav | --split yes | --over yes) [--keep yes] [--out film.es.mp4]
 //        --bed: the film's music and effects without the voice (best: the mix you already have); --split: lift the voice out with Demucs;
@@ -21,7 +23,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const KNOWN = { voice: 'out voices only takes from lang', pick: '', join: 'clips bed split over keep out lang', cover: 'box ocr band how colour out', batch: '', test: '' };
+const KNOWN = { voice: 'out voices only takes from lang fast slow lead', pick: '', join: 'clips bed split over keep out lang fast slow lead', cover: 'box ocr band how colour out', batch: '', test: '' };
 function opts(list, cmd) {
   const o = { _: [] }, ok = (KNOWN[cmd] ?? '').split(' ');
   for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } if (!ok.includes(k.slice(2))) throw Error(`dub.mjs ${cmd} has no ${k}`); const v = list[++i]; if (v === undefined || v.startsWith('--')) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v }
@@ -46,10 +48,25 @@ export function lines(list, n) { const out = new Set(); for (const p of String(l
 
 // a line may run on into the pause after it, up to just before the next line; it is sped up by 15% at most, and never slowed down
 export const FAST = 1.15;
-export function fit(cues, secs, end) {
-  return cues.map((c, i) => { const room = Math.max(0.1, (i + 1 < cues.length ? cues[i + 1].start - 0.08 : Math.max(c.end, end ?? c.end)) - c.start), k = secs[i] / room; return { room, speed: Math.min(Math.max(1, k), FAST), over: k > FAST ? k : 0 } });
+// how far a line may be squeezed or stretched to fit its time. fast: sped up at most this much (1.15, up to 1.3, past that it sounds rushed).
+// lead: it may start this early, into the pause before it (0.25 s, up to 0.5), never over the line before. slow: a line that ends far
+// short of its subtitle may be slowed to fill it, never below this (1 = never; 0.9 at the lowest). Past all that the words change.
+export function limitsOf(o = {}) {
+  const num = (k, d, lo, hi, what) => { if (o[k] === undefined || o[k] === true) return d; const v = Number(o[k]); if (!(v >= lo && v <= hi)) throw Error(`--${k} is ${what}, from ${lo} to ${hi}`); return v };
+  return { fast: num('fast', FAST, 1, 1.3, 'how much faster a line may be said'), slow: num('slow', 1, 0.9, 1, 'how much slower a short line may be said'), lead: num('lead', 0.25, 0, 0.5, 'how many seconds early a line may start') };
 }
-const tooLong = (c, i, f) => `line ${i + 1}: ${Math.round((f.over - 1) * 100)}% too long for its ${f.room.toFixed(1)} s; cut about ${Math.max(1, Math.ceil(c.text.split(/\s+/).length * (1 - FAST / f.over)))} of its words ("${c.text.slice(0, 50)}")`;
+export function fit(cues, secs, end, lim = limitsOf()) {
+  return cues.map((c, i) => {
+    const after = (i + 1 < cues.length ? cues[i + 1].start - 0.08 : Math.max(c.end, end ?? c.end)) - c.start, prev = i ? cues[i - 1].end + 0.08 : 0, said = secs[i];
+    let shift = 0, room = Math.max(0.1, after);
+    if (said > room) { shift = Math.max(0, Math.min(lim.lead, c.start - prev, said - room)); room += shift; } // squeeze: start a little early first
+    const k = said / room; if (k > 1) return { room, shift, speed: Math.min(k, lim.fast), over: k > lim.fast ? k : 0 };
+    // stretch: a line far shorter than its own subtitle is slowed toward it, within the limit
+    const own = c.end - c.start, slowTo = said && lim.slow < 1 && said < own * 0.8 ? Math.max(lim.slow, said / (own * 0.9)) : 1;
+    return { room, shift, speed: slowTo, over: 0 };
+  });
+}
+const tooLong = (c, i, f, lim = limitsOf()) => `line ${i + 1}: ${Math.round((f.over - 1) * 100)}% too long for its ${f.room.toFixed(1)} s; cut about ${Math.max(1, Math.ceil(c.text.split(/\s+/).length * (1 - lim.fast / f.over)))} of its words ("${c.text.slice(0, 50)}")`;
 
 // who says which line: { "default": { "voice": "..." }, "Ana": { "voice": "...", "ref": "ana.wav", "consent": "Ana, by message, 2 May", "lines": "3,7-9" } }
 export function cast(file, n) {
@@ -114,10 +131,10 @@ function voice(o) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   for (const k of Object.keys(book.lines)) if (+k > cues.length) delete book.lines[k];
   book.lang = lang; book.engine = cmd ? path.basename(cmd[0]) : `computer voice (${own})`; fs.writeFileSync(path.join(dir, 'takes.json'), JSON.stringify(book, null, 1));
-  const picked = cues.map((c, i) => { const b = book.lines[i + 1]; return b?.takes.find(t => t.n === b.pick) }), fits = fit(cues, picked.map(t => t?.seconds || 0)), miss = picked.flatMap((t, i) => t ? [] : [i + 1]);
+  const picked = cues.map((c, i) => { const b = book.lines[i + 1]; return b?.takes.find(t => t.n === b.pick) }), lim = limitsOf(o), fits = fit(cues, picked.map(t => t?.seconds || 0), undefined, lim), miss = picked.flatMap((t, i) => t ? [] : [i + 1]);
   fs.writeFileSync(path.join(dir, 'review.html'), `<!doctype html><meta charset="utf-8"><title>Dub review</title><style>body{font:16px/1.5 system-ui;margin:2rem auto;max-width:1100px;padding:0 1rem;background:#fbfaf7;color:#1c1b19}td,th{padding:.6rem;border-bottom:1px solid #d9d5cb;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}.no{color:#a3260f;font-weight:600}audio{height:32px;display:block}</style><h1>${esc(path.basename(srt))}</h1><p>Listen to each line. To use another take: <code>dub.mjs pick "${esc(dir)}" 4=2</code>. To say a line again: change its words, or add <code>--only 4</code>.</p><table><tr><th>Line</th><th>Who</th>${master ? '<th>Original</th>' : ''}<th>Says</th><th>Fit</th><th>Takes</th></tr>${cues.map((c, i) => { const b = book.lines[i + 1], f = fits[i]; return `<tr><td>${i + 1}<br>${c.start.toFixed(1)} s</td><td>${esc(who[i].name)}</td>${master ? `<td>${esc(master[i]?.text || '')}</td>` : ''}<td lang="${esc(lang)}" dir="auto">${esc(c.text)}</td><td${f.over ? ' class="no"' : ''}>${f.over ? 'too long' : f.speed > 1 ? `${Math.round((f.speed - 1) * 100)}% faster` : 'fits'}</td><td>${(b?.takes || []).map(t => `${t.n}${t.n === b.pick ? ' (used)' : ''}${t.bad ? ` <span class="no">${t.bad}</span>` : ''}<audio controls preload="none" src="${esc(t.file)}"></audio>`).join('')}</td></tr>` }).join('')}</table>`);
   console.log(`${made} line${made === 1 ? '' : 's'} voiced, ${kept} kept, by ${book.engine}. Listen: ${path.join(dir, 'review.html')}`);
-  const fix = [...miss.map(i => `line ${i}: not voiced yet`), ...picked.flatMap((t, i) => t?.bad === 'silent' ? [`line ${i + 1}: the voice said nothing`] : []), ...fits.flatMap((f, i) => f.over ? [tooLong(cues[i], i, f)] : [])];
+  const fix = [...miss.map(i => `line ${i}: not voiced yet`), ...picked.flatMap((t, i) => t?.bad === 'silent' ? [`line ${i + 1}: the voice said nothing`] : []), ...fits.flatMap((f, i) => f.over ? [tooLong(cues[i], i, f, lim)] : [])];
   if (fix.length) { console.log('Fix these, then run it again (only the changed lines are voiced):\n' + fix.map(x => '  ' + x).join('\n')); return 2 }
   console.log(`Next: node scripts/dub.mjs join film.mp4 ${srt} --clips ${dir} --bed <music and effects>`); return 0;
 }
@@ -139,7 +156,7 @@ function join(o) {
   // a clip made for other words must not slip in after the subtitles changed
   const book = readTakes(dir), stale = cues.flatMap((c, i) => book.lines[i + 1] && book.lines[i + 1].text !== c.text ? [i + 1] : []); if (stale.length) throw Error(`The words changed after line ${stale.join(', ')} was voiced: run dub.mjs voice again (only those lines are made)`);
   const late = cues.flatMap((c, i) => c.start >= D ? [i + 1] : []); if (late.length) throw Error(`Line ${late[0]} starts at ${cues[late[0] - 1].start.toFixed(1)} s, after the film ends (${D.toFixed(1)} s): these subtitles are for another cut`);
-  const secs = clips.map(dur), fits = fit(cues, secs, D), long = fits.flatMap((f, i) => f.over ? [tooLong(cues[i], i, f)] : []); if (long.length) { console.log('Too long to fit, even 15% faster. Shorten the words and voice them again:\n' + long.map(x => '  ' + x).join('\n')); return 2 }
+  const lim = limitsOf(o), secs = clips.map(dur), fits = fit(cues, secs, D, lim), long = fits.flatMap((f, i) => f.over ? [tooLong(cues[i], i, f, lim)] : []); if (long.length) { console.log(`Too long to fit, even ${Math.round((lim.fast - 1) * 100)}% faster and ${lim.lead} s early. Shorten the words and voice them again:\n` + long.map(x => '  ' + x).join('\n')); return 2 }
   const lev = clips.map(level), mute = lev.flatMap((l, i) => l.max < -45 ? [i + 1] : []); if (mute.length) throw Error(`Line ${mute.join(', ')} is silent: voice it again`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-dub-'));
   try {
@@ -152,7 +169,7 @@ function join(o) {
     // the voice track: every line at one level, on its own time. In batches, so a long film does not open hundreds of files at once
     const mid = [...lev.map(l => l.mean)].sort((a, b) => a - b)[lev.length >> 1], parts = [];
     for (let b = 0; b < clips.length; b += 40) {
-      const set = clips.slice(b, b + 40), p = path.join(tmp, `v${b}.wav`), chain = set.map((_, j) => { const i = b + j, g = Math.max(-9, Math.min(9, mid - lev[i].mean)), k = fits[i].speed; return `[${j}:a]aresample=48000,aformat=channel_layouts=mono${k > 1.001 ? `,atempo=${k.toFixed(4)}` : ''},volume=${g.toFixed(1)}dB,alimiter=limit=0.9:level=disabled,adelay=${Math.round(cues[i].start * 1000)}:all=1[a${j}]` });
+      const set = clips.slice(b, b + 40), p = path.join(tmp, `v${b}.wav`), chain = set.map((_, j) => { const i = b + j, g = Math.max(-9, Math.min(9, mid - lev[i].mean)), k = fits[i].speed; return `[${j}:a]aresample=48000,aformat=channel_layouts=mono${Math.abs(k - 1) > 0.001 ? `,atempo=${k.toFixed(4)}` : ''},volume=${g.toFixed(1)}dB,alimiter=limit=0.9:level=disabled,adelay=${Math.round((cues[i].start - fits[i].shift) * 1000)}:all=1[a${j}]` });
       ff([...set.flatMap(f => ['-i', f]), '-filter_complex', chain.join(';') + ';' + set.map((_, j) => `[a${j}]`).join('') + `amix=inputs=${set.length}:normalize=0,apad=whole_dur=${D.toFixed(3)},atrim=0:${D.toFixed(3)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', p], 'The voice track'); parts.push(p);
     }
     const vo = out.replace(/\.\w+$/, '.voice.wav'); ff([...parts.flatMap(f => ['-i', f]), '-filter_complex', parts.map((_, i) => `[${i}:a]`).join('') + `amix=inputs=${parts.length}:normalize=0,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000[o]`, '-map', '[o]', '-c:a', 'pcm_s16le', vo], 'The voice track');
@@ -164,10 +181,10 @@ function join(o) {
     ff(['-i', film, '-i', mix, '-filter_complex', `[1:a]volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=disabled,aresample=48000[a]`, '-map', '0:v:0', '-map', '[a]', ...(keep ? ['-map', '0:a:0'] : []), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-metadata:s:a:0', `language=${ISO3[lang.slice(0, 2)] || 'und'}`, '-disposition:a:0', 'default', ...(keep ? ['-disposition:a:1', '0'] : []), '-t', D.toFixed(3), '-movflags', '+faststart', out], 'The dubbed film');
     // what came out, measured, not assumed
     const d2 = dur(out), l2 = lufs(out), bad = []; if (Math.abs(d2 - D) > 0.15) bad.push(`it is ${d2.toFixed(2)} s, the film ${D.toFixed(2)} s`); if (Math.abs(l2 - want) > 2) bad.push(`its loudness is ${l2} LUFS, not ${want.toFixed(1)}`);
-    const quick = fits.filter(f => f.speed > 1.001).length;
+    const quick = fits.filter(f => f.speed > 1.001).length, early = fits.filter(f => f.shift > 0.01).length, slowed = fits.filter(f => f.speed < 0.999).length;
     fs.writeFileSync(out.replace(/\.\w+$/, '.dub.md'), [`# Dub: ${path.basename(out)}`, '', `Language: ${lang || 'not given'}. Voice: ${book.engine || 'clips made elsewhere'}. Under it: ${over ? 'the original, quiet (voice-over)' : o.bed ? path.basename(o.bed) : 'the original with its voice lifted out (Demucs); listen for leftovers of the old voice'}.`, `Length ${d2.toFixed(2)} s (film ${D.toFixed(2)}), ${l2} LUFS${keep ? ', the original sound kept as track 2' : ''}.`, '', '- [ ] A native speaker listened to it once, start to end', '- [ ] Words on screen still in the old language: cover and redo them (dub.mjs cover, captions.mjs), or leave them on purpose', '- [ ] AI voice labelled where the platform asks (rights.mjs --disclose)', '', '| Line | Starts | Room | Said in | Speed |', '|---|---|---|---|---|', ...cues.map((c, i) => `| ${i + 1} | ${c.start.toFixed(2)} | ${fits[i].room.toFixed(2)} | ${secs[i].toFixed(2)} | ${fits[i].speed.toFixed(2)} |`), ''].join('\n'));
     if (bad.length) { console.log(`The dub came out wrong: ${bad.join('; ')}`); return 2 }
-    console.log(`Wrote ${out}: ${cues.length} lines, ${quick} sped up (15% at most), ${d2.toFixed(1)} s, ${l2} LUFS${keep ? ', original sound as track 2' : ''}.\nThe voice alone, for re-drawing a mouth to it: ${vo}\nTo do before posting: ${out.replace(/\.\w+$/, '.dub.md')}`); return 0;
+    console.log(`Wrote ${out}: ${cues.length} lines, ${quick} sped up (${Math.round((lim.fast - 1) * 100)}% at most), ${early} started early (${lim.lead} s at most)${slowed ? `, ${slowed} slowed` : ''}, ${d2.toFixed(1)} s, ${l2} LUFS${keep ? ', original sound as track 2' : ''}.\nThe voice alone, for re-drawing a mouth to it: ${vo}\nTo do before posting: ${out.replace(/\.\w+$/, '.dub.md')}`); return 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 }
 
@@ -210,6 +227,11 @@ function test() {
   const ok = (c, t) => { if (!c) throw Error('FAIL ' + t) }, throws = (f, re) => { try { f() } catch (e) { return re.test(e.message) } return false };
   const c = parse('1\r\n00:00:01,000 --> 00:00:02,000\r\nHola\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nAdiós\r\namigos\r\n'); ok(c.length === 2 && c[1].text === 'Adiós amigos' && c[1].start === 4, 'subtitles read');
   let f = fit(c, [2.5, 1], 6); ok(f[0].speed === 1 && !f[0].over, 'a line may use the pause after it'); f = fit(c, [3.2, 1], 6); ok(f[0].speed > 1 && f[0].speed <= FAST && !f[0].over, 'a little long is sped up'); ok(fit(c, [4, 1], 6)[0].over > FAST, 'far too long is refused'); ok(fit(c, [1, 1.9], 6)[1].speed === 1, 'the last line may run to the film\'s end');
+  f = fit(c, [3.1, 1], 6); ok(f[0].shift > 0 && f[0].shift <= 0.25 && f[0].speed === 1, 'squeeze: a line a little long starts a little early before it is sped up');
+  ok(fit(c, [1, 3.4], 6)[1].shift <= 4 - (2 + 0.08) + 1e-9, 'squeeze: never starts over the line before');
+  ok(fit(c, [4, 1], 6, limitsOf({ fast: '1.3' }))[0].over === 0 && fit(c, [4, 1], 6, limitsOf({ fast: '1.3' }))[0].speed <= 1.3, 'squeeze: --fast 1.3 lets a longer line fit');
+  ok(fit(c, [0.5, 1], 6)[0].speed === 1 && Math.abs(fit(c, [0.5, 1], 6, limitsOf({ slow: '0.9' }))[0].speed - 0.9) < 1e-9, 'stretch: a short line is slowed only when asked, never below the limit');
+  ok(throws(() => limitsOf({ fast: '1.6' }), /--fast/) && throws(() => limitsOf({ slow: '0.5' }), /--slow/) && throws(() => limitsOf({ lead: '2' }), /--lead/), 'squeeze and stretch limits are held');
   ok([...lines('1,3-4', 5)].join() === '0,2,3' && throws(() => lines('9', 5), /no line 9/) && throws(() => lines('a', 5), /not a line/), 'line lists');
   const a = captionArea({ fps: 2, frames_: [{ words: [] }, { words: [] }, { words: [{ conf: 0.9, box: [0.2, 0.8, 0.8, 0.85] }] }, { words: [{ conf: 0.9, box: [0.2, 0.1, 0.8, 0.15] }] }] }, [0.55, 0.95]); ok(a.times.length === 1 && a.times[0].join() === '0.5,1.5' && a.box[1] > 0.7 && a.box[1] + a.box[3] < 0.9, 'caption area and its times; words outside the band left alone'); ok(captionArea({ fps: 1, frames_: [{ words: [] }] }, [0, 1]) === null, 'no captions, no area');
   console.log('dub self-test: ok'); return 0;
