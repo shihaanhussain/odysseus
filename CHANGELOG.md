@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.120.0
+
+- **Free open video models, as an optional road** (`localvideo.mjs`, `guides/local-video.md`). Eleven free text-to-video and picture-to-video models, each with what it makes, the card it needs and its licence: Wan 2.1, ComfyUI-WanVideoWrapper, WanGP, LTX-Video, FramePack, HunyuanVideo, CogVideoX, AnimateDiff, Stable Video Diffusion, Open-Sora 2.0 and Open-Sora-Plan. `check` reads the card and finds what is installed (ComfyUI add-ons, model files, app folders); `pick` ranks the fits by quality or speed and leaves out what the card cannot run or the licence does not allow where the maker is (HunyuanVideo and FramePack not in the EU, the UK or South Korea; CogVideoX 5B needs a free registration for a client film). The road is off until the maker turns it on for one project (`on <project> --for own|client`); `import` then brings a clip made in ComfyUI, WanGP or FramePack into the project with its model, licence, prompt and seed in `local-run.json`, so the rights check, the takes list and the frame audit see it. Nothing installs or downloads by itself. Facts from each model's own pages; WanGP and HunyuanVideo licences are ideas only.
+
 ## 3.116.0
 
 - **Fix raw footage in one call.** New `clipfix.mjs`: `steady` (hand shake), `deinterlace`, `denoise`, `straighten --deg` (zoomed to hide the corners), `bars` (finds and crops black bars), `blur --box x,y,w,h --from --to` (a face or plate for a span), `proxy` (never larger than the source) and `reverse`. Each writes a new file and leaves the source alone. Routed by `ways.mjs --ask` ("stabilise my shaky footage", "blur out the number plate"); guide section "Fix raw footage" in `guides/tools/ffmpeg.md`. Only the jobs kajisho5/ffmpeg-skill (MIT, ideas only) had that Odysseus did not; its cuts, joins, captions, loudness, sync and exports were already covered.

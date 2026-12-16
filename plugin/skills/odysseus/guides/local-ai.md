@@ -14,6 +14,8 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 - Private material, or a maker with no credits left.
 - Music beds and songs (ACE-Step) with no subscription.
 
+For video from the free open models (Wan, HunyuanVideo, LTX-Video, FramePack, CogVideoX, WanGP, AnimateDiff and more), which to pick for this card and how a clip comes into a project, read `guides/local-video.md`: that road is off until the maker turns it on for a project.
+
 Use a connected tool instead when the card is small (8 GB makes short, low-resolution clips slowly), when the look must be near-real people at 1080p, or when the deadline is today. Say which in one line and let the maker pick.
 
 ## What this computer can run
