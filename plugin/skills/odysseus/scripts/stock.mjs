@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Free real footage and photos for a script line, with the right to use them written down as they are picked.
 //   node scripts/stock.mjs search "<words from the line>" [--project <folder>] [--kind video|image|audio] [--n 6] [--money yes] [--sources commons,archive,nasa,openverse,pexels,pixabay]
-//        no key: Wikimedia Commons, the Internet Archive, NASA, Openverse. Free keys: PEXELS_API_KEY, PIXABAY_API_KEY.
+//        no key: Wikimedia Commons, the Internet Archive, Prelinger films and Universal Newsreels (licensed items only), NASA,
+//        Openverse, The Met and the Cleveland Museum of Art (CC0 works only). Free keys: PEXELS_API_KEY, PIXABAY_API_KEY.
+//        Named only: --sources gibs (the Earth from orbit on a day: words pick true colour, night lights or fires; --bbox, --date)
+//        and --sources vibegif (1,400 small CC0 animated overlays with transparent backgrounds).
 //        --kind audio searches sounds (Openverse: Freesound, Jamendo, ccMixter and more, each with its licence); a take saves the
 //        sound's own preview, and sounddesign.mjs find runs this search for every cue that has no file yet.
 //        Each result: title, author, licence, page. With --money yes a non-commercial (NC) licence is marked; an archive item that
@@ -51,6 +54,45 @@ const SOURCES = {
     const au = kind === 'audio', j = await get('openverse', `https://api.openverse.org/v1/${au ? 'audio' : 'images'}/?q=${q(words)}&page_size=${n}`);
     return (j?.results || []).map(r => ({ source: 'Openverse', title: strip(r.title), author: strip(r.creator) || 'see page', licence: ovLic(r.license, r.license_version), page: r.foreign_landing_url || r.url, preview: au ? r.url : (r.thumbnail || r.url), kind: au ? 'sound' : 'image', ...(au && r.duration ? { seconds: Math.round(r.duration / 100) / 10 } : {}), ...(r.provider || r.source ? { via: r.provider || r.source } : {}) }));
   },
+  // Prelinger ephemeral films and Universal Newsreels: only items with a stated licence (ideas from broll-mcp, MIT: the trusted collections first)
+  async prelinger(words, kind, n) {
+    if (kind !== 'video') return [];
+    const j = await get('prelinger', `https://archive.org/advancedsearch.php?q=${q(`(${words}) AND collection:(prelinger OR universal_newsreels OR ephemera) AND mediatype:movies AND licenseurl:*`)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=licenseurl&rows=${n}&output=json`);
+    return (j?.response?.docs || []).map(d => ({ source: 'Prelinger / newsreels', title: strip(d.title) + (d.year ? ` (${d.year})` : ''), author: strip([].concat(d.creator || 'see page')[0]), licence: licOf(d.licenseurl), page: `https://archive.org/details/${d.identifier}`, preview: FX ? null : `https://archive.org/services/img/${d.identifier}`, kind: 'footage' }));
+  },
+  // The Met Open Access: public-domain works only, released as CC0 (v1.1 search; the old v1 search was retired 2026-10-01)
+  async met(words, kind, n) {
+    if (kind !== 'image') return [];
+    const s = await get('met', `https://collectionapi.metmuseum.org/public/collection/v1.1/search?q=${q(words)}&hasImages=true&isPublicDomain=true&limit=${2 * n}&offset=0`), out = [];
+    for (const id of (s?.objectIDs || []).slice(0, 2 * n)) { // one object at a time, well under the Met's 80 a second
+      if (out.length >= n) break;
+      const o = await get('met-object', `https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`).catch(() => null);
+      if (o?.isPublicDomain && o.primaryImageSmall) out.push({ source: 'The Met', title: strip(o.title), author: strip(o.artistDisplayName) || 'unknown maker', licence: 'CC0', page: o.objectURL, preview: FX ? null : o.primaryImageSmall, kind: 'image' });
+    }
+    return out;
+  },
+  // Cleveland Museum of Art Open Access, CC0 only
+  async cleveland(words, kind, n) {
+    if (kind !== 'image') return [];
+    const j = await get('cleveland', `https://openaccess-api.clevelandart.org/api/artworks/?q=${q(words)}&cc0=1&has_image=1&limit=${n}`);
+    return (j?.data || []).map(a => ({ source: 'Cleveland Museum of Art', title: strip(a.title), author: strip(a.creators?.[0]?.description) || 'unknown maker', licence: 'CC0', page: a.url, preview: a.images?.web?.url, kind: 'image' }));
+  },
+  // vibegif: 1,400 small CC0 animated overlays (direct-img/vibegif.direct-img.link), matched to the words on our side
+  async vibegif(words, kind, n) {
+    if (kind !== 'image') return [];
+    const j = await get('vibegif', 'https://vibegif.direct-img.link/catalog.json'), W = words.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    const score = it => W.filter(w => `${it.id} ${it.description} ${(it.tags || []).join(' ')}`.toLowerCase().includes(w)).length;
+    return (j?.items || []).map(it => [score(it), it]).filter(([s]) => s).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, it]) => ({ source: 'vibegif', title: strip(it.description || it.id), author: 'vibegif', licence: 'CC0', page: `https://vibegif.direct-img.link/${it.id}.gif`, preview: `https://vibegif.direct-img.link/${it.id}.gif`, kind: 'image', via: 'overlay, transparent' }));
+  },
+  // NASA GIBS: the Earth from orbit on a day (true colour, night lights, fires); words pick the layer, --bbox and --date narrow it
+  async gibs(words, kind, n) {
+    if (kind !== 'image') return [];
+    const L = [['night|lights|dark', 'VIIRS_Black_Marble', '2016-01-01'], ['fire|flood|burn', 'MODIS_Terra_CorrectedReflectance_Bands721'], ['blue marble|whole earth|globe', 'BlueMarble_NextGeneration', '2004-08-01'], ['', 'VIIRS_SNPP_CorrectedReflectance_TrueColor']];
+    const day = GIBS.date || new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), box = GIBS.bbox || '-90,-180,90,180';
+    const [, layer, fixed] = L.find(([re]) => !re || new RegExp(re, 'i').test(words));
+    const t = fixed || day, url = `https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=${layer}&CRS=EPSG:4326&TIME=${t}&BBOX=${box}&FORMAT=image/jpeg&WIDTH=1024&HEIGHT=512`;
+    return [{ source: 'NASA GIBS', title: `${layer.replace(/_/g, ' ')}, ${t}`, author: 'NASA EOSDIS GIBS', licence: 'NASA data (not copyrighted; credit NASA)', page: `https://worldview.earthdata.nasa.gov/?l=${layer}&t=${t}`, preview: url, kind: 'image' }];
+  },
   async pexels(words, kind, n) {
     const key = process.env.PEXELS_API_KEY; if (!key) return { need: 'PEXELS_API_KEY (free at pexels.com/api)' };
     const img = kind === 'image', j = await get('pexels', img ? `https://api.pexels.com/v1/search?query=${q(words)}&per_page=${n}` : `https://api.pexels.com/videos/search?query=${q(words)}&per_page=${n}`, { Authorization: key });
@@ -64,7 +106,8 @@ const SOURCES = {
 };
 // Openverse gives the licence as a code ('by-nc', 'cc0', 'pdm') and a version
 export function ovLic(l, v) { const L = String(l || '').toLowerCase(); if (!L) return ''; if (L === 'cc0') return 'CC0'; if (L === 'pdm') return 'Public domain'; if (L === 'sampling+') return `CC Sampling+${v ? ' ' + v : ''}`; if (/^(by|sa|nc|nd)/.test(L)) return `CC ${L.toUpperCase()}${v ? ' ' + v : ''}`; return L }
-function licOf(u) { const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/?([\d.]+)?/i.exec(u); if (!m) return u; if (m[1] === 'publicdomain') return m[2] === 'zero' ? 'CC0' : 'Public domain'; return `CC ${m[2].toUpperCase()}${m[3] ? ' ' + m[3] : ''}` }
+// the Prelinger and newsreel items carry creativecommons.org/licenses/publicdomain/
+export function licOf(u) { const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/?([\d.]+)?/i.exec(u); if (!m) return u; if (m[1] === 'publicdomain' || m[2] === 'publicdomain') return m[2] === 'zero' ? 'CC0' : 'Public domain'; return `CC ${m[2].toUpperCase()}${m[3] ? ' ' + m[3] : ''}` }
 // the licence ladder for one pick: ok, a note, or a stop
 export function judge(lic, money) {
   const L = String(lic || '');
@@ -79,8 +122,11 @@ export function judge(lic, money) {
   return { note: notes.join('; ') };
 }
 
+const GIBS = {}; // --bbox minLat,minLon,maxLat,maxLon and --date YYYY-MM-DD for the gibs source
 export async function search(words, o) {
-  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,nasa,openverse,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
+  if (o.bbox) GIBS.bbox = String(o.bbox); if (o.date) GIBS.date = String(o.date);
+  // gibs (a satellite view) and vibegif (overlays) answer only when named in --sources
+  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,prelinger,nasa,openverse,met,cleveland,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
   const out = [], needs = [];
   for (const s of want) { if (kind === 'audio' && s !== 'openverse') continue; try { const r = await SOURCES[s](words, kind, n); if (r && r.need) needs.push(r.need); else out.push(...(r || []).filter(x => x.licence && x.title)) } catch (e) { needs.push(`${s}: ${String(e.message || e).slice(0, 80)}`) } }
   return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money) })), needs, money };
