@@ -6,6 +6,9 @@
 //        sound's own preview, and sounddesign.mjs find runs this search for every cue that has no file yet.
 //        Each result: title, author, licence, page. With --money yes a non-commercial (NC) licence is marked; an archive item that
 //        states no licence is left out. With --project the list is saved for take.
+//   node scripts/stock.mjs lines script.txt [--project <folder>] [--kind video|image] [--n 3] [--money yes]
+//        every spoken line searched for the things a camera could film (names first; a {b-roll: words} note on the line wins),
+//        no result offered twice, lines of pure ideas marked "draw it". Saved as stock/lines.md and lines.json; take L<line>.<n>.
 //   node scripts/stock.mjs take <project> <number> [--line "the script line it covers"]
 //        saves a small preview in assets/stock/, adds the row to rights.md (made if missing) and logs the pick in stock/picks.md.
 //        The full file comes from the page link, at the size the edit needs, after the maker has seen the preview.
@@ -96,10 +99,32 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       if (o.project) { const d = path.join(o.project, 'stock'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'search.json'), JSON.stringify({ words, money: r.money, at: new Date().toISOString(), list: r.list }, null, 2)); console.log(`\nSaved. Take one: node scripts/stock.mjs take ${o.project} <number> --line "the script line it covers"`) }
       process.exit(0);
     }
+    if (cmd === 'lines') {
+      // b-roll for every line of a script in one sheet: the seen words of each line searched, nothing repeated between lines
+      const [file] = pos; if (!file || !fs.existsSync(file)) throw Error('node scripts/stock.mjs lines script.txt [--project <folder>] [--kind video|image] [--n 3] [--money yes] [--sources ...]');
+      const L = scriptLines(fs.readFileSync(file, 'utf8')), n = Math.min(8, +o.n || 3), seen = new Set(), out = [];
+      for (const [i, line] of L.entries()) {
+        const w = lineWords(line), row = { n: i + 1, line, words: w.words, why: w.why, list: [] };
+        if (w.words) { const r = await search(w.words, { ...o, n: n + 3 }); row.list = r.list.filter(x => !x.stop && !seen.has(x.page)).slice(0, n).map((x, k) => ({ ...x, n: k + 1 })); row.list.forEach(x => seen.add(x.page)); if (r.needs.length) row.needs = r.needs }
+        out.push(row);
+      }
+      const md = out.map(r => `## ${r.n}. ${r.line}\n` + (r.words ? `search: "${r.words}"${r.why ? ` (${r.why})` : ''}\n` + (r.list.length ? r.list.map(x => `- L${r.n}.${x.n} ${x.title} (${x.source}${x.via ? ', ' + x.via : ''}${x.seconds ? ', ' + x.seconds + ' s' : ''}), ${x.licence}${x.note ? '; ' + x.note : ''}\n  ${x.page}`).join('\n') : 'nothing licensed found: try plainer words (`{b-roll: ...}` on the line), or draw it') : `no picture search: ${r.why}`)).join('\n\n');
+      console.log(md + `\n\n${out.filter(r => r.list.length).length} of ${out.length} lines have candidates.`);
+      if (o.project) { const d = path.join(o.project, 'stock'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'lines.json'), JSON.stringify({ script: path.resolve(file), money: /^y/i.test(o.money || ''), at: new Date().toISOString(), lines: out }, null, 2)); fs.writeFileSync(path.join(d, 'lines.md'), `# B-roll candidates\n\nPick with: node scripts/stock.mjs take ${o.project} L<line>.<n>\n\n${md}\n`); console.log(`Saved ${path.join(d, 'lines.md')}. Take one: node scripts/stock.mjs take ${o.project} L1.1`) }
+      process.exit(0);
+    }
     if (cmd === 'take') {
       const [proj, num] = pos; if (!proj || !num) throw Error('node scripts/stock.mjs take <project> <number> [--line "..."]');
-      const sf = path.join(proj, 'stock', 'search.json'); if (!fs.existsSync(sf)) throw Error(`no search saved in ${proj}: run stock.mjs search "<words>" --project ${proj} first`);
-      const S = JSON.parse(fs.readFileSync(sf, 'utf8')), x = S.list.find(r => r.n === +num); if (!x) throw Error(`no result ${num} in the last search (1 to ${S.list.length})`);
+      let x, S;
+      const m = /^L(\d+)\.(\d+)$/i.exec(num);
+      if (m) { // a pick from the per-line sheet carries its own line
+        const lf = path.join(proj, 'stock', 'lines.json'); if (!fs.existsSync(lf)) throw Error(`no lines sheet in ${proj}: run stock.mjs lines script.txt --project ${proj} first`);
+        const row = JSON.parse(fs.readFileSync(lf, 'utf8')).lines.find(r => r.n === +m[1]); x = row && row.list.find(r => r.n === +m[2]);
+        if (!x) throw Error(`no candidate ${num} on the lines sheet`); if (!o.line || o.line === true) o.line = row.line;
+      } else {
+        const sf = path.join(proj, 'stock', 'search.json'); if (!fs.existsSync(sf)) throw Error(`no search saved in ${proj}: run stock.mjs search "<words>" --project ${proj} first`);
+        S = JSON.parse(fs.readFileSync(sf, 'utf8')); x = S.list.find(r => r.n === +num); if (!x) throw Error(`no result ${num} in the last search (1 to ${S.list.length})`);
+      }
       if (x.stop) { console.error(`Refused: ${x.title}: ${x.stop}. Pick another result.`); process.exit(2) }
       const base = (x.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'pick') + '-' + x.source.split(' ').pop().toLowerCase();
       const dir = path.join(proj, 'assets', 'stock'); fs.mkdirSync(dir, { recursive: true });
@@ -111,8 +136,25 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       console.log(`Taken: ${x.title}\n  preview: ${saved || 'none (open the page)'}\n  rights.md: row added (${x.licence}${x.note ? '; ' + x.note : ''})\n  Get the full file from ${x.page} at the size the edit needs; it must add what the words do not (guides/editing.md).`);
       process.exit(0);
     }
-    throw Error('node scripts/stock.mjs search "<words>" [--project <folder>] | take <project> <number> [--line "..."]');
+    throw Error('node scripts/stock.mjs search "<words>" [--project <folder>] | lines script.txt [--project <folder>] | take <project> <number|L<line>.<n>> [--line "..."]');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
+}
+// a script's spoken lines: blank lines, headings, [YOU: ...] asks and stage notes left out, [PLANT]/[PAYOFF] marks taken off
+export function scriptLines(t) {
+  return String(t).split(/\r?\n/).map(l => l.replace(/\[(PLANT|PAYOFF)[^\]]*\]/gi, '').trim()).filter(l => l && !/^(#|\[YOU:|\(|>|---)/.test(l) && /[a-z]/i.test(l));
+}
+// the words a camera could film, from one line (ideas from ShortDeck, cut-as-code and b-roll-finder, MIT, in our own words):
+// a {b-roll: words} note wins; names and concrete nouns first; a line of only ideas gets no search (draw it instead)
+const STOPW = new Set('a an the and or but so of to in on at by for with from into onto over under about after before then than that this these those it its it\'s is are was were be been being have has had do does did not no yes you your we our they their he his she her i me my mine what which who whom whose why how when where there here very just really also only even more most much many some any every each all one two three can could would should will shall may might must like as if because while still again never always'.split(' '));
+const ABSTRACT = new Set('idea ideas truth reason reasons thing things way ways time times question answer problem fact facts story history kind sort lot part point moment people everyone someone something nothing everything feel feeling felt think thought know knew believe mean meant matter happened happen happens wanted want need needed made make makes made say said tell told seem seemed became become called call left went came took gave began started ended stayed kept turned aboard away back down onto across around through later soon once first last next'.split(' '));
+export function lineWords(line) {
+  const note = /\{b-roll:\s*([^}]+)\}/i.exec(line); if (note) return { words: note[1].trim(), why: 'from the line\'s own b-roll note' };
+  const toks = String(line).replace(/[“”"’]/g, "'").match(/[A-Za-z][A-Za-z'-]+/g) || [];
+  const names = toks.filter((w, i) => i > 0 && /^[A-Z][a-z]/.test(w) && !STOPW.has(w.toLowerCase()));
+  const nouns = toks.map(w => w.toLowerCase().replace(/'s$/, '')).filter(w => w.length > 3 && !STOPW.has(w) && !ABSTRACT.has(w) && !/(ly|ing|ed)$/.test(w));
+  const words = [...new Set([...names, ...nouns].map(w => w.toLowerCase()))].slice(0, 4);
+  if (!words.length) return { words: '', why: 'nothing on this line a camera could film; a diagram, a title or the speaker' };
+  return { words: words.join(' '), why: names.length ? 'names first' : '' };
 }
 // shared with sounddesign.mjs find: the preview saved beside the project, and its row on rights.md
 export async function savePreview(x, dir, base, proj) {
