@@ -67,7 +67,7 @@ function overAt(y, m, d) { // m and d may be missing: the whole month, or the wh
 // what a Consent cell may be made of. Anything else in it makes the answer unclear, so a sentence nobody thought of is never a yes
 const THING = 'film|video|project|channel|series|reel|shorts?|ads?|campaign', LIMITS = new RegExp(`\\b(?:only (?:(?:for|in) )?(?:(?:this|the|her|his|their|my) )?(?:${THING}|face and voice|voice and face|face|voice)|(?:(?:this|the) (?:${THING})|face and voice|voice and face|face|voice) only)\\b`, 'g');
 const FINE = /\b(no (time |end )?(limits?|date)|no (expiry|restrictions?|payment|fee|charge|problem)|never expires|without (time )?limits?)\b/g;
-const KNOWN = new RegExp(`\\b(yes|signed|agreed|written|e-?mail|release|form|contract|agreement|consent|permission|message|text|phone|paper|letter|copy|scan|link|e-?mailed|texted|sent|model|and|the|this|all|any|both|her|his|their|my|face|voice|photos?|pictures?|images?|body|sound|everything|name|likeness|${THING}|uses?|full|paid|unpaid)\\b`, 'g');
+const KNOWN = new RegExp(`\\b(yes|signed|agreed|written|e-?mail|release|form|contract|agreement|consent|permission|message|text|phone|paper|letter|copy|scan|link|and|the|this|all|any|both|her|his|their|my|face|voice|photos?|pictures?|images?|body|sound|everything|name|likeness|${THING}|uses?|full|paid|unpaid)\\b`, 'g');
 const EMPTY = /^[\s,.;:()&+"'!/|✓✔–—-]*$/;
 const UNREAL = /\b(not (based on|of) (anyone|anybody|any (real )?person|a real (living )?person)( real)?|(not|no)( an?)? real( living)? (person|face|model)|not real|(no ?one|nobody) real|ai[- ](generated|made))\b/g;
 // what one Consent cell says: yes (a real person agreed), invented (nobody has this face), no (a no, a not yet, or a yes that has run out), or none
@@ -75,6 +75,8 @@ const UNREAL = /\b(not (based on|of) (anyone|anybody|any (real )?person|a real (
 export function readAnswer(cell, name = '') {
   const ends = [], starts = [], esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), low = x => String(x || '').normalize('NFC').toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
   let s = low(cell).replace(/[\ue000\ue001]/g, '?').replace(/(https?:\/\/|www\.)[^\s|<>]+/g, ' ');
+  s = s.replace(/\b(yes|signed|agreed)\b([\s,;:–—-]*)(?:e-?mailed|texted)\b/g, '$1$2').replace(/\bmodel release\b/g, 'release'); // "yes, emailed 2026-12-01"
+  s = s.replace(new RegExp(`(?<![\\p{L}\\d])20\\d\\d\\s+(?=(?:${THING})\\b)`, 'gu'), ''); // "the 2026 reel" names the film, it does not date the yes
   s = s.replace(DATE, (all, y1, m1, d1, y2, m2, d3, m3, y3, m4, d4, y4, m5, y5, p, q, y6, m7, y7, y8) => {
     const t = y1 ? overAt(y1, m1, d1) : y2 ? overAt(y2, m2) : y3 ? overAt(y3, m3, d3) : y4 ? overAt(y4, m4, d4) : y5 ? overAt(y5, m5) : y6 ? Math.min(...[overAt(y6, q, p), overAt(y6, p, q)].filter(x => x)) : y7 ? overAt(y7, m7) : overAt(y8);
     const st = y1 ? startAt(y1, m1, d1) : y2 ? startAt(y2, m2) : y3 ? startAt(y3, m3, d3) : y4 ? startAt(y4, m4, d4) : y5 ? startAt(y5, m5) : y6 ? Math.max(startAt(y6, q, p), startAt(y6, p, q)) : y7 ? startAt(y7, m7) : startAt(y8);
