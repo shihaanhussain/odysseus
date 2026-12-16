@@ -265,6 +265,16 @@ Every cue in the plan names a sound the library really has. A name the library d
 
 From explainer-video (MIT).
 
+### Foley from words
+
+The free first choice for a cue with no file. earshot (Leonxlnx/earshot, MIT) reads a cue's words ("a heavy wooden door slams in a stone hall") and renders a fresh take from CC0 and public-domain recordings kept as numbers: no AI model, offline, free for any use with no credit.
+
+1. Install once, only with the maker's yes (Python 3.12, about 350 MB with its libraries): `uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"`.
+2. `node scripts/sounddesign.mjs make sound/spots.json --project <folder>` renders every unbound cue into `assets/sounds/earshot/` with a catalog and a CC0 row on rights.md. Cues with the same words get different takes, so no stamp repeats.
+3. A cue earshot has no sound for, or whose take fails the check below, is left for `find` (Openverse) or the maker's library. Then `bind --library assets/sounds/earshot`.
+
+**Every effect file is checked** (`node scripts/sfxcheck.mjs <file or folder> [--hit]`, from earshot's model-free check): silent; a loud first or last sample (a click at the cut); clipping; DC offset; a gap of digital silence inside the sound; a cut tail (still dying away when it stops); a lone click. With `--hit`, impacts also fail a build-up over 100 ms or a second attack stacked on the first. `make` runs it on every take; run it on any downloaded or recorded effect too.
+
 ### Free effects before paid ones
 
 Look here before you generate or buy a sound. Licences change and differ from file to file: read the licence on the page of each sound you use, and write it in `facts.md` beside the file name.
