@@ -2865,6 +2865,8 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
   T('voice: who speaks when, with talk time and each word labelled', () => q.code === 0 && sp.turns.length === 3 && sp.speakers.SPEAKER_00 === 4 && sp.words[1].speaker === 'SPEAKER_01');
   q = go({ ODYSSEUS_DIARIZE_CMD: '' }, 'speakers', N); T('voice: no diarizer is a plain refusal naming the free ones', () => q.code && /sherpa-onnx/.test(q.t) && !/\n\s+at /.test(q.t));
   q = go({}, 'engines', '--lang', 'ar'); T('voice: a model for Arabic is named', () => q.code === 0 && /tts_arabic/.test(q.t));
+  for (const q2 of ['let me hear a few voices for the narrator side by side', 'clone my own voice for free', "use openai's voice for the narration"]) run(`routing: "${q2}" reaches voice`, /\[voice\]/, S('ways.mjs'), '--ask', q2);
+  for (const q2 of ['dub my video into Spanish', 'make a song with vocals', 'lip sync my character']) run(`routing: "${q2}" does not reach voice`, /^(?![\s\S]*\[voice\])/, S('ways.mjs'), '--ask', q2);
   q = go({}, 'engines', '--python', 'no'); T('voice: a paid voice is listed only when asked (--paid yes)', () => q.code === 0 && !/OpenAI/.test(q.t) && /OpenAI/.test(go({}, 'engines', '--paid', 'yes').t));
   // the audition: one line in three voices and two tones, blind, and nothing chosen until the maker says a letter
   fs.writeFileSync(path.join(P, 'tone.mjs'), "import{spawnSync}from'node:child_process';const[,,t,o,v,n]=process.argv,f={alloy:300,ash:500,coral:700}[v]||900;spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','sine=f='+f+':d='+(n==='slow'?2:1.2),o])");
