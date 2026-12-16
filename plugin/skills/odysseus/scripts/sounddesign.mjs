@@ -221,6 +221,38 @@ if (cmd === 'script') {
   process.exit(0);
 }
 
+if (cmd === 'kit') {
+  // free effect libraries fetched on demand into the brain's cache, never bundled; each gets a catalog.json for bind
+  const KITS = { 'sfx-kit': { url: 'https://github.com/wyzowl/sfx-kit/releases/download/v1.0.0/sfx-kit-1.0.0.zip', mb: 55, what: '320 sound effects in 28 kinds, each with its sync point and level (wyzowl/sfx-kit, CC0, made in code)', credit: 'SFX Kit by Wyzowl (optional)' },
+    plinkfx: { url: 'https://github.com/maximilianfeix/plinkfx/releases/download/v0.3.0/plinkfx-wav-ogg.zip', mb: 70, what: '303 game and interface sounds: hits, doors, locks, explosions, toggles (maximilianfeix/plinkfx, sounds CC0)', credit: '' } };
+  const [, sub, name] = argv, home = path.join(process.env.ODYSSEUS_BRAIN || path.join((await import('node:os')).homedir(), '.odysseus'), 'sounds');
+  if (sub !== 'get' || !KITS[name]) { console.log(`node scripts/sounddesign.mjs kit get <name> [--from <unzipped folder>]\n${Object.entries(KITS).map(([k, v]) => `  ${k}: ${v.what}, about ${v.mb} MB${fs.existsSync(path.join(home, k, 'catalog.json')) ? ' (here: ' + path.join(home, k) + ')' : ''}`).join('\n')}\nsoundza/soundkit (250 CC0 recordings) has no download of its own: fetch single files from soundza.com only with the maker's yes.`); process.exit(sub ? 1 : 0); }
+  const K = KITS[name], dir = opt('from') ? path.resolve(opt('from')) : path.join(home, name);
+  if (!opt('from') && !fs.existsSync(path.join(dir, '.done'))) {
+    fs.mkdirSync(dir, { recursive: true }); const zip = path.join(dir, name + '.zip');
+    console.log(`Downloading ${name} (about ${K.mb} MB, CC0) into ${dir} ...`);
+    const r = await fetch(K.url, { signal: AbortSignal.timeout(600000) }); if (!r.ok) throw Error(`the ${name} download answered ${r.status}`);
+    fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
+    let x = spawnSync('tar', ['-xf', zip, '-C', dir]); if (x.status !== 0) x = spawnSync('unzip', ['-q', '-o', zip, '-d', dir]);
+    if (x.status !== 0) throw Error(`could not unpack ${zip}: unzip it into ${dir} and run this again with --from ${dir}`);
+    fs.rmSync(zip); fs.writeFileSync(path.join(dir, '.done'), new Date().toISOString());
+  }
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(wav|ogg|mp3|flac)$/i.test(e.name) ? [path.join(d, e.name)] : []);
+  const idx = (() => { for (const f of walk(dir).length ? [path.join(dir, 'sounds.json'), ...fs.readdirSync(dir).map(s => path.join(dir, s, 'sounds.json'))] : []) if (fs.existsSync(f)) return [f, JSON.parse(fs.readFileSync(f, 'utf8'))]; return null })();
+  const lic = { id: 'CC0', ...(K.credit ? { attribution: K.credit } : {}) };
+  let assets;
+  if (idx && Array.isArray(idx[1].sounds)) { // sfx-kit: tags, uses and the kit's own sync point
+    const base = path.dirname(idx[0]);
+    assets = idx[1].sounds.filter(s => fs.existsSync(path.join(base, s.file))).map(s => ({ id: s.id, path: path.relative(dir, path.join(base, s.file)).replace(/\\/g, '/'), kind: /ambien|room|loop/i.test(s.category) ? 'bed' : 'sfx', tags: [...new Set([...(s.tags || []), ...(s.use_for || []).join(' ').toLowerCase().match(/[a-z]{3,}/g) || []])], roles: [s.sync?.meets, ...(s.use_for || [])].filter(Boolean).map(String), category: s.category, license: lic, sync_at: s.sync?.at, under_voice_db: s.under_voiceover_db }));
+  } else { // a plain folder of named files: the name and folders are the tags
+    assets = walk(dir).map(f => { const rel = path.relative(dir, f).replace(/\\/g, '/'), words = rel.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z]+/).filter(w => w.length > 2); return { id: rel.replace(/\.[a-z0-9]+$/, '').replace(/[^\w-]+/g, '-'), path: rel, kind: /loop|ambien/.test(rel) ? 'bed' : 'sfx', tags: words, roles: [], category: words[0] || 'sfx', license: lic }; });
+  }
+  if (!assets.length) throw Error(`no sound files found in ${dir}`);
+  fs.writeFileSync(path.join(dir, 'catalog.json'), JSON.stringify({ name, licence: 'CC0', assets }, null, 1));
+  console.log(`${assets.length} sounds catalogued in ${dir}. Bind: node scripts/sounddesign.mjs bind sound/spots.json --library "${dir}"`);
+  process.exit(0);
+}
+
 if (cmd === 'make') {
   // free foley rendered from words by earshot (Leonxlnx/earshot, MIT; renders from CC0 and public-domain recordings, no model)
   const sj = argv[1], proj = opt('project'); if (!sj || !fs.existsSync(sj) || !proj) { console.log(usage); process.exit(1); }
@@ -294,7 +326,7 @@ if (cmd === 'bind') {
   // the library: a catalog (stickman kit format) or plain files named for what they are
   let lib0 = null; for (const c of ['catalog.json', 'audio-selection.json']) if (fs.existsSync(path.join(lib, c))) { lib0 = JSON.parse(fs.readFileSync(path.join(lib, c), 'utf8')); break; }
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(wav|mp3|ogg|flac|m4a|aiff?)$/i.test(e.name) ? [path.join(d, e.name)] : []);
-  const items = lib0 && Array.isArray(lib0.assets) ? lib0.assets.map(a => ({ id: a.id, file: path.join(lib, a.path), kind: a.kind || '', tags: (a.tags || []).map(String).map(x => x.toLowerCase()), roles: (a.roles || []).map(String).map(x => x.toLowerCase()), cat: String(a.category || '').toLowerCase(), style: a.style_hints || [], licence: (a.license || {}).id || null, credit: (a.license || {}).attribution_required ? (a.license || {}).attribution : null, catalogued: true }))
+  const items = lib0 && Array.isArray(lib0.assets) ? lib0.assets.map(a => ({ id: a.id, file: path.join(lib, a.path), kind: a.kind || '', tags: (a.tags || []).map(String).map(x => x.toLowerCase()), roles: (a.roles || []).map(String).map(x => x.toLowerCase()), cat: String(a.category || '').toLowerCase(), style: a.style_hints || [], sync: typeof a.sync_at === 'number' ? a.sync_at : null, licence: (a.license || {}).id || null, credit: (a.license || {}).attribution_required ? (a.license || {}).attribution : null, catalogued: true }))
     : walk(lib).map(file => { const rel = path.relative(lib, file).replace(/\.[^.]+$/, ''); return { id: rel.replace(/\\/g, '/'), file, kind: '', tags: words(rel.replace(/[_\-./\\]+/g, ' ')), roles: [], cat: path.basename(path.dirname(file)).toLowerCase(), style: [], licence: null, credit: null, catalogued: false }; });
   if (!items.length) { console.log(`No sound files in ${lib}.`); process.exit(1); }
   const score = (it, q) => { let s = 0; for (const w of q) { if (it.tags.includes(w)) s += 2; if (it.roles.some(r => r === w || r.split('-').includes(w))) s += 4; if (it.cat.split(/[-\s]/).includes(w)) s += 1; } if (s && style && it.style.includes(style)) s += 2; return s; };
@@ -310,7 +342,7 @@ if (cmd === 'bind') {
     const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
     s.candidates = ranked.map(([v, it]) => ({ id: it.id, score: v }));
     if (!ranked.length || !fs.existsSync(ranked[0][1].file)) { delete s.asset; s.match = 'no match'; miss++; rows.push(`no match  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  "${(s.name || s.what).slice(0, 40)}"`); return; }
-    const it = ranked[0][1], on = onsetOf(it.file);
+    const it = ranked[0][1], on = it.sync ?? onsetOf(it.file); // a kit's own sync point beats a measured one
     Object.assign(s, { asset: path.relative(path.dirname(path.resolve(sj)), it.file).replace(/\\/g, '/'), libraryId: it.id, sha256: sha(it.file), licence: it.licence, credit: it.credit, status: argv.includes('--temp') ? 'temp' : it.catalogued && it.licence ? 'final' : 'needs-clearance', onset: on, at: +Math.max(0, s.t - on).toFixed(3) }); delete s.match; n++;
     rows.push(`bound     ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${it.id} (score ${ranked[0][0]}, hit ${on.toFixed(2)} s into the file, placed at ${s.at.toFixed(2)} s, ${s.status})`);
   });
