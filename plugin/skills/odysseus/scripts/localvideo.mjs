@@ -5,7 +5,7 @@
 //   node scripts/localvideo.mjs check [--dir <ComfyUI>] [--apps <folder>[;<folder>]]   the card, and which models and apps are installed (reads only)
 //   node scripts/localvideo.mjs pick [--vram 16] [--need t2v|i2v|loop|long] [--fast] [--for own|client] [--region EU]   the best fits, best first
 //   node scripts/localvideo.mjs on <project> --for own|client [--region XX]      turn the route on for one project (off <project> turns it off)
-//   node scripts/localvideo.mjs import <clip.mp4> --project <folder> --model <id> --prompt "..." [--image start.png] [--seed 42] [--shot 03] [--registered yes]
+//   node scripts/localvideo.mjs import <clip.mp4> --project <folder> --model <id> --prompt "..." [--image start.png] [--seed 42] [--shot 03] [--engine <id> for wangp] [--weights 2b] [--registered yes]
 //        brings a clip made in ComfyUI or in a model's own app into the project, with its model, licence and prompt recorded
 //        (local-run.json, as local.mjs writes): rights.mjs and local.mjs takes read it, and the frame audit treats it as AI footage
 // It never installs, downloads or runs a model by itself. ComfyUI runs go through local.mjs run; WanGP and FramePack run in their own window.
@@ -34,7 +34,7 @@ export const MODELS = [
   { id: 'opensora', name: 'Open-Sora 2.0 (11B)', repo: 'hpcaitech/Open-Sora', makes: ['t2v', 'i2v'], vram: 40, quality: 4, speed: 1, licence: 'free', weights: 'Apache-2.0',
     runs: 'its own scripts (torchrun)', note: 'a big card or a rented GPU (guides/local-ai.md, "No graphics card")', files: /open.?sora(?!.?plan)/i },
   { id: 'cogvideo', name: 'CogVideoX (2B, 5B, 1.5)', repo: 'zai-org/CogVideo', makes: ['t2v', 'i2v'], vram: 6, quality: 3, speed: 2, licence: 'register', weights: '2B Apache-2.0; 5B and 1.5 CogVideoX License (free registration for commercial use)',
-    runs: 'ComfyUI-CogVideoXWrapper, diffusers', note: '2B fits 6 GB with offloading; 5B wants 12 GB', files: /cogvideo/i, free: /2b/i },
+    runs: 'ComfyUI-CogVideoXWrapper, diffusers', note: '2B fits 6 GB with offloading; 5B wants 12 GB', files: /cogvideo/i, free: /^2b$/i },
   { id: 'wangp', name: 'WanGP (Wan2GP)', repo: 'deepbeepmeep/WanGP', makes: ['t2v', 'i2v', 'long'], vram: 6, quality: 4, speed: 3, licence: 'tool', weights: 'each model keeps its own; the app is WanGP Community License',
     runs: 'its own app (wgp.py), one window for Wan, Hunyuan, LTX and more', note: 'made for small cards: 6 to 12 GB. Its licence allows films for yourself and clients, not selling or hosting the app', app: true },
   { id: 'animatediff', name: 'AnimateDiff', repo: 'guoyww/AnimateDiff', makes: ['loop', 'i2v'], vram: 8, quality: 2, speed: 4, licence: 'free', weights: 'Apache-2.0',
@@ -42,14 +42,16 @@ export const MODELS = [
   { id: 'opensoraplan', name: 'Open-Sora-Plan 1.3', repo: 'PKU-YuanGroup/Open-Sora-Plan', makes: ['t2v', 'i2v'], vram: 24, quality: 3, speed: 1, licence: 'free', weights: 'MIT',
     runs: 'its own scripts', note: 'wants 24 GB and more', files: /open.?sora.?plan/i },
   { id: 'svd', name: 'Stable Video Diffusion', repo: 'Stability-AI/generative-models', makes: ['i2v'], vram: 12, quality: 2, speed: 3, licence: 'revenue', weights: 'Stability Community: free under $1M a year',
-    runs: 'ComfyUI (built in)', note: 'a still to 2 to 4 seconds; little control over what moves', files: /svd(_xt)?|stable.?video/i },
+    runs: 'ComfyUI (built in)', note: 'a still to 2 to 4 seconds; little control over what moves', files: /(^|[^a-z])svd(_xt)?(_1[._]1)?([._-](fp16|fp32|bf16))?\.(safetensors|ckpt)$|stable.?video/i },
   { id: 'wanwrapper', name: 'ComfyUI-WanVideoWrapper', repo: 'kijai/ComfyUI-WanVideoWrapper', makes: ['t2v', 'i2v', 'long'], vram: 8, quality: 5, speed: 3, licence: 'free', weights: 'Apache-2.0 (and each Wan model its own)',
     runs: 'ComfyUI add-on', note: 'runs Wan 2.1 and 2.2 and their add-ons (VACE, start and end frames) with block swap for small cards', nodes: /WanVideoWrapper/i },
 ];
 const NODES = [[/WanVideoWrapper/i, 'wanwrapper'], [/LTXVideo/i, 'ltx'], [/FramePack/i, 'framepack'], [/CogVideo/i, 'cogvideo'], [/AnimateDiff/i, 'animatediff'], [/HunyuanVideo/i, 'hunyuan']];
 const APPS = [[/^(wan2?gp|wangp)$/i, 'wangp'], [/^framepack/i, 'framepack'], [/^open-?sora-?plan/i, 'opensoraplan'], [/^open-?sora$/i, 'opensora'], [/^cogvideo/i, 'cogvideo'], [/^generative-models$/i, 'svd'], [/^hunyuanvideo/i, 'hunyuan'], [/^ltx-?video$/i, 'ltx'], [/^wan2\.?1$/i, 'wan21']];
 const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
-export const regionBarred = r => { const c = String(r || '').trim().toUpperCase(); return ['EU', 'UK', 'GB', 'KR', 'SOUTH KOREA', 'EUROPEAN UNION'].includes(c) || EU.includes(c); };
+// a place is a two-letter country code (ISO 3166, as on a passport: GB, DE, KR, US, IN) or EU; names are refused, so no spelling slips past
+export const regionCode = r => { const c = String(r ?? '').trim().toUpperCase(); if (!/^[A-Z]{2}$/.test(c)) throw Error(`--region is the two-letter country code where the film is made (GB, DE, KR, US, IN...) or EU, not "${r}"`); return c === 'UK' ? 'GB' : c; };
+export const regionBarred = r => { if (!r) return false; const c = regionCode(r); return c === 'EU' || c === 'GB' || c === 'KR' || EU.includes(c); };
 const byId = id => MODELS.find(m => m.id === String(id).toLowerCase());
 const LIC = { free: 'free for any use', register: 'free; for a client film, register for the free commercial licence first', revenue: 'free under a yearly revenue line', region: 'not allowed in the EU, the UK or South Korea', tool: 'films for yourself and clients; never sell or host the app' };
 
@@ -87,8 +89,10 @@ export function setting(project) { try { return JSON.parse(fs.readFileSync(onFil
 export function allowed(project, m, o = {}) {
   const s = setting(project);
   if (!s.on) return `Local AI video is off for this project (the default: films are Blender and three.js). Turn it on with: node scripts/localvideo.mjs on "${project}" --for own|client`;
+  if (m.id === 'wangp') { const e = o.engine && byId(o.engine); if (!e || e.app || e.id === 'wanwrapper') return `Say which model WanGP ran with --engine: ${MODELS.filter(x => !x.app && x.id !== 'wanwrapper').map(x => x.id).join(', ')}. Its licence is the one that counts.`; const why = allowed(project, e, o); if (why) return why; }
+  if (m.licence === 'region' && !s.region) return `${m.name}'s licence leaves out the EU, the UK and South Korea, and this project does not say where it is made. Turn it on again with --region (a country code such as US or IN).`;
   if (m.licence === 'region' && regionBarred(s.region)) return `${m.name} may not be used in ${s.region} (its licence leaves out the EU, the UK and South Korea). Pick another: node scripts/localvideo.mjs pick --region ${s.region}`;
-  if (m.licence === 'register' && s.for === 'client' && !(m.free && m.free.test(String(o.weights || ''))) && o.registered !== 'yes') return `${m.name} 5B and 1.5 need the free commercial registration for a client film. Register on the maker's site, then add --registered yes (or use the 2B model with --weights 2b).`;
+  if (m.licence === 'register' && s.for === 'client' && !(m.free && m.free.test(String(o.weights || '').trim())) && o.registered !== 'yes') return `${m.name} 5B and 1.5 need the free commercial registration for a client film. Register on the maker's site, then add --registered yes (or use the 2B model with --weights 2b).`;
   return '';
 }
 
@@ -115,8 +119,9 @@ async function check(o) {
 
 function turn(o, on) {
   const p = path.resolve(o._[1] || ''); if (!o._[1] || !fs.existsSync(path.join(p, 'project.json'))) throw Error('Give the project folder (the one with project.json): node scripts/localvideo.mjs on <project> --for own|client');
-  if (on && !['own', 'client'].includes(o.for)) throw Error('Say who the film is for: --for own (your channel) or --for client (someone else\'s film). It decides which licences fit.');
-  const s = on ? { on: true, for: o.for, region: o.region || null, when: new Date().toISOString() } : { ...setting(p), on: false, when: new Date().toISOString() };
+  if (on && !['own', 'client'].includes(o.for)) throw Error('Say who the film is for: --for own (your channel) or --for client (someone else\'s film). It decides which licences fit');
+  if (on && !o.region) throw Error('Say where the film is made with --region and a two-letter country code (GB, DE, US, IN...) or EU: some licences leave places out');
+  const s = on ? { on: true, for: o.for, region: regionCode(o.region), when: new Date().toISOString() } : { ...setting(p), on: false, when: new Date().toISOString() };
   fs.writeFileSync(onFile(p), JSON.stringify(s, null, 2) + '\n');
   console.log(on ? `Local AI video is ON for ${p} (${o.for}${o.region ? ', ' + o.region : ''}). Every clip still needs the face gate and the frame audit before it is used.` : `Local AI video is OFF for ${p}. Clips already imported stay where they are.`);
 }
@@ -124,19 +129,20 @@ function turn(o, on) {
 function importClip(o) {
   const clip = o._[1], project = o.project && path.resolve(o.project), m = o.model && byId(o.model);
   if (!clip || !fs.existsSync(clip)) throw Error('Give the clip to bring in: node scripts/localvideo.mjs import <clip.mp4> --project <folder> --model <id> --prompt "..."');
-  if (!project || !fs.existsSync(path.join(project, 'project.json'))) throw Error('Give the project folder with --project (the one with project.json).');
-  if (!m || m.id === 'wanwrapper') throw Error(`Say which model made it with --model: ${MODELS.filter(x => x.id !== 'wanwrapper').map(x => x.id).join(', ')} (Wan through the ComfyUI add-on is wan21).`);
-  if (!o.prompt) throw Error('Give the prompt it was made from with --prompt, so the take can be found and made again.');
+  if (!project || !fs.existsSync(path.join(project, 'project.json'))) throw Error('Give the project folder with --project (the one with project.json)');
+  if (!m || m.id === 'wanwrapper') throw Error(`Say which model made it with --model: ${MODELS.filter(x => x.id !== 'wanwrapper').map(x => x.id).join(', ')} (Wan through the ComfyUI add-on is wan21)`);
+  if (!o.prompt) throw Error('Give the prompt it was made from with --prompt, so the take can be found and made again');
   const why = allowed(project, m, o); if (why) throw Error(why);
-  const info = probeClip(clip); if (!info.frames) throw Error(`${clip} has no video frames.`);
-  const shot = String(o.shot || path.basename(clip, path.extname(clip))).replace(/[^\w.-]+/g, '-'), dir = path.join(project, 'shots', shot);
+  const info = probeClip(clip); if (!info.frames) throw Error(`${clip} has no video frames`);
+  const shot = String(o.shot || path.basename(clip, path.extname(clip))).replace(/[^\w.-]+/g, '-').replace(/^\.+/, ''), dir = path.join(project, 'shots', shot);
+  if (!shot || path.dirname(path.resolve(dir)) !== path.resolve(project, 'shots')) throw Error(`"${o.shot}" is not a shot name: use letters, numbers and dashes, such as 03 or 03-stairs`);
+  const runFile = path.join(dir, 'local-run.json'); let runs = [];
+  try { const old = JSON.parse(fs.readFileSync(runFile, 'utf8')); runs = Array.isArray(old.takes) ? old.takes : [old]; } catch (e) { if (e.code !== 'ENOENT') throw Error(`${runFile} is not readable JSON; fix or move it first (it is never written over). Nothing was copied`); }
   fs.mkdirSync(dir, { recursive: true });
   let to = path.join(dir, path.basename(clip)); if (fs.existsSync(to)) to = path.join(dir, `${path.basename(clip, path.extname(clip))}-${Date.now()}${path.extname(clip)}`);
   fs.copyFileSync(clip, to);
-  const runFile = path.join(dir, 'local-run.json'); let runs = [];
-  try { const old = JSON.parse(fs.readFileSync(runFile, 'utf8')); runs = Array.isArray(old.takes) ? old.takes : [old]; } catch (e) { if (e.code !== 'ENOENT') throw Error(`${runFile} is not readable JSON; fix or move it first (it is never written over).`); }
-  const s = setting(project), rec = { out: dir, shot, when: new Date().toISOString(), program: m.name, models: [m.repo], weights: m.weights, licence: LIC[m.licence], for: s.for, imported: path.resolve(clip),
-    files: [to], prompt: o.prompt, changes: [`0.text=${o.prompt}`], seed: o.seed ?? null, image: o.image ? path.resolve(o.image) : null, registered: o.registered === 'yes' || undefined,
+  const s = setting(project), rec = { out: dir, shot, when: new Date().toISOString(), program: m.name, models: [m.repo, ...(o.engine ? [byId(o.engine).repo] : [])], engine: o.engine ? byId(o.engine).name : undefined, weights: o.weights || m.weights, licence: LIC[m.licence], for: s.for, imported: path.resolve(clip),
+    files: [to], prompt: o.prompt, changes: [`0.text=${o.prompt}`], seed: o.seed == null ? null : Number.isFinite(Number(o.seed)) ? Number(o.seed) : o.seed, image: o.image ? path.resolve(o.image) : null, registered: o.registered === 'yes' || undefined,
     size: `${info.w}x${info.h}`, fps: info.fps, frames: info.frames, ai: true };
   fs.writeFileSync(runFile, JSON.stringify(runs.length ? { ...rec, takes: [...runs, rec] } : rec, null, 2));
   console.log(`brought in ${to} (${info.w}x${info.h}, ${info.frames} frames at ${info.fps} fps), made with ${m.name}: ${LIC[m.licence]}.\nNEXT: the face gate on its first frame, then the frame audit (node scripts/frames.mjs) before it goes in the cut.`);
@@ -162,6 +168,13 @@ function selfTest() {
   T(allowed(pj, byId('wan21')) === '', 'Wan is allowed once on');
   T(/may not be used in UK/.test(allowed(pj, byId('framepack'))), 'FramePack is refused in the UK');
   T(/registration/.test(allowed(pj, byId('cogvideo'))) && allowed(pj, byId('cogvideo'), { registered: 'yes' }) === '' && allowed(pj, byId('cogvideo'), { weights: '2b' }) === '', 'CogVideoX 5B for a client needs registration; the 2B does not');
+  T(regionBarred('GB') && regionBarred('uk') && regionBarred('FR') && !regionBarred('US'), 'GB, UK and France are barred, the US is not');
+  let bad = ''; try { regionCode('United Kingdom') } catch (e) { bad = e.message } T(/two-letter/.test(bad), 'a country name is refused, not let through');
+  T(/--engine/.test(allowed(pj, byId('wangp'))) && /may not be used/.test(allowed(pj, byId('wangp'), { engine: 'hunyuan' })) && allowed(pj, byId('wangp'), { engine: 'wan21' }) === '', 'WanGP is judged by the model it ran');
+  T(/registration/.test(allowed(pj, byId('cogvideo'), { weights: 'not2b' })), 'only the 2B itself skips registration');
+  fs.writeFileSync(onFile(pj), JSON.stringify({ on: true, for: 'own', region: null }));
+  T(/does not say where/.test(allowed(pj, byId('hunyuan'))), 'with no place set, Hunyuan is refused');
+  T(byId('svd').files.test('svd_xt.safetensors') && !byId('svd').files.test('svdq-int4_r32-flux.1-dev.safetensors'), 'SVDQuant picture files are not Stable Video Diffusion');
   fs.rmSync(d, { recursive: true, force: true });
   console.log('localvideo self-test: ok');
 }
@@ -172,8 +185,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   if (cmd === 'test') selfTest();
   else if (cmd === 'list') list();
   else if (cmd === 'check' || !cmd) await check(o);
-  else if (cmd === 'pick') { const v = o.vram != null ? Number(o.vram) : (gpu()?.vram ?? 0) / 1024 ** 3 || null; if (o.vram != null && !(v > 0)) throw Error('--vram is the card\'s memory in GB, a number such as 12'); if (o.need && !['t2v', 'i2v', 'loop', 'long'].includes(o.need)) throw Error('--need is t2v (from words), i2v (from a still), loop or long'); const r = pick({ vram: v, need: o.need, fast: !!o.fast, region: o.region, forWho: o.for || 'own' }); console.log(`${v ? `For a card with ${v.toFixed(0)} GB` : 'For any card (no card found; give --vram)'}:\n` + show(r.fits, r.left)); }
+  else if (cmd === 'pick') { const v = o.vram != null ? Number(o.vram) : (gpu()?.vram ?? 0) / 1024 ** 3 || null; if (o.vram != null && !(v > 0)) throw Error('--vram is the card\'s memory in GB, a number such as 12'); if (o.need && !['t2v', 'i2v', 'loop', 'long'].includes(o.need)) throw Error('--need is t2v (from words), i2v (from a still), loop or long'); if (o.for && !['own', 'client'].includes(o.for)) throw Error('--for is own or client'); if (o.region) regionCode(o.region); const r = pick({ vram: v, need: o.need, fast: /^(yes|true|1)$/i.test(String(o.fast || '')), region: o.region, forWho: o.for || 'own' }); console.log(`${v ? `For a card with ${+v.toFixed(1)} GB` : 'For any card (no card found; give --vram)'}:\n` + show(r.fits, r.left)); }
   else if (cmd === 'on' || cmd === 'off') turn(o, cmd === 'on');
   else if (cmd === 'import') importClip(o);
-  else throw Error(`Unknown command "${cmd}". Use list, check, pick, on, off or import.`);
+  else throw Error(`Unknown command "${cmd}". Use list, check, pick, on, off or import`);
 }

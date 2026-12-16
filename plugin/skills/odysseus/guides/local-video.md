@@ -9,12 +9,12 @@ Read this when the maker wants a clip from words or from a still made on their o
 A project's pictures and motion come from Blender and three.js. AI video is a second road the maker turns on for one project at a time, never by itself:
 
 ```
-node scripts/localvideo.mjs on <project> --for own      your own channel
-node scripts/localvideo.mjs on <project> --for client --region UK   someone else's film, made in the UK
+node scripts/localvideo.mjs on <project> --for own --region US      your own channel, made in the US
+node scripts/localvideo.mjs on <project> --for client --region GB   someone else's film, made in the UK
 node scripts/localvideo.mjs off <project>
 ```
 
-The switch lives in `<project>/local-video.json`. While it is off, `import` refuses every clip. `--for` and `--region` decide which licences fit, so ask the maker rather than guessing.
+The switch lives in `<project>/local-video.json`. While it is off, `import` refuses every clip. `--for` and `--region` decide which licences fit, so ask the maker rather than guessing. `--region` is a two-letter country code (GB for the UK, DE, KR, US, IN) or EU; names are refused so no spelling slips past the licence check.
 
 ## The eleven
 
@@ -63,7 +63,7 @@ The still-first method still holds (`guides/ai-video.md`): approve the start sti
 node scripts/localvideo.mjs import out.mp4 --project <project> --model wangp --prompt "the keeper climbs the stairs" --image stills/03.png --seed 42 --shot 03
 ```
 
-It copies the clip to `shots/<shot>/` and writes `local-run.json` beside it: the model, its licence, the prompt, the seed and the start still. `local.mjs takes` and `rights.mjs` read the same file, and the take is marked as AI footage for the frame audit. It refuses when the route is off, when the licence does not cover the project's place, and for CogVideoX 5B on a client film until `--registered yes`.
+It copies the clip to `shots/<shot>/` and writes `local-run.json` beside it: the model, its licence, the prompt, the seed and the start still. `local.mjs takes` and `rights.mjs` read the same file, and the take is marked as AI footage for the frame audit. It refuses when the route is off, when the licence does not cover the project's place, and for CogVideoX 5B on a client film until `--registered yes` (`--weights 2b` for the 2B, which needs none). A clip from WanGP also needs `--engine` with the model WanGP ran (`--engine hunyuan`, `--engine wan21`): that model's licence is the one checked.
 
 Then the gates, as for any AI clip: the face check on its first frame, and the frame audit (`node scripts/frames.mjs`) before it goes in the cut.
 
@@ -76,7 +76,7 @@ Then the gates, as for any AI clip: the face check on its first frame, and the f
 | Open-Sora-Plan | MIT | Yes |
 | AnimateDiff | Apache-2.0 | Yes (the picture model under it has its own licence) |
 | CogVideoX 2B | Apache-2.0 | Yes |
-| CogVideoX 5B, 1.5 | CogVideoX License | Yes after a free registration; over 1 million visits a month needs more |
+| CogVideoX 5B, 1.5 | CogVideoX License | Yes after a free registration (over 1 million visits a month needs a further licence; check it yourself) |
 | LTX-Video 0.9.x | LTX-Video Open Weights | Yes, with its use rules; LTX-2 is free under $10M yearly revenue |
 | Stable Video Diffusion | Stability Community | Yes under $1M yearly revenue |
 | HunyuanVideo | Tencent Hunyuan Community | Not in the EU, the UK or South Korea |
