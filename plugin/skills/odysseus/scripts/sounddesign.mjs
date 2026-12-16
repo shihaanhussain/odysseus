@@ -245,7 +245,8 @@ if (cmd === 'kit') {
     const base = path.dirname(idx[0]);
     assets = idx[1].sounds.filter(s => fs.existsSync(path.join(base, s.file))).map(s => ({ id: s.id, path: path.relative(dir, path.join(base, s.file)).replace(/\\/g, '/'), kind: /ambien|room|loop/i.test(s.category) ? 'bed' : 'sfx', tags: [...new Set([...(s.tags || []), ...(s.use_for || []).join(' ').toLowerCase().match(/[a-z]{3,}/g) || []])], roles: [s.sync?.meets, ...(s.use_for || [])].filter(Boolean).map(String), category: s.category, license: lic, sync_at: s.sync?.at, under_voice_db: s.under_voiceover_db }));
   } else { // a plain folder of named files: the name and folders are the tags
-    assets = walk(dir).map(f => { const rel = path.relative(dir, f).replace(/\\/g, '/'), words = rel.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z]+/).filter(w => w.length > 2); return { id: rel.replace(/\.[a-z0-9]+$/, '').replace(/[^\w-]+/g, '-'), path: rel, kind: /loop|ambien/.test(rel) ? 'bed' : 'sfx', tags: words, roles: [], category: words[0] || 'sfx', license: lic }; });
+    const seen = new Set(); // plinkfx ships each sound as wav and ogg: keep one, wav first
+    assets = walk(dir).sort((x, y) => (/\.wav$/i.test(y) - /\.wav$/i.test(x)) || (x < y ? -1 : 1)).filter(f => { const k = f.replace(/\.[^.\\/]+$/, ''); return !seen.has(k) && seen.add(k); }).map(f => { const rel = path.relative(dir, f).replace(/\\/g, '/'), words = rel.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z]+/).filter(w => w.length > 2); return { id: rel.replace(/\.[a-z0-9]+$/, '').replace(/[^\w-]+/g, '-'), path: rel, kind: /loop|ambien/.test(rel) ? 'bed' : 'sfx', tags: words, roles: [], category: words[0] || 'sfx', license: lic }; });
   }
   if (!assets.length) throw Error(`no sound files found in ${dir}`);
   fs.writeFileSync(path.join(dir, 'catalog.json'), JSON.stringify({ name, licence: 'CC0', assets }, null, 1));
@@ -269,15 +270,16 @@ if (cmd === 'make') {
   if (!want.length) { console.log('Every cue already has a file.'); process.exit(0); }
   const spec = path.join(dir, 'spec.json'); fs.writeFileSync(spec, JSON.stringify({ format: 'wav', out: dir, sounds: want.map(({ _s, ...w }) => w) }, null, 1));
   const ex = process.env.ODYSSEUS_EARSHOT || 'earshot', js = /\.m?js$/i.test(ex);
-  const r = spawnSync(js ? process.execPath : ex, [...(js ? [ex] : []), 'make', '--spec', spec, '--json'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const resf = path.join(dir, 'result.json'); fs.rmSync(resf, { force: true });
+  const r = spawnSync(js ? process.execPath : ex, [...(js ? [ex] : []), 'make', '--spec', spec, '--json', '--out', resf], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.error || r.status !== 0) { console.log(`earshot did not run${r.error ? ' (' + r.error.code + ')' : ': ' + String(r.stderr || '').trim().split('\n').pop()}.\nInstall it once (Python 3.12, free, offline after): uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"\nOr find sounds on Openverse instead: node scripts/sounddesign.mjs find ${sj} --project ${proj}`); process.exit(1); }
-  let res = {}; try { res = JSON.parse(r.stdout) } catch { try { res = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch {} }
+  let res = {}; try { res = JSON.parse(fs.existsSync(resf) ? fs.readFileSync(resf, 'utf8') : r.stdout) } catch { try { res = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch {} }
   const rows = res.sounds || [], missing = res.not_in_sound || {}, { check, samples } = await import('./sfxcheck.mjs'), { addRights } = await import('./stock.mjs');
   const cf = path.join(dir, 'catalog.json'), cat = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : { assets: [] };
   let got = 0, out = 0;
   for (const w of want) {
     const row = rows.find(x => x.name === w.name), f = row && path.join(dir, row.file), s = w._s;
-    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: HIT.includes(s.kind) }); return F.length ? F[0] : '' })();
+    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */ }); return F.length ? F[0] : '' })();
     if (why) { out++; console.log(`none      ${w.name}  "${w.want}": ${why}`); continue; }
     cat.assets = cat.assets.filter(a => a.id !== w.name).concat({ id: w.name, path: row.file, kind: row.loop ? 'bed' : 'sfx', tags: [...new Set([...(w.want.toLowerCase().match(/[a-z]{3,}/g) || []), ...String(row.sound).toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2)])], roles: [], category: s.kind || 'sfx', license: { id: 'CC0', credit: '' }, source: 'earshot render of ' + row.sound });
     addRights(proj, `${w.name}-earshot`, { kind: 'sound', page: 'earshot render (github.com/Leonxlnx/earshot), from CC0 and public-domain recordings', licence: 'CC0', title: row.sound, author: 'earshot', source: 'earshot' });
@@ -339,7 +341,8 @@ if (cmd === 'bind') {
     // a cue already bound to a file from another library keeps it (find + bind on the Openverse folder must not undo the maker's own picks)
     if (s.asset && !argv.includes('--rebind') && !path.resolve(path.dirname(path.resolve(sj)), s.asset).startsWith(path.resolve(lib))) { rows.push(`kept      ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${s.asset} (bound earlier; --rebind to choose again)`); return; }
     const q = [...new Set(words(s.search || s.name || s.what || ''))], kq = s.kind === 'hard' ? [] : [s.kind];
-    const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
+    // a take made for this very cue (make) wins over a take made for another
+    const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) + (it.id === s.id ? 100 : 0) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
     s.candidates = ranked.map(([v, it]) => ({ id: it.id, score: v }));
     if (!ranked.length || !fs.existsSync(ranked[0][1].file)) { delete s.asset; s.match = 'no match'; miss++; rows.push(`no match  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  "${(s.name || s.what).slice(0, 40)}"`); return; }
     const it = ranked[0][1], on = it.sync ?? onsetOf(it.file); // a kit's own sync point beats a measured one

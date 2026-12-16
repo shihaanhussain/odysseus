@@ -75,7 +75,8 @@ const SOURCES = {
   async cleveland(words, kind, n) {
     if (kind !== 'image') return [];
     const j = await get('cleveland', `https://openaccess-api.clevelandart.org/api/artworks/?q=${q(words)}&cc0=1&has_image=1&limit=${n}`);
-    return (j?.data || []).map(a => ({ source: 'Cleveland Museum of Art', title: strip(a.title), author: strip(a.creators?.[0]?.description) || 'unknown maker', licence: 'CC0', page: a.url, preview: a.images?.web?.url, kind: 'image' }));
+    // each work's own status is checked, not only the query filter
+    return (j?.data || []).filter(a => /cc0/i.test(a.share_license_status || '')).map(a => ({ source: 'Cleveland Museum of Art', title: strip(a.title), author: strip(a.creators?.[0]?.description) || 'unknown maker', licence: 'CC0', page: a.url, preview: a.images?.web?.url, kind: 'image' }));
   },
   // vibegif: 1,400 small CC0 animated overlays (direct-img/vibegif.direct-img.link), matched to the words on our side
   async vibegif(words, kind, n) {
@@ -122,6 +123,25 @@ export function judge(lic, money) {
   return { note: notes.join('; ') };
 }
 
+// a script's spoken lines: blank lines, headings, [YOU: ...] asks and stage notes left out, [PLANT]/[PAYOFF] marks taken off
+export function scriptLines(t) {
+  return String(t).split(/\r?\n/).map(l => l.replace(/\[(PLANT|PAYOFF)[^\]]*\]/gi, '').trim()).filter(l => l && !/^(#|\[YOU:|\(|>|---)/.test(l) && /[a-z]/i.test(l));
+}
+// the words a camera could film, from one line (ideas from ShortDeck, cut-as-code and b-roll-finder, MIT, in our own words):
+// a {b-roll: words} note wins; names and concrete nouns first; a line of only ideas gets no search (draw it instead)
+const STOPW = new Set('a an the and or but so of to in on at by for with from into onto over under about after before then than that this these those it its it\'s is are was were be been being have has had do does did not no yes you your we our they their he his she her i me my mine what which who whom whose why how when where there here very just really also only even more most much many some any every each all one two three can could would should will shall may might must like as if because while still again never always'.split(' '));
+const ABSTRACT = new Set('idea ideas truth reason reasons thing things way ways time times question answer problem fact facts story history kind sort lot part point moment people everyone someone something nothing everything feel feeling felt think thought know knew believe mean meant matter happened happen happens wanted want need needed made make makes made say said tell told seem seemed became become called call left went came took gave began started ended stayed kept turned aboard away back down onto across around through later soon once first last next rode ran past'.split(' '));
+// things that end like verbs (-ing, -ed) but can be filmed
+const THINGS = new Set('king ring wing string spring sling building ceiling painting wedding morning evening clothing ceiling railing landing shed sled bread bed seed reed weed sled'.split(' '));
+export function lineWords(line) {
+  const note = /\{b-roll:\s*([^}]+)\}/i.exec(line); if (note) return { words: note[1].trim(), why: 'from the line\'s own b-roll note' };
+  const toks = String(line).replace(/[“”"’]/g, "'").match(/[A-Za-z][A-Za-z'-]+/g) || [];
+  const names = toks.filter((w, i) => i > 0 && /^[A-Z][a-z]/.test(w) && !STOPW.has(w.toLowerCase()));
+  const nouns = toks.map(w => w.toLowerCase().replace(/'s$/, '')).filter(w => w.length > 3 && !STOPW.has(w) && !ABSTRACT.has(w) && (THINGS.has(w) || !/(ly|ing|ed)$/.test(w)));
+  const words = [...new Set([...names, ...nouns].map(w => w.toLowerCase()))].slice(0, 4);
+  if (!words.length) return { words: '', why: 'nothing on this line a camera could film; a diagram, a title or the speaker' };
+  return { words: words.join(' '), why: names.length ? 'names first' : '' };
+}
 const GIBS = {}; // --bbox minLat,minLon,maxLat,maxLon and --date YYYY-MM-DD for the gibs source
 export async function search(words, o) {
   if (o.bbox) GIBS.bbox = String(o.bbox); if (o.date) GIBS.date = String(o.date);
@@ -185,23 +205,6 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     throw Error('node scripts/stock.mjs search "<words>" [--project <folder>] | lines script.txt [--project <folder>] | take <project> <number|L<line>.<n>> [--line "..."]');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }
-// a script's spoken lines: blank lines, headings, [YOU: ...] asks and stage notes left out, [PLANT]/[PAYOFF] marks taken off
-export function scriptLines(t) {
-  return String(t).split(/\r?\n/).map(l => l.replace(/\[(PLANT|PAYOFF)[^\]]*\]/gi, '').trim()).filter(l => l && !/^(#|\[YOU:|\(|>|---)/.test(l) && /[a-z]/i.test(l));
-}
-// the words a camera could film, from one line (ideas from ShortDeck, cut-as-code and b-roll-finder, MIT, in our own words):
-// a {b-roll: words} note wins; names and concrete nouns first; a line of only ideas gets no search (draw it instead)
-const STOPW = new Set('a an the and or but so of to in on at by for with from into onto over under about after before then than that this these those it its it\'s is are was were be been being have has had do does did not no yes you your we our they their he his she her i me my mine what which who whom whose why how when where there here very just really also only even more most much many some any every each all one two three can could would should will shall may might must like as if because while still again never always'.split(' '));
-const ABSTRACT = new Set('idea ideas truth reason reasons thing things way ways time times question answer problem fact facts story history kind sort lot part point moment people everyone someone something nothing everything feel feeling felt think thought know knew believe mean meant matter happened happen happens wanted want need needed made make makes made say said tell told seem seemed became become called call left went came took gave began started ended stayed kept turned aboard away back down onto across around through later soon once first last next'.split(' '));
-export function lineWords(line) {
-  const note = /\{b-roll:\s*([^}]+)\}/i.exec(line); if (note) return { words: note[1].trim(), why: 'from the line\'s own b-roll note' };
-  const toks = String(line).replace(/[“”"’]/g, "'").match(/[A-Za-z][A-Za-z'-]+/g) || [];
-  const names = toks.filter((w, i) => i > 0 && /^[A-Z][a-z]/.test(w) && !STOPW.has(w.toLowerCase()));
-  const nouns = toks.map(w => w.toLowerCase().replace(/'s$/, '')).filter(w => w.length > 3 && !STOPW.has(w) && !ABSTRACT.has(w) && !/(ly|ing|ed)$/.test(w));
-  const words = [...new Set([...names, ...nouns].map(w => w.toLowerCase()))].slice(0, 4);
-  if (!words.length) return { words: '', why: 'nothing on this line a camera could film; a diagram, a title or the speaker' };
-  return { words: words.join(' '), why: names.length ? 'names first' : '' };
-}
 // shared with sounddesign.mjs find: the preview saved beside the project, and its row on rights.md
 export async function savePreview(x, dir, base, proj) {
       if (x.preview) {
@@ -216,8 +219,9 @@ export function addRights(proj, base, x) {
       const rf = path.join(proj, 'rights.md');
       if (!fs.existsSync(rf)) fs.writeFileSync(rf, `# Rights: ${(() => { try { return JSON.parse(fs.readFileSync(path.join(proj, 'project.json'), 'utf8')).title } catch { return path.basename(path.resolve(proj)) } })()}\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n\n## Labels\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n\n**Made for kids:** no\n`);
       const cell = s => String(s).replace(/\|/g, '/').replace(/\n/g, ' ');
-      const row = `| ${cell(base)} | ${x.kind} | ${cell(x.page)} | ${cell(x.licence)} | licence on the source page, saved ${new Date().toISOString().slice(0, 10)} | ${cell(/\bBY\b/.test(x.licence) || x.source === 'NASA' ? `${x.title}, ${x.author}, ${x.licence}, ${x.via || x.source}` : '-')} |`;
-      let t = fs.readFileSync(rf, 'utf8'); const L = t.split('\n'), h = L.findIndex(l => /^\| Asset/.test(l));
+      const row = `| ${cell(base)} | ${x.kind} | ${cell(x.page)} | ${cell(x.licence)} | licence on the source page, saved ${new Date().toISOString().slice(0, 10)} | ${cell(/\bBY\b/.test(x.licence) || /^NASA/.test(x.source) ? `${x.title}, ${x.author}, ${x.licence}, ${x.via || x.source}` : '-')} |`;
+      let t = fs.readFileSync(rf, 'utf8'); if (t.split('\n').some(l => l.startsWith(`| ${cell(base)} |`))) return; // taken before: one row
+      const L = t.split('\n'), h = L.findIndex(l => /^\| Asset/.test(l));
       if (h < 0) t = t.trimEnd() + `\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n${row}\n`;
       else { let e = h + 2; while (e < L.length && /^\|/.test(L[e])) e++; L.splice(e, 0, row); t = L.join('\n') }
       fs.writeFileSync(rf, t);

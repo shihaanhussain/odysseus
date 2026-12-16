@@ -11,6 +11,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const SR = 48000, db = x => 20 * Math.log10(Math.max(x, 1e-12));
 export function samples(f) {
@@ -60,7 +61,7 @@ export function check(x, { hit = false } = {}) {
 }
 
 const AUDIO = /\.(wav|mp3|ogg|flac|m4a|aiff?|webm)$/i;
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1').replace(/%20/g, ' '))) {
+if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), hit = a.includes('--hit'), target = a.find(s => !s.startsWith('--'));
   if (!target || !fs.existsSync(target)) { console.log('node scripts/sfxcheck.mjs <file or folder> [--hit]'); process.exit(1); }
   const files = fs.statSync(target).isDirectory() ? fs.readdirSync(target).filter(f => AUDIO.test(f)).sort().map(f => path.join(target, f)) : [target];
