@@ -228,12 +228,12 @@ if (cmd === 'find') {
     if (s.kind === 'silence' || s.kind === 'music' || (s.asset && !s.match) || (only.length && !only.includes(s.id))) continue;
     const words = String(s.search || s.name || s.what || '').replace(/[^A-Za-z ]+/g, ' ').trim().split(/\s+/).slice(0, 5).join(' ');
     if (!words) continue;
-    let r; try { r = await search(words, { kind: 'audio', n: opt('n') || 6, money }) } catch (e) { none++; console.log(`none      ${s.id}  "${words}": the search failed (${e.message})`); continue; }
+    let r; try { r = await search(words, { kind: 'audio', n: opt('n') || 6, money, project: proj }) } catch (e) { none++; console.log(`none      ${s.id}  "${words}": the search failed (${e.message})`); continue; }
     // ND sounds are left out: bind trims each one to its hit, which is an edit
     const ok = r.list.filter(x => !x.stop && !/\bND\b/.test(x.licence)), hit = /impact|hard|hit|whoosh/.test(s.kind || '');
     ok.sort((a, b) => (b.licence === 'CC0') - (a.licence === 'CC0') || (hit ? (a.seconds || 99) - (b.seconds || 99) : 0));
     const x = ok[0];
-    if (!x) { none++; console.log(`none      ${s.id}  "${words}": nothing licensed for this film${r.needs.length ? ' (' + r.needs.join('; ') + ')' : ''}`); continue; }
+    if (!x) { none++; console.log(`none      ${s.id}  "${words}": nothing this film's licence and rights policy allow${r.needs.length ? ' (' + r.needs.join('; ') + ')' : ''}`); continue; }
     const base = s.id + '-' + (x.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'sound');
     let file; try { file = await savePreview(x, dir, base, proj) } catch (e) { file = null; console.log(`none      ${s.id}  "${words}": the download failed (${e.message})`) } if (!file) { none++; continue; }
     addRights(proj, base, x);

@@ -6,6 +6,9 @@
 //   computer = the voice built into Windows or macOS (instant, nothing to install); kokoro = free and more natural, one install.
 //   node scripts/light.mjs --get kokoro      installs the free Kokoro voice (kokoro-js, about 90 MB model on first use). Ask the maker first.
 //   node scripts/light.mjs --voices          lists Kokoro speakers
+// Facts first, even here: the script is checked against <folder>/facts.md (or --facts) before anything is voiced, every number,
+// year, name and quote on the sheet with its sources (facts.mjs --script). Only a made-up story skips it, and says so: --kind fiction
+// (or "kind": "fiction" in the folder's project.json).
 // Steps: voice (--vo, or the one picked with --voice; with neither it stops and says to ask the maker) -> film.html in the style for as long as the voice
 // -> render -> captions burned in -> voice laid under -> <folder>/video.mp4, plus title.txt, description.txt
 // (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
@@ -41,6 +44,14 @@ if (!dir || !l) { console.error('node light.mjs <folder> --style <slug> [--scrip
 fs.mkdirSync(dir, { recursive: true });
 const scriptFile = a.script || path.join(dir, 'script.txt');
 if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${scriptFile} (spoken words only, one sentence a line), then run this again.`); process.exit(1) }
+{ // the facts, before the voice: a script that states something is checked against its fact sheet, on every road
+  let P = {}; try { P = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')) } catch { }
+  if (a.kind !== undefined && !['fact', 'fiction'].includes(String(a.kind))) { console.error('--kind is fact or fiction'); process.exit(1) }
+  const fiction = (a.kind ?? P.kind) === 'fiction', factsFile = a.facts || path.join(dir, 'facts.md');
+  if (fiction) console.log('Fiction: the script is not checked against a fact sheet (kind fiction).');
+  else if (!fs.existsSync(factsFile)) { console.error(`No fact sheet: every number, year, name and quote in the script goes in ${factsFile} with its sources first (node scripts/facts.mjs --sheet "topic" ${factsFile}), then run this again. A made-up story: add --kind fiction.`); process.exit(1) }
+  else { const fr = spawnSync(node, [here('./facts.mjs'), '--script', scriptFile, '--facts', factsFile], { encoding: 'utf8' }); if (fr.status !== 0) { console.error((fr.stdout || fr.stderr || '').trim() + '\nNothing was voiced. Add each one to the fact sheet with its sources, or cut it from the script.'); process.exit(2) } console.log('Facts: ' + fr.stdout.trim().split('\n')[0]) }
+}
 const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').trim(), shape = a.shape || '9:16';
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';

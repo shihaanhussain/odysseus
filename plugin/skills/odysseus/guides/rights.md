@@ -15,6 +15,21 @@ node scripts/rights.mjs --disclose --for youtube          # what this platform a
 **Contents:** The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
 <!-- /contents -->
 
+## The policy
+
+Every project has one rights policy, the maker's choice, asked at the purpose stage (never guessed: a project without one stops at purpose, and `rights.mjs --check` fails until it is set):
+
+```sh
+node scripts/project.mjs policy <folder> --rights copyright-free              # own work, CC0 and public domain only
+node scripts/project.mjs policy <folder> --rights copyright-free --credit-ok yes   # the same, plus CC BY with its credit line
+node scripts/project.mjs policy <folder> --rights licensed                    # copyrighted material too, with a licence and proof
+```
+
+- **copyright-free** allows only the maker's own work, CC0, public domain (with the year or the reason, such as a US government work), and what is made in Blender or three.js from those. CC BY (credit required) only after the maker also says yes to credit-required licences. Share-alike, non-commercial, no-derivatives, Sampling+, stock-site licences (Pexels, Pixabay) and anything bought or licensed are refused.
+- **licensed** allows copyrighted material with a licence and proof, held to the licence ladder below.
+
+The same test (`rightspolicy.mjs`) runs everywhere: `rights.mjs --check` holds every asset on rights.md to it (the rights and publish stages, and the watchdog at both), `stock.mjs` and `sounddesign.mjs find` mark every result the policy refuses as STOP and `take` refuses it, and `music.mjs find --project` leaves those tracks out.
+
 ## The rights sheet
 
 One row for every thing you did not make yourself, and for everything you made with a tool whose terms matter (AI pictures, AI voices, stock).

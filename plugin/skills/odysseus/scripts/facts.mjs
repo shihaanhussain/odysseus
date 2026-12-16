@@ -3,6 +3,7 @@
 //   node scripts/facts.mjs --sheet "the Great Molasses Flood" facts.md    a blank fact sheet to fill in
 //   node scripts/facts.mjs --check facts.md                             every claim has two independent sources, a primary one where it counts, no weak sources
 //   node scripts/facts.mjs --script script.txt --facts facts.md         every number, year, name and quote in the script is on the fact sheet
+//        --script also takes the captions (.srt, .vtt, .ass) or a voiceover text: only the words said or shown are checked, not the timings
 //   node scripts/facts.mjs --cite facts.md                              on-screen source lines and a description source list
 // Fact sheet: a markdown table whose first column is the claim, then sources (URLs or "Author, Title, Year"), then kind and notes:
 //   | Claim | Source 1 | Source 2 | Kind | Note |
@@ -114,7 +115,12 @@ if (o.script) {
   const rows = readSheet(o.facts), sheet = rows.map(r => r.claim + ' ' + r.note).join(' \n ').toLowerCase();
   const norm = s => s.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d+(?:\.\d+)?)\s?(million|billion|thousand)\b/g, (m, n, u) => String(Math.round(+n * { thousand: 1e3, million: 1e6, billion: 1e9 }[u])));
   const sheetN = norm(sheet);
-  const text = fs.readFileSync(o.script, 'utf8').split(/\r?\n/).filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
+  const raw = fs.readFileSync(o.script, 'utf8'), ext = path.extname(o.script).toLowerCase();
+  // captions: keep only the words (an index line, a timing line, an ASS header and its {\tags} are not claims)
+  const words = ext === '.ass' || ext === '.ssa' ? raw.split(/\r?\n/).filter(l => /^Dialogue:/i.test(l)).map(l => l.split(',').slice(9).join(',').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, ' '))
+    : ext === '.srt' || ext === '.vtt' ? raw.split(/\r?\n/).filter(l => l.trim() && !/^\d+\s*$/.test(l) && !/-->/.test(l) && !/^(WEBVTT|NOTE|STYLE|REGION)\b/.test(l)).map(l => l.replace(/<[^>]+>/g, ''))
+    : raw.split(/\r?\n/);
+  const text = words.filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
   const miss = [], seen = new Set();
   const add = (kind, v, line) => { const k = kind + v.toLowerCase(); if (seen.has(k)) return; seen.add(k); miss.push([kind, v, line.trim().slice(0, 90)]); };
   const lines = text.split('\n');

@@ -150,6 +150,8 @@ Honest uncertainty is more interesting than false certainty:
 
 ## Check before the script is final
 
+The fact check is never skipped. The script stage fails without `facts.md`; `light.mjs` checks the script before it voices anything; the watchdog runs `facts.mjs --script` itself on the script, and on the cut and the export against the words that go out (the captions, `.srt`, `.vtt` or `.ass`, or `sound/voiceover.txt`). Only a made-up story is not checked, and it says so everywhere: `project.mjs policy <folder> --kind fiction` (light mode: `--kind fiction`). A story that names real people, places or events still keeps those on a fact sheet.
+
 1. `node scripts/facts.mjs --check facts.md` shows no problems.
 2. `node scripts/facts.mjs --script script.txt --facts facts.md` finds nothing missing.
 3. Every quote is word for word from the original.
