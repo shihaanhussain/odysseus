@@ -5,7 +5,7 @@ Read this when the maker asks which free or open-source tool to use, when `ways.
 Licences and prices change; these were checked on the date in `scripts/fresh.json` ("Free tool licences"). Check the official page before telling a company it is free for them.
 
 <!-- contents -->
-**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
+**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · wrong-nebula tools · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
 <!-- /contents -->
 
 ## A method guide for each tool
