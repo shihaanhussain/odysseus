@@ -16,6 +16,21 @@ From a frame-by-frame study of 19 Ricks Clips Shorts (about 33,000 frames), shar
 
 `node scripts/flight.mjs film.mp4` measures all of these on a preview, before the full render. When it fails, add story actions, people reacting, background life and foreground objects for the camera to glide past. Moving the camera more is not the fix. Our measurement uses block matching in JavaScript, not the study's optical flow, so treat a NEAR as a borderline. For reference, our approved Odyssey Short scored 28 % dead frames and a new composition every 2.8 s. It is a slower inked explainer, so this bar is for the continuous-flight style, not every film.
 
+## Long form: the 12 to 19 minute bar
+
+The targets above are for Shorts. A long "What if YOU..." saga (`guides/script.md`, "Long form") breathes: it holds still on purpose at the bottom and speeds up in the action. Measured on four long hits with vidIQ (2026-12-16):
+
+| Measure | Target |
+|---|---|
+| Cuts a minute, action scenes | 18 to 24 |
+| Cuts a minute, story scenes | 12 to 15 |
+| Cuts a minute, quiet scenes (the bottom, the aftermath) | 8 to 10 |
+| The camera moving | about 65 % of the time (55 to 75): slow pushes and drifts, locked off in the quiet |
+| Narrator | 120 to 160 words a minute of speech |
+| Pauses | none over 0.3 s, except planned ones: the music drops for 0.5 to 1.5 s before a big line, with room tone under it |
+
+Write the scenes in `scenes.txt`, one a line: `0:00-0:35 action cold open`, `4:10-6:40 quiet the bottom`. Then `node scripts/pace.mjs film.mp4 --long --scenes scenes.txt --words film.mp4.transcript.json` judges every scene of 20 s or more against its band (one cut either way allowed), measures how often the whole frame moves (all four quarters of it, four times a second), and reads the narrator's pace from the transcript. The Shorts rules for still stretches and a rehook every 15 s give way to these bands. List the planned pauses in `pauses.txt` (`7:42.0-7:43.1=music drop before "you let go"`): `soundcheck.mjs --pauses pauses.txt` passes each one only with room tone under it, and the watchdog reads the file by itself.
+
 ## Seven motion layers: stack at least four in every shot, always A or D, plus F and G
 
 A. The story action: the character does what the narrator says, on that word. B. The face changes with the meaning every 0.3 to 0.8 s. C. The body sways and fidgets. D. Other people react. E. Props and effects: sparks, pours, smoke, glints. F. Background life that is always on: water, weather, flames, clocks, birds, crowds. G. Depth: foreground objects slide past the lens.

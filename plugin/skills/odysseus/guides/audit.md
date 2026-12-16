@@ -97,7 +97,7 @@ node scripts/wobblecheck.mjs film.mp4 --planned film.planned.json --skip 0.66-0.
 ```sh
 node scripts/delivercheck.mjs film.mp4 --seconds <planned length>      # decodes to the end, right length, sound in sync, true peak after encoding
 ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,r_frame_rate,width,height:format=duration film.mp4
-ffmpeg -i film.mp4 -af "silencedetect=n=-40dB:d=0.3" -f null -        # no silence over 0.3 s = no awkward pauses
+ffmpeg -i film.mp4 -af "silencedetect=n=-40dB:d=0.3" -f null -        # no silence over 0.3 s = no awkward pauses (soundcheck.mjs checks it; a planned pause in --pauses passes only with room tone under it)
 ffmpeg -i film.mp4 -af "ebur128=framelog=quiet:peak=true" -f null -    # about -14 LUFS, true peak about -1 dBFS
 node scripts/frames.mjs film.mp4 --sheet flags.jpg                     # again on the final: overlays and grading can add flashes
 node scripts/pace.mjs film.mp4                                          # freezes, holds, silent motion

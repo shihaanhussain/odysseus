@@ -61,7 +61,7 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 - [ ] The Short and the long form are both checked for every note.
 
 ## F. Sound
-- [ ] No awkward pause: no air, breath and music dip together ("Monsters didn't slow him down. … Three words did" had 0.46 s of air plus a breath). No silence over 0.3 s, and no music dip in a gap.
+- [ ] No awkward pause: no air, breath and music dip together ("Monsters didn't slow him down. … Three words did" had 0.46 s of air plus a breath). No silence over 0.3 s, and no music dip in a gap, except a planned pause: listed in pauses.txt with what it is for, 0.5 to 1.5 s, room tone under it (soundcheck.mjs --pauses).
 - [ ] The music intensity matches the beat (the whirlpool-or-monster choice needs intense music).
 - [ ] Every big beat has its sound under the voice: Zeus's thunder before the arrow, roars, splashes, crunch.
 - [ ] Every name is said right, checked by ear. A wrong one is re-voiced and spliced, and the voice length is unchanged.

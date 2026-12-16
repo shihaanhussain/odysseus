@@ -167,6 +167,8 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 | Video essay (essay) | Pro | Arguments and analysis |
 | What is, what could be (sparkline) | Pro | Talks, pitches, causes. See `sparkline-what-is-what-could-be`. |
 
+A "What if YOU..." video of 12 to 19 minutes takes the saga shape below ("Long form: the 12 to 19 minute saga, second person"), with the modern arc's loops inside each chapter.
+
 Not sure? For a short, use **modern-arc**. For a how or why video, **explainer-curve**. For a story with a person, **three-act**. For an advert, **pas**.
 
 ### Odysseus picks the techniques
@@ -245,6 +247,21 @@ Studied frame by frame on 2026-12-10 (a 54.6 s TikTok podcast clip teaching the 
 - a close that does not open the next loop on the same or the next line, except on the last line.
 
 Each line is one short sentence, about 2.5 s. Use the maker's own true chain of facts, never an invented one about a real person.
+
+### Long form: the 12 to 19 minute saga, second person
+
+The arcs above are built for Shorts. A long "What if YOU..." video is a saga with the viewer as its hero, told in the second person ("you wake up, and the weight is still there"). The shape below comes from four hits studied with vidIQ on 2026-12-16 (100x gravity, 1,000-pound weights, an IQ ladder, two people left on Earth). Their pace numbers are in `guides/flight.md`, "Long form".
+
+1. **Cold open, 25 to 40 s.** Jump ahead to the climax: the worst moment or the last push, cut short before it resolves. It ends on the title as a question card set inside the world (carved in the wall, written on the gym's whiteboard), not a flat title.
+2. **The spine: a countdown or day cards.** "Day 1", "Day 40", "6 hours left". A card at every turn, so the viewer always knows how far in they are and how much is left. Three at least.
+3. **The worst loss at about a third.** The thing the viewer was sure would save them is taken away. It lands between a quarter and two fifths of the way in.
+4. **The bottom, with long holds.** The quietest stretch: few cuts, the camera still, the music dropped to room tone for planned pauses before the hardest lines (`soundcheck.mjs --pauses`).
+5. **The climb: the longest act.** Small wins and setbacks, each a beat. It runs longer than the set-up, the fall and the bottom.
+6. **A real-speed ending and one question.** The last shot plays at normal speed with no music swell; the narrator asks the viewer one thing ("Would you have pressed it?"). One question, then stop.
+
+The triple hook still opens the cold open, Chekhov's gun still holds across the whole saga (a plant in minute 2 pays off in minute 14), and every chapter keeps the modern arc's loops inside it.
+
+**Marks and the check.** Mark the script `[COLD OPEN]`, `[TITLE: What if you ...?]`, `[DAY 1]` or `[COUNTDOWN: 6 hours left]` for each card, `[LOSS]`, `[BOTTOM]`, `[CLIMB]` and `[END]`. `node scripts/script.mjs --check script.txt --story --long` times it at 140 words a minute (or `--pace` in words a second) and fails when: it runs under 12 or over 19 minutes; a mark is missing or out of order; the cold open is not 25 to 40 s; the title is not a question; the loss falls outside 25 to 42 %; the climb is not the longest act; there are fewer than 3 cards; "you" comes up less than once in 60 words; or the last three lines ask the viewer nothing.
 
 ### Five things every story needs online
 

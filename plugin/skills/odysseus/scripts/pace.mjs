@@ -4,8 +4,16 @@
 // and shot lengths that are all the same, plus the cheap versions of craft: motion without anticipation or
 // follow-through, flat even light, and motion with no sound. Exit code 1 when something needs fixing.
 import './oops.js'; // plain-English errors
-import fs from 'fs'; import { spawnSync } from 'child_process'; import { need } from './browser.mjs'; import { pace } from './plan.js';
-const f = process.argv[2]; if (!f) { console.error('node pace.mjs sheet.json   or   node pace.mjs film.mp4'); process.exit(1) } need(f);
+import fs from 'fs'; import { spawnSync } from 'child_process'; import { need } from './browser.mjs'; import { pace } from './plan.js'; import { spectrum, shift } from './phase.js';
+const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; }, LONG = argv.includes('--long');
+// Long form (12 to 19 minutes, guides/flight.md "Long form"): node pace.mjs film.mp4 --long --scenes scenes.txt [--words film.mp4.transcript.json]
+//   scenes.txt, one scene a line: "0:00-0:35 action cold open" (from-to, then action, story or quiet, then any note).
+//   Cuts a minute by scene: action 18-24, story 12-15, quiet 8-10 (one cut either way allowed; scenes under 20 s are not judged).
+//   The camera moving about 65 % of the time (55 to 75): all four quarters of the frame move (a pan, push or drift), 4 times a second.
+//   The narrator at 120 to 160 words a minute of speech (gaps over 2 s, music alone, left out). The Shorts rules for still
+//   stretches and a rehook every 15 s give way to these bands: a long film holds on purpose.
+const LONG_BANDS = { action: [18, 24], story: [12, 15], quiet: [8, 10] }, CAMERA = [55, 75], WPM = [120, 160];
+const f = argv[0]; if (!f) { console.error('node pace.mjs sheet.json   or   node pace.mjs film.mp4'); process.exit(1) } need(f);
 const say = bad => { console.log(bad.length ? 'FIX\n- ' + bad.join('\n- ') : 'passes'); process.exitCode = bad.length ? 1 : 0 };
 if (f.endsWith('.json')) say(pace(JSON.parse(fs.readFileSync(f, 'utf8'))));
 else {
@@ -33,6 +41,53 @@ else {
   else for (const m of au.matchAll(/silence_start: ([\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)) { const a = +m[1], b = +m[2]; if (!still.some(([x, y]) => x <= a + .5 && y >= b - .5)) bad.push('silent motion from ' + a.toFixed(1) + ' s to ' + b.toFixed(1) + ' s: the picture moves but nothing is heard') }
   const len = clear.slice(1).map((t, i) => t - clear[i]);
   for (let i = 0; i + 5 <= len.length; i++) { const w = len.slice(i, i + 5); if (Math.max(...w) / Math.min(...w) < 1.15) { bad.push('shots ' + (i + 1) + ' to ' + (i + 5) + ' are all about the same length: vary the rhythm'); break } }
+  if (LONG) {
+    // a long film holds still on purpose (the bottom, the quiet scenes): the Shorts rules for stills and rehooks give way to the bands
+    for (let k = bad.length - 1; k >= 0; k--) if (/^(dead stretch|no cut or big change)/.test(bad[k])) bad.splice(k, 1);
+    longForm(bad, clear.slice(1, -1), d, run);
+  }
   console.log(d.toFixed(1) + ' s, ' + (clear.length - 1) + ' clear cuts (average ' + (d / (clear.length - 1)).toFixed(1) + ' s), ' + (cuts.length - 1) + ' picture changes in all. Rehooks are words and motion craft (anticipation, arcs, follow-through) is drawing: check both by eye and ear against the sheet.');
   say(bad);
+}
+
+function longForm(bad, cuts, d, run) {
+  const sec = s => String(s).split(':').reduce((a, b) => a * 60 + +b, 0), sf = opt('scenes');
+  let scenes = [];
+  if (sf) {
+    if (!fs.existsSync(sf)) { console.error('No scenes list at ' + sf); process.exit(1) }
+    for (const [i, l] of fs.readFileSync(sf, 'utf8').split(/\r?\n/).entries()) {
+      const s = l.trim(); if (!s || s.startsWith('#')) continue;
+      const m = s.match(/^([\d:.]+)\s*-\s*([\d:.]+)\s+(action|story|quiet)\b\s*(.*)$/i);
+      if (!m) { console.error(`${sf} line ${i + 1}: "${s}" is not "0:00-0:35 action|story|quiet note"`); process.exit(1) }
+      scenes.push({ a: sec(m[1]), b: sec(m[2]), type: m[3].toLowerCase(), note: m[4] });
+    }
+  } else { scenes = [{ a: 0, b: d, type: 'story', note: 'whole film (no --scenes list: judged as one story scene)' }]; bad.push('no scene list: write scenes.txt ("0:00-0:35 action cold open", one scene a line) so each scene is judged against its own band') }
+  const rows = [];
+  for (const s of scenes) {
+    const m = (s.b - s.a) / 60, n = cuts.filter(t => t > s.a + .25 && t < s.b - .25).length, [lo, hi] = LONG_BANDS[s.type], rate = n / m;
+    if (s.b - s.a < 20) { rows.push(`${s.type} ${s.a}-${s.b} s: ${n} cuts (under 20 s, not judged)`); continue }
+    rows.push(`${s.type} ${s.a}-${s.b} s: ${rate.toFixed(1)} cuts a minute (band ${lo}-${hi})`);
+    if (n < lo * m - 1 || n > hi * m + 1) bad.push(`${s.type} scene ${s.a}-${s.b} s${s.note ? ' (' + s.note + ')' : ''}: ${rate.toFixed(1)} cuts a minute, the band is ${lo} to ${hi}: ${n < lo * m ? 'cut more often' : 'hold longer'}`);
+  }
+  // the camera: frames 0.25 s apart, four 128 px quarters each matched by phase correlation; it moves when every quarter does
+  const q = spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-i', f, '-vf', 'fps=4,scale=256:256:flags=area,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 }).stdout, P = 256 * 256, k = Math.floor((q?.length || 0) / P);
+  const quarter = (j, qx, qy) => { const o = new Uint8Array(128 * 128); for (let y = 0; y < 128; y++) o.set(q.subarray(j * P + (qy * 128 + y) * 256 + qx * 128, j * P + (qy * 128 + y) * 256 + qx * 128 + 128), y * 128); return spectrum(o, 0, 128) };
+  let moving = 0, judged = 0;
+  for (let j = 1; j < k; j++) {
+    const t0 = (j - 1) / 4, t1 = j / 4; if (cuts.some(c => c > t0 - .05 && c <= t1 + .05)) continue;
+    const sh = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => shift(quarter(j - 1, x, y), quarter(j, x, y)));
+    if (sh.some(s => s.peak < .05)) continue; // a quarter changed too much to match (a flash, an effect): not judged
+    judged++; if (sh.every(s => Math.hypot(s.x, s.y) > .3)) moving++;
+  }
+  const cam = judged ? 100 * moving / judged : 0;
+  rows.push(`camera moving ${cam.toFixed(0)} % of the time (band ${CAMERA[0]}-${CAMERA[1]}, about 65)`);
+  if (judged && (cam < CAMERA[0] || cam > CAMERA[1])) bad.push(`the camera moves ${cam.toFixed(0)} % of the time, the long-form band is ${CAMERA[0]} to ${CAMERA[1]} (about 65): ${cam < CAMERA[0] ? 'add slow pushes and drifts to the held shots' : 'lock off more shots, the quiet and the bottom above all'}`);
+  const wf = opt('words') || (fs.existsSync(f + '.transcript.json') ? f + '.transcript.json' : null);
+  if (wf) {
+    let W = []; try { const t = fs.readFileSync(wf, 'utf8'), j = JSON.parse(t.slice(t.search(/[[{]/))); W = (j.words || j.WORDS || j).map(w => [+(w.start ?? w.s), +(w.end ?? w.e)]).filter(([a, b]) => isFinite(a) && isFinite(b)) } catch { }
+    let talk = 0; for (let i = 0; i < W.length; i++) talk += W[i][1] - W[i][0] + (i + 1 < W.length && W[i + 1][0] - W[i][1] <= 2 ? W[i + 1][0] - W[i][1] : 0);
+    const wpm = talk ? W.length / (talk / 60) : 0; rows.push(`narrator ${wpm.toFixed(0)} words a minute (band ${WPM[0]}-${WPM[1]})`);
+    if (W.length >= 20 && (wpm < WPM[0] || wpm > WPM[1])) bad.push(`the narrator speaks ${wpm.toFixed(0)} words a minute, the long-form band is ${WPM[0]} to ${WPM[1]}: ${wpm < WPM[0] ? 'tighten the read' : 'slow the read, or let the music carry more'}`);
+  } else rows.push('narrator pace not measured: give --words (transcript.mjs writes film.mp4.transcript.json)');
+  console.log('Long form:\n  ' + rows.join('\n  '));
 }

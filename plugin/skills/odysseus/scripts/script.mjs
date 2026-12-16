@@ -4,6 +4,7 @@
 //   node scripts/script.mjs --method modern-arc --seconds 60 [--pace 2.5] [--no-hook]
 //   node scripts/script.mjs --director nolan --seconds 60     the director's own five beats after the hook (scripts/directors.json)
 //   node scripts/script.mjs --writer chekhov                  a writer's rules (scripts/crew.json); add to --check to run the measured ones
+//   node scripts/script.mjs --check script.txt --story --long   the 12 to 19 minute second-person saga: cold open, title question, countdown cards, loss at a third, the climb longest, a question to end
 //   node scripts/script.mjs --check script.txt --story     exit 2 while a story rule fails (Chekhov, story logic marks, bookend, info-dump, all-a-dream); used by the script stage and the watchdog
 //   node scripts/script.mjs --check script.txt --seconds 60 [--topic "word"] [--pace 2.5] [--raw raw.md]   raw.md = the maker's own notes or voice memo (default: raw.md beside the script)
 import './oops.js'; // plain-English errors
@@ -238,6 +239,34 @@ if (words.length >= 60 && sentences.length >= 4) {
   const told = spoken.match(/\b(felt|feels?|was|were|is|became|got)\s+(so\s+|very\s+)?(sad|happy|angry|scared|afraid|nervous|excited|terrified|lonely|jealous|anxious|furious|heartbroken|desperate|devastated)\b/gi) || [];
   if (told.length) ok(`Note: feelings named, not shown: ${[...new Set(told.map(t => t.toLowerCase()))].slice(0, 3).join('; ')}. Show it in a picture or an action instead.`);
   if (!/\b(before|until|deadline|countdown|running out|time left|left to|tonight|midnight|dawn|tomorrow|\d+\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?))\b/i.test(spoken)) ok('Note: no time limit said. If the story has one, say it early (a ticking clock).');
+}
+// Long form, second person (guides/script.md, "Long form: the 12 to 19 minute saga"), with --long: marks [COLD OPEN],
+// [TITLE: a question?], [DAY n] or [COUNTDOWN: x] cards, [LOSS], [BOTTOM], [CLIMB], [END]; timed at 140 words a minute.
+if (has('long')) {
+  const wpm = opt('pace') ? +opt('pace') * 60 : 140, at = {}, cards = []; let n = 0;
+  for (const l of lines) {
+    for (const m of l.matchAll(/\[(COLD OPEN|TITLE|LOSS|BOTTOM|CLIMB|END|DAY|COUNTDOWN)\b:?\s*([^\]]*)\]/gi)) { const k = m[1].toUpperCase(); if (k === 'DAY' || k === 'COUNTDOWN') cards.push(n); else if (!(k in at)) at[k] = { w: n, text: m[2].trim() }; }
+    if (!hear.length && (/^\s*(SEE|TEXT|#)/i.test(l) || /^\s*[A-Z][A-Z .,'()0-9-]+$/.test(l.trim()))) continue;
+    const said = hear.length ? (/\bHEAR:/i.test(l) ? l.replace(/.*\bHEAR:\s*/i, '') : '') : l;
+    n += said.replace(/\[[^\]]*\]/g, '').replace(/\b(SEE|TEXT):.*$/i, '').split(/\s+/).filter(w => /[a-z0-9]/i.test(w)).length;
+  }
+  const min = w => w / wpm, total = min(n), s = w => Math.round(min(w) * 60);
+  ok(`Long form: ${n} words, about ${total.toFixed(1)} minutes at ${wpm} words a minute`);
+  if (total < 12 || total > 19) story(`The saga runs about ${total.toFixed(1)} minutes; the long form is 12 to 19.`);
+  const miss = ['COLD OPEN', 'TITLE', 'LOSS', 'BOTTOM', 'CLIMB', 'END'].filter(k => !(k in at));
+  if (miss.length) story(`Missing saga marks: ${miss.map(k => '[' + k + ']').join(' ')}. The shape is cold open, title card, the countdown, the worst loss at a third, the bottom, the climb, the ending.`);
+  else {
+    const open = s(at.TITLE.w - at['COLD OPEN'].w);
+    if (open < 25 || open > 40) story(`The cold open runs about ${open} s before the title; it is 25 to 40 s, jumping ahead to the climax.`);
+    if (!/\?\s*$/.test(at.TITLE.text)) story(`The title card "${at.TITLE.text}" is not a question. It is the video's question, set in the world: "[TITLE: What if you ...?]".`);
+    const third = at.LOSS.w / n; if (third < 0.25 || third > 0.42) story(`The worst loss comes at ${Math.round(third * 100)} % of the saga; it lands at about a third (25 to 42 %).`);
+    if (!(at.LOSS.w < at.BOTTOM.w && at.BOTTOM.w < at.CLIMB.w && at.CLIMB.w < at.END.w)) story('The saga marks are out of order: [LOSS], then [BOTTOM], then [CLIMB], then [END].');
+    const acts = [['the set-up', at.TITLE.w, at.LOSS.w], ['the fall', at.LOSS.w, at.BOTTOM.w], ['the bottom', at.BOTTOM.w, at.CLIMB.w], ['the climb', at.CLIMB.w, at.END.w]].map(([k, a, b]) => [k, b - a]);
+    const big = acts.reduce((x, y) => y[1] > x[1] ? y : x); if (big[0] !== 'the climb') story(`The longest act is ${big[0]} (${big[1]} words), not the climb (${acts[3][1]}). The climb is the longest act.`);
+  }
+  if (cards.length < 3) story(`${cards.length} countdown or day cards ([DAY 1], [COUNTDOWN: 6 hours left]); the spine needs one at every turn, 3 at least.`);
+  const you = (spoken.match(/\b(you|your|you're|yours|yourself)\b/gi) || []).length; if (you < words.length / 60) story(`"You" ${you} times in ${words.length} words: the saga is told in the second person (what if YOU...), so the viewer is the hero.`);
+  const tail = sentences.slice(-3); if (!tail.some(x => /\?$/.test(x) && /\byou(r)?\b/i.test(x))) story('The ending asks the viewer nothing. End at real speed on one question to them ("Would you have pressed it?").');
 }
 const slots = raw.match(/\[YOU:[^\]]*\]/gi) || [];
 if (slots.length) warn(`${slots.length} [YOU: ...] left open. Only the maker can answer these: ${slots.slice(0, 3).join(' ')}`);
