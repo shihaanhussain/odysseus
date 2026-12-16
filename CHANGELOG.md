@@ -1,5 +1,15 @@
 # Changelog
 
+## UNRELEASED-STOCK
+
+- **Foley from words** (`sounddesign.mjs make`): with earshot installed (free, offline, Python), every cue with no file is rendered from its words out of CC0 and public-domain recordings, with a catalog and a CC0 rights row; a sound earshot lacks is left for `find` (`guides/sound.md`).
+- **Every effect checked** (`sfxcheck.mjs`): silence, a click at the cut, clipping, DC offset, a gap inside the sound, a cut tail and lone clicks; on hits, a slow build-up or a second attack. `make` runs it on every take.
+- **Free effect libraries on demand** (`sounddesign.mjs kit get sfx-kit|plinkfx`): fetched once into the brain, never bundled, catalogued for `bind`; sfx-kit sounds land on their own sync points.
+- **Effects made full** (`sfxlayer.mjs`): a thin recording stacked on a thump, click and room tail; takes 20 to 40 cents apart; seamless loops on equal-power crossfades.
+- **B-roll for the whole script** (`stock.mjs lines`): every spoken line searched for what a camera could film, idea lines marked "draw it", a `{b-roll: ...}` note wins, nothing offered twice; `take L<line>.<n>`.
+- **More free sources** (`stock.mjs`): Prelinger films and Universal Newsreels, CC0 works from The Met and the Cleveland Museum of Art, NASA GIBS satellite views (`--sources gibs`), vibegif overlays (`--sources vibegif`). Public-domain archive items now read "Public domain" instead of "CC PUBLICDOMAIN".
+- **Guides:** real-instrument beds (XSXB-Band, wish-motion real-music), longer music prompts with starting points, and a codebase's history as footage with gource (`guides/sound.md`, `guides/editing.md`); the advisor knows earshot, sfx-kit and gource.
+
 ## 3.117.0
 
 - **Openverse sounds** (`stock.mjs`, source `openverse`; `sounddesign.mjs find`): millions of openly licensed sounds searched free, a preview saved and the licence and credit line written to the rights file. A whip, spiral, grid, glitch, film burn, light leak, page turn, cursor or zoom-through transition gets a sound cue of its own, a little before the cut; a cue already bound to the maker's library keeps its file (`guides/editing.md`).

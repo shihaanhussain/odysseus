@@ -164,6 +164,30 @@ I kept your letter close
 - **Sections:** `[Verse]`, `[Chorus]`, `[Bridge]`, `[Outro]` give the song a shape and bring the chorus back.
 - **No artist names:** models refuse or copy them; describe the sound instead. What to leave out goes in Suno's Exclude styles box, not in the prompt.
 - **Check it:** `node scripts/make.mjs --lint prompt.txt --model suno` (or `acestep`) flags missing sections, artist names, no tempo and no instruments. Keep the prompt on the song card (`music.mjs make` writes one).
+- **A longer prompt that shapes the track:** end the style line with `BPM: 72, Key: D minor`; give each section tag its bars, its instruments and its energy out of 10 (`[CHORUS] 8 bars, full drums, strings, energy 8`); write what enters when (`solo cello at 0:00 → piano at 0:15 → strings at 0:30`, three to five things a stretch); add a `NEGATIVE:` line ("no muddy low end, no harsh sibilance, no over-compressed dynamics").
+- **Starting points** (genre, what makes it, tempo): piano ballad, quiet verse to soaring chorus, 72 BPM; lo-fi, tape warmth and organic drums, 115 BPM; boom bap, vinyl crackle and jazzy piano, 88 BPM; trap, hard 808s and hi-hat rolls, 75 BPM; festival EDM, sidechained drops, 128 BPM; classic soul, live horns and organ, 95 BPM; smooth jazz, brushed drums and upright bass, 92 BPM; amapiano, log drum and maj9 piano, 115 BPM; drift phonk, half-time 140 with off-beat cowbell; cinematic trailer, one instrument building to full orchestra, 72 BPM.
+
+Built from: [naqashmunir21/awesome-suno-prompts](https://github.com/naqashmunir21/awesome-suno-prompts) (CC0); its paid packs and its prompts that name artists are left out.
+
+### Real instruments from code
+
+A bed played on real recorded instruments, written as notes, free: the samples are public-domain recordings, fetched only when used.
+
+- **Odysseus first:** `compose.mjs make` writes the notes and `score.mid`. For real players, take the MIDI to one of these, each installed only with the maker's yes:
+  - **XSXB-Band** (sparklecatta-lang/XSXB-Band, MIT; Node 22): a score of tracks and notes rendered headless to `mix.wav` and stems. It fetches each instrument it plays, about 1.5 GB if every instrument is used, all CC0 except its amp models (GPL-3.0, leave them off).
+  - **real-music** (wish-motion/skills, MIT; Python): harp, marimba, cello, piano and music box from the CC0 VCSL and VSCO-2-CE sets, with a hall and a "promo drop" (everything stops on one beat, the reverb hangs). The smallest useful set is harp, marimba and cello sustain, about 175 MB.
+- **What carries over:** pick the nearest recorded note, resample it to pitch, trim the silence before the attack, a few ms of human timing, then a hall. The bed goes under the voice with `mix.mjs` like any other.
+
+### Effects made full: layers, takes and loops
+
+A recording alone sounds thin and a stamped sound sounds cheap. `scripts/sfxlayer.mjs` does the three fixes sound designers make, with ffmpeg only.
+
+- `sfxlayer.mjs hit body.wav full.wav [--click]` stacks the recording (the body) on a low thump 12 dB under it, an optional 3 ms click laid right on the start (never a click then silence) and a short room tail.
+- `sfxlayer.mjs vary hit.wav takes/ --n 3` makes takes 20 to 40 cents apart for a cue heard more than once.
+- `sfxlayer.mjs loop rain.wav rain-loop.wav --seconds 8` makes a bed with no seam: two parts of the recording crossfaded on an equal-power curve, end into start.
+- Material is in the decay: wood dies fast, glass rings, steel rings longest. Loudness by kind: interface sounds about -20 LUFS, hits -15, explosions -14.
+
+Built from: [owoevan-dev/sfx-skill](https://github.com/owoevan-dev/sfx-skill) (MIT), the layer rules; ideas only from [maximilianfeix/plinkfx](https://github.com/maximilianfeix/plinkfx) (MIT code, CC0 sounds), its recipes and loudness per kind; [wish-motion/skills](https://github.com/wish-motion/skills) and [sparklecatta-lang/XSXB-Band](https://github.com/sparklecatta-lang/XSXB-Band) (MIT), real-instrument beds.
 
 Built from: [bitwize-music-studio/claude-ai-music-skills](https://github.com/bitwize-music-studio/claude-ai-music-skills) (CC0), [Vocaler-AI/music-skills](https://github.com/Vocaler-AI/music-skills) (MIT); ideas only: [mttkllr/suno-field-guide](https://github.com/mttkllr/suno-field-guide) (no clear licence).
 
@@ -272,6 +296,8 @@ The free first choice for a cue with no file. earshot (Leonxlnx/earshot, MIT) re
 1. Install once, only with the maker's yes (Python 3.12, about 350 MB with its libraries): `uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"`.
 2. `node scripts/sounddesign.mjs make sound/spots.json --project <folder>` renders every unbound cue into `assets/sounds/earshot/` with a catalog and a CC0 row on rights.md. Cues with the same words get different takes, so no stamp repeats.
 3. A cue earshot has no sound for, or whose take fails the check below, is left for `find` (Openverse) or the maker's library. Then `bind --library assets/sounds/earshot`.
+
+**Free libraries, fetched when needed.** `node scripts/sounddesign.mjs kit get sfx-kit` downloads wyzowl/sfx-kit (320 effects in 28 kinds, CC0, about 55 MB) into the brain (`~/.odysseus/sounds/`) once and writes its catalog; `kit get plinkfx` does the same for 303 game and interface sounds. Then `bind --library ~/.odysseus/sounds/sfx-kit`: each sfx-kit sound carries its own sync point (the frame its moment lands), which bind uses instead of guessing. Neither is ever bundled with Odysseus. soundza/soundkit's 250 CC0 recordings come one file at a time from soundza.com, only with the maker's yes.
 
 **Every effect file is checked** (`node scripts/sfxcheck.mjs <file or folder> [--hit]`, from earshot's model-free check): silent; a loud first or last sample (a click at the cut); clipping; DC offset; a gap of digital silence inside the sound; a cut tail (still dying away when it stops); a lone click. With `--hit`, impacts also fail a build-up over 100 ms or a second attack stacked on the first. `make` runs it on every take; run it on any downloaded or recorded effect too.
 

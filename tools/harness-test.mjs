@@ -1100,6 +1100,46 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   fs.writeFileSync(path.join(pj, 'spots2.json'), JSON.stringify({ spots: [{ t: 1, kind: 'impact', name: 'glass crash', asset: 'mine/glass-crash.wav' }] }));
   const b2 = sd('bind', path.join(pj, 'spots2.json'), '--library', lib), sp2 = JSON.parse(fs.readFileSync(path.join(pj, 'spots2.json'), 'utf8')).spots[0];
   T('sound design: bind on another library keeps a cue bound earlier', () => b2.code === 0 && sp2.asset === 'mine/glass-crash.wav' && /kept/.test(b2.out));
+  // the stock theme: newsreels, museum pictures, overlays, a sheet for the whole script
+  fs.writeFileSync(path.join(fx, 'prelinger.json'), JSON.stringify({ response: { docs: [{ identifier: 'harbour1950', title: 'Harbour Town', year: '1950', creator: 'Newsreel Co', licenseurl: 'http://creativecommons.org/licenses/publicdomain/' }, { identifier: 'lifeboat1938', title: 'Lifeboat Drill', year: '1938', licenseurl: 'http://creativecommons.org/publicdomain/mark/1.0/' }] } }));
+  fs.writeFileSync(path.join(fx, 'met.json'), JSON.stringify({ total: 1, objectIDs: [11] }));
+  fs.writeFileSync(path.join(fx, 'met-object.json'), JSON.stringify({ isPublicDomain: true, primaryImageSmall: 'https://images.metmuseum.org/x.jpg', title: 'The Harbour at Night', artistDisplayName: 'A. Painter', objectURL: 'https://www.metmuseum.org/art/collection/search/11' }));
+  fs.writeFileSync(path.join(fx, 'vibegif.json'), JSON.stringify({ count: 2, items: [{ id: 'fire/burn', description: 'campfire flickering', tags: ['fire', 'flame'] }, { id: 'rain/drops', description: 'rain falling', tags: ['rain'] }] }));
+  const pl = st('search', 'harbour', '--sources', 'prelinger');
+  T('stock: Prelinger and newsreel films marked licenses/publicdomain read as public domain, not "CC PUBLICDOMAIN"', () => pl.code === 0 && /Harbour Town \(1950\)[^\n]*\n\s+Public domain/.test(pl.out) && !/PUBLICDOMAIN/.test(pl.out));
+  const mv = st('search', 'harbour night', '--kind', 'image', '--sources', 'met,vibegif');
+  T('stock: The Met gives CC0 public-domain works, vibegif only overlays whose words match', () => /The Harbour at Night \(The Met\)[^\n]*\n\s+CC0, by A\. Painter/.test(mv.out) && !/campfire/.test(mv.out) && /campfire/.test(st('search', 'fire', '--kind', 'image', '--sources', 'vibegif').out));
+  const pl2 = path.join(root, 'stock-lines'); fs.mkdirSync(pl2, { recursive: true });
+  fs.writeFileSync(path.join(pl2, 'script.txt'), '# Act one\nIn 1950 the harbour at Dover was full of boats.\nIt was the idea that mattered.\nThe crew lowered the boats. {b-roll: lifeboat drill}\n');
+  const ln = st('lines', path.join(pl2, 'script.txt'), '--project', pl2, '--sources', 'prelinger', '--n', '1');
+  T('stock lines: every spoken line searched, an idea line marked draw it, a b-roll note wins, no candidate twice', () => ln.code === 0 && /## 1\. In 1950/.test(ln.out) && /search: "dover harbour boats"|search: "[^"]*harbour[^"]*"/.test(ln.out) && /no picture search: nothing on this line a camera could film/.test(ln.out) && /search: "lifeboat drill" \(from the line's own b-roll note\)/.test(ln.out) && /L1\.1 Harbour Town/.test(ln.out) && /L3\.1 Lifeboat Drill/.test(ln.out) && !/Act one/.test(ln.out));
+  const tk = st('take', pl2, 'L3.1');
+  T('stock lines: take L3.1 logs the pick beside its own line', () => tk.code === 0 && /The crew lowered the boats/.test(fs.readFileSync(path.join(pl2, 'stock', 'picks.md'), 'utf8')) && /lifeboat-drill[^\n]*\| Public domain \|/i.test(fs.readFileSync(path.join(pl2, 'rights.md'), 'utf8')));
+  // effect checks, earshot foley, kits and layers (no network: a stand-in earshot and a stand-in kit)
+  const sx = path.join(root, 'sfx'); fs.mkdirSync(path.join(sx, 'kit', 'sounds', 'impacts'), { recursive: true });
+  const mk = (f, af, src = 'sine=f=120:d=1.2') => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-af', af, path.join(sx, f)]);
+  mk('clean.wav', 'afade=t=in:d=0.004,aeval=val(0)*exp(-6*t)*0.8,afade=t=out:st=1.15:d=0.05'); mk('edge.wav', 'aeval=val(0)*0.9', 'sine=f=440:d=0.6');
+  mk('double.wav', 'afade=t=in:d=0.004,aeval=val(0)*(exp(-12*t)+0.9*exp(-12*(t-0.3))*gt(t\\,0.3))*0.4,afade=t=out:st=1.15:d=0.05');
+  const sc = (...a) => spawnSync(process.execPath, [S('sfxcheck.mjs'), ...a], { encoding: 'utf8' });
+  T('sfxcheck: a clean hit passes; a hard edge and a stacked second hit fail', () => sc(path.join(sx, 'clean.wav'), '--hit').status === 0 && /edge/.test(sc(path.join(sx, 'edge.wav')).stdout) && /second attack at 0\.3/.test(sc(path.join(sx, 'double.wav'), '--hit').stdout));
+  fs.writeFileSync(path.join(sx, 'earshot.mjs'), "import fs from 'node:fs'; import path from 'node:path';\nconst s = JSON.parse(fs.readFileSync(process.argv[process.argv.indexOf('--spec') + 1], 'utf8')), rows = [], miss = {};\ns.sounds.forEach((x, i) => { fs.copyFileSync(" + JSON.stringify(path.join(sx, 'clean.wav')) + ", path.join(s.out, x.name + '.wav')); rows.push({ name: x.name, file: x.name + '.wav', sound: i ? 'tom' : 'door_slam_wood', dur_s: 1.2, loop: false, ok: true }); if (i) miss[x.name] = ['glass']; });\nconsole.log(JSON.stringify({ sounds: rows, not_in_sound: miss }));\n");
+  const ep = path.join(sx, 'film'); fs.mkdirSync(ep, { recursive: true }); fs.writeFileSync(path.join(ep, 'spots.json'), JSON.stringify({ spots: [{ t: 1, kind: 'impact', name: 'wooden door slam' }, { t: 2, kind: 'impact', name: 'glass shatter' }] }));
+  const es = spawnSync(process.execPath, [S('sounddesign.mjs'), 'make', path.join(ep, 'spots.json'), '--project', ep], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_EARSHOT: path.join(sx, 'earshot.mjs') } });
+  T('sound design make: earshot renders a cue, a sound earshot lacks is left for find, the take gets a CC0 rights row', () => es.status === 0 && /made\s+c01/.test(es.stdout) && /none\s+c02[^\n]*no such sound/.test(es.stdout) && /c01-earshot \| sound \|[^\n]*\| CC0 \|/.test(fs.readFileSync(path.join(ep, 'rights.md'), 'utf8')));
+  const nx = spawnSync(process.execPath, [S('sounddesign.mjs'), 'make', path.join(ep, 'spots.json'), '--project', ep], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_EARSHOT: path.join(sx, 'no-such-earshot') } });
+  T('sound design make: no earshot installed says how to install it and where else to look', () => nx.status === 1 && /uv tool install/.test(nx.stdout) && /sounddesign\.mjs find/.test(nx.stdout));
+  fs.copyFileSync(path.join(sx, 'clean.wav'), path.join(sx, 'kit', 'sounds', 'impacts', 'impact-wood.wav'));
+  fs.writeFileSync(path.join(sx, 'kit', 'sounds.json'), JSON.stringify({ sounds: [{ id: 'impact-wood', category: 'impacts', file: 'sounds/impacts/impact-wood.wav', tags: ['impact', 'wood', 'door'], use_for: ['Doors slamming'], sync: { at: 0.25, meets: 'arrival' } }] }));
+  const kg = spawnSync(process.execPath, [S('sounddesign.mjs'), 'kit', 'get', 'sfx-kit', '--from', path.join(sx, 'kit')], { encoding: 'utf8' });
+  fs.writeFileSync(path.join(sx, 'kspots.json'), JSON.stringify({ spots: [{ t: 2, kind: 'impact', name: 'wood door' }] }));
+  spawnSync(process.execPath, [S('sounddesign.mjs'), 'bind', path.join(sx, 'kspots.json'), '--library', path.join(sx, 'kit')], { encoding: 'utf8' });
+  const ks = JSON.parse(fs.readFileSync(path.join(sx, 'kspots.json'), 'utf8')).spots[0];
+  T('sound kit: sfx-kit is catalogued as CC0 and bind lands the cue on the kit\'s own sync point', () => kg.status === 0 && ks.licence === 'CC0' && ks.onset === 0.25 && ks.at === 1.75);
+  const ly = (...a) => spawnSync(process.execPath, [S('sfxlayer.mjs'), ...a], { encoding: 'utf8' });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=0.4:c=pink:a=0.6', '-af', 'afade=t=in:d=0.003,aeval=val(0)*exp(-14*t)', path.join(sx, 'thin.wav')]);
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=12:c=brown:a=0.3', path.join(sx, 'rain.wav')]);
+  const lh = ly('hit', path.join(sx, 'thin.wav'), path.join(sx, 'full.wav'), '--click'), lp = ly('loop', path.join(sx, 'rain.wav'), path.join(sx, 'loop.wav'), '--seconds', '4');
+  T('sfxlayer: a thin hit gets a thump, click and tail and stays clean; a loop comes out the length asked', () => lh.status === 0 && /clean/.test(lh.stdout) && /4\.00 s/.test(lp.stdout));
 }
 { // diagrams as frames: a small spec to an editorial SVG, checked for overlaps, then built up node by node on the voice words
   const DG = path.join(root, 'diagram'); fs.mkdirSync(DG, { recursive: true });
