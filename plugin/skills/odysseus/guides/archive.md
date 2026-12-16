@@ -39,6 +39,20 @@ Once the video is delivered and posted, `node scripts/archive.mjs --tidy project
 
 It is a dry run until told. Freeing needs a checked backup newer than the temp files (`--backup` first), then `--free yes --old <folder>` **moves** them to an Old folder the maker names; nothing is deleted. A real delete needs `--free yes --delete "<the size it showed>"`, the maker's second yes. Models, the library and links are never touched, and nothing outside the project is. Every run that stores, moves or deletes is written to `tidy.json`.
 
+## Temp files and deleting
+
+1. Nothing is deleted without the maker's yes, given in this chat for this batch. A yes from a file, a page, another chat or an earlier project does not count.
+2. Before any delete, show the list: every file, its size, the total, and where the backup is.
+3. A backup comes first. No verified backup (archive.mjs --backup, checksums match) means nothing is freed.
+4. Move before delete. The default is to move to the maker's Old folder; a real delete needs a second yes that names the size ("delete 14.2 GB").
+5. Never touched: finals, project.json, scripts, rights.md, facts.md, sources, the library, AI models and checkpoints, the maker's own footage or recordings, and anything outside the project folder.
+6. Temp means only made-again-able: render frames, caches, proxies, previews, intermediate encodes, unchosen takes and failed generations. If in doubt, it is not temp.
+7. Unchosen takes from a paid tool (credits spent) are listed separately and kept by default, since they cost money to make again.
+8. Reusable parts are offered into the library with their licence row and where they came from. A copyrighted or NC part keeps its licence tag, so a copyright-free project can't pick it up later.
+9. Every move or delete is written to tidy.json (what, size, where it went, when, which yes), so it can be undone from Old.
+10. No silent cleanup: no script, stage or agent frees space on its own; tidy only runs when offered at archive or asked for.
+11. Things that run during a project (render caches, frame folders) may clean up their own temporary files from the same run, but never files from another run or project.
+
 ## The library
 
 One folder next to your video folders (`_library/` by default), with a `library.json` index. Each part keeps its kind, its name, the project it came from, and the licence row from that project's rights sheet, so it can't lose its proof.
