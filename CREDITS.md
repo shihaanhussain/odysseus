@@ -46,3 +46,4 @@
 **Cut-outs** (3.107.0, scripts/cutout.mjs) run rembg by Daniel Gatis (github.com/danielgatis/rembg, MIT) when the maker has installed it; nothing of it is bundled. **EffectCraft** (guides/tools/effectcraft.md) is described from its own agent guide and skill (github.com/storytold/effectcraft, Apache-2.0 or MIT), in our own words. **taste-skill** (github.com/leonxlnx/taste-skill, MIT) is named in the advisor only.
 
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
+- **Scale journeys (guides/scale.md, scripts/ladder.mjs):** ideas from Size of Space by LegendaCR (github.com/LegendaCR/size-of-space, MIT), itself inspired by Neal Agarwal's Size of Life: each thing beside the one before, a log-space zoom, compare mode with a point and a magnifier, units explained, music that grows with scale, camera-relative 64-bit positions. Written in our own words; no code or text from it is included.
