@@ -3043,5 +3043,40 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   refuse('pathtrace wrap: a page that is not a film is refused in one line', /is not a film page/, PT, 'wrap', path.join(dir, 'plain page.html'));
   T('pathtrace wrap: the render line has the film\'s own frame rate and size and a FILM_GPU form for this shell', () => { const q = spawnSync(process.execPath, [PT, 'wrap', path.join(dir, 'heart', 'film.html'), '--samples', '16'], { encoding: 'utf8' }), t = q.stdout; return q.status === 0 && /--fps \d+ --shape \d+x\d+/.test(t) && (process.platform === 'win32' ? /\$env:FILM_GPU = '1'; node/.test(t) && /set FILM_GPU=1 && node/.test(t) : /FILM_GPU=1 node/.test(t)) });
 }
+{ // the wrong-nebula tools as routes (stand-in programs), and our own render and animation checks
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const NB = path.join(root, 'nebula'), pj = path.join(NB, 'proj'); fs.mkdirSync(pj, { recursive: true }); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Gears' }));
+  const fake = path.join(NB, 'fake.mjs'); fs.writeFileSync(fake, "import fs from 'node:fs'; const a = process.argv.slice(2); if (a[0] === '--version' || a[0] === '--help') { console.log('tool 0.4.7'); process.exit(0) } if (process.env.FAKE_FAIL) { console.log('strict=FAIL'); process.exit(+process.env.FAKE_FAIL) } for (let k = 0; k < a.length; k++) if (a[k] === '--out' || a[k] === '--render') fs.writeFileSync(a[k + 1], 'x'); console.log('ran ' + a.join(' '));");
+  for (const [f, s] of [['gear.sculta', 'gear()'], ['scan.glb', 'glb'], ['walk.bd', 'biped_rig()']]) fs.writeFileSync(path.join(NB, f), s);
+  const nb = (a, e = {}) => { const q = spawnSync(process.execPath, [S('nebula.mjs'), ...a], { encoding: 'utf8', env: { ...process.env, ...e } }); return { code: q.status, out: q.stdout + q.stderr } };
+  const on = k => ({ ['ODYSSEUS_NEBULA_' + k]: fake }), out = f => path.join(NB, 'out', f);
+  const p1 = nb(['prop', path.join(NB, 'gear.sculta'), '--out', out('gear.glb'), '--step', '--project', pj], on('SCULTA'));
+  T('nebula prop: sculta writes the part, a STEP and a preview, each with a build record and a rights row naming GPL-3.0-or-later', () => p1.code === 0 && ['gear.glb', 'gear.step', 'gear.png', 'gear.glb.build.json'].every(f => fs.existsSync(out(f))) && /GPL-3\.0-or-later/.test(fs.readFileSync(path.join(pj, 'rights.md'), 'utf8')) && /final frames are rendered there/.test(p1.out));
+  const c1 = nb(['clean', path.join(NB, 'scan.glb'), '--out', out('ready.glb'), '--tris', '800'], on('HULLYEAH')), v1 = nb(['preview', out('ready.glb'), '--out', out('still.png'), '--sheet', '4view'], on('JOLTEON')), r1 = nb(['cycle', path.join(NB, 'walk.bd'), '--out', out('walk.glb')], on('BONEDRY'));
+  T('nebula clean, preview and cycle: hullyeah keeps the watertight assert and no hulls by default, jolteon renders on the CPU, bonedry runs strict with its 8-frame sheet', () => c1.code === 0 && /decimate\(tris=800\)[\s\S]*assert\(watertight\)/.test(c1.out) && /--no-hulls/.test(c1.out) && v1.code === 0 && /--backend cpu[\s\S]*--sheet 4view/.test(v1.out) && r1.code === 0 && /--deny-warnings/.test(r1.out) && fs.existsSync(out('walk-8f.png')));
+  const miss = ['prop', 'clean', 'preview', 'rig'].map((c, i) => nb([c, path.join(NB, ['gear.sculta', 'scan.glb', 'scan.glb', 'walk.bd'][i]), '--out', out('m' + i + '.glb')], { ['ODYSSEUS_NEBULA_' + ['SCULTA', 'HULLYEAH', 'JOLTEON', 'BONEDRY'][i]]: path.join(NB, 'not-here.exe') }));
+  T('nebula: each wrapper with its tool missing says how to install it and names the Blender route, no crash', () => miss.every(m => m.code === 1 && /is not installed[\s\S]*install[\s\S]*Blender route/.test(m.out) && !/at .*\.mjs:\d+/.test(m.out)));
+  const sf = nb(['prop', path.join(NB, 'gear.sculta'), '--out', out('bad.glb')], { ...on('SCULTA'), FAKE_FAIL: '3' });
+  T('nebula: a failed strict check stops with exit 2 and never asks to loosen it', () => sf.code === 2 && /strict checks failed[\s\S]*never loosen/.test(sf.out));
+  if (process.platform === 'win32') { // an npm .cmd shim in a folder with a space and an & runs through node, never through cmd.exe
+    const sh = path.join(NB, 'npm & bin'), js = path.join(sh, 'node_modules', 'sculta-3d', 'bin'); fs.mkdirSync(js, { recursive: true }); fs.copyFileSync(fake, path.join(js, 'sculta.mjs'));
+    fs.writeFileSync(path.join(sh, 'sculta.cmd'), '@ECHO off\r\n"%_prog%"  "%dp0%\\node_modules\\sculta-3d\\bin\\sculta.mjs" %*\r\n');
+    const w1 = nb(['prop', path.join(NB, 'gear.sculta'), '--out', out('a&b.glb')], { ODYSSEUS_NEBULA_SCULTA: path.join(sh, 'sculta.cmd') });
+    T('nebula: an npm .cmd shim runs its script through node, so a path with a space and an & neither breaks nor runs a command', () => w1.code === 0 && fs.existsSync(out('a&b.glb')) && /--scene/.test(w1.out));
+  }
+  const rc = (...a) => { const q = spawnSync(process.execPath, [S('rendercheck.mjs'), ...a], { encoding: 'utf8' }); return { code: q.status, out: q.stdout + q.stderr } };
+  const ff = (args, f) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...args, path.join(NB, f)]);
+  ff(['-f', 'lavfi', '-i', 'color=c=black:s=320x180', '-frames:v', '1'], 'black.png'); ff(['-f', 'lavfi', '-i', 'color=c=gray:s=320x180', '-vf', 'drawbox=x=100:y=40:w=120:h=100:c=white:t=fill', '-frames:v', '1'], 'prop.png');
+  ff(['-f', 'lavfi', '-i', 'color=c=gray:s=320x180', '-vf', 'drawbox=x=260:y=40:w=120:h=100:c=white:t=fill', '-frames:v', '1'], 'cut.png'); ff(['-f', 'lavfi', '-i', 'testsrc2=s=320x180:d=2'], 'clip.mp4');
+  const k1 = rc('frames', path.join(NB, 'black.png')), k2 = rc('frames', path.join(NB, 'prop.png'), '--subject'), k3 = rc('frames', path.join(NB, 'cut.png'), '--subject'), k4 = rc('frames', path.join(NB, 'clip.mp4')), k5 = rc('sheet', path.join(NB, 'clip.mp4'));
+  T('rendercheck: a blank frame and a subject cut by the edge fail, a framed prop and a lit clip pass, and the 8-frame sheet is written', () => k1.code === 2 && /BLANK/.test(k1.out) && k2.code === 0 && k3.code === 2 && /CUT/.test(k3.out) && k4.code === 0 && k5.code === 0 && fs.existsSync(path.join(NB, 'clip-8f.png')));
+  const blender = process.env.BLENDER || (process.platform === 'win32' && fs.existsSync('C:/Program Files/Blender Foundation') ? fs.readdirSync('C:/Program Files/Blender Foundation').sort().reverse().map(v => `C:/Program Files/Blender Foundation/${v}/blender.exe`).find(fs.existsSync) : spawnSync('which', ['blender'], { encoding: 'utf8' }).stdout.trim());
+  if (blender && fs.existsSync(blender)) {
+    fs.writeFileSync(path.join(NB, 'mk.py'), "import bpy, sys\nbpy.ops.wm.read_factory_settings(use_empty=True)\nsc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 2\nbpy.ops.mesh.primitive_cube_add(size=1, location=(0,0,0)); bpy.context.object.name = 'body'\nbpy.ops.mesh.primitive_cube_add(size=0.5, location=(5,0,0)); d = bpy.context.object; d.name = 'door'\nd.keyframe_insert('location', frame=1); d.location = (-15,0,0); d.keyframe_insert('location', frame=2)\nbpy.ops.mesh.primitive_cube_add(size=0.2, location=(0,3,0)); bpy.context.object.name = 'cup'\nbpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])\n");
+    spawnSync(blender, ['-b', '--python', path.join(NB, 'mk.py'), '--', path.join(NB, 't.blend')], { encoding: 'utf8', timeout: 120000 });
+    const a1 = rc('anim', path.join(NB, 't.blend'), '--pairs', 'body:door'), a2 = rc('anim', path.join(NB, 't.blend'), '--pairs', 'body:cup');
+    T('rendercheck anim: a door that skips clean through the body between two frames is caught between them; a cup beside it passes; a misspelled prop is a fault, not a silent pass', () => a1.code === 2 && /frame 1\.\d+: body passes through door/.test(a1.out) && a2.code === 0 && /no mesh named swrod/.test(rc('anim', path.join(NB, 't.blend'), '--hands', 'x', '--prop', 'swrod').out));
+  } else console.log('skip rendercheck anim: no Blender here');
+}
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

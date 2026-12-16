@@ -4,7 +4,9 @@
 
 **Licence and install.** Free and open source, GPL 3 or later: https://github.com/wrong-nebula/sculta. Use it as a tool only. Never copy its code, grammar or examples into Odysseus: GPL code inside Odysseus would force Odysseus under the same licence. It runs as a node package with a small WebAssembly engine and no GPU; install only after a yes.
 
-**How Claude drives it.** Write the part as a script (units, primitives, cuts, materials), run `eval --strict --scene --out part.glb --render part.png`, look at the four views, import the `.glb` into the shot's Blender file, then give it the film's materials and ink there.
+**How Claude drives it.** Write the part as a script (units, primitives, cuts, materials), then `node scripts/nebula.mjs prop part.sculta --out part.glb [--step] --project <folder>`: it runs `sculta eval --strict`, writes a preview beside the part, a STEP file with `--step` (for a maker who also prints or machines it), a build record and the rights.md row. Look at the views, import the `.glb` into the shot's Blender file, then give it the film's materials and ink there. `nebula.mjs check` says whether it is installed; `nebula.mjs install sculta` gives the steps (npm `sculta-3d`, version 0.4.7 checked 2026-12-16; it was called Forma before 0.4.6).
+
+**Its other commands.** `sculta render --out p.png --view quad` (front, side, top and three-quarter in one picture; also `iso`, `front` and the rest); `sculta lint --json --profile mechanical` (thin walls, loose parts, bad normals; `print` for a 3D print); `load("scan.glb") | decimate(ratio=0.5)` inside a script to thin a heavy mesh; `sculta-mcp`, an MCP server with four tools, when the host takes MCP servers. A strict check that fails exits 3 and writes nothing: fix the cause, never drop `--strict`.
 
 ## Method
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Strict checks on a render and on an animation, in our own code (the ideas come from wrong-nebula's jolteon and bonedry, MIT).
-//   node scripts/rendercheck.mjs frames <still.png | clip.mp4> [--fps 2] [--subject]
+//   node scripts/rendercheck.mjs frames <still.png | clip.mp4> [--fps 2] [--subject]   (every frame of a clip; --fps to sample)
 //       every frame: blank (no spread of light), exposure (median too dark or too bright, more than 55 % crushed black or 25 %
 //       blown white), and with --subject (a prop or character preview on a plain ground) the subject under 8 % of the frame or
 //       touching the edge. An 8-bit picture cannot hold a NaN pixel; a render that made NaNs shows them as black, caught above.
 //   node scripts/rendercheck.mjs sheet <clip.mp4> [--out sheet.png] [--frames 8]      the 8-frame contact sheet of a motion
-//   node scripts/rendercheck.mjs anim <shot.blend> [--frames 1-120] [--hands hand.L,hand.R --prop sword] [--pairs "body:table,body:door"]
-//       in Blender, every frame and half-frame: a twisting joint that collapses the skin (a triangle under 20 % of its rest area
-//       on more than 1.5 % of the mesh), two hands that miss the prop they hold (over 2 cm off its surface), and objects that
+//   node scripts/rendercheck.mjs anim <shot.blend> [--frames 1-120] [--hands hand.L,hand.R --prop sword [--rig <armature>]] [--pairs "body:table,body:door"]
+//       in Blender, every frame, and between frames as finely as the objects move: a twisting joint that collapses the skin (a triangle under 20 % of its rest area
+//       on more than 1.5 % of one bone's region), two hands that miss the prop they hold (over 2 cm off its surface), and objects that
 //       pass through each other between frames (swept collision). Exit 2 on any fault, with the frame.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -44,11 +44,11 @@ const W = 160;
 if (cmd === 'frames') {
   const still = /\.(png|jpe?g|webp|exr|tiff?)$/i.test(file), probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   const [w0, h0] = probe.stdout.trim().split(',').map(Number); if (!w0) die('ffmpeg cannot read ' + file);
-  const h = Math.max(2, Math.round(W * h0 / w0 / 2) * 2), r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, ...(still ? ['-frames:v', '1'] : ['-vf', `fps=${+o.fps || 2}`]), '-vf', `${still ? '' : `fps=${+o.fps || 2},`}scale=${W}:${h}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
+  const h = Math.max(2, Math.round(W * h0 / w0 / 2) * 2), r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, ...(still ? ['-frames:v', '1'] : []), '-vf', `${still || !o.fps ? '' : `fps=${+o.fps},`}scale=${W}:${h}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
   if (r.status) die('ffmpeg stopped: ' + String(r.stderr).trim().split('\n').pop());
   const size = W * h, frames = Math.floor(r.stdout.length / size); let bad = 0;
   for (let f = 0; f < frames; f++) { const px = Array.from(r.stdout.subarray(f * size, (f + 1) * size), v => v / 255), faults = judge(px, W, h, { subject: !!o.subject });
-    if (faults.length) { bad++; console.log(`${still ? 'still' : `${(f / (+o.fps || 2)).toFixed(1)} s`}: ${faults.join('; ')}`); } }
+    if (faults.length) { bad++; console.log(`${still ? 'still' : o.fps ? `${(f / +o.fps).toFixed(1)} s` : `frame ${f + 1}`}: ${faults.join('; ')}`); } }
   console.log(bad ? `${bad} of ${frames} frames failed the render checks.` : `${frames} frame${frames === 1 ? '' : 's'} checked: lit, exposed and framed.`);
   process.exit(bad ? 2 : 0);
 }
@@ -62,11 +62,12 @@ if (cmd === 'sheet') {
 if (cmd === 'anim') {
   const blender = process.env.BLENDER || [spawnSync(process.platform === 'win32' ? 'where' : 'which', ['blender'], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim(), ...(process.platform === 'win32' ? fs.existsSync('C:/Program Files/Blender Foundation') ? fs.readdirSync('C:/Program Files/Blender Foundation').sort().reverse().map(v => `C:/Program Files/Blender Foundation/${v}/blender.exe`) : [] : [])].find(p => p && fs.existsSync(p));
   if (!blender) die('Blender is needed for the animation checks and was not found (set BLENDER to its path).');
-  const py = fileURLToPath(new URL('./blender/animcheck.py', import.meta.url)), args = ['-b', file, '--python', py, '--', JSON.stringify({ frames: o.frames || '', hands: o.hands || '', prop: o.prop || '', pairs: o.pairs || '' })];
+  const py = fileURLToPath(new URL('./blender/animcheck.py', import.meta.url)), args = ['-b', file, '--python', py, '--', JSON.stringify({ frames: o.frames || '', hands: o.hands || '', prop: o.prop || '', rig: o.rig || '', pairs: o.pairs || '' })];
   const r = spawnSync(blender, args, { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 30 * 60e3 }), line = (r.stdout || '').split(/\r?\n/).find(l => l.startsWith('ANIMCHECK '));
   if (!line) die('Blender did not finish the animation checks: ' + String(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' '));
   const res = JSON.parse(line.slice(10)); for (const f of res.faults) console.log(`frame ${f.frame}: ${f.say}`);
-  console.log(res.faults.length ? `${res.faults.length} animation faults in ${res.checked} frames.` : `${res.checked} frames checked: skin keeps its volume, hands on the prop, nothing passes through anything.`);
+  if (!res.ran.length && !res.faults.length) die('Nothing to check: no skinned mesh, and no --hands/--prop or --pairs given.');
+  console.log(res.faults.length ? `${res.faults.length} animation faults in ${res.checked} frames and substeps (checks run: ${res.ran.join(', ') || 'none'}).` : `${res.checked} frames and substeps checked, all clean: ${res.ran.join(', ')}.`);
   process.exit(res.faults.length ? 2 : 0);
 }
 console.log('node scripts/rendercheck.mjs frames <still|clip> [--subject] | sheet <clip> [--frames 8] | anim <shot.blend> [--hands L,R --prop name] [--pairs "a:b"]');

@@ -43,6 +43,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | Melting: fingers, walls, tools that merge or warp | VFX supervisor |
 | A pop-in: a tool or object from nowhere | continuity assistant (make), props master (board) |
 | Floating: things that ignore gravity | stunt and physics (make) |
+| A joint that twists flat, hands that miss the prop they hold, a limb that passes through a table between two frames (3D) | stunt and physics (make), with `rendercheck.mjs anim` |
 | Fake contact: the tool does not touch the surface, the mark appears before it | continuity assistant; the shot brief's "Reject if" |
 | A pose snap: she suddenly poses or looks at the camera | dailies supervisor |
 | Liquid, cloth or debris that moves wrong | stunt and physics |

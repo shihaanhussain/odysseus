@@ -62,6 +62,21 @@ Model in Blender, animate and render in three.js. The characters, props and sets
 4. In `film.html`: load with `GLTFLoader`, play each action through an `AnimationMixer` driven from the film clock (`mixer.setTime(t)` in `film.draw(t)`), never the wall clock, so `render.mjs --parts` matches across pieces.
 5. Check a still at the hardest moment (`render.mjs --still`) beside the Blender render of the same frame before recording the whole film.
 
+## wrong-nebula tools
+
+Four small command-line tools from wrong-nebula, run through `node scripts/nebula.mjs`. **They feed the pipeline or check it; they never replace it.** Blender and three.js stay the pipeline and render every final frame. Each one writes its output beside a build record and, with `--project`, a rights.md row naming the tool and its licence. `nebula.mjs check` says which are installed, and nothing is installed without the maker's yes (`nebula.mjs install <tool>` prints the steps).
+
+| Tool | Licence | Use it for | Odysseus route |
+|---|---|---|---|
+| **sculta** | GPL-3.0 or later: run as a program, never copied in | A part that must be mechanically right (gears that mesh, a real thread, measured holes), as GLB for the scene and STEP for a maker who prints it | `nebula.mjs prop part.sculta --out part.glb [--step]` (`guides/tools/sculta.md`) |
+| **hullyeah** | MIT or Apache-2.0 | A scan, a splat mesh or an AI-made model cleaned before it enters Blender: welded, the loose bits dropped, holes filled, set on the ground, cut to a triangle budget, LODs, packed UVs, baked maps, collision hulls on request | `nebula.mjs clean in.glb --out ready.glb [--tris 1500] [--lods 0.5,0.25] [--hulls]` |
+| **jolteon** | MIT | A quick still or a 4-view or 6-turn contact sheet of a GLB on a machine with no graphics card, with strict checks (blank, exposure, subject out of frame) | `nebula.mjs preview model.glb --out still.png [--sheet 4view]` |
+| **bonedry** | MIT | A quick rig, a procedural walk or idle for a three.js film, or a 2D rig, with its 8-frame sheet and collision checks | `nebula.mjs rig walk.bd --out walk.glb` (also `cycle`) |
+
+**When not to:** a hero character (rig it in Blender with Rigify, `guides/blender.md`), the final picture of any shot, an inked or painted look, or a machine where Blender already does the job in minutes. jolteon has no ready-made download yet (it is built with Rust) and bonedry ships as release zips only: when either is missing, the Blender route does the job and nothing waits on it.
+
+**The same checks without the tools** (our own code, ideas from jolteon and bonedry): `node scripts/rendercheck.mjs frames <still or clip> [--subject]` refuses a blank frame, a frame crushed to black or blown to white, or a preview subject under 8 % of the frame or cut by its edge; `rendercheck.mjs sheet <clip>` makes the 8-frame contact sheet of a motion; `rendercheck.mjs anim <shot.blend> [--hands hand.L,hand.R --prop sword] [--pairs "body:table"]` checks every frame and half-frame in Blender for a twisting joint that collapses the skin, hands that miss the prop they hold, and objects that pass through each other between frames.
+
 ## Pick by machine and the timing test
 
 `node scripts/engines.mjs pick [--seconds 60 --fps 24 --budget 8 --look toon]` reads the graphics card and its memory (`local.mjs check` reads the same), the CPU and RAM, and suggests a render route with the reason: a strong card (NVIDIA, 12 GB or more) gets Cycles for finals; a mid card (6 GB or more, other discrete cards, Apple silicon) gets Eevee; a weak machine or none gets three.js (the hybrid route). A stylised look points to the hybrid route on any machine. It also says which heavy tools this machine cannot run (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB of video memory).
