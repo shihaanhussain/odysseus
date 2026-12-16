@@ -14,5 +14,9 @@
  "crt": "chromashift=cbh=2:crh=-2,drawgrid=w=iw:h=4:t=1:c=black@0.25,vignette=PI/5",
  "vhs": "gblur=sigma=0.8,chromashift=cbh=5:crh=-5,eq=saturation=1.2:contrast=0.95,noise=alls=10:allf=t,drawgrid=w=iw:h=4:t=1:c=black@0.12",
  "glow": "split[a][b];[b]gblur=sigma=14[c];[a][c]blend=all_mode=screen:all_opacity=0.45",
- "twos": "noise=alls=3:allf=u"
+ "twos": "noise=alls=3:allf=u",
+ "poster": "lutrgb=r='bitand(val,224)':g='bitand(val,224)':b='bitand(val,192)',noise=alls=4:allf=u",
+ "glitch": "rgbashift=rh=6:bh=-6:gv=2,noise=alls=6:allf=t,drawgrid=w=iw:h=3:t=1:c=black@0.1",
+ "lens": "lenscorrection=k1=-0.18:k2=0.03,vignette=PI/5",
+ "ntsc": "chromashift=cbh=3:crh=-3,gblur=sigma=1.2:sigmaV=0.3,eq=saturation=1.15,noise=alls=5:allf=t"
 }
