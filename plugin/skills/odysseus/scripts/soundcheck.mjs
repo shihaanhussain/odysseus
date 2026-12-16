@@ -1,23 +1,26 @@
 // The sound of a finished film, measured, not judged by ear: is it mastered, does the bed sit right, is there air under every shot,
 // do effects land often enough, and does anything clip.
 //   node scripts/soundcheck.mjs film.mp4 [--voice | --no-voice] [--words film.mp4.transcript.json] [--for youtube|reels|tiktok|podcast]
-//                                       [--json out.json] [--silent-ok]
+//                                       [--json out.json] [--silent-ok] [--pauses "12.3-13.4=music drop before 'gone'"]
 //   With a voice (default when a transcript with words is found): the music and effects are BLENDED under it. Measured in the gaps
 //     between words (where only the bed plays) against the words themselves: the bed sits 12 to 26 dB under the voice. Closer and it
 //     fights the words; further and it has dropped out.
 //   Without a voice (--no-voice): the music and effects LEAD. The bed must carry the master loudness itself, and never sag more
 //     than 10 LU below it for over 2 s.
 //   Always: integrated loudness within 1 LU of the platform target, true peak at or under its limit, no sample at full scale,
-//     no digital silence (under -60 dBFS for over 0.25 s: add room tone or air), sound hits (effects, accents) at least 4 per 10 s.
+//     no digital silence (under -60 dBFS for over 0.25 s: add room tone or air), sound hits (effects, accents) at least 4 per 10 s,
+//     no pause (the mix under -40 dB) over 0.3 s unless it is a planned pause in --pauses (a planned.mjs list: what it is for),
+//     at most 2 s, with room tone under it (middle -60 dB or louder, no 50 ms under -70): dead air fails even when planned.
 //   node scripts/soundcheck.mjs --effects effects.wav --against voice.wav      each effect's peak against this voice, before the mix:
 //     refused at over 1.5 dB above the voice (it shouts) or over 22 dB below it (nobody hears it). Aim: clicks and foley 14 under,
 //     whooshes 12 under, impacts 8 under, one joke hit 3 under. Levels from kurbaitaev/ghost-editor (MIT).
 // Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { readPlanned, plannedFor } from './planned.mjs';
 
 const argv = process.argv.slice(2);
-const file = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--words' && argv[argv.indexOf(a) - 1] !== '--for' && argv[argv.indexOf(a) - 1] !== '--json');
+const file = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--words' && argv[argv.indexOf(a) - 1] !== '--for' && argv[argv.indexOf(a) - 1] !== '--json' && argv[argv.indexOf(a) - 1] !== '--pauses');
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
 if (opt('effects')) {
   const fx = opt('effects'), vo = opt('against'); if (!vo || !fs.existsSync(fx) || !fs.existsSync(vo)) { console.error('node scripts/soundcheck.mjs --effects effects.wav --against voice.wav (the effects track alone, and the voice alone)'); process.exit(1); }
@@ -67,6 +70,20 @@ add('integrated loudness LUFS', Math.abs(I - TARGET[0]) <= 1, I, `${TARGET[0]} Â
 add('true peak dBTP', TP <= TARGET[1], TP, `<= ${TARGET[1]}`);
 add('samples at full scale', clipped === 0, clipped, '0');
 add('longest digital silence s', worstSilence <= 0.25, +worstSilence.toFixed(2), `<= 0.25 (room tone or air under every shot)${worstSilence > 0.25 ? `, at ${silenceAt.toFixed(1)} s` : ''}`);
+// pauses: the mix under -40 dB for over 0.3 s is an awkward pause (guides/audit.md). A planned pause (the music drops for
+// 0.5 to 1.5 s before a big line) passes only when it is listed with what it is for AND room tone stays under it: its middle 50 ms step
+// at -60 dB or louder and none under -70. Dead air (digital silence) fails even when planned.
+let planned = []; try { planned = readPlanned(opt('pauses')); } catch (e) { console.error(e.message); process.exit(1); }
+const pauses = []; { let s = -1; env.forEach((v, i) => { if (v < -40) { if (s < 0) s = i; } else { if (s >= 0 && (i - s) * hop / SR > 0.3) pauses.push([s, i]); s = -1; } }); if (s >= 0 && (env.length - s) * hop / SR > 0.3) pauses.push([s, env.length]); }
+const pauseBad = [], pauseOk = [];
+for (const [a, b] of pauses) {
+  const t0 = a * hop / SR, t1 = b * hop / SR, len = t1 - t0, p = plannedFor(planned, t0, t1, 0.1), lv_ = env.slice(a, b).sort((x, y) => x - y), floor = lv_[lv_.length >> 1], low = lv_[0], at_ = `${t0.toFixed(2)}-${t1.toFixed(2)} s`;
+  if (!p) pauseBad.push(`${at_}: ${len.toFixed(2)} s of near silence, not a planned pause (list it with --pauses "${t0.toFixed(1)}-${t1.toFixed(1)}=music drop before <the line>", with room tone under it, or close the gap)`);
+  else if (floor < -60 || low < -70) pauseBad.push(`${at_}: planned (${p.why}) but dead air under it (middle ${floor.toFixed(0)} dB, lowest ${low.toFixed(0)} dB): lay room tone under the drop`);
+  else if (len > 2) pauseBad.push(`${at_}: planned (${p.why}) but ${len.toFixed(1)} s long: a planned pause is 0.5 to 1.5 s`);
+  else pauseOk.push(`${at_} (${p.why}, room tone at ${floor.toFixed(0)} dB)`);
+}
+add('unplanned or dead pauses over 0.3 s', !pauseBad.length, pauseBad.length, `0${pauseOk.length ? `; ${pauseOk.length} planned with room tone` : ''}`);
 add('sound hits per 10 s', hitsPer10 >= 4, +hitsPer10.toFixed(1), '>= 4 (about 8 in a busy cartoon)');
 const at = t => { let lo = 0, hi = mom.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (mom[m][0] < t) lo = m + 1; else hi = m; } return mom[lo]?.[1] ?? -120; };
 if (voiced) {
@@ -88,6 +105,7 @@ if (voiced) {
 console.log(`${file}: ${dur.toFixed(1)} s, ${voiced ? 'with a voice: the bed is blended under it' : 'no voice: the bed leads'}. Loudness range ${LRA} LU.`);
 let fails = 0;
 for (const r of res) { if (!r.ok) fails++; console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name.padEnd(30)} ${String(r.val ?? '-').padStart(7)}   (target ${r.want})`); }
+for (const l of pauseBad.slice(0, 12)) console.log(`  pause ${l}`); for (const l of pauseOk) console.log(`  planned pause ${l}`);
 if (fails) console.log('\nFix: master with mix.mjs (loudness and peaks), lay room tone or air under every shot, add the small sounds the picture shows (footsteps, cloth, doors, set-downs) and an accent on each move; with a voice, keep the bed 12 to 26 dB down.');
 if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ file, voiced, I, TP, LRA, hits: hits.map(h => +h.toFixed(2)), results: res }, null, 1));
 process.exit(fails ? 2 : 0);

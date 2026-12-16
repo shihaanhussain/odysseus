@@ -13,6 +13,7 @@
 //   STOP   the camera stops for one frame in a move (a frame shown twice), even in a fast, busy shot
 //   JUMP   the camera moves about double for one frame (a frame missing)
 //   KICK   the camera nudges off its path for one frame (a clamp letting go, two eases meeting, a 1 px pop)
+//   LIGHT  a flag that is gone on locally normalised frames: a light pulsed (a glow, a lamp), nothing moved. Not a fault.
 // How: per frame pair inside a shot, shift x, y and zoom are fitted by least squares on the image gradients (Lucas-Kanade,
 // 240 px wide, blurred, a second pass that down-weights type and flicker), in pixels of the full frame. A smooth move changes
 // speed gradually, so each frame is compared with the median of its two neighbours each side (carried on in a line at a shot's
@@ -20,7 +21,7 @@
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
-import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js'; import { normalise, realCut } from './lightnorm.mjs';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 if (argv[0] === 'test') await selfTest();
 if (opt('source')) sourceMode();
@@ -36,20 +37,21 @@ const t = i => +(from + i / FPS).toFixed(2);
 // change and changed area per frame; a cut is a big change over a quarter of the frame or more
 const d = new Float64Array(n), area = new Float64Array(n);
 for (let i = 1; i < n; i++) { let s = 0, c = 0; for (let k = 0; k < mp; k++) { const a = Math.abs(M[i * mp + k] - M[(i - 1) * mp + k]); s += a; if (a > 24) c++; } d[i] = s / mp; area[i] = c / mp; }
-const cuts = [0]; for (let i = 1; i < n; i++) if (d[i] > 14 && area[i] > 0.25) cuts.push(i); cuts.push(n);
+const cuts = [0]; for (let i = 1; i < n; i++) if (d[i] > 14 && area[i] > 0.25 && realCut(j => M.subarray(j * mp, (j + 1) * mp), i, n, MW, MH)) cuts.push(i); cuts.push(n); // a light flare is not a cut (lightnorm.mjs)
 // motion from frame i-1 to i: [x, y, zoom at the frame edge], full-frame px. Gauss-Newton: frame i is sampled where the
 // current guess says each pixel went, the leftover difference refines the guess, 6 rounds; so moves of several px stay exact
-const bil = (o, x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, k = o + y0 * MW + x0;
-  return (M[k] * (1 - fx) + M[k + 1] * fx) * (1 - fy) + (M[k + MW] * (1 - fx) + M[k + MW + 1] * fx) * fy; };
-const fit = i => {
-  const oa = (i - 1) * mp, ob = i * mp; let p = [0, 0, 0];
+const bil = (B, x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, k = y0 * MW + x0;
+  return (B[k] * (1 - fx) + B[k + 1] * fx) * (1 - fy) + (B[k + MW] * (1 - fx) + B[k + MW + 1] * fx) * fy; };
+const frame = i => M.subarray(i * mp, (i + 1) * mp);
+const fit = (i, P = frame(i - 1), Q = frame(i)) => {
+  let p = [0, 0, 0];
   for (let it = 0; it < 6; it++) {
     let A11 = 0, A12 = 0, A13 = 0, A22 = 0, A23 = 0, A33 = 0, r1 = 0, r2 = 0, r3 = 0, used = 0;
     for (let y = 3; y < MH - 3; y += 1) for (let x = 3; x < MW - 3; x += 1) {
       const X = x + p[0] + p[2] * (x - cx), Y = y + p[1] + p[2] * (y - cy);
       if (X < 1 || Y < 1 || X > MW - 2 || Y > MH - 2) continue;          // gone out of frame: no evidence
-      const k = oa + y * MW + x, gx = (M[k + 1] - M[k - 1]) / 2, gy = (M[k + MW] - M[k - MW]) / 2;
-      const res = bil(ob, X, Y) - M[k], gz = gx * (x - cx) + gy * (y - cy), w = it > 1 ? 1 / (1 + (res / 4) ** 2) : 1;
+      const k = y * MW + x, gx = (P[k + 1] - P[k - 1]) / 2, gy = (P[k + MW] - P[k - MW]) / 2;
+      const res = bil(Q, X, Y) - P[k], gz = gx * (x - cx) + gy * (y - cy), w = it > 1 ? 1 / (1 + (res / 4) ** 2) : 1;
       A11 += w * gx * gx; A12 += w * gx * gy; A13 += w * gx * gz; A22 += w * gy * gy; A23 += w * gy * gz; A33 += w * gz * gz; r1 -= w * gx * res; r2 -= w * gy * res; r3 -= w * gz * res; used++;
     }
     const det = A11 * (A22 * A33 - A23 * A23) - A12 * (A12 * A33 - A23 * A13) + A13 * (A12 * A23 - A22 * A13); if (!det || used < mp / 4) return null;
@@ -76,16 +78,28 @@ for (let c = 0; c + 1 < cuts.length; c++) {
     const s = L(e), off = L(V[i].map((x, j) => x - e[j])); worst = Math.max(worst, off);
     if (off > Math.max(0.35, 0.1 * s) && i - last > 1) {
       last = i; const along = s > 0.35 ? V[i].reduce((q, x, j) => q + x * e[j], 0) / (s * s) : 1;
-      flags.push({ kind: along < .4 ? 'STOP' : along > 1.6 ? 'JUMP' : 'KICK', t: t(i), off, s });
+      flags.push({ kind: along < .4 ? 'STOP' : along > 1.6 ? 'JUMP' : 'KICK', t: t(i), off, s, i, a, z });
     }
   }
   if (z > a) shots.push(`${t(a)}s ${worst.toFixed(2)}`);
 }
+// the brightness-only test: a light that pulses (a glow, a lamp, a flash on a plane) changes the pixels without moving them,
+// and the fit above reads that as a nudge. Each flag is measured again on locally normalised frames (each pixel against the
+// mean and spread of the 11 x 11 px around it): smooth light changes cancel out there, an edge that really moved does not.
+// Gone there: LIGHT (a light change, not a camera fault). Still there: the flag stands. Learned on the What If YOU glass
+// preview (2026-12-16): a 0.9 s heartbeat glow (a point light and an emission plane) read as camera kicks.
+const norm = new Map(), N = j => { if (!norm.has(j)) norm.set(j, normalise(frame(j), MW, MH)); return norm.get(j); };
+for (const f of flags) {
+  const { i, a, z } = f, Vn = j => j >= a && j <= z && V[j] ? fit(j, N(j - 1), N(j)) : null, w = [-2, -1, 1, 2].map(k => Vn(i + k)).filter(Boolean), vi = Vn(i);
+  if (!vi || w.length < 2) continue;
+  const e = mid(w), s = L(e), off = L(vi.map((x, j) => x - e[j]));
+  if (off <= Math.max(0.35, 0.1 * s)) { f.light = off; f.kind = 'LIGHT'; }
+}
 const pf = opt('planned'), planned = plannedOrExit(pf);
-const isPlanned = f => !!plannedFor(planned, f.t), bad = flags.filter(f => !isPlanned(f));
+const isPlanned = f => !!plannedFor(planned, f.t), bad = flags.filter(f => f.kind !== 'LIGHT' && !isPlanned(f));
 console.log(`Camera path, worst one-frame break per shot (px of the full frame; flagged above 0.35 or 10 % of the speed): ${shots.join(', ')}`);
-console.log(`${n} frames, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
-for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame`);
+console.log(`${n} frames, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned${flags.some(f => f.kind === 'LIGHT') ? `, ${flags.filter(f => f.kind === 'LIGHT').length} light changes (gone on normalised frames: not motion)` : ''}.`);
+for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame${f.kind === 'LIGHT' ? ` (${f.light.toFixed(2)} px on normalised frames: the light changed, the camera did not)` : ''}`);
 if (bad.length) console.log('\nFix the move, never hide it with speed or a blend: find what changes course on that frame (a clamp, two eases meeting, a dropped or doubled frame) and render it again. --trace prints every frame\'s measured move.');
 process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)
 
@@ -158,10 +172,18 @@ async function selfTest() {
     if (!(r.code === 2 && /REAL SLIP/.test(r.out))) bad.push('a 1 px step against a clean source is a real slip:\n' + r.out);
     r = run(srcBad, '--source', srcBad, '--at', '1.0', '--span', '0.8');
     if (!(r.code === 2 && /IN THE SOURCE/.test(r.out))) bad.push('a fault in the source itself is sent back to the render:\n' + r.out);
+    // a heartbeat glow (two soft pulses in the middle of a pan) is a light change; the same pan with a 1.5 px kick still fails
+    const pulse = path.join(d, 'pulse.mp4'), kick = path.join(d, 'kick.mp4');
+    ffm('-loop', '1', '-framerate', '30', '-i', tex, '-vf', "crop=1280:720:x='400+4*n':y=200,scale=320:180:flags=area,format=gray,geq=lum='min(255,lum(X,Y)+45*exp(-((X-160)*(X-160)+(Y-90)*(Y-90))/4000)*(exp(-(N-30)*(N-30)/2)+exp(-(N-37)*(N-37)/2)))',format=yuv420p", '-t', '2', '-r', '30', '-c:v', 'libx264', '-crf', '12', pulse);
+    ffm('-loop', '1', '-framerate', '30', '-i', tex, '-vf', "crop=1280:720:x='400+4*n+if(eq(n,30),6,0)':y=200,scale=320:180:flags=area,format=yuv420p", '-t', '2', '-r', '30', '-c:v', 'libx264', '-crf', '12', kick);
+    r = run(pulse);
+    if (!(r.code === 0 && /LIGHT\s+1 s/.test(r.out))) bad.push('a glow pulse is a light change, not a camera kick:\n' + r.out);
+    r = run(kick);
+    if (!(r.code === 2 && /(JUMP|KICK)\s+1 s/.test(r.out) && !/LIGHT/.test(r.out))) bad.push('a real 1.5 px kick still fails:\n' + r.out);
     r = run(src, '--planned', '1.0');
     if (!(r.code === 1 && /no reason/.test(r.out))) bad.push('a bare planned time is refused:\n' + r.out);
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
   if (bad.length) { console.log('pathcheck self-test: FAILED\n' + bad.join('\n')); process.exit(2); }
-  console.log('pathcheck self-test: ok (misread proven against the source, real slip, fault in the source, bare planned time refused)');
+  console.log('pathcheck self-test: ok (misread proven against the source, real slip, fault in the source, glow pulse is LIGHT, real kick fails, bare planned time refused)');
   process.exit(0);
 }

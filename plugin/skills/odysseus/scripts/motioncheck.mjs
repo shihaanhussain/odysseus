@@ -7,10 +7,12 @@
 //   POP      1-4 frames after a cut, part of the frame (1-60 %) changes 4x+ the shot's normal and stays: the cast or a prop
 //            appears after the set (an empty set flashes first).
 //   FREEZE   3+ identical frames inside a moving stretch.
+//   LIGHT    a cadence or a big change that is brightness only (a glow pulsing on a beat, a lamp flaring): gone on locally
+//            normalised frames (lightnorm.mjs), so not a fault and not a cut. Printed, never counted.
 // Planned moments (a flash or light change on a strike word, a slow-motion hold) go in planned.json, each with what was
 // checked (planned.mjs; a bare time is refused); a flag within 0.15 s of one is accepted. Exit 2 when anything unplanned is found. Needs ffmpeg. Learned on Ramayana Part 1 (2026-12-09):
 // grain stepping on 3s flickered the whole film and passed a full-frame flash check, a 1 fps sheet and a 12-frame caption check.
-import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { realCut, normalise, normChange } from './lightnorm.mjs'; import { spawnSync } from 'node:child_process';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/motioncheck.mjs film.mp4 [--planned planned.json] [--json out.json]'); process.exit(1); }
 const W = 216, H = 384, N = W * H, FPS = +(opt('fps') || 30), from = +(opt('from') || 0);
@@ -22,7 +24,7 @@ for (let i = 1; i < n; i++) { let s = 0, c = 0; const o = i * N, p = o - N; for 
 const diff = (x, y) => { let s = 0; for (let k = 0; k < N; k += 3) s += Math.abs(b[x * N + k] - b[y * N + k]); return s / (N / 3); };
 const med = a => { const s = [...a].filter(Number.isFinite).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 const t = i => +(from + i / FPS).toFixed(2);
-const cuts = [0]; for (let i = 1; i < n; i++) if (d[i] > 14 && area[i] > 0.25) cuts.push(i); cuts.push(n);
+const cuts = [0]; for (let i = 1; i < n; i++) if (d[i] > 14 && area[i] > 0.25 && realCut(j => b.subarray(j * N, (j + 1) * N), i, n, W, H)) cuts.push(i); cuts.push(n); // a light flare is not a cut (lightnorm.mjs)
 const flags = [];
 for (let c = 0; c + 1 < cuts.length; c++) {
   const a = cuts[c], z = cuts[c + 1], shot = Array.from(d.slice(a + 1, z)), normal = med(shot.slice(5));
@@ -43,7 +45,12 @@ for (let c = 0; c + 1 < cuts.length; c++) {
     for (const p of [2, 3, 4]) {
       const ph = Array.from({ length: p }, (_, q) => med(seg.filter((_, i) => (i % p) === q)));
       const hi = Math.max(...ph), rest = med(ph.filter(x => x !== hi).concat(ph.length === 2 ? [Math.min(...ph)] : []));
-      if (rest > 0 && hi > rest * 1.5 && hi - rest > 0.4) { flags.push({ kind: 'CADENCE', t: t(w), note: `every ${p}th frame changes ${(hi / rest).toFixed(1)}x the others (${hi.toFixed(2)} vs ${rest.toFixed(2)}): a layer steps on ${p}s` }); break; }
+      if (rest > 0 && hi > rest * 1.5 && hi - rest > 0.4) {
+        // a light that pulses on a beat steps the brightness only: on normalised frames (lightnorm.mjs) the cadence is gone
+        const nf = j => normalise(b.subarray(j * N, (j + 1) * N), W, H), nd = Array.from({ length: FPS }, (_, i) => w + i >= 1 ? normChange(nf(w + i - 1), nf(w + i)) : 0);
+        const nph = Array.from({ length: p }, (_, q) => med(nd.filter((_, i) => (i % p) === q))), nhi = Math.max(...nph), nrest = med(nph.filter(x => x !== nhi).concat(nph.length === 2 ? [Math.min(...nph)] : []));
+        if (!(nhi > nrest * 1.5 && nhi - nrest > 0.4)) { flags.push({ kind: 'LIGHT', t: t(w), note: `every ${p}th frame changes ${(hi / rest).toFixed(1)}x the others, but only in brightness (${(nhi / (nrest || 1)).toFixed(1)}x on normalised frames): a light pulsing, not a layer stepping` }); break; }
+        flags.push({ kind: 'CADENCE', t: t(w), note: `every ${p}th frame changes ${(hi / rest).toFixed(1)}x the others (${hi.toFixed(2)} vs ${rest.toFixed(2)}): a layer steps on ${p}s` }); break; }
     }
   }
 }
@@ -51,7 +58,7 @@ for (let c = 0; c + 1 < cuts.length; c++) {
 const merged = []; for (const f of flags.sort((x, y) => x.t - y.t)) { const l = merged.findLast(m => m.kind === f.kind); if (l && f.t - l.to <= 1) { l.to = f.t; l.count++; } else merged.push({ ...f, to: f.t, count: 1 }); }
 const pf = opt('planned'), planned = plannedOrExit(pf);
 const isPlanned = f => !!plannedFor(planned, f.t, f.to);
-const bad = merged.filter(f => !isPlanned(f));
+const bad = merged.filter(f => f.kind !== 'LIGHT' && !isPlanned(f));
 console.log(`${n} frames, ${cuts.length - 2} cuts. ${merged.length} motion flags, ${bad.length} unplanned.`);
 for (const f of merged) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t}${f.to > f.t ? '-' + f.to : ''} s${f.count > 1 ? ` (${f.count}x)` : ''}: ${f.note}`);
 const by = k => bad.filter(f => f.kind === k).length;
