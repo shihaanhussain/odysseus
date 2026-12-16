@@ -7,6 +7,8 @@
 //   node scripts/loop.mjs next <channel> --trend 1                      the next one from a saved trend (see trend)
 //   node scripts/loop.mjs next <channel> --from <video> [--as sequel|keep|repackage|retell|reboot]   the follow-up the after-release call asked for (default: that call)
 //   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300] [--conv 2.1] [--spent 40] [--earned 120]  [--url <the post link>]
+//        --from meta --meta-id <ad, ad set or campaign id>: a paid Facebook/Instagram ad's spend, impressions, click rate, conversions
+//        and purchase value read from Meta (opt-in; META_ADS_ACCESS_TOKEN with only ads_read, so nothing can be changed or spent)
 //   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
 //   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
 //   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
@@ -217,7 +219,19 @@ if (cmd === 'next') {
 if (cmd === 'result') {
   const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');
   const r = { date: today(), ...(at ? { at } : {}) }; for (const k of ['views', 'retention', 'stayed', 'ctr', 'likes', 'comments', 'shares', 'subs', 'watch', 'conv', 'spent', 'earned']) if (str(k)) r[k] = +str(k).replace(/[,%$£€]/g, '');
-  if (str('note')) r.note = str('note'); if (str('url')) p.url = str('url'); if (Object.keys(r).length < 3 && str('url')) { W(path.join(d, 'project.json'), p); console.log(`Saved the post link for ${path.basename(d)}: a stats tool can now fetch its numbers.`); process.exit(0); } if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
+  if (str('from') === 'meta') { // a paid Facebook/Instagram ad's own numbers, read only (guides/loop.md, "Paid ad results from Meta")
+    const id = str('meta-id') || p.metaId, tok = process.env.META_ADS_ACCESS_TOKEN, fx = process.env.ODYSSEUS_META_FIXTURE;
+    if (!id) die('Name the ad, ad set or campaign: --meta-id <its id from Ads Manager> (saved for next time)');
+    if (!tok && !fx) die('Set META_ADS_ACCESS_TOKEN to a token with only the ads_read permission (it can read results, never change or spend). Never paste it into a chat.');
+    let j; if (fx) j = JSON.parse(fs.readFileSync(fx, 'utf8')); else { // the token goes in a header, never in the address, so no log ever holds it
+      const res = await fetch(`https://graph.facebook.com/v26.0/${encodeURIComponent(id)}/insights?fields=spend,impressions,clicks,ctr,actions,action_values&date_preset=maximum`, { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(20000) });
+      j = await res.json().catch(() => ({})); if (!res.ok) die(`Meta answered ${res.status}: ${String(j.error?.message || '').replace(tok, '[token]').slice(0, 160)}`); }
+    const m = (j.data || [])[0]; if (!m) die('Meta has no results for that id yet.');
+    const act = (a, re) => (a || []).filter(x => re.test(x.action_type)).reduce((s, x) => Math.max(s, +x.value || 0), 0), got = act(m.actions, /purchase|lead|complete_registration/), clicks = +m.clicks || 0;
+    Object.assign(r, { views: +m.impressions || 0, ctr: +(+m.ctr || 0).toFixed(2), spent: +(+m.spend || 0).toFixed(2), ...(clicks ? { conv: +(100 * got / clicks).toFixed(2) } : {}), ...(act(m.action_values, /purchase/) ? { earned: act(m.action_values, /purchase/) } : {}), note: [str('note'), 'from Meta Ads (read only); views = impressions'].filter(Boolean).join('; ') });
+    p.metaId = id;
+  }
+  if (str('note') && !r.note) r.note = str('note'); if (str('url')) p.url = str('url'); if (Object.keys(r).length < 3 && str('url')) { W(path.join(d, 'project.json'), p); console.log(`Saved the post link for ${path.basename(d)}: a stats tool can now fetch its numbers.`); process.exit(0); } if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');
   p.results = [...(p.results || []).filter(x => !at || x.at !== at), r]; W(path.join(d, 'project.json'), p);
   console.log(`Logged ${at || 'a result'} for ${path.basename(d)}: ${Object.entries(r).filter(([k]) => !['date', 'at'].includes(k)).map(([k, v]) => k + ' ' + v).join(', ')}`);
   if (p.channel) { const c = path.resolve(d, p.channel), { F, P } = writeFormula(c), v = F.vs.find(x => x.d === d);
