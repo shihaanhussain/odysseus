@@ -6,6 +6,7 @@
 - **Names said one way everywhere.** `translate.mjs --terms words.srt --to es` lists every name and key word said more than once in terms.json, to decide once per language; `--check` refuses a cue that says it another way, and lists the ones not decided yet.
 - **Three-pass translation.** `translate.mjs --passes` writes a sheet with the time and the characters that fit for every cue: a literal pass, then what reads wrong, then the native line. `--apply` puts the native lines in, only once all three are written.
 - **A dubbed line that runs long is squeezed or stretched within limits.** It may start up to `--lead 0.25` s early into the pause before (never over the line before), then be sped up to `--fast 1.15` (1.3 at most); `--slow 0.9` slows a line far short of its subtitle. Past that it says how many words to cut, as before. Ideas from VideoLingo (Apache-2.0); no code taken.
+- **Review fixes.** An early start never runs over the line before as it is heard; a stretched line never runs past its room. Cues never overlap and a folded-back word never makes one longer than 7 s. Untimed WhisperX words (numbers) are kept and whisper.cpp full stops stay on their word. A two-line native pass is read whole; Chinese, Japanese and Korean lines break by letters. "I'm" is no name, and --terms no longer runs when given beside --passes, --apply, --sheet or --split.
 
 ## UNRELEASED-VOICE
 

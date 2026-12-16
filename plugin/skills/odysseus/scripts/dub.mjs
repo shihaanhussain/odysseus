@@ -56,14 +56,15 @@ export function limitsOf(o = {}) {
   return { fast: num('fast', FAST, 1, 1.3, 'how much faster a line may be said'), slow: num('slow', 1, 0.9, 1, 'how much slower a short line may be said'), lead: num('lead', 0.25, 0, 0.5, 'how many seconds early a line may start') };
 }
 export function fit(cues, secs, end, lim = limitsOf()) {
+  let heard = 0; // where the line before really ends: it may have run on into the pause after its subtitle
   return cues.map((c, i) => {
-    const after = (i + 1 < cues.length ? cues[i + 1].start - 0.08 : Math.max(c.end, end ?? c.end)) - c.start, prev = i ? cues[i - 1].end + 0.08 : 0, said = secs[i];
+    const after = (i + 1 < cues.length ? cues[i + 1].start - 0.08 : Math.max(c.end, end ?? c.end)) - c.start, prev = i ? Math.max(cues[i - 1].end, heard) + 0.08 : 0, said = secs[i];
     let shift = 0, room = Math.max(0.1, after);
     if (said > room) { shift = Math.max(0, Math.min(lim.lead, c.start - prev, said - room)); room += shift; } // squeeze: start a little early first
-    const k = said / room; if (k > 1) return { room, shift, speed: Math.min(k, lim.fast), over: k > lim.fast ? k : 0 };
+    const k = said / room; if (k > 1) { const speed = Math.min(k, lim.fast); heard = c.start - shift + said / speed; return { room, shift, speed, over: k > lim.fast ? k : 0 }; }
     // stretch: a line far shorter than its own subtitle is slowed toward it, within the limit
-    const own = c.end - c.start, slowTo = said && lim.slow < 1 && said < own * 0.8 ? Math.max(lim.slow, said / (own * 0.9)) : 1;
-    return { room, shift, speed: slowTo, over: 0 };
+    const own = c.end - c.start, slowTo = said && lim.slow < 1 && said < own * 0.8 ? Math.min(1, Math.max(lim.slow, said / (own * 0.9), said / room)) : 1;
+    heard = c.start - shift + (said || 0) / slowTo; return { room, shift, speed: slowTo, over: 0 };
   });
 }
 const tooLong = (c, i, f, lim = limitsOf()) => `line ${i + 1}: ${Math.round((f.over - 1) * 100)}% too long for its ${f.room.toFixed(1)} s; cut about ${Math.max(1, Math.ceil(c.text.split(/\s+/).length * (1 - lim.fast / f.over)))} of its words ("${c.text.slice(0, 50)}")`;
@@ -182,7 +183,7 @@ function join(o) {
     // what came out, measured, not assumed
     const d2 = dur(out), l2 = lufs(out), bad = []; if (Math.abs(d2 - D) > 0.15) bad.push(`it is ${d2.toFixed(2)} s, the film ${D.toFixed(2)} s`); if (Math.abs(l2 - want) > 2) bad.push(`its loudness is ${l2} LUFS, not ${want.toFixed(1)}`);
     const quick = fits.filter(f => f.speed > 1.001).length, early = fits.filter(f => f.shift > 0.01).length, slowed = fits.filter(f => f.speed < 0.999).length;
-    fs.writeFileSync(out.replace(/\.\w+$/, '.dub.md'), [`# Dub: ${path.basename(out)}`, '', `Language: ${lang || 'not given'}. Voice: ${book.engine || 'clips made elsewhere'}. Under it: ${over ? 'the original, quiet (voice-over)' : o.bed ? path.basename(o.bed) : 'the original with its voice lifted out (Demucs); listen for leftovers of the old voice'}.`, `Length ${d2.toFixed(2)} s (film ${D.toFixed(2)}), ${l2} LUFS${keep ? ', the original sound kept as track 2' : ''}.`, '', '- [ ] A native speaker listened to it once, start to end', '- [ ] Words on screen still in the old language: cover and redo them (dub.mjs cover, captions.mjs), or leave them on purpose', '- [ ] AI voice labelled where the platform asks (rights.mjs --disclose)', '', '| Line | Starts | Room | Said in | Speed |', '|---|---|---|---|---|', ...cues.map((c, i) => `| ${i + 1} | ${c.start.toFixed(2)} | ${fits[i].room.toFixed(2)} | ${secs[i].toFixed(2)} | ${fits[i].speed.toFixed(2)} |`), ''].join('\n'));
+    fs.writeFileSync(out.replace(/\.\w+$/, '.dub.md'), [`# Dub: ${path.basename(out)}`, '', `Language: ${lang || 'not given'}. Voice: ${book.engine || 'clips made elsewhere'}. Under it: ${over ? 'the original, quiet (voice-over)' : o.bed ? path.basename(o.bed) : 'the original with its voice lifted out (Demucs); listen for leftovers of the old voice'}.`, `Length ${d2.toFixed(2)} s (film ${D.toFixed(2)}), ${l2} LUFS${keep ? ', the original sound kept as track 2' : ''}.`, '', '- [ ] A native speaker listened to it once, start to end', '- [ ] Words on screen still in the old language: cover and redo them (dub.mjs cover, captions.mjs), or leave them on purpose', '- [ ] AI voice labelled where the platform asks (rights.mjs --disclose)', '', '| Line | Starts | Room | Said in | Speed |', '|---|---|---|---|---|', ...cues.map((c, i) => `| ${i + 1} | ${(c.start - fits[i].shift).toFixed(2)} | ${fits[i].room.toFixed(2)} | ${secs[i].toFixed(2)} | ${fits[i].speed.toFixed(2)} |`), ''].join('\n'));
     if (bad.length) { console.log(`The dub came out wrong: ${bad.join('; ')}`); return 2 }
     console.log(`Wrote ${out}: ${cues.length} lines, ${quick} sped up (${Math.round((lim.fast - 1) * 100)}% at most), ${early} started early (${lim.lead} s at most)${slowed ? `, ${slowed} slowed` : ''}, ${d2.toFixed(1)} s, ${l2} LUFS${keep ? ', original sound as track 2' : ''}.\nThe voice alone, for re-drawing a mouth to it: ${vo}\nTo do before posting: ${out.replace(/\.\w+$/, '.dub.md')}`); return 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
@@ -229,6 +230,7 @@ function test() {
   let f = fit(c, [2.5, 1], 6); ok(f[0].speed === 1 && !f[0].over, 'a line may use the pause after it'); f = fit(c, [3.2, 1], 6); ok(f[0].speed > 1 && f[0].speed <= FAST && !f[0].over, 'a little long is sped up'); ok(fit(c, [4, 1], 6)[0].over > FAST, 'far too long is refused'); ok(fit(c, [1, 1.9], 6)[1].speed === 1, 'the last line may run to the film\'s end');
   f = fit(c, [3.1, 1], 6); ok(f[0].shift > 0 && f[0].shift <= 0.25 && f[0].speed === 1, 'squeeze: a line a little long starts a little early before it is sped up');
   ok(fit(c, [1, 3.4], 6)[1].shift <= 4 - (2 + 0.08) + 1e-9, 'squeeze: never starts over the line before');
+  { const c3 = parse('1\n00:00:00,000 --> 00:00:01,000\na\n\n2\n00:00:01,500 --> 00:00:02,500\nb\n\n3\n00:00:03,000 --> 00:00:04,000\nc\n'), g = fit(c3, [1.42, 1.6, 0.5], 5); ok(c3[1].start - g[1].shift >= 1.42 + 0.08 - 1e-9, 'squeeze: never over the line before as it is heard, run-on included') }
   ok(fit(c, [4, 1], 6, limitsOf({ fast: '1.3' }))[0].over === 0 && fit(c, [4, 1], 6, limitsOf({ fast: '1.3' }))[0].speed <= 1.3, 'squeeze: --fast 1.3 lets a longer line fit');
   ok(fit(c, [0.5, 1], 6)[0].speed === 1 && Math.abs(fit(c, [0.5, 1], 6, limitsOf({ slow: '0.9' }))[0].speed - 0.9) < 1e-9, 'stretch: a short line is slowed only when asked, never below the limit');
   ok(throws(() => limitsOf({ fast: '1.6' }), /--fast/) && throws(() => limitsOf({ slow: '0.5' }), /--slow/) && throws(() => limitsOf({ lead: '2' }), /--lead/), 'squeeze and stretch limits are held');
