@@ -67,7 +67,7 @@ function overAt(y, m, d) { // m and d may be missing: the whole month, or the wh
 // what a Consent cell may be made of. Anything else in it makes the answer unclear, so a sentence nobody thought of is never a yes
 const THING = 'film|video|project|channel|series|reel|shorts?|ads?|campaign', LIMITS = new RegExp(`\\b(?:only (?:(?:for|in) )?(?:(?:this|the|her|his|their|my) )?(?:${THING}|face and voice|voice and face|face|voice)|(?:(?:this|the) (?:${THING})|face and voice|voice and face|face|voice) only)\\b`, 'g');
 const FINE = /\b(no (time |end )?(limits?|date)|no (expiry|restrictions?|payment|fee|charge|problem)|never expires|without (time )?limits?)\b/g;
-const KNOWN = new RegExp(`\\b(yes|signed|agreed|written|e-?mail|release|form|contract|agreement|consent|permission|message|text|phone|paper|letter|copy|scan|link|and|the|this|all|any|both|her|his|their|my|face|voice|photos?|pictures?|images?|body|sound|everything|name|likeness|${THING}|uses?|full|paid|unpaid)\\b`, 'g');
+const KNOWN = new RegExp(`\\b(yes|signed|agreed|written|e-?mail|release|form|contract|agreement|consent|permission|message|text|phone|paper|letter|copy|scan|link|e-?mailed|texted|sent|model|and|the|this|all|any|both|her|his|their|my|face|voice|photos?|pictures?|images?|body|sound|everything|name|likeness|${THING}|uses?|full|paid|unpaid)\\b`, 'g');
 const EMPTY = /^[\s,.;:()&+"'!/|✓✔–—-]*$/;
 const UNREAL = /\b(not (based on|of) (anyone|anybody|any (real )?person|a real (living )?person)( real)?|(not|no)( an?)? real( living)? (person|face|model)|not real|(no ?one|nobody) real|ai[- ](generated|made))\b/g;
 // what one Consent cell says: yes (a real person agreed), invented (nobody has this face), no (a no, a not yet, or a yes that has run out), or none
@@ -94,8 +94,10 @@ export function readAnswer(cell, name = '') {
     if (starts[at] > now) ahead = true; if (!range) { plain++; return m } at++; if (ends[at] <= now) over = true; return ' ';
   }); if (over) return 'no'; if (plain > 1 || ahead) return 'none';
   s = s.replace(/^[\s,.:;"'(✓✔–—-]+/, ''); const strong = /^(yes|signed|agreed)\b/.test(s), weak = /^(written|e-?mail|release)\b/.test(s) && (s.includes(D) || /\b(yes|agreed|signed|on file)\b/.test(s)); if (!strong && !weak) return 'none';
+  s = s.replace(new RegExp(`\\b(on|dated)\\s+(?=${D})`, 'g'), ' '); // signed on 2026-12-01
   s = s.replace(LIMITS, ' ').replace(new RegExp(`\\b(from|by) ${N}`, 'g'), ' ').replace(/\b(by (e-?mail|message|text|phone|paper|letter)|on (file|paper)|in writing)\b/g, ' ').replace(new RegExp(`\\b(for|in) (?=(this|the|all|any|both|her|his|their|my|face|voice|photos?|pictures?|${THING})\\b)`, 'g'), ' ');
-  return EMPTY.test(bare(s).replace(KNOWN, ' ')) ? 'yes' : 'none';
+  // a yes carries its date (when they said it, or until when): a bare yes is a note to ask, not a record
+  return EMPTY.test(bare(s).replace(KNOWN, ' ')) && ends.length ? 'yes' : 'none';
 }
 // a person's answer over all their rows, the weakest winning: no, then none (an empty or unclear cell), then yes or invented; absent when nobody has that name
 export function answerOf(project, name) {
