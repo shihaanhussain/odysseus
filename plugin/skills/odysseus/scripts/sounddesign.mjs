@@ -23,6 +23,11 @@
 //       the sound script, written before any sound is fetched: a bed per scene, then per cue its time, cause, place (near, far,
 //       behind a wall, on a phone), material, layer (place, contact, feeling or cut), priority (front, support, back) and the words
 //       said over it. Times read "pending alignment" until the real voice is lined up (--words).
+//   node scripts/sounddesign.mjs make spots.json --project <folder> [--only c03,c07]
+//       free foley from words, first choice when earshot is installed (Leonxlnx/earshot, MIT, Python, offline; it renders fresh
+//       takes from CC0 and public-domain recordings, no AI model): every cue with no file is rendered into
+//       <project>/assets/sounds/earshot/ with a catalog.json and a CC0 row on rights.md. A take earshot has no sound for, or
+//       that fails sfxcheck.mjs (clicks, cut tail, clipping; slow or double attack on a hit), is left for find. Then bind.
 //   node scripts/sounddesign.mjs find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07]
 //       every cue with no file yet (never bound, or "no match") is searched on Openverse (openly licensed sounds from Freesound,
 //       Jamendo, ccMixter and more; no key). The first result that is licensed for this film (CC0 first, then the shortest that
@@ -43,7 +48,7 @@ import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2), cmd = argv[0];
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
-const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] [--rebind] | verify spots.json film.mp4 [--tol 2]';
+const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | make spots.json --project <folder> [--only c03,c07] | find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] [--rebind] | verify spots.json film.mp4 [--tol 2]';
 // shared: mono samples, 10 ms levels in dB, where a file's hit starts
 const samples = (f, SR) => { const b = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout || Buffer.alloc(0); const n = Math.floor(b.length / 4); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 4)); };
 const levels = (S, SR) => { const h = Math.round(SR / 100), e = []; for (let i = 0; i + h <= S.length; i += h) { let s = 0; for (let k = 0; k < h; k++) s += S[i + k] * S[i + k]; e.push(10 * Math.log10(s / h + 1e-12)); } return e; };
@@ -213,6 +218,41 @@ if (cmd === 'script') {
   const out = opt('out') || path.join(path.dirname(f), 'sound', 'script.md'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, md.join('\n') + '\n');
   const n = scenes.reduce((a, s) => a + s.cues.length, 0), unsure = scenes.reduce((a, s) => a + s.cues.filter(c => pick(MAT, c.ctx + ' ' + c.what) === 'say which').length, 0);
   console.log(`Wrote ${out}: ${scenes.length} scene(s), ${n} cue(s)${aligned ? '' : ', times pending alignment'}.${unsure ? ` ${unsure} cue(s) need their material said.` : ''}`);
+  process.exit(0);
+}
+
+if (cmd === 'make') {
+  // free foley rendered from words by earshot (Leonxlnx/earshot, MIT; renders from CC0 and public-domain recordings, no model)
+  const sj = argv[1], proj = opt('project'); if (!sj || !fs.existsSync(sj) || !proj) { console.log(usage); process.exit(1); }
+  const P = JSON.parse(fs.readFileSync(sj, 'utf8')), only = (opt('only') || '').split(',').filter(Boolean);
+  const dir = path.resolve(proj, 'assets', 'sounds', 'earshot'); fs.mkdirSync(dir, { recursive: true });
+  const want = [], seeds = {};
+  for (const [i, s] of P.spots.entries()) {
+    s.id = s.id || 'c' + String(i + 1).padStart(2, '0');
+    if (s.kind === 'silence' || s.kind === 'music' || (s.asset && !s.match) || (only.length && !only.includes(s.id))) continue;
+    const words = String(s.search || s.name || s.what || '').replace(/\s+/g, ' ').trim(); if (!words) continue;
+    seeds[words] = (seeds[words] || 0) + 1; // the same words twice get two takes, never one stamp for both
+    want.push({ name: s.id, want: words.slice(0, 200), seed: seeds[words], ...(s.dur ? { dur: +s.dur } : {}), _s: s });
+  }
+  if (!want.length) { console.log('Every cue already has a file.'); process.exit(0); }
+  const spec = path.join(dir, 'spec.json'); fs.writeFileSync(spec, JSON.stringify({ format: 'wav', out: dir, sounds: want.map(({ _s, ...w }) => w) }, null, 1));
+  const ex = process.env.ODYSSEUS_EARSHOT || 'earshot', js = /\.m?js$/i.test(ex);
+  const r = spawnSync(js ? process.execPath : ex, [...(js ? [ex] : []), 'make', '--spec', spec, '--json'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.error || r.status !== 0) { console.log(`earshot did not run${r.error ? ' (' + r.error.code + ')' : ': ' + String(r.stderr || '').trim().split('\n').pop()}.\nInstall it once (Python 3.12, free, offline after): uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"\nOr find sounds on Openverse instead: node scripts/sounddesign.mjs find ${sj} --project ${proj}`); process.exit(1); }
+  let res = {}; try { res = JSON.parse(r.stdout) } catch { try { res = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch {} }
+  const rows = res.sounds || [], missing = res.not_in_sound || {}, { check, samples } = await import('./sfxcheck.mjs'), { addRights } = await import('./stock.mjs');
+  const cf = path.join(dir, 'catalog.json'), cat = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : { assets: [] };
+  let got = 0, out = 0;
+  for (const w of want) {
+    const row = rows.find(x => x.name === w.name), f = row && path.join(dir, row.file), s = w._s;
+    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: HIT.includes(s.kind) }); return F.length ? F[0] : '' })();
+    if (why) { out++; console.log(`none      ${w.name}  "${w.want}": ${why}`); continue; }
+    cat.assets = cat.assets.filter(a => a.id !== w.name).concat({ id: w.name, path: row.file, kind: row.loop ? 'bed' : 'sfx', tags: [...new Set([...(w.want.toLowerCase().match(/[a-z]{3,}/g) || []), ...String(row.sound).toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2)])], roles: [], category: s.kind || 'sfx', license: { id: 'CC0', credit: '' }, source: 'earshot render of ' + row.sound });
+    addRights(proj, `${w.name}-earshot`, { kind: 'sound', page: 'earshot render (github.com/Leonxlnx/earshot), from CC0 and public-domain recordings', licence: 'CC0', title: row.sound, author: 'earshot', source: 'earshot' });
+    got++; console.log(`made      ${w.name}  "${w.want}" -> ${row.file} (${row.sound}, ${row.dur_s} s)`);
+  }
+  fs.writeFileSync(cf, JSON.stringify(cat, null, 1));
+  console.log(`${got} sound(s) made, ${out} left for Openverse or a library. Next: node scripts/sounddesign.mjs bind ${sj} --library ${dir}`);
   process.exit(0);
 }
 
