@@ -27,10 +27,11 @@ if (cmd === 'hit') {
   // the layers start where the body starts (its first sample over a tenth of its peak), never before it
   const B = samples(body); let pk = 0; for (const v of B) pk = Math.max(pk, Math.abs(v)); const on = Math.round(B.findIndex(v => Math.abs(v) > pk / 10) / 48), dl = `adelay=${Math.max(0, on)}:all=1`;
   // the thump: 12 dB under the body, falling by about a third, gone in 0.3 s
-  L.push(`aevalsrc='0.25*sin(2*PI*${low}*(t-0.15*t*t/0.3))*exp(-t*12)':s=48000:d=0.35,${dl}[low]`);
-  if (opt('click', false)) L.push(`anoisesrc=d=0.003:c=pink:a=0.5:r=48000,bandpass=f=3000:w=2000,volume=12dB,afade=t=out:st=0.001:d=0.002,${dl}[clk]`);
+  L.push(`aevalsrc='0.25*sin(2*PI*${low}*(t-0.15*t*t/0.3))*exp(-t*12)':s=48000:d=0.6,afade=t=out:st=0.4:d=0.2,${dl}[low]`);
+  if (opt('click', false)) L.push(`anoisesrc=d=0.003:c=pink:a=0.5:r=48000,bandpass=f=3000:w=2000,volume=3dB,afade=t=out:st=0.001:d=0.002,${dl}[clk]`);
   const ins = ['[b]', '[low]', ...(opt('click', false) ? ['[clk]'] : [])];
-  const fc = `[0:a]aformat=sample_rates=48000:channel_layouts=mono[b];${L.join(';')};${ins.join('')}amix=inputs=${ins.length}:normalize=0,${tail > 0 ? `aecho=0.8:0.6:${Math.round(tail * 120)}:0.25,` : ''}afade=t=in:d=0.002,areverse,afade=t=in:d=0.15,areverse,alimiter=limit=0.89[o]`;
+  // the body's own cut end is smoothed and padded, so the mix never steps to silence where the recording stops
+  const fc = `[0:a]aformat=sample_rates=48000:channel_layouts=mono,areverse,afade=t=in:d=0.03,areverse,apad=pad_dur=0.5[b];${L.join(';')};${ins.join('')}amix=inputs=${ins.length}:normalize=0:duration=longest,${tail > 0 ? `aecho=0.8:0.6:${Math.round(tail * 120)}:0.25,` : ''}highpass=f=20,alimiter=limit=0.89,atrim=0:${(Math.max(B.length / 48000, 0.6 + on / 1000) + tail + 0.1).toFixed(3)},afade=t=in:d=0.002,areverse,afade=t=in:d=0.15,areverse[o]`;
   ff(['-i', body, '-filter_complex', fc, '-map', '[o]', '-ar', '48000', out]);
   console.log(`Layered: ${out} (body + low thump${opt('click', false) ? ' + click' : ''}${tail > 0 ? ' + room tail' : ''})`);
   process.exit(report(out));

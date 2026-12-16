@@ -279,7 +279,7 @@ if (cmd === 'make') {
   let got = 0, out = 0;
   for (const w of want) {
     const row = rows.find(x => x.name === w.name), f = row && path.join(dir, row.file), s = w._s;
-    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */ }); return F.length ? F[0] : '' })();
+    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */, loop: !!row.loop }); return F.length ? F[0] : '' })();
     if (why) { out++; console.log(`none      ${w.name}  "${w.want}": ${why}`); continue; }
     cat.assets = cat.assets.filter(a => a.id !== w.name).concat({ id: w.name, path: row.file, kind: row.loop ? 'bed' : 'sfx', tags: [...new Set([...(w.want.toLowerCase().match(/[a-z]{3,}/g) || []), ...String(row.sound).toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2)])], roles: [], category: s.kind || 'sfx', license: { id: 'CC0', credit: '' }, source: 'earshot render of ' + row.sound });
     addRights(proj, `${w.name}-earshot`, { kind: 'sound', page: 'earshot render (github.com/Leonxlnx/earshot), from CC0 and public-domain recordings', licence: 'CC0', title: row.sound, author: 'earshot', source: 'earshot' });
