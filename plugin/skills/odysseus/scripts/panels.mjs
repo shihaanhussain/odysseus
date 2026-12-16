@@ -65,7 +65,7 @@ export function place(P, lines, { rtl = false, fs: F } = {}) {
   }
   return { out, warn };
 }
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function balloons(o) {
   const pic = o._[1], { w: W, h: H } = size(pic); if (!o.lines) throw Error('--lines lines.json: [{ "panel": 1, "text": "...", "at": [x, y], "avoid": [[x, y, w, h]] }]');
   const { cols, rows } = grid(o.grid || '1x1'), P = Array.from({ length: cols * rows }, (_, i) => box(W, H, cols, rows, i + 1));
@@ -77,11 +77,11 @@ function balloons(o) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><image href="${esc(href)}" xlink:href="${esc(href)}" width="${W}" height="${H}"/>\n${g}\n</svg>\n`;
   fs.writeFileSync(svgOut, svg); console.log(`${out.length} balloons on ${path.basename(pic)}: ${path.resolve(svgOut)} (each balloon is its own group: edit the words in any text or SVG editor)`);
   for (const m of warn) console.log('  ' + m);
+  if (warn.length) process.exitCode = 2;
   if (o.pdf) { // print the lettered page to PDF with the browser Odysseus already uses (no Python)
     const html = svgOut.replace(/\.svg$/, '') + '.print.html'; fs.writeFileSync(html, `<!DOCTYPE html><style>@page{size:${W}px ${H}px;margin:0}body{margin:0}</style>${svg}`);
-    return import('./browser.mjs').then(({ findBrowser }) => { const b = findBrowser(); if (!b) throw Error('PDF needs Chrome, Edge or Chromium; the SVG is written'); const r = spawnSync(b, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${path.resolve(o.pdf)}`, pathToFileURL(path.resolve(html)).href], { encoding: 'utf8', timeout: 120000 }); fs.rmSync(html, { force: true }); if (!fs.existsSync(o.pdf)) throw Error('the browser did not write the PDF: ' + (r.stderr || '').trim().split('\n').pop()); console.log(`PDF: ${path.resolve(o.pdf)}`); });
+    return import('./browser.mjs').then(({ findBrowser }) => { fs.rmSync(o.pdf, { force: true }); const b = findBrowser(); if (!b) throw Error('PDF needs Chrome, Edge or Chromium; the SVG is written'); const r = spawnSync(b, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${path.resolve(o.pdf)}`, pathToFileURL(path.resolve(html)).href], { encoding: 'utf8', timeout: 120000 }); fs.rmSync(html, { force: true }); if (!fs.existsSync(o.pdf)) throw Error('the browser did not write the PDF: ' + (r.stderr || '').trim().split('\n').pop()); console.log(`PDF: ${path.resolve(o.pdf)}`); });
   }
-  if (warn.length) process.exitCode = 2;
 }
 
 if (process.argv[1] &&((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {

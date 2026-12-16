@@ -223,12 +223,19 @@ if (cmd === 'result') {
     const id = str('meta-id') || p.metaId, tok = process.env.META_ADS_ACCESS_TOKEN, fx = process.env.ODYSSEUS_META_FIXTURE;
     if (!id) die('Name the ad, ad set or campaign: --meta-id <its id from Ads Manager> (saved for next time)');
     if (!tok && !fx) die('Set META_ADS_ACCESS_TOKEN to a token with only the ads_read permission (it can read results, never change or spend). Never paste it into a chat.');
+    // the window matches the check-in: from the post date to 2, 7 or 28 days after it (lifetime when the ad has no post date)
+    const span = { '48h': 2, '7d': 7, '28d': 28 }[at], until = span && p.posted ? new Date(Math.min(Date.parse(p.posted) + span * 864e5, Date.now())).toISOString().slice(0, 10) : '';
+    const when = until ? `time_range=${encodeURIComponent(JSON.stringify({ since: p.posted.slice(0, 10), until }))}` : 'date_preset=maximum';
     let j; if (fx) j = JSON.parse(fs.readFileSync(fx, 'utf8')); else { // the token goes in a header, never in the address, so no log ever holds it
-      const res = await fetch(`https://graph.facebook.com/v26.0/${encodeURIComponent(id)}/insights?fields=spend,impressions,clicks,ctr,actions,action_values&date_preset=maximum`, { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(20000) });
-      j = await res.json().catch(() => ({})); if (!res.ok) die(`Meta answered ${res.status}: ${String(j.error?.message || '').replace(tok, '[token]').slice(0, 160)}`); }
+      const G = async q => { const res = await fetch('https://graph.facebook.com/v26.0/' + q, { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(20000) }); const b = await res.json().catch(() => ({})); if (!res.ok) die(`Meta answered ${res.status}: ${String(b.error?.message || '').replaceAll(tok, '[token]').slice(0, 160)}`); return b; };
+      // read only for real: a token that may change ads or spend is refused before any call that reads results
+      const perms = (await G('me/permissions')).data || [], wide = perms.filter(x => x.status === 'granted' && /ads_management|business_management|pages_manage/.test(x.permission)).map(x => x.permission);
+      if (wide.length) die(`This token can also ${wide.join(', ')}: make one with only ads_read (it can read results and never change or spend), then try again.`);
+      j = await G(`${encodeURIComponent(id)}/insights?fields=spend,impressions,inline_link_clicks,clicks,ctr,actions,action_values&${when}`); }
     const m = (j.data || [])[0]; if (!m) die('Meta has no results for that id yet.');
-    const act = (a, re) => (a || []).filter(x => re.test(x.action_type)).reduce((s, x) => Math.max(s, +x.value || 0), 0), got = act(m.actions, /purchase|lead|complete_registration/), clicks = +m.clicks || 0;
-    Object.assign(r, { views: +m.impressions || 0, ctr: +(+m.ctr || 0).toFixed(2), spent: +(+m.spend || 0).toFixed(2), ...(clicks ? { conv: +(100 * got / clicks).toFixed(2) } : {}), ...(act(m.action_values, /purchase/) ? { earned: act(m.action_values, /purchase/) } : {}), note: [str('note'), 'from Meta Ads (read only); views = impressions'].filter(Boolean).join('; ') });
+    const act = (a, re) => (a || []).filter(x => re.test(x.action_type)).reduce((s, x) => Math.max(s, +x.value || 0), 0), got = act(m.actions, /purchase|lead|complete_registration/), clicks = +(m.inline_link_clicks ?? m.clicks) || 0;
+    // impressions are kept apart from views, so paid reach never mixes into the channel's organic averages
+    Object.assign(r, { impressions: +m.impressions || 0, ctr: +(+m.ctr || 0).toFixed(2), spent: +(+m.spend || 0).toFixed(2), ...(clicks ? { conv: +(100 * got / clicks).toFixed(2) } : {}), ...(act(m.action_values, /purchase/) ? { earned: act(m.action_values, /purchase/) } : {}), note: [str('note'), `from Meta Ads (read only), ${until ? 'to ' + until : 'lifetime'}`].filter(Boolean).join('; ') });
     p.metaId = id;
   }
   if (str('note') && !r.note) r.note = str('note'); if (str('url')) p.url = str('url'); if (Object.keys(r).length < 3 && str('url')) { W(path.join(d, 'project.json'), p); console.log(`Saved the post link for ${path.basename(d)}: a stats tool can now fetch its numbers.`); process.exit(0); } if (Object.keys(r).length < 3) die('Add numbers: --views 4800 --retention 71 [--stayed 64] [--ctr 5.2]');

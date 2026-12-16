@@ -22,7 +22,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 - Looks and kits from other skills and connectors (each guide says what it makes and how Odysseus hands it the build): `guides/tools/directing-stickman-videos.md` (stickman and whiteboard, 20 looks), `guides/tools/papercraft.md` (pop-up paper worlds), `guides/tools/pixelcore.md` and `guides/tools/pixelfx.md` (lit pixel art and pixel effects), `guides/tools/holo-card-studio.md` (foil and lenticular cards), `guides/tools/openmotion.md` (a motion-film studio), `guides/tools/roblox-in-this-town.md` (Roblox story Shorts)
 - 3D helpers: `guides/tools/3dviz-pro-max.md` (measured 3D decisions), `guides/tools/scales-blender-mcp.md` (a Blender connector that builds, checks and renders a shot), `guides/tools/sculta.md` (exact mechanical props from text), `guides/tools/gamefactory-3a.md` (game assets and playable scenes)
 - Paid model hub and code reading: `guides/tools/scenario.md` (many paid AI models in one connector; opt-in, quote first), `guides/tools/rea.md` (how a website or app works, read from its code; not a video tool)
-- Characters and motion: `guides/tools/mpfb.md`, `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`; a character that talks, drawn, 3D or filmed: `guides/talking-characters.md`
+- Characters and motion: `guides/tools/mpfb.md`, `guides/tools/fashioncraft.md` (clothes from sewing patterns), `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`; a character that talks, drawn, 3D or filmed: `guides/talking-characters.md`
 
 ## 3D: worlds, characters, cameras
 
@@ -185,6 +185,7 @@ Each brings its own method; this skill can run the road (idea, script, checks, p
 | **Sculta** (wrong-nebula) | GPL 3: a tool only, never copied in | Exact mechanical props from a few lines of text (`guides/tools/sculta.md`) |
 | **rea** (morluto) | MIT | Not a video tool: how a website or app does what it does, read from its code (`guides/tools/rea.md`) |
 | **archify** (tt-a1i) | Apache-2.0 | Software diagrams built from the real code, played as a walk-through clip for tech explainers and SaaS ads (`guides/tools/archify.md`) |
+| **fashioncraft** (opopina) | MIT | Clothes cut from sewing patterns, draped and simulated, into Blender as Alembic (`guides/tools/fashioncraft.md`) |
 | **3dviz-pro-max** (viettranx) | MIT | A catalog of measured 3D decisions for three.js and Blender scenes (`guides/tools/3dviz-pro-max.md`) |
 | **directing-stickman-videos** (kaomei) | MIT (music CC BY 4.0: credit it) | Stickman and whiteboard videos in 20 looks (`guides/tools/directing-stickman-videos.md`) |
 | **explainer-video** (kaomei) | MIT | Explainer, data and launch films drawn in code (`guides/tools/explainer-video.md`) |

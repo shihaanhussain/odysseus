@@ -68,6 +68,7 @@ The loop is file-based so it works anywhere. To fill the numbers in without typi
 - **Any assistant with analytics connectors** (YouTube, Instagram and TikTok analytics through tools such as NexLev or vidIQ): run `loop.mjs due <channels> --json`, look up each video's numbers at its check-in, and log them with `loop.mjs result`.
 - **A daily scheduled task** that does exactly that, so 2-, 7- and 28-day numbers are logged on time. When nothing is due it stops at once.
 - **No connectors:** YouTube Studio's export (`measure.mjs --read`) and each app's insights screen. Facebook has no export that works well yet: type the numbers in.
+- **Paid Facebook and Instagram ads, read only (opt-in).** `loop.mjs result <ad> --from meta --meta-id <ad, ad set or campaign id>` reads spend, impressions, click rate, conversions and purchase value from Meta and logs them, the id saved for next time. It needs `META_ADS_ACCESS_TOKEN` set by the maker to a token with only the `ads_read` permission, so Meta itself refuses any change or spend; a token that could also manage ads is refused before anything is read, and the token is sent in a header and never written anywhere. The numbers cover the check-in's window (2, 7 or 28 days from the post date), and impressions are logged apart from views so paid reach never mixes into the channel's organic averages. Write and spend tools (the 134-tool meta-ads-mcp server has no read-only switch) are never installed for this.
 
 ## Pillars
 

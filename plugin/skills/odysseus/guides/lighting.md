@@ -75,6 +75,8 @@ Small phone screens lose dark detail. For vertical video, stay at 4 to 1 or lowe
 
 Moonlight is sunlight reflected by the moon. Films paint it blue because the eye reads dim light as cool.
 
+**Measured, not guessed, in 3D.** `node scripts/physical.mjs light "<words>"` gives a real source's colour temperature and output (25 measured lamps, from a candle to film lights); `physical.mjs mat "<words>"` a real material's base colour, roughness and index of refraction (122 measured, from gold to skin to glass); `physical.mjs camera "<body>"` a real camera's sensor size, so a Blender lens frames like the real one. Data from Physically Based (CC0), bundled in `data/physical.json`; colours are linear, typed into Blender's Base Color as they are.
+
 Two colours work when one is the key and one is the shadow: `teal-and-orange`, `mixed-colour-temperature`, `candle-warm-against-moon-cold`. Three or more need a reason you can see, such as signs or stage lamps.
 
 ## Hard, soft and the tool that does it

@@ -20,6 +20,12 @@ Full body in frame, plain background, even light, tight clothes, 30 fps or more,
 3. Bake the action and export GLB for the hybrid route (`guides/engines.md`, "The hybrid route"), or render in Blender.
 4. Check at the contact frames: feet on the floor, hands on what they hold. A jitter left in reads as fake.
 
+## Motion you do not act
+
+- **Sign language, recorded for real.** `node scripts/moves.mjs sign "<word>" [--rig mixamo|rigify|unreal|metahuman]` fetches one American Sign Language sign as suit-and-glove motion capture, as an FBX for that rig (Sign-Language-Mocap-Archive by StudioGalt, CC0, about 2,700 signs, fetched one at a time; the whole archive is 47 GB and is never downloaded). `--list` shows the matches first. Signs join like Mixamo clips (6 to 12 frame blends in the NLA editor), and the face and both hands stay in frame, since they carry the meaning. The archive says no sign has been checked by a Deaf signer yet: a fluent signer watches the finished shot before it ships, and a signed version of a whole video is planned with one.
+- **A pose to match by eye.** `node scripts/moves.mjs pose "<words>"` saves one pose drawn from five sides (front, three-quarter, side, above, below) into `refs/board/` (shisei by wquguru, images CC0). The drawings were made by an AI model, so they are a reference to pose the rig by, never a picture in the film.
+- **Motion from a sentence (opt-in, a big graphics card).** NVIDIA Kimodo turns a text prompt into body motion (code Apache-2.0; its SOMA and G1 models allow commercial use, its SMPL-X model is non-commercial). It needs about 17 GB of graphics memory and writes NPZ joint rotations, which a short Blender script moves onto the rig; the KimodoUnityBridge wrapper is Unity only. Offer it only when acting it yourself and Mixamo both cannot give the move, and say the licence of the model it would use.
+
 ## Pitfalls
 
 Limbs that swap when the body turns side-on (record facing the camera, or use two cameras); feet that slide; a wobble from a handheld phone; motion too big for a small character (scale the root, not the limbs).

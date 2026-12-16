@@ -229,6 +229,7 @@ From scenario-labs/skills (MIT).
 - **Proof first:** proofs at the middle quality (about a tenth of the price), then a fresh final. Never edit a proof into a final.
 - **A page holds** 3 to 5 panels, one dominant panel, and a grid that changes from page to page.
 - **Clear pages:** 40 to 70 words a page (under 25 explains nothing, over 90 shrinks the lettering), 15 words or fewer a balloon, 2 balloons or fewer a panel, captions in fewer than half the panels. Cover the art: do the words still make sense? Cover the words: does the art?
+- **Lettering stays editable:** `node scripts/panels.mjs balloons page.png --lines lines.json --grid 2x2 [--pdf page.pdf]` places each line as an SVG balloon (one group per balloon, the words as text), off the face boxes you list, in reading order (left to right; `--rtl yes` for manga), its tail pointing at the speaker's mouth, and prints the page to PDF with the browser. A line that will not fit off the faces is refused with the panel named: shorten it or move it (balloon solver and reading-order rules after stockedge/manga-generator, MIT).
 - **Plain twin test:** make the same page from a plain prompt. Yours must differ at a glance in at least 4 of line, palette, value, composition, surface and acting.
 - **Caps:** at most 4 top-quality tries a page. Capped runs dropped from 3.9 tries a page to 0.6, and from 199 to 43 minutes.
 - **Review in three piles:** obvious faults, worth a look, small. Mark hands, grip, gaze, counts and scale as pass, fail or cannot tell.

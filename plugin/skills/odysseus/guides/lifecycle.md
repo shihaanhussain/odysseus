@@ -350,6 +350,14 @@ Read `guides/archive.md`; `archive.mjs --pack`, `--keep`, `--library`, `--next`.
 
 ## Run it with agents
 
+**Many alike pieces: pilot one, then fan out** (the lead-and-workers pattern of aden-hive/hive, Apache-2.0, as rules). When a stage holds three or more independent, bounded pieces of the same kind (forty b-roll searches, twelve thumbnails, thirty captions to translate):
+1. Write the job as a table with a done column (`fan/<stage>.json`), so "what is left" is always a fresh read and a re-run carries on.
+2. Do the most typical piece yourself first, not the easiest, and write the method down as you go (`fan/<stage>.method.md`). If the pilot cannot finish, change the method before anyone else starts.
+3. Each worker gets its own row and the method file, nothing more; everything reusable lives in the method.
+4. Workers write only their own row, and the row wins over what a worker says it did. An unsure row goes to `needs review`; one that fails twice goes to a dead list for a person.
+5. Anything that posts or spends checks "done already?" first, and paid shots stay one at a time behind the maker's yes, as always.
+6. Every worker has a turn and call limit. Never fan out open-ended exploring.
+
 Each project runs only the stages it needs: `node scripts/project.mjs road <folder>` adds the five film-set stages (finance, crew, locations, schedule, deliver; `guides/production.md`) when the project films real people or places, and skips a stage that does not fit with the reason. The maker sees the road at Stop 1.
 
 

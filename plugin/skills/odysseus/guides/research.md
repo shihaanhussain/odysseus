@@ -45,6 +45,7 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Peer reviewed or preprint?** Preprints are not yet checked by other scientists; say so.
 - **Has it been repeated?** One surprising result is a maybe. Look for reviews that combine many studies.
 - **Who paid?** Note funding, and be careful when the funder sells the answer.
+- **A paper on arXiv is read from its own source.** Give the arxiv.org link as the claim's source: `sources.mjs` reads the paper's LaTeX (free, no key, one request every 3 seconds), so its numbers and equations are checked exactly, not through a PDF's broken text (after estevesjh/mcp-ads-arxiv, MIT).
 
 ## Numbers
 

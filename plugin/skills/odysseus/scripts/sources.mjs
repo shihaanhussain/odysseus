@@ -21,12 +21,15 @@ const timeout = +(o.timeout || 15) * 1000;
 // an arXiv paper is read from its own LaTeX source (free, no key), so its numbers and equations come through exactly.
 // Idea from estevesjh/mcp-ads-arxiv and arxiv-to-prompt (MIT), in our own words: the e-print is a tar.gz (or one gzipped .tex).
 let arxivAt = 0;
-const untar = b => { const out = []; for (let i = 0; i + 512 <= b.length;) { const name = b.subarray(i, i + 100).toString('latin1').replace(/\0.*$/s, ''); if (!name) break; const size = parseInt(b.subarray(i + 124, i + 136).toString('latin1').replace(/\0.*$/s, '').trim() || '0', 8); if (b[i + 156] === 48 || b[i + 156] === 0) out.push([name, b.subarray(i + 512, i + 512 + size)]); i += 512 + Math.ceil(size / 512) * 512; } return out; };
-export const texText = gz => { const zlib = createRequire(import.meta.url)('node:zlib'); let raw = gz; try { raw = zlib.gunzipSync(gz) } catch {} const files = raw.length > 262 && raw.subarray(257, 262).toString('latin1') === 'ustar' ? untar(raw).filter(([n]) => /\.(tex|bbl)$/i.test(n)).map(([, d]) => d.toString('utf8')) : [raw.toString('utf8')];
+// a plain tar reader: ustar prefix and GNU long names (type L) kept, so a .tex deep in folders is not missed
+const untar = b => { const out = [], s = (a, z) => b.subarray(a, z).toString('latin1').replace(/\0.*$/s, ''); let long = ''; for (let i = 0; i + 512 <= b.length;) { let name = s(i, i + 100); if (!name) break; const size = parseInt(s(i + 124, i + 136).trim() || '0', 8), type = b[i + 156], body = b.subarray(i + 512, i + 512 + size), pre = s(i + 257, i + 262) === 'ustar' ? s(i + 345, i + 500) : '';
+  if (type === 76) long = body.toString('latin1').replace(/\0.*$/s, ''); else { name = long || (pre ? pre + '/' + name : name); long = ''; if (type === 48 || type === 0) out.push([name, body]); } i += 512 + Math.ceil(size / 512) * 512; } return out; };
+export const texText = gz => { const zlib = createRequire(import.meta.url)('node:zlib'); let raw = gz; try { raw = zlib.gunzipSync(gz) } catch {} if (raw.subarray(0, 5).toString('latin1') === '%PDF-') throw new Error('this paper has no LaTeX source on arXiv (PDF only): check its numbers by hand'); const files = raw.length > 262 && raw.subarray(257, 262).toString('latin1') === 'ustar' ? untar(raw).filter(([n]) => /\.(tex|bbl)$/i.test(n)).map(([, d]) => d.toString('utf8')) : [raw.toString('utf8')];
   return files.join('\n').split('\n').map(l => l.replace(/(^|[^\\])%.*$/, '$1')).join(' ').replace(/\{,\}/g, ',').replace(/\\[,;!]/g, '').replace(/\\(num|SI|si)\{([^}]*)\}/g, ' $2 '); };
-const arxivId = u => (/arxiv\.org\/(?:abs|pdf|e-print|src)\/([\w.\/-]+?)(?:v\d+)?(?:\.pdf)?\/?(?:[?#].*)?$/i.exec(u) || [])[1];
+// the version stays when the link names one: numbers often change between versions
+const arxivId = u => (/arxiv\.org\/(?:abs|pdf|e-print|src)\/([\w.\/-]+?(?:v\d+)?)(?:\.pdf)?\/?(?:[?#].*)?$/i.exec(u) || [])[1];
 const fetchArxiv = async id => {
-  const fx = process.env.ODYSSEUS_ARXIV_FIXTURE; if (fx) return norm(texText(fs.readFileSync(`${fx}/${id.replace(/\//g, '_')}.tar.gz`)));
+  const fx = process.env.ODYSSEUS_ARXIV_FIXTURE; if (fx) return norm(texText(fs.readFileSync(`${fx}/${id.replace(/v\d+$/, '').replace(/\//g, '_')}.tar.gz`)));
   const wait = arxivAt + 3000 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); arxivAt = Date.now(); // arXiv asks for one request every 3 s
   const r = await fetch(`https://export.arxiv.org/e-print/${id}`, { signal: AbortSignal.timeout(timeout * 2), headers: { 'user-agent': 'odysseus-sources/1.0 (open-source film tool)' }, redirect: 'follow' }); if (!r.ok) throw new Error('arXiv source HTTP ' + r.status);
   return norm(texText(Buffer.from(await r.arrayBuffer())));

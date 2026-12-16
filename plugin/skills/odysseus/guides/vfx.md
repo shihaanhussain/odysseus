@@ -72,7 +72,7 @@ A code film draws its own effects, and they should be made of the same marks as 
 - **Atmosphere** from the kit's `hash`: each snowflake, spark or dust speck is placed and moved by a number, so every render is the same. The `anime.html` example's snow is a short loop.
 - **Glow** with `globalCompositeOperation = 'lighter'`, on lamps and screens only, never on everything.
 - **Weather and light** belong in the palette and the drawing: draw a storm with darker paper and slanted marks rather than a blur filter over the frame.
-- **Screen finish** at the end with `finish.mjs --finish` (grain, paper, print, film, mono, silent, vhs, crt, pixel, glow): the one place a filter on the whole film is right, because it imitates the medium.
+- **Screen finish** at the end with `finish.mjs --finish` (grain, paper, print, film, mono, silent, vhs, crt, pixel, glow; and poster, glitch, lens and ntsc, written as ffmpeg filters after the GodotRetro shader set): the one place a filter on the whole film is right, because it imitates the medium.
 
 ### Pixel effects that hit (fire, magic, impacts)
 

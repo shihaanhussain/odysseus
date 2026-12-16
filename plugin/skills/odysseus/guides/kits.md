@@ -40,6 +40,7 @@ From scenario-labs/skills (MIT).
 - **Brief first:** the goal, the one message, the placement and its length, the brand rules, the claims allowed (with their proof), what must never appear, and the deliverables. A missing fact is `[NEEDS FACT]`.
 - **Board before footage:** one panel per beat with the shot, the line, the text card and the seconds. The maker approves the board before any paid clip.
 - **Variants change one thing:** the hook, the opening shot or the call to action, with the rest held still, so the result tells you which change worked. Name each file by the change.
+- **Many variants from one master** (the method of hypit, as ideas only: its licence forbids reuse). Keep the master as parts that can be swapped: the script in segments, each picture, caption and b-roll tied to its words, the accepted takes saved by name. A variant swaps one part (the hook line, the host, the product shot, the language, the shape) and reuses every other take as it is, so ten variants cost ten new hooks, not ten videos. Show the plan and the price of every new part before any of it is made.
 - **Cutdowns are edited, not regenerated:** a 30 s master gives the 15 s and the 6 s bumper. Each keeps the brand before 5 s and its own end card.
 - **Every size from the master** (see the shape ladder in `guides/captions.md`), and the price, legal lines and logo laid on per size in the edit.
 

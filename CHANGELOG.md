@@ -1,5 +1,14 @@
 # Changelog
 
+## UNRELEASED-STOCK-2
+
+- **Measured values for 3D shots:** `physical.mjs mat`, `light` and `camera` give real base colours, roughness, IOR, lamp kelvin and output, and camera sensor sizes (Physically Based, CC0; 122 materials and 25 lights bundled in `data/physical.json`, cameras fetched when asked).
+- **One sign, one pose, fetched when needed:** `moves.mjs sign "<word>"` saves one American Sign Language sign as real motion capture for a Mixamo, Rigify, Unreal or MetaHuman rig (Sign-Language-Mocap-Archive, CC0; never the 47 GB archive), with the Deaf-signer check said every time; `moves.mjs pose` saves a five-view pose reference for posing a rig by eye (shisei, CC0; AI-drawn, never in frame).
+- **Comic lettering:** `panels.mjs balloons` places editable SVG speech balloons off the faces, in reading order (`--rtl yes` for manga), tails on the speaker, and prints the page to PDF with the browser; a line that cannot fit is refused.
+- **arXiv papers checked from their LaTeX:** `sources.mjs` reads an arxiv.org source from the paper's own e-print (free, no key, one request every 3 s), so numbers and equations are matched exactly.
+- **Paid ad results, read only:** `loop.mjs result <ad> --from meta --meta-id <id>` logs spend, impressions, click rate, conversions and sales from Meta with an `ads_read` token that cannot change or spend anything (opt-in).
+- **Four new finishes:** poster, glitch, lens and ntsc, as ffmpeg filters after the GodotRetro shader set.
+- **Guides:** MP_Comp compositor kit fetched one file at a time, shape-against-reference band checks (blender-kiln), clothes from sewing patterns (`guides/tools/fashioncraft.md`), text-to-motion as an opt-in note (Kimodo), the Mint AI-made GLB catalog marked opt-in, pilot-one-then-fan-out rules for agents (hive), and many variants from one master (hypit, ideas only).
 ## UNRELEASED-STOCK
 
 - **Foley from words** (`sounddesign.mjs make`): with earshot installed (free, offline, Python), every cue with no file is rendered from its words out of CC0 and public-domain recordings, with a catalog and a CC0 rights row; a sound earshot lacks is left for `find` (`guides/sound.md`).

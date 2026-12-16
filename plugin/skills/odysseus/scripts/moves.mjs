@@ -27,6 +27,8 @@ const catalog = async (name, url) => {
   const j = await get(url); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, JSON.stringify(j)); return j;
 };
 const save = async (src, dest) => { fs.mkdirSync(path.dirname(dest), { recursive: true }); if (FX) fs.copyFileSync(path.join(FX, src), dest); else fs.writeFileSync(dest, await get(src, 'buffer')); return dest; };
+// names from a remote catalog never steer where a file lands: one safe file name, kept inside the target folder
+const safe = (dir, name) => { const d = path.resolve(dir), f = path.resolve(d, path.basename(String(name).replace(/\\/g, '/')).replace(/[^\w .()-]/g, '_')); if (!f.startsWith(d + path.sep)) die('Refused a file name from the catalog: ' + name); return f; };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 if (cmd === 'sign' && words) {
@@ -41,7 +43,8 @@ if (cmd === 'sign' && words) {
   const found = []; const walk = async (p, depth) => { for (const e of await list(p)) { if (e.type === 'dir' && depth < 4 && !/blend|documentation|poses/i.test(e.name)) await walk(e.path, depth + 1); else if (/\.fbx$/i.test(e.name) && (want.test(e.name) || want.test(p))) found.push(e); } };
   await walk(s.folder, 0); if (!found.length) die(`"${s.display_name}" has no ${rig} file in ${s.folder}. Try --rig mixamo or rigify.`);
   const pick = found.sort((a, b) => /no mesh/i.test(b.name) - /no mesh/i.test(a.name) || a.size - b.size)[0];
-  const out = await save(pick.download_url, path.join(String(o.out || 'mocap'), pick.name));
+  if (!FX && !/^https:\/\/raw\.githubusercontent\.com\/StudioGalt\/Sign-Language-Mocap-Archive\//.test(pick.download_url || '')) die('Refused a download from outside the archive: ' + pick.download_url);
+  const out = await save(pick.download_url, safe(String(o.out || 'mocap'), pick.name));
   console.log(`Saved ${out}: "${s.display_name}" in American Sign Language, ${s.frame_count} frames, for a ${rig} rig.\nCredit: Sign-Language-Mocap-Archive by StudioGalt (CC0).\nNot yet checked by a Deaf signer (the archive says so): have a fluent signer watch the finished shot before it ships. Hands and face carry the meaning, so keep both in frame.`);
   process.exit(0);
 }
@@ -51,7 +54,7 @@ if (cmd === 'pose' && words) {
   if (!hits.length) die(`No pose matches "${words}". Some there: ${[...new Set(all.map(x => x.class_en))].slice(0, 12).join(', ')}.`);
   if (o.list || hits.length > 1) { console.log(hits.slice(0, 20).map(x => `${x.id}  ${x.name_en} (${x.class_en})`).join('\n') + `\n\nFetch one: node scripts/moves.mjs pose ${hits[0].id}`); if (o.list || !hits.some(x => norm(x.id) === norm(words))) process.exit(0); }
   const p = hits.find(x => norm(x.id) === norm(words)) || hits[0], dir = String(o.out || path.join('refs', 'board')), got = [];
-  for (const [view, file] of Object.entries(p.views || {})) got.push(await save(FX ? file : `https://raw.githubusercontent.com/wquguru/shisei/main/images/line/w900/${file}`, path.join(dir, `pose-${p.id}-${view}.webp`)));
+  for (const [view, file] of Object.entries(p.views || {})) { const f = path.basename(String(file).replace(/\\/g, '/')); got.push(await save(FX ? f : `https://raw.githubusercontent.com/wquguru/shisei/main/images/line/w900/${encodeURIComponent(f)}`, safe(dir, `pose-${p.id}-${view}.webp`))); }
   console.log(`Saved ${got.length} views of ${p.id} "${p.name_en}" in ${dir}.\nAn AI-drawn reference (shisei, CC0): pose the rig to it by eye; it never appears in the film.`);
   process.exit(0);
 }
