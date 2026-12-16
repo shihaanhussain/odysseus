@@ -14,7 +14,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { peopleIn, readAnswer, WRITE } from './lora.mjs';
-import { policyOf, policyFrom, allowedBy, describe, ASK } from './rightspolicy.mjs'; // the maker's per-project policy: one test for every check and finder // the one reader of the People table and its Consent cell, the same one the face and voice gates use
+import { policyOf, policyFrom, allowedBy, describe, ASK, pickPolicy } from './rightspolicy.mjs'; // the maker's per-project policy: one test for every check and finder // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 
 const argv = process.argv.slice(2), o = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
@@ -112,7 +112,7 @@ if (o.sheet) {
   process.exit(missing.length ? 2 : 0);
 } else if (o.check) {
   const f = o.check; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
-  const policy = policyFrom(o.policy, o['credit-ok']) || policyOf(path.dirname(path.resolve(f)));
+  const policy = pickPolicy(o.policy, o['credit-ok'], policyOf(path.dirname(path.resolve(f))));
   const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')), policy);
   console.log(`${r.n} assets, ${r.probs.length} problems`);
   console.log(`Rights policy: ${describe(policy)}`);

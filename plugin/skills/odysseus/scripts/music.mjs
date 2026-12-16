@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { policyOf, policyFrom, allowedBy, describe } from './rightspolicy.mjs';
+import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -86,7 +86,7 @@ function find(o) {
   if (col('file') < 0 || col('licence') < 0) throw Error(`${sheet} needs the columns file,licence,source,commercial`);
   const lic = new Map(rows.map(r => [r[col('file')].toLowerCase(), { licence: r[col('licence')] || '', source: r[col('source')] || '', commercial: /^y/i.test(r[col('commercial')] || '') }]));
   const files = fs.readdirSync(lib).filter(f => AUDIO.test(f)), unlisted = files.filter(f => !lic.has(f.toLowerCase())), want = Number(o.seconds || 0), bpm = o.bpm ? Number(o.bpm) : null, left = [];
-  const cands = [], policy = policyFrom(o.policy, o['credit-ok']) || (o.project ? policyOf(o.project) : null);
+  const cands = [], policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null);
   if (o.project && !policy) throw Error(`${o.project} has no rights policy yet: ask the maker (copyright-free or licensed) and record it with project.mjs policy ${o.project} --rights copyright-free|licensed`);
   if (policy) console.log(`Rights policy: ${describe(policy)}`);
   for (const f of files.filter(f => lic.has(f.toLowerCase()))) {

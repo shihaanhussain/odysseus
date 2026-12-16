@@ -118,7 +118,7 @@ if (o.script) {
   const raw = fs.readFileSync(o.script, 'utf8'), ext = path.extname(o.script).toLowerCase();
   // captions: keep only the words (an index line, a timing line, an ASS header and its {\tags} are not claims)
   const words = ext === '.ass' || ext === '.ssa' ? raw.split(/\r?\n/).filter(l => /^Dialogue:/i.test(l)).map(l => l.split(',').slice(9).join(',').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, ' '))
-    : ext === '.srt' || ext === '.vtt' ? raw.split(/\r?\n/).filter(l => l.trim() && !/^\d+\s*$/.test(l) && !/-->/.test(l) && !/^(WEBVTT|NOTE|STYLE|REGION)\b/.test(l)).map(l => l.replace(/<[^>]+>/g, ''))
+    : ext === '.srt' || ext === '.vtt' ? raw.replace(/\r/g, '').split(/\n\s*\n/).flatMap(b => { const ls = b.split('\n'), t = ls.findIndex(l => /-->/.test(l)); return t < 0 ? [] : ls.slice(t + 1).filter(l => l.trim()).map(l => l.replace(/<[^>]+>/g, '')); })
     : raw.split(/\r?\n/);
   const text = words.filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
   const miss = [], seen = new Set();

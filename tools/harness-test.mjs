@@ -367,7 +367,14 @@ run('rights policy: self-test (own, CC0, public domain; CC BY only with the cred
   refuse('rights: a sheet with no project policy asks the maker, never assumes', /no rights policy for this project: ask the maker/, S('rights.mjs'), '--check', path.join(lone, 'rights.md'));
   fs.writeFileSync(path.join(pr, 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| 21 people died in Boston in 1919 | https://boston.gov/x | Puleo, Dark Tide, 2003 | primary | |\n');
   fs.writeFileSync(path.join(pr, 'film.srt'), '1\n00:00:01,000 --> 00:00:03,500\nIn 1919, 21 people died in Boston.\n\n2\n00:00:04,000 --> 00:00:06,000\n<i>Over 3000 tons</i> came down.\n');
-  refuse('facts: the captions are checked by their words, not their timings', /^1 things[\s\S]*3000 tons/, S('facts.mjs'), '--script', path.join(pr, 'film.srt'), '--facts', path.join(pr, 'facts.md')); }
+  refuse('facts: the captions are checked by their words, not their timings', /^1 things[\s\S]*3000 tons/, S('facts.mjs'), '--script', path.join(pr, 'film.srt'), '--facts', path.join(pr, 'facts.md'));
+  fs.writeFileSync(path.join(pr, 'words.srt'), '1\n00:00:01,000 --> 00:00:01,500\nIn\n\n2\n00:00:01,500 --> 00:00:02,000\n1923\n');
+  refuse('facts: a caption that is only a number is still checked (word-by-word captions)', /1923/, S('facts.mjs'), '--script', path.join(pr, 'words.srt'), '--facts', path.join(pr, 'facts.md'));
+  fs.writeFileSync(path.join(pr, 'film.vtt'), 'WEBVTT\n\nNOTE made with version 3\nbuild 4471\n\ncue-17\n00:00:01.000 --> 00:00:03.000\nIn 1919, 21 people died in Boston.\n');
+  run('facts: cue names and NOTE blocks in a .vtt are not read as claims', /is on the fact sheet/, S('facts.mjs'), '--script', path.join(pr, 'film.vtt'), '--facts', path.join(pr, 'facts.md'));
+  refuse('rights: --policy cannot change the policy the maker set for the project', /cannot change it/, S('rights.mjs'), '--check', rs, '--policy', 'licensed');
+  fs.mkdirSync(path.join(pr, 'lf'), { recursive: true }); fs.writeFileSync(path.join(pr, 'lf', 'project.json'), JSON.stringify({ kind: 'fact' })); fs.writeFileSync(path.join(pr, 'lf', 'script.txt'), 'It fell in 1879.\n');
+  refuse('light mode: --kind fiction cannot skip the facts of a project marked fact', /marked fact/, S('light.mjs'), path.join(pr, 'lf'), '--style', 'warli', '--voice', 'none', '--kind', 'fiction'); }
     const sd = path.join(it, 'sd'), lib = path.join(sd, 'lib', 'impacts'); fs.mkdirSync(lib, { recursive: true });
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='if(gt(t\\,0.25)\\,0.8*sin(2*PI*120*t)*exp(-(t-0.25)*12)\\,0)':d=1", path.join(lib, 'door_slam_wood.wav')]);
     fs.writeFileSync(path.join(sd, 'spots.json'), JSON.stringify({ fps: 30, spots: [{ t: 1.5, kind: 'impact', what: 'door slam' }, { t: 3, kind: 'impact', what: 'glass shatter', name: 'glass shatter' }] }));

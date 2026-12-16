@@ -19,7 +19,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { policyOf, policyFrom, allowedBy, describe } from './rightspolicy.mjs';
+import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
 
 const FX = process.env.ODYSSEUS_STOCK_FIXTURES; // tests: canned replies in <dir>/<source>.json, nothing fetched
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -82,7 +82,7 @@ export function judge(lic, money, policy, hasProject) {
 }
 
 export async function search(words, o) {
-  const policy = policyFrom(o.policy, o['credit-ok']) || (o.project ? policyOf(o.project) : null), hasProject = !!o.project;
+  const policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null), hasProject = !!o.project;
   const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,nasa,openverse,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
   const out = [], needs = [];
   for (const s of want) { if (kind === 'audio' && s !== 'openverse') continue; try { const r = await SOURCES[s](words, kind, n); if (r && r.need) needs.push(r.need); else out.push(...(r || []).filter(x => x.licence && x.title)) } catch (e) { needs.push(`${s}: ${String(e.message || e).slice(0, 80)}`) } }

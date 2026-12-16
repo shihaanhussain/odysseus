@@ -47,7 +47,8 @@ if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${sc
 { // the facts, before the voice: a script that states something is checked against its fact sheet, on every road
   let P = {}; try { P = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')) } catch { }
   if (a.kind !== undefined && !['fact', 'fiction'].includes(String(a.kind))) { console.error('--kind is fact or fiction'); process.exit(1) }
-  const fiction = (a.kind ?? P.kind) === 'fiction', factsFile = a.facts || path.join(dir, 'facts.md');
+  if (P.kind === 'fact' && a.kind === 'fiction') { console.error('This project is marked fact (project.json kind): its script is checked against facts.md. Only the maker changes that: project.mjs policy <folder> --kind fiction'); process.exit(1) }
+  const fiction = (P.kind ?? a.kind) === 'fiction', factsFile = a.facts || path.join(dir, 'facts.md');
   if (fiction) console.log('Fiction: the script is not checked against a fact sheet (kind fiction).');
   else if (!fs.existsSync(factsFile)) { console.error(`No fact sheet: every number, year, name and quote in the script goes in ${factsFile} with its sources first (node scripts/facts.mjs --sheet "topic" ${factsFile}), then run this again. A made-up story: add --kind fiction.`); process.exit(1) }
   else { const fr = spawnSync(node, [here('./facts.mjs'), '--script', scriptFile, '--facts', factsFile], { encoding: 'utf8' }); if (fr.status !== 0) { console.error((fr.stdout || fr.stderr || '').trim() + '\nNothing was voiced. Add each one to the fact sheet with its sources, or cut it from the script.'); process.exit(2) } console.log('Facts: ' + fr.stdout.trim().split('\n')[0]) }

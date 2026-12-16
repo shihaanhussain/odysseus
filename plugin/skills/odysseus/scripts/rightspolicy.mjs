@@ -21,6 +21,13 @@ export function policyOf(dir) {
   let p; try { p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); } catch { return null; }
   return POLICIES.includes(p.rights) ? { rights: p.rights, creditOk: p.creditOk === true } : null;
 }
+// the policy a check uses: the project's own (the maker's) always wins; a flag only stands in where no project says one,
+// and a flag that disagrees with the project is refused, never quietly obeyed
+export function pickPolicy(flag, creditOk, project) {
+  const f = policyFrom(flag, creditOk);
+  if (project && f && (f.rights !== project.rights || (creditOk !== undefined && f.creditOk !== project.creditOk))) throw Error(`this project's rights policy is ${describe(project)}, the maker's choice (project.mjs policy). --policy cannot change it: ask the maker`);
+  return project || f;
+}
 // a policy given on the command line (--policy copyright-free --credit-ok yes); throws on anything else
 export function policyFrom(name, creditOk) {
   if (name == null || name === true) return null;
@@ -33,6 +40,11 @@ export function policyFrom(name, creditOk) {
 export function licenceClass(lic) {
   const L = String(lic || '').trim().toLowerCase();
   if (!L || L === '-') return 'none';
+  // a few public-domain phrases contain "no" or "not"; anything else that negates, hedges or names a paid licence is never copyright-free
+  const N = L.replace(/not copyrighted|no known copyright( restrictions)?|no [a-z ]*logos?\b|no endorsement( implied)?/g, ' ');
+  if (/\b(not|non|no|maybe|unknown|unclear|unsure|probably|possibly|perhaps|pending|tbd)\b|\?|©|\(c\)|\bcopyright\s+(©\s*)?\d{4}|all rights reserved|subscription|royalty[- ]free|\b(getty|shutterstock|adobe stock|artlist|epidemic|envato|pond5|storyblocks|istock|pexels|pixabay|unsplash|motion ?array|audiojungle|alamy|depositphotos)\b/.test(N)) return 'other';
+  // "Own work" next to a licence (as on Wikimedia Commons) is the uploader's own work under that licence, not the maker's
+  if (/\bcc\b|\bby\b|licen[cs]e/.test(L) && /^(my own|own|mine)\b/.test(L)) { /* falls through to the licence it names */ } else
   if (/^(my own|own|mine)\b|^made (it )?(myself|by me|in blender|in three\.?js)/.test(L)) return 'own';
   if (/\bcc ?0\b|cc-?zero|publicdomain\/zero|public domain dedication/.test(L)) return 'cc0';
   if (/\bnc\b|non-?commercial|\bnd\b|no-?deriv|\bsa\b|share-?alike|sampling/.test(L)) return 'other';
@@ -62,6 +74,9 @@ function selfTest() {
   T(allowedBy(null, 'CC0') === ASK, 'no policy means ask the maker');
   T(policyFrom('Copyright-Free', 'yes').creditOk === true && policyFrom(undefined) === null, 'a policy from the command line');
   let bad = ''; try { policyFrom('free') } catch (e) { bad = e.message } T(/copyright-free or licensed/.test(bad), 'an unknown policy is refused');
+  for (const l of ['Not public domain (Getty licence)', 'not CC0, Getty', 'Copyright 2024 Getty, licensed, see public domain notice', 'Unknown, maybe public domain', 'Own licence via Artlist subscription', 'Own work, CC BY-SA 4.0', 'public domain?']) T(allowedBy(cf, l) !== '', 'a negated, hedged or paid licence is never copyright-free: ' + l);
+  T(allowedBy(cf, 'No known copyright restrictions') === '' && allowedBy(cf, 'NASA media (not copyrighted; no NASA logo, no endorsement implied)') === '', 'public-domain wording with "no" or "not" in it still counts');
+  { const pr = { rights: 'copyright-free', creditOk: false }; let e = ''; try { pickPolicy('licensed', undefined, pr) } catch (x) { e = x.message } T(/cannot change it/.test(e) && pickPolicy(undefined, undefined, pr) === pr && pickPolicy('licensed', undefined, null).rights === 'licensed', "the project's policy wins; a flag only stands in where there is none"); }
   console.log('rightspolicy self-test: ok');
 }
 
