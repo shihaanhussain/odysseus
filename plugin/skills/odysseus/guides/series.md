@@ -2,7 +2,7 @@
 
 Read with `guides/kits.md` (the series bible) and `guides/script.md` (set-up and payoff inside one video). This guide holds what carries **between** episodes, and the ladder a series climbs from one season to the next. Learned on the Ramayana Shorts (December 2026): Part 1 was praised, and these are the steps that make Part 2 feel like the same show and better.
 
-**Contents:** The episode rules · The cast lock · The sound of each character · The running map · Covers that match · The long form · The quality ladder · Epics · Checks
+**Contents:** The episode rules · Anthology mode · The cast lock · The sound of each character · The running map · Covers that match · The long form · The quality ladder · Epics · Checks
 
 ## The episode rules (every episode after the first)
 
@@ -11,6 +11,17 @@ Read with `guides/kits.md` (the series bible) and `guides/script.md` (set-up and
 3. **Every episode ends on a question** the next one answers, said in the voice, over the image that raises it. The last episode of a season ends on the payoff and one question for the next season.
 4. **One line in the original tongue** for a story with one (Sanskrit, Greek, Old Norse), only from a public-domain text, said by the narrator at the episode's biggest moment and captioned with its meaning. Its pronunciation goes on the say sheet and is checked like every name.
 5. **The say sheet carries over.** Names are said the same way in every episode (`say.md`, the maker's pick). A name said two ways across a series is a fault.
+
+## Anthology mode (the same hero, a new world each episode)
+
+Some series are not one story in parts. A "What if YOU..." channel drops the same hero into a new world every video: 100x gravity, then a 1,000-pound weight, then the last two people on Earth. Viewers arrive at any episode, so every episode is a first episode.
+
+- **What carries:** the hero (on the same cast sheet and motion sheet), the look, the motifs (the hero's sound, a colour, a closing gesture) and the cover layout.
+- **What is new each time:** the world. An episode never returns to an earlier episode's place.
+- **What is dropped:** rules 1 and 2 above. No recap, no "last time", no paying off the last episode's promise. Rule 3 changes too: an episode ends on its own question to the viewer (`guides/script.md`, "Long form"), not on a hook into the next one.
+- **What stays:** the cast lock, the sound of each character, the say sheet and covers that match.
+
+`node scripts/series.mjs new <folder> --mode anthology` writes a bible with `hero`, `motifs` and `cover.layout`. `series.mjs check` refuses: a hero who is not in the bible; no motifs; a blank cover layout; an episode whose shots leave the hero out; a location an earlier episode already used; and a recap line ("last time", "previously") or a recap or payoff set on an episode. Each episode brief (`series.mjs episode`) opens with the anthology rules, the hero, the motifs and the cover layout.
 
 ## The cast lock
 
@@ -62,9 +73,10 @@ Climb in order: an episode at the 4K rung with stiff faces still reads as 1080p.
 
 ## Checks before the board of each episode
 
-- [ ] The oldest open promise of the last episode is paid in the first 10 s, marked `[PAYOFF: ...]`.
-- [ ] Recap at most 3 s, old frames only, one line.
-- [ ] Ends on a question the next episode answers.
+- [ ] The oldest open promise of the last episode is paid in the first 10 s, marked `[PAYOFF: ...]` (anthology: none, and no callback).
+- [ ] Recap at most 3 s, old frames only, one line (anthology: no recap at all).
+- [ ] Ends on a question the next episode answers (anthology: one question to the viewer about this episode).
+- [ ] Anthology: the hero on the same sheet and motion sheet, the same motifs and cover layout, a world no earlier episode used (`series.mjs check`).
 - [ ] Every returning character on their old sheet; new ones sheeted and checked side by side.
 - [ ] Motifs listed and placed (first appearance, biggest moment).
 - [ ] Say sheet carried over; the original-tongue line on it.

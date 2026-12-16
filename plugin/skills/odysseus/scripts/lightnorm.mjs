@@ -1,3 +1,4 @@
+import { spectrum, shift } from './phase.js';
 // Light changes are not motion. Each pixel is measured against the mean and spread of the (2R+1) x (2R+1) px around it, so a
 // light that pulses (a glow, a lamp, an emission plane) cancels out and an edge that moved or a new picture does not.
 // Used by pathcheck.mjs (a flag gone here is LIGHT) and motioncheck.mjs (a "cut" with no change here is a light change).
@@ -14,9 +15,20 @@ export function normalise(F, W, H, R = 5) {
 }
 // mean change between two normalised frames: a new picture is 30 and up, a light pulse over a still or slow shot stays low
 export const normChange = (A, B) => { let s = 0; for (let k = 0; k < A.length; k += 2) s += Math.abs(A[k] - B[k]); return s / (A.length / 2); };
-// a big change at frame i (frame(j) gives frame j) is a real cut only when the normalised frames change too: over 8 and over twice
-// the change of the frame pairs beside it. A light that flares changes the brightness and nothing else, and is not a cut.
+// the change between two normalised frames once they are lined up (phase correlation on the centre square, then the whole frame
+// compared at that whole-pixel shift): a pan, a push or a one-frame kick lines up and stays low; a new picture does not
+export function alignedChange(A, B, W, H) {
+  let n = 128; while (n > Math.min(W, H)) n >>= 1;
+  const x0 = (W - n) >> 1, y0 = (H - n) >> 1, crop = F => { const o = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) o[y * n + x] = F[(y0 + y) * W + x0 + x]; return o; };
+  const s = shift(spectrum(crop(A), 0, n), spectrum(crop(B), 0, n)), dx = Math.round(s.x), dy = Math.round(s.y);
+  let sum = 0, c = 0;
+  for (let y = Math.max(0, -dy); y < Math.min(H, H - dy); y += 2) for (let x = Math.max(0, -dx); x < Math.min(W, W - dx); x += 2) { sum += Math.abs(A[y * W + x] - B[(y + dy) * W + x + dx]); c++; }
+  return c ? sum / c : 999;
+}
+// a big change at frame i (frame(j) gives frame j) is a real cut only when the lined-up normalised frames change too: over 8 and
+// over twice the change of the frame pairs beside it. A light that flares changes the brightness and nothing else; a kick on the
+// same frame lines up again; neither is a cut.
 export function realCut(frame, i, n, W, H) {
-  const N = j => normalise(frame(j), W, H), c = j => j >= 1 && j < n ? normChange(N(j - 1), N(j)) : null, here = c(i), side = [c(i - 1), c(i + 1)].filter(v => v !== null);
+  const N = j => normalise(frame(j), W, H), c = j => j >= 1 && j < n ? alignedChange(N(j - 1), N(j), W, H) : null, here = c(i), side = [c(i - 1), c(i + 1)].filter(v => v !== null);
   return here > 8 && here > 2 * Math.max(3, Math.min(...(side.length ? side : [0])));
 }

@@ -37,6 +37,9 @@ Make it once and save it in the project folder (`assets/characters/<name>/`). Ev
 | `expressions.jpg` | Six faces: calm, happy, angry, afraid, sad, surprised. |
 | `outfits.txt` | Each outfit with the scenes it is worn in. One outfit per story day. |
 | `never.txt` | What the character never looks like: "no beard, no hat, never slim, glasses always round". |
+| `motion.md` | How the character moves (main and side characters): timing on ones or twos, walk frames per step, the idle loop, blink rate, how many frames the hair and the clothes trail, and one line for how each emotion moves. |
+
+**The motion sheet.** The sheet locks how a character looks; `motion.md` locks how they move, so the hero walks the same way in episode 1 and episode 9 and every animator (or every prompt) agrees. `cast.mjs new` writes it beside the sheet in the character's folder; `cast.mjs motion <project>` writes it for older projects. `cast.mjs check` refuses a main or side character whose motion sheet is missing or has a blank line, and checks the numbers: timing `ones` or `twos`; a walk of 6 to 20 frames a step at 24 fps (12 is a normal walk, 8 a hurry, 16 a tired drag); an idle that repeats after 1 to 12 s; a blink every 2 to 10 s; hair and cloth lag of 0 to 8 frames; at least three emotions, and every expression named on the sheet with its own line ("Fear: freeze, then small fast moves, shoulders up").
 
 **The sheet rules** (from creators who make character-consistent AI video for a living):
 - **Three panels, not twenty poses.** Close-up, front, back. A cluttered sheet of random poses and props gives the model too much to average; three clean panels give it the face, the outfit and the back it would otherwise invent.

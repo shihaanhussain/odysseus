@@ -3,7 +3,9 @@
 // (word for word, as pasted into every prompt), the approved reference pictures, the price of a clip, and every episode's shot
 // list. Every episode reads it, so episode 8 has the same face, room and look as episode 1. See guides/kits.md, "Series".
 // Nothing here spends credits; the budget is an estimate to show the maker before episode 1.
-//   node scripts/series.mjs new <series folder> --name "The Clockmaker" [--episodes 8]   write series.json to fill in
+//   node scripts/series.mjs new <series folder> --name "The Clockmaker" [--episodes 8] [--mode anthology]   write series.json to fill in;
+//                                                             anthology: the same hero, look, motifs and cover layout each episode,
+//                                                             a new world every time, no recap and no paying the last one's promise
 //   node scripts/series.mjs check <series folder>             refuses (exit 2): a blank card, a character or place with no approved
 //                                                             picture, a picture file missing, a shot naming someone not in the bible
 //   node scripts/series.mjs approve <series folder> <character or location id> <picture>   the maker said yes to this picture
@@ -21,9 +23,11 @@ import { fileURLToPath } from 'url';
 const FILE = 'series.json', BLANK = /^\s*$|^<.*>$|^\(fill/i;
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function template(name, episodes = 8) {
+export function template(name, episodes = 8, mode = 'continuing') {
+  const anth = mode === 'anthology';
   return {
-    name, made: today(),
+    name, made: today(), mode,
+    ...(anth ? { hero: 'C1', motifs: ['<a sound or picture that comes back every episode: the hero sound, a colour, a closing gesture>'], cover: { layout: '<one cover layout for every episode: where the hero stands, the type, the hook words, the frame>' } } : {}),
     look: { style: '<style slug from find.mjs, or none>', prompt: '<the style prompt, pasted word for word into every still>', negative: '<what never appears: gloss, 3D render look, text...>' },
     characters: [{ id: 'C1', name: '<name>', card: '<one fixed paragraph: age, build, face, hair, clothes, one detail. Word for word in every still they are in>', refs: [] }],
     locations: [{ id: 'L1', name: '<place>', card: '<walls, floor, fixtures, the window and where the light comes from. Word for word in every still there>', refs: [] }],
@@ -60,6 +64,29 @@ export function check(S, dir) {
   }
   const p = S.price || {};
   for (const k of ['clip', 'clip_seconds', 'retakes']) if (!(p[k] > 0)) bad.push(`price.${k} is not set`);
+  if (S.mode === 'anthology') bad.push(...anthology(S, ids));
+  return bad;
+}
+
+// Anthology (guides/series.md, "Anthology mode"): the same hero, look, motifs and cover layout every episode, a new world each
+// time, and no recap or paying off the last episode's promise: every episode is a first episode. The cast lock stays.
+// Learned on the What If YOU channel plan (2026-12-16): each video drops the same hero into a new world.
+const RECAP = /\b(last time|previously|in the last (episode|video|part)|as we saw|recap|where we left off|picks up where)\b/i;
+function anthology(S, ids) {
+  const bad = [], blank = x => typeof x !== 'string' || BLANK.test(x.trim());
+  if (!S.hero || !ids.has(S.hero)) bad.push(`anthology: hero ${S.hero || '(none)'} is not a character in the bible; set "hero" to the ID who leads every episode`);
+  const motifs = (S.motifs || []).filter(m => !blank(m)); if (!motifs.length) bad.push('anthology: no motifs; list what comes back every episode (the hero\'s sound, a colour, a closing gesture)');
+  if (blank(S.cover && S.cover.layout)) bad.push('anthology: cover.layout is blank; one cover layout carries the whole series (where the hero stands, the type, the frame)');
+  const seen = new Map();
+  for (const e of S.episodes || []) {
+    const shots = e.shots || []; if (!shots.length) continue;
+    if (S.hero && !shots.some(s => (s.characters || []).includes(S.hero))) bad.push(`episode ${e.n}: the hero ${S.hero} is in none of its shots`);
+    const here = [...new Set(shots.map(s => s.location).filter(Boolean))];
+    for (const l of here) if (seen.has(l) && seen.get(l) !== e.n) bad.push(`episode ${e.n}: ${l} is episode ${seen.get(l)}'s world; an anthology goes somewhere new each time (a new location in the bible)`);
+    for (const l of here) if (!seen.has(l)) seen.set(l, e.n);
+    for (const s of shots) if (RECAP.test(`${s.action || ''} ${s.line || ''}`)) bad.push(`episode ${e.n} shot ${s.id}: "${(s.action || s.line).slice(0, 60)}" recaps the last episode; an anthology never does: every episode is someone's first`);
+    if (e.recap || e.pays) bad.push(`episode ${e.n}: a recap or a payoff of the last episode's promise is set; an anthology has neither`);
+  }
   return bad;
 }
 
@@ -97,6 +124,7 @@ export function episodeText(S, n) {
   const refs = x => (x.refs || []).filter(r => r.approved).map(r => r.file).join(', ') || 'none approved';
   const B = budget(S).rows.find(r => r.n === n);
   const L = [`# ${S.name}, episode ${n}${e.title ? ': ' + e.title : ''}`, '', `Read from ${FILE} on ${today()}. Change a card in the bible, never here: every episode must read the same words.`, '',
+    ...(S.mode === 'anthology' ? ['## Anthology: every episode is a first episode', '', `The hero ${(cs.get(S.hero) || {}).name || S.hero} leads, in the same look, with the same motifs (${(S.motifs || []).join('; ')}) and the same cover layout (${(S.cover || {}).layout || 'not set'}). The world is new. No recap, no "last time", no paying off the last episode's promise: a viewer who never saw another episode follows every second. The cast lock still holds.`, ''] : []),
     '## Style prompt (word for word in every still)', '', S.look.prompt, '', S.look.negative && !BLANK.test(S.look.negative) ? `Negative: ${S.look.negative}` : '', '',
     '## Characters in this episode (each card word for word in every still they are in; attach the pictures as references)', '',
     ...who.flatMap(id => { const c = cs.get(id); return [`### ${c.name} (${c.id})`, '', c.card, '', `Pictures: ${refs(c)}`, ''] }),
@@ -118,10 +146,11 @@ if (main) {
   const [cmd, dir] = a;
   if (cmd === 'test') selfTest();
   else if (cmd === 'new' && dir) {
-    const name = arg('--name') || path.basename(path.resolve(dir)), eps = +(arg('--episodes') || 8), f = path.join(dir, FILE);
+    const name = arg('--name') || path.basename(path.resolve(dir)), eps = +(arg('--episodes') || 8), mode = arg('--mode') || 'continuing', f = path.join(dir, FILE);
+    if (!['continuing', 'anthology'].includes(mode)) { console.error('--mode is continuing (one story told in parts) or anthology (the same hero in a new world each episode)'); process.exit(1) }
     if (fs.existsSync(f)) { console.error(`${f} already exists; nothing changed.`); process.exit(1) }
-    fs.mkdirSync(path.join(dir, 'refs'), { recursive: true }); save(dir, template(name, eps));
-    console.log(`Made ${f} for ${eps} episodes, and refs/ for the approved pictures.\nFill the style prompt, the character and location cards, the price, then the shot lists; then: node scripts/series.mjs check "${dir}"`);
+    fs.mkdirSync(path.join(dir, 'refs'), { recursive: true }); save(dir, template(name, eps, mode));
+    console.log(`Made ${f} for ${eps} episodes${mode === 'anthology' ? ' (anthology: the same hero, look, motifs and cover layout, a new world each episode, no recaps)' : ''}, and refs/ for the approved pictures.\nFill the style prompt, the character and location cards, the price, then the shot lists; then: node scripts/series.mjs check "${dir}"`);
   } else if (cmd === 'check' && dir) {
     const bad = check(load(dir), dir);
     if (bad.length) { console.log(`Not ready: ${bad.length} to fix\n  ` + bad.join('\n  ')); process.exit(2) }
@@ -172,6 +201,21 @@ function selfTest() {
   ok(check(S, dir).some(b => /no approved reference/.test(b)), 'a character with no approved picture is refused');
   S.characters[0].refs[0] = { file: 'refs/gone.png', approved: '2026-12-09' };
   ok(check(S, dir).some(b => /gone.png is missing/.test(b)), 'a missing picture file is refused');
+  // anthology: the same hero and look, a new world each episode, no recap; the cast lock still holds
+  S.characters[0].refs[0] = { file: 'refs/c1.png', approved: '2026-12-09' };
+  const A = { ...S, mode: 'anthology', hero: 'C1', motifs: ['a low cello note when the hero decides'], cover: { layout: 'hero bottom left, the world behind, two hook words top right' } };
+  A.locations = [S.locations[0], { id: 'L2', name: 'Moon base', card: 'A cramped white moon base module with curved padded walls, one round porthole showing the grey surface and black sky.', refs: [{ file: 'refs/l1.png', approved: '2026-12-09' }] }];
+  A.episodes = A.episodes.map(e => ({ ...e, shots: [] })); A.episodes[0].shots = [{ id: 'e01s01', characters: ['C1'], location: 'L1', action: 'He sets a tiny gear into the movement.' }];
+  A.episodes[1].shots = [{ id: 'e02s01', characters: ['C1'], location: 'L2', action: 'He floats to the porthole and looks out.' }];
+  ok(check(A, dir).length === 0, 'an anthology with its hero in a new world each episode passes: ' + check(A, dir).join('; '));
+  ok(/every episode is a first episode/.test(episodeText(A, 2)) && /low cello note/.test(episodeText(A, 2)), 'the anthology episode brief carries the hero, motifs and cover layout, and says no recap');
+  A.episodes[1].shots = [{ id: 'e02s01', characters: ['C1'], location: 'L1', action: 'Last time, he set the gear. Now he winds it.' }];
+  const ab = check(A, dir);
+  ok(ab.some(b => /L1 is episode 1's world/.test(b)) && ab.some(b => /recaps the last episode/.test(b)), 'an anthology refuses an old world and a recap: ' + ab.join('; '));
+  A.episodes[1].shots = [{ id: 'e02s01', location: 'L2', action: 'The porthole frosts over.' }];
+  ok(check(A, dir).some(b => /hero C1 is in none of its shots/.test(b)), 'an anthology episode without its hero is refused');
+  ok(check({ ...A, motifs: [], cover: {} }, dir).filter(b => /motifs|cover\.layout/.test(b)).length === 2, 'an anthology needs its motifs and its cover layout');
+  ok(!check({ ...S, episodes: A.episodes }, dir).some(b => /anthology/.test(b)), 'a continuing series is not held to the anthology rules');
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('series self-test: ok');
+  console.log('series self-test: ok (continuing and anthology)');
 }

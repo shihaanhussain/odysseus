@@ -21,7 +21,7 @@
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
-import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js'; import { normalise, realCut } from './lightnorm.mjs';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js'; import { normalise, realCut, alignedChange } from './lightnorm.mjs';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 if (argv[0] === 'test') await selfTest();
 if (opt('source')) sourceMode();
@@ -64,7 +64,10 @@ const fit = (i, P = frame(i - 1), Q = frame(i)) => {
   return [p[0] * K, p[1] * K, p[2] * cx * K];
 };
 const cutAt = new Set(cuts), V = new Array(n).fill(null);
-for (let i = 1; i < n; i++) if (!cutAt.has(i) && d[i] < 30) V[i] = fit(i);   // a cut or a whip is not a camera path
+const norm = new Map(), N = j => { if (!norm.has(j)) norm.set(j, normalise(frame(j), MW, MH)); return norm.get(j); };
+// a cut or a whip is not a camera path; a big change that lines up on normalised frames is a light flaring over the move:
+// measured there, so a kick on the frame a light flares is still seen
+for (let i = 1; i < n; i++) if (!cutAt.has(i)) V[i] = d[i] < 30 ? fit(i) : alignedChange(N(i - 1), N(i), MW, MH) < 8 ? fit(i, N(i - 1), N(i)) : null;
 if (argv.includes('--trace')) for (let i = 1; i < n; i++) console.log('trace', t(i), 'change', d[i].toFixed(2), V[i] ? 'x y zoom ' + V[i].map(x => x.toFixed(2)).join(' ') : cutAt.has(i) ? 'cut' : 'not measured');
 const L = v => Math.hypot(...v), mid = vs => [0, 1, 2].map(j => { const s = vs.map(v => v[j]).sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; });
 const flags = [], shots = [];
@@ -88,7 +91,6 @@ for (let c = 0; c + 1 < cuts.length; c++) {
 // mean and spread of the 11 x 11 px around it): smooth light changes cancel out there, an edge that really moved does not.
 // Gone there: LIGHT (a light change, not a camera fault). Still there: the flag stands. Learned on the What If YOU glass
 // preview (2026-12-16): a 0.9 s heartbeat glow (a point light and an emission plane) read as camera kicks.
-const norm = new Map(), N = j => { if (!norm.has(j)) norm.set(j, normalise(frame(j), MW, MH)); return norm.get(j); };
 for (const f of flags) {
   const { i, a, z } = f, Vn = j => j >= a && j <= z && V[j] ? fit(j, N(j - 1), N(j)) : null, w = [-2, -1, 1, 2].map(k => Vn(i + k)).filter(Boolean), vi = Vn(i);
   if (!vi || w.length < 2) continue;

@@ -64,8 +64,8 @@ function longForm(bad, cuts, d, run) {
   } else { scenes = [{ a: 0, b: d, type: 'story', note: 'whole film (no --scenes list: judged as one story scene)' }]; bad.push('no scene list: write scenes.txt ("0:00-0:35 action cold open", one scene a line) so each scene is judged against its own band') }
   const rows = [];
   for (const s of scenes) {
-    const m = (s.b - s.a) / 60, n = cuts.filter(t => t > s.a + .25 && t < s.b - .25).length, [lo, hi] = LONG_BANDS[s.type], rate = n / m;
-    if (s.b - s.a < 20) { rows.push(`${s.type} ${s.a}-${s.b} s: ${n} cuts (under 20 s, not judged)`); continue }
+    const m = (s.b - s.a) / 60, n = cuts.filter(t => t > s.a + .25 && t < s.b - .25).length + 1, [lo, hi] = LONG_BANDS[s.type], rate = n / m; // shots in the scene: the cuts inside it, plus its first
+    if (s.b - s.a < 20) { rows.push(`${s.type} ${s.a}-${s.b} s: ${n} shots (under 20 s, not judged)`); continue }
     rows.push(`${s.type} ${s.a}-${s.b} s: ${rate.toFixed(1)} cuts a minute (band ${lo}-${hi})`);
     if (n < lo * m - 1 || n > hi * m + 1) bad.push(`${s.type} scene ${s.a}-${s.b} s${s.note ? ' (' + s.note + ')' : ''}: ${rate.toFixed(1)} cuts a minute, the band is ${lo} to ${hi}: ${n < lo * m ? 'cut more often' : 'hold longer'}`);
   }

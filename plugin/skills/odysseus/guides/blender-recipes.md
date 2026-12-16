@@ -499,6 +499,18 @@ Apply a mood after the set is lit and before the weather. A rainy night goes in 
 
 Mood passes checked against EL4CTEO/blender-skills (MIT, v1.2.0), rewritten in our own words.
 
+## Puppet look (stop-motion)
+
+Real things moving the way they cannot: a handmade, a little uncanny look (`guides/camera.md`, the stop-motion row). It is built from three rules, and breaking any one of them turns it into jitter. Until now the rules lived only as an audit fault (`guides/audit.md`, "Anything on twos over a camera on ones"), so the look was built wrong first and caught late. Build it this way from the start:
+
+1. **The set holds still.** Walls, floor, furniture and props never step and never boil. A prop that moves (a door, a falling cup) moves smooth on ones, like the camera. Hatch, paper and texture offsets stay fixed.
+2. **The cast moves on twos, with a boil on twos.** Each pose holds two frames (12 poses a second at 24 fps), always on the same beat for the whole shot. A small boil on the cast only, also changing every second frame with the pose, never between: a Displace of 1 to 2 mm whose noise moves every second frame, like a puppet's surface handled between exposures. Write `Timing: twos` on each character's motion sheet (`guides/characters.md`, "The motion sheet").
+3. **The camera moves smooth on ones.** No Stepped modifier and no constant keys on the camera; ease in and out over at least 12 frames. Because the cast is stepped in the world and the camera is not, the cast stays locked to the set while the camera glides: that is the look.
+
+`node scripts/stopmotion.mjs apply shot.blend --cast Hero,Dog` puts a Stepped F-modifier (frame step 2) on every animation curve of the cast and its armature, adds the boil to the cast's meshes, and leaves the camera and the set alone (copy the .blend first; it saves). `node scripts/stopmotion.mjs check shot.blend --cast Hero,Dog` then measures the scene frame by frame, however it was built, and refuses (exit 2): a cast object or rig that changes on two frames in a row; a cast whose holds change beat; a camera that holds a frame inside its move; and any set piece or prop that steps or carries a boil. After the render, the audit's no-cast pass proves the set still (`guides/audit.md`). motioncheck sees the cast's twos as CADENCE: list that span in `planned.txt` with what was checked ("cast on twos, puppet look, stopmotion.mjs check clean, no-cast pass clean").
+
+- **Pitfalls:** a boil on ones (it shimmers, never reads as handled); a stepped camera (the whole frame judders); a hold that changes beat mid-shot (one pose held three frames); motion blur on the cast (a stop-motion puppet has none: turn it off for the cast's render layer, or for the shot); smooth eases on the cast (keep the spacing uneven and a little rough, as a hand would pose it).
+
 ## Story-Short formats
 
 Narrated Shorts of 30 to 90 s with many cuts. **All six** follow the normal Odysseus road: script and beat sheet approved before any build, the voice tool asked, word timings, shot list (frame = round(time × 30)), one `.blend` with markers bound to cameras, 1080x1920, draft stills on 4–6 frames, captions, mix at −14 LUFS, contact sheet, audit (`guides/blender.md`, A whole Short in Blender). Additions:

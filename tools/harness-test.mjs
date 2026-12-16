@@ -1207,6 +1207,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     cs('new', P, 'Mara', '--role', 'main'); cs('new', P, 'Kitchen', '--role', 'place');
     for (const f of fs.readdirSync(path.join(P, 'cast')).filter(f => f.endsWith('.md'))) { const p = path.join(P, 'cast', f); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\[[^\]]+\]/g, 'set').replace(/(\*\*(Expressions|Mouth shapes)\*\*: )set/g, '$1none')); }
     const M = path.join(P, 'cast', 'M1-mara'), L = path.join(P, 'cast', 'L1-kitchen');
+    fs.writeFileSync(path.join(M, 'motion.md'), '- **Timing**: ones\n- **Walk**: 12 frames a step\n- **Idle loop**: 4 s, breath\n- **Blink**: every 4 s, 3 frames\n- **Hair lag**: 2 frames\n- **Cloth lag**: 3 frames\n\n## How each emotion moves\n\n- **Joy**: bounce, head up\n- **Fear**: freeze, shoulders up\n- **Anger**: weight forward, sharp stops\n');
     pic(path.join(M, 'sheet.png'), '0x808080'); pic(path.join(M, 'face.png'), '0x808080'); for (const n of ['wide', 'reverse', 'details']) pic(path.join(L, n + '.png'), '0x6a7a6a');
     const md = fs.readFileSync(path.join(P, 'cast', 'M1-mara.md'), 'utf8');
     T('cast: a main sheet asks for three panels (close-up, front, back) and a face sheet, on grey, with the camera named', () => /sheet\.png: three panels[^\n]*close-up[^\n]*front[^\n]*back/.test(md) && /face\.png: two panels/.test(md) && /never white/.test(md) && /film stock/.test(md));
@@ -3042,6 +3043,61 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   fs.writeFileSync(path.join(dir, 'plain page.html'), '<!doctype html><html><body><canvas></canvas></body></html>');
   refuse('pathtrace wrap: a page that is not a film is refused in one line', /is not a film page/, PT, 'wrap', path.join(dir, 'plain page.html'));
   T('pathtrace wrap: the render line has the film\'s own frame rate and size and a FILM_GPU form for this shell', () => { const q = spawnSync(process.execPath, [PT, 'wrap', path.join(dir, 'heart', 'film.html'), '--samples', '16'], { encoding: 'utf8' }), t = q.stdout; return q.status === 0 && /--fps \d+ --shape \d+x\d+/.test(t) && (process.platform === 'win32' ? /\$env:FILM_GPU = '1'; node/.test(t) && /set FILM_GPU=1 && node/.test(t) : /FILM_GPU=1 node/.test(t)) });
+}
+{ // long form (theme/longform): planned pauses, light pulses, long-form pace and story, motion sheets, puppet look, anthology
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const LF = path.join(root, "long form 'test'"); fs.mkdirSync(LF, { recursive: true });
+  const ff = (...a) => spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...a], { encoding: 'utf8' }), lf = n => path.join(LF, n);
+  const go = (script, ...a) => { const q = spawnSync(process.execPath, [S(script), ...a], { encoding: 'utf8', maxBuffer: 1 << 26 }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
+  // 3. planned pauses: a music drop before a big line passes only when listed and with room tone under it
+  ff('-f', 'lavfi', '-i', 'sine=f=220:d=3', '-f', 'lavfi', '-i', 'anoisesrc=a=0.06:d=1:c=pink', '-f', 'lavfi', '-i', 'sine=f=330:d=3', '-filter_complex', '[0][1][2]concat=n=3:v=0:a=1,volume=0.3', lf('tone.wav'));
+  ff('-f', 'lavfi', '-i', 'sine=f=220:d=3', '-f', 'lavfi', '-i', 'anullsrc=d=1:r=44100:cl=mono', '-f', 'lavfi', '-i', 'sine=f=330:d=3', '-filter_complex', '[0]aresample=44100,aformat=channel_layouts=mono[a];[2]aresample=44100,aformat=channel_layouts=mono[c];[a][1][c]concat=n=3:v=0:a=1,volume=0.3', lf('dead.wav'));
+  const PZ = '3-4=music drop before the big line', row = o => (o.match(/^(PASS|FAIL)\s+unplanned or dead pauses.*$/m) || [''])[0];
+  T('pauses: a 1 s drop nobody planned fails the 0.3 s rule', () => /^FAIL/.test(row(go('soundcheck.mjs', lf('tone.wav'), '--no-voice').out)));
+  T('pauses: the same drop, planned and with room tone under it, passes', () => /^PASS.*1 planned with room tone/.test(row(go('soundcheck.mjs', lf('tone.wav'), '--no-voice', '--pauses', PZ).out)));
+  T('pauses: a planned pause over dead air still fails', () => { const o = go('soundcheck.mjs', lf('dead.wav'), '--no-voice', '--pauses', PZ).out; return /^FAIL/.test(row(o)) && /dead air under it/.test(o); });
+  T('pauses: a planned pause with no reason is refused', () => go('soundcheck.mjs', lf('tone.wav'), '--no-voice', '--pauses', '3-4').code === 1);
+  // 6. a light pulse is not motion; a real kick still is, also under a pulse
+  run('pathcheck test: a glow pulse is LIGHT, a real kick fails', /glow pulse is LIGHT, real kick fails/, S('pathcheck.mjs'), 'test');
+  ff('-f', 'lavfi', '-i', 'color=c=gray:s=1280x720,noise=alls=100:allf=t,gblur=sigma=4', '-frames:v', '1', lf('tex.png'));
+  const beat = "geq=lum='min(255,lum(X,Y)+110*exp(-((X-160)*(X-160)+(Y-90)*(Y-90))/6000)*(lt(mod(N,27),3)+0.6*between(mod(N,27),6,8)))'";
+  ff('-loop', '1', '-framerate', '30', '-i', lf('tex.png'), '-vf', `crop=640:360:x='100+2*n':y=100,scale=320:180:flags=area,format=gray,${beat},format=yuv420p`, '-t', '3', '-r', '30', '-c:v', 'libx264', '-crf', '12', lf('beat.mp4'));
+  ff('-loop', '1', '-framerate', '30', '-i', lf('tex.png'), '-vf', `crop=640:360:x='100+2*n+if(eq(n,27),3,0)':y=100,scale=320:180:flags=area,format=gray,${beat},format=yuv420p`, '-t', '3', '-r', '30', '-c:v', 'libx264', '-crf', '12', lf('beatkick.mp4'));
+  ff('-loop', '1', '-framerate', '30', '-i', lf('tex.png'), '-f', 'lavfi', '-i', 'color=gray:s=320x180:r=10:d=3,noise=alls=60:allf=t,format=gray', '-filter_complex', "[0]crop=640:360:x='100+2*n':y=100,scale=320:180:flags=area[b];[1]fps=30[g];[b][g]blend=all_mode=overlay:all_opacity=0.5,format=yuv420p", '-t', '3', '-r', '30', '-c:v', 'libx264', '-crf', '12', lf('grain3.mp4'));
+  const pb = go('pathcheck.mjs', lf('beat.mp4')), mb = go('motioncheck.mjs', lf('beat.mp4'));
+  T('light: a hard heartbeat glow is no cut, no camera kick and no cadence fault', () => pb.code === 0 && /\b0 cuts/.test(pb.out) && /LIGHT/.test(pb.out) && mb.code === 0 && /\b0 cuts/.test(mb.out) && /LIGHT/.test(mb.out));
+  T('light: a real 1.5 px kick on a pulse frame still fails', () => { const o = go('pathcheck.mjs', lf('beatkick.mp4')); return o.code === 2 && /(JUMP|KICK)\s+0\.9 s/.test(o.out); });
+  T('light: grain stepping on 3s is still a cadence fault', () => { const o = go('motioncheck.mjs', lf('grain3.mp4')); return o.code === 2 && /CADENCE/.test(o.out); });
+  // 2. long-form pace: cuts a minute per scene type, the camera, the narrator
+  const shots = [], sh = (i, len) => { const o = lf(`p${i}.mp4`); if (i % 2) ff('-f', 'lavfi', '-i', `testsrc2=s=320x180:r=30:d=${len}`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '20', o); else ff('-loop', '1', '-framerate', '30', '-i', lf('tex.png'), '-vf', `crop=640:360:x='${i * 40}+3*n':y=${50 + i * 10},scale=320:180:flags=area,format=yuv420p`, '-t', String(len), '-r', '30', '-c:v', 'libx264', '-crf', '20', o); shots.push(`file '${o.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`); };
+  let t0 = 0, i = 0; while (t0 < 23.9) { sh(i++, 3); t0 += 3; } while (t0 < 47.9) { const l = Math.min(6.5, 48 - t0); sh(i++, +l.toFixed(2)); t0 += l; }
+  fs.writeFileSync(lf('shots.txt'), shots.join('\n'));
+  ff('-f', 'concat', '-safe', '0', '-i', lf('shots.txt'), '-f', 'lavfi', '-i', 'sine=f=200:d=48', '-c:v', 'libx264', '-crf', '20', '-c:a', 'aac', '-shortest', lf('long.mp4'));
+  fs.writeFileSync(lf('scenes.txt'), '0:00-0:24 action the chase\n0:24-0:48 quiet the bottom\n'); fs.writeFileSync(lf('wrong.txt'), '0:00-0:24 action the chase\n0:24-0:48 action the bottom\n');
+  const words = wpm => JSON.stringify({ words: Array.from({ length: 80 }, (_, k) => ({ start: +(k * 60 / wpm).toFixed(3), end: +(k * 60 / wpm + 0.2).toFixed(3) })) });
+  fs.writeFileSync(lf('w140.json'), words(140)); fs.writeFileSync(lf('w200.json'), words(200));
+  const pr = go('pace.mjs', lf('long.mp4'), '--long', '--scenes', lf('scenes.txt'), '--words', lf('w140.json')), pw = go('pace.mjs', lf('long.mp4'), '--long', '--scenes', lf('wrong.txt'), '--words', lf('w200.json'));
+  T('pace --long: each scene judged against its own band, the camera share and the narrator read', () => /action 0-24 s: 2\d\.\d cuts a minute \(band 18-24\)/.test(pr.out) && /quiet 24-48 s: \d+\.\d cuts a minute \(band 8-10\)/.test(pr.out) && !/scene .* cuts a minute, the band/.test(pr.out) && /camera moving \d+ %/.test(pr.out) && /narrator 1[34]\d words a minute/.test(pr.out));
+  T('pace --long: a quiet scene marked action, and a 200 words-a-minute read, are refused', () => /action scene 24-48 s \(the bottom\): .* cut more often/.test(pw.out) && /narrator speaks 20\d words a minute/.test(pw.out));
+  // 1. the saga shape
+  const fill = (k, you = true) => Array.from({ length: Math.ceil(k / 10) }, (_, j) => you ? `You lift the stone ${j} and your arms shake hard.` : `He lifts the stone ${j} and his arms shake hard.`).join(' ');
+  fs.writeFileSync(lf('saga.txt'), ['[COLD OPEN]', fill(70), '[TITLE: What if you had to lift a 1,000 pound weight?]', '[DAY 1]', fill(220), '[DAY 2]', fill(220), '[LOSS]', fill(300), '[BOTTOM]', '[DAY 3]', fill(250), '[CLIMB]', fill(820), '[END]', 'You stand up. Would you have kept going?'].join('\n'));
+  fs.writeFileSync(lf('saga-bad.txt'), ['[COLD OPEN]', fill(150, false), '[TITLE: The weight]', '[DAY 1]', fill(900, false), '[CLIMB]', fill(200, false), '[LOSS]', fill(300, false), '[BOTTOM]', fill(300, false), '[END]', 'He stands up. The end.'].join('\n'));
+  const LONGF = /saga runs|saga marks|cold open runs|title card|worst loss|longest act|countdown or day cards|second person|asks the viewer nothing/;
+  T('script --long: a 13-minute saga in the second person with its marks in place has no long-form fault', () => { const o = go('script.mjs', '--check', lf('saga.txt'), '--story', '--long').out; return /Long form: \d+ words, about 13\.\d minutes/.test(o) && !LONGF.test(o); });
+  T('script --long: a late cold open, a flat title, the loss at two thirds, a short climb, one card, third person and no question are all refused', () => { const o = go('script.mjs', '--check', lf('saga-bad.txt'), '--story', '--long'); return o.code === 2 && ['cold open runs', 'not a question', 'worst loss comes at', 'longest act is', '1 countdown', 'second person', 'asks the viewer nothing'].every(s => o.out.includes(s)); });
+  // 4. the motion sheet
+  const CP = lf('cast project'); fs.mkdirSync(CP, { recursive: true }); go('cast.mjs', 'new', CP, 'Mara', '--role', 'main'); go('cast.mjs', 'new', CP, 'Lamp', '--role', 'model');
+  T('motion sheet: a new main character gets motion.md beside the sheet, a model does not', () => fs.existsSync(path.join(CP, 'cast', 'M1-mara', 'motion.md')) && !fs.existsSync(path.join(CP, 'cast', 'P1-lamp', 'motion.md')));
+  T('motion sheet: a blank one is refused line by line', () => { const o = go('cast.mjs', 'check', CP); return o.code === 2 && /motion\.md Walk is blank/.test(o.out) && /motion\.md Blink is blank/.test(o.out); });
+  fs.writeFileSync(path.join(CP, 'cast', 'M1-mara', 'motion.md'), '- **Timing**: twos\n- **Walk**: 12 frames a step\n- **Idle loop**: 4 s\n- **Blink**: every 4 s\n- **Hair lag**: 2 frames\n- **Cloth lag**: 30 frames\n\n## How each emotion moves\n\n- **Joy**: bounce\n- **Fear**: freeze\n');
+  T('motion sheet: numbers out of range and fewer than three emotions are refused', () => { const o = go('cast.mjs', 'check', CP).out; return /Cloth lag "30 frames" is not 0 to 8 frames/.test(o) && /says how 2 emotion/.test(o) && !/motion\.md Walk is/.test(o); });
+  fs.rmSync(path.join(CP, 'cast', 'M1-mara', 'motion.md'));
+  T('motion sheet: cast.mjs motion writes the missing one for an older project', () => /Wrote .*motion\.md/.test(go('cast.mjs', 'motion', CP, 'Mara').out) && fs.existsSync(path.join(CP, 'cast', 'M1-mara', 'motion.md')));
+  // 7. anthology series, 5. the puppet look
+  run('series test: continuing and anthology bibles', /series self-test: ok \(continuing and anthology\)/, S('series.mjs'), 'test');
+  T('series new --mode anthology writes the hero, motifs and cover layout to fill', () => { go('series.mjs', 'new', lf('anth'), '--name', 'What if you', '--mode', 'anthology'); const j = JSON.parse(fs.readFileSync(path.join(lf('anth'), 'series.json'), 'utf8')); return j.mode === 'anthology' && j.hero === 'C1' && j.motifs.length && j.cover.layout && go('series.mjs', 'check', lf('anth')).out.includes('anthology: no motifs'); });
+  run('stopmotion test: the puppet look applied and checked in Blender (skipped without it)', /stopmotion self-test: ok/, S('stopmotion.mjs'), 'test');
 }
 fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

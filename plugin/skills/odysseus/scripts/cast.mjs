@@ -4,7 +4,9 @@
 //   node scripts/cast.mjs new <project> "Mara Vell" --role main|side|model [--id M1]   write cast/<id>-<name>.md and its picture folder
 //   node scripts/cast.mjs scan <project> [--write]   names used in script.txt (WHO:) and pins.md (Cast:), how many shots each is in,
 //                                                    and which have no sheet; --write makes the missing sheets as blanks to fill
-//   node scripts/cast.mjs check <project>            refuses (exit 2): a name used in the script or pins with no sheet, a sheet with
+//   node scripts/cast.mjs motion <project> [name|ID]  writes the motion sheet (motion.md) a main or side character is missing
+//   node scripts/cast.mjs check <project>            refuses (exit 2): a main or side character with no filled motion.md (timing,
+//                                                    walk, idle, blink, hair and cloth lag, how each emotion moves), a name used in the script or pins with no sheet, a sheet with
 //                                                    blanks, a missing picture for its role, two sheets with one ID, an ID not used
 // Pictures, in cast/<id>-<name>/: main: sheet (close-up, front, back on grey), face (three-quarter and profile), expressions
 //   (unless the Expressions line says none), mouths (a voiced character); side: sheet, expressions; model: sheet, states;
@@ -27,7 +29,7 @@ function whiteCorners(pic) {
 
 const [cmd, proj, ...rest] = process.argv.slice(2);
 const opt = k => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : undefined; };
-const usage = 'node scripts/cast.mjs new <project> "Name" --role main|side|model [--id M1] | scan <project> [--write] | check <project>';
+const usage = 'node scripts/cast.mjs new <project> "Name" --role main|side|model [--id M1] | scan <project> [--write] | motion <project> [name or ID] | check <project>';
 if (!cmd || !proj) { console.log(usage); process.exit(1); }
 const dir = path.join(proj, 'cast');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -47,6 +49,28 @@ const HINT = {
   Idle: 'what they do standing still (fidget, sway, blink rate)', Expressions: 'the set the film needs, each drawn on the expressions sheet', 'Mouth shapes': 'the shapes for lip sync: rest, A, E, O, M-B-P, F-V, L, U (none if they never speak)',
   Voice: 'voice tool and voice ID, or none', 'Never changes': 'what must be identical in every shot', Size: 'real size and next to the cast', 'Walls and floor': 'materials and colours', Fixtures: 'what is fixed in place and where', 'Window and light': 'where the light comes from, its colour, the time of day', 'Props and their homes': 'each prop and where it lives when not in use', States: 'every state it is seen in (closed, open, broken, lit)', 'Moving parts': 'what moves and how',
 };
+// motion.md: how the character moves, beside the sheet in its folder (main and side). The sheet locks the look; this locks the
+// motion, so every animator and every shot moves them the same way. Learned on the What If YOU channel plan (2026-12-16).
+const MOTION = [
+  ['Timing', 'ones or twos: how often the pose changes (twos for a puppet or hand-drawn look, ones for smooth 3D)', v => /^(ones|twos)\b/i.test(v), 'ones or twos'],
+  ['Walk', 'frames per step at 24 fps (12 is a normal walk, 8 a hurry, 16 a tired drag)', v => num(v) >= 6 && num(v) <= 20, '6 to 20 frames per step'],
+  ['Idle loop', 'seconds before the idle repeats, and what moves in it (breath, weight shift)', v => num(v) >= 1 && num(v) <= 12, '1 to 12 s'],
+  ['Blink', 'every how many seconds, and how many frames it lasts', v => num(v) >= 2 && num(v) <= 10, 'every 2 to 10 s'],
+  ['Hair lag', 'frames the hair trails the head on a turn (0 for short or stiff hair)', v => num(v) >= 0 && num(v) <= 8, '0 to 8 frames'],
+  ['Cloth lag', 'frames the clothes trail the body on a stop', v => num(v) >= 0 && num(v) <= 8, '0 to 8 frames'],
+];
+const num = v => { const m = String(v).match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; };
+const motionTemplate = name => `# ${name}: how they move\n\nThe sheet locks how ${name} looks; this locks how ${name} moves. Every shot and every animator follows it.\n\n${MOTION.map(([k, h]) => `- **${k}**: [${h}]`).join('\n')}\n\n## How each emotion moves\n\nOne line for every expression on the sheet (at least three): what the body does, how fast, where the weight goes.\n\n- **Joy**: [bounce in the step, head up, arms loose]\n- **Fear**: [freeze, then small fast moves, shoulders up]\n- **Anger**: [weight forward, sharp stops, no follow-through]\n`;
+function motionCheck(s, bad) {
+  const f = path.join(s.folder, 'motion.md');
+  if (!fs.existsSync(f)) { bad.push(`${s.file}: no motion.md in ${path.basename(s.folder)}/ (how they walk, idle, blink, and how each emotion moves): cast.mjs motion ${proj} ${s.v.ID}`); return; }
+  const t = fs.readFileSync(f, 'utf8'), v = {}; for (const m of t.matchAll(/^- \*\*([^*]+)\*\*:\s*(.*)$/gm)) v[m[1].trim()] = m[2].trim();
+  for (const [k, , ok, want] of MOTION) if (blank(v[k])) bad.push(`${s.file}: motion.md ${k} is blank`); else if (!ok(v[k])) bad.push(`${s.file}: motion.md ${k} "${v[k]}" is not ${want}`);
+  const emo = (t.split(/^## How each emotion moves/m)[1] || '').match(/^- \*\*[^*]+\*\*:\s*(.*)$/gm) || [], filled = emo.filter(l => !blank(l.replace(/^- \*\*[^*]+\*\*:\s*/, '')));
+  if (filled.length < 3) bad.push(`${s.file}: motion.md says how ${filled.length} emotion(s) move; write at least three under "How each emotion moves"`);
+  const named = (t.split(/^## How each emotion moves/m)[1] || '').toLowerCase();
+  if (!blank(s.v.Expressions)) for (const e of (s.v.Expressions || '').split(/,|;/).map(x => x.trim().toLowerCase()).filter(x => x && !/^none/.test(x) && !/^\[/.test(x))) if (!named.includes(e)) bad.push(`${s.file}: motion.md does not say how "${e}" moves (it is on the sheet's Expressions)`);
+}
 const sheets = () => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => {
   const t = fs.readFileSync(path.join(dir, f), 'utf8'); const v = {};
   for (const m of t.matchAll(/^- \*\*([^*]+)\*\*:\s*(.*)$/gm)) v[m[1].trim()] = m[2].trim();
@@ -68,6 +92,7 @@ function write(name, role, id) {
   const base = `${id}-${slug(name)}`, f = path.join(dir, base + '.md');
   if (fs.existsSync(f)) { console.log('Already there: ' + f); return; }
   fs.mkdirSync(path.join(dir, base), { recursive: true });
+  if (role === 'main' || role === 'side') fs.writeFileSync(path.join(dir, base, 'motion.md'), motionTemplate(name));
   const lines = FIELDS[role].map(k => `- **${k}**: ${k === 'Name' ? name : k === 'ID' ? id : k === 'Role' ? role : `[${HINT[k] || 'fill in'}]`}`);
   fs.writeFileSync(f, `# ${name} (${id}, ${role})\n\nUse the name "${name}" or the ID ${id} in WHO: lines, in the storyboard and in every pin's Cast: line.\n\n${lines.join('\n')}\n\n## Pictures (in ${base}/)\n\n${PICS[role].map(p => `- ${p}.png${SHEETS[p] ? ': ' + SHEETS[p] : ''}`).join('\n')}\n\nDraw them from one reference, same style and light, on flat mid-grey (or muted blue, green or purple), never white: white kills the light. Name the lens, the light, the film stock, digital or film, and the aspect ratio in every prompt. Show them to the maker first.\n`);
   console.log(`Wrote ${f} and the folder ${base}/ for: ${PICS[role].join(', ')}.`);
@@ -79,6 +104,10 @@ if (cmd === 'new') {
   if (role === 'place' && !opt('id')) { write(name, role, `L${sheets().filter(s => s.v.Role === 'place').length + 1}`); process.exit(0); }
   const n = sheets().filter(s => s.v.Role === role).length + 1;
   write(name, role, opt('id') || `${{ main: 'M', side: 'S', model: 'P' }[role]}${n}`);
+} else if (cmd === 'motion') {   // write the motion sheet a character is missing (older projects)
+  const S = sheets(), who = rest.find(a => !a.startsWith('--')), hit = S.filter(s => (s.v.Role === 'main' || s.v.Role === 'side') && (!who || find([s], who)));
+  if (!hit.length) { console.log(who ? `No main or side character "${who}" in ${dir}.` : 'No main or side characters yet.'); process.exit(1); }
+  for (const s of hit) { const m = path.join(s.folder, 'motion.md'); if (fs.existsSync(m)) console.log('Already there: ' + m); else { fs.mkdirSync(s.folder, { recursive: true }); fs.writeFileSync(m, motionTemplate(s.v.Name || s.v.ID)); console.log('Wrote ' + m + ': fill every line.'); } }
 } else if (cmd === 'scan') {
   const S = sheets(), u = uses();
   if (!u.size) { console.log('No names found: write WHO: lines in script.txt, or Cast: lines in pins.md.'); process.exit(0); }
@@ -95,6 +124,7 @@ if (cmd === 'new') {
   for (const s of S) {
     const role = s.v.Role; if (!PICS[role]) { bad.push(`${s.file}: Role must be main, side, model or place`); continue; }
     for (const k of FIELDS[role]) if (blank(s.v[k])) bad.push(`${s.file}: ${k} is blank`);
+    if (role === 'main' || role === 'side') motionCheck(s, bad);
     for (const p of PICS[role]) {
       if (p === 'mouths' && /^none/i.test(s.v['Mouth shapes'] || '')) continue;
       if (p === 'expressions' && /^none/i.test(s.v.Expressions || '')) continue;
