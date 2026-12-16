@@ -12,7 +12,7 @@ node scripts/rights.mjs --disclose --for youtube          # what this platform a
 ```
 
 <!-- contents -->
-**Contents:** The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
+**Contents:** The policy · The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
 <!-- /contents -->
 
 ## The policy

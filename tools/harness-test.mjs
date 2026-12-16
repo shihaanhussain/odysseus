@@ -123,7 +123,7 @@ run('guard: leases refused, renewed, taken over when expired and logged; heartbe
 run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
 { // design.md from a project's look, refused while blank; versions by direction, never by colour
   const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
-  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--for', 'youtube', '--seconds', '60', '--in', dp);
+  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--rights', 'licensed', '--for', 'youtube', '--seconds', '60', '--in', dp);
   const pd = path.join(dp, fs.readdirSync(dp)[0]);
   run('design: init takes the look\'s palette', /Wrote .*design\.md/, S('design.mjs'), 'init', pd);
   refuse('design: check refuses blanks and fonts with no substitute', /blanks left/, S('design.mjs'), 'check', pd);
@@ -292,7 +292,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
 } else console.log('skip no-browser renderer: npm install --prefix ~/.odysseus @napi-rs/canvas');
 { const v = path.join(root, 'my videos'); fs.mkdirSync(v);
   for (const [t, look, views] of [['a', 'film-noir', 900], ['b', 'film-noir', 1400], ['c', 'film-noir', 1100], ['d', 'stick-figure', 300], ['e', 'watercolor', 500], ['f', 'stick-figure', 400]]) {
-    spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--in', v]);
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--rights', 'licensed', '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--in', v]);
     const d = path.join(v, '2027-01-0' + (t.charCodeAt(0) - 96) + '-video-' + t);
     spawnSync(process.execPath, [S('project.mjs'), 'pick', 'look', look, d]); spawnSync(process.execPath, [S('project.mjs'), 'log', d, '--views', String(views)]);
   }
@@ -334,7 +334,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   }
   // 3.0.0: the intake, and the four stages most makers skip
   run('intake questions with links', /better than the rest[\s\S]*Not sure\? https:/, S('project.mjs'), 'questions');
-  run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01');
+  run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--rights', 'licensed', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01');
   const it = path.join(v, '2027-02-01-intake-test');
   run('stage 0 done from the answers', / 0 {2}done {5}What is it for[\s\S]*of 21 stages/, S('project.mjs'), 'status', it);
   fs.writeFileSync(path.join(it, 'rights.md'), '| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| song.mp3 | music | a video | no copyright intended | - | - |\n| pic.jpg | image | Commons | CC BY-NC 4.0 | link | x |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
@@ -1086,8 +1086,8 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   refuse('slopcheck: a floor tell is refused even with a reason', /FLOOR[\s\S]*purple/i, S('slopcheck.mjs'), why);
 }
 { // free real footage: search open archives for a script line, keep the source, author and licence, write the rights row
-  const K = path.join(root, 'stock'), fx = path.join(K, 'fx'), pj = path.join(K, 'film'); fs.mkdirSync(fx, { recursive: true }); fs.mkdirSync(pj, { recursive: true }); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'film', rights: 'licensed' })); // the maker chose licensed: the ladder decides
-  fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Harbour', stage: 'make' }));
+  const K = path.join(root, 'stock'), fx = path.join(K, 'fx'), pj = path.join(K, 'film'); fs.mkdirSync(fx, { recursive: true }); fs.mkdirSync(pj, { recursive: true });
+  fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Harbour', stage: 'make', rights: 'licensed' })); // the maker chose licensed: the licence ladder decides
   const thumb = path.join(fx, 'thumb.jpg'); fs.writeFileSync(thumb, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
   const u = 'file:///' + thumb.replace(/\\/g, '/');
   fs.writeFileSync(path.join(fx, 'commons.json'), JSON.stringify({ query: { pages: {
@@ -1188,7 +1188,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
 }
 { // a team per stage: the stage head and every craft that applies work at once, each locking its own sheet; the gate waits for all
   const TM = path.join(root, 'team'); fs.mkdirSync(TM, { recursive: true });
-  spawnSync(process.execPath, [S('project.mjs'), 'new', 'team film', '--in', TM], { cwd: root, encoding: 'utf8' });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'team film', '--rights', 'licensed', '--in', TM], { cwd: root, encoding: 'utf8' });
   const d = path.join(TM, fs.readdirSync(TM).find(f => fs.existsSync(path.join(TM, f, 'project.json'))) || '');
   fs.writeFileSync(path.join(d, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
   const ag = (sess, ...a) => { const q = spawnSync(process.execPath, [S('agents.mjs'), ...a], { encoding: 'utf8', cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: sess } }); return { code: q.status, out: q.stdout + q.stderr } };
@@ -1204,7 +1204,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     T('team: a second agent in the same chat cannot take a department already taken', () => same.code === 2 && /another chat or agent/i.test(same.out));
     T('team: the agent that took it gets back in with the key its brief printed, and a wrong key is refused', () => !!key && own.code === 0 && wrong.code === 2);
     const NI = path.join(root, 'noid'); fs.mkdirSync(NI, { recursive: true });
-    spawnSync(process.execPath, [S('project.mjs'), 'new', 'noid film', '--in', NI], { cwd: root, encoding: 'utf8' });
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'noid film', '--rights', 'licensed', '--in', NI], { cwd: root, encoding: 'utf8' });
     const nd = path.join(NI, fs.readdirSync(NI).find(f => fs.existsSync(path.join(NI, f, 'project.json'))) || '');
     fs.writeFileSync(path.join(nd, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
     const n1 = ag('', 'brief', 'song', nd), n2 = ag('', 'brief', 'song', nd);
@@ -1216,7 +1216,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     let kept = 0;
     for (let n = 0; n < 3; n++) {
       const CW = path.join(root, 'concurrent' + n); fs.mkdirSync(CW, { recursive: true });
-      spawnSync(process.execPath, [S('project.mjs'), 'new', 'race film', '--in', CW], { cwd: root, encoding: 'utf8' });
+      spawnSync(process.execPath, [S('project.mjs'), 'new', 'race film', '--rights', 'licensed', '--in', CW], { cwd: root, encoding: 'utf8' });
       const cd = path.join(CW, fs.readdirSync(CW).find(f => fs.existsSync(path.join(CW, f, 'project.json'))) || '');
       fs.writeFileSync(path.join(cd, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
       const codes = await Promise.all([run1('r1', 'brief', 'voice', cd), run1('r2', 'brief', 'song', cd), run1('r3', 'team', 'sound', cd)]);
@@ -1339,7 +1339,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
 }
 { // the status line and the recap: where the project stands, one line or a short block, read from project.json, never a chat
   const HU = path.join(root, 'hud'), hb = path.join(root, 'hud-brain'); fs.mkdirSync(HU, { recursive: true }); fs.mkdirSync(hb, { recursive: true });
-  spawnSync(process.execPath, [S('project.mjs'), 'new', 'lantern film', '--in', HU], { cwd: root, encoding: 'utf8' });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'lantern film', '--rights', 'licensed', '--in', HU], { cwd: root, encoding: 'utf8' });
   const d = path.join(HU, fs.readdirSync(HU).find(f => fs.existsSync(path.join(HU, f, 'project.json'))) || '');
   const pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); pj.tokens = { script: { fresh: 120000 }, board: { fresh: 30500 } }; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(pj));
   fs.writeFileSync(path.join(hb, 'progress.json'), JSON.stringify({ out: path.join(d, 'frames'), files: 180, done: 720, try: 1, at: Date.now() }));
