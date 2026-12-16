@@ -239,13 +239,35 @@ Why: built separately, Short fixes never reached the long form, a copied piece k
 
 For an explainer or a story told over real pictures, find real footage line by line before reaching for a model.
 
-1. For each script line, write what a camera would have seen (the harbour at dawn, not "a new beginning"). Search with those plain words: `node scripts/stock.mjs search "harbour at dawn" --project <folder> --money yes`. No key: Wikimedia Commons, the Internet Archive, NASA. Free keys add Pexels (`PEXELS_API_KEY`) and Pixabay (`PIXABAY_API_KEY`).
+1. For each script line, write what a camera would have seen (the harbour at dawn, not "a new beginning"). Search with those plain words: `node scripts/stock.mjs search "harbour at dawn" --project <folder> --money yes`. No key: Wikimedia Commons, the Internet Archive, Prelinger and newsreels, NASA, Openverse, The Met, Cleveland. Free keys add Pexels (`PEXELS_API_KEY`) and Pixabay (`PIXABAY_API_KEY`).
 2. Look at the previews. A pick must show something the words do not; a picture that only repeats the line is cover, and cover is cut.
 3. `node scripts/stock.mjs take <folder> <number> --line "the line"` saves the preview, writes the rights row (source, licence, credit) and logs the pick beside its line in `stock/picks.md`. A non-commercial licence in a film that makes money is refused; an item with no stated licence never shows.
 4. Get the full file from the page at the size the edit needs, then cut as usual: one idea per shot, hold a strong one, cut on action, match the grade across sources (`guides/colour.md`).
 5. `rights.mjs --check rights.md --money yes` before the hand-in. CC BY needs the credit in the description or end card; ND means no crop, grade or cut inside it.
 
 Built from: [OpenMontageInc/OpenMontage](https://github.com/OpenMontageInc/OpenMontage) (AGPL-3.0, so the idea only, in our own words): a real-footage route that searches open archives per line and keeps the source with every pick.
+
+### The whole script at once
+
+`node scripts/stock.mjs lines script.txt --project <folder> --money yes` searches every spoken line and writes `stock/lines.md`: per line its search words and up to three licensed candidates, no candidate offered twice. Take one with `stock.mjs take <folder> L4.2` (line 4, candidate 2); the line goes into picks.md with it.
+
+- **The words a camera could film:** names first, then concrete nouns; idea words (truth, reason, moment) are dropped. A line of pure ideas gets no search and the note "draw it": a diagram, a title or the speaker, never a vague stock shot.
+- **Steer a line:** write `{b-roll: lifeboat night sea}` on it and those words win.
+- **Pick well:** prefer a clip at least as long as the line's voice and in the film's shape (within a fifth of the frame); keep at least a second to trim; three queries at most a shot, eight candidates at most to look at.
+- **Sources, all free with no key:** Commons, the Internet Archive, the Prelinger ephemeral films and Universal Newsreels (only items with a stated licence, most of them public domain), NASA, Openverse, and CC0 artworks from The Met and the Cleveland Museum of Art (paintings, prints and photographs for history lines). `--sources gibs` gives the Earth from orbit on a chosen day (`--date`, `--bbox`; words pick true colour, night lights or fires); `--sources vibegif` gives small animated CC0 overlays with transparent backgrounds. A GIBS picture under about 5 KB means no data for that day: pick another date.
+
+Built from (all MIT, in our own words): [chenwr727/ShortDeck](https://github.com/chenwr727/ShortDeck) (concrete search terms, scoring by fit), [WhiteTowerAI/cut-as-code](https://github.com/WhiteTowerAI/cut-as-code) (no repeats, length and trim checks), [louisedesadeleer/b-roll-finder](https://github.com/louisedesadeleer/b-roll-finder) (an idea line gets a graphic, not a stock shot), [DojoCodingLabs/remotion-superpowers](https://github.com/DojoCodingLabs/remotion-superpowers), [edigeh/broll-mcp](https://github.com/edigeh/broll-mcp) (trusted archive collections, provenance on every pick), [TheMarco/claude-music-video](https://github.com/TheMarco/claude-music-video) (mood words made concrete), [datalayer/earthdata-mcp-server](https://github.com/datalayer/earthdata-mcp-server) (BSD-3), [direct-img/vibegif.direct-img.link](https://github.com/direct-img/vibegif.direct-img.link) (CC0 overlays), [metmuseum-mcp](https://github.com/mikechao/metmuseum-mcp), [ChefZihengChen/text-to-collage](https://github.com/ChefZihengChen/text-to-collage) and [dev-isaacmello/extreme-motion-design](https://github.com/dev-isaacmello/extreme-motion-design) (open museum pictures); ideas only: [engenheirodevideo/get-brolls](https://github.com/engenheirodevideo/get-brolls) (AGPL-3.0: remember which source answered which kind of line).
+
+### A codebase growing, as a film
+
+For a film about software or a team, the history of a git repository played as a growing tree is real footage of the work. gource (free, GPL; installed with the maker's yes) draws it, ffmpeg records it:
+
+```
+gource --output-custom-log repo.log <repo>
+gource repo.log --seconds-per-day 0.12 --auto-skip-seconds 0.5 --camera-mode overview --hide usernames,mouse,date,filenames --bloom-multiplier 1.2 --1920x1080 --stop-at-end -r 60 -o - | ffmpeg -y -r 60 -f image2pipe -i - -c:v libx264 -pix_fmt yuv420p -crf 22 gource.mp4
+```
+
+Hide user names unless the people in the history agree to be shown. On Windows gource opens a window while it records. From [utensils/Envisaged](https://github.com/utensils/Envisaged) (MIT), the settings that read well.
 
 ## Tools
 
