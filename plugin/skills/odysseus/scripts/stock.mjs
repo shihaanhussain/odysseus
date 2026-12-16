@@ -6,6 +6,9 @@
 //        sound's own preview, and sounddesign.mjs find runs this search for every cue that has no file yet.
 //        Each result: title, author, licence, page. With --money yes a non-commercial (NC) licence is marked; an archive item that
 //        states no licence is left out. With --project the list is saved for take.
+//        The project's rights policy (rightspolicy.mjs, project.json "rights") marks every result it does not allow as STOP, and take
+//        refuses it: copyright-free keeps only CC0, public domain and NASA (CC BY too when the maker allowed credit). --policy
+//        copyright-free|licensed [--credit-ok yes] sets it for a search with no project. A project with no policy stops every result: ask the maker.
 //   node scripts/stock.mjs take <project> <number> [--line "the script line it covers"]
 //        saves a small preview in assets/stock/, adds the row to rights.md (made if missing) and logs the pick in stock/picks.md.
 //        The full file comes from the page link, at the size the edit needs, after the maker has seen the preview.
@@ -16,6 +19,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
 
 const FX = process.env.ODYSSEUS_STOCK_FIXTURES; // tests: canned replies in <dir>/<source>.json, nothing fetched
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -63,9 +67,10 @@ const SOURCES = {
 export function ovLic(l, v) { const L = String(l || '').toLowerCase(); if (!L) return ''; if (L === 'cc0') return 'CC0'; if (L === 'pdm') return 'Public domain'; if (L === 'sampling+') return `CC Sampling+${v ? ' ' + v : ''}`; if (/^(by|sa|nc|nd)/.test(L)) return `CC ${L.toUpperCase()}${v ? ' ' + v : ''}`; return L }
 function licOf(u) { const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/?([\d.]+)?/i.exec(u); if (!m) return u; if (m[1] === 'publicdomain') return m[2] === 'zero' ? 'CC0' : 'Public domain'; return `CC ${m[2].toUpperCase()}${m[3] ? ' ' + m[3] : ''}` }
 // the licence ladder for one pick: ok, a note, or a stop
-export function judge(lic, money) {
+export function judge(lic, money, policy, hasProject) {
   const L = String(lic || '');
   if (!L) return { stop: 'no licence stated: not usable' };
+  if (policy || hasProject) { const why = allowedBy(policy, L); if (why) return { stop: why }; }
   if (/\bNC\b|non-?commercial/i.test(L) && money) return { stop: `${L} is non-commercial (NC): not for a film that makes money` };
   if (/sampling\+/i.test(L) && money) return { stop: `${L} forbids advertising use: not for a film that makes money` };
   const notes = [];
@@ -77,10 +82,11 @@ export function judge(lic, money) {
 }
 
 export async function search(words, o) {
+  const policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null), hasProject = !!o.project;
   const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,nasa,openverse,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
   const out = [], needs = [];
   for (const s of want) { if (kind === 'audio' && s !== 'openverse') continue; try { const r = await SOURCES[s](words, kind, n); if (r && r.need) needs.push(r.need); else out.push(...(r || []).filter(x => x.licence && x.title)) } catch (e) { needs.push(`${s}: ${String(e.message || e).slice(0, 80)}`) } }
-  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money) })), needs, money };
+  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money, policy, hasProject) })), needs, money, policy: describe(policy) };
 }
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
@@ -93,6 +99,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const r = await search(words, o);
       console.log(r.list.length ? r.list.map(x => `${String(x.n).padStart(2)}. ${x.title} (${x.source}${x.via ? ', ' + x.via : ''}${x.seconds ? ', ' + x.seconds + ' s' : ''})\n    ${x.licence}, by ${x.author}${x.stop ? `\n    STOP ${x.stop}` : x.note ? `\n    ${x.note}` : ''}\n    ${x.page}`).join('\n') : `Nothing with a stated licence for "${words}". Try fewer, plainer words (the thing seen, not the idea).`);
       if (r.needs.length) console.log(`\nNot searched: ${r.needs.join('; ')}`);
+      console.log(`Rights policy: ${r.policy}${r.policy === 'no policy yet' && !o.project ? ' (each result shows its licence; pass --project or --policy to hold them to one)' : ''}`);
       if (o.project) { const d = path.join(o.project, 'stock'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'search.json'), JSON.stringify({ words, money: r.money, at: new Date().toISOString(), list: r.list }, null, 2)); console.log(`\nSaved. Take one: node scripts/stock.mjs take ${o.project} <number> --line "the script line it covers"`) }
       process.exit(0);
     }
@@ -101,6 +108,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const sf = path.join(proj, 'stock', 'search.json'); if (!fs.existsSync(sf)) throw Error(`no search saved in ${proj}: run stock.mjs search "<words>" --project ${proj} first`);
       const S = JSON.parse(fs.readFileSync(sf, 'utf8')), x = S.list.find(r => r.n === +num); if (!x) throw Error(`no result ${num} in the last search (1 to ${S.list.length})`);
       if (x.stop) { console.error(`Refused: ${x.title}: ${x.stop}. Pick another result.`); process.exit(2) }
+      { const why = allowedBy(policyOf(proj), x.licence); if (why) { console.error(`Refused: ${x.title}: ${why}. Pick another result.`); process.exit(2) } } // the policy now, not when the search ran
       const base = (x.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'pick') + '-' + x.source.split(' ').pop().toLowerCase();
       const dir = path.join(proj, 'assets', 'stock'); fs.mkdirSync(dir, { recursive: true });
       let saved = '';

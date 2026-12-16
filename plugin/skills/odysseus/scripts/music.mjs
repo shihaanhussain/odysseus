@@ -7,12 +7,14 @@
 //   node scripts/music.mjs stems song.wav            vocals and the rest, with Demucs (or ODYSSEUS_DEMUCS as a JSON list)
 //   node scripts/music.mjs find <library> [--bpm 120] [--seconds 30] [--money yes]   a track the licence sheet allows, nearest the tempo
 //        <library>/licences.csv: file,licence,source,commercial (yes or no). A track with no row is never picked.
+//        [--project <folder> | --policy copyright-free|licensed --credit-ok yes]: only tracks the project's rights policy allows (rightspolicy.mjs)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -84,9 +86,13 @@ function find(o) {
   if (col('file') < 0 || col('licence') < 0) throw Error(`${sheet} needs the columns file,licence,source,commercial`);
   const lic = new Map(rows.map(r => [r[col('file')].toLowerCase(), { licence: r[col('licence')] || '', source: r[col('source')] || '', commercial: /^y/i.test(r[col('commercial')] || '') }]));
   const files = fs.readdirSync(lib).filter(f => AUDIO.test(f)), unlisted = files.filter(f => !lic.has(f.toLowerCase())), want = Number(o.seconds || 0), bpm = o.bpm ? Number(o.bpm) : null, left = [];
-  const cands = [];
+  const cands = [], policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null);
+  if (o.project && !policy) throw Error(`${o.project} has no rights policy yet: ask the maker (copyright-free or licensed) and record it with project.mjs policy ${o.project} --rights copyright-free|licensed`);
+  if (policy) console.log(`Rights policy: ${describe(policy)}`);
   for (const f of files.filter(f => lic.has(f.toLowerCase()))) {
-    const L = lic.get(f.toLowerCase()), p = path.join(lib, f), d = dur(p);
+    const L = lic.get(f.toLowerCase()), p = path.join(lib, f);
+    if (policy) { const why = allowedBy(policy, L.licence); if (why) { left.push(`${f}: ${why}`); continue } }
+    const d = dur(p);
     if (o.money === 'yes' && (!L.commercial || /non-?commercial|personal|\bnc\b/i.test(L.licence))) { left.push(`${f}: ${L.licence} does not allow use that earns money`); continue }
     if (want && d < want) { left.push(`${f}: ${d.toFixed(1)} s, shorter than ${want} s`); continue }
     let t = null; if (bpm) { const j = path.join(os.tmpdir(), `ody-beats-${process.pid}.json`); spawnSync(process.execPath, [here('./beats.mjs'), p, '--json', j], { encoding: 'utf8', timeout: 120000 }); try { t = JSON.parse(fs.readFileSync(j, 'utf8')).bpm } catch {} fs.rmSync(j, { force: true }) }

@@ -211,7 +211,7 @@ async function selfTest() {
   // the CLI and the watchdog on a real project: a broken promise is sent back and nothing reaches memory; after the fix and
   // the yes the tray is in the graph and the next project's brief recalls it
   const env = { ...process.env, ODYSSEUS_BRAIN: brain }, run = (s, ...a) => { const r = spawnSync(process.execPath, [path.join(here, s), ...a], { encoding: 'utf8', env }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
-  const mk = t => { const w = path.join(tmp, t.replace(/ /g, '')); run('project.mjs', 'new', t, '--in', w); const p = fs.readdirSync(w).map(x => path.join(w, x)).find(x => fs.existsSync(path.join(x, 'project.json')));
+  const mk = t => { const w = path.join(tmp, t.replace(/ /g, '')); run('project.mjs', 'new', t, '--in', w, '--rights', 'licensed'); const p = fs.readdirSync(w).map(x => path.join(w, x)).find(x => fs.existsSync(path.join(x, 'project.json')));
     const bf = path.join(p, 'brief.md'); fs.writeFileSync(bf, fs.readFileSync(bf, 'utf8').replace(/\*\*Who:\*\*[^\n]*/, '**Who:** night drivers').replace(/\*\*Where:\*\*[^\n]*/, '**Where:** shorts').replace(/\*\*After watching they will:\*\*[^\n]*/, '**After watching they will:** check their tyres').replace(/\*\*Length and shape:\*\*[^\n]*/, '**Length and shape:** 60 s, 9:16').replace(/\*\*What we already have:\*\*[^\n]*/, '**What we already have:** my voice')); return p; };
   const p1 = mk('Mega one'), n1 = path.basename(p1);
   run('project.mjs', 'pick', 'look', 'film-noir', p1); run('project.mjs', 'pick', 'look', 'watercolor', p1);
