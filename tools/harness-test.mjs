@@ -359,6 +359,31 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('archive pack', /wrote .*archive\.json/, S('archive.mjs'), '--pack', it);
   run('archive keeps a part with its folder', /kept Tyre as sound/, S('archive.mjs'), '--keep', path.join(it, 'script.txt'), '--as', 'sound', '--name', 'Tyre', it);
   run('archive next videos', /Part 2/, S('archive.mjs'), '--next', it); }
+{ // tidy a finished project: nothing freed without a checked backup, nothing deleted without both yeses, library and models untouched
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + '  ' + t); };
+  const W = path.join(root, 'tidy'), P = path.join(W, 'film'), A = S('archive.mjs'), go = (...a) => { const q = spawnSync(process.execPath, [A, ...a], { cwd: W, encoding: 'utf8' }); return { code: q.status, t: q.stdout + q.stderr } };
+  const put = (f, n) => { fs.mkdirSync(path.dirname(path.join(P, f)), { recursive: true }); fs.writeFileSync(path.join(P, f), Buffer.alloc(n)); };
+  fs.mkdirSync(P, { recursive: true }); fs.writeFileSync(path.join(P, 'project.json'), JSON.stringify({ title: 'Film', picks: { hero: 'takes/take_2.mp4' } }));
+  put('out/final.mp4', 300000); put('frames/f001.png', 200000); put('cache/x.bin.tmp', 1000); put('takes/take_1.mp4', 700); put('takes/take_2.mp4', 700); put('characters/mara.png', 500); put('looks/warm.cube', 300); put('models/w.safetensors', 900); put('_library/library.json', 2);
+  fs.writeFileSync(path.join(P, 'rights.md'), '| mara.png | made | own | CC0 | ok |\n');
+  const exists = f => fs.existsSync(path.join(P, f)), lib = path.join(W, '_library');
+  let q = go('--tidy', 'film');
+  T('tidy: a dry run sorts keep, reusable and temp with sizes and changes nothing', () => q.code === 0 && /KEEP[\s\S]*out\/final\.mp4[\s\S]*takes\/take_2\.mp4  \(a pick\)[\s\S]*REUSABLE[\s\S]*characters\/mara\.png[\s\S]*looks\/warm\.cube[\s\S]*TEMP[\s\S]*frames\/f001\.png[\s\S]*takes\/take_1\.mp4/.test(q.t) && /To free: 0\.2 MB in 3 temp files/.test(q.t) && /Dry run/.test(q.t) && exists('frames/f001.png') && !exists('tidy.json'));
+  q = go('--tidy', 'film', '--free', 'yes', '--old', 'old'); T('tidy: no checked backup means nothing is freed', () => q.code === 2 && /no checked backup/.test(q.t) && exists('frames/f001.png'));
+  go('--backup', 'film', '--to', 'bk');
+  q = go('--tidy', 'film', '--free', 'yes', '--delete', '9 MB'); T('tidy: a delete that does not name the size shown deletes nothing', () => q.code === 2 && /must name the size shown, "0\.2 MB"/.test(q.t) && exists('frames/f001.png') && exists('takes/take_1.mp4'));
+  q = go('--tidy', 'film', '--free', 'yes'); T('tidy: freeing asks where the Old folder is and moves nothing until told', () => q.code === 2 && /--old/.test(q.t) && exists('frames/f001.png'));
+  q = go('--tidy', 'film', '--free', 'yes', '--old', 'film/old'); T('tidy: the Old folder cannot be inside the project', () => q.code === 2 && exists('frames/f001.png'));
+  q = go('--tidy', 'film', '--store', 'yes'); const L = JSON.parse(fs.readFileSync(path.join(lib, 'library.json'), 'utf8'));
+  T('tidy: reusable parts go to the library with their licence row', () => q.code === 0 && L.some(e => e.name === 'mara.png' && e.kind === 'character' && /CC0/.test(e.licence)) && L.some(e => e.kind === 'look') && exists('characters/mara.png'));
+  T('tidy: the library finds them for the next video', () => /mara\.png/.test(go('--library', lib, '--find', 'mara').t));
+  q = go('--tidy', 'film', '--free', 'yes', '--old', 'old'); const moved = fs.readdirSync(path.join(W, 'old'))[0];
+  T('tidy: temp files are moved to the Old folder, not deleted', () => q.code === 0 && /Moved 3 temp files/.test(q.t) && !exists('frames/f001.png') && fs.existsSync(path.join(W, 'old', moved, 'frames', 'f001.png')) && fs.existsSync(path.join(W, 'old', moved, 'takes', 'take_1.mp4')));
+  T('tidy: models, the library inside the project, finals and picks untouched', () => exists('models/w.safetensors') && exists('_library/library.json') && exists('out/final.mp4') && exists('takes/take_2.mp4') && exists('characters/mara.png'));
+  const rec = JSON.parse(fs.readFileSync(path.join(P, 'tidy.json'), 'utf8')); T('tidy: tidy.json records what was stored and moved', () => rec.length === 2 && rec[0].stored.length === 2 && rec[1].moved.files.length === 3);
+  put('frames/f002.png', 400000); q = go('--tidy', 'film', '--free', 'yes', '--delete', '0.4 MB'); T('tidy: a temp file newer than the backup needs a new backup first', () => q.code === 2 && /older than some temp files/.test(q.t) && exists('frames/f002.png'));
+  go('--backup', 'film', '--to', 'bk2'); q = go('--tidy', 'film', '--free', 'yes', '--delete', '0.4 MB');
+  T('tidy: with a fresh backup and the second yes naming the size, the temp file is deleted and recorded', () => q.code === 0 && !exists('frames/f002.png') && JSON.parse(fs.readFileSync(path.join(P, 'tidy.json'), 'utf8')).at(-1).deleted.includes('frames/f002.png') && exists('models/w.safetensors')); }
 refuse('unknown style is refused in plain words', /Find a style|no style/i, S('film.mjs'), 'not-a-style', 'x');
 refuse('unknown style prompt is refused', /./, S('find.mjs'), '--prompt', 'not-a-style', '--subject', 'x');
 refuse('missing picture is refused in plain words', /not found|no file|cannot find/i, S('film.mjs'), 'warli', 'y', '--still', 'gone.png');

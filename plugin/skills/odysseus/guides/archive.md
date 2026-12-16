@@ -29,6 +29,16 @@ The 3-2-1 rule: three copies, on two kinds of storage, one away from home (a clo
 - Keep heavy raw files on an external or second drive; keep the project small and the library on the backup.
 - Check a backup by opening a file from it now and then.
 
+## Tidy up when it is done
+
+Once the video is delivered and posted, `node scripts/archive.mjs --tidy project-folder` sorts every file into three groups with their sizes:
+
+- **Keep:** the finals in `out/`, project.json, the script, rights.md, facts.md, sources, notes, picked takes, and anything it does not recognise.
+- **Reusable:** characters and rigs, voices, music cues, sound layers, looks and LUTs, templates, title cards, Blender sets. Offer to store them: `--store yes` (or a list of files) copies each into the library with its licence row from rights.md, so the next video finds it (`--library --find mara`).
+- **Temp:** render frames, caches, proxies, takes that were not picked, intermediate encodes. Offer to free the space.
+
+It is a dry run until told. Freeing needs a checked backup newer than the temp files (`--backup` first), then `--free yes --old <folder>` **moves** them to an Old folder the maker names; nothing is deleted. A real delete needs `--free yes --delete "<the size it showed>"`, the maker's second yes. Models, the library and links are never touched, and nothing outside the project is. Every run that stores, moves or deletes is written to `tidy.json`.
+
 ## The library
 
 One folder next to your video folders (`_library/` by default), with a `library.json` index. Each part keeps its kind, its name, the project it came from, and the licence row from that project's rights sheet, so it can't lose its proof.
