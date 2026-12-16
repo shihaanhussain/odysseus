@@ -15,6 +15,14 @@
 //   node scripts/voice.mjs tags voice-direction.md [--out v3.txt] the directions as ElevenLabs v3 audio tags, within a tag budget
 //   node scripts/voice.mjs speakers <audio or film> [--rttm file] [--words film.mp4.transcript.json] [--out speakers.json]
 //        who speaks when: a diarizer's RTTM (or ODYSSEUS_DIARIZE_CMD), turned into turns and talk time, words labelled by speaker
+//   node scripts/voice.mjs audition "<one line>" [--voices alloy,ash,coral] [--tones "calm|warm, slow"] [--out audition]
+//        the same line in several voices and tones on one page, blind (A, B, C...), so the maker picks by ear
+//   node scripts/voice.mjs choose <project> --audition <folder> --pick C [--who Ana]   the maker's pick into voices.json
+//   node scripts/voice.mjs clone <project> --person "<name>" --sample their.wav [--gender F|M] [--run yes]
+//        the maker's (or a consenting person's) own voice as a Supertonic style, free and local; their yes in rights.md first
+//   node scripts/voice.mjs openai quote <project> [--model gpt-4o-mini-tts]   what OpenAI's voice would cost for script.txt
+//   node scripts/voice.mjs openai <textfile> <out.wav> --project <dir> [--voice alloy] [--model gpt-4o-mini-tts] [--tone "calm"] [--pay yes]
+//        PAID and opt-in: OpenAI's speech, as an ODYSSEUS_VOICE_CMD. A dry run unless --pay yes; checks and logs the project's spend cap
 //   node scripts/voice.mjs test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -22,9 +30,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { consented } from './lora.mjs';
+import { WRITE } from './lora.mjs';
+import { personGate } from './local.mjs';
 
-const KNOWN = { engines: 'lang clone design dialogue timed python on', narrate: 'lang takes only show', stitch: 'gap', score: 'ref words-per-second repick', compare: 'out', tags: 'out', speakers: 'rttm words out', test: '' };
+const KNOWN = { engines: 'lang clone design dialogue timed python on paid', audition: 'voices tones out', choose: 'audition pick who', clone: 'person sample gender run steps', openai: 'project voice model tone pay', narrate: 'lang takes only show', stitch: 'gap', score: 'ref words-per-second repick', compare: 'out', tags: 'out', speakers: 'rttm words out', test: '' };
 function opts(list, cmd) {
   const o = { _: [] }, ok = (KNOWN[cmd] ?? '').split(' ');
   for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } if (!ok.includes(k.slice(2))) throw Error(`voice.mjs ${cmd} has no ${k}`); const v = list[++i]; if (v === undefined || v.startsWith('--')) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v }
@@ -76,11 +85,14 @@ export const ENGINES = [
   { id: 'aivis', name: 'AivisSpeech', url: 'https://github.com/Aivis-Project/AivisSpeech', licence: 'LGPL-3.0', langs: 'ja', python: false, on: 'cpu', why: 'expressive Japanese and anime voices' },
   { id: 'pratidhvani', name: 'pratidhvani', url: 'https://github.com/svayatta/pratidhvani', licence: 'Apache-2.0', langs: 'hi ta bn and more', clone: true, python: true, on: 'gpu', why: 'cloning that keeps a regional accent, with consent records' },
   { id: 'dectalk', name: 'DECtalk', url: 'https://github.com/dectalk/dectalk', licence: 'read it', langs: 'en es de', python: false, on: 'cpu', cmd: ['say', '-fi', '{textfile}', '-fo', '{out}'], why: 'the retro robot voice, for meme and retro styles' },
+  { id: 'supertonic', name: 'Supertonic 3 (archived)', url: 'https://github.com/supertone-oss-archive/supertonic', licence: 'MIT code; model OpenRAIL-M (use rules: read it)', langs: 'ar bg hr cs da nl en et fi fr de el hi hu id it ja ko lv lt pl pt ro ru sk sl es sv tr uk vi', python: false, on: 'cpu', cmd: ['node', 'example_onnx.js', '--voice-style', '{voice}', '--text', '{text}', '--lang', '{lang}', '--n-test', '1', '--save-dir', '{outdir}'], why: 'fast on a CPU in 31 languages from Node; preset voices (M1-M5, F1-F5) or a style made with voice.mjs clone. No longer developed' },
+  { id: 'supertonic-clone', name: 'Supertonic 3 voice styles (supertonic3-voice-clone)', url: 'https://github.com/saurabhv749/supertonic3-voice-clone', licence: 'MIT code; model OpenRAIL-M: the person\'s permission, no deception, say it is AI', langs: 'as Supertonic 3', clone: true, python: true, on: 'cpu', why: 'one recording becomes a style file Supertonic reads (6 to 30 minutes of tuning, GPU or CPU); keeps who it is, less of how they act' },
+  { id: 'openai', name: 'OpenAI speech (gpt-4o-mini-tts, tts-1, tts-1-hd)', url: 'https://platform.openai.com/docs/guides/text-to-speech', licence: 'paid service: its terms; tell viewers the voice is AI', langs: 'many', design: true, paid: true, python: false, on: 'net', cmd: ['node', 'scripts/voice.mjs', 'openai', '{textfile}', '{out}', '--project', '<project>', '--voice', '{voice}', '--pay', 'yes'], why: 'PAID per use, opt-in: fixed voices told how to speak ("calm, warm"); the text goes to OpenAI. Quote first (voice.mjs openai quote)' },
   { id: 'xtts-new', name: 'XTTSv2 fine-tuning', url: 'https://github.com/anhnh2002/XTTSv2-Finetuning-for-New-Languages', licence: 'Coqui licence (non-commercial): read it', langs: 'a new one you train', clone: true, python: true, on: 'gpu', why: 'teach a voice a language no model speaks yet' },
 ];
 export function pickEngines(q = {}) {
   const want = k => q[k] !== undefined && yes(q[k]);
-  return ENGINES.filter(e => (!want('clone') || e.clone) && (!want('design') || e.design) && (!want('dialogue') || e.dialogue) && (!want('timed') || e.timed)
+  return ENGINES.filter(e => (!e.paid || want('paid')) && (!want('clone') || e.clone) && (!want('design') || e.design) && (!want('dialogue') || e.dialogue) && (!want('timed') || e.timed)
     && (q.python === undefined || yes(q.python) || !e.python) && (!q.on || e.on === q.on || (q.on !== 'net' && e.on === 'cpu'))
     && (!q.lang || e.langs.split(/[\s,]+/).includes(q.lang) || /many|any|\d|more/.test(e.langs)));
 }
@@ -107,14 +119,23 @@ export function castFor(project, lines, show) {
   const all = { ...(showFile ? read(showFile) : {}), ...read(path.join(project, 'voices.json')) }, out = {};
   for (const name of new Set(['default', ...lines.map(l => l.who)])) {
     const v = { ...(all[name] || (name === 'default' ? {} : all.default) || {}) };
-    if (v.ref) {
-      if (!consented(project, name === 'default' ? (v.person || '') : name)) throw Error(`${name === 'default' ? 'The narrator' : name}'s voice is copied from ${v.ref}, but ${path.join(project, 'rights.md')} has no yes for ${name === 'default' ? (v.person || 'them (add "person": "<name>")') : name}. Add a row under People and voices with their name and "yes" (written, signed or email) and what it is for. Nobody's voice is copied without it`);
-      v.ref = need(path.resolve(project, v.ref), `${name}'s voice sample`); v.consent = `rights.md, ${name}`;
+    if (v.ref || v.clone) {
+      const who = name === 'default' ? (v.person || '') : (v.person || name);
+      voiceYes(project, who, `${name === 'default' ? 'The narrator' : name}'s voice is copied from ${v.ref || v.voice}`);
+      if (v.ref) v.ref = need(path.resolve(project, v.ref), `${name}'s voice sample`); v.consent = `rights.md, ${who}`;
     }
     out[name] = v;
   }
   if (showFile) { fs.mkdirSync(path.dirname(showFile), { recursive: true }); const keep = read(showFile); for (const [n, v] of Object.entries(out)) if (!keep[n] && (v.voice || v.ref)) keep[n] = { ...v, ref: v.ref ? path.resolve(v.ref) : undefined, consent: undefined }; fs.writeFileSync(showFile, JSON.stringify(keep, null, 1)) }
   return out;
+}
+// a copied voice needs a real person's dated yes that covers the voice (local.mjs personGate, the same reader as a face). "invented"
+// is no answer for a recording: a sample is someone's voice
+export function voiceYes(project, who, what) {
+  if (!who) throw Error(`${what}, but nobody is named: add "person": "<their name>" and a row for them under People and voices in ${path.join(project, 'rights.md')} (${WRITE})`);
+  let said; try { said = personGate(project, who, 'voice') } catch (e) { throw Error(`${what}: ${e.message}. Nobody's voice is copied without it`) }
+  if (said === 'invented') throw Error(`${what}, but ${who}'s row says invented: a recording is a real person's voice. Their yes (${WRITE}), or a designed voice instead of a sample`);
+  return said;
 }
 function narrate(o) {
   const project = need(o._[0], 'The project folder'), script = fs.readFileSync(need(path.join(project, 'script.txt'), 'script.txt'), 'utf8'), dirf = path.join(project, 'voice-direction.md');
@@ -224,6 +245,105 @@ function speakers(o) {
   console.log(`${Object.keys(talk).length} speakers, ${T.length} turns: ${Object.entries(talk).map(([k, v]) => `${k} ${v} s`).join(', ')}. Wrote ${out}. Name them by listening (SPEAKER_00 is not a name), then cut and crop on the turns (clips.mjs).`); return 0;
 }
 
+// ---------- the audition: one line, several voices, picked by ear ----------
+// The maker picks the voice, never the script: the page is blind (A, B, C in a shuffled order, names hidden until asked) and
+// nothing is written to voices.json until voice.mjs choose is run with the letter the maker said.
+export function auditionPlan(models, voices, tones, max = 12) {
+  const list = []; for (const [model, cmd] of Object.entries(models)) for (const voice of voices) for (const tone of tones) list.push({ model, cmd, voice, tone });
+  if (!list.length) throw Error('Nothing to audition: give --voices, or several models in ODYSSEUS_VOICE_CMDS');
+  if (list.length > max) throw Error(`${list.length} reads is too many to hear side by side: at most ${max} (fewer --voices or --tones)`);
+  const voiced = Object.values(models).every(c => c.some(a => a.includes('{voice}'))); if (voices.length > 1 && !voiced) throw Error('Several --voices need a voice command with {voice} in it, or each model would read the same voice');
+  const toned = Object.values(models).every(c => c.some(a => a.includes('{tone}'))); if (tones.length > 1 && !toned) throw Error('Several --tones need a voice command with {tone} in it (voice.mjs openai takes --tone "{tone}")');
+  // shuffled, but the same shuffle for the same line, so a rerun keeps the letters
+  let seed = [...list.map(x => x.model + x.voice + x.tone).join('|')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32; for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]] }
+  return list.map((x, i) => ({ ...x, letter: String.fromCharCode(65 + i) }));
+}
+function audition(o) {
+  const line = o._[0]; if (!line) throw Error('Give the line: voice.mjs audition "One line of the script" --voices a,b,c');
+  const models = process.env.ODYSSEUS_VOICE_CMDS ? JSON.parse(process.env.ODYSSEUS_VOICE_CMDS) : process.env.ODYSSEUS_VOICE_CMD ? { voice: JSON.parse(process.env.ODYSSEUS_VOICE_CMD) } : null;
+  if (!models) throw Error('Set ODYSSEUS_VOICE_CMD (one model, with {voice}) or ODYSSEUS_VOICE_CMDS (several): voice.mjs engines lists them');
+  const split = (v, re) => v && v !== true ? String(v).split(re).map(x => x.trim()).filter(Boolean) : [''];
+  const plan = auditionPlan(models, split(o.voices, ','), split(o.tones, '|')), dir = o.out || 'audition', tf = path.join(dir, 'line.txt'), words = line.split(/\s+/).length;
+  fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(tf, line);
+  console.log(`${plan.length} reads of one line. If a model is paid, each read is charged: its own command checks the cap first.`);
+  for (const p of plan) {
+    const raw = path.join(dir, `${p.letter}.raw.wav`), file = path.join(dir, `${p.letter}.wav`), r = spawnSync(p.cmd[0], fill(p.cmd.slice(1), { text: line, textfile: path.resolve(tf), out: path.resolve(raw), outdir: path.resolve(dir), lang: 'en', voice: p.voice, tone: p.tone, ref: '', seconds: '', seed: 1 }), { encoding: 'utf8' });
+    if (r.error || r.status || !fs.existsSync(raw)) { p.err = (r.error?.message || r.stderr || r.stdout || 'wrote no file').trim().split('\n').pop(); continue }
+    ff(['-i', raw, '-ar', '48000', '-ac', '1', '-af', 'loudnorm=I=-16:TP=-1.5', file], p.letter); fs.rmSync(raw, { force: true }); p.file = path.basename(file); p.m = measure(file, words);
+  }
+  const ok = plan.filter(p => !p.err), J = plan.map(({ cmd, m, ...x }) => ({ ...x, seconds: m?.seconds }));
+  fs.writeFileSync(path.join(dir, 'audition.json'), JSON.stringify({ line, made: new Date().toISOString().slice(0, 10), reads: J }, null, 1));
+  const card = p => `<section class="c"><h2>${p.letter}</h2>${p.err ? `<p>did not read: ${esc(p.err)}</p>` : `<audio controls preload="none" src="${esc(p.file)}"></audio><p class="n" hidden>${esc([p.model, p.voice, p.tone].filter(Boolean).join(' · '))}</p><button onclick="pick('${p.letter}')">This one</button>`}</section>`;
+  fs.writeFileSync(path.join(dir, 'audition.html'), `<!doctype html><meta charset="utf-8"><title>Which voice?</title><style>body{font:17px/1.5 system-ui;margin:2rem auto;max-width:960px;padding:0 1rem;color:#1d1d1f}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}.c{border:1px solid #c9c9ce;border-radius:10px;padding:1rem}.c h2{margin:0 0 .5rem}audio{width:100%}button{font:inherit;padding:.4rem .9rem;margin-top:.5rem}#said{font-weight:600}</style>
+<h1>Which voice?</h1><p>The same line, ${ok.length} ways: <q>${esc(line)}</q></p><p>Listen to each with your eyes shut, more than once. The names are hidden so the name does not choose for you.</p>
+<main>${plan.map(card).join('')}</main><p><button onclick="document.querySelectorAll('.n').forEach(n=>n.hidden=!n.hidden)">Show or hide the names</button></p><p id="said"></p>
+<script>function pick(l){document.getElementById('said').textContent='Tell Claude: "I pick '+l+'". It runs voice.mjs choose with your letter; nothing is chosen for you.'}</script>`);
+  console.log(`${ok.length} of ${plan.length} read the line: open ${path.join(dir, 'audition.html')} and listen. The maker picks; then voice.mjs choose <project> --audition ${dir} --pick <letter>`);
+  return ok.length ? 0 : 2;
+}
+function choose(o) {
+  const project = need(o._[0], 'The project folder'), dir = need(o.audition, '--audition (the folder voice.mjs audition wrote)'), j = JSON.parse(fs.readFileSync(need(path.join(dir, 'audition.json'), 'audition.json'), 'utf8'));
+  const letter = String(o.pick || '').trim().toUpperCase(), p = j.reads.find(x => x.letter === letter); if (!p) throw Error(`--pick takes the letter the maker said: ${j.reads.filter(x => !x.err).map(x => x.letter).join(', ')}`); if (p.err) throw Error(`${letter} did not read the line; pick another`);
+  const who = o.who || 'default', vf = path.join(project, 'voices.json'), all = fs.existsSync(vf) ? JSON.parse(fs.readFileSync(vf, 'utf8')) : {};
+  all[who] = { ...(all[who] || {}), ...(p.voice ? { voice: p.voice } : {}), ...(p.tone ? { tone: p.tone } : {}), model: p.model, picked: `by the maker, audition ${j.made}, ${letter}` }; fs.writeFileSync(vf, JSON.stringify(all, null, 1));
+  console.log(`${who === 'default' ? 'The narrator' : who} now reads as ${letter} (${[p.model, p.voice, p.tone].filter(Boolean).join(', ')}): ${vf}`); return 0;
+}
+
+// ---------- the maker's own voice, free: a Supertonic style ----------
+// supertonic3-voice-clone tunes only a style vector against one recording (the model is untouched) and writes a style JSON that
+// Supertonic reads. Installs nothing: without --run yes it prints the steps; with it, it runs ODYSSEUS_SUPERTONIC_CLONE_CMD.
+function clone(o) {
+  const project = need(o._[0], 'The project folder'), person = o.person, sample = need(o.sample, '--sample (a clean recording of their voice, a WAV)');
+  voiceYes(project, person, `${person || 'Someone'}'s voice would be copied from ${sample}`);
+  const gender = String(o.gender || 'F').toUpperCase(); if (!/^[FM]$/.test(gender)) throw Error('--gender is F or M (the Supertonic preset it starts from)');
+  const name = String(person).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'voice', steps = String(o.steps || 3000); if (!/^\d+$/.test(steps)) throw Error('--steps is a whole number');
+  const secs = dur(sample); if (secs && secs < 10) throw Error(`${sample} is ${secs.toFixed(1)} s: record at least 10 seconds of plain speech, no music, one voice`);
+  const out = path.join(project, 'voice', 'styles', name + '.json'), args = ['train_style.py', '--name', name, '--gender', gender, '--target-wav-path', path.resolve(sample), '--num-steps', steps];
+  const cmd = process.env.ODYSSEUS_SUPERTONIC_CLONE_CMD ? JSON.parse(process.env.ODYSSEUS_SUPERTONIC_CLONE_CMD) : null;
+  if (!(o.run && yes(o.run)) || !cmd) {
+    console.log(`Ready to make ${person}'s voice style (their yes is on the sheet). Nothing installed or run yet. With the maker's yes:\n  git clone https://github.com/saurabhv749/supertonic3-voice-clone  (MIT; Python; about 2.6 GB of GPU, or slower on a CPU)\n  in it, its setup.sh, then: python ${args.map(a => /\s/.test(a) ? JSON.stringify(a) : a).join(' ')}\n  6 to 30 minutes. It writes logs/${name}/${name}.json. For this script to run it: ODYSSEUS_SUPERTONIC_CLONE_CMD, a command list that runs it ({args} for the flags above) and copies that file to {out}\nThen voice.mjs clone ${project} --person "${person}" --sample ${sample} --run yes registers it. The model's licence (OpenRAIL-M) asks for their permission, no deception, and saying it is AI.`);
+    return o.run && yes(o.run) ? 2 : 0;
+  }
+  const r = spawnSync(cmd[0], fill(cmd.slice(1), { name, gender, sample: path.resolve(sample), steps, out: path.resolve(out) }).flatMap(a => a === '{args}' ? args.slice(1) : [a]), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  if (r.error || r.status || !fs.existsSync(out)) throw Error(`The style was not made: ${(r.error?.message || r.stderr || `no ${out} written ({out} in ODYSSEUS_SUPERTONIC_CLONE_CMD)`).trim().split('\n').pop()}`);
+  const vf = path.join(project, 'voices.json'), all = fs.existsSync(vf) ? JSON.parse(fs.readFileSync(vf, 'utf8')) : {};
+  all[person] = { ...(all[person] || {}), voice: path.relative(project, out), clone: 'supertonic', person, sample: path.relative(project, path.resolve(sample)) }; fs.writeFileSync(vf, JSON.stringify(all, null, 1));
+  console.log(`Made ${out} and gave it to ${person} in ${vf}. Read it with Supertonic (voice.mjs engines --clone yes). Every narration with it checks their yes again. Say in the description that the voice is AI.`); return 0;
+}
+
+// ---------- OpenAI's voice: paid, opt-in, a dry run unless --pay yes ----------
+// Prices change: these are a starting quote (USD) and every real call is logged with spend.mjs, so the next quote uses real money.
+export const OPENAI_PRICE = { 'gpt-4o-mini-tts': { per: 'minute', usd: 0.015 }, 'tts-1': { per: 'char', usd: 15e-6 }, 'tts-1-hd': { per: 'char', usd: 30e-6 } };
+export const OPENAI_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
+export function openaiQuote(text, model = 'gpt-4o-mini-tts') {
+  const p = OPENAI_PRICE[model]; if (!p) throw Error(`--model is one of ${Object.keys(OPENAI_PRICE).join(', ')}`);
+  const chars = text.length, minutes = text.split(/\s+/).filter(Boolean).length / 2.6 / 60, usd = p.per === 'char' ? chars * p.usd : minutes * p.usd;
+  return { chars, minutes: +minutes.toFixed(2), usd: Math.max(0.01, Math.ceil(usd * 100) / 100) };
+}
+async function openai(o) {
+  const model = o.model || 'gpt-4o-mini-tts';
+  if (o._[0] === 'quote') {
+    const project = need(o._[1], 'The project folder'), lines = said(fs.readFileSync(need(path.join(project, 'script.txt'), 'script.txt'), 'utf8')), q = openaiQuote(lines.map(l => l.text).join(' '), model);
+    console.log(`OpenAI ${model}: ${lines.length} lines, ${q.chars} characters, about ${q.minutes} minutes of voice: about $${q.usd.toFixed(2)} a take (check openai.com/api/pricing). Quote it to the maker; nothing is spent until they say yes, set a cap (spend.mjs ${project} --cap 5 --unit dollars) and --pay yes is given.`); return 0;
+  }
+  const tf = need(o._[0], 'The text file ({textfile})'), out = o._[1]; if (!out) throw Error('Give where the WAV goes ({out})');
+  const text = fs.readFileSync(tf, 'utf8').trim(); if (!text) throw Error(`${tf} is empty`); if (text.length > 4096) throw Error(`${text.length} characters: OpenAI reads at most 4096 a call; split the line`);
+  const voice = o.voice && o.voice !== true && o.voice !== '{voice}' ? String(o.voice) : 'alloy'; if (!OPENAI_VOICES.includes(voice)) throw Error(`--voice is one of OpenAI's: ${OPENAI_VOICES.join(', ')} (it cannot copy a person's voice)`);
+  const tone = o.tone && o.tone !== true && o.tone !== '{tone}' ? String(o.tone) : ''; if (tone && model !== 'gpt-4o-mini-tts') throw Error('--tone (how to speak) needs --model gpt-4o-mini-tts');
+  const q = openaiQuote(text, model), project = o.project && o.project !== true ? String(o.project) : '';
+  if (!(o.pay && o.pay === 'yes')) { console.log(`Dry run: ${q.chars} characters to OpenAI ${model} as ${voice}${tone ? ` (${tone})` : ''}, about $${q.usd.toFixed(2)}. Nothing sent. After the maker's yes: --pay yes and --project <folder with a dollars cap>.`); return 2 }
+  if (!project || !fs.existsSync(path.join(project, 'project.json'))) throw Error('A paid voice needs --project <folder with project.json> so the spend is checked against the maker\'s cap and logged');
+  const key = process.env.OPENAI_API_KEY; if (!key) throw Error('Set OPENAI_API_KEY in the environment (the maker\'s own key; never typed into chat)');
+  const sp = here('spend.mjs'), chk = spawnSync(process.execPath, [sp, project, '--check', String(q.usd), '--unit', 'dollars'], { encoding: 'utf8' }); if (chk.status) throw Error(`Not spent: ${(chk.stdout || chk.stderr).trim()}`);
+  const base = (process.env.ODYSSEUS_OPENAI_URL || 'https://api.openai.com/v1').replace(/\/$/, ''), body = { model, voice, input: text, response_format: 'wav', ...(tone ? { instructions: tone } : {}) };
+  const res = await fetch(base + '/audio/speech', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
+  if (!res.ok) throw Error(`OpenAI said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
+  spawnSync(process.execPath, [sp, project, '--add', String(q.usd), '--tool', `OpenAI ${model}`, '--what', text.slice(0, 60), '--unit', 'dollars', '--quoted', String(q.usd)], { encoding: 'utf8' });
+  console.log(`OpenAI ${model} read ${q.chars} characters as ${voice}: ${out} (about $${q.usd.toFixed(2)}, logged). Tell viewers the voice is AI.`); return 0;
+}
+
 function test() {
   const ok = (c, t) => { if (!c) throw Error('FAIL ' + t) };
   const L = said('[0:00] SEE: sea\nHEAR: The ship left.\nHEAR: Ana: Wait for me!\nHEAR:   \n', '## [0:00] Ana: Wait for me!\nPause before: long\n'); ok(L.length === 2 && L[1].who === 'Ana' && L[1].text === 'Wait for me!' && L[1].pause === 'long' && L[0].who === 'default', 'lines, speakers and pauses read');
@@ -236,11 +356,15 @@ function test() {
   const S = readRttm('SPEAKER a 1 0.00 2.00 <NA> <NA> S0 <NA> <NA>\nSPEAKER a 1 2.30 1.00 <NA> <NA> S0 <NA> <NA>\nSPEAKER a 1 3.40 2.00 <NA> <NA> S1 <NA> <NA>\n'), U = turns(S);
   ok(S.length === 3 && U.length === 2 && U[0].end === 3.3 && U[1].speaker === 'S1', 'turns joined across a short gap');
   ok(labelWords([{ word: 'hi', start: 0.2, end: 0.4 }, { word: 'yo', start: 3.6, end: 3.8 }], S).map(w => w.speaker).join() === 'S0,S1', 'words labelled by speaker');
+  ok(!pickEngines({}).some(e => e.paid) && pickEngines({ paid: 'yes' }).some(e => e.id === 'openai'), 'a paid voice only when asked');
+  const P = auditionPlan({ m: ['x', '{voice}', '{tone}'] }, ['a', 'b'], ['calm', 'slow']); ok(P.length === 4 && P.map(p => p.letter).join('') === 'ABCD' && new Set(P.map(p => p.voice + p.tone)).size === 4 && auditionPlan({ m: ['x', '{voice}', '{tone}'] }, ['a', 'b'], ['calm', 'slow']).map(p => p.voice + p.tone).join() === P.map(p => p.voice + p.tone).join(), 'audition: every pairing once, the same letters on a rerun');
+  let e = ''; try { auditionPlan({ m: ['x', '{voice}'] }, ['a'], ['calm', 'slow']) } catch (x) { e = x.message } ok(/\{tone\}/.test(e), 'audition: tones need {tone}');
+  ok(openaiQuote('word '.repeat(156), 'gpt-4o-mini-tts').usd === 0.02 && openaiQuote('a'.repeat(1000), 'tts-1').usd === 0.02 && openaiQuote('hi').usd === 0.01, 'openai: quoted by minute or by character');
   console.log('voice self-test: ok'); return 0;
 }
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
-  const [cmd, ...rest] = process.argv.slice(2), run = { engines, narrate, stitch, score, compare, tags, speakers, test }[cmd];
+  const [cmd, ...rest] = process.argv.slice(2), run = { engines, narrate, stitch, score, compare, tags, speakers, audition, choose, clone, openai, test }[cmd];
   if (!run) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//   node')).map(l => l.slice(5)).join('\n')); process.exit(cmd ? 1 : 0) }
-  process.exitCode = run(opts(rest, cmd));
+  const c = run(opts(rest, cmd)); if (c instanceof Promise) c.then(x => { process.exitCode = x }); else process.exitCode = c; // a rejection goes to oops.js like a throw
 }
