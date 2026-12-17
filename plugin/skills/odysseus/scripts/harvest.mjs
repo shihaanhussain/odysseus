@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { noise, dedupe } from './lessonkey.js';
 
 const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 // what a correction or a decision sounds like
@@ -26,18 +27,49 @@ export function said(jsonl) {
     if (e.type !== 'user' || e.isMeta || e.toolUseResult) continue;
     const c = e.message?.content, text = clean(typeof c === 'string' ? c : Array.isArray(c) ? c.filter(p => p.type === 'text').map(p => p.text).join(' ') : '');
     if (!text || text.length > 400 || text.length < 6) continue;
-    if (SAYS.some(r => r.test(text))) out.push(text);
+    if (SAYS.some(r => r.test(text)) && !noise(text)) out.push(text); // chat noise (approvals, task notices, questions, talk about the computer) is never a lesson
   }
-  return [...new Set(out)];
+  return dedupe(out); // the same correction in other words is one lesson
 }
 async function propose(list, source) {
   const B = await import('./brain-store.js'), d = await B.open(); let n = 0;
-  for (const t of list) { const text = `The maker said: "${t}"`.replace(/\s+/g, ' ').trim(); if (!d.prepare('SELECT 1 FROM lessons WHERE text = ?').get(text)) { B.propose(d, text, source); n++ } }
+  for (const t of list) { const text = `The maker said: "${t}"`.replace(/\s+/g, ' ').trim(); if (B.propose(d, text, source)) n++ } // propose() skips one already in the brain, in any words
   return n;
 }
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2);
+  if (a[0] === 'test') {
+    // the 24 lines that filled the brain with noise before this filter (real chat lines, 2026-12), the same correction said
+    // twice, and a send-back that must become exactly one lesson
+    const NOISE = ['no the one u made', 'Approved, send it', 'sure and u always ahve my yes', 'good but pick up the phone ironing these dont yhappen',
+      '<task-notification> <task-id>bxsf2zy48</task-id> <tool-use-id>x</tool-use-id> </task-notification>', '<task-notification> <task-id>b5jvzvj8n</task-id> </task-notification>',
+      'i was out of usage for 6 days so do dont delete stuff', 'Approve script', 'i have mid journey can you use mid journey instead', 'we dont ned it', 'dont need',
+      'no open in chrome seperate window', 'lets do it in phases and stop and do it. so i have like a look at each', 'no everything', 'dont use the app use the browser, chrome',
+      'skip 30 marvel movies and watch these 2 and dont put them all', 'Error: Project names can be up to 100 characters long', 'i dont see any of m renamed chats and the names i gave',
+      'also whenever temp files that will never be used pile up, clean them', 'Approve the script', 'Approve at 900 s', 'Approve, test a clip', 'Yes, stop it', 'signed in inside claude dont work',
+      'i dont gon do anything right', 'i dont understand', 'I am right now outside and I don\'t have access to my computer', 'Status Count | Built and proven | 122', 'But do not forget, we need everything. We need everything', 'Approve the cut'];
+    const J = t => JSON.stringify({ type: 'user', message: { role: 'user', content: t } });
+    const ok = [], bad = [], T = (name, f) => { let r = false; try { r = !!f() } catch (e) { name += ' (' + e.message + ')' } (r ? ok : bad).push(name) };
+    T(`${NOISE.length} lines of chat noise propose 0 lessons`, () => said(NOISE.map(J).join('\n')).length === 0);
+    const twice = said([J('doesnt look great make the characters bigger'), J('the characters are too small, make them bigger please')].join('\n'));
+    T('the same correction said twice in other words is 1 lesson', () => twice.length === 1);
+    const real = said([J('no, slower. the cuts are too fast in the hook'), J('use the Fish voice, not Kokoro'), J('dont use seedance'), J('too chubby, she must look fit')].join('\n'));
+    T('real corrections still come through (4 of 4)', () => real.length === 4);
+    let n = 0; try { const B = await import('./brain-store.js'); n = B.sqliteOk() ? 1 : 0 } catch { }
+    if (n) {
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-harvest-')); process.env.ODYSSEUS_BRAIN = tmp;
+      const B = await import('./brain-store.js?t=' + Date.now()), d = await B.open();
+      const id = B.failLesson(d, { stage: 'edit', who: 'watchdog', what: 'the hook lands two frames late at 0:01', project: 'fixture' });
+      T('a send-back proposes 1 lesson with what happened, the cause and a proposed rule', () => id && /sent back by the watchdog: the hook lands.*Cause:.*Proposed rule:/.test(d.prepare('SELECT text FROM lessons WHERE id = ?').get(id).text));
+      T('the same send-back again proposes nothing new', () => B.failLesson(d, { stage: 'edit', who: 'watchdog', what: 'the hook lands two frames late at 0:01' }) === null);
+      B.propose(d, 'The maker said: "make the characters bigger"', 'fixture'); d.prepare("UPDATE lessons SET status = 'rejected' WHERE text LIKE '%characters bigger%'").run();
+      T('a rejected lesson is never proposed again, in any words', () => B.propose(d, 'The maker said: "characters are too small, bigger"', 'fixture') === null);
+      T('only proposed: nothing becomes a rule on its own', () => B.lessons(d).length === 0);
+    } else bad.push('brain parts not checked: needs Node 22.5 (node:sqlite)');
+    console.log([...ok.map(x => 'ok   ' + x), ...bad.map(x => 'FAIL ' + x)].join('\n'));
+    console.log(bad.length ? `harvest self-test: ${bad.length} failed` : 'harvest self-test: ok'); process.exit(bad.length ? 1 : 0);
+  }
   if (a[0] === '--hook') {
     // never stops the chat: any fault is swallowed and the exit is 0
     try {

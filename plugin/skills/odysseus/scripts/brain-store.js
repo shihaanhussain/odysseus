@@ -11,6 +11,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { same } from './lessonkey.js';
 
 export const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 export const DB_FILE = path.join(BRAIN, 'brain.sqlite');
@@ -94,11 +95,22 @@ export function taste(d, now = Date.now()) {
 }
 
 // ---- lessons: proposed by the Archivist, approved by the maker
+// returns the new lesson's id, or null when the brain already has it: the same words, or the same lesson in other words
+// (lessonkey.js), whatever its status, so a rejected lesson is never proposed again
 export function propose(d, text, source) {
-  d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
+  const t = text.trim().replace(/\s+/g, ' ');
+  if (d.prepare('SELECT id, text FROM lessons').all().some(l => l.text === t || same(l.text, t))) return null;
+  const id = Number(d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(t, source || null, Date.now()).lastInsertRowid);
   // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
   try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
     if (L && best) link(d, L, 'learned_from', best.id, { how: 'unsure', score: 0.3, source: 'brain-store.js propose' }); } catch { }
+  return id;
+}
+// a failure becomes a proposed lesson: a stage sent back (by the watchdog or the maker) says what happened, its cause, and the
+// rule that would have caught it. Only the maker turns it into a rule, and only with a check (brain.mjs approve lesson --check).
+export function failLesson(d, { stage, who, what, cause, project }) {
+  const w = String(what || '').trim().replace(/\s+/g, ' '); if (!w) return null;
+  return propose(d, `${stage} was sent back${who ? ' by the ' + who : ''}: ${w}. Cause: ${cause ? String(cause).trim() : 'not named yet (the maker names it when approving)'}. Proposed rule: before ${stage} is handed in, check that ${w.replace(/^the /i, '').replace(/\.$/, '')} cannot happen again.`, `sendback:${stage}${project ? ' ' + project : ''}`);
 }
 export const lessons = (d, status = 'approved') => d.prepare('SELECT * FROM lessons WHERE status = ? ORDER BY at DESC').all(status);
 

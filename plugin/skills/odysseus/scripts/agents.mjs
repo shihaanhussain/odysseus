@@ -427,6 +427,7 @@ if (cmd === 'gate') {
     save(d, p => { sentBack(p, k, 'maker', o.redo); p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of KEYS.slice(KEYS.indexOf(k))) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     await mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'taste', text: String(o.redo), loved: false, src: 'agents.mjs gate --redo' }));
+    await mega((B, db) => B.failLesson(db, { stage: k, who: 'maker', what: String(o.redo), cause: o.cause && o.cause !== true ? o.cause : '', project: path.basename(path.resolve(d)) })); // the failure proposes a lesson
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
   { const si = stepIn(s.project, k); if (si.who) { console.log(`Not handed in: ${k} was ${si.why || 'handed to the ghost director'}. ${si.who === 'ghost' ? `The ghost director steps in first: ${S('agents.mjs')} brief ghost ${k} ${rest[1] || ''}` : `The maker decides first: ${S('oversee.mjs')} decide ${k} ${rest[1] || '.'} "their words"`}`); process.exit(2); } }
