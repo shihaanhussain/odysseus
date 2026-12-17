@@ -39,7 +39,7 @@ const POSTING = /(^|_)(publish|social_post_publish|instagram_publish\w*|post_pub
 // tools that only arrange, read or drive the computer: a whole word of the name, or a whole server
 const SAFE_WORDS = new Set('folder folders tag tags rename move share unshare pin unpin label labels comment comments draft drafts trash untrash delete like hide archive unarchive bookmarks feedback connect authorize profile settings defaults naming appearance mark watch unwatch notifications update execute look import export download navigate click screenshot type scroll'.split(' '));
 const FREE_SERVERS = /^(Claude_Browser|claude-in-chrome|computer-use|playwright|claude-artifacts|terminal|visualize|scheduled-tasks|mcp-registry|headroom|craft-anything|ccd_\w+|claude-code-remote)$/;
-export const paid = tool => { const [, server = '', ...rest] = String(tool).split('__'), name = rest.join('__') || server; if (FREE_SERVERS.test(server)) return false; const w = name.toLowerCase().split(/[^a-z0-9]+/); return !w.some(x => FREE_WORDS.has(x) || SAFE_WORDS.has(x)) };
+export const paid = tool => { if (!String(tool).includes('__')) return !String(tool).toLowerCase().split(/[^a-z0-9]+/).some(x => FREE_WORDS.has(x) || SAFE_WORDS.has(x)); const [, server = '', ...rest] = String(tool).split('__'), name = rest.join('__') || server; if (FREE_SERVERS.test(server)) return false; const w = name.toLowerCase().split(/[^a-z0-9]+/); return !w.some(x => FREE_WORDS.has(x) || SAFE_WORDS.has(x)) };
 // free when one whole word of the name is one of these ("models3d_generate" is not free: "models" is not a word of it)
 const FREE_WORDS = new Set('estimate estimates quote cost costs price balance list get status search show read help guide poll wait check simulate'.split(' '));
 const FREE = { test: n => n.toLowerCase().split(/[^a-z0-9]+/).some(w => FREE_WORDS.has(w)) };
@@ -52,8 +52,10 @@ export function judge(input, now = Date.now()) {
     for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).`;
     return null;
   }
-  if (!tool.startsWith('mcp__')) return null;
-  const name = tool.split('__').slice(2).join('__') || tool;
+  // a connector tool: mcp__server__name, or a bare snake_case name (edit_video) from a host that drops the prefix; built-ins are CamelCase
+  const bare = !tool.startsWith('mcp__') && /^[a-z0-9]+(_[a-z0-9]+)+$/i.test(tool);
+  if (!tool.startsWith('mcp__') && !bare) return null;
+  const name = bare ? tool : tool.split('__').slice(2).join('__') || tool;
   if (POSTING.test(name)) return 'Odysseus never posts, publishes or replies for the maker: the maker does. Ask the maker first.';
   if (paid(tool) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) {
     let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
@@ -87,7 +89,7 @@ export function recordCost(input) {
   const c = reportedCost(input?.tool_response); if (!c) return null;
   let st = null; try { st = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {} if (!st || !st.project) return null;
   const f = path.join(st.project, 'project.json'), p = JSON.parse(fs.readFileSync(f, 'utf8'));
-  const row = { amount: c.amount, unit: c.unit, tool: String(input.tool_name).split('__').slice(2).join('__'), what: 'reported by the tool', src: 'tool', date: new Date().toISOString().slice(0, 10), at: Date.now() };
+  const row = { amount: c.amount, unit: c.unit, tool: String(input.tool_name).split('__').slice(2).join('__') || String(input.tool_name), what: 'reported by the tool', src: 'tool', date: new Date().toISOString().slice(0, 10), at: Date.now() };
   p.spend = [...(p.spend || []), row]; fs.writeFileSync(f, JSON.stringify(p, null, 2) + '\n'); return row;
 }
 function selfTest() {
@@ -95,6 +97,8 @@ function selfTest() {
   for (const n of ['edit_video', 'expand_video', 'stitch_videos', 'swap_character', 'video_dubbing', 'models3d_rig', 'run_workflow', 'video_vfx', 'images_retouch', 'generate_video']) T('paid, fails closed: ' + n, paid('mcp__4fe113a4-x__' + n));
   for (const n of ['list_models', 'get_task', 'estimate_cost', 'video_models_list', 'creations_search', 'folders_create', 'tags_assign']) T('free: ' + n, !paid('mcp__4fe113a4-x__' + n));
   T('free server: the browser', !paid('mcp__Claude_Browser__computer'));
+  T('a bare tool name with no mcp__ prefix asks too (edit_video)', /may spend money/.test(judge({ tool_name: 'edit_video', tool_input: {} }) || '') && /never posts/.test(judge({ tool_name: 'social_post_publish', tool_input: {} }) || ''));
+  T('built-in tools (Read, Write, Agent) are not connector calls', !judge({ tool_name: 'Read', tool_input: {} }) && !judge({ tool_name: 'Agent', tool_input: {} }));
   T('an unpriced paid call is asked about', /may spend money/.test(judge({ tool_name: 'mcp__x__stitch_videos', tool_input: {} }, Date.now()) || ''));
   const old = process.env.ODYSSEUS_GUARD; process.env.ODYSSEUS_GUARD = 'off';
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-guard-')), ob = process.env.ODYSSEUS_BRAIN; process.env.ODYSSEUS_BRAIN = tmp;
