@@ -9,7 +9,7 @@
 //        splice or patch (a file named splice/patch/concat/fit-pieces, a concat list, a filter that atrims or joins pieces of voice),
 //        a voice stretched (atempo, asetrate, rubberband) anywhere in the project's build files, more than one loudnorm pass,
 //        a voice master that is not 48 kHz PCM WAV, and (with --final) a delivered file that is not one AAC encode at 192 kbit/s
-//        or more, 48 kHz, about -14 LUFS with a loudness range of 3 or more and true peak -1 dB or less.
+//        or more, 48 kHz, about -14 LUFS with a loudness range of 2 LU or more (a clean Fish take measures 1.4 to 2.8: that is the source, so the rule is set where a clean take can pass) and true peak -1 dB or less.
 //   node scripts/voicetake.mjs test
 // Output: "ok <what>", "FAIL <what>: <why>", "NOT RUN <what>: <why>"; last line "<n> failed" or "voicetake check: ok". Exit 1 on anything not ok.
 import './oops.js';
@@ -101,7 +101,7 @@ export function checkProject(dir, final) {
         else {
           const L = JSON.parse(j[0]);
           T(Math.abs(+L.input_i + 14) <= 1.5, 'delivered loudness is -14 LUFS', 'it is ' + L.input_i + ' LUFS');
-          T(+L.input_lra >= 3, 'delivered loudness range is 3 or more', 'it is ' + L.input_lra + ' LU (squashed)');
+          T(+L.input_lra >= 2, 'delivered loudness range is 2 LU or more', 'it is ' + L.input_lra + ' LU (squashed by extra compression or limiting; a clean Fish voice measures 1.4 to 2.8, so more passes only lower it)');
           T(+L.input_tp <= -1, 'delivered true peak is -1 dB or less', 'it is ' + L.input_tp + ' dB');
         }
       }
@@ -110,10 +110,13 @@ export function checkProject(dir, final) {
   return rows;
 }
 
+// a Fish Audio file carries its own task id in its tags: that is its source id
+const fishTag = f => { const r = ff(['-v', 'error', '-show_entries', 'format_tags', '-of', 'default=nw=1', f]); const m = (r.stdout || '').match(/fish\.audio task=([0-9a-f]+)/i); return m ? 'fish:' + m[1] : null; };
 export function register(dir, cut, file, source) {
   const P = rj(pj(dir), null); if (!P) throw Error('no project.json in ' + dir);
   const f = path.resolve(dir, file); if (!fs.existsSync(f)) throw Error('voice file not found: ' + file);
-  if (!source) throw Error('give --source: the generation id or the tool take this voice came from');
+  if (!source) source = fishTag(f);
+  if (!source) throw Error('give --source: the generation id or the tool take this voice came from (a Fish file carries its own task id)');
   if (/(splice|patch|concat|stitch)/i.test(path.basename(f))) throw Error('a voice made from pieces is refused: ' + path.basename(f));
   const h = sha(f), regf = REG(), reg = rj(regf, {});
   const other = (reg[h] || []).find(r => !(r.project === path.resolve(dir) && r.cut === cut));

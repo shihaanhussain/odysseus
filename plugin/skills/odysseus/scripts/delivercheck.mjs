@@ -15,7 +15,7 @@
 //   SOUND    always printed: numbers show levels and timing, never whether an impact feels right or one sound masks another.
 //            Say so to the maker unless someone listened.
 // From make-the-film (JamesDimachkie, 2026), step 5 "Deliver what you saw", and the 2026-12-10 blind-spot audit. Exit 2 on any fault.
-import { spawnSync } from 'node:child_process'; import fs from 'node:fs';
+import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; }, opt = k => arg(k) == null ? null : +arg(k);
 const f = argv[0]; if (!f || !fs.existsSync(f)) { console.error('usage: node scripts/delivercheck.mjs film.mp4 [--seconds s] [--size WxH] [--fps n] [--peak -1] [--lufs -14] [--channels n]'); process.exit(1); }
 const run = (cmd, a, big) => spawnSync(cmd, a, { encoding: big ? 'buffer' : 'utf8', maxBuffer: 1 << 30 });
@@ -96,6 +96,11 @@ else {
 }
 for (const l of ok) console.log('ok      ' + l);
 for (const l of bad) console.log(l);
+if (arg('project')) { // the voice: one whole take per cut, one export chain (voicetake.mjs)
+  const vt = run(process.execPath, [fileURLToPath(new URL('./voicetake.mjs', import.meta.url)), 'check', arg('project'), '--final', f]);
+  for (const l of (vt.stdout || '').split('\n')) { if (/^FAIL /.test(l)) bad.push('VOICE   ' + l.slice(5)); else if (/^NOT RUN /.test(l)) console.log('VOICE   ' + l); }
+  if (!/^FAIL /m.test(vt.stdout || '')) ok.push('voice is one whole registered take per cut, in one export chain');
+}
 console.log('SOUND   numbers checked levels and timing only. If nobody listened, tell the maker the balance and feel are unheard.');
 console.log(bad.length ? `DELIVERY FAIL: ${bad.length} fault(s) in ${f}` : `DELIVERY PASS: ${f}`);
 process.exit(bad.length ? 2 : 0);
