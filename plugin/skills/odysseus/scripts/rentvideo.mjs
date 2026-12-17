@@ -70,7 +70,7 @@ function selfTest() {
   console.log('rentvideo self-test: ok (off by default, never for Blender or three.js films, priced a minute, MovieRoll region limits and pilot)');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), o = {}, pos = []; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i]; else pos.push(a[i]);
   const [cmd, route] = pos;
   if (cmd === 'test') selfTest();

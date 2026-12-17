@@ -75,7 +75,7 @@ function selfTest() {
   console.log('replacelog self-test: ok (undecided refused, reasons and what happens next required, verdicts kept only for the same takes, one log per clip)');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? undefined : a.splice(i, 2)[1] };
   const then = opt('--then'), from = opt('--from'), clip = opt('--clip'), [cmd, project, ...rest] = a;
   if (cmd === 'test') selfTest();
