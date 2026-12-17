@@ -1,5 +1,17 @@
 # Changelog
 
+## UNRELEASED-LIGHT-ROUTE
+
+The light route, fixed against the UAT P1 bar ("ody, 40-second Short on why Concorde stopped flying, free, by tomorrow") and the beginner runs:
+- **Pictures of the subject, one per line, never the style's sample.** `light.mjs` used to fill the whole film with the style's sample picture (a fighter cockpit for Concorde, no latte in the latte ad). Now the first run makes the voice and writes `shots.md`, one shot per line with its time, and stops with the next step: build the shots free as a three.js code film (`make.mjs --code`, then `--film film.html`) or as Blender stills (`--still`, one per line). It refuses a film with one shot held through many lines (counts the cuts), a picture shorter than the voice, and fewer stills than lines. "Make them in ChatGPT" is no longer offered as the free way.
+- **The asked length.** `--seconds` (or the project's own) is checked before the voice: a script longer than about 2.5 words a second is refused with the word count to cut to, and checked again on the real voice.
+- **Title and facts before anything is made.** `--title` is required (never the first line cut short). Every number, year and name in the script must be on facts.md with its source (`facts.mjs --script`), and the Done message says how many facts were checked.
+- **Done means ready to send.** Light mode now writes the build record (`provenance.mjs record`), runs `qc.mjs --project` and says Done only when `framegate.mjs handover` passes. The delivered file is encoded for posting (crf 20, at most 12 Mbit/s): a 23 s Short is under 1 MB instead of hundreds.
+- **Time, said by the code.** When `timeline.mjs` is present light mode prints its estimate before it starts; SKILL.md no longer promises "about two minutes".
+- `--script script.txt` also finds the project folder's script when the shell stands elsewhere, and a flag with no value no longer swallows the next flag (`browser.mjs args`).
+- An ad, campaign or channel folder: light mode makes the video's own folder there (`loop.mjs next`) and carries the script and facts across, so its results are read later.
+- **wake.mjs** runs its checks at once (about 9 s instead of about 70), shows three lines a section (`--full` for all), and keeps the whole look-around in the brain folder.
+- `find.mjs` no longer reads as a failure when no style has every word: it says "Best matches".
 ## 3.119.0
 
 - **Grow the channel, the whole road after posting** (the grow theme: all 101 finds built, plus 2 moved from lipsync). Every tool is free and works without a key; paid engines are opt-in plug-ins that show their price first, and nothing posts, sends or signs in.

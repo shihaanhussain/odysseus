@@ -297,8 +297,14 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
-if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
-else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
+{ // light mode (F3/F7, the UAT P1 bar): length, title and facts before the voice; pictures of the subject per line, never the style's sample; Done only past the send check
+  const L1 = [S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'], caps = /\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout)) ? [] : ['--captions', 'none'];
+  refuse('light mode asks for a title, never cuts the first line short', /Give the title/, ...L1);
+  refuse('light mode refuses a script longer than the asked length', /Cut it to about \d+ words/, ...L1, '--title', 'Why bridges fall', '--seconds', '2');
+  refuse('light mode stops for one picture per line instead of the style sample', /STILL OPEN: the pictures[\s\S]*one per line/, ...L1, '--title', 'Why bridges fall');
+  fs.writeFileSync(path.join(root, 'light one', 'film.html'), '<!DOCTYPE html><canvas width="1080" height="1080"></canvas><script>const c=document.querySelector("canvas").getContext("2d");window.film={seconds:6,draw(t){c.fillStyle=t<3?"#345":"#c84";c.fillRect(0,0,1080,1080);c.fillStyle="#fff";c.fillRect(200+t*20,500,500,80)}}</script>');
+  run('light mode: a code film of the subject, the send check passed before Done', /Done:[\s\S]*pictures built in code[\s\S]*Package: title\.txt \("Why bridges fall"\)/, ...L1, '--title', 'Why bridges fall', '--film', path.join(root, 'light one', 'film.html'), ...caps);
+}
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
 fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');
 run('logic gate passes', /pass|every second/i, S('logic.mjs'), 'logic ok.md', '--seconds', '4');

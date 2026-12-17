@@ -73,7 +73,8 @@ export async function openPage(url, w, h, { init = [], args: extra = [], feature
   return { run, send, errors, close, busy: () => loading.size, shot: async clip => Buffer.from((await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}), captureBeyondViewport: false })).data, 'base64') };
 }
 export const sizes = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '4:3': [1440, 1080] };
-export function args(list) { const a = { _: [] }; for (let i = 0; i < list.length; i++) list[i].startsWith('--') ? a[list[i].slice(2)] = list[++i] : a._.push(list[i]); return a }
+// a flag with no value ("--quick --script s.txt") is true, never the next flag
+export function args(list) { const a = { _: [] }; for (let i = 0; i < list.length; i++) list[i].startsWith('--') ? a[list[i].slice(2)] = (i + 1 < list.length && !list[i + 1].startsWith('--')) ? list[++i] : true : a._.push(list[i]); return a }
 // the system's temporary folder, or the current one where a sandbox blocks it
 export function temp() { for (const d of [os.tmpdir(), '.']) try { return path.resolve(fs.mkdtempSync(path.join(d, 'film-'))) } catch { } throw Error('This command may not write files. If commands run in a sandbox, allow this one to run outside it.') }
 // stops in plain words when a file is missing, or a tool is

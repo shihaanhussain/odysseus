@@ -1,5 +1,5 @@
 // Light mode: one command from a script to a finished video. One question (which voice), no uploads.
-//   node scripts/light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16] [--still a.png,b.png]
+//   node scripts/light.mjs <folder> --style <slug> --title "..." [--seconds 40] [--script script.txt] [--shape 9:16] [--film film.html | --still a.png,b.png]
 //        [--voice computer|kokoro|none] [--vo made.mp3] [--speaker af_heart] [--captions bold|none] [--title "..."] [--thumb "..."] [--credit no]
 //   The maker always picks the voice; never pick for them. Ask which: a voice tool they have (Fish Audio, ElevenLabs: voice it there,
 //   quote the credits, pass the file with --vo), or a free one:
@@ -9,13 +9,17 @@
 // Steps: voice (--vo, or the one picked with --voice; with neither it stops and says to ask the maker) -> film.html in the style for as long as the voice
 // -> render -> captions burned in -> voice laid under -> <folder>/video.mp4, plus title.txt, description.txt
 // (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
-// The pictures: --still uses yours (one per shot); without it the style's own sample picture is built on screen.
+// The pictures are of the subject, one per line, free: --film film.html (a three.js code film from make.mjs --code) or --still 1.png,...
+// (Blender renders, one per line). Run once without them: it checks the length, title and facts, makes the voice and writes shots.md
+// (each line with its time), then stops with the next step. The style's sample picture is never the video: it shows nothing the script says.
+// Done only when the send check passes (framegate.mjs handover: build record, qc.mjs, frame audit).
 import './oops.js';
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
 import { args, sizes } from './browser.mjs'; import { look } from './looks.mjs'; import { say } from './ways.mjs'; import { BRAIN } from './brain-store.js';
 const a = args(process.argv.slice(2)), here = f => fileURLToPath(new URL(f, import.meta.url));
 const KDIR = path.join(BRAIN, 'kokoro'), node = process.execPath;
 const run = (cmd, list, quiet) => { const r = spawnSync(cmd, list, { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.error || r.status) throw Error(`${path.basename(cmd)} failed: ${(r.stderr || r.error?.message || '').trim().split('\n').slice(-4).join('\n')}`); if (!quiet && r.stdout.trim()) console.log(r.stdout.trim()); return r.stdout };
+const rel = p => { const r = (path.relative(process.cwd(), p) || '.').split(path.sep).join('/'); return /\s/.test(r) ? `"${r}"` : r };
 const seconds = f => +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], 1).trim();
 
 async function kokoro() {
@@ -36,14 +40,37 @@ if (a.voices !== undefined || a._[0] === '--voices') {
   const t = await K.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' }); t.list_voices(); process.exit(0);
 }
 
-const dir = a._[0], slug = a.style, l = slug && look(slug);
+let dir = a._[0]; const slug = a.style, l = slug && look(slug);
 if (!dir || !l) { console.error('node light.mjs <folder> --style <slug> [--script script.txt] [--shape 9:16]\nFind a style first: node find.mjs "words"'); process.exit(1) }
+// a channel, ad or campaign folder holds one project per video under videos/: make this video's (loop.mjs next), so its results are read later,
+// and bring the script and facts written in the channel folder along
+if (fs.existsSync(path.join(dir, 'channel.json'))) {
+  if (!a.title || a.title === true) { console.error('Give the title: --title "..." (it names this video\'s folder in the channel).'); process.exit(1) }
+  const nx = spawnSync(node, [here('loop.mjs'), 'next', dir, '--title', String(a.title)], { encoding: 'utf8' }), made = ((nx.stdout || '').match(/^Made (.+)$/m) || [])[1];
+  if (nx.status || !made) { console.error((nx.stderr || nx.stdout || 'loop.mjs next failed').trim()); process.exit(1) }
+  for (const f of ['script.txt', 'facts.md']) if (fs.existsSync(path.join(dir, f)) && !fs.existsSync(path.join(made.trim(), f))) fs.copyFileSync(path.join(dir, f), path.join(made.trim(), f));
+  if (a.script && !path.isAbsolute(a.script) && fs.existsSync(path.join(dir, a.script))) a.script = path.resolve(dir, a.script);
+  console.log(`This video's folder in the channel: ${made.trim()}`); dir = made.trim();
+}
 fs.mkdirSync(dir, { recursive: true });
-const scriptFile = a.script || path.join(dir, 'script.txt');
-if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${scriptFile} (spoken words only, one sentence a line), then run this again.`); process.exit(1) }
+// --script script.txt means this folder's script.txt when the shell stands elsewhere
+const scriptFile = [a.script, a.script && path.join(dir, a.script), path.join(dir, 'script.txt')].find(f => typeof f === 'string' && fs.existsSync(f)) || path.join(dir, 'script.txt');
+if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${path.resolve(scriptFile)} (spoken words only, one sentence a line), then run this again.`); process.exit(1) }
 const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').trim(), shape = a.shape || '9:16';
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
+const lines = text.split(/\n+|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean), nWords = text.split(/\s+/).filter(Boolean).length, RATE = 2.5;
+
+// 0. before anything is made: the asked length, the title, the facts, and how long this will take
+const ask = +(a.seconds || (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).seconds } catch { return 0 } })() || 0);
+if (ask && nWords / RATE > ask * 1.1) { console.error(`REFUSED: the script is ${nWords} words, about ${Math.round(nWords / RATE)} s spoken, but the video is to be ${ask} s. Cut it to about ${Math.floor(ask * RATE)} words, then run this again.`); process.exit(2) }
+if (!a.title || a.title === true) { console.error('Give the title: --title "..." (what the video answers or promises, under 60 characters; never the first line of the script cut short).'); process.exit(1) }
+const factsFile = path.join(dir, 'facts.md'), factsIn = fs.existsSync(factsFile) ? factsFile : path.join(os.tmpdir(), 'light-facts.md');
+if (!fs.existsSync(factsFile)) fs.writeFileSync(factsIn, '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n');
+{ const fc = spawnSync(node, [here('facts.mjs'), '--script', scriptFile, '--facts', factsIn], { encoding: 'utf8' });
+  if (fc.status) { console.error(`REFUSED: ${fs.existsSync(factsFile) ? 'facts.md misses' : 'there is no facts.md yet for'} what the script states:\n${(fc.stdout + fc.stderr).trim().split('\n').slice(-6).join('\n')}\nPut every number, year and name on ${path.resolve(factsFile)} with its source (node facts.mjs --sheet "<topic>" ${factsFile} starts one), tell the maker which facts you checked, then run this again.`); process.exit(2) } }
+const factCount = fs.existsSync(factsFile) ? (fs.readFileSync(factsFile, 'utf8').match(/^\|(?![\s-]*\|)(?!\s*Claim\s*\|).*\|/gm) || []).length : 0;
+if (fs.existsSync(here('timeline.mjs'))) { const tl = spawnSync(node, [here('timeline.mjs'), 'quick', 'short', '--seconds', String(ask || Math.round(nWords / RATE))], { encoding: 'utf8' }); const first = (tl.stdout || '').trim().split('\n')[0]; if (first) console.log(first); }
 
 // 1. the voice
 const want = a.voice || 'ask';
@@ -52,7 +79,10 @@ if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every 
   --voice computer   the voice built into Windows or macOS (free, instant, robotic)
   --voice kokoro     free and more natural (one install: node light.mjs --get kokoro)
   --voice none       no voice, captions only`); process.exit(2) }
-if (a.vo) {
+// the voice made on the first run is kept for the second (the run with the pictures), as long as the words and the voice are the same
+const voKey = JSON.stringify([text, a.vo || want, a.speaker || '']), voMark = path.join(dir, 'vo.key');
+if (fs.existsSync(vo) && fs.existsSync(voMark) && fs.readFileSync(voMark, 'utf8') === voKey) used = fs.readFileSync(path.join(dir, 'vo.used'), 'utf8');
+else if (a.vo) {
   if (!fs.existsSync(a.vo)) { console.error('No voice file at ' + a.vo); process.exit(1) }
   run('ffmpeg', ['-y', '-v', 'error', '-i', a.vo, '-ac', '1', '-ar', '24000', vo], 1); used = 'your voice file (' + path.basename(a.vo) + ')';
 } else if (want !== 'none') {
@@ -70,7 +100,21 @@ if (a.vo) {
     const tmp = path.join(os.tmpdir(), 'light-say.txt'); fs.writeFileSync(tmp, text.replace(/\n+/g, ' ')); say(tmp, vo); used = 'the computer voice';
   }
 }
-const words = text.split(/\s+/).filter(Boolean), T = +(used === 'none' ? Math.max(6, words.length / 2.6 + 1) : seconds(vo) + .8).toFixed(2);
+if (used !== 'none') { fs.writeFileSync(voMark, voKey); fs.writeFileSync(path.join(dir, 'vo.used'), used); }
+const T = +(used === 'none' ? Math.max(6, nWords / 2.6 + 1) : seconds(vo) + .8).toFixed(2);
+if (ask && T > ask * 1.15) { console.error(`REFUSED: spoken, the script runs ${T} s, over the asked ${ask} s. Cut it to about ${Math.floor(nWords * ask / T)} words (the voice is kept for the same words only), then run this again.`); process.exit(2) }
+
+// the shots: one per line, on its words' time (each line's share of the letters, as the captions)
+{ const tot = lines.reduce((t, x) => t + x.length + 4, 0); let s0 = .15;
+  const shots = lines.map((x, i) => { const d = (T - .8) * (x.length + 4) / tot, r = `${i + 1}. ${s0.toFixed(1)}-${(s0 + d).toFixed(1)} s: ${x}`; s0 += d; return r });
+  fs.writeFileSync(path.join(dir, 'shots.md'), `# Shots: one picture per line, of what the line says (${T} s, ${shape})\n\n${shots.join('\n')}\n`); }
+// the pictures are of the subject, one per line: never the style's sample picture (it shows nothing the script says)
+if (!a.still && !a.film) { console.log(`STILL OPEN: the pictures. ${used === 'none' ? 'No voice' : 'Voice made'} (${T} s); the shot list, one per line with its times, is in ${path.resolve(path.join(dir, 'shots.md'))}.
+Run it again on this video's folder, ${rel(dir)}, with the same flags.
+Build one picture per line of what that line says, free, in the style:
+  three.js: node scripts/make.mjs --code ${rel(scriptFile)} --style ${slug} --shape ${shape} --tech threejs   writes the prompt; write ${rel(path.join(dir, 'film.html'))} from it with window.film.seconds = ${T} and each shot at its time, then run this again with --film ${rel(path.join(dir, 'film.html'))}
+  Blender: render one still per line (guides/blender.md, the style's look), then run this again with --still 1.png,2.png,...`); process.exit(2) }
+if (a.still && a.still.split(',').length < lines.length) { console.error(`REFUSED: ${a.still.split(',').length} pictures for ${lines.length} lines. One per line (shots.md), each of what its line says.`); process.exit(2) }
 
 // 2. captions timed to the voice: short chunks, each given time by its share of the letters
 const chunks = []; for (const line of text.split(/\n+|(?<=[.!?])\s+/).filter(x => x.trim())) { const w = line.trim().split(/\s+/); for (let i = 0; i < w.length; i += 6) chunks.push(w.slice(i, i + 6).join(' ')) }
@@ -80,10 +124,15 @@ const srt = chunks.map((c, i) => { const d = span * (c.length + 4) / total, r = 
 fs.writeFileSync(path.join(dir, 'words.srt'), srt);
 
 // 3. the film, as long as the voice
-const fl = ['--seconds', String(T)]; if (a.still) fl.push('--still', a.still);
-try { run(node, [here('film.mjs'), slug, dir, ...fl]) } catch (e) { if (a.still) throw e; console.log('No sample picture for this style here, so the scene is drawn in code.'); run(node, [here('film.mjs'), slug, dir, ...fl, '--draw', 'yes']) }
+const filmHtml = path.join(dir, 'film.html');
+if (a.film) { if (!fs.existsSync(a.film)) { console.error('No film page at ' + a.film); process.exit(1) } if (path.resolve(a.film) !== path.resolve(filmHtml)) fs.copyFileSync(a.film, filmHtml); }
+else run(node, [here('film.mjs'), slug, dir, '--seconds', String(T), '--still', a.still]);
 const pic = path.join(dir, 'picture.mp4');
-run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]);
+run(node, [here('render.mjs'), filmHtml, pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]);
+if (seconds(pic) < T - .5) { console.error(`REFUSED: the picture runs ${seconds(pic).toFixed(1)} s, shorter than the voice (${T} s): set window.film.seconds = ${T} in film.html.`); process.exit(2) }
+// one shot held for the whole film is the slop this route was refused for: count the cuts
+{ const sc = spawnSync('ffmpeg', ['-hide_banner', '-i', pic, '-vf', 'scale=160:-2,select=gt(scene\\,0.25),showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }), cuts = ((sc.stderr || '').match(/pts_time:/g) || []).length, need = Math.max(1, Math.ceil(lines.length / 2) - 1);
+  if (T > 10 && cuts < need) { console.error(`REFUSED: ${cuts} cut${cuts === 1 ? '' : 's'} in ${T} s for ${lines.length} lines: the picture must change with what is said (one shot per line, shots.md). At least ${need}.`); process.exit(2) } }
 
 // 4. captions burned in, then the voice under it
 // Burning captions needs an ffmpeg built with libass (the subtitles filter); some builds, like Homebrew's, leave it out.
@@ -94,12 +143,15 @@ else if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), p
 else { console.error(`REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). Nothing is shipped without the captions it promised. The timed words are in ${path.join(dir, 'words.srt')}; to make it with no captions on purpose, run again with --captions none.`); process.exit(2); }
 const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
-else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
+// the delivered file is encoded for posting (crf 20, at most 12 Mbit/s): the working files are near-lossless and far too big to send
+else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
+if (used === 'none') run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out + '.tmp.mp4']), fs.renameSync(out + '.tmp.mp4', out);
+// the build record: this file comes from these sources (framegate.mjs handover checks it)
+run(node, [here('provenance.mjs'), 'record', out, '--from', [scriptFile, ...(used === 'none' ? [] : [vo]), ...(a.film ? [filmHtml] : a.still.split(','))].join(','), '--by', 'light.mjs'], 1);
 // 5. the package: a title, a description with a removable credit line, and a thumbnail from a real frame
 const CREDIT = 'Made with Odysseus, free: https://github.com/shihaanhussain/odysseus';
 const cut = (x, n) => x.length <= n ? x : x.slice(0, x.lastIndexOf(' ', n)).replace(/[,;:]$/, '') + '...';
-const lines = text.split(/\n+|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
-const title = a.title || cut(lines[0].replace(/[.!]$/, ''), 70);
+const title = cut(String(a.title), 70);
 const credit = !/^(no|off|false)$/i.test(a.credit || '');
 fs.writeFileSync(path.join(dir, 'title.txt'), title + '\n');
 fs.writeFileSync(path.join(dir, 'description.txt'), [cut(lines.slice(0, 2).join(' '), 280), ...(credit ? ['', CREDIT] : [])].join('\n') + '\n');
@@ -116,7 +168,7 @@ try {
 // the watchdog in light mode: the skeleton crew (guides/departments.md). The whole department is on sabbatical except the sin counter,
 // who still watches the delivered file every frame: a skip or a flash is refused even here; the rest is reported for the maker to see.
 { const wd = (s, a) => spawnSync(node, [here(s), ...a], { encoding: 'utf8' });
-  const fa = wd('framegate.mjs', ['audit', out]), fr = wd('frames.mjs', [out]), cu = wd('cues.mjs', [out]), qc = wd('qc.mjs', [out]);
+  const fa = wd('framegate.mjs', ['audit', out]), fr = wd('frames.mjs', [out]), cu = wd('cues.mjs', [out]), qc = wd('qc.mjs', [out, '--project', dir]);
   const line = (r, re) => (r.stdout.match(re) || [''])[0].replace(/ Written:.*$/, '');
   console.log(`\nWatchdog (light mode, sin counter only): ${line(fa, /^Frame audit:.*$/m) || 'Frame audit: could not run'}; frames.mjs: ${line(fr, /^\d+ frames, \d+ cuts, \d+ flags/m) || 'ran'}; ${line(cu, /^Sound cues:.*$|^REFUSED.*$/m) || 'cues: ran'}; ${line(qc, /^(Flashing|FLASHING):.*$/m) || 'flashing: could not run'}.`);
   // any non-zero is a refusal: a frame audit that could not run (ffprobe failed) has not passed
@@ -124,7 +176,10 @@ try {
   if (qc.status !== 0) { console.log(`REFUSED by the watchdog: qc.mjs fails (flashing that can cause seizures, or its frame audit): ${line(qc, /^(FLASHING|Flashing):.*$/m)}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
   // a film made with a voice carries its sound track; only --voice none is silent on purpose
   if (used !== 'none' && !/audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout || '')) { console.log(`REFUSED by the watchdog: ${path.resolve(out)} has no sound track, but a voice was made (${used}). It is not to be sent.`); process.exit(2); } }
-console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
-if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
+// "Done" only when the send check passes: build record, qc and the frame audit, the same check full mode uses
+{ const ho = spawnSync(node, [here('framegate.mjs'), 'handover', out, '--project', dir], { encoding: 'utf8' });
+  if (ho.status) { console.log(`REFUSED by the send check: ${((ho.stdout || '').match(/NOT READY TO SEND: (.*)/) || [, 'framegate.mjs handover fails'])[1]} It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2) } }
+console.log(`\nDone: ${path.resolve(out)}\n${T} s${ask ? ` (asked ${ask} s)` : ''}, ${shape}, style ${l.name}, ${a.film ? 'pictures built in code' : `${a.still.split(',').length} pictures`}, voice: ${used}, captions: ${capNote}. Free: nothing was paid for or uploaded.`);
+console.log(factCount ? `Facts: ${factCount} checked, each with its source, in ${path.resolve(factsFile)}.` : 'Facts: the script states no number, year or name that needs a source.');
 console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its last line is the "Made with Odysseus" credit: keep it or delete it, your call; --credit no leaves it out)' : ''}, thumbnail: ${thumbNote}. Check the title says what the video shows before posting.`);
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');
