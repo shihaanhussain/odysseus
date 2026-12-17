@@ -55,7 +55,7 @@ The watchdog counts sins the way CinemaSins does (guides/faults.md is the catalo
 
 ## Light mode and full mode
 
-In light mode the whole department is on sabbatical except the sin counter: `light.mjs` ends with the frame audit, the frame scanner and the cue check on the delivered file, refuses a skip or a flash, and reports the rest. In full mode everyone is present: every check above on every stage (guides/departments.md).
+In light mode the whole department is on sabbatical except the sin counter: `light.mjs` ends with the frame audit, the frame scanner and the cue check on the delivered file, refuses a skip or a flash, one shot held through many lines, a script longer than the asked length and an unsourced fact, and says Done only when `framegate.mjs handover` passes (build record, `qc.mjs`); it reports the rest. In full mode everyone is present: every check above on every stage (guides/departments.md).
 
 ## Lessons learnt: Ramayana Part 1 (3.96.0, 2026-12-10)
 

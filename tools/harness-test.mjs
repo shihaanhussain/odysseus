@@ -4,8 +4,27 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = pat
 fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
 process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
 let bad = 0;
-const run = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status === 0 && want.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
-const refuse = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status !== 0 && want.test(t) && !/\n\s+at /.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
+const { ffmpegHas } = await import(new URL('../plugin/skills/odysseus/scripts/drawtext.mjs', import.meta.url).href); // ODYSSEUS_FFMPEG_AS=mac: answer like Homebrew's ffmpeg
+if (process.env.ODYSSEUS_FFMPEG_AS === 'mac') console.log('Mac mode: ffmpeg answers as Homebrew\'s does (no drawtext, libass or zscale)');
+// No "known flakes" (LESSONS.md): a test that fails is run once more. Passing the second time is FLAKY, which still fails the
+// run unless tools/flaky.json lists it with a reason and an expiry (at most 7 days), so a red line is never left to be ignored.
+// A test killed by the time limit says TIMEOUT and how long, never a bare FAIL. HARNESS_TIMEOUT (seconds) raises the limit.
+const TMO = 1000 * +(process.env.HARNESS_TIMEOUT || 900);
+const FLAKY = (() => { try { return JSON.parse(fs.readFileSync(new URL('./flaky.json', import.meta.url), 'utf8')).tests || [] } catch { return [] } })();
+const once = a => { const t0 = Date.now(), q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: TMO }); return { q, t: (q.stdout || '') + (q.stderr || ''), late: q.error?.code === 'ETIMEDOUT' || (q.signal && Date.now() - t0 >= TMO - 1000), secs: Math.round((Date.now() - t0) / 1000) }; };
+const judge = (name, pass, a) => {
+  if (process.env.CI) console.log('run ', name); // on CI a hang names itself: the last 'run' line with no answer
+  let r = once(a); if (pass(r)) return console.log('ok  ', name, '');
+  const first = r; if (!first.late) r = once(a); // a timeout is not retried: a hang costs the limit once, not twice
+  const listed = FLAKY.find(x => x.name === name && new Date(x.until) >= new Date());
+  if (pass(r)) { if (!listed) bad++; return console.log(listed ? 'ok  ' : 'FLAKY', name, listed ? `(flaky, listed until ${listed.until}: ${listed.why})` : '(failed, then passed: fix it, or list it in tools/flaky.json with a reason and a date)\n' + first.t.slice(-600)); }
+  bad++; console.log('FAIL', name, r.late ? `\nTIMEOUT: killed after ${r.secs} s (limit ${TMO / 1000} s; HARNESS_TIMEOUT raises it)` : '\n' + r.t.slice(-800));
+};
+const run = (name, want, ...a) => judge(name, r => r.q.status === 0 && want.test(r.t), a);
+const refuse = (name, want, ...a) => judge(name, r => r.q.status !== 0 && !r.late && want.test(r.t) && !/\n\s+at /.test(r.t), a);
+run('spawnargs: a script path with a space stays one argument, also through a .cmd and powershell -File', /spawnargs self-test: ok/, S('spawnargs.mjs'), 'test');
+{ const d = fs.mkdtempSync(path.join(os.tmpdir(), 'watch space ')), out = path.join(d, 'out dir'); fs.mkdirSync(out); const sc = path.join(d, 'build world.cjs'); fs.writeFileSync(sc, "require('fs').writeFileSync(process.argv[2] + '/f0.png', 'x')"); run('watch: a command whose script path has a space runs whole (the What If YOU bug)', /Finished on try 1/, S('watch.mjs'), '--out', out, '--tries', '1', '--', process.execPath, sc, out); }
+run('portable: the platform traps CI used to find are caught on any machine', /portable self-test: ok/, fileURLToPath(new URL('./portable.mjs', import.meta.url)), 'test');
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
@@ -278,7 +297,7 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('a music-led cut with a hit on every cut passes', /6 cuts with a sound/, S('cues.mjs'), 'beat good.mkv', '--music-led');
   // a font file this runner really has (macOS has no DejaVu); ffmpeg's filter syntax needs a drive colon escaped
   const font = ['C:/Windows/Fonts/arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Helvetica.ttc', '/Library/Fonts/Arial Unicode.ttf'].find(p => fs.existsSync(p));
-  const drawtext = /\bdrawtext\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout)); // Homebrew's ffmpeg is built without it
+  const drawtext = ffmpegHas('drawtext'); // Homebrew's ffmpeg is built without it
   if (!drawtext) console.log('skip the stricter app safe zone: this ffmpeg has no drawtext filter to draw the test caption');
   else if (!font) console.log('skip the stricter app safe zone: no known font file on this machine to draw the test caption');
   else {
@@ -297,8 +316,22 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
-if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
-else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
+{ // light mode (F3/F7, the UAT P1 bar): length, title and facts before the voice; pictures of the subject per line, never the style's sample; Done only past the send check
+  const L1 = [S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'], caps = ffmpegHas('subtitles') ? [] : ['--captions', 'none'];
+  refuse('light mode asks for a title, never cuts the first line short', /Give the title/, ...L1);
+  refuse('light mode refuses a script longer than the asked length', /Cut it: about \d+ words/, ...L1, '--title', 'Why bridges fall', '--seconds', '2');
+  run('subject: the script\'s subject in every shot (a jet for Concorde, a cup for a latte), an honest card when nothing fits', /subject self-test: ok/, S('subject.mjs'), 'test');
+  run('light mode builds the pictures itself, one shot per line of the subject, never the style sample', /Done:[\s\S]*shots drawn in 3D[\s\S]*not photos/, ...L1, '--title', 'Why bridges fall', ...caps);
+  { // the spec's pass test: a frame of each shot is not the style's sample picture (SSIM under 0.9), and the same check on the sample itself fails (a negative control)
+    const sample = decodeURIComponent(new URL('../docs/img/warli.jpg', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), v = path.join(root, 'light one', 'video.mp4'), ss = (a, b) => +((spawnSync('ffmpeg', ['-hide_banner', '-i', a, '-i', b, '-lavfi', '[0]scale=480:480,format=gray[x];[1]scale=480:480,format=gray[y];[x][y]ssim', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '').match(/All:([\d.]+)/) || [, 1])[1];
+    const shotsJ = JSON.parse(fs.readFileSync(path.join(root, 'light one', 'shots.json'), 'utf8')), fr = shotsJ.map((s, i) => { const f = path.join(root, `light-shot-${i}.png`); spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', String((s.start + s.end) / 2), '-i', v, '-frames:v', '1', f]); return f });
+    const real = fs.existsSync(sample), scores = real ? fr.map(f => ss(f, sample)) : [], self = real ? ss(sample, sample) : 1, okS = !real || (scores.every(x => x < .9) && self >= .9 && shotsJ.every(s => s.route !== 'sample' && s.noun));
+    if (!okS) bad++; console.log((okS ? 'ok  ' : 'FAIL') + ` light mode: no shot is the style sample (SSIM ${scores.map(x => x.toFixed(2)).join(', ') || 'not run: no sample here'}; the sample against itself ${self.toFixed(2)}), every shot names its noun`);
+  }
+  fs.writeFileSync(path.join(root, 'light one', 'film.html'), '<!DOCTYPE html><canvas width="1080" height="1080"></canvas><script>const c=document.querySelector("canvas").getContext("2d");window.film={seconds:6,draw(t){c.fillStyle=t<3?"#345":"#c84";c.fillRect(0,0,1080,1080);c.fillStyle="#fff";c.fillRect(200+t*20,500,500,80)}}</script>');
+  run('light mode: a code film of the subject, the send check passed before Done', /Done:[\s\S]*pictures built in code[\s\S]*Package: title\.txt \("Why bridges fall"\)/, ...L1, '--title', 'Why bridges fall', '--film', path.join(root, 'light one', 'film.html'), ...caps);
+  if (!ffmpegHas('subtitles')) refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, ...L1, '--title', 'Why bridges fall');
+}
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
 fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');
 run('logic gate passes', /pass|every second/i, S('logic.mjs'), 'logic ok.md', '--seconds', '4');
@@ -839,7 +872,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
   ff('-f', 'lavfi', '-i', 'testsrc2=size=1024x512:rate=25', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(M, 'pano.mp4'));
   run('masters: a 360 clip reframed into a flat 9:16 shot', /flat shot: 540x960/, S('masters.mjs'), '360', path.join(M, 'pano.mp4'), '--view', '90,0,80', '--size', '540x960', '--out', path.join(M, 'flat.mp4'));
   refuse('masters: a clip that is not 2:1 is not taken for 360', /not a 360/, S('masters.mjs'), '360', path.join(M, 'film.mp4'), '--out', path.join(M, 'y.mp4'));
-  const zs = / zscale /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
+  const zs = ffmpegHas('zscale');
   if (!zs) { refuse('masters: an ffmpeg without zscale is named plainly (HDR and ACES need it)', /zscale/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4')); console.log('NOT RUN: HDR and ACES masters (this ffmpeg has no zscale)') }
   else {
   run('masters: an HDR10 master and its SDR copy', /HDR10 master[\s\S]*SDR copy/, S('masters.mjs'), 'hdr', path.join(M, 'film.mp4'), '--out', path.join(M, 'film.hdr.mp4'), '--sdr', path.join(M, 'film.sdr.mp4'));

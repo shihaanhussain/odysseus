@@ -174,13 +174,17 @@ if (cmd === 'questions' || cmd === 'ask') {
 }
 
 // ---- new
+if (o.help !== undefined || cmd === 'help') { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(x => x.startsWith('//')).slice(0, 30).map(x => x.replace(/^\/\/ ?/, '')).join('\n')); process.exit(0); }
 if (cmd === 'new') {
   const title = rest.join(' ').trim();
   if (!title) { console.error(`${S('project.mjs')} new "title" [--for shorts] [--post YYYY-MM-DD]`); process.exit(1); }
   const plat = String(o.for || 'shorts').toLowerCase(), long = /youtube|long/.test(plat) && !/short/.test(plat);
   const date = o.post && o.post !== true ? String(o.post) : new Date().toISOString().slice(0, 10);
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
-  const d = path.resolve(o.in && o.in !== true ? o.in : '.', `${date}-${slug}`);
+  // never inside Odysseus's own folder (the repo or the installed skill): there it goes to "Odysseus projects" in the maker's home folder
+  const repo = path.resolve(root, '..', '..', '..'), inside = p => { const r = path.relative(fs.realpathSync(repo), fs.realpathSync(p)); return !r.startsWith('..') && !path.isAbsolute(r); };
+  const base = o.in && o.in !== true ? o.in : inside('.') && fs.existsSync(path.join(root, 'styles.json')) ? path.join(os.homedir(), 'Odysseus projects') : '.';
+  const d = path.resolve(base, `${date}-${slug}`);
   if (fs.existsSync(d) && fs.readdirSync(d).length) { console.error(`${d} already exists and is not empty.`); process.exit(1); }
   for (const sub of ['board', 'assets', 'make', 'edit', 'sound', 'out']) fs.mkdirSync(path.join(d, sub), { recursive: true });
   const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: o.post && o.post !== true ? String(o.post) : '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), done: {}, results: [] };

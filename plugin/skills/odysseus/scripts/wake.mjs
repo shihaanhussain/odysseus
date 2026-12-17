@@ -9,15 +9,20 @@ import './oops.js'; // plain-English errors
 import './firsttime.js'; // --first-time: a throwaway brain, never the real one by accident
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BRAIN } from './brain-store.js';
 import { cardText, CARD } from './guard.mjs';
 
 const di = process.argv.indexOf('--details'), DETAILS = di > 1; if (di > 1) process.argv.splice(di, 1);
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.argv[2] || '.');
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.argv.slice(2).find((x, i, A) => !x.startsWith('--') && A[i - 1] !== '--brain') || '.');
+// short by default: three lines a section; --full shows all, and the whole log is kept in the brain folder
+const full = process.argv.includes('--full'), LOG = [];
 const buf = []; // the agent's long report: printed only for a returning maker or with --details; a first-time maker gets the three lines
-const run = (title, ...a) => { const r = spawnSync(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { encoding: 'utf8', env: process.env }); const out = ((r.stdout || '') + (r.stderr || '')).trim(); buf.push(`== ${title} ==\n${out || '(nothing)'}\n`); return { out, code: r.status }; };
+const show = (title, out) => { const L = (out || '(nothing)').split('\n'); LOG.push(`== ${title} ==\n${L.join('\n')}\n`); buf.push(`== ${title} ==\n${(full ? L : L.slice(0, 3)).join('\n')}${!full && L.length > 3 ? `\n(+${L.length - 3} more lines: wake.mjs --full)` : ''}\n`); };
+const run = (title, ...a) => { const r = spawnSync(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { encoding: 'utf8', env: process.env, timeout: 30000 }); const out = ((r.stdout || '') + (r.stderr || '')).trim(); show(title, out); return { out, code: r.status }; };
+// the look-around checks do not depend on each other: run them at once, none longer than 20 s (a slow network check says so and stops)
+const runAll = list => Promise.all(list.map(([title, ...a]) => new Promise(res => { const c = spawn(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { env: process.env }); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const k = setTimeout(() => { o += '\n(stopped after 20 s: run it alone for the rest)'; c.kill() }, 20000); c.on('close', code => { clearTimeout(k); res([title, o.trim(), code]) }) }))).then(rs => rs.map(([t, o, code]) => { show(t, o); return { out: o, code } }));
 const said = {};
 
 // what is in the maker's folder: skip this skill and any copy of it, and folders nobody edits
@@ -43,15 +48,13 @@ fs.mkdirSync(BRAIN, { recursive: true }); // a new test brain needs no mkdir fro
 buf.push(`Folder: ${root}\nBrain: ${BRAIN}\n`);
 const earlyStatus = spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '';
 const early = scan(root), FIRSTQ = !early.chans.length && !early.projs.length && /^0 memories/m.test(earlyStatus); // a first-time maker skips the slow extras
-run('Brain: lessons to follow', 'brain.mjs', 'recall');
-run('Brain: waiting for the maker', 'brain.mjs', 'status');
-run('Brain: suggestions', 'brain.mjs', 'suggest');
+const stamp = path.join(BRAIN, 'toolbox-refreshed.txt'), day = new Date().toISOString().slice(0, 10), refresh = (DETAILS || !FIRSTQ) && (fs.existsSync(stamp) ? fs.readFileSync(stamp, 'utf8').trim() : '') !== day;
+const R = await runAll([['Brain: lessons to follow', 'brain.mjs', 'recall'], ['Brain: waiting for the maker', 'brain.mjs', 'status'], ['Brain: suggestions', 'brain.mjs', 'suggest'],
+  ['This machine', 'doctor.mjs'], ['Updates (checks only, installs nothing)', 'update.mjs'], ['Programs left running (closes nothing)', 'watch.mjs', '--clean'],
+  ...(refresh ? [['Installed skills (once a day)', 'toolbox.mjs', 'refresh']] : [])]);
+said.doctor = R[3]; said.watch = R[5];
+if (refresh) fs.writeFileSync(stamp, day);
 try { const B = await import('./brain-store.js'); if (B.exists() && B.sqliteOk()) buf.push(`== Megamind ==\n${B.megaLine(await B.open())} (megamind.mjs status, ladder, graph)\n`); } catch { }
-said.doctor = run('This machine', 'doctor.mjs');
-run('Updates (checks only, installs nothing)', 'update.mjs');
-said.watch = run('Programs left running (closes nothing)', 'watch.mjs', '--clean');
-const stamp = path.join(BRAIN, 'toolbox-refreshed.txt'), day = new Date().toISOString().slice(0, 10);
-if ((DETAILS || !FIRSTQ) && (fs.existsSync(stamp) ? fs.readFileSync(stamp, 'utf8').trim() : '') !== day) { run('Installed skills (once a day)', 'toolbox.mjs', 'refresh'); fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(stamp, day); }
 const { chans, projs } = scan(root);
 const demo = c => { try { return /\(demo/.test(JSON.parse(fs.readFileSync(path.join(c, 'channel.json'), 'utf8')).name || ''); } catch { return false; } };
 const real = chans.filter(c => !demo(c));
@@ -75,4 +78,5 @@ if (DETAILS || !first) console.log(buf.join(''));
   const open = ((said.watch || {}).out || '').split('\n').map(s => s.match(/^\s*\d+\s+([A-Za-z][\w.-]+),\s*[\d.]+\s*(MB|GB)/i)).filter(m => m && !/^(ffmpeg|ffprobe|node)$/i.test(m[1])).slice(0, 2).map(m => m[1][0].toUpperCase() + m[1].slice(1)), tail = open.length ? ` ${open.join(' and ')} ${open.length > 1 ? 'are' : 'is'} still open and using memory: say if you want ${open.length > 1 ? 'them' : 'it'} closed.` : '';
   const l3 = tail && !first ? `Tell me what to make, or say "what is next".${tail}` : first ? 'Tell me what you want to make. The first one is free and quick, and I only ask what I need.' : memories || real.length || projs.length ? 'Tell me what to make, or say "what is next" and I will pick up where we stopped.' : 'Is this your first time here? Say yes and I will keep it simple, or tell me what to make.';
   console.log(`== For the maker: say these three lines in your own words, and nothing else from above ==\n${l1}\n${l2}\n${l3}\n`); }
-console.log(`(For the agent, not the maker: the maker sees only the three lines above; never paste file names, flags or commands into your reply. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);
+try { fs.writeFileSync(path.join(BRAIN, 'wake-last.txt'), LOG.join('\n')); } catch { }
+console.log(`(For the agent, not the maker: the maker sees only the three lines above; the whole look-around is in ${path.join(BRAIN, 'wake-last.txt')}; never paste file names, flags or commands into your reply. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);

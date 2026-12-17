@@ -71,6 +71,6 @@ if (director && !slug) {
   if (!q.trim()) { console.error('Give some words to search for, or --list yes.'); process.exit(1) }
   const hits = search(S.filter(inSection), q, N, limit);
   if (!hits.length) console.log('No match. Try the material, the era or the feeling, or --list yes.');
-  else if (!hits.some(h => h.all)) console.log('No style has all of those words. Closest:');
+  else if (!hits.some(h => h.all)) console.log('Best matches (no one style has every word, so these share the most):');
   for (const { o, why } of hits) console.log(line(o) + (why ? ' | closest to "' + why + '"' : ''));
 }

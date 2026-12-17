@@ -1,0 +1,21 @@
+{
+  "_note": "Hero objects for light mode (subject.mjs): a word in a script line picks the object built in three.js for that shot. Add words or parts here; the shapes are drawn in subject.mjs (kind).",
+  "parts": [
+    { "id": "jet", "kind": "jet", "words": ["concorde", "jet", "plane", "airplane", "aeroplane", "aircraft", "airliner", "flight", "flew", "fly", "flying", "pilot", "airport", "supersonic", "wing"] },
+    { "id": "cup", "kind": "cup", "words": ["latte", "coffee", "cup", "mug", "tea", "espresso", "cappuccino", "cafe", "barista", "flat white", "mocha"] },
+    { "id": "bottle", "kind": "bottle", "words": ["bottle", "wine", "beer", "soda", "juice", "drink", "water"] },
+    { "id": "pastry", "kind": "pastry", "words": ["pastry", "croissant", "cake", "muffin", "bread", "cookie", "donut", "breakfast"] },
+    { "id": "coin", "kind": "coin", "words": ["money", "coin", "cash", "pay", "paid", "price", "cost", "costs", "ticket", "dollar", "dollars", "euro", "pound", "pounds", "savings", "save", "saving", "invest", "investing", "budget", "debt", "loan", "interest", "salary", "rich", "free", "afford", "expensive", "cheap", "bank"] },
+    { "id": "house", "kind": "house", "words": ["house", "home", "rent", "mortgage", "landlord", "building", "flat", "apartment", "room"] },
+    { "id": "car", "kind": "car", "words": ["car", "truck", "van", "vehicle", "drive", "driving", "road", "traffic"] },
+    { "id": "phone", "kind": "phone", "words": ["phone", "app", "screen", "smartphone", "online", "internet", "scroll", "post"] },
+    { "id": "bed", "kind": "bed", "words": ["sleep", "sleeping", "bed", "night", "tired", "dream", "nap", "insomnia", "rest"] },
+    { "id": "clock", "kind": "clock", "words": ["time", "hour", "hours", "minute", "minutes", "morning", "late", "early", "before", "after", "nine", "years", "decades", "deadline"] },
+    { "id": "globe", "kind": "globe", "words": ["world", "earth", "planet", "country", "atlantic", "ocean", "sea", "map", "travel", "paris", "london", "new york", "global", "across"] },
+    { "id": "warning", "kind": "warning", "words": ["crash", "crashed", "fire", "accident", "danger", "risk", "disaster", "fell", "fail", "failed", "broke", "broken", "stopped", "grounded", "ended"] },
+    { "id": "chart", "kind": "chart", "words": ["more", "less", "fewer", "rise", "fall", "grew", "growth", "percent", "half", "twice", "double", "number", "numbers", "per", "rate", "faster", "slower", "fast", "speed", "sound"] },
+    { "id": "book", "kind": "book", "words": ["book", "books", "school", "study", "read", "learn", "lesson", "history"] },
+    { "id": "heart", "kind": "heart", "words": ["love", "heart", "health", "healthy", "feel", "happy"] },
+    { "id": "tree", "kind": "tree", "words": ["tree", "trees", "forest", "nature", "plant", "garden", "green"] }
+  ]
+}
