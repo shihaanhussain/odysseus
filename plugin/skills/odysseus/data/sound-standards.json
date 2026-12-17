@@ -1,0 +1,15 @@
+{
+  "note": "The minimum sound bed per scene, per channel. soundbed.mjs reads it. A channel may only raise a number, never go under the default. reference: the film or channel the sound should be judged against (the maker names it). Missing reference = not yet named.",
+  "default": {
+    "ambience": true,
+    "effectsPerAction": 1,
+    "transitionPerCut": true,
+    "musicUnderNarration": true,
+    "bedFloorDb": -50,
+    "effectLiftDb": 3,
+    "effectsHeardShare": 0.5,
+    "cutWindowSeconds": 0.35,
+    "reference": null
+  },
+  "channels": {}
+}

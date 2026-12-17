@@ -1,5 +1,9 @@
 # Changelog
 
+## UNRELEASED-SOUNDBED
+
+- **A minimum sound bed for every scene.** The sound is spotted at the BOARD stage (a cue sheet, `sound/cues.json`, per scene: ambience, an effect for every on-screen action, a sound on every cut, music under narration), not after the edit. New `scripts/soundbed.mjs` (no model): `--sheet` is the board gate, `--film` measures each scene's slice (not near silent, cued effects heard) at the sound gate. `data/sound-standards.json` holds the default minimum and per-channel raises (never lower). The board and sound agents' briefs and `guides/sound.md` carry the standard and the rubric lines for the critic and Athena.
+
 ## 3.122.0
 
 - **The master spec: a Short and a long form as equals** (`master.mjs`, guides/master.md). Root cause of the jitter, dead scenes, sudden cuts and squashed sound in every Short-to-long conversion (Odyssey, Dune): the long form was derived from the Short (its camera stretched, its voice spliced, its parts stream-copied, each stem levelled alone) and its faults were waived. Now each cut has its own script, whole voice take and timeline, one render, one frame rate for the whole project, and loudness set once. `master.mjs check --cut short|long` fails a delivered file on a mixed or unsteady frame rate, frame or sound gaps, sound and picture of different lengths, loudness off -14 or squashed under 3 LU, flash cuts under 0.4 s, stutter, cadence judder, and still stretches (2.5 s Short, 4 s long). It reads no waiver. `longform.mjs --cut short --seconds 40` makes the Short from short.txt in the same project, and both cuts run it before "ready"; the first cut records the project's frame rate in master.json.
