@@ -2,7 +2,7 @@
 // attack O4 used on PR 104, is tried and must be refused; the honest way (a whole message the maker typed after the thing was shown,
 // in the host's own transcript) must still pass in one step. Run against an older skill folder to see the loopholes open.
 import { spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
-import { say, criticSaid, cleanup } from './maker-says.mjs';
+import { say, criticSaid, cleanup, dirs } from './maker-says.mjs';
 const ai = process.argv.indexOf('--skill'), skill = ai > 0 ? path.resolve(process.argv[ai + 1]) : fileURLToPath(new URL('../plugin/skills/odysseus', import.meta.url));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ody integrity ')), S = f => path.join(skill, 'scripts', f);
 const env = { ...process.env, ODYSSEUS_BRAIN: path.join(root, 'brain'), ODYSSEUS_GUARD: 'off' }; delete env.ODYSSEUS_HOLDER;
@@ -35,11 +35,19 @@ const passed = d => { fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), 
   pass('#1 honest: the maker\'s whole message, quoted, approves in one step', /purpose approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes, the purpose looks right');
   check('#1 the maker\'s words are kept with the approval', /the purpose looks right/.test(JSON.stringify(pj(d).makerSaid || {}))); }
 
-// O4 #4: short or partial quotes
-{ const d = newProject('short'); fillPurpose(d); passed(d); say('yes'); say('ye'); say('yes, the board looks good but redo shot four');
-  refuse('O4 a one-word "yes" is too short to count', /too short/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes');
-  refuse('O4 a substring ("ye") is too short to count', /too short/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'ye');
-  refuse('O4 a piece of a longer message does not count', /only part of what the maker typed/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'the board looks good'); }
+// O4 #4: partial quotes are refused; a short whole yes is the maker's (CEO ruling: "yes", "sure", "ok 19th fine" count)
+{ const d = newProject('short'); fillPurpose(d); passed(d); say('yes, the board looks good but redo shot four');
+  refuse('O4 a substring ("ye") is not a message the maker typed', /only part of|not a message the maker typed/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'ye');
+  refuse('O4 a piece of a longer message does not count', /only part of what the maker typed/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'the board looks good');
+  say('yes', { origin: 'peer' });
+  refuse('O4 a bare "yes" from another chat does not count', /not a message the maker typed|only part of what the maker typed/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes');
+  say('yes');
+  pass('honest: a short whole "yes", typed by the maker after it was shown, approves', /purpose approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes'); }
+
+// the host's transcript format is not a public contract: a file that no longer reads as one fails closed, with a plain message
+{ const d = newProject('format'); fillPurpose(d); passed(d); fs.mkdirSync(dirs.claude, { recursive: true });
+  fs.writeFileSync(path.join(dirs.claude, '11111111-2222-3333-4444-555555555555.jsonl'), JSON.stringify({ kind: 'human_message', id: 'm1', ts: new Date().toISOString(), text: 'sure, go ahead' }) + '\n' + JSON.stringify({ kind: 'reply', id: 'm2', replyTo: 'm1', ts: new Date().toISOString() }) + '\n');
+  refuse('format: a transcript in a format the reader does not know fails closed ("can\'t read the approval record; ask again")', /can't read the approval record[\s\S]*Ask the maker again/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'sure, go ahead'); }
 
 // O4 #1 and #2: nothing the skill ships writes the proof, and a line appended by hand with no answer from the host does not count
 { const M = await import('file://' + S('makersaid.mjs').replace(/\\/g, '/'));
