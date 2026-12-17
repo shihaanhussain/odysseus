@@ -19,7 +19,8 @@ def rig_of(o):
         if m.type == 'ARMATURE' and m.object: return m.object
     return o.parent if o.parent and o.parent.type == 'ARMATURE' else None
 rigs = {r for r in (rig_of(o) for o in cast) if r}
-castset = set(cast) | rigs | {c for o in cast for c in o.children_recursive}
+castset = set(cast) | rigs | {c for o in cast for c in o.children_recursive} | {c for r in rigs for c in r.children_recursive}   # a jacket on the rig is cast too
+castset.discard(sc.camera)
 
 def fcurves(idb):   # Blender 4.4+ keeps F-curves in a layered action's channelbag; older ones on action.fcurves
     ad = getattr(idb, 'animation_data', None)
@@ -38,10 +39,10 @@ if opt.get('mode') == 'apply':
             if not any(m.type == 'STEPPED' for m in fc.modifiers):
                 m = fc.modifiers.new('STEPPED'); m.frame_step = 2; m.frame_offset = 0; n += 1
         return n
-    stepped = sum(step(o) for o in castset) + sum(step(o.data) for o in castset if o.data and hasattr(o.data, 'animation_data'))
+    stepped = sum(step(o) for o in castset) + sum(step(o.data) for o in castset if o.data and hasattr(o.data, 'animation_data')) + sum(step(o.data.shape_keys) for o in castset if getattr(o.data, 'shape_keys', None))   # mouths and blinks on shape keys too
     boil = 0
     if opt.get('boil', True):
-        for o in cast:
+        for o in sorted(castset, key=lambda x: x.name):   # every mesh of the cast, whatever object was named
             if o.type != 'MESH' or 'Boil' in o.modifiers: continue
             tex = bpy.data.textures.new(o.name + '_boil', 'CLOUDS'); tex.noise_scale = 0.4
             e = bpy.data.objects.new(o.name + '_boil_offset', None); sc.collection.objects.link(e); e.hide_render = e.hide_viewport = True
@@ -64,7 +65,7 @@ def sig(o):
     """everything about an object that can move on a frame: its place, its pose, and for a deformed mesh its first vertices"""
     v = [round(x, 5) for row in o.matrix_world for x in row]
     if o.type == 'ARMATURE' and o.pose: v += [round(x, 5) for b in o.pose.bones for row in b.matrix for x in row]
-    if o.type == 'MESH' and o.modifiers:
+    if o.type == 'MESH' and (o.modifiers or getattr(o.data, 'shape_keys', None)):
         me = o.evaluated_get(deps()).to_mesh(); v += [round(c, 5) for p in me.vertices[:64] for c in p.co]; o.evaluated_get(deps()).to_mesh_clear()
     return tuple(v)
 watch = [o for o in sc.objects if o.type in ('MESH', 'ARMATURE', 'CAMERA', 'LIGHT', 'EMPTY', 'CURVE', 'GPENCIL', 'GREASEPENCIL') and not o.name.endswith('_boil_offset')]
@@ -78,13 +79,14 @@ def ones(c):   # it changed on two frames in a row somewhere: it moves on ones
 def holds_in_move(c):   # change, hold, change: a held frame inside a move (on twos, or a dropped frame)
     return [f0 + i + 1 for i in range(1, len(c) - 1) if not c[i] and c[i - 1] and c[i + 1]]
 ran.append('cast on twos')
-for o in cast:
-    group = [o] + ([rig_of(o)] if rig_of(o) and rig_of(o) is not o else [])
-    for g in group:
+for g in sorted(castset, key=lambda x: x.name):
+    if True:
         c = ch.get(g.name, [])
         if not any(c): continue
         if ones(c): faults.append('%s moves on ones (it changes on two frames in a row): step its animation on twos (a Stepped F-modifier, frame step 2)' % g.name)
         elif len({i % 2 for i, x in enumerate(c) if x}) > 1: faults.append('%s steps on twos but changes phase: its holds must start on the same frame parity all shot long' % g.name)
+if opt.get('boil', True) and cast and not any(o.type == 'MESH' and 'Boil' in o.modifiers for o in castset):
+    faults.append('the cast has no boil: run stopmotion.mjs apply, or pass --no-boil for a puppet with no boil')
 if sc.camera and sc.camera.name in ch:
     ran.append('camera on ones')
     h = holds_in_move(ch[sc.camera.name])

@@ -52,7 +52,7 @@ const HINT = {
 // motion.md: how the character moves, beside the sheet in its folder (main and side). The sheet locks the look; this locks the
 // motion, so every animator and every shot moves them the same way. Learned on the What If YOU channel plan (2026-12-16).
 const MOTION = [
-  ['Timing', 'ones or twos: how often the pose changes (twos for a puppet or hand-drawn look, ones for smooth 3D)', v => /^(ones|twos)\b/i.test(v), 'ones or twos'],
+  ['Timing', 'ones or twos: how often the pose changes (twos for a puppet or hand-drawn look, ones for smooth 3D)', v => /\b(ones|twos)\b/i.test(v), 'ones or twos'],
   ['Walk', 'frames per step at 24 fps (12 is a normal walk, 8 a hurry, 16 a tired drag)', v => num(v) >= 6 && num(v) <= 20, '6 to 20 frames per step'],
   ['Idle loop', 'seconds before the idle repeats, and what moves in it (breath, weight shift)', v => num(v) >= 1 && num(v) <= 12, '1 to 12 s'],
   ['Blink', 'every how many seconds, and how many frames it lasts', v => num(v) >= 2 && num(v) <= 10, 'every 2 to 10 s'],
@@ -69,7 +69,7 @@ function motionCheck(s, bad) {
   const emo = (t.split(/^## How each emotion moves/m)[1] || '').match(/^- \*\*[^*]+\*\*:\s*(.*)$/gm) || [], filled = emo.filter(l => !blank(l.replace(/^- \*\*[^*]+\*\*:\s*/, '')));
   if (filled.length < 3) bad.push(`${s.file}: motion.md says how ${filled.length} emotion(s) move; write at least three under "How each emotion moves"`);
   const named = (t.split(/^## How each emotion moves/m)[1] || '').toLowerCase();
-  if (!blank(s.v.Expressions)) for (const e of (s.v.Expressions || '').split(/,|;/).map(x => x.trim().toLowerCase()).filter(x => x && !/^none/.test(x) && !/^\[/.test(x))) if (!named.includes(e)) bad.push(`${s.file}: motion.md does not say how "${e}" moves (it is on the sheet's Expressions)`);
+  if (!blank(s.v.Expressions)) for (const e of (s.v.Expressions || '').split(/,|;/).map(x => x.replace(/\([^)]*\)/g, '').trim().toLowerCase()).filter(x => x && !/^none/.test(x) && !/^\[/.test(x))) if (!new RegExp('\\b' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(named)) bad.push(`${s.file}: motion.md does not say how "${e}" moves (it is on the sheet's Expressions)`);
 }
 const sheets = () => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => {
   const t = fs.readFileSync(path.join(dir, f), 'utf8'); const v = {};

@@ -163,7 +163,7 @@ function review(k, dir) {
     const sd = path.join(d, 'sound'), voice = fs.existsSync(sd) ? fs.readdirSync(sd).filter(f => /^voice.*\.(wav|mp3|flac|m4a)$/i.test(f)).map(f => path.join(sd, f))[0] : null;
     if (voice) measured('the voice in sync with the picture, start to end (sync.mjs)', 'sync.mjs', [film, '--voice', voice], /^In sync:.*$/m, 'the eye check stands: the strike words watched against their pins');
     else ran.push('voice sync (sync.mjs): no sound/voice.* stem (a film with no voice, or name the stem voice.wav)');
-    if (k !== 'edit') measured('the sound, measured: mastering, bed under the voice, air, hits, clipping (soundcheck.mjs)', 'soundcheck.mjs', [film, '--json', path.join(wd, `${k}-sound.json`), ...(pj(d).silent ? ['--silent-ok'] : []), ...(fs.existsSync(path.join(d, 'pauses.txt')) ? ['--pauses', path.join(d, 'pauses.txt')] : [])], /^.*(with a voice|no voice):.*$/m, 'the ear check stands: the sound pass with good headphones');
+    if (k !== 'edit') measured('the sound, measured: mastering, bed under the voice, air, hits, clipping (soundcheck.mjs)', 'soundcheck.mjs', [film, '--json', path.join(wd, `${k}-sound.json`), ...(pj(d).silent ? ['--silent-ok'] : []), ...(fs.existsSync(path.join(d, 'pauses.txt')) ? ['--pauses', path.join(d, 'pauses.txt')] : []), ...(['talk', 'filmed'].includes(pj(d).pipeline) ? ['--talk'] : [])], /^.*(with a voice|no voice):.*$/m, 'the ear check stands: the sound pass with good headphones');
   }
   // the promise check: what was chosen is what was made (guides/megamind.md)
   const pr = promises(k, d); bad.push(...pr.bad); for (const [key, why] of pr.open) notRun(key, why);

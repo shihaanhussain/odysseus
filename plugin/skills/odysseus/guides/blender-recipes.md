@@ -7,7 +7,7 @@ Shots and numbers also checked against two PDFs: The Blender Shot Book (51 promp
 Read with `guides/blender.md`, which holds the method, house rules, fixes and budgets. This page holds the build for each named shot: what it shows, length, the key still, build steps, light, the move with frame beats at 30 fps, checks and pitfalls. Swap in the maker's subject and words. Every logo, masthead, seal, note, card frame and name is invented. Finish values are bloom then vignette, compositor amounts from 0 to 1 (for example 0.25 / 0.25). Haze is the density of a thin volume round the set (bkit world_fog_volume, or a cube). A key still names what a renderer can build; never write "cinematic", "epic" or "premium" in it.
 
 <!-- contents -->
-**Contents:** Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Mood passes · Story-Short formats
+**Contents:** Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Mood passes · Puppet look (stop-motion) · Story-Short formats
 <!-- /contents -->
 
 ## Objects
@@ -508,6 +508,8 @@ Real things moving the way they cannot: a handmade, a little uncanny look (`guid
 3. **The camera moves smooth on ones.** No Stepped modifier and no constant keys on the camera; ease in and out over at least 12 frames. Because the cast is stepped in the world and the camera is not, the cast stays locked to the set while the camera glides: that is the look.
 
 `node scripts/stopmotion.mjs apply shot.blend --cast Hero,Dog` puts a Stepped F-modifier (frame step 2) on every animation curve of the cast and its armature, adds the boil to the cast's meshes, and leaves the camera and the set alone (copy the .blend first; it saves). `node scripts/stopmotion.mjs check shot.blend --cast Hero,Dog` then measures the scene frame by frame, however it was built, and refuses (exit 2): a cast object or rig that changes on two frames in a row; a cast whose holds change beat; a camera that holds a frame inside its move; and any set piece or prop that steps or carries a boil. After the render, the audit's no-cast pass proves the set still (`guides/audit.md`). motioncheck sees the cast's twos as CADENCE: list that span in `planned.txt` with what was checked ("cast on twos, puppet look, stopmotion.mjs check clean, no-cast pass clean").
+
+At the send gate, declare the look: `"look": "puppet"` (or "stop-motion", or `"puppet": true`) in project.json, or `motioncheck.mjs film.mp4 --puppet`. A cadence on 2s or a repeated frame whose stepping sits in under 35 % of the frame is then TWOS: the cast on twos, printed and not counted. Stepping over more of the frame (a set that boils, a camera on twos) still fails, so the gate never waves through the faults the look forbids.
 
 - **Pitfalls:** a boil on ones (it shimmers, never reads as handled); a stepped camera (the whole frame judders); a hold that changes beat mid-shot (one pose held three frames); motion blur on the cast (a stop-motion puppet has none: turn it off for the cast's render layer, or for the shot); smooth eases on the cast (keep the spacing uneven and a little rough, as a hand would pose it).
 

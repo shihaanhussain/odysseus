@@ -3,13 +3,14 @@ import { spectrum, shift } from './phase.js';
 // light that pulses (a glow, a lamp, an emission plane) cancels out and an edge that moved or a new picture does not.
 // Used by pathcheck.mjs (a flag gone here is LIGHT) and motioncheck.mjs (a "cut" with no change here is a light change).
 // Learned on the What If YOU glass preview (2026-12-16): a 0.9 s heartbeat glow read as camera kicks and as cuts.
-export function normalise(F, W, H, R = 5) {
+// spread = false: the local mean is taken away and nothing more (a smooth light goes, grain is not blown up): the cadence test
+export function normalise(F, W, H, R = 5, spread = true) {
   const W1 = W + 1, I1 = new Float64Array(W1 * (H + 1)), I2 = new Float64Array(W1 * (H + 1)), out = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = F[y * W + x], k = (y + 1) * W1 + x + 1; I1[k] = v + I1[k - 1] + I1[k - W1] - I1[k - W1 - 1]; I2[k] = v * v + I2[k - 1] + I2[k - W1] - I2[k - W1 - 1]; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1), c = (x1 - x0) * (y1 - y0);
     const box = I => I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0], m = box(I1) / c, sd = Math.sqrt(Math.max(0, box(I2) / c - m * m));
-    out[y * W + x] = 128 + 40 * (F[y * W + x] - m) / (sd + 4);
+    out[y * W + x] = spread ? 128 + 40 * (F[y * W + x] - m) / (sd + 4) : 128 + F[y * W + x] - m;
   }
   return out;
 }

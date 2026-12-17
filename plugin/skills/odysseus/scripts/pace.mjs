@@ -57,10 +57,15 @@ function longForm(bad, cuts, d, run) {
     if (!fs.existsSync(sf)) { console.error('No scenes list at ' + sf); process.exit(1) }
     for (const [i, l] of fs.readFileSync(sf, 'utf8').split(/\r?\n/).entries()) {
       const s = l.trim(); if (!s || s.startsWith('#')) continue;
-      const m = s.match(/^([\d:.]+)\s*-\s*([\d:.]+)\s+(action|story|quiet)\b\s*(.*)$/i);
-      if (!m) { console.error(`${sf} line ${i + 1}: "${s}" is not "0:00-0:35 action|story|quiet note"`); process.exit(1) }
-      scenes.push({ a: sec(m[1]), b: sec(m[2]), type: m[3].toLowerCase(), note: m[4] });
+      const m = s.match(/^(\d+(?::\d+){1,2}(?:\.\d+)?)\s*-\s*(\d+(?::\d+){1,2}(?:\.\d+)?)\s+(action|story|quiet)\b\s*(.*)$/i);
+      if (!m) { console.error(`${sf} line ${i + 1}: "${s}" is not "0:00-0:35 action|story|quiet note" (times as m:ss or h:mm:ss)`); process.exit(3) }
+      const sc = { a: sec(m[1]), b: sec(m[2]), type: m[3].toLowerCase(), note: m[4], line: i + 1 };
+      if (sc.b <= sc.a) { console.error(`${sf} line ${i + 1}: the scene ends before it starts`); process.exit(3) }
+      if (sc.a >= d || sc.b > d + 1) { console.error(`${sf} line ${i + 1}: the scene runs to ${sc.b} s, the film is ${d.toFixed(1)} s`); process.exit(3) }
+      sc.b = Math.min(sc.b, d); scenes.push(sc);
     }
+    scenes.sort((x, y) => x.a - y.a);
+    for (let i = 1; i < scenes.length; i++) if (scenes[i].a < scenes[i - 1].b - .5) { console.error(`${sf} line ${scenes[i].line}: the scene overlaps line ${scenes[i - 1].line}`); process.exit(3) }
   } else { scenes = [{ a: 0, b: d, type: 'story', note: 'whole film (no --scenes list: judged as one story scene)' }]; bad.push('no scene list: write scenes.txt ("0:00-0:35 action cold open", one scene a line) so each scene is judged against its own band') }
   const rows = [];
   for (const s of scenes) {
@@ -69,15 +74,16 @@ function longForm(bad, cuts, d, run) {
     rows.push(`${s.type} ${s.a}-${s.b} s: ${rate.toFixed(1)} cuts a minute (band ${lo}-${hi})`);
     if (n < lo * m - 1 || n > hi * m + 1) bad.push(`${s.type} scene ${s.a}-${s.b} s${s.note ? ' (' + s.note + ')' : ''}: ${rate.toFixed(1)} cuts a minute, the band is ${lo} to ${hi}: ${n < lo * m ? 'cut more often' : 'hold longer'}`);
   }
-  // the camera: frames 0.25 s apart, four 128 px quarters each matched by phase correlation; it moves when every quarter does
+  // the camera: frames 0.25 s apart, four 128 px quarters each matched by phase correlation; it moves when every quarter does,
+  // there or over the second before (a slow push moves each quarter about 0.1 px in 0.25 s)
   const q = spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-i', f, '-vf', 'fps=4,scale=256:256:flags=area,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 }).stdout, P = 256 * 256, k = Math.floor((q?.length || 0) / P);
   const quarter = (j, qx, qy) => { const o = new Uint8Array(128 * 128); for (let y = 0; y < 128; y++) o.set(q.subarray(j * P + (qy * 128 + y) * 256 + qx * 128, j * P + (qy * 128 + y) * 256 + qx * 128 + 128), y * 128); return spectrum(o, 0, 128) };
   let moving = 0, judged = 0;
   for (let j = 1; j < k; j++) {
     const t0 = (j - 1) / 4, t1 = j / 4; if (cuts.some(c => c > t0 - .05 && c <= t1 + .05)) continue;
-    const sh = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => shift(quarter(j - 1, x, y), quarter(j, x, y)));
-    if (sh.some(s => s.peak < .05)) continue; // a quarter changed too much to match (a flash, an effect): not judged
-    judged++; if (sh.every(s => Math.hypot(s.x, s.y) > .3)) moving++;
+    const pair = i => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => shift(quarter(i, x, y), quarter(j, x, y))), moves = (sh, px = .3) => sh.every(s => s.peak >= .05 && Math.hypot(s.x, s.y) > px);
+    const sh = pair(j - 1); if (sh.some(s => s.peak < .05)) continue; // a quarter changed too much to match (a flash, an effect): not judged
+    judged++; if (moves(sh) || (j >= 4 && !cuts.some(c => c > (j - 4) / 4 - .05 && c <= t1 + .05) && moves(pair(j - 4), .15))) moving++;
   }
   const cam = judged ? 100 * moving / judged : 0;
   rows.push(`camera moving ${cam.toFixed(0)} % of the time (band ${CAMERA[0]}-${CAMERA[1]}, about 65)`);

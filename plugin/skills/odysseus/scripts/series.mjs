@@ -63,7 +63,7 @@ export function check(S, dir) {
     if (blank(s.action)) bad.push(`episode ${e.n} shot ${s.id}: no action`);
   }
   const p = S.price || {};
-  for (const k of ['clip', 'clip_seconds', 'retakes']) if (!(p[k] > 0)) bad.push(`price.${k} is not set`);
+  if (!isLocal(S)) for (const k of ['clip', 'clip_seconds', 'retakes']) if (!(p[k] > 0)) bad.push(`price.${k} is not set`);
   if (S.mode === 'anthology') bad.push(...anthology(S, ids));
   return bad;
 }
@@ -71,7 +71,7 @@ export function check(S, dir) {
 // Anthology (guides/series.md, "Anthology mode"): the same hero, look, motifs and cover layout every episode, a new world each
 // time, and no recap or paying off the last episode's promise: every episode is a first episode. The cast lock stays.
 // Learned on the What If YOU channel plan (2026-12-16): each video drops the same hero into a new world.
-const RECAP = /\b(last time|previously|in the last (episode|video|part)|as we saw|recap|where we left off|picks up where)\b/i;
+const RECAP = /\b(last time|previously on|last episode|in the last (episode|video|part)|as we saw|recap|where we left off|picks up where)\b/i;
 function anthology(S, ids) {
   const bad = [], blank = x => typeof x !== 'string' || BLANK.test(x.trim());
   if (!S.hero || !ids.has(S.hero)) bad.push(`anthology: hero ${S.hero || '(none)'} is not a character in the bible; set "hero" to the ID who leads every episode`);
@@ -81,7 +81,8 @@ function anthology(S, ids) {
   for (const e of S.episodes || []) {
     const shots = e.shots || []; if (!shots.length) continue;
     if (S.hero && !shots.some(s => (s.characters || []).includes(S.hero))) bad.push(`episode ${e.n}: the hero ${S.hero} is in none of its shots`);
-    const here = [...new Set(shots.map(s => s.location).filter(Boolean))];
+    const home = new Set((S.locations || []).filter(l => l.home).map(l => l.id)), here = [...new Set(shots.map(s => s.location).filter(l => l && !home.has(l)))]; // a home base ("home": true) frames every episode
+    if (shots.length && !here.length) bad.push(`episode ${e.n}: no shot names its world (a location in the bible, not the home base): an anthology episode is a new place`);
     for (const l of here) if (seen.has(l) && seen.get(l) !== e.n) bad.push(`episode ${e.n}: ${l} is episode ${seen.get(l)}'s world; an anthology goes somewhere new each time (a new location in the bible)`);
     for (const l of here) if (!seen.has(l)) seen.set(l, e.n);
     for (const s of shots) if (RECAP.test(`${s.action || ''} ${s.line || ''}`)) bad.push(`episode ${e.n} shot ${s.id}: "${(s.action || s.line).slice(0, 60)}" recaps the last episode; an anthology never does: every episode is someone's first`);
@@ -91,7 +92,20 @@ function anthology(S, ids) {
 }
 
 // clips x price x expected retakes; an episode with no shot list yet is estimated from its planned length
-export function budget(S) {
+// price.model "local" or "free": rendered on the maker's machine (Blender, three.js), no paid clips. The budget is render hours,
+// from an estimate.mjs result (price.estimate: its .estimate.json, relative to the series folder) at price.fps (24).
+export const isLocal = S => /^(local|free)\b/i.test(String((S.price || {}).model || '').trim());
+function localBudget(S, dir) {
+  const p = S.price || {}, fps = +p.fps || 24, f = p.estimate && path.resolve(dir || '.', p.estimate); let per = +p.seconds_per_frame || 0, from = per ? 'price.seconds_per_frame' : '';
+  if (!per && f && fs.existsSync(f)) { try { per = +JSON.parse(fs.readFileSync(f, 'utf8')).perFrameSeconds || 0; from = p.estimate; } catch { } }
+  const secs = e => (e && (e.shots || []).length) ? e.shots.reduce((a, s) => a + (+s.seconds || 8), 0) : ((S.plan && S.plan.seconds_per_episode) || 60);
+  const N = Math.max((S.plan && S.plan.episodes) || 0, (S.episodes || []).length), rows = [];
+  for (let n = 1; n <= N; n++) { const e = (S.episodes || []).find(x => x.n === n), s = secs(e), hours = per ? s * fps * per / 3600 : null; rows.push({ n, title: (e && e.title) || '', seconds: s, estimated: !(e && (e.shots || []).length), clips: 0, hours, cost: hours === null ? 0 : +hours.toFixed(1) }); }
+  const total = per ? +rows.reduce((a, r) => a + r.hours, 0).toFixed(1) : 0;
+  return { rows, total, bible: 0, unit: 'render hours', per, fps, from, local: true };
+}
+export function budget(S, dir) {
+  if (isLocal(S)) return localBudget(S, dir);
   const p = S.price, rows = [];
   const planned = (S.episodes || []).filter(e => (e.shots || []).length), clipsOf = e => e.shots.reduce((a, s) => a + Math.max(1, Math.ceil((s.seconds || p.clip_seconds) / p.clip_seconds)), 0);
   const per = planned.length ? planned.reduce((a, e) => a + clipsOf(e), 0) / planned.length : Math.ceil(((S.plan && S.plan.seconds_per_episode) || 60) / p.clip_seconds);
@@ -105,7 +119,13 @@ export function budget(S) {
   return { rows, total: total + bible, bible, unit: p.unit || 'credits' };
 }
 
-export function budgetText(S, have) {
+export function budgetText(S, have, dir) {
+  if (isLocal(S)) {
+    const B = budget(S, dir);
+    if (!B.per) return { text: `Budget for "${S.name}": rendered on this machine (${S.price.model}), no credits. No render time yet: time a test shot (node scripts/estimate.mjs shot.blend --frames 24, or film.html), then set price.estimate to its .estimate.json, relative to the series folder.`, B };
+    const L = [`Budget for "${S.name}": rendered on this machine (${S.price.model}), no credits. ${B.per} s a frame at ${B.fps} fps (from ${B.from}).`, '', '| Episode | Seconds | Render hours |', '|---|---|---|', ...B.rows.map(r => `| ${r.n}${r.title ? ' ' + r.title : ''}${r.estimated ? ' (no shot list yet: estimated)' : ''} | ${r.seconds} | ${r.hours.toFixed(1)} |`), '', `Series total: about ${B.total} render hours. A render over 30 minutes starts only after the maker hears its number (estimate.mjs, watch.mjs --ok). Show this to the maker and get a yes before episode 1 (series.mjs budget-ok).`];
+    return { text: L.join('\n'), B };
+  }
   const B = budget(S), f = x => x.toLocaleString('en-US'), p = S.price;
   const L = [`Budget for "${S.name}": ${p.model}, ${f(p.clip)} ${B.unit} per ${p.clip_seconds} s clip, ${p.retakes} tries per usable clip, stills at ${f(p.still || 0)} x ${p.still_tries || 2} tries (prices checked ${p.checked || 'never'}: run the tool's own estimate before spending).`, '',
     '| Episode | Clips | Video | Stills | Total |', '|---|---|---|---|---|',
@@ -117,12 +137,12 @@ export function budgetText(S, have) {
 }
 
 // the episode brief: everything a maker needs for one episode, copied out of the bible, never retyped
-export function episodeText(S, n) {
+export function episodeText(S, n, dir) {
   const e = (S.episodes || []).find(x => x.n === n); if (!e) throw new Error(`Episode ${n} is not in ${FILE}`);
   const cs = new Map((S.characters || []).map(c => [c.id, c])), ls = new Map((S.locations || []).map(l => [l.id, l]));
   const who = [...new Set(e.shots.flatMap(s => s.characters || []))], where = [...new Set(e.shots.map(s => s.location).filter(Boolean))];
   const refs = x => (x.refs || []).filter(r => r.approved).map(r => r.file).join(', ') || 'none approved';
-  const B = budget(S).rows.find(r => r.n === n);
+  const BB = budget(S, dir), B = BB.rows.find(r => r.n === n);
   const L = [`# ${S.name}, episode ${n}${e.title ? ': ' + e.title : ''}`, '', `Read from ${FILE} on ${today()}. Change a card in the bible, never here: every episode must read the same words.`, '',
     ...(S.mode === 'anthology' ? ['## Anthology: every episode is a first episode', '', `The hero ${(cs.get(S.hero) || {}).name || S.hero} leads, in the same look, with the same motifs (${(S.motifs || []).join('; ')}) and the same cover layout (${(S.cover || {}).layout || 'not set'}). The world is new. No recap, no "last time", no paying off the last episode's promise: a viewer who never saw another episode follows every second. The cast lock still holds.`, ''] : []),
     '## Style prompt (word for word in every still)', '', S.look.prompt, '', S.look.negative && !BLANK.test(S.look.negative) ? `Negative: ${S.look.negative}` : '', '',
@@ -135,7 +155,7 @@ export function episodeText(S, n) {
       `- Still prompt: ${[S.look.prompt, ...(s.characters || []).map(id => cs.get(id).card), s.location ? ls.get(s.location).card : '', s.action].filter(Boolean).join(' ')}`,
       `- Motion prompt: ${s.camera ? 'The camera ' + s.camera + '. ' : ''}${s.action} Keep the same face, hair, clothes, room and light as the start frame.`,
       '- Reject if: the face drifts from the sheet, extra fingers, a tool or prop from nowhere, the look turns glossy or 3D, the camera ignores the reference move.', '']),
-    '## Cost', '', B ? `About ${B.cost.toLocaleString('en-US')} ${S.price.unit} for ${B.clips} clips at ${S.price.retakes} tries each, with stills. State the price and run spend.mjs --check before each paid call.` : '',
+    '## Cost', '', BB.local ? (B && B.hours !== null ? `About ${B.hours.toFixed(1)} render hours on this machine (${BB.per} s a frame at ${BB.fps} fps), no credits. A render over 30 minutes starts only after the maker hears its number (watch.mjs --ok).` : 'Rendered on this machine, no credits; time a test shot with estimate.mjs first.') : B ? `About ${B.cost.toLocaleString('en-US')} ${S.price.unit} for ${B.clips} clips at ${S.price.retakes} tries each, with stills. State the price and run spend.mjs --check before each paid call.` : '',
     '', 'Gates, in order: the face gate on the first start frame (side by side with the character sheet), one test clip, then the rest one at a time, each audited at 4 frames a second.'];
   return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
 }
@@ -161,16 +181,16 @@ if (main) {
     const r = (it.refs = it.refs || []).find(x => x.file === a[3]); if (r) r.approved = today(); else it.refs.push({ file: a[3], approved: today() });
     save(dir, S); console.log(`${a[2]}: ${a[3]} approved ${today()}. Every episode attaches it from now on.`);
   } else if (cmd === 'budget' && dir) {
-    console.log(budgetText(load(dir), +(arg('--have') || 0)).text);
+    console.log(budgetText(load(dir), +(arg('--have') || 0), dir).text);
   } else if (cmd === 'budget-ok' && dir) {
-    const S = load(dir), B = budget(S); S.budget_ok = { on: today(), total: B.total, unit: B.unit }; save(dir, S);
+    const S = load(dir), B = budget(S, dir); if (B.local && !B.per) { console.log(budgetText(S, 0, dir).text); process.exit(2) } S.budget_ok = { on: today(), total: B.total, unit: B.unit }; save(dir, S);
     console.log(`Recorded: the maker said yes to about ${B.total.toLocaleString('en-US')} ${B.unit} for the series. If the bible grows past that, show the new budget again.`);
   } else if (cmd === 'episode' && dir && a[2]) {
     const S = load(dir), n = +a[2], bad = check(S, dir), out = arg('--out') || path.join(dir, 'episodes', 'ep' + String(n).padStart(2, '0'));
     if (bad.length) { console.log(`The bible is not ready, so no episode yet (${bad.length} to fix):\n  ` + bad.join('\n  ')); process.exit(2) }
-    if (!S.budget_ok) { console.log(budgetText(S).text + '\n\nNo episode until the maker has seen this and said yes: then node scripts/series.mjs budget-ok "' + dir + '"'); process.exit(2) }
-    const now = budget(S).total; if (now > S.budget_ok.total * 1.1) { console.log(budgetText(S).text + `\n\nThe budget grew from ${S.budget_ok.total} to ${now} since the yes: show it again, then budget-ok.`); process.exit(2) }
-    fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'episode.md'), episodeText(S, n));
+    if (!S.budget_ok) { console.log(budgetText(S, 0, dir).text + '\n\nNo episode until the maker has seen this and said yes: then node scripts/series.mjs budget-ok "' + dir + '"'); process.exit(2) }
+    const now = budget(S, dir).total; if (now > S.budget_ok.total * 1.1) { console.log(budgetText(S, 0, dir).text + `\n\nThe budget grew from ${S.budget_ok.total} to ${now} since the yes: show it again, then budget-ok.`); process.exit(2) }
+    fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'episode.md'), episodeText(S, n, dir));
     console.log(`Wrote ${path.join(out, 'episode.md')}: the cards word for word, the pictures to attach, the shots and their prompts, the cost.`);
   } else { console.error('Use: node scripts/series.mjs new|check|approve|budget|budget-ok|episode <series folder> ... | test'); process.exit(1) }
 }
@@ -216,6 +236,23 @@ function selfTest() {
   ok(check(A, dir).some(b => /hero C1 is in none of its shots/.test(b)), 'an anthology episode without its hero is refused');
   ok(check({ ...A, motifs: [], cover: {} }, dir).filter(b => /motifs|cover\.layout/.test(b)).length === 2, 'an anthology needs its motifs and its cover layout');
   ok(!check({ ...S, episodes: A.episodes }, dir).some(b => /anthology/.test(b)), 'a continuing series is not held to the anthology rules');
+  A.episodes[1].shots = [{ id: 'e02s01', characters: ['C1'], location: 'L2', action: 'He opens the hatch he had previously sealed.' }];
+  ok(!check(A, dir).some(b => /recaps/.test(b)), '"previously" inside an action is no recap');
+  A.locations = [...A.locations, { id: 'L3', name: 'His room', home: true, card: 'A narrow bedroom with one window on the left, a desk under it and a single ceiling bulb.', refs: [{ file: 'refs/l1.png', approved: '2026-12-09' }] }];
+  A.episodes[0].shots.push({ id: 'e01s02', characters: ['C1'], location: 'L3', action: 'He wakes at his desk.' }); A.episodes[1].shots.push({ id: 'e02s02', characters: ['C1'], location: 'L3', action: 'He wakes at his desk.' });
+  ok(!check(A, dir).some(b => /L3 is episode/.test(b)), 'a home base ("home": true) frames every episode');
+  A.episodes[1].shots = [{ id: 'e02s01', characters: ['C1'], location: 'L3', action: 'He wakes at his desk.' }];
+  ok(check(A, dir).some(b => /no shot names its world/.test(b)), 'an anthology episode with no world of its own is refused');
+  // a free series (Blender or three.js on the maker's machine): no paid-clip fields needed, the budget in render hours
+  const F = { ...A, price: { model: 'local', unit: 'credits', clip: 0, clip_seconds: 8, retakes: 0 } };
+  ok(!check(F, dir).some(b => /price\./.test(b)), 'a local series needs no clip price: ' + check(F, dir).join('; '));
+  ok(/No render time yet/.test(budgetText(F, 0, dir).text), 'a local series with no estimate says how to time a test shot');
+  fs.writeFileSync(path.join(dir, 'test.blend.estimate.json'), JSON.stringify({ perFrameSeconds: 2.5 }));
+  F.price.estimate = 'test.blend.estimate.json'; F.plan = { episodes: 2, seconds_per_episode: 60 }; F.episodes = F.episodes.slice(0, 2);
+  const FB = budget(F, dir);
+  ok(FB.local && FB.unit === 'render hours' && FB.rows[0].seconds === F.episodes[0].shots.reduce((a, s) => a + (+s.seconds || 8), 0) && Math.abs(FB.rows[0].hours - FB.rows[0].seconds * 24 * 2.5 / 3600) < 1e-9 && /render hours/.test(budgetText(F, 0, dir).text) && /render hours on this machine/.test(episodeText(F, 1, dir)), 'a local budget is seconds x fps x seconds a frame, in render hours: ' + JSON.stringify(FB.rows[0]));
+  ok(check({ ...F, price: { model: 'free' } }, dir).every(b => !/price\./.test(b)), '"free" works as "local"');
+  ok(['clip', 'clip_seconds', 'retakes'].every(k => check({ ...A, price: { model: 'Seedance 2.5', clip: 0, clip_seconds: 0, retakes: 0 } }, dir).some(b => b === `price.${k} is not set`)), 'a paid series still needs all three');
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('series self-test: ok (continuing and anthology)');
+  console.log('series self-test: ok (continuing, anthology, local and paid prices)');
 }

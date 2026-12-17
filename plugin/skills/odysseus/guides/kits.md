@@ -116,6 +116,8 @@ node scripts/series.mjs budget-ok <series>               # the maker said yes to
 node scripts/series.mjs episode <series> 1 --out <episode project>   # episode.md: cards word for word, pictures, shots and prompts, the cost
 ```
 
+A series made on the maker's own machine (Blender, three.js) has no clip price: set `"price": {"model": "local", "estimate": "shot.blend.estimate.json"}` (`"free"` works too). The check then skips the clip fields, and the budget is render hours: each episode's seconds times 24 frames times the seconds a frame that `estimate.mjs` measured on a test shot. A paid series still needs `clip`, `clip_seconds` and `retakes`.
+
 - **The budget comes before episode 1.** `episode` refuses until the maker has seen `budget` and said yes, and again if the bible grows more than a tenth past that yes. Episodes with no shot list yet are priced from the planned ones. Real numbers change the plan: eight 60-second episodes of Seedance 2.5 at 720p with a video reference and two tries a clip come to about half a million credits, so most series mix a few camera-reference shots with cheaper ones (stills with a camera move, a cheaper model, shots held longer).
 - **A card changes in the bible, never in an episode.** Every episode.md is copied out of series.json; a fix made in one episode is lost in the next.
 - **Between episodes** (`guides/series.md`): the last episode's open promise paid in the first 10 s, a recap of 3 s at most, every episode ending on a question, the cast locked, a sound per main character, the running map, covers in one layout, and the quality ladder (1080p clean, 2K acting, 4K directed, IMAX a world) climbed one rung a season.

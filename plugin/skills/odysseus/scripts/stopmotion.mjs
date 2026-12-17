@@ -91,7 +91,31 @@ bpy.ops.wm.save_mainfile()
     if (!r.faults.some(f => /Door \(set or prop\) steps/.test(f))) bad.push('a prop stepping on twos is caught: ' + JSON.stringify(r.faults));
     r = stopmotion(blend, { mode: 'check', cast: ['Pupet'] });
     if (!r.faults.some(f => /no object named Pupet/.test(f))) bad.push('a misspelled cast name is a fault, not a silent pass');
+    // a rigged puppet: the jacket hangs on the rig, the mouth is a shape key keyed on ones; only the body is named
+    const rigged = path.join(d, 'rigged.blend'), mk2 = path.join(d, 'rig.py');
+    fs.writeFileSync(mk2, `import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 24
+bpy.ops.object.armature_add(location=(0, 0, 0)); rig = bpy.context.object; rig.name = 'Rig'
+for f in range(1, 25):
+    rig.location.x = f * 0.1; rig.keyframe_insert('location', frame=f)
+def part(name, loc):
+    bpy.ops.mesh.primitive_cube_add(location=loc, size=0.5); o = bpy.context.object; o.name = name; o.parent = rig
+    m = o.modifiers.new('Armature', 'ARMATURE'); m.object = rig; return o
+body = part('Body', (0, 0, 1)); part('Jacket', (0, 0, 1.4))
+body.shape_key_add(name='Basis'); k = body.shape_key_add(name='Mouth'); k.data[0].co.z += 0.3
+for f in range(1, 25):
+    k.value = (f % 5) / 4; k.keyframe_insert('value', frame=f)
+bpy.ops.object.camera_add(location=(0, -9, 2)); sc.camera = bpy.context.object
+bpy.ops.wm.save_as_mainfile(filepath=r"${rigged}")
+`);
+    spawnSync(findBlender(), ['-b', '--factory-startup', '--python', mk2], { encoding: 'utf8' });
+    stopmotion(rigged, { mode: 'apply', cast: ['Body'], boil: true, boil_mm: 1.5 });
+    r = stopmotion(rigged, { mode: 'check', cast: ['Body'] });
+    if (r.faults.length) bad.push('a rigged puppet with a jacket on the rig and a shape-key mouth holds after apply: ' + JSON.stringify(r.faults));
+    r = stopmotion(blend, { mode: 'check', cast: ['Wall'] });
+    if (!r.faults.some(f => /the cast has no boil/.test(f))) bad.push('a cast with no boil is a fault unless --no-boil');
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
   if (bad.length) { console.log('stopmotion self-test: FAILED\n' + bad.join('\n')); process.exit(2); }
-  console.log('stopmotion self-test: ok (cast on ones caught, applied look holds, a stepping prop caught, a wrong cast name caught)');
+  console.log('stopmotion self-test: ok (cast on ones caught, applied look holds, a stepping prop caught, a wrong cast name caught, a rigged puppet with a jacket and a shape-key mouth holds, a cast with no boil caught)');
 }
