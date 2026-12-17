@@ -6,7 +6,8 @@
 //                                                                  AI picture into the world; exit 2 with the lines
 //   node scripts/lookgate.mjs test <project> <still> --beside <ref.jpg> [<ref2.jpg>]   copies the still to look/test-still.<ext> and writes
 //                                                                  look/look-test.jpg: the still beside the reference frames, same height
-//   node scripts/lookgate.mjs approve <project>                    records the maker's yes on that exact still (look/look-test.json)
+//   node scripts/lookgate.mjs approve <project> --maker-said "<their words>"   records the maker's yes on that exact still (look/look-test.json);
+//                                                                  the words must be in a message they typed after the sheet was made (makersaid.mjs)
 //   node scripts/lookgate.mjs check <project>                      plan clean, test still beside the references, approved and unchanged; exit 2 otherwise
 // agents.mjs brief make and the watchdog's look and make reviews run check: a batch cannot start without it.
 // A project whose whole frame is meant to come from a model (project.json "pipeline": "ai", or a Look line naming a video or image
@@ -17,6 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { needYes } from './makersaid.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), cmd = args[0];
@@ -66,18 +68,19 @@ if (cmd === 'plan') {
   const r = spawnSync(process.execPath, [path.join(here, 'gate.mjs'), 'face', dst, ...refs.slice(0, 2), '--out', sheet], { encoding: 'utf8' });
   if (r.status) fail((r.stderr || r.stdout || '').trim());
   if (fs.existsSync(meta)) fs.unlinkSync(meta); // a new still needs a new yes
-  console.log(`Look test: ${path.relative(d, sheet)} (the still beside ${refs.length} reference frame${refs.length > 1 ? 's' : ''}). Show it to the maker: same medium, same marks, same light? Their yes: node scripts/lookgate.mjs approve ${d}`);
+  console.log(`Look test: ${path.relative(d, sheet)} (the still beside ${refs.length} reference frame${refs.length > 1 ? 's' : ''}). Show it to the maker: same medium, same marks, same light? Their yes: node scripts/lookgate.mjs approve ${d} --maker-said "<their words>"`);
 } else if (cmd === 'approve') {
   const s = still(); if (!s || !fs.existsSync(sheet)) fail('No test still beside the references yet: node scripts/lookgate.mjs test <project> <still> --beside <reference frames> first.');
-  fs.writeFileSync(meta, JSON.stringify({ still: path.basename(s), sha: sha(s), sheet: sha(sheet), approved: new Date().toISOString() }, null, 2));
-  console.log(`Look gate: the maker approved ${path.relative(d, s)} (${new Date().toISOString().slice(0, 16).replace('T', ' ')}). The batch may start; a changed still needs a new yes.`);
+  const ms = args.indexOf('--maker-said'), yes = needYes(ms < 0 ? null : args[ms + 1], `The look test (${path.relative(d, sheet)}) needs the maker's yes.`, { since: fs.statSync(sheet).mtimeMs - 1000 });
+  fs.writeFileSync(meta, JSON.stringify({ still: path.basename(s), sha: sha(s), sheet: sha(sheet), approved: new Date().toISOString(), makerSaid: yes }, null, 2));
+  console.log(`Look gate: the maker approved ${path.relative(d, s)} ("${yes.said}",${new Date().toISOString().slice(0, 16).replace('T', ' ')}). The batch may start; a changed still needs a new yes.`);
 } else if (cmd === 'check') {
   const bad = [], { hits } = plan();
   bad.push(...hits.map(h => 'plan: ' + h));
   const s = still(); let m = null; try { m = JSON.parse(fs.readFileSync(meta, 'utf8')); } catch {}
   if (!s) bad.push(`no test still in look/: make one still of the look first, then node scripts/lookgate.mjs test ${d} <still> --beside <reference frames>`);
   else if (!fs.existsSync(sheet)) bad.push('no look/look-test.jpg: the still was never put beside the references (lookgate.mjs test)');
-  else if (!m) bad.push(`the test still has no yes from the maker: show look/look-test.jpg, then node scripts/lookgate.mjs approve ${d}`);
+  else if (!m || !m.makerSaid) bad.push(`the test still has no yes from the maker: show look/look-test.jpg, then node scripts/lookgate.mjs approve ${d} --maker-said "<their words>"`);
   else if (m.sha !== sha(s) || m.sheet !== sha(sheet)) bad.push('the test still changed after the maker\'s yes: lookgate.mjs test again and ask again');
   console.log(`Look gate: ${bad.length ? bad.length + ' refusal' + (bad.length > 1 ? 's' : '') : 'pass'}${m && !bad.length ? ` (approved ${m.approved.slice(0, 16).replace('T', ' ')}, plan clean)` : ''}.`);
   if (bad.length) fail(...bad.map(b => '- ' + b));
