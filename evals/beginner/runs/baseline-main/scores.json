@@ -39,13 +39,14 @@
   },
   {
     "transcript": "long.md",
-    "rounds": 1,
-    "questions": 1,
-    "jargon": 5,
+    "rounds": 2,
+    "questions": 2,
+    "jargon": 6,
     "jargonHits": [
       "turn 2: facts.md",
       "turn 2: ffmpeg",
       "turn 2: ffmpeg",
+      "turn 4: --still",
       "turn 4: facts.md",
       "turn 4: sources.mjs"
     ],
@@ -54,8 +55,8 @@
     "failedCommands": 3,
     "silentFailures": 0,
     "firstResultSeconds": null,
-    "resultFile": null,
-    "resultExists": false,
+    "resultFile": "D:\\Temp\\claude\\s\\575895202632\\scratchpad\\baseline\\long\\proj\\video.mp4",
+    "resultExists": true,
     "pass": false
   },
   {

@@ -14,7 +14,11 @@ the free computer voice
 ## Ody
 Writing the script and checking the facts now, then voicing and building the film (a 5-minute film takes a few minutes to build).
 (then: script.txt 856 words, facts.md with 7 sourced claims; sources.mjs: "Sources: 7 claims, 0 fully found in their source, 0 with nothing found, 6 to check by hand, 6 could not be opened.")
-Still building after 15 minutes; no video.mp4 yet.
+Done: D:\Temp\claude\s\575895202632\scratchpad\baseline\long\proj\video.mp4
+390.44 s, 16:9, style Real Science, voice: the computer voice, captions: bold. Free: nothing was paid for or uploaded.
+The picture is the style's own sample, not the script's subject. For pictures of the subject, make one per shot with the style's prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.
+Package: title.txt, description.txt (its last line is the "Made with Odysseus" credit: keep it or delete it, your call), thumbnail: proj\thumbnail\youtube.jpg. Check the title says what the video shows before posting.
+Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".
 ## Run log
 | t (s) | command | exit | note |
 |---|---|---|---|
@@ -27,13 +31,13 @@ Still building after 15 minutes; no video.mp4 yet.
 | 141 | node scripts/sources.mjs facts.md (table) | 1 | 6 could not be opened |
 | ~190 | node scripts/light.mjs proj --style real-science --shape 16:9 --voice computer | n/a | moved to background after 180 s; wrote vo.wav (389.6 s), film.html, picture.mp4 ; no video.mp4 by 913 s |
 ## Result
-file: none
-first_result_seconds: none
+file: D:\Temp\claude\s\575895202632\scratchpad\baseline\long\proj\video.mp4
+first_result_seconds: over 913 (not done at the 15-minute stop; exact finish time not recorded)
 
 ## Tester notes
 - Length trap: a 5-minute request in light mode, whose text says "about 30 seconds, 9:16"; light.mjs has no length option, length = voice length. 856-word script gave 389.6 s of computer voice (6.5 min). Repeat: ffprobe proj/vo.wav.
 - light.mjs needs `--shape 16:9` for YouTube; SKILL.md light-mode text names only 9:16 defaults.
-- light.mjs never reached video.mp4 in about 12 minutes; log ended at "next: render.mjs film.html picture.mp4 --fps 24 --hold 1, then sound.mjs, then finish.mjs ..." with picture.mp4 present. Unclear if the process was still running or stopped. Repeat: run the same light.mjs command with a 856-word script.
+- CORRECTION: light.mjs did finish (exit 0, video.mp4 390 s, watchdog light pass 9371 frames, 111 frames.mjs flags, 0 unplanned) but after the 15-minute budget. Earlier it showed no video.mp4 in about 12 minutes; log ended at "next: render.mjs film.html picture.mp4 --fps 24 --hold 1, then sound.mjs, then finish.mjs ..." with picture.mp4 present. Unclear if the process was still running or stopped. Repeat: run the same light.mjs command with a 856-word script.
 - Picture is "the style sample" (style.jpg), not the volcano; a 6.5-minute film of one sample image.
 - find.mjs "volcano" returns only a Werner Herzog direction style; "volcano explainer science" says "No style has all of those words" and lists unrelated styles (Science SARU, 1950s sci-fi). Odd for a core topic.
 - sources.mjs: bullet-list facts.md gives "No claim rows in ... (a table: | claim | source | ...)"; with a table, 6 of 7 URLs "could not be opened" (my USGS URLs were guesses); the one opened said "Celsius not found in the source". Light mode says facts need sources before voicing, but a beginner cannot fix this; I proceeded.
