@@ -76,12 +76,15 @@ function handoff(o) {
     if (fs.existsSync(out) && fs.readdirSync(out).length) throw Error(`${out} is not empty: hand off into a new folder`);
     fs.mkdirSync(out, { recursive: true });
     let fps = Number(o.fps || 12);
+    const first = fs.statSync(src).isDirectory() ? path.join(src, pics(src)[0] || '') : src, S0 = size(first);
+    if (S0.w % scale || S0.h % scale) throw Error(`The source is ${S0.w}x${S0.h}, which ${scale} does not divide: --scale is how many screen pixels one art pixel takes, so the size is a whole number of art pixels`);
     if (fs.statSync(src).isDirectory()) { pics(src).forEach((f, i) => ff('-i', path.join(src, f), '-vf', `scale=iw/${scale}:ih/${scale}:flags=neighbor`, path.join(out, `frame-${String(i + 1).padStart(4, '0')}.png`))); }
-    else { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', src], { encoding: 'utf8' }).stdout.trim().split('/'); if (+r[0]) fps = +r[0] / (+r[1] || 1);
+    else { const [rr, ar] = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate,avg_frame_rate', '-of', 'csv=p=0', src], { encoding: 'utf8' }).stdout.trim().split(',').map(x => x.split('/')), q = x => +x[0] / (+x[1] || 1);
+      if (q(rr) && q(ar) && Math.abs(q(rr) - q(ar)) > 0.01) throw Error(`The clip's frames are not evenly timed (${q(ar).toFixed(2)} fps on average, ${q(rr).toFixed(2)} at most): a held frame would come back too short. Hand off its frames as a folder with --fps, or render it at one frame rate first`); if (q(rr)) fps = q(rr);
       ff('-i', src, '-vf', `scale=iw/${scale}:ih/${scale}:flags=neighbor`, '-fps_mode', 'passthrough', path.join(out, 'frame-%04d.png')); }
     const files = pics(out); if (!files.length) throw Error(`No frames came out of ${src}`);
     const { w, h } = size(path.join(out, files[0]));
-    fs.writeFileSync(path.join(out, 'handoff.json'), JSON.stringify({ source: path.resolve(src), editor, fps, scale, w, h, files, hashes: files.map(f => hash(path.join(out, f))), at: new Date().toISOString() }, null, 1));
+    fs.writeFileSync(path.join(out, 'handoff.json'), JSON.stringify({ source: path.resolve(src), sourceSize: S0, editor, fps, scale, w, h, files, hashes: files.map(f => hash(path.join(out, f))), at: new Date().toISOString() }, null, 1));
     console.log(`${files.length} frames, ${w}x${h} (1 art pixel = 1 pixel), ${fps} fps: ${path.resolve(out)}\nOpen them in ${editor} (guides/game.md, "Touching up frames by hand"), edit, and export PNG frames over the same files, same size and count.\nThen: node scripts/sprites.mjs handoff in ${out} --out part.mp4 --project <folder>`);
     return;
   }
@@ -90,12 +93,12 @@ function handoff(o) {
     const H = JSON.parse(fs.readFileSync(path.join(src, 'handoff.json'), 'utf8')), files = pics(src), bad = [];
     if (files.length !== H.files.length) bad.push(`${files.length} frames came back, ${H.files.length} went out: export every frame, and only those (a layer or a preview exported as a frame breaks the timing)`);
     files.forEach(f => { const s = size(path.join(src, f)); if (s.w !== H.w || s.h !== H.h) bad.push(`${f} is ${s.w}x${s.h}, the frames are ${H.w}x${H.h}: export at 100 %, no canvas resize`); });
-    if (o.project) { const r = path.join(o.project, 'rights.md'), t = fs.existsSync(r) ? fs.readFileSync(r, 'utf8') : ''; if (!new RegExp(H.editor, 'i').test(t)) bad.push(`${r} has no row for the hand edit: add "- Frames touched up by hand in ${H.editor} (${path.basename(src)}): the maker's own edit, the editor's licence covers its output"`); }
+    if (o.project) { const r = path.join(o.project, 'rights.md'), t = fs.existsSync(r) ? fs.readFileSync(r, 'utf8') : ''; const row = new RegExp(`^- .*touched up by hand in ${H.editor}\\b.*\\(${path.basename(path.resolve(src)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'im'); if (!row.test(t)) bad.push(`${r} has no row for the hand edit: add "- Frames touched up by hand in ${H.editor} (${path.basename(src)}): the maker's own edit, the editor's licence covers its output"`); }
     else bad.push('--project <folder> is needed: the hand edit goes in its rights sheet');
     if (bad.length) { console.log('Not taken back:\n- ' + bad.join('\n- ')); process.exitCode = 2; return; }
     const changed = files.filter((f, i) => hash(path.join(src, f)) !== H.hashes[i]).length;
     const list = path.join(src, 'frames.txt'); fs.writeFileSync(list, files.map(f => `file '${path.join(path.resolve(src), f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'\nduration ${1 / H.fps}`).join('\n') + '\n');
-    if (/\.(mp4|mov|webm)$/i.test(o.out)) ff('-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=iw*${H.scale}:ih*${H.scale}:flags=neighbor,format=yuv420p`, '-r', String(H.fps), '-frames:v', String(files.length), o.out);
+    if (/\.(mp4|mov|webm)$/i.test(o.out)) ff('-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=iw*${H.scale}:ih*${H.scale}:flags=neighbor,pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p`, '-r', String(H.fps), '-frames:v', String(files.length), o.out);
     else { fs.mkdirSync(o.out, { recursive: true }); files.forEach((f, i) => ff('-i', path.join(src, f), '-vf', `scale=iw*${H.scale}:ih*${H.scale}:flags=neighbor`, path.join(o.out, `frame-${String(i + 1).padStart(4, '0')}.png`))); }
     console.log(`${changed} of ${files.length} frames edited by hand${changed ? '' : ' (none changed: was the export saved over the frames?)'}, back at ${H.scale}x, ${H.fps} fps: ${path.resolve(o.out)}`);
     return;
