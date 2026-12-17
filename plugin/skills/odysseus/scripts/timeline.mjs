@@ -92,7 +92,7 @@ const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, dir, stage] = pos, str = v => v && v !== true ? String(v) : '';
 if (isMainQuick()) { const l = quickLine(pos[1], +str(o.seconds) || 60); console.log(l || `No measured route for "${pos[1]}" yet: say "I don't know yet, I'll time it" and log the real time.`); process.exit(l ? 0 : 1) }
-function isMainQuick() { return pos[0] === 'quick' && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) }
+function isMainQuick() { return pos[0] === 'quick' && process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url)) }
 const isMain = process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (isMain && cmd === 'test') await selfTest();
 else if (isMain) {
