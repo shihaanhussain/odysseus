@@ -76,3 +76,6 @@ Faults the maker found after the watchdog had passed the film. Each one is now a
 - It never softens a refusal because time, credits or patience are short. A single stray frame is a refusal.
 - It never approves on a check it did not run, or a version it did not see.
 - It is not a stage and has no gate of its own: it is the gate.
+
+## The maker's own words (F8)
+Every message the maker types is logged by the plugin's hook (<brain>/prompts.jsonl, hash-chained; `makersaid.mjs tail` shows the last ones). A gate yes, a look yes, `--force`, `project.mjs done --because` and a verdict with UNCHECKED checks all take `--maker-said "<their words>"`, and the words must be in a message they typed after the thing was shown to them. Made-up words, an old yes, or words another chat injected are refused. A second opinion counts only from `critic.mjs run`'s own record (<brain>/critic-runs.jsonl) for that page and film, or from a person (`By: <name>`) the maker's words name. No tool may write either file. Without the hook (another assistant), the maker runs the command in a terminal and types the yes there.

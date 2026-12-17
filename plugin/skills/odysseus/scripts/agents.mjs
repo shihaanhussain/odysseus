@@ -9,7 +9,8 @@
 //        it takes the stage's lease (.leases/<stage>.json): a second chat on the same stage is refused (exit 2) until the gate gives it back or it expires
 //        a craft's brief locks its department and prints a key: the same agent briefing it again adds --key <key>, anyone else is refused
 //   node scripts/agents.mjs gate <stage> [folder]        what the agent handed in, and the check it passed or failed
-//   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
+//   node scripts/agents.mjs gate <stage> [folder] --approve --maker-said "<their words>"   the maker says yes: the stage is done, the next agent
+//       may start. The words must be in a message the maker typed after the watchdog passed the stage (makersaid.mjs, F8); --force too
 //        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
@@ -23,6 +24,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as G from './guard.mjs';
+import { needYes } from './makersaid.mjs';
 import { sentBack, stepIn, sheet, report } from './oversee.mjs';
 import { reading } from './load.mjs';
 
@@ -227,7 +229,7 @@ if (cmd === 'run' || cmd === 'go') {
     if (handed && !STOPS[k] && !every) { save(s.folder, q => { q.approved = { ...(q.approved || {}), [k]: today() }; q.auto = { ...(q.auto || {}), [k]: true }; }); if (k === 'edit') proj(['done', 'edit', s.folder]); R.evidence = `${k}: handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`; if (go) console.log(`done  ${k} (${name}): handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`); continue; }
     if (handed && go) { const r = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', k, ...(dir ? [dir] : []), ...(every ? ['--every'] : [])], { encoding: 'utf8' }); process.stdout.write('\n' + r.stdout + r.stderr);
       R.evidence = `${k}: handed in, its check says ${s.stage.state}${s.stage.note ? ' (' + s.stage.note + ')' : ''}`;
-      if (/YOUR OK NEEDED/.test(r.stdout)) { R.maker = `their OK at ${(STOPS[k] || [`the ${k} stage`])[0]}`; R.waiting = 'the maker for ' + R.maker; R.next = `the maker says yes (${cmdLine('gate', k)} --approve) or no (--redo "their words"), then agents.mjs go`; }
+      if (/YOUR OK NEEDED/.test(r.stdout)) { R.maker = `their OK at ${(STOPS[k] || [`the ${k} stage`])[0]}`; R.waiting = 'the maker for ' + R.maker; R.next = `the maker says yes (${cmdLine('gate', k)} --approve --maker-said "<their words>") or no (--redo "their words"), then agents.mjs go`; }
       else R.next = `${(r.stdout + r.stderr).trim().split('\n')[0].slice(0, 160)}`;
       process.exit(r.status || 0); }
     if (handed) {
@@ -340,10 +342,12 @@ if (cmd === 'department') {
 }
 
 if (cmd === 'brief') {
-  const k = rest[0], [, name, role, out, ok] = agentOf(k), s = stage(k, rest[1]), p = s.project, i = KEYS.indexOf(k);
+  const k = rest[0], [, name, role, out, ok] = agentOf(k), i = KEYS.indexOf(k); let s = stage(k, rest[1]), p = s.project;
   if (!s.road.includes(k)) { console.error(`${k} is not on this project's road (${S('project.mjs')} road ${rest[1] || ''} --add ${k} if it needs it).`); process.exit(2); }
-  const before = KEYS.slice(0, i).filter(x => s.road.includes(x) && !(p.approved || {})[x]);
-  if (before.length && !o.force) { console.error(`Gate ${before[0]} is not approved yet. The maker approves it first (their command, not an agent's): ${S('agents.mjs')} gate ${before[0]} ${rest[1] || ''} --approve`); process.exit(2); }
+  let before = KEYS.slice(0, i).filter(x => s.road.includes(x) && !(p.approved || {})[x]);
+  // F8: the one gate waiting on the maker opens on their logged words, in the same step as the next brief (gate --approve runs every check)
+  if (before.length === 1 && o['maker-said'] && o['maker-said'] !== true && !o.force) { const g = spawnSync(process.execPath, [path.join(here, 'agents.mjs'), 'gate', before[0], s.folder, '--approve', '--maker-said', String(o['maker-said'])], { encoding: 'utf8' }); if (g.status) { process.stderr.write(g.stdout + g.stderr); process.exit(2); } console.log(g.stdout.split('\n')[0]); s = stage(k, rest[1]); p = s.project; before = []; }
+  if (before.length && !o.force) { console.error(`Gate ${before[0]} is not approved yet. The maker approves it first (their own words, not an agent's): ${S('agents.mjs')} gate ${before[0]} ${rest[1] || ''} --approve --maker-said "<their words>", or open this brief on their yes: ${S('agents.mjs')} brief ${k} ${rest[1] || ''} --maker-said "<their words>"`); process.exit(2); }
   { const L = heldBy(s.folder, k); if (L && !o.force) { console.error(`Refused: another chat is working this stage. ${G.refusal(L, k)}`); process.exit(2); } }
   if (k === 'make') { // the look gate: no batch of pictures or renders before the plan is clean and one test still beside the references has the maker's yes
     const lg = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', s.folder], { encoding: 'utf8' });
@@ -392,7 +396,7 @@ if (cmd === 'brief') {
     `- Run any render or export longer than a few minutes under ${S('watch.mjs')} --out <its folder> -- <command>, and make it resume (render.mjs --parts, Blender use_placeholder).`,
     '- A tool this stage needs is not connected (stats, pictures, video, voice, research): never stop or fake it. Offer the maker two ways in one question: look it up on the internet (deep research or web search) for a free or cheaper tool, or do it locally in code with this skill\'s scripts, ffmpeg, Remotion, three.js or the browser kit, or Blender for 3D (ways.mjs lists them). Say plainly what the free way loses.',
     `- When done, say in three lines what you made and where, then: ${S('agents.mjs')} gate ${k} ${s.folder}`,
-    STOPS[k] ? `- This is "${STOPS[k][0]}": the maker reviews everything since the last stop. Hand in with the gate, show them its message in plain words (it asks: "${STOPS[k][1]}") and wait for their yes. Approve it (--approve) only after their yes, and never start the next stage.` : `- The maker does not stop here: the gate approves it when its check passes, and the maker reviews it at "${stopName(k)}". Your part ends at the gate: whoever runs the road (agents.mjs go) starts the next agent, without waiting for the maker. The yeses in the rules above (every price, the first test shot) still wait for the maker.`);
+    STOPS[k] ? `- This is "${STOPS[k][0]}": the maker reviews everything since the last stop. Hand in with the gate, show them its message in plain words (it asks: "${STOPS[k][1]}") and wait for their yes. Approve it (--approve --maker-said "<their words>", quoting what they typed) only after their yes, and never start the next stage.` : `- The maker does not stop here: the gate approves it when its check passes, and the maker reviews it at "${stopName(k)}". Your part ends at the gate: whoever runs the road (agents.mjs go) starts the next agent, without waiting for the maker. The yeses in the rules above (every price, the first test shot) still wait for the maker.`);
   console.log(L.join('\n'));
   process.exit(0);
 }
@@ -405,12 +409,16 @@ if (cmd === 'gate') {
     const opn = (s.project.notes || []).filter(n => !n.done);
     if (o.force && (!wdOk(s.project, k, s) || opn.length)) { // a forced yes says why; the reason is logged where the maker sees it (watchdog/overrides.md, project.mjs status)
       if (!o.because || o.because === true) { console.error(`--force needs a reason: --because "what was refused and why it goes on anyway". It is logged in watchdog/overrides.md and shown in project.mjs status.`); process.exit(2); }
-      fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${today()} ${k} (agents.mjs gate --approve --force): ${o.because}\n`);
-      save(d, p => { p.overrides = [...(p.overrides || []), { date: today(), stage: k, by: 'agents.mjs gate --approve --force', because: String(o.because) }]; });
     }
     if (!wdOk(s.project, k, s) && !o.force) { console.error(`Not approved: the watchdog has not approved ${k} on this version. The maker sees a stage only after the watchdog's yes: ${S('agents.mjs')} gate ${k} ${rest[1] || ''} (hand it in), then ${S('agents.mjs')} brief watchdog ${k} ${rest[1] || ''}.`); process.exit(2); }
     if (opn.length && !o.force) { console.error(`Not approved: ${opn.length} review note(s) still open, first: "${opn[0].note}". Fix them and mark each done: ${S('notes.mjs')} ${d}`); process.exit(2); }
-    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
+    // the maker's yes is their own words, logged when they typed them (makersaid.mjs), said after the watchdog passed it to them (F8)
+    const forced = o.force && (!wdOk(s.project, k, s) || opn.length), yes = needYes(o['maker-said'], forced ? `Forcing ${k} past a refusal (${o.because}) needs the maker's yes to that.` : `The ${k} stage needs the maker's yes.`, { since: (((s.project.watchdog || {})[k] || {}).decided || 0) - 1000 });
+    if (forced) { // a forced yes says why; the reason and the maker's words are logged where the maker sees them (watchdog/overrides.md, project.mjs status)
+      fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${today()} ${k} (agents.mjs gate --approve --force): ${o.because}; the maker said "${yes.said}"\n`);
+      save(d, p => { p.overrides = [...(p.overrides || []), { date: today(), stage: k, by: 'agents.mjs gate --approve --force', because: String(o.because), said: yes.said }]; });
+    }
+    save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.makerSaid = { ...(p.makerSaid || {}), [k]: yes }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     if (k === 'edit') proj(['done', 'edit', d]); // remembers what the picture was locked against, so a re-time re-opens it
     const nx = s.road[s.road.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
@@ -459,7 +467,7 @@ if (cmd === 'gate') {
   const files = proj(['files', d]).split(/\r?\n/), parts = (STOPS[k] ? since(k).filter(x => s.road.includes(x)) : [k]).map(x => { const [, nm, , o2] = agentOf(x), st = stage(x, rest[1]).stage, f2 = (files.find(l => l.startsWith(x.padEnd(9))) || '').slice(10).trim(); return `- ${x} (${nm}): ${o2}${f2 ? '\n    files: ' + f2 : ''}\n    automatic check: ${st.state}${st.note ? ' (' + st.note + ')' : ''}`; });
   let waiting = ''; if (k === 'package') try { const B = await import('./brain-store.js'); if (B.sqliteOk()) { const L = B.lessons(await B.open(), 'proposed'); if (L.length) waiting = '\n\nNew lessons waiting (yes or no to each):\n' + L.map(l => `- "${l.text}"`).join('\n'); } } catch {}
   const skipped = Object.entries(s.skipped || {}), roadLine = k === 'light' ? `\n\nThe road for this video: ${s.road.join(' > ')}${skipped.length ? `\nLeft out: ${skipped.map(([x, w]) => x + ' (' + w + ')').join('; ')}` : ''}. Say if a stage should be added or dropped.` : '';
-  console.log(`YOUR OK NEEDED: ${SK[0]}.\n${SK[1]}${roadLine}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
+  console.log(`YOUR OK NEEDED: ${SK[0]}.\n${SK[1]}${roadLine}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve --maker-said "<their words>"; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
   process.exit(0);
 }
 

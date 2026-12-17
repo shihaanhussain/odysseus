@@ -7,6 +7,7 @@ let bad = 0;
 const run = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status === 0 && want.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
 const refuse = (name, want, ...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 240000 }), t = q.stdout + q.stderr, ok = q.status !== 0 && want.test(t) && !/\n\s+at /.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + t.slice(-800)) };
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
+{ const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', skill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');
@@ -346,7 +347,9 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('hand-in goes to the watchdog', /Handed to the watchdog/, S('agents.mjs'), 'gate', 'purpose', d);
   fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
-  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  refuse('gate approve without the maker\'s words is refused (F8)', /maker's own yes/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  spawnSync(process.execPath, [S('makersaid.mjs'), '--hook'], { input: JSON.stringify({ prompt: 'yes, purpose is right' }) }); // the maker types it; the hook logs it
+  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'purpose is right');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
     const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';

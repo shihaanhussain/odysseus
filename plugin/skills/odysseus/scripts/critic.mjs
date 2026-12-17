@@ -7,9 +7,12 @@
 //   node scripts/critic.mjs run <stage> <folder> [--with codex|claude] [--model <name>]
 //       runs the brief through another model non-interactively (codex exec with the sheets as images, or claude -p reading them),
 //       writes its review into watchdog/<stage>-second.md with its SECOND VERDICT and a Signed line. Exit 2 when it disagrees.
+//       Each run is recorded in <brain>/critic-runs.jsonl (the page's and the film's hash, the model): the watchdog counts a model's
+//       second opinion only from that record (F8), so a hand-written "Signed:" line or a page edited after the run does not pass.
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
+import { append, RUNS, sha } from './makersaid.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -78,6 +81,7 @@ if (cmd === 'run') {
   const review = out.trim().replace(/^\s*SECOND VERDICT:.*$/gim, '').replace(/^\s*Signed:.*$/gim, '').trim();
   const page = fs.readFileSync(sf, 'utf8').replace(/## Notes[\s\S]*$/, `## Notes\n\n${review}\n\nSECOND VERDICT: ${m[1].toLowerCase()}\nSigned: ${who} (critic.mjs run, ${new Date().toISOString().slice(0, 16).replace('T', ' ')})\n`);
   fs.writeFileSync(sf, page);
+  append(RUNS(), { at: new Date().toISOString(), ms: Date.now(), project: d, stage: k, who, verdict: m[1].toLowerCase(), page: sha(sf), film: film ? sha(film) : null });
   console.log(`The critic (${who}) says: SECOND VERDICT: ${m[1].toLowerCase()}. Review in ${sf}.`);
   process.exit(m[1].toLowerCase() === 'agree' ? 0 : 2);
 }

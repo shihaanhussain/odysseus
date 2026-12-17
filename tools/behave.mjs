@@ -161,7 +161,7 @@ ${DESCRIBE_}`;
   const agent = fs.readFileSync(path.join(root, 'plugin/agents', `style-${t.stage}.md`), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
   if (t.stage === 'make') { // the look gate stands even here: one still beside its reference, approved, or make never briefs
     const still = path.join(proj, 'look-test-still.png'); spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=64x36', '-frames:v', '1', still], { encoding: 'utf8' });
-    node('lookgate.mjs', 'test', proj, still, '--beside', still); node('lookgate.mjs', 'approve', proj);
+    node('lookgate.mjs', 'test', proj, still, '--beside', still); spawnSync(process.execPath, [path.join(sk, 'scripts', 'makersaid.mjs'), '--hook'], { env, input: JSON.stringify({ prompt: 'yes, that still is the look' }) }); node('lookgate.mjs', 'approve', proj, '--maker-said', 'that still is the look');
   }
   const b = node('agents.mjs', 'brief', t.stage, proj, '--force'), brief = b.stdout.trim();
   if (!brief) { console.error(`No brief for ${t.stage}: ${b.stderr.trim()}`); process.exit(1); } // never test an agent on an empty brief
