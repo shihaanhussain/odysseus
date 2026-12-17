@@ -354,6 +354,20 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
+  { // a research add reopens nothing after research (Jett MiG-25: six new rows dropped the maker's script approval)
+    const T = (name, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name); };
+    const j = path.join(v, 'jett'); fs.mkdirSync(path.join(j, 'watchdog'), { recursive: true });
+    const sheet = '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| The jet flew in 1976 | https://a.gov/x | https://b.edu/y | primary | |\n';
+    const seed = () => { fs.writeFileSync(path.join(j, 'project.json'), JSON.stringify({ title: 'jett', approved: { research: '2026-12-17', plan: '2026-12-17', script: '2026-12-17' }, done: { script: '2026-12-17' } }));
+      fs.writeFileSync(path.join(j, 'facts.md'), sheet); fs.writeFileSync(path.join(j, 'script.txt'), 'It flew in 1976.\n'); fs.copyFileSync(path.join(j, 'facts.md'), path.join(j, 'watchdog', 'research-approved-facts.md')); };
+    const kept = () => { const p = JSON.parse(fs.readFileSync(path.join(j, 'project.json'), 'utf8')); return !!(p.approved || {}).script && !!(p.approved || {}).plan && !(p.approved || {}).research; };
+    seed(); fs.appendFileSync(path.join(j, 'facts.md'), '| It landed on a dirt strip | https://c.gov/z | https://d.edu/w | primary | |\n');
+    run('research add: new rows the script does not use send back research alone', /A research add: 1 new line/, S('watchdog.mjs'), 'verdict', 'research', j, '--back', 'label the new rows');
+    T('research add: plan and the maker\'s script approval are kept', kept);
+    seed(); fs.writeFileSync(path.join(j, 'facts.md'), sheet.replace('1976', '1977'));
+    run('research change: an edited row still reopens every later stage', /sent back/i, S('watchdog.mjs'), 'verdict', 'research', j, '--back', 'year fixed');
+    T('research change: the script approval is cleared', () => !kept() && !(JSON.parse(fs.readFileSync(path.join(j, 'project.json'), 'utf8')).approved || {}).script);
+  }
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
     const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';
     run('card: go rewrites card.md', /next  idea/, S('agents.mjs'), 'go', d);

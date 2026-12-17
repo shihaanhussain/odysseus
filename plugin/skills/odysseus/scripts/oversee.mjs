@@ -14,6 +14,20 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// a research add keeps what comes after research (the Jett MiG-25 lesson: six new rows on facts.md reopened plan, rights,
+// script and board and dropped the maker's script approval). The approved sheet is kept at watchdog/research-approved-facts.md;
+// a send-back of research whose only change is new rows the script does not lean on (facts.mjs --added) reopens research alone.
+export const FACTS_SNAP = d => path.join(d, 'watchdog', 'research-approved-facts.md');
+export function keepFacts(d) { const f = path.join(d, 'facts.md'); if (!fs.existsSync(f)) return; fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.copyFileSync(f, FACTS_SNAP(d)); }
+export function reopenFrom(d, k, keys) {
+  const all = keys.slice(keys.indexOf(k));
+  if (k !== 'research') return { stages: all, why: '' };
+  const snap = FACTS_SNAP(d), facts = path.join(d, 'facts.md'), script = path.join(d, 'script.txt');
+  if (![snap, facts, script].every(f => fs.existsSync(f))) return { stages: all, why: '' };
+  const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'facts.mjs'), '--added', snap, facts, '--script', script], { encoding: 'utf8' });
+  return r.status === 0 ? { stages: ['research'], why: r.stdout.trim() } : { stages: all, why: '' };
+}
+
 export const LIMIT = 2, FIELDS = ['Vision', 'What drifted', 'Keep', 'Orders', 'Done when', 'Signed'];
 export const sentBack = (p, k, by, why) => { p.sentBack = [...(p.sentBack || []), { k, by, why: String(why), at: Date.now() }]; };
 // who has to step in on a stage: '' (nobody), 'ghost' or 'maker', with the send-backs that say so

@@ -3,6 +3,7 @@
 //   node scripts/facts.mjs --sheet "the Great Molasses Flood" facts.md    a blank fact sheet to fill in
 //   node scripts/facts.mjs --check facts.md                             every claim has two independent sources, a primary one where it counts, no weak sources
 //   node scripts/facts.mjs --script script.txt --facts facts.md         every number, year, name and quote in the script is on the fact sheet
+//   node scripts/facts.mjs --added old-facts.md facts.md --script script.txt   is the change only a research add? (exit 0: new rows, no line moved, no script claim touched)
 //   node scripts/facts.mjs --cite facts.md                              on-screen source lines and a description source list
 // Fact sheet: a markdown table whose first column is the claim, then sources (URLs or "Author, Title, Year"), then kind and notes:
 //   | Claim | Source 1 | Source 2 | Kind | Note |
@@ -108,13 +109,12 @@ if (o.check) {
 }
 
 // ---- check a script against the sheet
-if (o.script) {
-  if (!fs.existsSync(o.script)) { console.error('No file ' + o.script); process.exit(1); }
-  if (!o.facts) { console.error('Add --facts facts.md'); process.exit(1); }
-  const rows = readSheet(o.facts), sheet = rows.map(r => r.claim + ' ' + r.note).join(' \n ').toLowerCase();
+// every number, year, name, quote and strong word in the script that the sheet does not hold
+function scriptMiss(rows, scriptFile) {
+  const sheet = rows.map(r => r.claim + ' ' + r.note).join(' \n ').toLowerCase();
   const norm = s => s.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d+(?:\.\d+)?)\s?(million|billion|thousand)\b/g, (m, n, u) => String(Math.round(+n * { thousand: 1e3, million: 1e6, billion: 1e9 }[u])));
   const sheetN = norm(sheet);
-  const text = fs.readFileSync(o.script, 'utf8').split(/\r?\n/).filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
+  const text = fs.readFileSync(scriptFile, 'utf8').split(/\r?\n/).filter(l => !l.trim().startsWith('#')).map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\b(SEE|SHOT|SOUND|CUT):.*?(?=\b(?:HEAR|TEXT):|$)/gi, '')).join('\n');
   const miss = [], seen = new Set();
   const add = (kind, v, line) => { const k = kind + v.toLowerCase(); if (seen.has(k)) return; seen.add(k); miss.push([kind, v, line.trim().slice(0, 90)]); };
   const lines = text.split('\n');
@@ -136,6 +136,32 @@ if (o.script) {
     }
     for (const m of line.matchAll(/\b(first|only|never|always|everyone|nobody|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) if (!sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line);
   }
+  return { miss, text, norm };
+}
+
+// a research add: rows were added to an approved sheet and nothing else changed. It reopens nothing after research
+// and keeps every approval, when (1) every old line is still there, in the same order, unchanged, and (2) the script
+// does not lean on it: the script check (--script) finds exactly what it found before. Anything else (an edited, moved or deleted line, or a new row that changes what the script check finds) reopens as before.
+if (o.added) {
+  const [oldF, newF] = [o.added, pos[0]];
+  if (!newF || !o.script) { console.error('Use: facts.mjs --added old-facts.md facts.md --script script.txt'); process.exit(1); }
+  for (const f of [oldF, newF, o.script]) if (!fs.existsSync(f)) { console.error('No file ' + f); process.exit(1); }
+  const L = f => fs.readFileSync(f, 'utf8').split(/\r?\n/).map(l => l.trimEnd()), a = L(oldF), b = L(newF);
+  let j = 0; const added = [];
+  for (const line of b) { if (j < a.length && line === a[j]) j++; else added.push(line); }
+  if (j < a.length) { console.log(`Not only an add: line ${j + 1} of the approved sheet was changed, moved or deleted ("${a[j].slice(0, 60)}"). Research reopens with every stage after it.`); process.exit(2); }
+  const said = added.filter(l => l.trim());
+  if (!said.length) { console.log('No change to the fact sheet.'); process.exit(0); }
+  const before = scriptMiss(readSheet(oldF), o.script), after = scriptMiss(readSheet(newF), o.script), key = m => m.miss.map(x => x[0] + ':' + x[1]).sort().join('|');
+  if (key(before) !== key(after)) { console.log('Not only an add: the new rows change what the script check finds, so the script leans on them. Research reopens with every stage after it.'); process.exit(2); }
+  console.log(`A research add: ${said.length} new line${said.length === 1 ? '' : 's'}, no line of the approved sheet moved, no script claim touched. Only research reopens; the stages after it keep their approvals.`);
+  process.exit(0);
+}
+
+if (o.script) {
+  if (!fs.existsSync(o.script)) { console.error('No file ' + o.script); process.exit(1); }
+  if (!o.facts) { console.error('Add --facts facts.md'); process.exit(1); }
+  const rows = readSheet(o.facts), { miss } = scriptMiss(rows, o.script);
   if (!miss.length) { console.log(`Every number, year, name, quote and strong claim in the script is on the fact sheet (${rows.length} claims).`); process.exit(0); }
   console.log(`${miss.length} things in the script are not on the fact sheet. Add each with its sources, or cut it:\n`);
   for (const [k, v, l] of miss) console.log(`- ${k.padEnd(16)} ${v.padEnd(22)} in: ${l}`);

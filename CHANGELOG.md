@@ -2,6 +2,7 @@
 
 ## UNRELEASED-BRAIN
 
+- **A research add keeps what comes after it** (facts.mjs --added): when the watchdog or the maker sends research back and the only change since its approval is new rows on facts.md (no line moved, and `facts.mjs --script` finds the same as before), only research reopens; plan, rights, script and board keep their approvals. The approved sheet is kept at watchdog/research-approved-facts.md. Any edited, moved or deleted line still reopens every stage after it.
 - **Money safety first (F8)**: the paid guard fails closed: any connector tool not on the free list (reads, lists, quotes, arranging, the browser) counts as paid and asks for a price check, so edit_video, stitch_videos, swap_character, video_dubbing, models3d_rig, run_workflow and new tools are caught. ODYSSEUS_GUARD=off works only with the maker's logged words (toolguard.mjs --off --said, for a set number of hours). A paid tool's own reported cost is logged as the spend (PostToolUse hook, toolguard.mjs --post); a hand --add cannot count it twice; raising a cap needs the maker's words (spend.mjs --cap --said), logged. Pass: toolguard.mjs test.
 - **One honest line for a light route** (timeline.mjs quick): measured times, starting from the UAT Short (about 13 minutes for 54 s, not two).
 - **Foundation: brain basics and honest timelines** (F4 and F5). Every pass test is a command: `harvest.mjs test`, `brain.mjs test-rules`, `brain.mjs test-seed`, `timeline.mjs test`.

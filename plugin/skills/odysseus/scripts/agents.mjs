@@ -23,7 +23,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as G from './guard.mjs';
-import { sentBack, stepIn, sheet, report } from './oversee.mjs';
+import { sentBack, stepIn, sheet, report, reopenFrom } from './oversee.mjs';
 import { reading } from './load.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -429,7 +429,8 @@ if (cmd === 'gate') {
   if (o.redo) {
     if (o.redo === true) { console.error('Say what to change: --redo "the hook is too slow"'); process.exit(1); }
     // a redo reopens that stage and every stage after it, so nothing built on the old version slips through
-    save(d, p => { sentBack(p, k, 'maker', o.redo); p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of KEYS.slice(KEYS.indexOf(k))) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
+    const ro = reopenFrom(d, k, KEYS); if (ro.why) console.log(ro.why);
+    save(d, p => { sentBack(p, k, 'maker', o.redo); p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of ro.stages) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     await mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'taste', text: String(o.redo), loved: false, src: 'agents.mjs gate --redo' }));
     await mega((B, db) => B.failLesson(db, { stage: k, who: 'maker', what: String(o.redo), cause: o.cause && o.cause !== true ? o.cause : '', project: path.basename(path.resolve(d)) })); // the failure proposes a lesson
