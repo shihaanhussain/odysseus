@@ -135,7 +135,7 @@ else if (cmd === 'round') {
 }
 else if (cmd === 'sheet') {
   const A = load(d), r = more[0]; if (!r) fail('node scripts/assetloop.mjs sheet <folder> <round>'); coverage(d, A, r);
-  const pd = path.join(rdir(d, r), 'pairs'); fs.rmSync(pd, { recursive: true, force: true }); fs.mkdirSync(pd, { recursive: true });
+  const pd = fs.mkdtempSync(path.join(rdir(d, r), 'pairs-')); // a fresh folder per sheet run: earlier pairs are left alone (rule 11)
   const fit = 'scale=320:320:force_original_aspect_ratio=decrease,pad=320:320:(ow-iw)/2:(oh-ih)/2:color=0x808080,setsar=1';
   A.cams.forEach((c, i) => {
     const out = path.join(pd, String(i + 1).padStart(3, '0') + '.png'), cc = c.concept;

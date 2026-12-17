@@ -553,14 +553,14 @@ function writeFrames(st, out, fps, mp4) {
   const dir = path.join(out, 'frames'); fs.mkdirSync(dir, { recursive: true });
   const n = Math.max(2, Math.round(st.seconds * fps));
   for (let k = 0; k < n; k++) fs.writeFileSync(path.join(dir, `f${String(k + 1).padStart(5, '0')}.png`), encodePng(st.w, st.h, frameAt(st, k * st.seconds / (n - 1)), { channels: 3, filters: 1 }));
-  for (const f of fs.readdirSync(dir)) { const m = /^f(\d{5})\.png$/.exec(f); if (m && +m[1] > n) fs.rmSync(path.join(dir, f)) } // stale frames from a longer earlier run
-  const join = `ffmpeg -y -framerate ${fps} -i "${path.join(dir, 'f%05d.png')}" -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 18 "${path.join(out, 'drawon.mp4')}"`;
+  // no deleting: frames left by a longer earlier run stay, and the join below stops at this run's n frames (rule 11)
+  const join = `ffmpeg -y -framerate ${fps} -i "${path.join(dir, 'f%05d.png')}" -frames:v ${n} -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 18 "${path.join(out, 'drawon.mp4')}"`;
   let note = '';
   if (mp4) {
     const ff = ffmpegPath();
     if (!ff) note = `\nno ffmpeg found: join the frames later with\n  ${join}`;
     else {
-      const q = spawnSync(ff, ['-y', '-v', 'error', '-framerate', String(fps), '-i', path.join(dir, 'f%05d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', path.join(out, 'drawon.mp4')]);
+      const q = spawnSync(ff, ['-y', '-v', 'error', '-framerate', String(fps), '-i', path.join(dir, 'f%05d.png'), '-frames:v', String(n), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', path.join(out, 'drawon.mp4')]);
       note = q.status === 0 ? `\nvideo: ${path.join(out, 'drawon.mp4')}` : `\nffmpeg could not join the frames; try\n  ${join}`;
     }
   }

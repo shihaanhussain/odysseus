@@ -307,16 +307,23 @@ export function compareSheet(refSrc, rebSrc, out, { offset = 0, every = 2, width
   const cut = k => k > 0 ? `trim=start_frame=${k},setpts=PTS-STARTPTS,` : '', base = out.replace(/\.(jpe?g|png)$/i, ''), pat = base + '-%02d.jpg';
   const lab = t => label(`drawtext=text='${t}':x=4:y=4:fontsize=14:fontcolor=yellow:box=1:boxcolor=black`);
   const g = `[0:v]${A.dir ? '' : `fps=${A.fps},`}${cut(-offset)}scale=${width}:${h},format=gbrp,split[r][r2];[1:v]${B.dir ? '' : `fps=${A.fps},`}${cut(offset)}scale=${width}:${h},format=gbrp,split[b][b2];[r2][b2]blend=all_mode=difference,lutrgb=r=val*3:g=val*3:b=val*3[d];[r]null${lab("ref %{n}  %{pts\\:hms}")}[rl];[b]null${lab('rebuild')}[bl];[d]null${lab('difference')}[dl];[rl][bl][dl]hstack=inputs=3,select='not(mod(n\\,${every}))',tile=1x8:padding=4:color=black,format=yuv420p`;
-  for (const f of fs.existsSync(path.dirname(path.resolve(base))) ? fs.readdirSync(path.dirname(path.resolve(base))) : []) if (f.startsWith(path.basename(base) + '-') && /-\d\d\.jpg$/.test(f)) fs.rmSync(path.join(path.dirname(path.resolve(base)), f));
+  const before = pageSnap(base); // nothing deleted: older <base>-NN.jpg pages stay, and only the pages this run writes are returned (rule 11)
   const r = ffmpeg(['-v', 'error', '-y', ...A.args, ...B.args, '-filter_complex', g, '-fps_mode', 'vfr', '-q:v', '4', pat]);
   if (r.status !== 0) throw Error('ffmpeg could not make the compare sheet: ' + String(r.stderr).slice(-300));
-  const dir = path.dirname(path.resolve(base)); return fs.readdirSync(dir).filter(f => f.startsWith(path.basename(base) + '-') && /-\d\d\.jpg$/.test(f)).sort().map(f => path.join(dir, f));
+  return pagesWritten(base, before);
 }
+
+// the <base>-NN.jpg pages beside base, and which of them this run wrote (new or changed since the snapshot)
+const pageList = base => { const dir = path.dirname(path.resolve(base)); return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.startsWith(path.basename(base) + '-') && /-\d\d\.jpg$/.test(f)).sort().map(f => path.join(dir, f)) : [] };
+const pageSnap = base => new Map(pageList(base).map(f => { const st = fs.statSync(f); return [f, st.mtimeMs + ':' + st.size] }));
+const pagesWritten = (base, before) => pageList(base).filter(f => { const st = fs.statSync(f); return before.get(f) !== st.mtimeMs + ':' + st.size });
+// a frame folder must hold no numbered frames from another run: refuse rather than delete them (rule 11)
+const refuseOldFrames = dir => { const n = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^\d+\.png$/.test(f)).length : 0; if (n) throw Error(`${dir} already holds ${n} numbered frame(s) from an earlier run. Give a new --out folder, or move those frames away yourself; nothing was deleted`) };
 
 // ---------- frames and labelled sheets (frames.ts, sheet.ts) ----------
 export function extractFrames(src, out, o = {}) {
   const p = probe(src), fps = num(o.fps, 10), start = o.start || 0, crop = o.crop, w = o.width ? +o.width : 0;
-  fs.mkdirSync(out, { recursive: true }); for (const f of fs.readdirSync(out)) if (/^\d+\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  refuseOldFrames(out); fs.mkdirSync(out, { recursive: true });
   const vf = [`fps=${fps}`, crop && `crop=${crop.w}:${crop.h}:${crop.x}:${crop.y}`, w && `scale=${w}:-2`].filter(Boolean).join(',');
   const r = ffmpeg(['-v', 'error', '-y', ...(start ? ['-ss', String(start)] : []), '-i', src, ...(o.end != null ? ['-t', String(o.end - start)] : []), '-vf', vf, '-fps_mode', 'passthrough', path.join(out, '%04d.png')]);
   if (r.status !== 0) throw Error('ffmpeg could not cut frames from ' + src + ': ' + String(r.stderr).slice(-300));
@@ -330,10 +337,10 @@ export function contactSheet(src, out, o = {}) {
   const trim = !S.dir && (o.start || o.end != null) ? `trim=start=${o.start || 0}${o.end != null ? ':end=' + o.end : ''},` : '';
   const vf = `${trim}${S.dir ? '' : `fps=${fps},`}scale=${w}:-2${label(`drawtext=text='#%{n}  %{pts\\:hms}':x=3:y=3:fontsize=13:fontcolor=yellow:box=1:boxcolor=black`)},pad=iw+6:ih+6:3:3:black,tile=${cols}x${rows}`;
   const dir = path.dirname(path.resolve(base)); fs.mkdirSync(dir, { recursive: true });
-  for (const f of fs.readdirSync(dir)) if (f.startsWith(path.basename(base) + '-') && /-\d\d\.jpg$/.test(f)) fs.rmSync(path.join(dir, f));
+  const before = pageSnap(base); // nothing deleted: older <base>-NN.jpg pages stay, and only the pages this run writes are returned (rule 11)
   const r = ffmpeg(['-v', 'error', '-y', ...S.args, '-vf', vf, '-fps_mode', 'vfr', '-q:v', '4', base + '-%02d.jpg']);
   if (r.status !== 0) throw Error('ffmpeg could not make the sheet: ' + String(r.stderr).slice(-300));
-  return fs.readdirSync(dir).filter(f => f.startsWith(path.basename(base) + '-') && /-\d\d\.jpg$/.test(f)).sort().map(f => path.join(dir, f));
+  return pagesWritten(base, before);
 }
 
 // ---------- the motion spec (analysis.md) ----------
@@ -550,7 +557,7 @@ export async function capture(url, o = {}) {
     let clip = parseRect(o.clip);
     if (!clip && selector) { const b = await run(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`); if (b) { const x = Math.max(0, Math.floor(b[0] - padPx)), y = Math.max(0, Math.floor(b[1] - padPx)); clip = { x, y, w: Math.min(VW - x, Math.ceil(b[2] + 2 * padPx)), h: Math.min(VH - y, Math.ceil(b[3] + 2 * padPx)) } } }
     if (clip && (clip.w <= 0 || clip.h <= 0)) clip = null;
-    const framesDir = path.join(out, 'frames'); fs.mkdirSync(framesDir, { recursive: true }); for (const f of fs.readdirSync(framesDir)) if (/^\d+\.png$/.test(f)) fs.rmSync(path.join(framesDir, f));
+    const framesDir = path.join(out, 'frames'); refuseOldFrames(framesDir); fs.mkdirSync(framesDir, { recursive: true });
     const start = await run('__mcClock.now()'), at0 = start + preRoll, frameMs = 1000 / fps, total = Math.round((preRoll + duration) / frameMs) + 1;
     plan.forEach(p => p.at += at0); plan.sort((x, y) => x.at - y.at);
     let now = start; const advanceTo = async t => { if (t > now + 1e-6) now = await advance(t - now) };

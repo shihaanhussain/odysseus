@@ -153,9 +153,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const soundRel = o.sound || (fs.existsSync(path.join(d, 'sound/mix.wav')) ? 'sound/mix.wav' : '');
   const sound = soundRel ? { name: path.basename(soundRel), file: path.isAbsolute(soundRel) ? soundRel : path.join(d, soundRel) } : null;
   fs.mkdirSync(path.join(d, 'edit'), { recursive: true });
-  const wrote = [];
+  const wrote = []; let ocDir = path.join(d, 'edit', 'opencut');
   for (const f of want) {
-    if (f === 'opencut') { const dir = path.join(d, 'edit', 'opencut'), sh = cutsheet(title, clips, fps, sound); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); // only what this run hands over
+    if (f === 'opencut') { // nothing deleted: an earlier hand-off in edit/opencut stays, and this run goes to a fresh edit/opencut-<time> folder beside it (rule 11)
+      if (fs.existsSync(ocDir) && fs.readdirSync(ocDir).length) ocDir = path.join(d, 'edit', 'opencut-' + new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15));
+      const dir = ocDir, sh = cutsheet(title, clips, fps, sound); fs.mkdirSync(dir, { recursive: true });
       clips.forEach((c, i) => fs.copyFileSync(c.file, path.join(dir, sh.names[i]))); if (sound && fs.existsSync(sound.file)) fs.copyFileSync(sound.file, path.join(dir, sound.name));
       fs.writeFileSync(path.join(dir, 'cut.txt'), sh.text); wrote.push(dir); continue; }
     const out = path.join(d, 'edit', 'cut.' + f);
@@ -165,6 +167,6 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const total = clips.reduce((a, c) => a + c.frames, 0);
   console.log(`wrote ${wrote.join(', ')}: ${clips.length} shots, ${(total / fps).toFixed(1)} s at ${+fps.toFixed(3)} fps${sound ? ', with the mix' : ''}`);
   if (guessed.length) console.log(`ffprobe could not read ${guessed.join(', ')}: counted as ${dflt} s each (set --secs, or check the files)`);
-  if (want.includes('opencut')) console.log('In OpenCut (opencut.app): new project, import everything in edit/opencut, drop the shots on the timeline in name order, the mix under them; cut.txt has each start time');
+  if (want.includes('opencut')) console.log(`In OpenCut (opencut.app): new project, import everything in edit/${path.basename(ocDir)}, drop the shots on the timeline in name order, the mix under them; cut.txt has each start time`);
   else console.log(`In the editor, import the shot files from ${src}${sound ? ' and the mix' : ''} first, then the cut (Resolve: File > Import > Timeline; Premiere: File > Import; Final Cut: File > Import > XML; Shotcut: File > Open the cut.mlt)`);
 }

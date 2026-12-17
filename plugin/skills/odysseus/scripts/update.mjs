@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Is there a newer Odysseus, and a clean way to move to it.
 //   node scripts/update.mjs            this version and the newest release (reads only; needs git and the internet)
-//   node scripts/update.mjs --yes      after the maker's yes: replaces this skill folder with the newest release, removing
-//                                      files the new version no longer has. The brain (~/.odysseus) and projects are not touched.
+//   node scripts/update.mjs --yes      after the maker's yes: copies the newest release over this skill folder. Files the old
+//                                      release shipped and the new one dropped are moved to old/<old version>/ (never deleted);
+//                                      files the maker added are never touched. The brain (~/.odysseus) and projects are not touched.
 //   node scripts/update.mjs test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -18,6 +19,18 @@ const RAW_VERSION = 'https://raw.githubusercontent.com/shihaanhussain/odysseus/m
 export const pickSource = (tag, main) => main && (!tag || newer(main, tag)) ? { version: main, ref: 'main' } : { version: tag, ref: 'v' + tag };
 // a copy the plugin manager installed lives in .../plugins/cache/...: overwriting it in place leaves the manager's record wrong
 export const managed = dir => /[\\/]plugins[\\/]cache[\\/]/.test(dir);
+// the files (relative to the skill folder) that release v<ver> itself shipped, read from its tag; null when that cannot be read
+export function shipped(repoDir, ver) {
+  if (!/^\d+\.\d+\.\d+$/.test(ver)) return null;
+  const f = spawnSync('git', ['-C', repoDir, 'fetch', '--quiet', '--depth', '1', 'origin', `refs/tags/v${ver}:refs/tags/v${ver}`], { encoding: 'utf8', timeout: 120000 });
+  if (f.status) return null;
+  for (const n of ['odysseus', 'style-bible', 'style-prompts']) {
+    const q = spawnSync('git', ['-C', repoDir, 'ls-tree', '-r', '--name-only', `v${ver}`, `plugin/skills/${n}/`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    const files = q.status ? [] : q.stdout.split(/\r?\n/).filter(Boolean);
+    if (files.length) return new Set(files.map(x => path.normalize(x.slice(`plugin/skills/${n}/`.length))));
+  }
+  return null;
+}
 export const newest = tags =>tags.map(t => (t.match(/refs\/tags\/v(\d+\.\d+\.\d+)$/) || [])[1]).filter(Boolean).reduce((m, v) => !m || newer(v, m) ? v : m, '');
 
 if (process.argv[2] === 'test') {
@@ -42,11 +55,12 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-update-'));
 const c = spawnSync('git', ['-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1', '--branch', ref, REPO, tmp], { stdio: 'inherit' });
 const src = ['odysseus', 'style-bible', 'style-prompts'].map(n => path.join(tmp, 'plugin', 'skills', n)).find(d => fs.existsSync(path.join(d, 'SKILL.md'))) || path.join(tmp, 'plugin', 'skills', 'odysseus'); // the folder was style-prompts before 3.23.0, style-bible before 3.24.0
 if (c.status || !fs.existsSync(path.join(src, 'SKILL.md'))) { fs.rmSync(tmp, { recursive: true, force: true }); console.error('The download failed; nothing changed.'); process.exit(1); }
-// copy the new version over, then remove what it no longer has (only inside this skill folder)
+// copy the new version over; files the old release shipped and the new one dropped are moved to old/<old version>/, never deleted (rule 10)
 const list = d => fs.readdirSync(d, { recursive: true }).map(String).filter(f => fs.statSync(path.join(d, f)).isFile());
-const keep = new Set(list(src).map(f => path.normalize(f)));
+const keep = new Set(list(src).map(f => path.normalize(f))), was = shipped(tmp, here);
 fs.cpSync(src, SKILL, { recursive: true });
-const gone = list(SKILL).filter(f => !keep.has(path.normalize(f)) && !/^node_modules/.test(f));
-gone.forEach(f => fs.rmSync(path.join(SKILL, f)));
-fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`Updated to Odysseus ${top}${gone.length ? `; removed ${gone.length} old file(s)` : ''}. Start a new chat so it loads.`);
+const gone = was ? list(SKILL).filter(f => !keep.has(path.normalize(f)) && was.has(path.normalize(f)) && !/^(node_modules|old)[\\/]/.test(f)) : [];
+const oldDir = path.join(SKILL, 'old', here);
+for (const f of gone) { const to = path.join(oldDir, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(path.join(SKILL, f), to); } // only files the old release shipped: moved, not deleted
+fs.rmSync(tmp, { recursive: true, force: true }); // only this run's own download folder (rule 11)
+console.log(`Updated to Odysseus ${top}.${gone.length ? ` ${gone.length} file(s) that ${here} shipped and ${top} no longer has were moved to ${oldDir} (nothing deleted; remove that folder yourself once you are sure):\n${gone.map(f => '  ' + f).join('\n')}` : was ? '' : ` Could not read which files ${here} shipped, so no old file was moved; any leftovers stay where they are.`} Files you added to the skill folder were not touched. Start a new chat so it loads.`);

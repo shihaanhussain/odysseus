@@ -35,9 +35,10 @@ if (/\.html?$/i.test(file)) {
 } else if (/\.blend$/i.test(file)) {
   frames = +(o.frames || 0); if (!frames) { console.error('Say how many frames the job renders: --frames 720'); process.exit(1); }
   const probe = +(o.probe || 1), bl = o.blender || 'blender';
-  const r = spawnSync(bl, ['-b', file, '-o', path.join(path.dirname(path.resolve(file)), '.estimate-probe-####'), '-f', String(1)], { encoding: 'utf8' });
+  const r = spawnSync(bl, ['-b', file, '-o', path.join(path.dirname(path.resolve(file)), `.estimate-probe-${process.pid}-####`), '-f', String(1)], { encoding: 'utf8' });
   if (r.error || r.status) { console.error(`Blender did not run (${r.error ? r.error.message : 'exit ' + r.status}). Give its path with --blender, or time one frame yourself and pass --minutes to watch.mjs.`); process.exit(1); }
-  for (const f of fs.readdirSync(path.dirname(path.resolve(file)))) if (f.startsWith('.estimate-probe-')) fs.rmSync(path.join(path.dirname(path.resolve(file)), f), { force: true });
+  // only this run's probe frames (its pid in the name), never another run's (rule 11)
+  for (const f of fs.readdirSync(path.dirname(path.resolve(file)))) if (f.startsWith(`.estimate-probe-${process.pid}-`)) fs.rmSync(path.join(path.dirname(path.resolve(file)), f), { force: true });
   perFrame = (Date.now() - t0) / 1000 / probe; how = `${probe} frame rendered in Blender (the first frame also pays for loading the file, so this is a little high)`;
 } else { console.error('estimate.mjs times a film.html (render.mjs) or a .blend file.'); process.exit(1); }
 const total = perFrame * frames, minutes = total / 60;

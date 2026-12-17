@@ -67,7 +67,7 @@ export const QUESTIONS = {
   promote: ['Does every cut-down pass its own frame audit, and does each start on a line that stands alone?'],
   measure: ['Where did each number come from: the maker, a stats tool, or a guess? A guess is not logged.'],
   money: ['Is every deal written down with the number, the date and who pays?'],
-  archive: ['Was the backup checked file by file before anything was deleted?', 'Was the tidy offered (archive.mjs --tidy): reusable parts stored in the library, temp files moved to an Old folder the maker named, and anything deleted only on their second yes naming the size? Where is tidy.json?'],
+  archive: ['Was the backup checked file by file before anything was deleted?', 'Was the tidy offered (archive.mjs --tidy): reusable parts stored in the library, temp files moved to an Old folder the maker named, and anything deleted only on their second yes naming the size? Did the yes name this batch\'s code, and were paid takes kept? Where is tidy.json?'],
 };
 
 function review(k, dir) {

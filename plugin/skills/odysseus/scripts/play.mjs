@@ -45,7 +45,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const url = pathToFileURL(path.resolve(page)).href, [W, H] = size(o);
     if (cmd === 'test') {
       if (!fs.existsSync(B)) throw Error(`no ${B}: node scripts/play.mjs brief ${proj} ... first`);
-      const text = fs.readFileSync(B, 'utf8'), L = lines(text), out = [], shots = path.join(G, 'playtest'); fs.rmSync(shots, { recursive: true, force: true }); fs.mkdirSync(shots, { recursive: true });
+      const text = fs.readFileSync(B, 'utf8'), L = lines(text), out = [], shots = path.join(G, 'playtest'); fs.mkdirSync(shots, { recursive: true });
+      // only the shot names this test writes (01.jpg.. one per brief line, phone.jpg), so no old picture stands for a line; anything else in game/playtest stays (rule 11)
+      for (const f of [...L.map((_, n) => String(n + 1).padStart(2, '0') + '.jpg'), 'phone.jpg']) fs.rmSync(path.join(shots, f), { force: true });
       for (const [n, l] of L.entries()) {
         let mark = 'MISSING', why = 'no check yet: give it keys and expect';
         if (l.keys && l.expect) {

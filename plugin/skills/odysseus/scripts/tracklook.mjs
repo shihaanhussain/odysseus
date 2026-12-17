@@ -192,11 +192,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const sx = OW / aw, sy = OH / ah, per = framesOf(tracks, N, sx, sy, fps);
   const base = clip.replace(/\.\w+$/, ''), out = o.out || base + '_tracked.mp4', dir = o.frames || out.replace(/\.\w+$/, '') + '_overlay';
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of fs.readdirSync(dir)) if (/^o\d{5}\.png$/.test(f)) fs.rmSync(path.join(dir, f));
+  // nothing deleted: this run overwrites o00000..o(N-1) and the join stops at N frames, so an earlier run's extra overlays stay unused (rule 11)
   const cv = canvas(OW, OH), labels = !/^(no|off|0|false)$/i.test(o.labels || 'yes');
   per.forEach((bx, f) => { drawFrame(cv, bx.slice(0, nb), f, { color, labels, total: tracks.length }); fs.writeFileSync(path.join(dir, `o${String(f).padStart(5, '0')}.png`), png(OW, OH, cv.px)); });
   if (o.json) fs.writeFileSync(o.json, JSON.stringify({ clip: path.basename(clip), fps, width: OW, height: OH, frames: N, tracks: tracks.map(t => ({ id: t.id, points: t.points.map(p => ({ f: p.f, t: +(p.f / fps).toFixed(3), x0: Math.round(p.x0 * sx), y0: Math.round(p.y0 * sy), x1: Math.round((p.x1 + 1) * sx), y1: Math.round((p.y1 + 1) * sy), held: p.held })) })) }, null, 1));
-  const mx = spawnSync(FF, ['-v', 'error', '-y', '-i', clip, '-framerate', String(fps), '-i', path.join(dir, 'o%05d.png'), '-filter_complex', `[0:v]scale=${OW}:${OH},setsar=1[b];[b][1:v]overlay=0:0:shortest=1:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-c:a', 'copy', out], { encoding: 'utf8' });
+  const mx = spawnSync(FF, ['-v', 'error', '-y', '-i', clip, '-framerate', String(fps), '-i', path.join(dir, 'o%05d.png'), '-filter_complex', `[0:v]scale=${OW}:${OH},setsar=1[b];[b][1:v]overlay=0:0:shortest=1:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '0:a?', '-frames:v', String(N), '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-c:a', 'copy', out], { encoding: 'utf8' });
   if (mx.status) { console.error(`ffmpeg could not lay the overlay over the clip: ${(mx.stderr || '').trim().split('\n').pop()}`); process.exit(1); }
   console.log(`wrote ${out}: ${tracks.length} tracks over ${N} frames (overlay PNGs in ${dir}${o.json ? ', tracks in ' + o.json : ''})`);
 }

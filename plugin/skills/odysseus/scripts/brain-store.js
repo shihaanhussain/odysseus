@@ -45,16 +45,20 @@ export async function open() {
   backup();
   return db;
 }
-// one copy a day in backups/, the newest 7 kept: everything learned lives in one file. To restore, close every chat and
-// copy a backup over brain.sqlite. A failed backup never stops the work.
-export function backup(keep = 7) {
+// one copy a day in backups/, all kept: nothing is pruned on its own (rule 10); brain.mjs status reports how many and how big.
+// To restore, close every chat and copy a backup over brain.sqlite. A failed backup never stops the work.
+export function backup() {
   try {
     const d = dir('backups'), f = path.join(d, `brain-${new Date().toISOString().slice(0, 10)}.sqlite`);
     if (fs.existsSync(f)) return f;
     fs.mkdirSync(d, { recursive: true }); db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
-    fs.readdirSync(d).filter(x => /^brain-\d{4}-\d\d-\d\d\.sqlite$/.test(x)).sort().slice(0, -keep).forEach(x => fs.rmSync(path.join(d, x)));
     return f;
   } catch { return null; }
+}
+// the daily backups in backups/: how many, how many bytes in all, the oldest and newest day (reported, never pruned here)
+export function backups() {
+  const d = dir('backups'), f = fs.existsSync(d) ? fs.readdirSync(d).filter(x => /^brain-\d{4}-\d\d-\d\d\.sqlite$/.test(x)).sort() : [];
+  return { dir: d, count: f.length, bytes: f.reduce((s, x) => s + fs.statSync(path.join(d, x)).size, 0), oldest: f[0]?.slice(6, 16) || null, newest: f.at(-1)?.slice(6, 16) || null };
 }
 export const exists = () => fs.existsSync(DB_FILE);
 

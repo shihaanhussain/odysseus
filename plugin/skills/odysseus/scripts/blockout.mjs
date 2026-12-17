@@ -326,12 +326,12 @@ function findBlender() {
 // write the script and plan; with Blender, render and encode. Returns what it made.
 export function build(spec, out, { dry = false } = {}) {
   const P = withWipe(plan(spec)); fs.mkdirSync(out, { recursive: true });
-  const framesDir = path.join(out, 'frames'), py = path.join(out, 'blockout.py');
-  fs.writeFileSync(py, python(P, path.resolve(framesDir)));
+  const py = path.join(out, 'blockout.py');
   fs.writeFileSync(path.join(out, 'blockout.plan.json'), JSON.stringify({ ...P, cams: undefined, first: P.cams[0], last: P.cams.at(-1) }, null, 2));
-  if (dry) return { P, py };
+  if (dry) { fs.writeFileSync(py, python(P, path.resolve(out, 'frames'))); return { P, py } }
   const bl = findBlender(); if (!bl) throw new Error('Blender is not installed or not found. Install it from blender.org (free), or set BLENDER=<path to blender>. --dry writes blockout.py without it.');
-  fs.rmSync(framesDir, { recursive: true, force: true }); fs.mkdirSync(framesDir, { recursive: true });
+  const framesDir = fs.mkdtempSync(path.join(out, 'frames-')); // a fresh frame folder per render: an earlier run's frames are left alone (rule 11)
+  fs.writeFileSync(py, python(P, path.resolve(framesDir)));
   const r = spawnSync(bl, ['-b', '--factory-startup', '-P', py], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const got = fs.readdirSync(framesDir).filter(f => /^f_\d+\.png$/.test(f)).sort();
   if (r.status !== 0 || got.length !== P.frames) throw new Error(`Blender rendered ${got.length} of ${P.frames} frames. Its last words:\n${String(r.stderr || r.stdout || '').trim().split('\n').slice(-8).join('\n')}`);
@@ -342,7 +342,7 @@ export function build(spec, out, { dry = false } = {}) {
   // a pillar at the start hides the first frame: the start picture is painted over the first clear frame instead
   const clear = P.wipe && P.pillar.when === 'start' && P.wipe.clear > 0 ? path.join(out, 'clear-frame.png') : null;
   if (clear) fs.copyFileSync(path.join(framesDir, got[P.wipe.clear]), clear);
-  fs.rmSync(framesDir, { recursive: true, force: true });
+  fs.rmSync(framesDir, { recursive: true, force: true }); // only this run's own frame folder (rule 11)
   return { P, py, mp4, first, last, clear };
 }
 

@@ -41,6 +41,7 @@ const say = (...l) => console.log(l.join('\n'));
 if (cmd === 'status' || !cmd) {
   const n = t => d.prepare('SELECT COUNT(*) c FROM ' + t).get().c, wait = B.lessons(d, 'proposed').length + B.brainStyles(d, 'proposed').length;
   say('Brain: ' + B.DB_FILE, `${n('memory')} memories, ${n('studies')} studies, ${B.lessons(d).length} approved lessons, ${B.brainStyles(d, 'active').length} brain styles in the library.`,
+    (k => k.count ? `Backups: ${k.count} daily cop${k.count === 1 ? 'y' : 'ies'} (${k.oldest} to ${k.newest}), ${(k.bytes / 1048576).toFixed(1)} MB in ${k.dir}. None is deleted on its own; to free space, remove old ones yourself or at archive.` : 'Backups: none yet.')(B.backups()),
     wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
   if (a.includes('--waiting') || wait) {
     for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}" Reply yes to follow it from now on, or no to drop it.

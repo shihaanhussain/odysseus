@@ -104,7 +104,7 @@ const SOUND = [['${import.meta.env.BASE_URL}sfx/', "${window.__yarnBase || './'}
 // the page's modules, patched, into <out>/yarn/, with the three.js wrapper (r170 + Timer) and a stand-in for three-mesh-bvh
 function writeModules(dir) {
   const src = path.join(VENDOR, 'src');
-  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true }); // nothing deleted: each module file below is overwritten by name, anything else in <out>/yarn stays (rule 11)
   for (const f of fs.readdirSync(src)) {
     let t = fs.readFileSync(path.join(src, f), 'utf8');
     if (f === 'main.js') t = patch(t, MAIN, 'vendor/yarn-world/src/main.js');

@@ -28,7 +28,7 @@ if (!cmd || !d) usage();
 const read = f => { try { return fs.readFileSync(path.join(d, f), 'utf8'); } catch { return ''; } };
 const sha = f => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
 const look = path.join(d, 'look'), meta = path.join(look, 'look-test.json'), sheet = path.join(look, 'look-test.jpg');
-const still = () => fs.existsSync(look) ? fs.readdirSync(look).filter(f => /^test-still\.(png|jpe?g|webp)$/i.test(f)).map(f => path.join(look, f))[0] : null;
+const still = () => fs.existsSync(look) ? fs.readdirSync(look).filter(f => /^test-still\.(png|jpe?g|webp)$/i.test(f)).map(f => path.join(look, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] : null; // the newest test still: the one the last test wrote
 
 // the plan: does the world come from a model, or from drawings, code or Blender?
 const lookLine = (read('brief.md').match(/^\**Look:?\**:?\s*(.+)$/mi) || [])[1] || '';
@@ -62,7 +62,8 @@ if (cmd === 'plan') {
   if (!src || !fs.existsSync(src)) fail('Give the test still: node scripts/lookgate.mjs test <project> <still.png> --beside <reference frame> [<second frame>]');
   if (!refs.length || refs.some(r => !fs.existsSync(r))) fail('Give the reference frames to put it beside (--beside <frame> [<frame>]): the look it must match, say a frame of the film it is modelled on.');
   fs.mkdirSync(look, { recursive: true });
-  const dst = path.join(look, 'test-still' + path.extname(src).toLowerCase()); if (path.resolve(src) !== dst) { for (const old of fs.readdirSync(look).filter(f => /^test-still\./.test(f))) fs.unlinkSync(path.join(look, old)); fs.copyFileSync(src, dst); }
+  const dst = path.join(look, 'test-still' + path.extname(src).toLowerCase()); if (path.resolve(src) !== dst) fs.copyFileSync(src, dst); // overwrites only test-still<ext>; other test-still.* files are left alone (rule 11)
+  fs.utimesSync(dst, new Date(), new Date()); // marks it the newest, so approve and check read this still
   const r = spawnSync(process.execPath, [path.join(here, 'gate.mjs'), 'face', dst, ...refs.slice(0, 2), '--out', sheet], { encoding: 'utf8' });
   if (r.status) fail((r.stderr || r.stdout || '').trim());
   if (fs.existsSync(meta)) fs.unlinkSync(meta); // a new still needs a new yes

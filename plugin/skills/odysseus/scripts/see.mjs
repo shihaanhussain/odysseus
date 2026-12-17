@@ -103,8 +103,8 @@ export async function see(src, o = {}) {
     const cuts = detail === 'light' ? [] : cutsOf(file, from, o.to ? to : 0, o.threshold ?? 0.3);
     const times = pickTimes({ dur, from, to, cuts, at: o.at || [], detail, max: o.max ?? null });
     frames = times.map(x => { const g = grab(file, x.t, o.width || 512, fdir); return g && { ...g, pinned: x.pinned }; }).filter(Boolean);
-    const before = frames.length; if (!o.noDedup) frames = dedup(frames, 6);
-    for (const f of fs.readdirSync(fdir)) if (!frames.some(x => x.name === f)) fs.rmSync(path.join(fdir, f), { force: true });
+    const before = frames.length, grabbed = frames.map(x => x.name); if (!o.noDedup) frames = dedup(frames, 6);
+    for (const f of grabbed) if (!frames.some(x => x.name === f)) fs.rmSync(path.join(fdir, f), { force: true }); // only frames this run grabbed and dropped as near-duplicates (rule 11)
     frames.removed = before - frames.length;
   }
   const said = (words || []).filter(w => w.t >= from - 0.5 && w.t <= to + 0.5);

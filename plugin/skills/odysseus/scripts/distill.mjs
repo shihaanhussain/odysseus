@@ -62,7 +62,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const files = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(f => NATIVE.test(f) || CONVERT.test(f)).sort().map(f => path.join(src, f)) : [src];
     if (!files.length) throw Error(`nothing readable in ${src} (md, txt, html, or pdf, docx, pptx, epub through MarkItDown)`);
     const text = files.map(toText).join('\n\n'), c = clean(text), ch = split(c.text, +o.split || 2);
-    const kit = path.join(KITS, slug(o.name)); fs.rmSync(path.join(kit, 'chapters'), { recursive: true, force: true }); fs.mkdirSync(path.join(kit, 'chapters'), { recursive: true });
+    const kit = path.join(KITS, slug(o.name)), chDir = path.join(kit, 'chapters'), had = fs.existsSync(chDir) ? fs.readdirSync(chDir) : [];
+    if (had.length && o.replace !== 'yes') throw Error(`kit "${slug(o.name)}" already has ${had.length} chapter file(s) in ${chDir}. To replace them add --replace yes, or pick another --name`);
+    // with --replace yes: only the old chapter files (NN-<slug>.md) of this kit, nothing else in the folder (rule 11)
+    for (const f of had) if (/^\d\d+-[^/\\]*\.md$/.test(f)) fs.rmSync(path.join(chDir, f));
+    fs.mkdirSync(chDir, { recursive: true });
     const idx = [`# ${o.name}`, '', `Distilled ${new Date().toISOString().slice(0, 10)} from ${files.map(f => path.basename(f)).join(', ')}. Read a chapter with: node scripts/distill.mjs show ${slug(o.name)} <number or words>`, ''];
     const miss = [];
     ch.forEach((x, i) => { const f = `${String(i + 1).padStart(2, '0')}-${slug(x.title)}.md`, line = first(x.body); fs.writeFileSync(path.join(kit, 'chapters', f), `# ${x.title}\n\n${x.body}\n`); idx.push(`${i + 1}. **${x.title}**: ${line}`);
