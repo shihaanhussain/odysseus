@@ -1269,6 +1269,8 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     for (const f of fs.readdirSync(path.join(P, 'cast')).filter(f => f.endsWith('.md'))) { const p = path.join(P, 'cast', f); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\[[^\]]+\]/g, 'set').replace(/(\*\*(Expressions|Mouth shapes)\*\*: )set/g, '$1none')); }
     const M = path.join(P, 'cast', 'M1-mara'), L = path.join(P, 'cast', 'L1-kitchen');
     pic(path.join(M, 'sheet.png'), '0x808080'); pic(path.join(M, 'face.png'), '0x808080'); for (const n of ['wide', 'reverse', 'details']) pic(path.join(L, n + '.png'), '0x6a7a6a');
+    { const W = path.join(root, 'who-not-cast'); fs.mkdirSync(W, { recursive: true }); fs.writeFileSync(path.join(W, 'script.txt'), '[0:00] SEE: a pilot SHOT: MS WHO: Jett\n[0:04] SEE: the cockpit SHOT: CU WHO: face in shadow\n');
+      const r = cs('scan', W); T('cast: WHO: names fixed cast only ("face in shadow" is refused, "Jett" and "the worker" pass)', () => r.status === 2 && /"face in shadow" \(shot 2\)/.test(r.stderr) && (fs.writeFileSync(path.join(W, 'script.txt'), '[0:00] WHO: Jett\n[0:04] WHO: Jett, the worker\n'), cs('scan', W).status === 0)); }
     const md = fs.readFileSync(path.join(P, 'cast', 'M1-mara.md'), 'utf8');
     T('cast: a main sheet asks for three panels (close-up, front, back) and a face sheet, on grey, with the camera named', () => /sheet\.png: three panels[^\n]*close-up[^\n]*front[^\n]*back/.test(md) && /face\.png: two panels/.test(md) && /never white/.test(md) && /film stock/.test(md));
     T('cast: grey sheets and a place with its wide, reverse and details pass', () => cs('check', P).status === 0);

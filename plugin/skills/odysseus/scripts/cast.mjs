@@ -53,10 +53,12 @@ const sheets = () => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.ends
   return { file: f, folder: path.join(dir, f.replace(/\.md$/, '')), v };
 }) : [];
 const blank = s => !s || /^\[|^_+$|^TODO/i.test(s);
+// WHO: names fixed cast only, a sheet's name or ID ("Sara", "the worker", "M1"), never how they look or where ("face in shadow" goes in SEE:)
+const notCast = [], castName = n => n.split(/\s+/).length <= 3 && !/\b(in|on|of|at|with|from|behind|under|over|into|through|by|near|seen|lit|half|face|hands?|back|silhouette|shadows?|blurred|only|out|off)\b/i.test(n.replace(/^(the|a|an)\s+/i, ''));
 function uses() {   // name -> shots it is in, from the script's WHO: lines and the pins' Cast: lines
   const u = new Map(); const addUse = (n, where) => { n = n.replace(/@.*$/, '').replace(/\(.*?\)/g, '').trim(); if (!n || /^(none|nobody|-)$/i.test(n)) return; if (!u.has(n)) u.set(n, new Set()); u.get(n).add(where); };
   const sf = path.join(proj, 'script.txt');
-  if (fs.existsSync(sf)) { let shot = 0; for (const line of fs.readFileSync(sf, 'utf8').split(/\r?\n/)) { if (/^\s*\[/.test(line)) shot++; const m = line.match(/\bWHO:\s*([^]*?)(?=\b[A-Z]{2,5}:|$)/); if (m) m[1].split(/,|\band\b/).forEach(n => addUse(n, 'shot ' + shot)); } }
+  if (fs.existsSync(sf)) { let shot = 0; for (const line of fs.readFileSync(sf, 'utf8').split(/\r?\n/)) { if (/^\s*\[/.test(line)) shot++; const m = line.match(/\bWHO:\s*([^]*?)(?=\b[A-Z]{2,5}:|$)/); if (m) m[1].split(/,|\band\b/).forEach(n => { n = n.trim(); if (!n || /^(none|nobody|-)$/i.test(n)) return; if (castName(n)) addUse(n, 'shot ' + shot); else notCast.push(`"${n}" (shot ${shot})`); }); } }
   const pf = path.join(proj, 'pins.md');
   if (fs.existsSync(pf)) { let shot = ''; for (const line of fs.readFileSync(pf, 'utf8').split(/\r?\n/)) { const h = line.match(/^## Shot (\S+)/); if (h) shot = h[1]; const m = line.match(/^- \*\*Cast\*\*:\s*(.*)$/); if (m) m[1].split(/;/).forEach(n => addUse(n, 'shot ' + (+shot || shot))); } }
   return u;
@@ -81,6 +83,7 @@ if (cmd === 'new') {
   write(name, role, opt('id') || `${{ main: 'M', side: 'S', model: 'P' }[role]}${n}`);
 } else if (cmd === 'scan') {
   const S = sheets(), u = uses();
+  if (notCast.length) { console.error(`WHO: names fixed cast only, a sheet's name or ID. These are not names: ${notCast.join(', ')}. Put how they look or where in SEE:, and keep WHO: to the person (WHO: Sara).`); process.exit(2); }
   if (!u.size) { console.log('No names found: write WHO: lines in script.txt, or Cast: lines in pins.md.'); process.exit(0); }
   let made = 0;
   for (const [n, where] of [...u].sort((a, b) => b[1].size - a[1].size)) {
