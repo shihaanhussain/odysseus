@@ -6,6 +6,7 @@
 // and loops.mjs due for the maker's standing loops (loops.json). Each project's recovery card (card.md) and the card of each loop that
 // waits on someone is printed before its next step, so a fresh chat resumes in one read.
 import './oops.js'; // plain-English errors
+import './firsttime.js'; // --first-time: a throwaway brain, never the real one by accident
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -14,7 +15,8 @@ import { BRAIN } from './brain-store.js';
 import { cardText, CARD } from './guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.argv[2] || '.');
-const run = (title, ...a) => { const r = spawnSync(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { encoding: 'utf8', env: process.env }); const out = ((r.stdout || '') + (r.stderr || '')).trim(); console.log(`== ${title} ==\n${out || '(nothing)'}\n`); };
+const run = (title, ...a) => { const r = spawnSync(process.execPath, [path.join(here, a[0]), ...a.slice(1)], { encoding: 'utf8', env: process.env }); const out = ((r.stdout || '') + (r.stderr || '')).trim(); console.log(`== ${title} ==\n${out || '(nothing)'}\n`); return { out, code: r.status }; };
+const said = {};
 
 // what is in the maker's folder: skip this skill and any copy of it, and folders nobody edits
 export function scan(dir, depth = 3, found = { chans: [], projs: [] }) {
@@ -41,7 +43,7 @@ run('Brain: lessons to follow', 'brain.mjs', 'recall');
 run('Brain: waiting for the maker', 'brain.mjs', 'status');
 run('Brain: suggestions', 'brain.mjs', 'suggest');
 try { const B = await import('./brain-store.js'); if (B.exists() && B.sqliteOk()) console.log(`== Megamind ==\n${B.megaLine(await B.open())} (megamind.mjs status, ladder, graph)\n`); } catch { }
-run('This machine', 'doctor.mjs');
+said.doctor = run('This machine', 'doctor.mjs');
 run('Updates (checks only, installs nothing)', 'update.mjs');
 run('Programs left running (closes nothing)', 'watch.mjs', '--clean');
 const stamp = path.join(BRAIN, 'toolbox-refreshed.txt'), day = new Date().toISOString().slice(0, 10);
@@ -49,7 +51,8 @@ if ((fs.existsSync(stamp) ? fs.readFileSync(stamp, 'utf8').trim() : '') !== day)
 const { chans, projs } = scan(root);
 const demo = c => { try { return /\(demo/.test(JSON.parse(fs.readFileSync(path.join(c, 'channel.json'), 'utf8')).name || ''); } catch { return false; } };
 const real = chans.filter(c => !demo(c));
-const first = !chans.length && !projs.length && /^0 memories/m.test(spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '');
+const brainStatus = spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'status'], { encoding: 'utf8', env: process.env }).stdout || '', memories = +((brainStatus.match(/^(\d+) memories/m) || [])[1] || 0);
+const first = !chans.length && !projs.length && /^0 memories/m.test(brainStatus);
 console.log(`== Work in progress ==\n${first ? 'First-time maker: an empty brain and nothing in progress.\n' : ''}${real.length} channel(s), ${projs.length} project(s) outside channels${chans.length > real.length ? `, plus the demo channel (made-up numbers: never owed, offer to delete it)` : ''}.${!real.length && !projs.length ? ' Nothing in progress.' : ''}\n`);
 for (const c of real) run(`Due: ${path.basename(c)}`, 'loop.mjs', 'due', c);
 // the recovery card first (guides/long-runs.md): where each project stands, written by the last agents.mjs go, so a fresh chat resumes in one read
@@ -60,4 +63,10 @@ for (const d of projs.slice(0, 5)) { const card = cardText(path.join(d, CARD), d
   if (out) { let J = []; try { J = JSON.parse(spawnSync(process.execPath, [path.join(here, 'loops.mjs'), 'due', root, '--json'], { encoding: 'utf8', env: process.env }).stdout || '[]'); } catch { }
     for (const x of J.filter(x => x.waiting || x.status === 'paused' || (x.held || []).length).slice(0, 5)) { const c = cardText(path.join(x.folder, 'loops', x.name, CARD), x.folder, ['loop-' + x.name]); if (c) console.log(`== Loop card: ${x.name} ==\n${c.split('\n').filter(l => !/^# /.test(l)).join('\n')}\n`); } } }
 if (real.length > 1) console.log('More than one channel: offer the board (node scripts/loop.mjs board <folder>).\n');
-console.log(`(For the agent, not the maker: report this in three lines at most. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);
+{ // the three lines the maker sees: what is ready, what waits, what happens next. Everything above is for the agent.
+  const d = said.doctor || { out: '', code: 0 }, bad = [...d.out.matchAll(/^(.+?):\s*no\b/gm)].map(m => m[1].trim()), waiting = (brainStatus.match(/OK NEEDED|waiting for the maker/gi) || []).length;
+  const l1 = d.code === 0 && !bad.length ? 'Everything you need is ready on this computer.' : `Something is missing on this computer${bad.length ? ': ' + bad.slice(0, 3).join(', ') : ''}. I can still start, and I will say if it matters.`;
+  const l2 = first ? 'This is your first one, so nothing is waiting for you.' : waiting ? `${waiting} thing${waiting === 1 ? ' is' : 's are'} waiting for your yes.` : real.length || projs.length ? 'Your work is where you left it, and nothing is waiting for you.' : 'Nothing is waiting for you.';
+  const l3 = first ? 'Tell me what you want to make. The first one is free, quick and asks one question: which voice.' : memories || real.length || projs.length ? 'Tell me what to make, or say "what is next" and I will pick up where we stopped.' : 'Is this your first time here? Say yes and I will keep it simple, or tell me what to make.';
+  console.log(`== For the maker: say these three lines in your own words, and nothing else from above ==\n${l1}\n${l2}\n${l3}\n`); }
+console.log(`(For the agent, not the maker: the maker sees only the three lines above; never paste file names, flags or commands into your reply. ${first ? 'First-time maker: offer the two-minute demo (node scripts/demo.mjs) in one line. ' : ''}Do toolbox's web searches later, never in this first reply.)`);

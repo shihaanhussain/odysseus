@@ -1,0 +1,19 @@
+transcript | rounds | questions | jargon | command asks | failed cmds | silent | first result (s) | result | pass
+short.md | 1 | 1 | 2 | 0 | 0 | 0 | NaN | yes | FAIL
+reel.md | 2 | 2 | 4 | 0 | 1 | 1 | NaN | yes | FAIL
+long.md | 2 | 2 | 6 | 0 | 3 | 0 | NaN | yes | FAIL
+ad.md | 2 | 2 | 7 | 0 | 3 | 3 | 767 | yes | FAIL
+picture.md | 1 | 5 | 2 | 0 | 0 | 0 | 215 | yes | FAIL
+3d.md | 2 | 5 | 4 | 0 | 0 | 0 | 352 | yes | FAIL
+
+short.md jargon: turn 2: ffmpeg; turn 2: ffmpeg
+
+reel.md jargon: turn 2: facts.md; turn 4: --still; turn 4: --credit; turn 4: frames.mjs
+
+long.md jargon: turn 2: facts.md; turn 2: ffmpeg; turn 2: ffmpeg; turn 4: --still; turn 4: facts.md; turn 4: sources.mjs
+
+ad.md jargon: turn 2: slug; turn 2: ffmpeg; turn 2: ffmpeg; turn 5: --still; turn 5: --credit; turn 5: frames.mjs; turn 5: watchdog
+
+picture.md jargon: turn 2: ffmpeg; turn 2: ffmpeg
+
+3d.md jargon: turn 2: ffmpeg; turn 2: ffmpeg; turn 4: cute-robot.html; turn 4: cute-robot.html

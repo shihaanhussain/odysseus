@@ -1,0 +1,26 @@
+# One pattern per line (case-insensitive regex). A hit in an Ody turn counts as jargon unless the maker used the same word first.
+\b\d+\s?mm\b
+\bLUFS\b
+\bfps\b
+\bframes? per second\b
+(^|\s)--[a-z][a-z-]+
+\b[\w-]+\.(mjs|js|json|cjs|py|md|html|yml|yaml)\b
+\bnode\s+scripts?\b
+\bslug\b
+\bCLI\b
+\bcodec\b
+\bbitrate\b
+\bh\.?264\b
+\bkeyframes?\b
+\bLUT\b
+\bcolou?r grade\b
+\bSSIM\b
+\bWebGL2?\b
+\bffmpeg\b|\bffprobe\b
+\bstdout\b|\bstderr\b|\bexit code\b
+\brender(ed|ing|er)?\b
+\bwatchdog\b
+\bgate\b
+\bpipeline\b
+\bbrief\b
+\bdry run\b
