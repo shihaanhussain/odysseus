@@ -1,0 +1,19 @@
+transcript | rounds | questions | jargon | command asks | failed cmds | silent | first result (s) | result | pass
+short.md | 1 | 1 | 11 | 0 | 0 | 0 | none | NO | FAIL
+reel.md | 1 | 1 | 15 | 0 | 0 | 0 | none | NO | FAIL
+long.md | 1 | 1 | 14 | 0 | 0 | 0 | none | NO | FAIL
+ad.md | 1 | 1 | 11 | 0 | 0 | 0 | none | NO | FAIL
+picture.md | 1 | 1 | 1 | 0 | 0 | 0 | 101 | yes | FAIL
+3d.md | 1 | 3 | 5 | 0 | 0 | 0 | 363 | yes | FAIL
+
+short.md jargon: turn 4: fps; turn 4: --fps; turn 4: --hold; turn 4: --style; turn 4: --keepmotion; turn 4: film.html; turn 4: render.mjs; turn 4: film.html; turn 4: sound.mjs; turn 4: finish.mjs; turn 4: render
+
+reel.md jargon: turn 2: SKILL.md; turn 4: fps; turn 4: --fps; turn 4: --hold; turn 4: --style; turn 4: --keepmotion; turn 4: script.mjs; turn 4: light.mjs; turn 4: film.html; turn 4: render.mjs; turn 4: film.html; turn 4: sound.mjs; turn 4: finish.mjs; turn 4: ffmpeg; turn 4: render
+
+long.md jargon: turn 2: ffmpeg; turn 4: fps; turn 4: --script; turn 4: --fps; turn 4: --hold; turn 4: --style; turn 4: --keepmotion; turn 4: film.html; turn 4: render.mjs; turn 4: film.html; turn 4: sound.mjs; turn 4: finish.mjs; turn 4: render; turn 4: rendering
+
+ad.md jargon: turn 4: fps; turn 4: --fps; turn 4: --hold; turn 4: --style; turn 4: --keepmotion; turn 4: film.html; turn 4: render.mjs; turn 4: film.html; turn 4: sound.mjs; turn 4: finish.mjs; turn 4: render
+
+picture.md jargon: turn 2: SKILL.md
+
+3d.md jargon: turn 2: engines.mjs; turn 2: kit.mjs; turn 2: ways.mjs; turn 2: SKILL.md; turn 4: robot.html
