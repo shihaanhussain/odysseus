@@ -300,7 +300,7 @@ fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSyn
 { // light mode (F3/F7, the UAT P1 bar): length, title and facts before the voice; pictures of the subject per line, never the style's sample; Done only past the send check
   const L1 = [S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'], caps = /\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout)) ? [] : ['--captions', 'none'];
   refuse('light mode asks for a title, never cuts the first line short', /Give the title/, ...L1);
-  refuse('light mode refuses a script longer than the asked length', /Cut it to about \d+ words/, ...L1, '--title', 'Why bridges fall', '--seconds', '2');
+  refuse('light mode refuses a script longer than the asked length', /Cut it: about \d+ words/, ...L1, '--title', 'Why bridges fall', '--seconds', '2');
   run('subject: the script\'s subject in every shot (a jet for Concorde, a cup for a latte), an honest card when nothing fits', /subject self-test: ok/, S('subject.mjs'), 'test');
   run('light mode builds the pictures itself, one shot per line of the subject, never the style sample', /Done:[\s\S]*shots drawn in 3D[\s\S]*not photos/, ...L1, '--title', 'Why bridges fall', ...caps);
   { // the spec's pass test: a frame of each shot is not the style's sample picture (SSIM under 0.9), and the same check on the sample itself fails (a negative control)
