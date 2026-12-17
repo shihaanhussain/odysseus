@@ -8,7 +8,7 @@ node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
 <!-- contents -->
-**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
+**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels · The sound bed: a minimum for every scene
 <!-- /contents -->
 
 ## The five layers
@@ -442,3 +442,29 @@ To compare two mixes, match their loudness first, play them one after the other 
 **Getting good.** A real microphone (a clip-on or a small USB one), takes chosen line by line, music changed per section and cut on beats with `beats.mjs`, layered impacts, room tone under every gap, J and L cuts in dialogue.
 
 **Pro.** Recorded foley, ambience per place, a full voice chain by ear, music written or edited to the cut, stems kept apart (voice, music, effects) so you can make versions for other languages and platforms, and a loudness check of every export.
+
+## The sound bed: a minimum for every scene
+
+The chairman, 2026-12-18: the effects were bad and the background pale. So sound is spotted at the BOARD, not after the edit, and a scene below the minimum bed fails in code.
+
+**The standard (data/sound-standards.json; a channel may raise a number, never lower it).** Every scene has:
+1. **Ambience**: one named bed that says where we are.
+2. **An effect for every on-screen action** (the pins say what the actions are), placed on the second it happens.
+3. **A sound on every cut** (an impact or a whoosh within a third of a second of the cut).
+4. **Music under narration**, ducked under the voice.
+5. A scene may be silent only with a written reason (`"silent": "why"`).
+Mixed through the locked chain: one whole voice take per cut, one mix, one loudness pass, one AAC at 192 kbit/s or more (`voicetake.mjs`).
+
+```sh
+node scripts/soundbed.mjs <project> --sheet            # the board gate: the cue sheet (sound/cues.json) is complete
+node scripts/soundbed.mjs <project> --film out/film.mp4  # the sound gate: each scene's sound is not near silent and its cued effects are heard
+```
+The cue sheet is sound/cues.json: scenes with start and end, number of on-screen actions, ambience, effects with their time, transitions, music in and out. No model reads it: the check counts and measures.
+
+**Rubric lines for Athena and the critic**, judged against the channel's named reference film:
+- Can you hear where each scene is without looking?
+- Does every visible action make a sound at the right moment?
+- Does every cut have weight?
+- Is the music present under the narration but never fighting the voice?
+- Is there a silence that earns its place, and a reason for it?
+- Put beside the reference, does it sound as full? If it sounds paler, it fails.
