@@ -2,7 +2,7 @@
 // The card reel: a true story as 25 to 35 s of photo cards, lines and real photos in, the video, cover and caption out.
 // guides/card-reel.md. Rewritten for Odysseus from a reel engine the maker used on a channel (seven looks, Commons photos,
 // word-by-word captions, CC0 sound); the rules are the ones that held up there.
-//   node scripts/cardreel.mjs new <reel> [--look journal] [--template <template.json>] [--channel "Name"] [--mood warm]
+//   node scripts/cardreel.mjs new <reel> [--seconds 20] [--look journal] [--template <template.json>] [--channel "Name"] [--mood warm]
 //   node scripts/cardreel.mjs photos <reel>       every card's photo from Wikimedia Commons, licence checked, a rights row each
 //   node scripts/cardreel.mjs check <reel>        the rules, exit 2 on any break (build runs it too)
 //   node scripts/cardreel.mjs preview <reel>      a sheet of stills, free and not counted as a render: what the maker says yes to
@@ -38,13 +38,14 @@ export function newReel(dir, o = {}) {
   const look = T ? T.look : (o.look || 'journal'); if (!LOOKS.includes(look)) throw Error(`--look is one of ${LOOKS.join(', ')}`);
   fs.mkdirSync(path.join(dir, 'photos'), { recursive: true }); fs.mkdirSync(path.join(dir, 'sound'), { recursive: true });
   const R = { look, mood: T ? T.mood : (o.mood || 'warm'), accent: T ? T.accent || null : null, channel: T ? T.channel : (o.channel || ''), template: o.template ? path.resolve(o.template) : null, renders: [], caption: '', sources: '',
+    ...(+o.seconds > 0 ? { asked: +o.seconds } : {}), // the length the maker asked for: the reel is held to it (±10 %) instead of 25 to 35 s
     photos: { face: 'File:<the Commons file of the person, face visible>.jpg' },
     cards: [{ say: '<the hook, a question, about 3 s spoken>', big: '<the question on the card>?', img: 'face', face: true, fx: 0.5, fy: 0.35 },
       { say: '<one line, 8 to 10 words>', big: '<the line on the card>', img: '<photo key>' },
       { say: '<the payoff, on its own card>', big: '<the payoff>', img: '<photo key>', payoff: true }] };
   wr(path.join(dir, 'reel.json'), R);
   const pf = path.join(dir, 'project.json'), P = fs.existsSync(pf) ? rd(pf) : { name: path.basename(dir), for: 'shorts', shape: '9:16' };
-  wr(pf, { ...P, format: 'card-reel', pipeline: P.pipeline || 'code', seconds: P.seconds || 30 });
+  wr(pf, { ...P, format: 'card-reel', pipeline: P.pipeline || 'code', seconds: +o.seconds > 0 ? +o.seconds : P.seconds || 30 });
   const rf = path.join(dir, 'rights.md'); if (!fs.existsSync(rf)) fs.writeFileSync(rf, `# Rights: ${path.basename(dir)}\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| sound/voice | voice | the maker's voice tool | the maker's own | - | - |\n`);
   return R;
 }
@@ -56,7 +57,8 @@ export function check(R, dir) {
   const bad = [], C = R.cards || [], S = seconds(R), est = !R.timing, slack = est ? 0.3 : 0;
   if (!LOOKS.includes(R.look)) bad.push(`look "${R.look}" is not one of ${LOOKS.join(', ')}`);
   const total = R.timing ? R.timing.speechEnd : S.reduce((a, b) => a + b, 0);
-  if (total < RULES.total[0] - slack || total > RULES.total[1] + slack) bad.push(`the reel speaks ${total.toFixed(1)} s${est ? ' (estimated at 2.6 words a second)' : ''}; a card reel is 25 to 35 s`);
+  const win = R.asked ? [R.asked * .9, R.asked * 1.1] : RULES.total;
+  if (total < win[0] - slack || total > win[1] + slack) bad.push(`the reel speaks ${total.toFixed(1)} s${est ? ' (estimated at 2.6 words a second)' : ''}; ${R.asked ? `the maker asked for ${R.asked} s (${win[0].toFixed(0)} to ${win[1].toFixed(0)}): ${total > win[1] ? 'cut a card or some words' : 'add a card or some words'}` : 'a card reel is 25 to 35 s'}`);
   C.forEach((c, i) => { const s = i === C.length - 1 && R.timing ? R.timing.speechEnd - R.timing.starts[i] : S[i];
     if (s < RULES.card[0] - slack || s > RULES.card[1] + slack) bad.push(`card ${i + 1} speaks ${s.toFixed(1)} s${est ? ' (estimated)' : ''}: each card is 3 to 4 s (${s < 3 ? 'add a few words or merge it' : 'split it'})`);
     if (!c.img || /^</.test(c.img)) bad.push(`card ${i + 1} has no photo: every card is its own real photo`);
@@ -159,7 +161,10 @@ function build(dir, o) {
   // 2. the picture (one of two), counted the moment it is made
   const pic = path.join(OUT, 'picture.mp4');
   if (!keep) { R.renders = [...(R.renders || []), new Date().toISOString()]; wr(path.join(dir, 'reel.json'), R);
-    const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), pic, '--shape', '9:16', '--fps', '24'], { stdio: 'inherit' }); if (r.status) throw Error('render.mjs failed (it still counts as a render)');
+    // progress in plain words: the render is the long step (about 2.5 s of work a second of reel on a laptop); the command stays out of sight
+    const n = Math.max(1, Math.ceil((R.timing ? R.timing.speechEnd : 30) * 2.5 / 60)), t0 = Date.now(); console.log(`Working on it, about ${n} minute${n > 1 ? 's' : ''}.`);
+    const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), pic, '--shape', '9:16', '--fps', '24'], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status) throw Error('render.mjs failed (it still counts as a render): ' + (r.stderr || '').trim().split('\n').slice(-2).join(' '));
+    console.log(`  the pictures: done (${Math.round((Date.now() - t0) / 1000)} s).`);
     R.pictureTiming = T.starts; wr(path.join(dir, 'reel.json'), R) }
   // 3. sound: the voice on top, an original piano bed ducked under it, room tone, a CC0 sound on each cut and on the payoff
   const END = T.starts[T.starts.length - 1], SND = path.join(dir, 'sound'), A = 'aformat=sample_rates=48000:channel_layouts=mono';
@@ -208,6 +213,7 @@ function selfTest() {
     const W = []; let t = 0.2; R.cards.forEach(c => { c.say.split(' ').forEach(w => { W.push({ w, s: t, e: t + 0.3 }); t += 0.36 }); t += 0.3 });
     const TT = timeCards(R, W); ok(TT.found === 8 && Math.abs(TT.starts[1] - (W[8].s + 0.03)) < 1e-6 && TT.words.every(x => x.c < 3), 'cards timed to their first words, captions three at a time');
     R.timing = { starts: TT.starts, speechEnd: TT.speechEnd };
+    ok(check({ ...R, asked: 20 }, dir).some(b => /asked for 20 s/.test(b)) && !check({ ...R, asked: Math.round(TT.speechEnd) }, dir).some(b => /asked for/.test(b)), 'the length the maker asked for holds the reel (asked 20 s, it speaks ' + TT.speechEnd.toFixed(1) + ' s)');
     ok(seconds(R).slice(0, -1).every(s => s > 2.9 && s < 3.5), 'measured card lengths come from the voice: ' + seconds(R).join(', '));
     const R4 = { ...R, timing: { ...R.timing }, cards: [...R.cards, { ...R.cards[3], img: 'p9' }] }; ok(seconds(R4).every(Number.isFinite) && !R4.timing, 'a card added after the voice was timed drops the old timing');
     let threw = false; try { timeCards({ cards: [R.cards[0], { say: 'nothing like this at all' }] }, W) } catch (e) { threw = /were not heard/.test(e.message) } ok(threw, 'a card whose words are not in the voice is refused');

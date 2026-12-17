@@ -2,6 +2,8 @@
 
 ## UNRELEASED-CARDREEL
 
+- **The asked length, progress and finding it** (UAT P2): `cardreel.mjs new --seconds 20` holds the reel to the length the maker asked for (within 10 %) instead of the fixed 25 to 35 s, which turned an asked 20 s into 28 s; the build says "Working on it, about N minutes." before the render and when it is done, with the command out of sight; `ways.mjs --ask` finds the card reel for "an Instagram reel", "card style" and a reel of photos or cards (it said "No named method").
+
 - **Card reel: a true story as photo cards** (`cardreel.mjs`, guides/card-reel.md). Lines and photos in; the video, cover and caption out. Rewritten for Odysseus from the photo-card reel engine the maker ran on a channel, keeping the rules that held up as checks that refuse: a face and a question on card 1, 25 to 35 s, 3 to 4 s a card, every card its own real photo in the top 60 % with a slow push-in, the payoff on its own card.
 - Photos come from Wikimedia Commons, licence checked (CC0, public domain, CC BY, CC BY-SA only), each with its row in rights.md and its credit in the caption.
 - The look is locked once with the maker's own words (`lock --yes`) after a free preview sheet, and every later reel from that template keeps it; no build before the lock, and at most two renders a reel (`--keep-picture` remakes only the sound, cover and caption).
