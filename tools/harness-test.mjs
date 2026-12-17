@@ -301,7 +301,14 @@ fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSyn
   const L1 = [S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'], caps = /\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout)) ? [] : ['--captions', 'none'];
   refuse('light mode asks for a title, never cuts the first line short', /Give the title/, ...L1);
   refuse('light mode refuses a script longer than the asked length', /Cut it to about \d+ words/, ...L1, '--title', 'Why bridges fall', '--seconds', '2');
-  refuse('light mode stops for one picture per line instead of the style sample', /STILL OPEN: the pictures[\s\S]*one per line/, ...L1, '--title', 'Why bridges fall');
+  run('subject: the script\'s subject in every shot (a jet for Concorde, a cup for a latte), an honest card when nothing fits', /subject self-test: ok/, S('subject.mjs'), 'test');
+  run('light mode builds the pictures itself, one shot per line of the subject, never the style sample', /Done:[\s\S]*shots drawn in 3D[\s\S]*not photos/, ...L1, '--title', 'Why bridges fall', ...caps);
+  { // the spec's pass test: a frame of each shot is not the style's sample picture (SSIM under 0.9), and the same check on the sample itself fails (a negative control)
+    const sample = decodeURIComponent(new URL('../docs/img/warli.jpg', import.meta.url).pathname).replace(/^\/(\w:)/, '$1'), v = path.join(root, 'light one', 'video.mp4'), ss = (a, b) => +((spawnSync('ffmpeg', ['-hide_banner', '-i', a, '-i', b, '-lavfi', '[0]scale=480:480,format=gray[x];[1]scale=480:480,format=gray[y];[x][y]ssim', '-frames:v', '1', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '').match(/All:([\d.]+)/) || [, 1])[1];
+    const shotsJ = JSON.parse(fs.readFileSync(path.join(root, 'light one', 'shots.json'), 'utf8')), fr = shotsJ.map((s, i) => { const f = path.join(root, `light-shot-${i}.png`); spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', String((s.start + s.end) / 2), '-i', v, '-frames:v', '1', f]); return f });
+    const real = fs.existsSync(sample), scores = real ? fr.map(f => ss(f, sample)) : [], self = real ? ss(sample, sample) : 1, okS = !real || (scores.every(x => x < .9) && self >= .9 && shotsJ.every(s => s.route !== 'sample' && s.noun));
+    if (!okS) bad++; console.log((okS ? 'ok  ' : 'FAIL') + ` light mode: no shot is the style sample (SSIM ${scores.map(x => x.toFixed(2)).join(', ') || 'not run: no sample here'}; the sample against itself ${self.toFixed(2)}), every shot names its noun`);
+  }
   fs.writeFileSync(path.join(root, 'light one', 'film.html'), '<!DOCTYPE html><canvas width="1080" height="1080"></canvas><script>const c=document.querySelector("canvas").getContext("2d");window.film={seconds:6,draw(t){c.fillStyle=t<3?"#345":"#c84";c.fillRect(0,0,1080,1080);c.fillStyle="#fff";c.fillRect(200+t*20,500,500,80)}}</script>');
   run('light mode: a code film of the subject, the send check passed before Done', /Done:[\s\S]*pictures built in code[\s\S]*Package: title\.txt \("Why bridges fall"\)/, ...L1, '--title', 'Why bridges fall', '--film', path.join(root, 'light one', 'film.html'), ...caps);
 }
