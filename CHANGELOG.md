@@ -2,6 +2,7 @@
 
 ## UNRELEASED-REACH
 
+- **Finish and package for work that is not a video** (F8 #5): before, both stages waited for a video in out/, so audio, pictures, comics, models and games could only skip them. Now finish measures what is there: audio with `soundcheck.mjs --audio` (the loudness, peak and silence numbers without the sound hits a picture needs; `--for podcast` for a podcast), each picture with `artcheck.mjs picture` (in its own shape, at least 1080 on its short side, no border or ring), each model with `artcheck.mjs model`, and a game with `play.mjs test`. Package asks for out/description.txt, and square cover art for audio.
 - **Pictures and 3D are checked like scripts** (`artcheck.mjs`, from a project chat's gap report): whatever tool made them (Magnific, an image model, Blender, a download), the watchdog measures them at look and make and refuses what fails.
   - Character sheets: three panels (two for the face picture), on grey, the face against the reference photos through face.mjs, and the outfit locked with the maker's own words (`artcheck.mjs lock`). Unlocked is a note at look and refused at make; an Outfit line, Colours line or sheet picture changed after the lock is refused.
   - Plates and set paintings: cover the frame without being blown up, no border, rounded frame or lens ring, named for a location card and laid out like that card's wide picture (the same place at another hour still matches), and a rights row with a licence or the tool that made it.

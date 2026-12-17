@@ -142,8 +142,9 @@ export function plate(target, o = {}) {
   const files = isFile ? [target] : PLATE_DIRS.map(x => path.join(target, x)).filter(fs.existsSync).flatMap(x => fs.readdirSync(x).filter(f => IMG.test(f)).map(f => path.join(x, f)));
   const bad = [], notes = [], L = d ? places(d) : [];
   for (const f of files) {
-    const n = path.basename(f), { w, h } = probe(f), k = Math.max(FW / w, FH / h);
-    if (k > 1.001) bad.push(`${n}: ${w}x${h} does not cover a ${shape} frame (${FW}x${FH}) without being blown up ${k.toFixed(2)}x`);
+    // own: a finished picture in its own shape, at least 1080 on its short side
+    const n = path.basename(f), { w, h } = probe(f), [fw, fh] = o.own ? (w < h ? [1080, Math.round(1080 * h / w)] : [Math.round(1080 * w / h), 1080]) : [FW, FH], k = Math.max(fw / w, fh / h);
+    if (k > 1.001) bad.push(`${n}: ${w}x${h} does not cover a ${o.own ? 'finished' : shape} frame (${fw}x${fh}) without being blown up ${k.toFixed(2)}x`);
     for (const e of edges(f)) bad.push(`${n}: ${e}; crop it or paint it again to fill the frame edge to edge`);
     if (!d) continue;
     const place = L.find(p => n.toLowerCase().startsWith(p.id.toLowerCase() + '-') || n.toLowerCase().startsWith(p.id.toLowerCase() + '_') || n.toLowerCase().startsWith(p.id.toLowerCase() + '.'));
@@ -332,7 +333,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
   else if (!t || !fs.existsSync(t)) { console.error(use); process.exit(1) }
   else if (cmd === 'sheet') report('Sheets', sheet(t, o));
   else if (cmd === 'lock') { const L = lock(t, pos[2], o.yes); console.log(`Locked ${pos[2]}: outfit "${L.outfit}", sheet ${L.sheet.slice(0, 8)}, on ${L.on}.`) }
-  else if (cmd === 'plate' || cmd === 'picture') report(cmd === 'plate' ? 'Plates' : 'Picture', plate(t, o)); // picture: any one still (covers the frame, no border or ring)
+  else if (cmd === 'plate' || cmd === 'picture') report(cmd === 'plate' ? 'Plates' : 'Picture', plate(t, cmd === 'picture' && !o.shape ? { ...o, own: true } : o)); // picture: any one still (covers the frame, no border or ring)
   else if (cmd === 'model') report('Models', model(t, o));
   else { console.error(use); process.exit(1) }
 }

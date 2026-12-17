@@ -297,6 +297,18 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
     // reach (theme/reach, FOUNDATION F2): pictures and 3D are measured, whatever tool made them
   run('artcheck: sheets, plates and models measured, the outfit lock, borders and rings, metres, ground, rig and budget', /artcheck self-test: ok/, S('artcheck.mjs'), 'test');
+  { // F8: a podcast or a picture gets a real finish and package, not only a video
+    const w = path.join(root, 'f8'); fs.mkdirSync(w, { recursive: true });
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'pod'], { cwd: w, encoding: 'utf8' });
+    const p = path.join(w, fs.readdirSync(w).find(f => /pod$/.test(f))), o = path.join(p, 'out'), ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+    fs.mkdirSync(o, { recursive: true });
+    const st = () => spawnSync(process.execPath, [S('project.mjs'), 'status', p], { encoding: 'utf8' }).stdout, line = (t, k) => (t.match(new RegExp(`^\\s*\\d+\\s+(\\w+)\\s+${k}`, 'm')) || [])[1];
+    ff('-f', 'lavfi', '-i', 'anoisesrc=d=12:c=pink:a=0.3', '-af', 'volume=-30dB', '-ar', '44100', path.join(o, 'ep1.mp3')); ff('-f', 'lavfi', '-i', 'testsrc2=s=600x600', '-frames:v', '1', path.join(o, 'small.png'));
+    const a = st(); ff('-f', 'lavfi', '-i', 'anoisesrc=d=12:c=pink:a=0.3', '-af', 'loudnorm=I=-14:TP=-3', '-ar', '44100', path.join(o, 'ep1.mp3'));
+    fs.unlinkSync(path.join(o, 'small.png')); ff('-f', 'lavfi', '-i', 'testsrc2=s=1400x1400', '-frames:v', '1', path.join(o, 'cover.jpg')); fs.writeFileSync(path.join(o, 'description.txt'), 'Episode 1');
+    const b = st(), okF8 = line(a, 'Finish') === 'started' && line(a, 'Package') === 'started' && line(b, 'Finish') === 'done' && line(b, 'Package') === 'done';
+    if (!okF8) bad++; console.log((okF8 ? 'ok  ' : 'FAIL') + ` audio and pictures get a real finish and package: a quiet episode and a small picture are held, a mastered one with cover and description passes (${line(a, 'Finish')}/${line(a, 'Package')} then ${line(b, 'Finish')}/${line(b, 'Package')})`);
+  }
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
 if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');

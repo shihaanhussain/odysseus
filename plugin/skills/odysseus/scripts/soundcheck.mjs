@@ -1,6 +1,7 @@
 // The sound of a finished film, measured, not judged by ear: is it mastered, does the bed sit right, is there air under every shot,
 // do effects land often enough, and does anything clip.
-//   node scripts/soundcheck.mjs film.mp4 [--voice | --no-voice] [--words film.mp4.transcript.json] [--for youtube|reels|tiktok|podcast]
+//   node scripts/soundcheck.mjs film.mp4 [--voice | --no-voice] [--words film.mp4.transcript.json] [--for youtube|reels|tiktok|podcast] [--audio]
+//        --audio: sound with no picture (a podcast, song or audiobook): the same numbers without the sound hits a picture needs
 //                                       [--json out.json] [--silent-ok]
 //   With a voice (default when a transcript with words is found): the music and effects are BLENDED under it. Measured in the gaps
 //     between words (where only the bed plays) against the words themselves: the bed sits 12 to 26 dB under the voice. Closer and it
@@ -67,7 +68,7 @@ add('integrated loudness LUFS', Math.abs(I - TARGET[0]) <= 1, I, `${TARGET[0]} Â
 add('true peak dBTP', TP <= TARGET[1], TP, `<= ${TARGET[1]}`);
 add('samples at full scale', clipped === 0, clipped, '0');
 add('longest digital silence s', worstSilence <= 0.25, +worstSilence.toFixed(2), `<= 0.25 (room tone or air under every shot)${worstSilence > 0.25 ? `, at ${silenceAt.toFixed(1)} s` : ''}`);
-add('sound hits per 10 s', hitsPer10 >= 4, +hitsPer10.toFixed(1), '>= 4 (about 8 in a busy cartoon)');
+if (!argv.includes('--audio')) add('sound hits per 10 s', hitsPer10 >= 4, +hitsPer10.toFixed(1), '>= 4 (about 8 in a busy cartoon)'); // --audio: a podcast, song or audiobook has no picture to hit
 const at = t => { let lo = 0, hi = mom.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (mom[m][0] < t) lo = m + 1; else hi = m; } return mom[lo]?.[1] ?? -120; };
 if (voiced) {
   if (!words || words.length < 5) add('bed under the voice dB', false, null, 'needs word times: run transcript.mjs film.mp4 script.txt first, or pass --words');
