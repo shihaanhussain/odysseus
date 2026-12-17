@@ -295,6 +295,21 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'cat brief', '--in', root], { cwd: root, encoding: 'utf8' }), cat = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1];
   if (cat) fs.writeFileSync(path.join(cat.trim(), 'brief.md'), 'A short for cat owners.\n\n**Who:** cat owners (guess)\n');
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
+  { // reach-now (FOUNDATION F1): Odysseus loads for any medium and any step, and every project folder says to use it
+    const TR = fileURLToPath(new URL('./triggers.mjs', import.meta.url)), sk = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'), tmpSkill = path.join(root, 'SKILL-gap.md');
+    run('triggers: every media family and every step has a request, and the description fits', /Triggers: ok/, TR, path.join(skill, 'SKILL.md'));
+    fs.writeFileSync(tmpSkill, sk.replace(/^\| Podcast and audio \|.*$/m, '').replace(/^\| Rig \|.*$/m, ''));
+    refuse('triggers: a missing media family and a missing step are named', /media family "Podcast and audio"[\s\S]*step "Rig"/, TR, tmpSkill);
+    fs.writeFileSync(tmpSkill, sk.replace(/^description: .*$/m, m => m + ' ' + 'and more '.repeat(40)));
+    refuse('triggers: a description over 1024 characters fails', /limit is 1024/, TR, tmpSkill);
+    const cm = cat ? path.join(cat.trim(), 'CLAUDE.md') : null, ct = cm && fs.existsSync(cm) ? fs.readFileSync(cm, 'utf8') : '';
+    const okRules = /odysseus:project-rules/.test(ct) && /Use Odysseus for everything here/.test(ct) && /never set a date/.test(ct) && /Odysseus CEO chat/.test(ct);
+    if (!okRules) bad++; console.log((okRules ? 'ok  ' : 'FAIL') + ' project new writes the "use Odysseus here" block into CLAUDE.md');
+    const own = path.join(root, 'own-rules'); fs.mkdirSync(own, { recursive: true }); fs.writeFileSync(path.join(own, 'CLAUDE.md'), '# My own rules\nKeep it short.\n');
+    spawnSync(process.execPath, [S('project.mjs'), 'rules', own], { encoding: 'utf8' }); spawnSync(process.execPath, [S('project.mjs'), 'rules', own], { encoding: 'utf8' });
+    const ot = fs.readFileSync(path.join(own, 'CLAUDE.md'), 'utf8'), okOwn = ot.startsWith('# My own rules\nKeep it short.\n') && ot.split('<!-- odysseus:project-rules -->').length === 2;
+    if (!okOwn) bad++; console.log((okOwn ? 'ok  ' : 'FAIL') + " project rules: the maker's own CLAUDE.md is kept and the block is appended once");
+  }
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
 if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');

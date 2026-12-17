@@ -1,5 +1,11 @@
 # Changelog
 
+## UNRELEASED-REACH-NOW
+
+- **Odysseus loads for any production, any era, every step** (FOUNDATION F1). The description now covers film of every kind (feature, short, documentary, animation, black and white, silent), TV and series, music videos, podcasts and audio, ads and campaigns, every social format, photography and pictures, 3D, games and interactive, and every step from writing to results, with tools named only as examples. It fits the 1,024-character limit (it was 1,201). SKILL.md's new "Every medium, every step" section holds a request for each of 9 media families and 18 steps, and `node tools/triggers.mjs` fails on any family or step without one, on a description over the limit, or on one that breaks the front matter.
+- **Simple on top, deep underneath** (F7): "ody" plus plain words is the only way in; one round of plain questions at most; no jargon in replies; every stop says the one next step; "pro mode", "more control" or "show me the details" opens the full stages.
+- **Every project says to use Odysseus**: `project.mjs new` writes a marked block into the project's CLAUDE.md (use Odysseus for every step whatever tool makes it, ask how soon and never set a date, send gaps to the Odysseus CEO chat); `project.mjs rules <folder>` adds it to an existing project. A CLAUDE.md the maker wrote is kept: the block is appended once.
+
 ## 3.119.0
 
 - **Grow the channel, the whole road after posting** (the grow theme: all 101 finds built, plus 2 moved from lipsync). Every tool is free and works without a key; paid engines are opt-in plug-ins that show their price first, and nothing posts, sends or signs in.

@@ -1,6 +1,6 @@
 ---
 name: odysseus
-description: Odysseus, short name ody (load it when the user says "ody" or "load ody"). Makes pictures, image prompts, thumbnails, ads and finished videos in any of 5,109 animation, motion and image styles (explainers, stick figure, claymation, anime, comics, film, painting, crafts, print, maps, photography, games, 3D, effects, memes, horror), and runs the whole road from idea to posting and results. Every style has an image prompt, a negative prompt and a video plan. Use when the user wants a picture, thumbnail, or an image or video prompt written in any named art, print, film or game style (ukiyo-e, watercolour, noir, pixel art), an animation, short, explainer, ad (a video or picture ad for any shop, product or brand) or campaign made, asks which styles fit an idea, wants one subject in several styles or two styles mixed, says how a posted video or ad did (views, clicks) and asks what next, drops a video link to study, copy or make theirs exactly like, wants a script or video critiqued (story, pace, thumbnail) or the ways to make it with their tools, asks which installed skill to use or if a creator's tip is worth it, or opens the skill with no job (it checks their work in progress and leads).
+description: Odysseus, short name ody (load it for "ody" or "load ody" plus plain words). Use it for any production media of any era and form, from the 1800s to now, at every step. Film (feature, short, documentary, animation, black and white, silent), TV and series, music videos, podcasts and audio, ads and campaigns, every social format (Reels, TikTok, Shorts, Facebook, YouTube), photography and pictures, 3D, games and interactive. Every step counts, whatever tool does it (writing, research, planning, design, storyboard, lighting, casting, build, rig, shoot, generate, edit, sound, music, finish, package, post, results). Also use it when the user asks which style or tool fits, wants a script, picture or video critiqued, drops a link to study or copy, says how something did and asks what next, asks which installed skill to use, or opens it with no job (it checks the work in progress and leads). Simple by default with one round of plain questions; "pro mode" or "show me the details" opens every stage.
 ---
 
 
@@ -21,6 +21,45 @@ Run the scripts from this skill's folder (the one with this file; when the shell
 - A picture: use the image tool you have (built in or connected), with the prompt from `parts/make.md` (Picture).
 
 **A stage agent skips the wake-up.** When you were given a brief from `agents.mjs brief`, do that stage only: no wake-up, no intake, no new questions the brief already answers.
+
+## Every medium, every step
+
+Odysseus is for any production media of any era and any form, from the first moving pictures of the 1890s to now, and for every step of making it. Tools named anywhere in this skill are examples, never limits: whatever tool makes a step (a camera, Blender, an image or video model, a voice tool, an editor), the step still runs through Odysseus and its checks. Each line below is a request that loads Odysseus (`node tools/triggers.mjs` checks that every family and step has one).
+
+| Media | Covers | Say |
+|---|---|---|
+| Film | feature, short, documentary, animation, black and white, silent | "ody, plan a silent black-and-white short like a 1920s film" |
+| TV and series | episodes, a season, a web series, a mini-series | "ody, outline a six-episode mystery series" |
+| Music video | a band, a lyric video, a visualiser | "ody, make a music video for my song" |
+| Podcast and audio | a podcast, an audio drama, an audiobook, a radio spot | "ody, turn this interview into a podcast episode" |
+| Ad and campaign | a product ad, a brand film, a campaign across platforms | "ody, an ad for my bakery and a week of posts" |
+| Social | Reels, TikTok, YouTube Shorts, Facebook, YouTube long form, any feed | "ody, a Reel about the first lighthouse keepers" |
+| Photo and picture | a photo shoot, a poster, a thumbnail, an illustration, a cover | "ody, a poster for my play in a woodcut style" |
+| 3D | a model, a set, a character to rig, a product turntable | "ody, build and rig a 3D robot for my short" |
+| Game and interactive | a game, a playable scene, an interactive story, a 3D web page | "ody, a small browser game about a lost cat" |
+
+| Step | Say |
+|---|---|
+| Writing | "ody, write the script for my documentary" |
+| Research | "ody, check the facts for this history video" |
+| Planning | "ody, plan the shoot and what it costs" |
+| Design | "ody, design the look and the characters" |
+| Storyboard | "ody, storyboard these five scenes" |
+| Lighting | "ody, light this night scene" |
+| Casting | "ody, keep my character's face the same in every shot" |
+| Build | "ody, build the kitchen set in Blender" |
+| Rig | "ody, rig this character so it can walk" |
+| Shoot | "ody, a shot list for filming my cafe on my phone" |
+| Generate | "ody, make these shots with the video model I have" |
+| Edit | "ody, cut my raw clips into a two-minute vlog" |
+| Sound | "ody, add sound effects and a voice-over" |
+| Music | "ody, a score that fits this trailer" |
+| Finish | "ody, colour and captions for the final cut" |
+| Package | "ody, a title, description and thumbnail" |
+| Post | "ody, get it ready to post on TikTok and Shorts" |
+| Results | "ody, my video got 300 views, what next?" |
+
+**Simple on top, deep underneath.** A maker needs only "ody" and plain words: no command, flag or file name. Ask at most one round of plain-English questions (numbered, each with "you decide"); light mode asks only what it cannot guess. Replies stay free of jargon (no lens millimetres, loudness units, frame rates or flag names unless the maker used them first), and every stop or error says what happened and the one thing to do next. "Pro mode", "more control" or "show me the details" opens the full stages, sheets, settings and commands; they are never pushed on a beginner.
 
 ## The moment this skill opens: wake up and lead
 
