@@ -11,7 +11,7 @@ export function ensure(d) {
   for (const c of ['check_cmd TEXT', 'bad_cmd TEXT']) try { d.exec('ALTER TABLE lessons ADD COLUMN ' + c) } catch { } // already there
   d.exec('CREATE TABLE IF NOT EXISTS rule_runs(lesson INTEGER NOT NULL, project TEXT NOT NULL, fired INTEGER NOT NULL, at INTEGER NOT NULL)');
 }
-const sh = (cmd, project) => spawnSync(String(cmd).replaceAll('{project}', project ? `"${path.resolve(project)}"` : '.'), { shell: true, encoding: 'utf8', timeout: 300000 });
+const sh = (cmd, project) => spawnSync(String(cmd).replace(/(["'])\{project\}\1/g, '{project}').replaceAll('{project}', project ? `"${path.resolve(project)}"` : '.'), { shell: true, encoding: 'utf8', timeout: 300000 });
 // the proof a check is a real check: it passes now (on good work) and fails on the bad example
 export function verify(check, bad) {
   if (!check || check === true) return { ok: false, why: 'A lesson becomes a rule only with a check. Add --check "<command that passes on good work>" and --bad "<the same check on the bad example it came from>".' };

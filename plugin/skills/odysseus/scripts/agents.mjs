@@ -355,7 +355,7 @@ if (cmd === 'brief') {
   const costNow = (spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'cost', s.folder], { encoding: 'utf8' }).stdout || '').trim(); // the light and heavy cost, said before the work
   const L = [], card = G.cardText(path.join(s.folder, G.CARD), s.folder);
   if (card) L.push('## Where the project stands (card.md: read this first)', '', ...card.split('\n').filter(l => !/^# /.test(l)), '');
-  { const bb = spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'brief', '--light'], { encoding: 'utf8' }); if (bb.status === 0 && bb.stdout.trim()) L.push(...bb.stdout.trim().split('\n').filter(l => !/^\((light|heavy) brief/.test(l)).map(l => l.replace(/^# /, '## ')), ''); } // the maker's brain, read first (light: at most 40 lines)
+  { const bb = spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'brief', '--light'], { encoding: 'utf8', timeout: 20000 }); if (bb.status === 0 && bb.stdout.trim()) L.push(...bb.stdout.trim().split('\n').filter(l => !/^\((light|heavy) brief/.test(l)).map(l => l.replace(/^# /, '## ')), ''); } // the maker's brain, read first (light: at most 40 lines)
   if (took) L.push(took, '');
   if (costNow) L.push('## Before you start, tell the maker the cost', costNow + ' Stop and ask after 2 full re-renders (timeline.mjs render) or when the same check fails 3 times the same way.', '');
   L.push(`# Agent ${i}: ${name} (${k})`, '',`Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');

@@ -3,16 +3,26 @@
 // Pure functions: no brain, no files.
 
 const STOP = new Set(('a an the and or but so to of in on at for with from by is are was were be been it its this that these those ' +
-  'i me my u you your we our us they them he she his her do does did dont doesnt didnt not no yes ok okay please just really very ' +
+  'i me my u you your we our us they them he she his her do does did yes ok okay please just really very ' +
   'too also can could would should will make made get got there here than then more less every all some any one like').split(' '));
 // the words of a lesson that carry its meaning, lightly stemmed ("characters" and "character" meet)
 export const words = t => new Set(String(t).toLowerCase().replace(/^the maker said:\s*/, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/)
   .filter(w => w.length > 1 && !STOP.has(w)).map(w => w.replace(/(ies)$/, 'y').replace(/(?<=[a-z]{3})(es|s)$/, '')));
-// the same lesson: most of the meaning words shared (Jaccard on the smaller side's words)
+const NEG = new Set(['dont', 'not', 'no', 'never', 'avoid', 'stop', 'without', 'instead']);
+// what a lesson says, without its template: a send-back is its stage and its complaint; a results lesson is never fuzzy-matched
+export function core(t) {
+  const s = String(t), m = s.match(/^(\w+) was sent back(?: by the \w+)?: (.*?)\. Cause:/);
+  if (m) return { kind: 'sendback', text: m[1] + ' ' + m[2] };
+  if (/^(Keep|Avoid) the \w+ "/.test(s)) return { kind: 'exact', text: s };
+  return { kind: 'free', text: s };
+}
+// the same lesson: same kind, same stance (a "don't" never matches a "do"), and most meaning words shared on both sides
 export function same(a, b, at = 0.6) {
-  const A = words(a), B = words(b); if (!A.size || !B.size) return false;
+  const ca = core(a), cb = core(b); if (ca.kind !== cb.kind) return false; if (ca.kind === 'exact') return ca.text === cb.text;
+  const A = words(ca.text), B = words(cb.text); if (!A.size || !B.size) return false;
+  if ([...A].some(w => NEG.has(w)) !== [...B].some(w => NEG.has(w))) return false;
   let n = 0; for (const w of A) if (B.has(w)) n++;
-  return n / Math.min(A.size, B.size) >= at && n >= 2;
+  return n >= 2 && n / Math.min(A.size, B.size) >= at && n / Math.max(A.size, B.size) >= 0.4;
 }
 // keep the first of each group of same lessons
 export const dedupe = list => list.reduce((out, t) => (out.some(x => same(x, t)) ? out : [...out, t]), []);

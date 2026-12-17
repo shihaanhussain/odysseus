@@ -65,6 +65,10 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       T('the same send-back again proposes nothing new', () => B.failLesson(d, { stage: 'edit', who: 'watchdog', what: 'the hook lands two frames late at 0:01' }) === null);
       B.propose(d, 'The maker said: "make the characters bigger"', 'fixture'); d.prepare("UPDATE lessons SET status = 'rejected' WHERE text LIKE '%characters bigger%'").run();
       T('a rejected lesson is never proposed again, in any words', () => B.propose(d, 'The maker said: "characters are too small, bigger"', 'fixture') === null);
+      T('a second send-back with another complaint is its own lesson', () => !!B.failLesson(d, { stage: 'sound', who: 'maker', what: 'the music drowns the voice' }));
+      T('results lessons for different picks are both kept', () => !!B.propose(d, 'Keep the style "inked": videos with it beat the channel usual.', 'results') && !!B.propose(d, 'Keep the voice "Fish": videos with it beat the channel usual.', 'results'));
+      B.propose(d, 'The maker said: "use seedance for the clips"', 'fixture'); d.prepare("UPDATE lessons SET status = 'rejected' WHERE text LIKE '%use seedance for%'").run();
+      T('the opposite of a rejected lesson is still proposed ("dont" is kept)', () => !!B.propose(d, 'The maker said: "dont use seedance for the clips"', 'fixture'));
       T('only proposed: nothing becomes a rule on its own', () => B.lessons(d).length === 0);
     } else bad.push('brain parts not checked: needs Node 22.5 (node:sqlite)');
     console.log([...ok.map(x => 'ok   ' + x), ...bad.map(x => 'FAIL ' + x)].join('\n'));

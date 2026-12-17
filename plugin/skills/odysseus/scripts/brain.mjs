@@ -49,7 +49,7 @@ if (cmd === 'status' || !cmd) {
     wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
   if (a.includes('--waiting') || wait) {
     for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}" Reply yes to follow it from now on, or no to drop it.
-    (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id}; no = node scripts/brain.mjs reject lesson ${l.id})`);
+    (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id} --check "<command that passes on good work>" --bad "<the same check on the bad example>" (a rule only with a check; write {project} unquoted); no = node scripts/brain.mjs reject lesson ${l.id})`);
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
 } else if (cmd === 'recall') {
