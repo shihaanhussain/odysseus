@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url'; import { say } from './maker-says.mjs';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
 process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
@@ -367,8 +367,8 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
   refuse('gate approve without the maker\'s words is refused (F8)', /maker's own yes/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
-  spawnSync(process.execPath, [S('makersaid.mjs'), '--hook'], { input: JSON.stringify({ prompt: 'yes, purpose is right' }) }); // the maker types it; the hook logs it
-  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'purpose is right');
+  say('yes, purpose is right');
+  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes, purpose is right');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
     const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';

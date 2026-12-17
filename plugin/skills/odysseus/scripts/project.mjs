@@ -8,7 +8,7 @@
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder] [--because "..."]   mark a stage done by hand (stages with no file to read: publish, promote, measure;
-//        make, edit and sound once their checks pass). A failing check passes by hand only with --because and the maker's logged words (--maker-said "<their words>", makersaid.mjs), shown in status as "passed by hand"; a gate never does
+//        make, edit and sound once their checks pass). A failing check passes by hand only with --because and the maker's own typed words, said after they were shown it (--maker-said "<their whole message>", makersaid.mjs), shown in status as "passed by hand"; a gate never does
 //   node scripts/project.mjs undo <stage> [folder]
 //   node scripts/project.mjs log [folder] --views 12000 --ctr 6.1 --retention 54 [--earned 42] [--note "..."]   record results (measure, money)
 //   node scripts/project.mjs pick <what> <value> [folder] [--yes]   remember a choice: look, director, hook, thumb, music, voice, title, method, study (any word);
@@ -230,7 +230,12 @@ if (cmd === 'done' || cmd === 'undo') {
   p.done = p.done || {}; if (cmd === 'done') p.done[k] = new Date().toISOString().slice(0, 10); else delete p.done[k];
   if (cmd === 'done' && o.because === true) { console.error('Say why, in words: --because "the maker checked the sources by hand"'); process.exit(1); }
   p.because = p.because || {}; if (cmd === 'done' && o.because) { // the reason a hand mark passes a failing check: the maker's own logged yes to it (F8), counted with the overrides
-    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: Date.now() - 864e5 });
+    const now = states(d, k).find(s => s.k === k), asked = (p.askedBecause || {})[k]; // F8: the yes is said after the maker was shown what fails and why
+    if (!o['maker-said'] || o['maker-said'] === true || !asked || asked.because !== String(o.because)) {
+      p.askedBecause = { ...(p.askedBecause || {}), [k]: { ms: Date.now(), because: String(o.because) } }; delete p.done[k]; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+      console.error(`Show the maker this: ${k} ${now && now.state !== 'done' ? `fails (${now.note})` : 'is marked by hand'}, and it would pass by hand because "${o.because}". On their yes, run the same command with --maker-said "<their whole answer>".`); process.exit(2);
+    }
+    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: asked.ms - 1000 }); delete p.askedBecause[k];
     p.because[k] = String(o.because); p.overrides = [...(p.overrides || []), { date: p.done[k], stage: k, by: 'project.mjs done --because', because: String(o.because), said: yes.said }];
     fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${p.done[k]} ${k} (project.mjs done --because): ${o.because}; the maker said "${yes.said}"\n`);
   } else delete p.because[k];

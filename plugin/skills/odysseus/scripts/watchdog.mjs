@@ -7,7 +7,7 @@
 //   node scripts/watchdog.mjs verdict <stage> <folder> --approve           the watchdog's yes (only on a clean, fresh review)
 //       --force --because "..." --maker-said "<their words>" skips the notes, flags, UNCHECKED and second-opinion stops; the reason and the
 //       maker's words are logged (watchdog/overrides.md). F8: a check that did not run (UNCHECKED) also needs --maker-said, the maker's logged
-//       yes to going without it, and a second opinion counts only from critic.mjs run's record or a person the maker names (makersaid.mjs)
+//       yes to going without it, and a second opinion counts only from critic.mjs run's record backed by the model's own session log, or a person the maker names (makersaid.mjs)
 //   node scripts/watchdog.mjs verdict <stage> <folder> --back "notes"      sent back to that stage's agent with the notes
 //   node scripts/watchdog.mjs second <stage> <folder>                       the blind brief for a second reviewer (written by review for edit, finish, package)
 //   node scripts/watchdog.mjs log <folder>                                 every verdict so far
@@ -17,7 +17,7 @@
 // and feeds Megamind: the yes commits the stage's tray into memory (guides/megamind.md).
 // A cut or an export also needs the second opinion (watchdog/<stage>-second.md: SECOND VERDICT: agree, signed, quoting a timestamp or a line).
 import { sentBack } from './oversee.mjs';
-import { needYes, ledger, RUNS, sha } from './makersaid.mjs';
+import { needYes, sha, hostWrote } from './makersaid.mjs';
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -233,13 +233,17 @@ function second(k, d) {
 if (cmd === 'second') { const k = pos[0]; if (!k) usage(); const d = find(pos[1]); second(k, d); process.exit(0); }
 if (cmd === 'review') { if (!pos[0]) usage(); review(pos[0], pos[1]); }
 
-// F8: who gave the second opinion. A model's counts only when critic.mjs run recorded it (<brain>/critic-runs.jsonl, which no tool
-// may write) for this page and this film; a person's only when the maker's own logged words name them. A hand-typed "Signed:" is neither.
+// F8: who gave the second opinion. A model's counts only when critic.mjs run recorded it for this page and this film
+// (watchdog/<stage>-critic-run.json) and the model's own host kept the session with that review in it; a person's only when the
+// maker's own typed words name them. A hand-typed "Signed:" line, or a record with no session behind it, is neither.
 function secondFrom(d, k, sf, page, w) {
   const dir = path.join(d, k === 'edit' ? 'edit' : 'out'), films = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => VIDEO.test(f) && !/thumb|cover/i.test(f)).map(f => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs) : [], film = films[0];
-  const runs = ledger(RUNS()).rows.filter(r => r.project === path.resolve(d) && r.stage === k);
-  const run = runs.reverse().find(r => r.page === sha(sf) && (!film || r.film === sha(film)));
-  if (run) return { by: run.who, run: run.at };
+  let run = null; try { run = JSON.parse(fs.readFileSync(path.join(d, 'watchdog', k + '-critic-run.json'), 'utf8')); } catch {}
+  const runs = run ? [run] : [];
+  if (run && run.page === sha(sf) && (!film || run.film === sha(film))) {
+    if (hostWrote(run.tool, run.session, run.review)) return { by: run.who, run: run.at, binary: run.binary, version: run.version, session: run.session };
+    console.error(`The critic's record names ${run.tool} session ${run.session || '(none)'}, but ${run.tool}'s own session log does not hold that review: run the critic again (node scripts/critic.mjs run ${k} ${d}). A record with no session behind it is not a second opinion.`); return null;
+  }
   const by = (page.match(/^By:\s*(\S.*)$/m) || [])[1];
   if (by) { const said = o['maker-said']; if (said && said !== true && String(said).toLowerCase().includes(by.trim().toLowerCase())) { const y = needYes(said, '', { since: w.reviewed - 1000 }); return { by: by.trim(), person: true, makerSaid: y }; }
     console.error(`The second opinion says it is by ${by.trim()}, a person: that counts only on the maker's own words naming them (--maker-said "<their words, with ${by.trim()}'s name>"), since anyone can type a By: line.`); return null; }
