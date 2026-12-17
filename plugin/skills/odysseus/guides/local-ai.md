@@ -213,7 +213,9 @@ It refuses, before anything runs:
 
 Check the new face on every shot with `face.mjs`, and label the film as AI-altered where the platform asks (guides/rights.md, "AI labels").
 
-Built from: [garycaogan/gary-mv-swap](https://github.com/garycaogan/gary-mv-swap) (MIT), shot-by-shot recasting with a cost report.
+**Every replaced shot is accepted or rejected, with its reason.** The swap starts `replace-log.json` in the project, one row a shot. Watch each shot against the reference face (`face.mjs` helps), then `node scripts/replacelog.mjs mark <project> 03 accept "face and hands hold, moves match"` or `mark <project> 04 reject "eyes drift at 7.2 s" --then retake` (retake, cut, or keep the original shot). `replacelog.mjs check` refuses a shot not decided, a verdict with no reason and a rejection with no next step; the watchdog runs it on the make, edit and finish stages, and holds the film until every shot is decided. A new swap of the same clip keeps the verdicts of shots that did not move.
+
+Built from: [garycaogan/gary-mv-swap](https://github.com/garycaogan/gary-mv-swap) (MIT), shot-by-shot recasting with a cost report. Idea only, the accept-or-reject log: [lshhhhhhh/ai-school-op](https://github.com/lshhhhhhh/ai-school-op) (its source is a copyrighted anime opening: none of its footage or code is used).
 
 **A clean room plate for a recast** (the maker's own or licensed footage only; from scenario-labs/skills, MIT). Edit the clip's own first frame: remove the person, keep the walls, floor, window, camera and light, and keep the frame's exact pixel size. Lay the plate over the frame (`ffmpeg -i frame.png -i plate.png -filter_complex "[0][1]blend=all_mode=average" check.png`): edges must line up within a few pixels. Never paint the new person into the plate, and never use a plate shot from another angle: the person is drawn at the clip's scale and the proportions break. Name fragile details in the prompt (hair length and how it hangs, gloves, jewellery), or they drift. Any change to the room re-renders the person, so it means new takes. After laying the song back, measure its offset against the movement; one test was off by tens of milliseconds.
 ## Singing voices
@@ -322,6 +324,22 @@ A Mac with Apple silicon runs ComfyUI and stable-diffusion.cpp directly, slower 
 
 Built from: [neuregex/freefield](https://github.com/neuregex/freefield) (MIT), rent, run and stop in one flow; [LJMStark/Colab-Tools](https://github.com/LJMStark/Colab-Tools) (MIT), cost per clip; ideas only: [mini-yifan/open-source-video-gen-skill](https://github.com/mini-yifan/open-source-video-gen-skill), [caru-ini/modal-comfyui](https://github.com/caru-ini/modal-comfyui), [runpod-workers/worker-comfyui](https://github.com/runpod-workers/worker-comfyui) (AGPL-3.0).
 
+## Rented long video models
+
+Two open models make a minute of video in one go, too big for a home card. Both are **off by default**, priced before any spend, and only for a film whose whole frame comes from a video model (`"pipeline": "ai"`): a film built in Blender or three.js never uses one.
+
+| Route | Licence | GPU to rent | What it makes |
+|---|---|---|---|
+| Helios (PKU-YuanGroup) | Apache-2.0 | one H100 80 GB (group offloading fits about 6 GB, far slower) | minute-long clips, about 19.5 frames a second of generation on one H100 |
+| MovieRoll (Tencent Hunyuan) | Tencent Hunyuan Community License | a 48 GB card (12 GB+ with its auto memory mode), 32 GB of host memory | up to a minute at 864x480, 24 fps |
+
+MovieRoll's licence **does not apply in the European Union, the United Kingdom or South Korea**; a service with over 100 million monthly users needs Tencent's own licence; its outputs may not be used to train other models; its acceptable use policy applies. The route asks where the maker is and refuses those places.
+
+1. **Turn it on:** the maker says yes, then `"rented_video": ["helios"]` goes in project.json.
+2. **Price it:** `node scripts/rentvideo.mjs quote helios --project . --minutes 2 --rate <the provider's price an hour>` gives the GPU, the rough price a minute of video and the total with half an hour of setup. MovieRoll states no generation time, so its first quote is a pilot of one 10 s clip; quote again with `--measured` (GPU seconds per second of video) from the pilot.
+3. **Spend only after a yes:** `spend.mjs --check` on the total, then run it the way "No graphics card" above says: the provider's own page, the batch with its stop command on the end, `spend.mjs --add` after.
+
+Built from: [PKU-YuanGroup/Helios](https://github.com/PKU-YuanGroup/Helios) (Apache-2.0) and [Tencent-Hunyuan/MovieRoll](https://github.com/Tencent-Hunyuan/MovieRoll) (Tencent Hunyuan Community License, run as a tool, never copied).
 ## What it does not fix
 
 Local models drift faces and props like paid ones, and an 8 GB card limits length and resolution. A recurring character needs its LoRA (above, "Character LoRA"); keep the start still and the seed of each approved take, and check every frame.

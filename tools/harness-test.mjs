@@ -3085,5 +3085,22 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   refuse('pathtrace wrap: a page that is not a film is refused in one line', /is not a film page/, PT, 'wrap', path.join(dir, 'plain page.html'));
   T('pathtrace wrap: the render line has the film\'s own frame rate and size and a FILM_GPU form for this shell', () => { const q = spawnSync(process.execPath, [PT, 'wrap', path.join(dir, 'heart', 'film.html'), '--samples', '16'], { encoding: 'utf8' }), t = q.stdout; return q.status === 0 && /--fps \d+ --shape \d+x\d+/.test(t) && (process.platform === 'win32' ? /\$env:FILM_GPU = '1'; node/.test(t) && /set FILM_GPU=1 && node/.test(t) : /FILM_GPU=1 node/.test(t)) });
 }
-fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+{ // unskip (theme/unskip): hand pixel editors round trip, the per-shot replace log, rented long video models
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const U = path.join(root, "unskip 'test'"); fs.mkdirSync(path.join(U, 'proj'), { recursive: true });
+  const go = (script, ...a) => { const q = spawnSync(process.execPath, [S(script), ...a], { encoding: 'utf8' }); return { code: q.status, out: (q.stdout || '') + (q.stderr || '') }; };
+  spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=32x32:r=12:d=1', '-vf', 'scale=128:128:flags=neighbor,format=yuv420p', '-c:v', 'libx264', '-crf', '0', path.join(U, 'walk.mp4')]);
+  const E = path.join(U, 'edit');
+  T('handoff out: the frames at true pixel size with a record', () => /12 frames, 32x32/.test(go('sprites.mjs', 'handoff', 'out', path.join(U, 'walk.mp4'), '--out', E, '--scale', '4').out) && fs.existsSync(path.join(E, 'handoff.json')));
+  spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:s=32x32', '-frames:v', '1', path.join(E, 'frame-0003.png')]);
+  T('handoff in: refused without the hand edit in the rights sheet', () => { const o = go('sprites.mjs', 'handoff', 'in', E, '--out', path.join(U, 'part.mp4'), '--project', path.join(U, 'proj')); return o.code === 2 && /no row for the hand edit/.test(o.out); });
+  fs.writeFileSync(path.join(U, 'proj', 'rights.md'), '- Frames touched up by hand in pixelorama (edit): the maker\'s own edit\n');
+  T('handoff in: one frame edited, back at 4x and the same count', () => /1 of 12 frames edited by hand, back at 4x/.test(go('sprites.mjs', 'handoff', 'in', E, '--out', path.join(U, 'part.mp4'), '--project', path.join(U, 'proj')).out) && /128,128,12/.test(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=width,height,nb_read_frames', '-of', 'csv=p=0', path.join(U, 'part.mp4')], { encoding: 'utf8' }).stdout));
+  spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:s=40x32', '-frames:v', '1', path.join(E, 'frame-0005.png')]);
+  T('handoff in: a frame of another size is refused', () => /frame-0005\.png is 40x32/.test(go('sprites.mjs', 'handoff', 'in', E, '--out', path.join(U, 'part.mp4'), '--project', path.join(U, 'proj')).out));
+  run('replacelog test: every replaced shot accepted or rejected with its reason', /replacelog self-test: ok/, S('replacelog.mjs'), 'test');
+  T('replacelog check: an undecided shot holds the film (exit 2)', () => { fs.writeFileSync(path.join(U, 'swap-report.json'), JSON.stringify({ clip: 'dance.mp4', who: 'Dee', shots: [{ shot: '01', from: 0, to: 2 }] })); go('replacelog.mjs', 'init', path.join(U, 'proj'), '--from', path.join(U, 'swap-report.json')); const o = go('replacelog.mjs', 'check', path.join(U, 'proj')); return o.code === 2 && /1 open/.test(o.out); });
+  run('rentvideo test: off by default, never for Blender or three.js films, priced a minute', /rentvideo self-test: ok/, S('rentvideo.mjs'), 'test');
+  T('coverage: the six finds the maker brought back are built, each with why', () => { const rows = JSON.parse(fs.readFileSync(new URL('../data/coverage.json', import.meta.url), 'utf8')).rows; return ['Orama-Interactive/Pixelorama', 'LibreSprite/LibreSprite', 'PixiEditor/PixiEditor', 'lshhhhhhh/ai-school-op', 'PKU-YuanGroup/Helios', 'Tencent-Hunyuan/MovieRoll'].every(r => { const x = rows.find(y => y.repo === r); return x && x.status === 'built' && x.abilities.length && /bring all 6 back/.test(x.unskipped); }); });
+}fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

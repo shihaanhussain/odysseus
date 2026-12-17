@@ -4,8 +4,11 @@
 //   node scripts/sprites.mjs slice sheet.png --size 32x32 --out frames/          a sheet cut back into frames, to animate in a film
 //   node scripts/sprites.mjs voxel art.png --out art.obj [--depth 1]             pixel art raised into blocks, one cube per solid pixel, with its colours
 //   node scripts/sprites.mjs iso tile.png --out tile-iso.png                     a square top-down tile turned into an isometric (2:1) diamond
+//   node scripts/sprites.mjs handoff out clip.mp4 --out edit/ [--scale 4]        frames out to a hand pixel editor at true pixel size, with a record
+//   node scripts/sprites.mjs handoff in edit/ --out part.mp4 --project <folder>   back in: same count and size, a rights row, the part made again
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -58,11 +61,52 @@ function iso(o) {
   ff('-i', pic, '-vf', 'format=rgba,rotate=PI/4:ow=hypot(iw\\,ih):oh=ow:c=none,scale=iw:ih/2:flags=neighbor', '-frames:v', '1', out);
   const { w, h } = size(out); console.log(`isometric tile: ${w}x${h} (2:1 diamond): ${path.resolve(out)}`);
 }
+// a round trip through a hand pixel editor (Pixelorama, LibreSprite, PixiEditor; guides/game.md, "Touching up frames by hand"):
+// out writes the frames at their true pixel size with a record of them; in checks what came back and makes the film part again
+const EDITORS = ['pixelorama', 'libresprite', 'pixieditor'];
+const hash = f => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+const pics = dir => fs.readdirSync(dir).filter(f => /\.png$/i.test(f)).sort(natural);
+function handoff(o) {
+  const way = o._[1], src = o._[2], use = 'node scripts/sprites.mjs handoff out <clip.mp4 | frames folder> --out edit/ [--scale 4] [--editor pixelorama|libresprite|pixieditor]   then   handoff in edit/ --out part.mp4 [--project <folder>]';
+  if (way === 'out') {
+    if (!src || !fs.existsSync(src) || !o.out) throw Error(use);
+    const out = o.out, scale = Number(o.scale || 1), editor = String(o.editor || 'pixelorama').toLowerCase();
+    if (!EDITORS.includes(editor)) throw Error(`--editor is one of ${EDITORS.join(', ')}`);
+    if (!(scale >= 1 && Number.isInteger(scale))) throw Error('--scale is a whole number: how many screen pixels one art pixel takes in the source (4 for art shown at 4x)');
+    if (fs.existsSync(out) && fs.readdirSync(out).length) throw Error(`${out} is not empty: hand off into a new folder`);
+    fs.mkdirSync(out, { recursive: true });
+    let fps = Number(o.fps || 12);
+    if (fs.statSync(src).isDirectory()) { pics(src).forEach((f, i) => ff('-i', path.join(src, f), '-vf', `scale=iw/${scale}:ih/${scale}:flags=neighbor`, path.join(out, `frame-${String(i + 1).padStart(4, '0')}.png`))); }
+    else { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', src], { encoding: 'utf8' }).stdout.trim().split('/'); if (+r[0]) fps = +r[0] / (+r[1] || 1);
+      ff('-i', src, '-vf', `scale=iw/${scale}:ih/${scale}:flags=neighbor`, '-fps_mode', 'passthrough', path.join(out, 'frame-%04d.png')); }
+    const files = pics(out); if (!files.length) throw Error(`No frames came out of ${src}`);
+    const { w, h } = size(path.join(out, files[0]));
+    fs.writeFileSync(path.join(out, 'handoff.json'), JSON.stringify({ source: path.resolve(src), editor, fps, scale, w, h, files, hashes: files.map(f => hash(path.join(out, f))), at: new Date().toISOString() }, null, 1));
+    console.log(`${files.length} frames, ${w}x${h} (1 art pixel = 1 pixel), ${fps} fps: ${path.resolve(out)}\nOpen them in ${editor} (guides/game.md, "Touching up frames by hand"), edit, and export PNG frames over the same files, same size and count.\nThen: node scripts/sprites.mjs handoff in ${out} --out part.mp4 --project <folder>`);
+    return;
+  }
+  if (way === 'in') {
+    if (!src || !fs.existsSync(path.join(src, 'handoff.json')) || !o.out) throw Error(use);
+    const H = JSON.parse(fs.readFileSync(path.join(src, 'handoff.json'), 'utf8')), files = pics(src), bad = [];
+    if (files.length !== H.files.length) bad.push(`${files.length} frames came back, ${H.files.length} went out: export every frame, and only those (a layer or a preview exported as a frame breaks the timing)`);
+    files.forEach(f => { const s = size(path.join(src, f)); if (s.w !== H.w || s.h !== H.h) bad.push(`${f} is ${s.w}x${s.h}, the frames are ${H.w}x${H.h}: export at 100 %, no canvas resize`); });
+    if (o.project) { const r = path.join(o.project, 'rights.md'), t = fs.existsSync(r) ? fs.readFileSync(r, 'utf8') : ''; if (!new RegExp(H.editor, 'i').test(t)) bad.push(`${r} has no row for the hand edit: add "- Frames touched up by hand in ${H.editor} (${path.basename(src)}): the maker's own edit, the editor's licence covers its output"`); }
+    else bad.push('--project <folder> is needed: the hand edit goes in its rights sheet');
+    if (bad.length) { console.log('Not taken back:\n- ' + bad.join('\n- ')); process.exitCode = 2; return; }
+    const changed = files.filter((f, i) => hash(path.join(src, f)) !== H.hashes[i]).length;
+    const list = path.join(src, 'frames.txt'); fs.writeFileSync(list, files.map(f => `file '${path.join(path.resolve(src), f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'\nduration ${1 / H.fps}`).join('\n') + '\n');
+    if (/\.(mp4|mov|webm)$/i.test(o.out)) ff('-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=iw*${H.scale}:ih*${H.scale}:flags=neighbor,format=yuv420p`, '-r', String(H.fps), '-frames:v', String(files.length), o.out);
+    else { fs.mkdirSync(o.out, { recursive: true }); files.forEach((f, i) => ff('-i', path.join(src, f), '-vf', `scale=iw*${H.scale}:ih*${H.scale}:flags=neighbor`, path.join(o.out, `frame-${String(i + 1).padStart(4, '0')}.png`))); }
+    console.log(`${changed} of ${files.length} frames edited by hand${changed ? '' : ' (none changed: was the export saved over the frames?)'}, back at ${H.scale}x, ${H.fps} fps: ${path.resolve(o.out)}`);
+    return;
+  }
+  throw Error(use);
+}
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const o = opts(process.argv.slice(2)), c = o._[0];
-    if (c === 'sheet') sheet(o); else if (c === 'slice') slice(o); else if (c === 'voxel') voxel(o); else if (c === 'iso') iso(o);
-    else throw Error('Use sheet, slice, voxel or iso (node scripts/sprites.mjs sheet <frames folder> --cols 8)');
+    if (c === 'sheet') sheet(o); else if (c === 'slice') slice(o); else if (c === 'voxel') voxel(o); else if (c === 'iso') iso(o); else if (c === 'handoff') handoff(o);
+    else throw Error('Use sheet, slice, voxel, iso or handoff (node scripts/sprites.mjs sheet <frames folder> --cols 8)');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }

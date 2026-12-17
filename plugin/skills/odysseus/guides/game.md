@@ -145,9 +145,29 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Sprite sheets:** `node scripts/sprites.mjs sheet <frames> --cols 8` packs animation frames into one sheet with a map of where each frame sits (for an engine or a web page). `slice sheet.png --size 32x32` cuts a sheet back into frames to animate in a film. Scale pixel art up with nearest-neighbour so the pixels stay sharp.
 - **Voxels:** `node scripts/sprites.mjs voxel art.png` raises pixel art into a 3D model, one block per solid pixel, with its colours. Light it and move the camera around it in Blender (guides/blender.md).
 - **Isometric tiles:** `node scripts/sprites.mjs iso tile.png` turns a square top-down tile into the 2:1 diamond of city-builder and strategy games, for sets built from tiles.
-- **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
+- **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film; to touch up frames Odysseus made, see "Touching up frames by hand" below.
 - **Sprite sheet import:** set the pivot to the effect's anchor (feet, muzzle, point of impact), use nearest-neighbour filtering with no compression, and play at the sheet's own frame rate. Ready-made pixel effects with acts and Aseprite-style sheets: `guides/tools/pixelfx.md`. From pixelfx (MIT).
 
+### Touching up frames by hand (Pixelorama, LibreSprite, PixiEditor)
+
+Some fixes are faster by hand than by another render: a stray pixel on a walk cycle, an eye that blinks a frame late, a sword that clips the arm for two frames. Three free editors do it. Odysseus never installs them: the maker downloads one from its own page, and only that page.
+
+| Editor | Licence | Use it when | Get it |
+|---|---|---|---|
+| Pixelorama | MIT | animation first: a timeline, onion skin, tile maps; runs on Windows, Mac, Linux and in a browser tab | github.com/Orama-Interactive/Pixelorama releases, itch.io or Steam |
+| LibreSprite | GPL-2.0 | the maker knows Aseprite: it grew from Aseprite's last free version, with the same layers, frames and sprite sheets | github.com/LibreSprite/LibreSprite releases |
+| PixiEditor | LGPL-3.0 | frames with many layers or a vector part, on Windows, Mac or Linux | pixieditor.net, Steam or the Microsoft Store |
+
+All three are run as installed programs and never copied into Odysseus (LibreSprite is GPL, PixiEditor LGPL): the maker's frames go out as PNGs and come back as PNGs, and an editor's licence never reaches the film.
+
+The round trip, checked both ways:
+
+1. **Out:** `node scripts/sprites.mjs handoff out walk.mp4 --out edit/ --scale 4 --editor pixelorama` writes every frame at its true pixel size (art shown at 4x comes out 1 art pixel = 1 pixel) and `edit/handoff.json`: the count, the size, the frame rate and a fingerprint of each frame. A frames folder works in place of a clip.
+2. **Edit:** open the frames in the editor (Pixelorama: File, Import, the PNGs as frames; LibreSprite and PixiEditor: open the first frame as a sequence), fix only what is wrong, and export PNG frames over the same files at 100 %, no canvas resize, nothing added.
+3. **Rights:** one row in the project's rights.md, `- Frames touched up by hand in pixelorama (edit): the maker's own edit, the editor's licence covers its output`.
+4. **In:** `node scripts/sprites.mjs handoff in edit/ --out part.mp4 --project <folder>` refuses a different frame count, a frame of another size and a missing rights row; it says how many frames were changed, scales back with nearest-neighbour so the pixels stay sharp, and plays them at the frame rate they went out with. Then the part goes through the same checks as any other (`framegate.mjs`, `motioncheck.mjs`).
+
+Built from: [Orama-Interactive/Pixelorama](https://github.com/Orama-Interactive/Pixelorama) (MIT), [LibreSprite/LibreSprite](https://github.com/LibreSprite/LibreSprite) (GPL-2.0, run as a tool, never copied) and [PixiEditor/PixiEditor](https://github.com/PixiEditor/PixiEditor) (LGPL-3.0, run as a tool).
 ### Pixel pictures from an image model
 
 From pixelcore (MIT). Words alone pull in the model's average pixel art: soft glows, airbrushed gradients, the wrong pixel size.

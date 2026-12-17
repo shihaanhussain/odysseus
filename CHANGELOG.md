@@ -1,5 +1,12 @@
 # Changelog
 
+## UNRELEASED-UNSKIP
+
+Six finds that were "skipped" in data/coverage.json, brought back and built at the maker's word ("bring all 6 back, without leaving anything"). Each row now says why it came back.
+
+- **Touching up frames by hand** (`guides/game.md`, `sprites.mjs handoff`): Pixelorama (MIT), LibreSprite (GPL-2.0) and PixiEditor (LGPL-3.0), when to use each and where to get it, run as the maker's own installed programs and never copied in. `sprites.mjs handoff out` writes a clip's or a folder's frames at their true pixel size with a record (count, size, frame rate, a fingerprint a frame); `handoff in` refuses a different count, a frame of another size and a project with no rights row for the hand edit, says how many frames changed, and makes the part again at its scale and frame rate.
+- **The per-shot replace log** (`replacelog.mjs`, `guides/local-ai.md`, "Recast a person"): every shot `local.mjs swap` replaced is accepted or rejected by eye with its reason, and a rejected shot says what happens to it (retake, cut or the original). The swap starts the log in the project; the watchdog runs `replacelog.mjs check` on the make, edit and finish stages and holds the film while a shot is undecided. Our own code from an idea in ai-school-op, whose copyrighted anime footage is never used.
+- **Rented long video models** (`rentvideo.mjs`, `guides/local-ai.md`): Helios (Apache-2.0, one H100 80 GB) and MovieRoll (Tencent Hunyuan Community License, a 48 GB card), both off by default: a project turns one on by name, only when its whole frame comes from a video model, never for a film built in Blender or three.js. `rentvideo.mjs quote` gives the GPU, a rough price a minute of video and the `spend.mjs --check` line before any spend; MovieRoll asks where the maker is and refuses the EU, UK and South Korea, where its licence does not apply, and starts with a priced pilot because its README states no generation time.
 ## 3.119.0
 
 - **Grow the channel, the whole road after posting** (the grow theme: all 101 finds built, plus 2 moved from lipsync). Every tool is free and works without a key; paid engines are opt-in plug-ins that show their price first, and nothing posts, sends or signs in.

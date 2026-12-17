@@ -434,6 +434,7 @@ async function swap(o) {
   joinParts(parts, work, out, clip, dur);
   const gpu = report.reduce((x, r) => x + r.seconds_on_card, 0);
   fs.writeFileSync(path.join(work, 'swap-report.json'), JSON.stringify({ clip: path.resolve(clip), who: o.who, as: o.as || null, template: name, shots: report, seconds_on_card: gpu }, null, 2));
+  { const RL = await import('./replacelog.mjs'); RL.init(o.project, path.join(work, 'swap-report.json')); console.log(`replace log: ${report.length} shots to accept or reject, each with its reason, in ${path.join(o.project, 'replace-log.json')} (node scripts/replacelog.mjs mark ${o.project} 01 accept "<what you saw>"); the watchdog holds the film until every shot is decided`); }
   console.log(`recast film: ${path.resolve(out)} (${dur.toFixed(1)} s, the original sound kept)\ncost: ${gpu} s on the graphics card for ${shots.length} shots, no credits (${path.join(work, 'swap-report.json')})\nCheck the new face in every shot: node scripts/face.mjs ${o.image} ${out}. Label the film as AI-altered where the platform asks.`);
 }
 
