@@ -1,5 +1,13 @@
 # Changelog
 
+## UNRELEASED-REACH
+
+- **Pictures and 3D are checked like scripts** (`artcheck.mjs`, from a project chat's gap report): whatever tool made them (Magnific, an image model, Blender, a download), the watchdog measures them at look and make and refuses what fails.
+  - Character sheets: three panels (two for the face picture), on grey, the face against the reference photos through face.mjs, and the outfit locked with the maker's own words (`artcheck.mjs lock`). Unlocked is a note at look and refused at make; an Outfit line, Colours line or sheet picture changed after the lock is refused.
+  - Plates and set paintings: cover the frame without being blown up, no border, rounded frame or lens ring, named for a location card and close to that card's wide picture in colour and light, and a rights row with a licence or the tool that made it.
+  - 3D models (glTF and OBJ read directly, FBX, .blend and the rest through headless Blender): height in metres (centimetre models caught, a cast character held to its sheet), standing on the ground, open and non-manifold edges flagged (refused with `--watertight`), a skin and bones for a moving character, triangles inside the route's budget from guides/game.md (Roblox meshes 20,000).
+- **The skill is used for every production step**: the description now names character sheets, set paintings and plates, 3D builds, rigging and pictures made in any tool, and fits the 1,024-character limit (it was 1,201).
+- **Every project carries its own rule**: `project.mjs new` writes a marked block into the project's CLAUDE.md (use Odysseus for everything here, ask how soon and never set a date, send gaps to the Odysseus CEO chat); `project.mjs rules <folder>` adds it to an existing project. A CLAUDE.md the maker wrote is never overwritten: the block is appended once.
 ## 3.119.0
 
 - **Grow the channel, the whole road after posting** (the grow theme: all 101 finds built, plus 2 moved from lipsync). Every tool is free and works without a key; paid engines are opt-in plug-ins that show their price first, and nothing posts, sends or signs in.

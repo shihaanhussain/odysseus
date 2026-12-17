@@ -295,6 +295,18 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'cat brief', '--in', root], { cwd: root, encoding: 'utf8' }), cat = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1];
   if (cat) fs.writeFileSync(path.join(cat.trim(), 'brief.md'), 'A short for cat owners.\n\n**Who:** cat owners (guess)\n');
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
+  { // reach (theme/reach): the picture and 3D checks, the project's own rules file, a trigger for every production step
+    run('artcheck: sheets, plates and models measured, the outfit lock, borders and rings, metres, ground, rig and budget', /artcheck self-test: ok/, S('artcheck.mjs'), 'test');
+    const cm = cat ? path.join(cat.trim(), 'CLAUDE.md') : null, ct = cm && fs.existsSync(cm) ? fs.readFileSync(cm, 'utf8') : '';
+    const okRules = /odysseus:project-rules/.test(ct) && /Use Odysseus for everything here/.test(ct) && /never set a date/.test(ct) && /Odysseus CEO chat/.test(ct);
+    if (!okRules) bad++; console.log((okRules ? 'ok  ' : 'FAIL') + ' project new writes the project rules into CLAUDE.md');
+    const own = path.join(root, 'own-rules'); fs.mkdirSync(own, { recursive: true }); fs.writeFileSync(path.join(own, 'CLAUDE.md'), '# My own rules\nKeep it short.\n');
+    spawnSync(process.execPath, [S('project.mjs'), 'rules', own], { encoding: 'utf8' }); spawnSync(process.execPath, [S('project.mjs'), 'rules', own], { encoding: 'utf8' });
+    const ot = fs.readFileSync(path.join(own, 'CLAUDE.md'), 'utf8'), okOwn = ot.startsWith('# My own rules\nKeep it short.\n') && ot.split('<!-- odysseus:project-rules -->').length === 2;
+    if (!okOwn) bad++; console.log((okOwn ? 'ok  ' : 'FAIL') + " project rules: the maker's own CLAUDE.md is kept and the block is appended once");
+    const desc = ((fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8').match(/^description: (.*)$/m) || [])[1] || ''), okDesc = desc.length > 0 && desc.length <= 1024 && /rigging/.test(desc) && /set paintings/.test(desc) && /Magnific/.test(desc) && !/: /.test(desc);
+    if (!okDesc) bad++; console.log((okDesc ? 'ok  ' : 'FAIL') + ` the skill description covers every production step within 1024 characters (${desc.length})`);
+  }
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
 if (/\bsubtitles\b/.test(String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout))) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');

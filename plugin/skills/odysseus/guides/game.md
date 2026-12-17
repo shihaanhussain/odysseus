@@ -62,7 +62,9 @@ Always import a 1 m reference cube with the first export, and check the scale, t
 
 ## Check a model in Blender before export
 
-Run this through the Blender connector, with the model selected. It prints what would break in the engine:
+Outside Blender, on the exported file: `node scripts/artcheck.mjs model <model.glb|obj|fbx|blend> --route game|mobile|web|roblox|film --kind character|prop|vehicle|level|tree [--distance close|far] [--height 1.8] [--rig]` measures the height in metres (a model 170 units tall reads as centimetres), the lowest point against the ground, open and non-manifold edges (flagged; refused with `--watertight`), the skin and bones a moving character needs, and the triangles against the budgets above (a Roblox mesh takes 20,000 at most). glTF and OBJ are read directly; other formats go through headless Blender. On a project folder it checks every model in make/models, models and assets, holding a model named for a cast character to that sheet's height and asking for its rig; the watchdog runs it at make.
+
+Inside Blender, run this through the Blender connector, with the model selected. It prints what would break in the engine:
 
 ```python
 import bpy, bmesh

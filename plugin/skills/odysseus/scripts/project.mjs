@@ -6,6 +6,7 @@
 //   node scripts/project.mjs ask                     the same questions (the name 2.39.0 used); --after and --where also work
 //   node scripts/project.mjs road [folder] [--add crew,locations] [--skip screen --why "..."] [--back <stages>]   which stages this project needs
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
+//   node scripts/project.mjs rules <folder>          add the project rules block to its CLAUDE.md (once; the maker's own text is kept)
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder] [--because "..."]   mark a stage done by hand (stages with no file to read: publish, promote, measure;
 //        make, edit and sound once their checks pass). A failing check passes by hand only with --because, shown in status as "passed by hand"; a gate never does
@@ -174,6 +175,15 @@ if (cmd === 'questions' || cmd === 'ask') {
 }
 
 // ---- new
+// the project's own rule for any assistant that opens its folder: a marked block in CLAUDE.md, added once, never over the maker's own words
+const RULES_MARK = '<!-- odysseus:project-rules -->';
+function projectRules(d) {
+  const f = path.join(d, 'CLAUDE.md'), had = fs.existsSync(f), t = had ? fs.readFileSync(f, 'utf8') : '';
+  if (t.includes(RULES_MARK)) return 'kept';
+  const block = `${RULES_MARK}\n## Odysseus project rules\n\n- Use Odysseus for everything here: every step, picture, 3D build, rig, set painting and video, whatever tool makes it (Magnific included).\n- Ask the maker how soon they want it; never set a date yourself.\n- Send any gap you find in Odysseus to the Odysseus CEO chat.\n${RULES_MARK.replace('rules', 'rules end')}\n`;
+  fs.writeFileSync(f, had ? t.replace(/\s*$/, '\n\n') + block : block); return had ? 'appended' : 'written';
+}
+if (cmd === 'rules') { const d = path.resolve(rest[0] || '.'); if (!fs.existsSync(d)) { console.error(`${S('project.mjs')} rules <project folder>`); process.exit(1); } console.log(`CLAUDE.md in ${d}: project rules ${projectRules(d)}.`); process.exit(0); }
 if (cmd === 'new') {
   const title = rest.join(' ').trim();
   if (!title) { console.error(`${S('project.mjs')} new "title" [--for shorts] [--post YYYY-MM-DD]`); process.exit(1); }
@@ -185,6 +195,7 @@ if (cmd === 'new') {
   for (const sub of ['board', 'assets', 'make', 'edit', 'sound', 'out']) fs.mkdirSync(path.join(d, sub), { recursive: true });
   const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: o.post && o.post !== true ? String(o.post) : '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), done: {}, results: [] };
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  projectRules(d);
   run('brief.mjs', ['--brief', path.join(d, 'brief.md')]);
   // the intake answers (project.mjs questions) go straight into the brief, so stage 0 is never asked twice
   const ans = k => { const v = o[k] ?? (k === 'will' ? o.after : undefined); return v && v !== true ? String(v).trim() : ''; }; // --after: the 2.39.0 name for --will

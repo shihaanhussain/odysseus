@@ -119,7 +119,9 @@ The failure to look for: a near-photo concept painting with hair and beard drawn
 
 ## 4. Check before you make the next shot
 
-Put the reference and one frame of every second side by side and look at them together:
+First the sheet itself, whatever tool drew it (Magnific, an image model, Blender, a hand drawing): `node scripts/artcheck.mjs sheet <project>` counts the panels (three on sheet.*, two on face.*), refuses white, puts the sheet's face beside the reference photos (cast/<id>-<name>/refs/, or refs/ files named with the ID) through face.mjs, and holds the outfit: once the maker says yes to the sheet, `node scripts/artcheck.mjs lock <project> <id> --yes "<their words>"` records the Outfit and Colours lines and the sheet picture, and any change after that is refused until they say yes again. The watchdog runs it at look (unlocked is a note) and at make (unlocked is refused).
+
+Then the shots. Put the reference and one frame of every second side by side and look at them together:
 
 ```sh
 ffmpeg -i film.mp4 -vf "fps=1,scale=-2:360,tile=8x2" -frames:v 1 frames.jpg
