@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // What a project has spent on paid tools, against a cap the maker set. Run --check before every paid call: it says the total
 // so far and stops the call when it would go over the cap. Each unit (credits, dollars, Fish credits...) has its own total.
-//   node scripts/spend.mjs <project> --cap 2000 [--unit credits]          the maker's limit for this project
+//   node scripts/spend.mjs <project> --cap 2000 [--unit credits] [--said "..."]   the maker's limit for this project; raising it needs --said
+//        (the maker's words, logged in capLog). A paid tool's own reported cost is logged by the guard (toolguard.mjs --post, src tool)
 //   node scripts/spend.mjs <project> --check 140 [--unit credits]         before a paid call: ok, or over the cap (exit 2)
 //   node scripts/spend.mjs <project> --add 140 --tool "Kling 720p" --what "shot 3" [--unit credits] [--quoted 120]   after it, log it
 //                                      (--quoted: the price told to the maker; a miss over 20% is said out loud)
@@ -57,10 +58,17 @@ if (str('price')) {
 }
 const d = pos[0]; if (!d || !fs.existsSync(pj(d))) { console.error('spend.mjs <project folder> --cap | --check | --add  (a folder with project.json)'); process.exit(1); }
 const p = JSON.parse(fs.readFileSync(pj(d), 'utf8')), unit = str('unit') || 'credits', save = () => fs.writeFileSync(pj(d), JSON.stringify(p, null, 2) + '\n');
-if (str('cap')) { p.caps = { ...(p.caps || {}), [unit]: num('cap') }; save(); console.log(`Cap set: ${num('cap')} ${unit} for this project.`); process.exit(0); }
+if (str('cap')) { const was = (p.caps || {})[unit], said = str('said').trim();
+  // raising a cap needs the maker's own words, logged; setting the first one or lowering it does not
+  if (was !== undefined && num('cap') > was && (said.length < 2 || /^(yes|y|ok|true)$/i.test(said))) { console.error(`Raising the cap from ${was} to ${num('cap')} ${unit} needs the maker's yes in their words: --cap ${num('cap')} --said "<what they said>"`); process.exit(2); }
+  p.caps = { ...(p.caps || {}), [unit]: num('cap') }; if (was !== undefined && num('cap') > was) p.capLog = [...(p.capLog || []), { unit, from: was, to: num('cap'), said, at: Date.now() }]; save(); console.log(`Cap set: ${num('cap')} ${unit} for this project.${said ? ` The maker said: "${said}"` : ''}`); process.exit(0); }
 // a check that passed is noted for the guard hook (toolguard.mjs), which lets the paid call through for ten minutes
 if (str('check')) { const [ok, s] = verdict(p, num('check'), unit); console.log(s); if (ok) { try { const st = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: num('check'), unit, session: process.env.CLAUDE_CODE_SESSION_ID || '' })); } catch {} } process.exit(ok ? 0 : 2); }
-if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), date: new Date().toISOString().slice(0, 10), ...(str('quoted') ? { quoted: num('quoted') } : {}) };
+if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), src: 'hand', date: new Date().toISOString().slice(0, 10), at: Date.now(), ...(str('quoted') ? { quoted: num('quoted') } : {}) };
+  if (!(row.amount > 0)) { console.error('--add takes the amount the tool charged, above 0.'); process.exit(1); }
+  // the tool's own reported cost (toolguard.mjs --post) wins: a hand entry for the same tool in the last 30 minutes would count it twice
+  const tl = (p.spend || []).find(x => x.src === 'tool' && x.at && Date.now() - x.at < 1800000 && row.tool && row.tool.toLowerCase().includes(String(x.tool).toLowerCase()));
+  if (tl) { console.log(`Already logged from the tool's own report: ${tl.amount} ${tl.unit} on ${tl.tool}. Not added again.`); process.exit(0); }
   p.spend = [...(p.spend || []), row]; save();
   if (row.tool) try { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.appendFileSync(LEDGER, JSON.stringify({ ...row, project: path.basename(path.resolve(d)) }) + '\n') } catch { }   // the price memory; a read-only brain only loses the memory
   const t = totals(p)[unit], cap = (p.caps || {})[unit], m = miss(row.quoted, row.amount);

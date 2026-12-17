@@ -2,6 +2,8 @@
 
 ## UNRELEASED-BRAIN
 
+- **Money safety first (F8)**: the paid guard fails closed: any connector tool not on the free list (reads, lists, quotes, arranging, the browser) counts as paid and asks for a price check, so edit_video, stitch_videos, swap_character, video_dubbing, models3d_rig, run_workflow and new tools are caught. ODYSSEUS_GUARD=off works only with the maker's logged words (toolguard.mjs --off --said, for a set number of hours). A paid tool's own reported cost is logged as the spend (PostToolUse hook, toolguard.mjs --post); a hand --add cannot count it twice; raising a cap needs the maker's words (spend.mjs --cap --said), logged. Pass: toolguard.mjs test.
+- **One honest line for a light route** (timeline.mjs quick): measured times, starting from the UAT Short (about 13 minutes for 54 s, not two).
 - **Foundation: brain basics and honest timelines** (F4 and F5). Every pass test is a command: `harvest.mjs test`, `brain.mjs test-rules`, `brain.mjs test-seed`, `timeline.mjs test`.
 - **Lessons from failures, not chat noise** (`lessonkey.js`, `harvest.mjs`): approvals, task notices, questions and talk about the chat or the computer are never proposed; the same correction in other words is one lesson; a rejected lesson never comes back in any words. Every send-back (the watchdog's or the maker's) proposes a lesson: what happened, its cause and a proposed rule.
 - **A rule only with a check** (`rules.js`, `brain.mjs approve lesson <id> --check --bad`, `brain.mjs rules`): a lesson becomes a rule only when its check passes on good work and fails on the bad example, plus the maker's yes. Rules run per project; one that never fires in 5 projects is flagged for review.

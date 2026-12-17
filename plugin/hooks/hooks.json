@@ -1,5 +1,5 @@
 {
-  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
+  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command; ODYSSEUS_GUARD=off (only with the maker's logged yes: toolguard.mjs --off). Spend (after a paid tool): its own reported cost goes into the project's spend. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
   "hooks": {
     "PreToolUse": [
       {
@@ -30,6 +30,18 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs\" --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/toolguard.mjs\" --post",
             "timeout": 10
           }
         ]

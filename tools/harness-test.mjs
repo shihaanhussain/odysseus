@@ -1067,7 +1067,12 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     T('guard: a price check for another project does not count', () => asks(paid('chat-a', other), /another project/));
     T('guard: the same chat in the checked project goes through, from its folder or a parent folder', () => quiet(paid('chat-a', pj)) && quiet(paid('chat-a', G)) && quiet(paid('chat-a', path.join(pj, 'shots'))));
   }
-  T('guard: ODYSSEUS_GUARD=off turns it off', () => quiet(hook({ tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }, { ODYSSEUS_GUARD: 'off' })));
+  T('guard: ODYSSEUS_GUARD=off alone is ignored (F8: needs the maker\'s logged yes)', () => asks(hook({ tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }, { ODYSSEUS_GUARD: 'off' }), /is ignored/));
+  spawnSync(process.execPath, [S('toolguard.mjs'), '--off', '--said', 'turn the guard off for the harness'], { encoding: 'utf8' });
+  T('guard: ODYSSEUS_GUARD=off with the maker\'s logged yes turns it off', () => quiet(hook({ tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }, { ODYSSEUS_GUARD: 'off' })));
+  spawnSync(process.execPath, [S('toolguard.mjs'), '--on'], { encoding: 'utf8' });
+  run('F8 guard: fails closed on unlisted paid tools, off only with a logged yes, the tool\'s own cost logged', /toolguard self-test: ok/, S('toolguard.mjs'), 'test');
+  T('F8 spend: raising a cap without the maker\'s words is refused; with them it is logged', () => spawnSync(process.execPath, [S('spend.mjs'), pj, '--cap', '5000'], { encoding: 'utf8' }).status === 2 && spawnSync(process.execPath, [S('spend.mjs'), pj, '--cap', '5000', '--said', 'fine, 5000 for this one'], { encoding: 'utf8' }).status === 0 && JSON.parse(fs.readFileSync(path.join(pj, 'project.json'), 'utf8')).capLog[0].said === 'fine, 5000 for this one');
   T('guard: a broken hook input never blocks the tool', () => { const q = spawnSync(process.execPath, [S('toolguard.mjs')], { input: 'not json', encoding: 'utf8' }); return q.status === 0 });
   // the replay: past commands, how many would have asked
   fs.writeFileSync(path.join(G, 'past.txt'), 'git status\nrm -rf node_modules\nnpm test\ngit reset --hard HEAD~1\nls\n');

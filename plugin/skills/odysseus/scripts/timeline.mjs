@@ -12,6 +12,7 @@
 //   node scripts/timeline.mjs rendered <project> --minutes <n>   after a full render: how long it took (the next ask says so)
 //   node scripts/timeline.mjs ran <project> --check <name> --exit <n> [--out "<its last words>"]   after a check: the same check
 //                                                         failing 3 times in a row with the same words is a loop: stop and ask (exit 2)
+//   node scripts/timeline.mjs quick <format> [--seconds 54]   one line before a light one-command route: how long, from measured runs
 //   node scripts/timeline.mjs test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -65,6 +66,12 @@ export function plan(p, { perDay = TABLE.hoursPerDay, now } = {}) {
   }
   return out;
 }
+// one line for a light one-command route (data/stage-times.json routes): measured, never a guess
+export function quickLine(format, secs = 60) {
+  const r = (TABLE.routes || {})[format]; if (!r) return '';
+  const s = Math.max(0.5, secs / 60), steps = Object.entries(r).map(([k, m]) => [k, m * s]), all = steps.reduce((a, [, m]) => a + m, 0);
+  return `About ${hrs(all)} on this computer for a ${secs} s ${format} (${steps.filter(([, m]) => m >= 1).map(([k, m]) => `${k} ${Math.round(m)} min`).join(', ')}), from measured runs.`;
+}
 export const costLine = p => { const L = estimate(p, { light: true }), H = estimate(p); return `Cost of the work left: light about ${hrs(L.minutes)} and ${tok(L.tokens)} tokens; heavy (the full road) about ${hrs(H.minutes)} and ${tok(H.tokens)} tokens.` };
 
 // re-renders: two full ones go, the third and later need the maker's yes, with the cost named in plain words
@@ -84,6 +91,8 @@ export function loopCheck(p, name, exit, said) {
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, dir, stage] = pos, str = v => v && v !== true ? String(v) : '';
+if (isMainQuick()) { const l = quickLine(pos[1], +str(o.seconds) || 60); console.log(l || `No measured route for "${pos[1]}" yet: say "I don't know yet, I'll time it" and log the real time.`); process.exit(l ? 0 : 1) }
+function isMainQuick() { return pos[0] === 'quick' && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) }
 const isMain = process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
 if (isMain && cmd === 'test') await selfTest();
 else if (isMain) {
@@ -156,6 +165,7 @@ async function selfTest() {
   T('the same check failing 3 times the same way stops and asks (exit 2)', () => l3.code === 2 && /failed 3 times in a row/.test(l3.out));
   const lq = mk('progress', {}); tl('ran', lq, '--check', 'framegate', '--exit', '1', '--out', 'flash at 0:03'); tl('ran', lq, '--check', 'framegate', '--exit', '1', '--out', 'flash at 0:09');
   T('a check that fails differently each time is progress, not a loop', () => tl('ran', lq, '--check', 'framegate', '--exit', '1', '--out', 'flash at 0:12').code === 0);
+  T('a light one-command route gets one honest line from measured runs (not "two minutes")', () => { const q = tl('quick', 'short', '--seconds', '54'); return q.code === 0 && /^About 1\d minutes on this computer/.test(q.out) && q.out.trim().split('\n').length === 1 });
   console.log(`one-day Short plan:\n${r1.out.split('\n').filter(l => /fit|Offer|^\s+\d\./.test(l)).join('\n')}`);
   console.log([...ok.map(x => 'ok   ' + x), ...bad.map(x => 'FAIL ' + x)].join('\n'));
   console.log(`timeline self-test: ${bad.length ? bad.length + ' failed' : 'ok'}`); process.exit(bad.length ? 1 : 0);
