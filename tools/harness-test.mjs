@@ -20,6 +20,12 @@ run('megamind: capture, tray till the yes, broken promise sent back, recall, lad
 // the Lab renders and studies a dozen clips (about 2 min alone), so it gets 10 min, not run()'s 4
 { const q = spawnSync(process.execPath, [S('lab.mjs'), 'test-self'], { cwd: root, encoding: 'utf8', timeout: 600000 }), t = q.stdout + q.stderr, ok = q.status === 0 && /lab self-test: ok/.test(t); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'lab: ease-in read, grade, hit offset, wrong attempt exits 2, tray till the yes, layers, tool pick', ok ? '' : '\n' + t.slice(-800)) }
 }
+if (sqliteOk) { // the foundation brain (F5) needs node:sqlite
+run('F5.1 lessons: chat noise proposes 0, a correction said twice is 1, a send-back proposes what/cause/rule', /harvest self-test: ok/, S('harvest.mjs'), 'test');
+run('F5.2 rules: a lesson becomes a rule only with a check that fails without it, never-firing rules flagged', /brain rules self-test: ok/, S('brain.mjs'), 'test-rules');
+run('F5.3 seed brain: blank notes per install, learns two projects, light brief at most 40 lines', /brain seed self-test: ok/, S('brain.mjs'), 'test-seed');
+}
+run('F4 timeline: no made-up date, estimates from logged times, smaller-version offer, light/heavy cost, render and loop stops', /timeline self-test: ok/, S('timeline.mjs'), 'test');
 run('see: rolling captions merged, frame budget, pinned seconds, near-identical frames dropped, a real clip read', /see self-test: ok/, S('see.mjs'), 'test');
 run('demand: rising, steady and falling readers, the busiest day, ASKED/NICHE/QUIET from search completions', /demand self-test: ok/, S('demand.mjs'), 'test');
 run('channelkit: brand mark fanned out to every platform size, checked', /channelkit self-test: ok/, S('channelkit.mjs'), 'test');

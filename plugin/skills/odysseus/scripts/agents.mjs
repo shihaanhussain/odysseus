@@ -351,9 +351,13 @@ if (cmd === 'brief') {
   }
   const took = takeLease(s.folder, k);
   spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'mark', s.folder], { encoding: 'utf8' }); // the token learner counts this stage from here
+  spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'start', s.folder, k], { encoding: 'utf8' }); // the stage clock: real times make the next estimate
+  const costNow = (spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'cost', s.folder], { encoding: 'utf8' }).stdout || '').trim(); // the light and heavy cost, said before the work
   const L = [], card = G.cardText(path.join(s.folder, G.CARD), s.folder);
   if (card) L.push('## Where the project stands (card.md: read this first)', '', ...card.split('\n').filter(l => !/^# /.test(l)), '');
+  { const bb = spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'brief', '--light'], { encoding: 'utf8' }); if (bb.status === 0 && bb.stdout.trim()) L.push(...bb.stdout.trim().split('\n').filter(l => !/^\((light|heavy) brief/.test(l)).map(l => l.replace(/^# /, '## ')), ''); } // the maker's brain, read first (light: at most 40 lines)
   if (took) L.push(took, '');
+  if (costNow) L.push('## Before you start, tell the maker the cost', costNow + ' Stop and ask after 2 full re-renders (timeline.mjs render) or when the same check fails 3 times the same way.', '');
   L.push(`# Agent ${i}: ${name} (${k})`, '',`Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s${p.post ? ', post ' + p.post : ''}. Folder: ${s.folder}`, '');
   L.push('## Your job', role, '', reading(s.stage.guide).text);
   if (Object.keys(s.brief).length) L.push('', '## The brief so far', ...Object.entries(s.brief).map(([a, b]) => `- ${a}: ${b}`));
@@ -413,6 +417,7 @@ if (cmd === 'gate') {
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     if (k === 'edit') proj(['done', 'edit', d]); // remembers what the picture was locked against, so a re-time re-opens it
     const nx = s.road[s.road.indexOf(k) + 1];
+    if (!nx) spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'learn', d], { encoding: 'utf8' }); // the project is done: the maker's notes learn its picks, first-time passes and send-backs (brainbasics.js)
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
     const watched = wdOk(s.project, k, s);
     await mega((B, db) => { const pn = path.basename(path.resolve(d)), src = 'agents.mjs gate --approve';
@@ -428,6 +433,7 @@ if (cmd === 'gate') {
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
     await mega((B, db) => B.trayAdd(db, path.basename(path.resolve(d)), k, { t: 'taste', text: String(o.redo), loved: false, src: 'agents.mjs gate --redo' }));
     await mega((B, db) => B.failLesson(db, { stage: k, who: 'maker', what: String(o.redo), cause: o.cause && o.cause !== true ? o.cause : '', project: path.basename(path.resolve(d)) })); // the failure proposes a lesson
+    spawnSync(process.execPath, [path.join(here, 'brain.mjs'), 'learn', d], { encoding: 'utf8' }); // and the notes learn what did not work
     console.log(`Sent back to the ${name}: ${o.redo}\n  ${S('agents.mjs')} brief ${k} ${rest[1] || ''}`); process.exit(0);
   }
   { const si = stepIn(s.project, k); if (si.who) { console.log(`Not handed in: ${k} was ${si.why || 'handed to the ghost director'}. ${si.who === 'ghost' ? `The ghost director steps in first: ${S('agents.mjs')} brief ghost ${k} ${rest[1] || ''}` : `The maker decides first: ${S('oversee.mjs')} decide ${k} ${rest[1] || '.'} "their words"`}`); process.exit(2); } }
@@ -436,7 +442,9 @@ if (cmd === 'gate') {
     if (tr.status) { console.log(`Not handed in: the ${k} team (${s.project.team[k].join(', ')}) is not finished; every department sheet closes first.\n${tr.stdout.trim()}`); process.exit(2); }
   }
   // a stage that fails its own check is not handed in: nothing built on it slips through to the next stop
-  if (!STOPS[k] && s.stage.state !== 'done') { await trayFaults(d, k, s.stage.note || s.stage.state); console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
+  if (!STOPS[k] && s.stage.state !== 'done') { await trayFaults(d, k, s.stage.note || s.stage.state);
+    { const lp = spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'ran', d, '--check', 'stage ' + k, '--exit', '1', '--out', String(s.stage.note || s.stage.state)], { encoding: 'utf8' }); if (lp.status === 2) { console.log(lp.stderr.trim()); process.exit(2); } } // the same failure 3 times: stop and ask, no loop
+    console.log(`Not handed in: the ${k} check is not passed (${s.stage.state}${s.stage.note ? ': ' + s.stage.note : ''}). It needs: ${out}. Fix it and hand it in again; a stage no file can prove is marked with ${S('project.mjs')} done ${k} ${rest[1] || ''}.`); process.exit(2); }
   if (k === 'look' || k === 'edit') { // the slop check: the default AI look found in a code film's CSS and JS (guides/no-slop.md); a film with no code files passes
     const sc = spawnSync(process.execPath, [path.join(here, 'slopcheck.mjs'), d], { encoding: 'utf8' });
     if (sc.status === 2) { await trayFaults(d, k, 'slop check'); console.log(`Not handed in: the slop check found the default AI look.\n${sc.stdout.trim()}`); process.exit(2); }
@@ -450,6 +458,7 @@ if (cmd === 'gate') {
   }
   save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; });
   spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', k], { encoding: 'utf8' }); // the token learner: what this stage cost, never blocks a gate
+  spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'ran', d, '--check', 'stage ' + k, '--exit', '0'], { encoding: 'utf8' }); spawnSync(process.execPath, [path.join(here, 'timeline.mjs'), 'end', d, k], { encoding: 'utf8' }); // the stage's real time, logged for the next estimate
   if (!STOPS[k] && !o.every) {
     // not a stop: approved by its own check; the maker sees it at the next stop
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.auto = { ...(p.auto || {}), [k]: true }; });

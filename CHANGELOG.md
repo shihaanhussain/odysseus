@@ -1,5 +1,13 @@
 # Changelog
 
+## UNRELEASED-BRAIN
+
+- **Foundation: brain basics and honest timelines** (F4 and F5). Every pass test is a command: `harvest.mjs test`, `brain.mjs test-rules`, `brain.mjs test-seed`, `timeline.mjs test`.
+- **Lessons from failures, not chat noise** (`lessonkey.js`, `harvest.mjs`): approvals, task notices, questions and talk about the chat or the computer are never proposed; the same correction in other words is one lesson; a rejected lesson never comes back in any words. Every send-back (the watchdog's or the maker's) proposes a lesson: what happened, its cause and a proposed rule.
+- **A rule only with a check** (`rules.js`, `brain.mjs approve lesson <id> --check --bad`, `brain.mjs rules`): a lesson becomes a rule only when its check passes on good work and fails on the bad example, plus the maker's yes. Rules run per project; one that never fires in 5 projects is flagged for review.
+- **Each maker's own brain** (`brainbasics.js`, `brain.mjs init | brief --light|--heavy | learn`): a fresh install gets blank notes in ~/.odysseus/notes (taste, voices, channels, worked, didn't work), nothing personal in the repo. Every agent brief reads the light brief first (at most 40 lines); a finished or sent-back project teaches the notes.
+- **Honest timelines and a usage budget** (`timeline.mjs`, `data/stage-times.json`): real stage times are logged and estimates come from them (a starter table on a fresh install); no date unless the maker gave one; a date that will not fit gets smaller-version offers. Every brief states the light and heavy cost first; a third full render (`watch.mjs --project --full`) and a check failing 3 times the same way stop and ask, with the cost in plain words.
+
 ## 3.119.0
 
 - **Grow the channel, the whole road after posting** (the grow theme: all 101 finds built, plus 2 moved from lipsync). Every tool is free and works without a key; paid engines are opt-in plug-ins that show their price first, and nothing posts, sends or signs in.

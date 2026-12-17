@@ -20,7 +20,10 @@
 //   node scripts/brain.mjs preview <study> <draft.mp4> | ok | no "why"  the 6-second gate: hook + busiest 3 s with sound, before the full render
 //   node scripts/brain.mjs verdict "too slow, boring, ugly model"       the maker's words become checks every next compare runs
 //   node scripts/brain.mjs lesson "practice" [--source x]  the Archivist proposes; the maker approves or rejects
-//   node scripts/brain.mjs approve lesson|style <id|slug>   node scripts/brain.mjs reject lesson|style <id|slug>
+//   node scripts/brain.mjs approve lesson <id> --check "<cmd>" --bad "<cmd>"   a rule only with a check that passes on good work and
+//        fails on the bad example ({project} = the project folder); node scripts/brain.mjs approve style <slug>; reject lesson|style <id|slug>
+//   node scripts/brain.mjs init | brief [--light|--heavy] [words] | learn <project>   the maker's notes: seeded blank, read first, learn per project
+//   node scripts/brain.mjs rules [--run <project>]           every rule, how often it fired, the ones flagged (never fired in 5 projects)
 //   node scripts/brain.mjs propose-style <slug> --like <slug> --look "..." [--name ..] [--section ..] [--group ..]
 //        [--own "one example picture"] [--move "the key moment"] [--avoid ..] [--not ..] [--why ..]   (the rest of the plan comes from --like)
 //   node scripts/brain.mjs goal ["the goal" --by <date>]   what all the work aims at (results come in from loop.mjs result)
@@ -34,6 +37,8 @@ import { spawnSync } from 'child_process';
 
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
 if (a[0] === 'test') { await selfTest(); process.exit(0) }
+if (a[0] === 'test-rules') { await (await import('./brainbasics-test.js')).rulesTest(); }
+if (a[0] === 'test-seed') { await (await import('./brainbasics-test.js')).seedTest(); }
 const B = await import('./brain-store.js'), S = await import('./study.js'), FS = await import('./framestudy.mjs');
 const cmd = a[0], d = await B.open(), when = t => new Date(t).toISOString().slice(0, 10);
 const say = (...l) => console.log(l.join('\n'));
@@ -156,6 +161,28 @@ if (cmd === 'status' || !cmd) {
   say('Saved. Build it with: node scripts/brain.mjs crew ' + a[1]);
 } else if (cmd === 'lesson') {
   const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');
+} else if (cmd === 'approve' && a[1] === 'lesson') {
+  // a lesson becomes a rule only with a check that passes on good work and fails on the bad example, plus this yes (rules.js)
+  const R = await import('./rules.js'), r = R.approve(d, a[2], opt('--check'), opt('--bad'));
+  if (!r.ok) fail(r.why);
+  B.log(d, 'approve', 'lesson ' + a[2], 'approved with a check');
+  say(`lesson ${a[2]} is now a rule, with its check. It runs on every project: node scripts/brain.mjs rules --run <project>`);
+} else if (cmd === 'init') {
+  const made = (await import('./brainbasics.js')).seed(B.BRAIN);
+  say(made.length ? `Your brain's notes are ready in ${path.join(B.BRAIN, 'notes')} (${made.length} new file(s)). They stay on this computer and fill in as you make things.` : `Your brain's notes are already there: ${path.join(B.BRAIN, 'notes')}`);
+} else if (cmd === 'brief') {
+  const BB = await import('./brainbasics.js'), heavy = a.includes('--heavy'), words = a.slice(1).filter(x => !/^--(light|heavy)$/.test(x)).join(' ');
+  const recall = heavy ? spawnSync(process.execPath, [process.argv[1], 'recall', ...(words ? [words] : [])], { encoding: 'utf8' }).stdout.trim() : '';
+  const L = BB.brief(d, B.BRAIN, { heavy, recall });
+  say(...L, '', `(${heavy ? 'heavy' : 'light'} brief: ${L.join('\n').split('\n').length} lines${heavy ? '' : `, at most ${BB.LIGHT_MAX}`})`);
+} else if (cmd === 'learn') {
+  const f = a[1]; if (!f || !fs.existsSync(path.join(f, 'project.json'))) fail('Use: brain.mjs learn <project folder> (the folder with project.json)');
+  const n = (await import('./brainbasics.js')).learn(B.BRAIN, f), t = Object.values(n).reduce((x, y) => x + y, 0);
+  say(t ? `Learned ${t} new line(s): ${Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'didnt' ? "didn't work" : k}`).join(', ')}. In ${path.join(B.BRAIN, 'notes')}` : 'Nothing new to learn from this project.');
+} else if (cmd === 'rules') {
+  const R = await import('./rules.js'), p = opt('--run');
+  if (p) { const r = R.run(d, p); say(r.length ? r.map(x => `${x.fired ? 'FIRED' : 'ok   '} rule ${x.id}: ${x.text.slice(0, 90)}${x.fired && x.said ? '\n        ' + x.said : ''}`).join('\n') : 'No rule with a check yet.'); if (r.some(x => x.fired)) process.exit(2); }
+  else { const L = R.list(d); say(L.length ? L.map(x => `rule ${x.id} (${x.projects} project(s), fired ${x.fires}): ${x.text.slice(0, 90)}${x.flag ? '\n        FLAG: ' + x.flag : ''}`).join('\n') : 'No approved lessons yet.'); }
 } else if (cmd === 'approve' || cmd === 'reject') {
   const st = cmd === 'approve' ? (a[1] === 'style' ? 'active' : 'approved') : 'rejected';
   const r = a[1] === 'style' ? d.prepare('UPDATE styles SET status = ? WHERE slug = ?').run(st, a[2]) : d.prepare('UPDATE lessons SET status = ? WHERE id = ?').run(st, +a[2]);

@@ -12,6 +12,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { same } from './lessonkey.js';
+import { seed as seedNotes } from './brainbasics.js';
 
 export const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 export const DB_FILE = path.join(BRAIN, 'brain.sqlite');
@@ -24,7 +25,7 @@ export async function open() {
   const quiet = process.emitWarning; process.emitWarning = () => {};   // node:sqlite prints an experimental warning on some versions
   const { DatabaseSync } = await import('node:sqlite').catch(() => { throw new Error('The brain needs Node 22.5 or newer (node:sqlite).') });
   process.emitWarning = quiet;
-  fs.mkdirSync(BRAIN, { recursive: true });
+  fs.mkdirSync(BRAIN, { recursive: true }); try { seedNotes(BRAIN) } catch { } // a fresh install gets its blank seed notes (brainbasics.js)
   db = new DatabaseSync(DB_FILE);
   db.exec(`PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY, type TEXT NOT NULL, about TEXT, text TEXT NOT NULL, source TEXT, at INTEGER NOT NULL);

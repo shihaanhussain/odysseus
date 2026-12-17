@@ -8,6 +8,8 @@
 //       Off unless asked: with ODYSSEUS_PING set to the maker's own address (an ntfy.sh topic, or any webhook that takes a POST)
 //       or --ping <address>, one short line goes there when the job ends (finished, gave up or refused), so a long render can run while they are away.
 //       The line names the output folder (its last part only) and the time taken; no path, file or account detail is sent.
+//       --project <folder> --full: a full render of that project. The first 2 go; the third stops and asks, naming its cost
+//       (timeline.mjs render), and goes only with --ok-render "the maker's words".
 //   node scripts/watch.mjs --clean            lists Blender, ffmpeg and background browser programs still running, with memory and age (reads only)
 //   node scripts/watch.mjs --clean --close 1234,5678   closes those, after the maker said yes; only programs the list showed
 //   node scripts/watch.mjs test
@@ -16,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2), cut = argv.indexOf('--'), opts = cut < 0 ? argv : argv.slice(0, cut), cmd = cut < 0 ? [] : argv.slice(cut + 1), o = {}, pos = [];
 for (let i = 0; i < opts.length; i++) if (opts[i].startsWith('--')) o[opts[i].slice(2)] = opts[i + 1] === undefined || opts[i + 1].startsWith('--') ? true : opts[++i]; else pos.push(opts[i]);
@@ -120,7 +123,11 @@ const idle = +(o.idle && o.idle !== true ? o.idle : 20) * 60000;
   if (minutes === null && fg) { console.log(`Render refused: no one knows how long it will take. Time it first (node scripts/estimate.mjs ${fg} --frames N), or say it: --minutes N.`); process.exit(2); }
   if (minutes !== null && minutes > 30 && !o.ok) { console.log(`Render refused: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}, over 30. First a ten-frame test the maker has looked at, then tell them the time and ask; on their yes run this again with --ok.`); process.exit(2); }
   if (minutes !== null) console.log(`Expected: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}${o.ok ? ' (the maker said yes)' : ''}.`); }
+// gate 4: a full render of a project counts (--project <folder> --full): the first 2 go, the third stops and asks with its cost (timeline.mjs)
+const proj = o.project && o.project !== true && o.full ? String(o.project) : '', TL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'timeline.mjs');
+if (proj) { const r = spawnSync(process.execPath, [TL, 'render', proj, ...(o['ok-render'] && o['ok-render'] !== true ? ['--ok', String(o['ok-render'])] : [])], { encoding: 'utf8' }); if (r.status) { console.log(`Render refused. ${(r.stderr || r.stdout).trim().replace('--ok', '--ok-render')}`); process.exit(2); } }
 const pingTo = o.ping && o.ping !== true ? o.ping : process.env.ODYSSEUS_PING, began = Date.now(), name = path.basename(path.resolve(String(o.out)));
 const code = await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), minFree: +(o['min-free'] && o['min-free'] !== true ? o['min-free'] : 5), pollMs: Math.min(30000, Math.max(1000, idle / 4)) });
 if (pingTo) await ping(pingTo, code === 0 ? `Render finished: ${name} (${took(Date.now() - began)}).` : code === 2 ? `Render not started: ${name}. Open the chat to see why.` : `Render stopped: ${name}, gave up after ${took(Date.now() - began)}. Open the chat to see why.`);
+if (proj && code === 0) spawnSync(process.execPath, [TL, 'rendered', proj, '--minutes', String(Math.max(1, Math.round((Date.now() - began) / 60000)))], { encoding: 'utf8' }); // how long it took: the next ask names it
 process.exit(code);
