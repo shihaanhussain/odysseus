@@ -1995,6 +1995,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   ff('-f', 'lavfi', '-i', 'sine=f=220:d=6', '-af', 'volume=-12dB', x('vo.wav')); ff('-f', 'lavfi', '-i', "aevalsrc='0.03*sin(2*PI*900*t)*lt(mod(t,2),0.2)':d=6", x('fx.wav')); ff('-f', 'lavfi', '-i', "aevalsrc='0.9*sin(2*PI*900*t)*lt(mod(t,2),0.2)':d=6", x('loud.wav'));
   run('effects under the voice pass', /3 effects[\s\S]*0 to fix/, S('soundcheck.mjs'), '--effects', x('fx.wav'), '--against', x('vo.wav'));
   refuse('an effect over the voice is refused', /over the voice: turn it down/, S('soundcheck.mjs'), '--effects', x('loud.wav'), '--against', x('vo.wav'));
+  run('voicetake: one whole take per cut, one export chain', /voicetake check: ok/, S('voicetake.mjs'), 'test');
   ff('-f', 'lavfi', '-i', "aevalsrc='0.8*sin(2*PI*60*t)*exp(-30*mod(t,0.5))':d=30", x('kick.wav')); // 120 bpm, a kick on every half second
   run('fit: the song starts where its beats fall on the cuts', /Start the song 0\.(19|20|21|69|70|71)\d* s in[\s\S]*3 of 3 cuts land/, S('beats.mjs'), 'fit', x('kick.wav'), '--cuts', '2.3,5.8,9.3');
   ff('-f', 'lavfi', '-i', 'testsrc=s=320x180:r=30:d=6', '-f', 'lavfi', '-i', 'sine=f=220:d=6', '-shortest', '-pix_fmt', 'yuv420p', x('talk.mp4')); fs.writeFileSync(x('cuts.json'), JSON.stringify({ cuts: [{ from: 1, to: 2, kind: 'filler' }, { from: 4, to: 4.5, kind: 'filler' }] }));
