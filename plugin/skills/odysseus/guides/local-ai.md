@@ -5,7 +5,7 @@ Read this when the maker wants AI pictures, video or music with no credits, when
 **Checked: 2026-12-10** against the ComfyUI server code (v0.48.0), the model cards on Hugging Face and the stable-diffusion.cpp release notes. Models and licences change every few weeks: re-check a model card before a monetised video, and refresh this page with `models.md` every 30 days.
 
 <!-- contents -->
-**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Relip a clip · A presenter over a film · Sign language · Your own face drives a character · Recast a person · Singing voices · Faster and smaller · Licences · Safety · Takes, prompts and where a picture came from · No graphics card · What it does not fix
+**Contents:** When to use it · What this computer can run · First model · Run a workflow · Templates and batches · stable-diffusion.cpp · Character LoRA · Fixing one part of a still · Upscale last · Acting it yourself · Talking heads · Relip a clip · A presenter over a film · Sign language · Your own face drives a character · Recast a person · Singing voices · Faster and smaller · Licences · Safety · Takes, prompts and where a picture came from · No graphics card · Rented long video models · What it does not fix
 <!-- /contents -->
 
 ## When to use it
