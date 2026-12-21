@@ -75,6 +75,8 @@ const UNREAL = /\b(not (based on|of) (anyone|anybody|any (real )?person|a real (
 export function readAnswer(cell, name = '') {
   const ends = [], starts = [], esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), low = x => String(x || '').normalize('NFC').toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
   let s = low(cell).replace(/[\ue000\ue001]/g, '?').replace(/(https?:\/\/|www\.)[^\s|<>]+/g, ' ');
+  s = s.replace(/\b(yes|signed|agreed)\b([\s,;:–—-]*)(?:e-?mailed|texted)\b/g, '$1$2').replace(/\bmodel release\b/g, 'release'); // "yes, emailed 2026-12-01"
+  s = s.replace(new RegExp(`(?<![\\p{L}\\d])20\\d\\d\\s+(?=(?:${THING})\\b)`, 'gu'), ''); // "the 2026 reel" names the film, it does not date the yes
   s = s.replace(DATE, (all, y1, m1, d1, y2, m2, d3, m3, y3, m4, d4, y4, m5, y5, p, q, y6, m7, y7, y8) => {
     const t = y1 ? overAt(y1, m1, d1) : y2 ? overAt(y2, m2) : y3 ? overAt(y3, m3, d3) : y4 ? overAt(y4, m4, d4) : y5 ? overAt(y5, m5) : y6 ? Math.min(...[overAt(y6, q, p), overAt(y6, p, q)].filter(x => x)) : y7 ? overAt(y7, m7) : overAt(y8);
     const st = y1 ? startAt(y1, m1, d1) : y2 ? startAt(y2, m2) : y3 ? startAt(y3, m3, d3) : y4 ? startAt(y4, m4, d4) : y5 ? startAt(y5, m5) : y6 ? Math.max(startAt(y6, q, p), startAt(y6, p, q)) : y7 ? startAt(y7, m7) : startAt(y8);
@@ -94,8 +96,10 @@ export function readAnswer(cell, name = '') {
     if (starts[at] > now) ahead = true; if (!range) { plain++; return m } at++; if (ends[at] <= now) over = true; return ' ';
   }); if (over) return 'no'; if (plain > 1 || ahead) return 'none';
   s = s.replace(/^[\s,.:;"'(✓✔–—-]+/, ''); const strong = /^(yes|signed|agreed)\b/.test(s), weak = /^(written|e-?mail|release)\b/.test(s) && (s.includes(D) || /\b(yes|agreed|signed|on file)\b/.test(s)); if (!strong && !weak) return 'none';
+  s = s.replace(new RegExp(`\\b(on|dated)\\s+(?=${D})`, 'g'), ' '); // signed on 2026-12-01
   s = s.replace(LIMITS, ' ').replace(new RegExp(`\\b(from|by) ${N}`, 'g'), ' ').replace(/\b(by (e-?mail|message|text|phone|paper|letter)|on (file|paper)|in writing)\b/g, ' ').replace(new RegExp(`\\b(for|in) (?=(this|the|all|any|both|her|his|their|my|face|voice|photos?|pictures?|${THING})\\b)`, 'g'), ' ');
-  return EMPTY.test(bare(s).replace(KNOWN, ' ')) ? 'yes' : 'none';
+  // a yes carries its date (when they said it, or until when): a bare yes is a note to ask, not a record
+  return EMPTY.test(bare(s).replace(KNOWN, ' ')) && ends.length ? 'yes' : 'none';
 }
 // a person's answer over all their rows, the weakest winning: no, then none (an empty or unclear cell), then yes or invented; absent when nobody has that name
 export function answerOf(project, name) {
