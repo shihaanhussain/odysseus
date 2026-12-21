@@ -26,6 +26,7 @@ run('spawnargs: a script path with a space stays one argument, also through a .c
 { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'watch space ')), out = path.join(d, 'out dir'); fs.mkdirSync(out); const sc = path.join(d, 'build world.cjs'); fs.writeFileSync(sc, "require('fs').writeFileSync(process.argv[2] + '/f0.png', 'x')"); run('watch: a command whose script path has a space runs whole (the What If YOU bug)', /Finished on try 1/, S('watch.mjs'), '--out', out, '--tries', '1', '--', process.execPath, sc, out); }
 run('portable: the platform traps CI used to find are caught on any machine', /portable self-test: ok/, fileURLToPath(new URL('./portable.mjs', import.meta.url)), 'test');
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
+run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');

@@ -83,15 +83,29 @@ function flags(a) {
   for (let i = 0; i < a.length; i++) { const k = a[i]; if (k === '--many') o.many = true; else if (k.startsWith('--')) o[k.slice(2)] = a[++i]; else o._.push(k) }
   return o;
 }
-const opener = url => process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+const opener = url => process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
 
+export function localRequest(req, port, token) {
+  const host = '127.0.0.1:' + port, h = req.headers;
+  if (h.host !== host || (h.origin && h.origin !== 'http://' + host)) return false;
+  return req.method !== 'POST' || !token || (h.origin === 'http://' + host && h['x-studio'] === token);
+}
+export function openLocal(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['rundll32.exe', ['url.dll,FileProtocolHandler', url]] : opener(url);
+  spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => console.error('Open ' + url + ' in your browser.')).unref();
+}
+export function sendLocal(res, code, body, type = 'text/plain; charset=utf-8') {
+  res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.end(body);
+}
 function serve({ options, question, many, port, timeout, out, open }) {
   const names = options.map(o => o.name), byName = Object.fromEntries(options.map(o => [o.name, o]));
   const page = buildPage({ question, options, many });
   let done = false;
   const srv = http.createServer((req, res) => {
-    const send = (code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(body) };
-    const url = req.url || '/', local = `http://127.0.0.1:${srv.address().port}`;
+    const send = (...args) => sendLocal(res, ...args);
+    if (!localRequest(req, srv.address().port)) return send(403, 'refused: from another site');
+    const url = req.url || '/';
     if (/\.\.|\\|%2e%2e|%5c/i.test(url)) return send(403, 'refused');
     if (req.method === 'GET' && (url === '/' || url === '/index.html')) return send(200, page, 'text/html; charset=utf-8');
     if (req.method === 'GET' && url.startsWith('/f/')) {
@@ -100,7 +114,6 @@ function serve({ options, question, many, port, timeout, out, open }) {
       return fs.createReadStream(byName[n].file).pipe(res);
     }
     if (req.method === 'POST' && url === '/answer') {
-      const origin = req.headers.origin; if (origin && origin !== local && origin !== `http://localhost:${srv.address().port}`) return send(403, 'refused: from another site');
       if (!/application\/json/.test(req.headers['content-type'] || '')) return send(415, 'send JSON');
       let body = '';
       req.on('data', c => { body += c; if (body.length > 1e6) req.destroy() });
@@ -125,7 +138,7 @@ function serve({ options, question, many, port, timeout, out, open }) {
   srv.listen(port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${srv.address().port}/`;
     console.log(`open ${url} to pick from ${options.length} options (waiting up to ${timeout} s)`);
-    if (open) { const [c, a] = opener(url); try { spawn(c, a, { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' }).unref() } catch {} }
+    if (open) openLocal(url);
   });
   setTimeout(() => { if (!done) { console.error(`no answer within ${timeout} s: nothing was written`); process.exit(2) } }, timeout * 1000);
 }

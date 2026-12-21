@@ -124,6 +124,7 @@ Never stop and never fake a result for a missing tool (stats, image or video mod
 | The job | Open |
 |---|---|
 | Starting any project: the intake questions, the project folder, the 21 stages, rights, screening, money, archive, ranking every choice | `parts/start.md` |
+| Optional local Odysseus Studio board, chat, timeline and timing. Include the Studio question from `project.mjs questions` only when listed, in the same intake. Pass the answer to `new --studio yes` or `--studio no`. In light mode offer it only after showing the film. | `guides/studio.md` |
 | Each stage's craft: direction, script, storyboard, edit, sound, ideas, research, plan, camera, filming and video models, finish, other languages (subtitles and dubbing), publish, promote, replying to comments, and measure | `parts/craft.md` |
 | References at every stage, and matching a picture or a sound the maker loves | `guides/references.md` |
 | Finding a style, a picture prompt, light, and building a film in a style (the step-by-step film recipe and its checks) | `parts/make.md` |

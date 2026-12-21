@@ -24,7 +24,7 @@ if (cmd === 'add') {
     const dir = path.join(d, 'refs', stage); fs.mkdirSync(dir, { recursive: true });
     where = path.join('refs', stage, path.basename(src)); fs.copyFileSync(src, path.join(d, where));
   }
-  const L = load(d); L.push({ stage, ref: where, note: opt('note'), added: new Date().toISOString().slice(0, 10) });
+  const L = load(d); L.push({ stage, ref: where, source: opt('source') || src, licence: opt('licence'), note: opt('note'), added: new Date().toISOString().slice(0, 10) });
   fs.mkdirSync(path.join(d, 'refs'), { recursive: true }); fs.writeFileSync(listFile(d), JSON.stringify(L, null, 2) + '\n');
   console.log(`Saved for ${stage}: ${where}${opt('note') ? ' (' + opt('note') + ')' : ''}. ${L.filter(r => r.stage === stage).length} reference(s) for ${stage} now.`);
 } else if (cmd === 'list') {
