@@ -111,6 +111,7 @@ run('rebuild: only changed steps and what follows them run, hand patches and fai
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('planned lists: a bare time or a vague reason is refused, checked moments are read', /planned self-test: ok/, S('planned.mjs'), 'test');
 run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
+run('rigcheck: planted foot slip, camera jerk, stretched head, swap contacts, brief, eight-beat story', /rigcheck self-test: ok/, S('rigcheck.mjs'), 'test');
 run('grain hold: held on slow runs, moving on mid-film freezes, held on the end card', /grainhold self-test: ok/, S('grainhold.mjs'), 'test');
 run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');
 run('camera: signature shots load, dolly-zoom math, sig: names read', /camera self-test: ok/, S('camera.mjs'), '--test');

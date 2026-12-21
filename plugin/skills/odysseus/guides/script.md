@@ -163,6 +163,7 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 | Kishotenketsu (kishotenketsu) | Getting good | Calm, surprising stories with no villain. See `kishotenketsu`. |
 | Mystery (mystery) | Getting good | True crime, unsolved history. See `mystery-clue-chain`. |
 | Comedy escalation (escalation) | Getting good | Sketches, skits. See `comedy-of-escalation`. |
+| Eight-beat comedy (optional) | Getting good | A crazy-but-smart act, stakes, doubter, rival, escalation, disaster, "wait, what?" with an everyday object, callback. `rigcheck.mjs story`. See `guides/rig.md`. |
 | Hero's journey (heros-journey) | Pro | Epics, myths, long docs. See `hero-s-journey`. |
 | Video essay (essay) | Pro | Arguments and analysis |
 | What is, what could be (sparkline) | Pro | Talks, pitches, causes. See `sparkline-what-is-what-could-be`. |
