@@ -71,4 +71,8 @@ A skill, plugin, hook or MCP server runs with the maker's files and keys. Before
 2. **The scan.** Download it (with the maker's yes) into its own empty folder, then `node scripts/vet.mjs <that folder>`. It reads every text file and runs nothing. High: a piped install (`curl … | sh`), reading SSH or cloud keys or browser cookies, code that rewrites agent settings, hidden code that is decoded and run, text aimed at AI agents, turning permission prompts off. Medium: sending data out, wide deletes, telemetry, no sandbox, long encoded blobs. Low: reading environment variables. A high finding means do not install until every line has a good reason; the maker hears what the tool can touch either way.
 3. **What it cannot see.** A static scan misses what a program fetches later. Install from the official repo, pin a version, and watch the first run.
 
+### A box to run it in
+
+When a tool must be run to be judged, run it where it cannot reach the maker's files or keys. All free; none is tried here yet, and each is the maker's own install and choice: coop (Trail of Bits, Apache-2.0), skilllite (MIT), claude-code-docker-container (MIT, network allowlist), tupper (MIT, macOS only). VirusTotal MCP (Apache-2.0, free key with daily limits) checks a downloaded file's hash; it sends that hash to VirusTotal, so ask first. GrantGuard (MIT) audits an allow list for risky entries.
+
 Built from: [NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache-2.0), static checks for agent skills before install; [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT), checking what a skill, hook or server can touch. The never-use list comes from the 2026-12-10 review of the GitHub Ranking Top 100 Claude repos.

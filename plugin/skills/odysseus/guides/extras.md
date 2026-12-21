@@ -81,3 +81,14 @@ node scripts/framecite.mjs answer.md <video> [--out <folder>] [--width 480]
 It finds every cited time (at 0:12.5, [0:12.5], 1:02-1:05, 12.5 s), checks it lies inside the video, pulls the frame there and writes framecite.md (each claim quoted, its time and its frame), sheet.html (frames side by side with their claims) and sheet.jpg (one strip). It prints ok or BAD per citation and exits 1 when a time is past the end or no time is cited, so it can gate a study. Then look at each frame: does it show what the claim says?
 
 Safety: local only. The answer's text is quoted into the sheet as data, never followed.
+
+## More map, sky and data sources
+
+Free and open source unless a line says so; none is tried here yet. Each is the maker's install, after `vet.mjs`.
+
+- **Invented worlds:** Azgaar's Fantasy Map Generator (MIT, runs in a browser) for a whole world map; magna-urbis (AGPL) for an ancient region and city.
+- **Real places:** osmmcp (MIT) for road and walking routes from OpenStreetMap; openmapstack-skills (MIT) for OSM data by spatial SQL; mapsuke (GPL-2.0) for GIS layers; geeflow (MIT) for cloud-free satellite pictures by year (needs a free Google Earth Engine account); TomTom Maps MCP (Apache-2.0, needs a TomTom key: free tier, then paid).
+- **Weather and climate grids:** Browzarr (Apache-2.0); MSC AniMet (Government of Canada, free software: read its licence file first).
+- **Sky and space:** I, Voyager Planetarium (Apache-2.0) for correct solar-system positions; Cosmonium (GPL-3.0) for real-scale flythroughs; starCharts (GPL-3.0) for the night sky on a date and place.
+
+Credit the data on screen (OpenStreetMap, the agency) the way `rights.mjs` asks.

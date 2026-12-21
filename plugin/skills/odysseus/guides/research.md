@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Your own manuals
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals
 <!-- /contents -->
 
 ## Start with the question
@@ -173,6 +173,14 @@ Honest uncertainty is more interesting than false certainty:
 **Getting good.** A fact sheet for every video, checked with `facts.mjs --check`. Two independent sources for every number, name and date, a primary source for numbers, and the script checked against the sheet. Sources on screen and in the description.
 
 **Pro.** Go to the first sources: archives, court records, datasets, the study's own data, interviews with the people involved. Find the detail nobody else used. Keep a source library across videos, have a second person check the sheet before the edit locks, and publish corrections openly.
+
+## Data and archive connectors
+
+Optional MCP servers that reach a primary source directly. None is tried here yet; each is the maker's install after `vet.mjs`, and a number still goes in the fact sheet with its link.
+
+- **Papers:** PubMed MCP (cyanheads, Apache-2.0); Consensus MCP (MIT; the service has a free tier, then paid); openscite (MIT) to see whether a study was later contradicted.
+- **Official statistics:** us-gov-open-data-mcp (MIT); FRED MCP (AGPL-3.0, free FRED key); openecon-data (AGPL-3.0).
+- **Datasets and archives:** Mobus (MIT) finds open datasets with their licences; ra-mcp (Apache-2.0) searches the Swedish National Archives.
 
 ## Your own manuals
 

@@ -5,6 +5,9 @@
 //   node scripts/humanize.mjs check <file> [--kind script|dialogue|caption|title|description|post|reply|prose]
 //        [--voice voice.md] [--json]       every tell with its line and the fix; exit 2 while one needs a rewrite
 //   node scripts/humanize.mjs check - --kind title < titles.txt      text from stdin
+//   node scripts/humanize.mjs kept <before> <after> [--removed "the Boston Globe; 35"] [--cuts] [--json]   (--cuts: only what left is refused; a new fact is listed and left to facts.mjs)
+//        after a rewrite or a new draft: every number, date and name of the old text is still there, and none is new.
+//        A cut made on purpose is named in --removed, so nothing the maker approved goes missing in silence; exit 2 otherwise.
 //   node scripts/humanize.mjs list         the 23 patterns
 //   node scripts/humanize.mjs test         self-check: each "before" example caught, each "after" passes
 // --kind is guessed from the file name when left out (script.txt is a script, .srt and .vtt are captions).
@@ -225,6 +228,36 @@ const TESTS = [
   ['dialogue', "Honestly? It's not just a town, it's a trap.", 1],
 ];
 
+// ---------- kept: the facts of a text (numbers, dates, names), and what a rewrite dropped or added ----------
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], BIG = { hundred: 100, thousand: 1e3, million: 1e6, billion: 1e9 };
+const NUMW = new RegExp('\\b(?:' + [...ONES, ...TENS, ...Object.keys(BIG)].join('|') + ')(?:[\\s-]+(?:and[\\s-]+)?(?:' + [...ONES, ...TENS, ...Object.keys(BIG)].join('|') + '))*\\b', 'gi');
+const wordsToNumber = str => { let total = 0, cur = 0; for (const w of str.toLowerCase().split(/[\s-]+/)) { if (w === 'and') continue; if (ONES.includes(w)) cur += ONES.indexOf(w); else if (TENS.includes(w)) cur += (TENS.indexOf(w) + 2) * 10; else if (w === 'hundred') cur = (cur || 1) * 100; else { total += (cur || 1) * BIG[w]; cur = 0 } } return total + cur };
+const COMMON = new Set('a an the in on at it its he she they we you i this that these those and but or so if when then there here his her their our my your to of for from by with as is was were are be been not no yes what who why how where which while after before during since until every each all some many most more less one two also still even just only now once never always however today tomorrow yesterday'.split(' '));
+export function facts(text) {
+  const t = String(text).replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, ' ').replace(/[’]/g, "'"), numbers = new Set(), names = new Set();
+  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?(?:\s+(?:hundred|thousand|million|billion)\b)?/gi)) numbers.add(m[0].replace(/,(?=\d{3}\b)/g, '').replace(/,$/, '').replace(/\s+/g, ' ').toLowerCase());
+  for (const m of t.matchAll(NUMW)) { if (/^one$/i.test(m[0]) || /\d\s+$/.test(t.slice(Math.max(0, m.index - 3), m.index))) continue; numbers.add(String(wordsToNumber(m[0]))); }
+  const numWord = w => ONES.includes(w.toLowerCase()) || TENS.includes(w.toLowerCase()) || w.toLowerCase() in BIG;
+  for (const sent of t.split(/(?<=[.!?:])\s+|\n+/)) {
+    const startTrim = sent.replace(/^[\s"'“(\-*#>]+/, '');
+    for (const m of startTrim.matchAll(/[A-Z][A-Za-z']*[a-z][A-Za-z']*(?:[ -][A-Z][A-Za-z']*[a-z][A-Za-z']*)*|[A-Z]{2,}(?:[ -][A-Z]{2,})*/g)) {
+      let ws = m[0].split(/([ -])/), first = m.index === 0; // a capital at the start of a sentence proves nothing by itself
+      while (ws.length && (COMMON.has(ws[0].toLowerCase()) || numWord(ws[0]) || (first && ws.length === 1 && !new RegExp('[a-z,;] ' + ws[0] + '\\b').test(t)))) { ws = ws.slice(2); first = false; }
+      while (ws.length && (COMMON.has(ws[ws.length - 1].toLowerCase()) || numWord(ws[ws.length - 1]))) ws = ws.slice(0, -2);
+      const name = ws.join(''); if (name.length > 1 && !/^(HEAR|SEE|TEXT|SHOT|VO|INT|EXT)$/.test(name)) names.add(name);
+    }
+  }
+  return { numbers: [...numbers], names: [...names] };
+}
+export function kept(before, after, { removed = '' } = {}) {
+  const B = facts(before), A = facts(after), has = (txt, name) => new RegExp('(^|[^A-Za-z])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\const main = !!process.argv[1]') + '([^A-Za-z]|$)').test(String(txt).replace(/[’]/g, "'"));
+  let dropped = [...B.numbers.filter(n => !A.numbers.includes(n)), ...B.names.filter(n => !has(after, n))];
+  const added = [...A.numbers.filter(n => !B.numbers.includes(n)), ...A.names.filter(n => !has(before, n))];
+  const asked = String(removed === true ? '' : removed).split(/[;\n]/).map(x => x.trim()).filter(Boolean), same = (a, b) => a.toLowerCase() === b.toLowerCase().replace(/^the /, ''), named = [], unknown = [];
+  for (const q of asked) { const hit = dropped.filter(d => same(d, q)); if (hit.length) { named.push(...hit); dropped = dropped.filter(d => !same(d, q)); } else unknown.push(q); }
+  return { dropped, added, named, unknown };
+}
+
 const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b); } catch { return path.resolve(a) === b; } })(process.argv[1], fileURLToPath(import.meta.url));
 if (main) {
   const [cmd, ...rest] = process.argv.slice(2), o = { _: [] };
@@ -249,13 +282,40 @@ if (main) {
       ? `\nHumanize: REWRITE. ${v.act.length} tell${v.act.length === 1 ? '' : 's'} marked ! need it (${kind}). Rewrite the passage around its point, not phrase by phrase (guides/humanize.md), check no fact, name or number changed, then run this again.`
       : `\nHumanize: clean (${kind}${n ? `; ${n} weak or informal tell${n === 1 ? '' : 's'} left alone, as the rules allow` : ''}).`);
     if (v.rewrite) process.exit(2);
+  } else if (cmd === 'kept') {
+    const [bf, af] = o._;
+    if (!bf || !af) throw new Error('Which two files? node scripts/humanize.mjs kept old.txt new.txt [--removed "a name; a number"] [--cuts]');
+    for (const f of [bf, af]) if (!fs.existsSync(f)) throw new Error(`${f} does not exist.`);
+    const r = kept(fs.readFileSync(bf, 'utf8'), fs.readFileSync(af, 'utf8'), { removed: typeof o.removed === 'string' ? o.removed : '' }), cuts = !!o.cuts, badN = r.dropped.length + (cuts ? 0 : r.added.length) + r.unknown.length, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; // --cuts (the watchdog, on a new draft of an approved script): a new fact is the maker's to add, and facts.mjs --script asks for its source
+    if (o.json) { console.log(JSON.stringify(r, null, 1)); process.exit(badN ? 2 : 0); }
+    for (const d of r.dropped) console.log(`- gone from the new text: ${d}`);
+    for (const d of r.added) console.log(`+ new in the new text, not in the old: ${d} (${cuts ? 'not a cut, so not refused here; its source is checked by facts.mjs --script' : 'a fact needs its source: facts.mjs'})`);
+    for (const d of r.unknown) console.log(`? --removed names "${d}", which the old text did not have or the new text still has`);
+    for (const d of r.named) console.log(`  cut on purpose, as named: ${d}`);
+    console.log(badN ? `\nKept: NOT YET.${r.dropped.length ? ` ${r.dropped.length} number${r.dropped.length === 1 ? '' : 's'} or name${r.dropped.length === 1 ? '' : 's'} gone: put each back, or name each cut in --removed "a; b" so the maker sees what left.` : ''}${r.added.length && !cuts ? ` ${pl(r.added.length, 'new one')}: take each out, or keep it only if the maker asked for it and facts.md has its source (facts.mjs --script).` : ''}${r.unknown.length ? ` ${pl(r.unknown.length, 'name')} in --removed that ${r.unknown.length === 1 ? 'is' : 'are'} not a cut: take ${r.unknown.length === 1 ? 'it' : 'each'} off the list.` : ''}${r.added.length && cuts ? ` (${pl(r.added.length, 'new one')} listed above: not refused.)` : ''} Names and numbers only: a softened claim still needs a reader.` : `\nKept: every number, date and name of ${path.basename(bf)} is in ${path.basename(af)}${r.named.length ? `, apart from ${r.named.length} cut on purpose` : ''}${r.added.length ? `; ${pl(r.added.length, 'new one')} listed above, left to facts.mjs --script` : ', and none is new'}.`);
+    if (badN) process.exit(2);
   } else if (cmd === 'test') {
     const fail = [];
     for (const [kind, text, want] of TESTS) {
       const list = tells(text, { kind }), v = verdict(list, kind);
       if (want === 0 ? v.rewrite : !list.some(t => t.n === want && !t.note) || !v.rewrite) fail.push(`${want ? 'missed ' + want : 'flagged clean text'} (${kind}): ${text.slice(0, 70)}  -> ${list.map(t => t.n + (t.note ? 'n' : '')).join(',') || 'nothing'}`);
     }
+    // kept: a rewrite keeps every number, date and name; what was cut on purpose is named
+    const B = 'In 1919 a tank burst in Boston. The wave stood 25 feet high and moved at 35 miles an hour. Twenty-one people died, said the Boston Globe. Arthur Jell had signed off the tank for $30,000.';
+    const K = (after, removed) => typeof kept === 'function' ? kept(B, after, { removed }) : { dropped: ['kept() is not built'], added: [], named: [] };
+    const k1 = K('A tank burst in Boston in 1919. Its wave was 25 feet high. It moved at 35 miles an hour, and twenty-one people died, the Boston Globe said. Arthur Jell had signed the tank off for $30,000.');
+    if (k1.dropped.length || k1.added.length) fail.push('kept: a faithful rewrite was flagged: -' + k1.dropped.join(',') + ' +' + k1.added.join(','));
+    const k2 = K('A tank burst in Boston in 1919. Its wave was 25 feet high. It moved at 35 miles an hour, and 21 people died, the Boston Globe said. Arthur Jell had signed the tank off for $30,000.');
+    if (k2.dropped.length || k2.added.length) fail.push('kept: twenty-one written as 21 was flagged: -' + k2.dropped.join(',') + ' +' + k2.added.join(','));
+    const k3 = K('A tank burst in Boston in 1918. Its wave was 25 feet high and fast. Twenty-one people died, the Boston Globe said. Arthur Jell had signed the tank off for $30,000.');
+    if (!k3.dropped.includes('1919') || !k3.dropped.includes('35') || !k3.added.includes('1918')) fail.push('kept: planted fault missed (1919 became 1918, 35 miles an hour cut): -' + k3.dropped.join(',') + ' +' + k3.added.join(','));
+    const k4 = K('A tank burst in Boston in 1919. Its wave was 25 feet high. It moved at 35 miles an hour, and twenty-one people died. The owner had signed the tank off for $30,000.');
+    if (!k4.dropped.includes('Boston Globe') || !k4.dropped.includes('Arthur Jell') || k4.dropped.includes('Boston')) fail.push('kept: planted fault missed (two names cut, Boston kept): -' + k4.dropped.join(','));
+    const k5 = K('A tank burst in Boston in 1919. Its wave was 25 feet high. It moved at 35 miles an hour, and twenty-one people died. Arthur Jell had signed the tank off for $30,000.', 'Boston Globe');
+    if (k5.dropped.length || !k5.named.includes('Boston Globe')) fail.push('kept: a cut named with --removed was still refused: -' + k5.dropped.join(','));
+    const k6 = K('A tank burst in Boston in 1919. The wave stood 25 feet high and moved at 35 miles an hour. Twenty-one people died, said the Boston Globe. Arthur Jell had signed off the tank for $30,000.', 'Paris');
+    if (!(k6.unknown || []).includes('Paris')) fail.push('kept: --removed named something the old text never had, and it was not said');
     if (fail.length) { console.log('humanize self-test: FAIL\n- ' + fail.join('\n- ')); process.exit(1); }
-    console.log(`humanize self-test: ok (${TESTS.length} examples: every tell caught, every clean line passed, hook contrast allowed, dialogue read as informal)`);
+    console.log(`humanize self-test: ok (${TESTS.length} examples: every tell caught, every clean line passed, hook contrast allowed, dialogue read as informal; kept: a faithful rewrite passes, a changed year, a cut number and a cut name are found)`);
   } else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));
 }

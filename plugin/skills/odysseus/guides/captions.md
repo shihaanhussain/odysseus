@@ -209,6 +209,12 @@ Beyond the web exports, `masters.mjs` makes four special copies of a finished fi
 
 Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/ComfyUI-Y7-SBS-2Dto3D) (MIT), side-by-side from depth; [ProGamerGov/ComfyUI_pytorch360convert](https://github.com/ProGamerGov/ComfyUI_pytorch360convert) (MIT), 360 to flat; [FXTD-Studios/radiance](https://github.com/FXTD-Studios/radiance) (Apache-2.0), HDR masters; [SlavaSexton/ComfyUI-OCIO](https://github.com/SlavaSexton/ComfyUI-OCIO) (Apache-2.0), OCIO and ACES.
 
+### A copy small enough to send
+
+A chat app or an email takes a small file (WhatsApp about 16 MB, Discord 10, most email 25; check the app, limits change). `node scripts/export.mjs film.mp4 --fit-mb 16` makes one copy under the size: two-pass H.264 at the bitrate the size allows, a smaller frame when the bits would be spread too thin, then the copy is measured against the source (SSIM: 1 is the same picture, under 0.92 looks soft). A size that cannot hold the film is refused, and a film that already fits is left alone. It is a copy to send to a person, never the file to upload to a platform.
+
+Built from: the idea of YKLovePython/halfsize (MIT): a target size with a measured quality score. Written fresh on ffmpeg.
+
 ## Sung lyrics
 
 Lyric captions for a song, a music video or a rap Short: the real words, on the moment they are sung.

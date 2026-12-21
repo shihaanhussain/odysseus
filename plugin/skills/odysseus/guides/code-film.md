@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -111,6 +111,16 @@ From every-frame-is-code (kiselas, MIT); `vendor/every-frame-is-code/studio.js` 
 - **Blur by speed, never across a cut.** `render.mjs --blur 8` averages 8 drawings for every frame of the film. For one fast layer inside a still frame, use `Studio.blur(w, h)` in the page instead: it takes more samples the faster the layer moves (`speed` in px a second) and clips them to the shot's `start` and `end`, so the frame before a cut never smears into the next shot.
 - **Check the chart you drew, not only its numbers.** `datastory.mjs` checks what the words claim. `Studio.check([{ id, type: 'bars', values, marks }])` checks the drawing itself: bars measured from one baseline, a circle's area (not its radius) following its value, line points on the axis, pie angles as shares of the total. Run it in the page, or in Node with `require`, and fail the film on any `ok: false`.
 - **Trails come from past times.** A trail, ghost or echo is the object drawn again at `t - k*dt` with falling opacity, never painted over the last frame. Painting over the last frame breaks `purecheck.mjs` and every restart in pieces.
+
+## Spring motion
+
+`K.spring(start, { bounce, seconds })` in `kit.js` goes from 0 to 1 the way a real spring does: past the target, back, then still. It is the exact answer of a damped spring worked out from the time alone, so any frame can be drawn by itself and a render matches the preview. `bounce` 0 lands with no overshoot, 0.35 (the default) gives a light one, above 0.6 wobbles; `seconds` is the length of one swing. Use it for things with weight arriving: a card dropping in, a number landing, a title popping. Keep `K.prog` for moves that should not bounce (a camera, a line drawing on).
+
+Built from: the idea of skevy/wobble (MIT), a closed-form spring; the formula is the textbook damped oscillator, written fresh.
+
+## Free icon sets
+
+For labels, lists and lower thirds in a code film (all MIT; none is tried here yet; keep the licence file with the film): animateicons and line-md (animated), morphicons (one icon morphing into another), keyline-icons and coolicons (static sets), lobehub fluent-emoji (3D and animated emoji; the emoji art is Microsoft's, MIT). One set per film, so stroke width and corners match.
 
 ## Scenes that earn their time
 

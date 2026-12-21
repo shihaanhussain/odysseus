@@ -8,6 +8,9 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
   const ease = { in: u => u * u * u, out: u => 1 - (1 - u) ** 3, both: u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, line: u => u };
   const prog = (from, to, e = 'both') => ease[e](clamp((t - from) / (to - from)));   // 0 to 1 between two times
+  // a spring from 0 to 1 starting at a time: overshoots, swings back and settles, worked out from time alone (the exact answer of a
+  // damped spring, no stepping), so any frame can be drawn alone. bounce 0 = no overshoot, 0.35 = a light one, near 1 = wobbly; seconds = one swing
+  const spring = (from, { bounce = .35, seconds = .6 } = {}) => { if (!(bounce >= 0 && bounce < 1) || !(seconds > 0)) throw Error('spring: bounce goes from 0 (no overshoot) to under 1, and seconds is above 0'); const s = t - from; if (s <= 0) return 0; const z = 1 - bounce, w = 2 * Math.PI / seconds; if (z >= 1) return 1 - Math.exp(-w * s) * (1 + w * s); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)) };
   const boil = () => Math.floor(t * fps / (hold * 2));                                  // changes every few frames
   const begin = (time, bg) => { t = time; beat = boil(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = bg; c.fillRect(0, 0, W, H) };
   // a hand-drawn line through points; upTo 0..1 draws it on
@@ -61,5 +64,5 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   // read a sheet.json from scripts/sheet.mjs: K.cue(sheet, 'subject') gives that object's current key (act, shot) and u, 0 to 1 of the way to its next key
   const cue = (X, obj) => { const f = t * X.fps, ks = X.shots.flatMap(s => s.keys.filter(k => k.obj === obj).map(k => ({ ...k, shot: s.n }))), i = Math.max(0, ks.findLastIndex(k => k.f <= f)), k = ks[i] || { act: '', f: 0 }, nx = ks[i + 1]; return { act: k.act, shot: k.shot || 0, u: nx ? clamp((f - k.f) / Math.max(1, nx.f - k.f)) : 1 } };
   const cam = (x, y, z, f) => { c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-x, -y); f(); c.restore() };
-  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
+  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, spring, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
 };

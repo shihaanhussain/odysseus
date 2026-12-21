@@ -93,6 +93,21 @@ run('stills: index stills by prompt and find them again', /stills self-test: ok/
   chk('publish: the Chinese platforms each ask for the AI declaration', r.code === 0 && (r.out.match(/AI/g) || []).length >= 4, r.out);
 }
 run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
+{ // a new draft against the script the maker approved: a cut number is refused by the watchdog until it is named
+  const kp = path.join(root, 'kept proj'), sheet = () => { spawnSync(process.execPath, [S('watchdog.mjs'), 'review', 'script', kp], { cwd: root, encoding: 'utf8', timeout: 300000 }); const f = path.join(kp, 'watchdog', 'script.md'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '' };
+  fs.cpSync(path.join(skill, 'examples', 'project-molasses'), kp, { recursive: true }); const sf = path.join(kp, 'script.txt');
+  const t0 = sheet(); console.log(!/humanize\.mjs kept/.test(t0) ? 'ok  ' : (bad++, 'FAIL'), 'kept: a project with no approved script is reviewed as before');
+  fs.copyFileSync(sf, path.join(kp, 'script.approved.txt')); const t1 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t1) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the approved script unchanged passes');
+  fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace('35 miles an hour', 'great speed')); const t2 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t2) && /1 number or name gone/.test(t2) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, a number cut from the approved script is refused by the watchdog');
+  fs.writeFileSync(path.join(kp, 'script.removed.txt'), '35\n'); const t3 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t3) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the same cut named in script.removed.txt passes');
+  // a new fact is not a cut: the watchdog lets it through (facts.mjs --script, in the script stage's own check, asks for its source), and a cut next to it is still refused
+  fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace(/\n*$/, '\nHEAR: They rebuilt the wave with 4 scale models.\n')); const t4 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t4) ? 'ok  ' : (bad++, 'FAIL'), 'kept: a number added after approval goes through the watchdog (a new fact is not a cut)');
+  fs.rmSync(path.join(kp, 'script.removed.txt')); const t5 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t5) && /1 number or name gone/.test(t5) && !/\d+ new\. Put each back/.test(t5) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, the cut is still refused when a new number sits next to it, and the message keeps cuts and new facts apart');
+  // the normal road: script is not a maker stop, so the copy is saved where the maker says yes to the script, at stop 1 (the light gate)
+  const k2 = path.join(root, 'kept road'); fs.cpSync(path.join(skill, 'examples', 'project-molasses'), k2, { recursive: true }); const ap2 = path.join(k2, 'script.approved.txt');
+  const g = spawnSync(process.execPath, [S('agents.mjs'), 'gate', 'light', k2, '--approve', '--force', '--because', 'harness: the maker said yes at stop 1'], { cwd: root, encoding: 'utf8', timeout: 300000 });
+  console.log(g.status === 0 && fs.existsSync(ap2) && fs.readFileSync(ap2, 'utf8') === fs.readFileSync(path.join(k2, 'script.txt'), 'utf8') ? 'ok  ' : (bad++, 'FAIL'), 'kept: the maker\'s yes at stop 1 (the light gate) saves script.approved.txt, with no gate script --approve', g.status === 0 ? '' : (g.stdout + g.stderr).slice(-400));
+}
 { // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
   const td = path.join(root, 'taste test'), sc = path.join(td, 'script.txt'), an = path.join(td, 'taste', 'answers.md');
   fs.mkdirSync(path.join(td, 'taste'), { recursive: true });
@@ -163,7 +178,7 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
   refuse('supers --check: one every half second is too dense', /one every 0\.\d s/, S('multicam.mjs'), 'supers', '--check', 'mc dense.json', '--words', 'mc pills.json');
   run('lookbook check: 15 cuts on the 120 BPM grid sum to exactly 10.00 s', /15 hard cuts[\s\S]*10\.00 s in all/, S('lookbook.mjs'), 'check');
   refuse('lookbook fits: a carried bag does not fit', /does not fit/, S('lookbook.mjs'), 'fits', 'mini', 'crossbody', 'bag');
-  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook'], ['trim the start off without losing quality', 'lossless'], ['let me edit it by hand in OpenCut', 'opencut'], ['open the cut in Shotcut', 'shotcut'], ['make it a CapCut draft', 'capcut'], ['I finish in Premiere', 'appplugin'], ['a vlog from my raw clips', 'vlog'], ['my footage is shaky, stabilise it', 'clipfix'], ['blur out the number plate', 'clipfix'], ['crop the black bars off', 'clipfix']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['compress the film to under 16 MB for WhatsApp', 'fit-size'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook'], ['trim the start off without losing quality', 'lossless'], ['let me edit it by hand in OpenCut', 'opencut'], ['open the cut in Shotcut', 'shotcut'], ['make it a CapCut draft', 'capcut'], ['I finish in Premiere', 'appplugin'], ['a vlog from my raw clips', 'vlog'], ['my footage is shaky, stabilise it', 'clipfix'], ['blur out the number plate', 'clipfix'], ['crop the black bars off', 'clipfix']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
   for (const q of ['the camera is steady on a tripod', 'a grainy film look', 'add letterbox bars for a cinematic look', 'a proxy war documentary']) run(`routing: "${q}" does not reach clipfix`, /^(?![\s\S]*\[clipfix\])/, S('ways.mjs'), '--ask', q);
   for (const q of ['schedule a YouTube premiere', 'each shot cut lands on the beat', 'without losing the viewer', 'no voiceover, music only', 'CapCut style captions']) run(`routing: "${q}" reaches no editor route`, /No named method/, S('ways.mjs'), '--ask', q);
   { const { methodsFor } = await import(new URL('../plugin/skills/odysseus/scripts/ways.mjs', import.meta.url)); for (const [q, w] of [['make a photo of my grandma speak','photo-talk'],['talking avatar from my photo','photo-talk'],['make the lips match new audio','relip'],['change what he says in this video','relip'],['dub my clip into Spanish','relip'],['put new words on my video clip','relip'],['use my face to control a character','face-drive'],['green screen me over a map','presenter'],['add a BSL signer to my film','signer'],['mouth movements for my blender character','talker'],['make my cartoon character talk','talker'],['a vtuber host','talker'],['make my talking head look multicam','multicam'],['new line of sneakers video',''],['change the background line in my clip',''],['replace the voice in my video with music',''],['a host of problems people talk about',''],['a photo of a mountain',''],['a video about sign painting',''],['trim my clip','']]) { const g = methodsFor(q).map(m => m.id).join('+'); if (g !== w) bad++; console.log((g === w ? 'ok  ' : 'FAIL') + ` routing: "${q}" reaches ${w || 'no method'}` + (g === w ? '' : ', got ' + (g || 'nothing'))) } }
@@ -1937,7 +1952,26 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     refuse('clipfix: a box off the picture is refused', /runs off the 320x240 picture/, CF, 'blur', src, '--box', '300,200,60,60');
     refuse('clipfix: never writes over the source', /never writes over the original/, CF, 'steady', src, '--out', src);
   }
+  run('kit.js spring: rests before its start, overshoots, settles on the target, the same frame twice, and refuses a spring that never settles', /kit spring ok/, '-e', `const fs = require('fs'), vm = require('vm'), file = process.argv[1];
+const ctx = { window: {}, innerWidth: 320, innerHeight: 180, Math, Array, String, Number };
+vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx);
+const K = ctx.window.kit({ getContext: () => ({ setTransform() {}, fillRect() {} }), width: 0, height: 0 }, { fps: 24 });
+const at = s => { K.begin(s, '#fff'); return K.spring(1) }, xs = [...Array(121)].map((_, i) => at(1 + i / 40)), peak = Math.max(...xs);
+const bad = [];
+if (typeof K.spring !== 'function') bad.push('no spring');
+else {
+  if (at(0.5) !== 0 || at(1) !== 0) bad.push('not at rest before its start: ' + at(0.5));
+  if (!(peak > 1.05 && peak < 1.5)) bad.push('no overshoot past the target (peak ' + peak.toFixed(3) + ')');
+  if (Math.abs(xs[120] - 1) > 0.002) bad.push('not settled on the target after 3 s: ' + xs[120]);
+  if (xs.findIndex(x => x >= 1) > 20) bad.push('too slow to reach the target');
+  K.begin(1.4, '#fff'); const a = K.spring(1), b = K.spring(1); K.begin(9, '#fff'); K.begin(1.4, '#fff'); if (a !== b || a !== K.spring(1)) bad.push('a frame drawn alone differs');
+  K.begin(1.2, '#fff'); if (!(K.spring(1, { bounce: 0 }) < 1.0001 && Math.max(...[...Array(200)].map((_, i) => { K.begin(1 + i / 50, '#fff'); return K.spring(1, { bounce: 0 }) })) <= 1.0001)) bad.push('bounce 0 still overshoots');
+  let threw = false; try { K.begin(2, '#fff'); K.spring(1, { bounce: 1.5 }) } catch { threw = true } if (!threw) bad.push('planted fault: a bounce of 1.5 (a spring that never settles) was accepted');
+}
+console.log(bad.length ? 'FAIL ' + bad.join('; ') : 'kit spring ok: overshoots to ' + peak.toFixed(3) + ' and settles'); process.exit(bad.length ? 1 : 0);
+`, S('kit.js'));
   run('lossless: self-test', /ok/, S('lossless.mjs'), 'test');
+  if (!spawnSync(ff, ['-version']).error) { run('export: a copy that fits a size, measured against the source; an impossible size refused', /export self-test passed/, S('export.mjs'), 'test'); run('colourmatch: a tint the levels miss is refused by its perceptual difference', /colourmatch self-test passed/, S('colourmatch.mjs'), 'test'); }
   if (!spawnSync(ff, ['-version']).error) { // lossless trim and join: a 6 s clip with a keyframe every 2 s
     const LS = S('lossless.mjs'), src = path.join(root, 'keys.mp4'), q = f => (spawnSync(process.env.ODYSSEUS_FFPROBE || 'ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration,width,codec_name', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout || '').trim();
     spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=f=440', '-t', '6', '-c:v', 'libx264', '-g', '48', '-keyint_min', '48', '-sc_threshold', '0', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);
