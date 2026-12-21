@@ -1936,6 +1936,27 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     run('clipfix: a proxy is never larger than the source', /wrote .*proxy, 320x240/, CF, 'proxy', src);
     refuse('clipfix: a box off the picture is refused', /runs off the 320x240 picture/, CF, 'blur', src, '--box', '300,200,60,60');
     refuse('clipfix: never writes over the source', /never writes over the original/, CF, 'steady', src, '--out', src);
+    // gif and shake (job 62: mattdesl/gifenc and EatTheFuture/camera_shakify, ideas only): a flat grey card with a dark box, so a black edge or a still frame shows
+    const card = path.join(root, 'card.mp4'), ffp = process.env.ODYSSEUS_FFPROBE || 'ffprobe';
+    spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xC8C8C8:s=320x240:r=25:d=2', '-vf', 'drawbox=x=130:y=90:w=60:h=60:color=0x202020:t=fill', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', card]);
+    const gifOut = path.join(root, 'card.gif'), shOut = path.join(root, 'card-shake.mp4');
+    run('clipfix: gif writes a real GIF at the asked width and a frame rate a GIF can hold', /wrote .*card\.gif: gif, 160x120, 20 fps, 2\.00 s/, CF, 'gif', card, '--width', '160', '--out', gifOut);
+    T('clipfix: the GIF file starts with the GIF89a signature and ffprobe reads 40 frames of it', () => fs.readFileSync(gifOut).subarray(0, 6).toString('latin1') === 'GIF89a' && (spawnSync(ffp, ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', gifOut], { encoding: 'utf8' }).stdout || '').trim() === '40');
+    refuse('clipfix: a GIF at 30 fps is refused, with the rates a GIF holds evenly named (planted fault)', /hundredths of a second[\s\S]*10, 20, 25 or 50/, CF, 'gif', card, '--fps', '30');
+    run('clipfix: a GIF is never made wider than its source', /gif, 320x240/, CF, 'gif', card, '--width', '960', '--out', path.join(root, 'wide.gif'));
+    run('clipfix: a pixel-art GIF is scaled by a whole number with hard edges', /gif, 640x480, 20 fps[\s\S]*pixel art/, CF, 'gif', card, '--pixel', '--times', '2', '--out', path.join(root, 'px.gif'));
+    refuse('clipfix: pixel art is never resized to a fixed width', /--pixel[\s\S]*--times/, CF, 'gif', card, '--pixel', '--width', '960');
+    run('clipfix: shake keeps the size and length and says how far it moves', /wrote .*shake \(handheld, seed 1\), 320x240, 2\.00 s[\s\S]*moves up to \d+(\.\d+)? px/, CF, 'shake', card, '--out', shOut);
+    const fmd5 = f => (spawnSync(ff, ['-v', 'error', '-i', f, '-map', '0:v', '-f', 'framemd5', '-'], { encoding: 'utf8' }).stdout || '').split('\n').filter(l => l && l[0] !== '#').map(l => l.split(',').pop().trim());
+    T('clipfix: the shaken clip really moves (a still card gives the same frame again and again, the shaken one does not)', () => new Set(fmd5(card).slice(5, 45)).size === 1 && new Set(fmd5(shOut).slice(5, 45)).size > 20);
+    T('clipfix: no black edge comes into the shaken picture (the darkest pixel of the outer 3 px stays grey)', () => { const q = spawnSync(ff, ['-v', 'error', '-i', shOut, '-vf', "split=4[a][b][c][d];[a]crop=iw:3:0:0[a1];[b]crop=iw:3:0:ih-3[b1];[c]crop=3:ih:0:0,transpose,scale=320:3[c1];[d]crop=3:ih:iw-3:0,transpose,scale=320:3[d1];[a1][b1][c1][d1]vstack=4,signalstats,metadata=print:key=lavfi.signalstats.YMIN:file=-", '-f', 'null', '-'], { encoding: 'utf8' }); const v = [...(q.stdout || '').matchAll(/YMIN=(\d+)/g)].map(m => +m[1]); return v.length >= 40 && Math.min(...v) > 120 });
+    run('clipfix: the same seed gives the same track, as numbers a code film can read', /"fps": 25[\s\S]*"x":/, CF, 'shake', '--track', '50', '--fps', '25', '--kind', 'walk');
+    refuse('clipfix: an unknown kind of shake is refused with the kinds named', /breath, handheld or walk/, CF, 'shake', card, '--kind', 'earthquake');
+    run('clipfix: a little shake (--amount 0.3) writes a clip, inside shake\'s own range, not denoise\'s', /wrote .*shake \(handheld, seed 1\), 320x240, 2\.00 s/, CF, 'shake', card, '--kind', 'handheld', '--amount', '0.3', '--out', path.join(root, 'card-shake-little.mp4'));
+    refuse('clipfix: shake --amount 4 is refused with shake\'s own range named (planted fault)', /--amount is a number from 0\.1 to 3/, CF, 'shake', card, '--amount', '4', '--out', path.join(root, 'card-shake-big.mp4'));
+    refuse('clipfix: denoise keeps its own range for --amount', /--amount is a number from 0\.5 to 20/, CF, 'denoise', card, '--amount', '0.3', '--out', path.join(root, 'card-dn.mp4'));
+    for (const [q, id] of [['export this clip as a gif', 'gif'], ['turn the loop into a GIF for the README', 'gif'], ['add a little handheld shake to the render', 'shake'], ['the camera feels too locked off, make it handheld', 'shake']]) run(`routing: "${q}" names ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+    for (const q of ['a gift box unboxing ad', 'shaky footage from my phone', 'a milkshake ad', 'the camera is steady on a tripod']) run(`routing: "${q}" does not reach shake or gif`, /^(?![\s\S]*\[(shake|gif)\])/, S('ways.mjs'), '--ask', q);
   }
   run('lossless: self-test', /ok/, S('lossless.mjs'), 'test');
   if (!spawnSync(ff, ['-version']).error) { // lossless trim and join: a 6 s clip with a keyframe every 2 s
@@ -2039,6 +2060,16 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   }
   run('advisor: bundled skills count as here and are named first for their problem', /advise self-test: ok/, S('advise.mjs'), 'test');
   run('advisor: a vibe-coded page is sent to the bundled unslop, nothing to install', /Inside Odysseus for this, nothing to install:\s+unslop[^\n]*read vendor\/unslop\/SKILL\.md/, S('advise.mjs'), '--pipeline', 'code', '--make', 'mix', '--problem', 'my landing page looks vibe coded');
+  { // job 62: the tools makers sent (guides/tools/more-tools.md) are named for a problem, with their licence and the warning that none is tested
+    const Tf = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+    const mt = path.join(root, 'more-tools.md'); fs.writeFileSync(mt, '# More tools\n\n## 3D\n\n| Project | Licence | Use it when |\n|---|---|---|\n| facebookresearch/map-anything | Apache-2.0 | A real place rebuilt in 3D from photos, at true size |\n| tin2tin/Pallaidium | GPL-3.0 | AI models inside Blender\'s video editor |\n| kmesh-net/kmesh | Apache-2.0 | Never for media: it is server networking |\n| pKrime/Expy-Kit | none | Moving animation between different rigs |\n');
+    const AD = (...a) => spawnSync(process.execPath, [S('advise.mjs'), '--pipeline', 'blender', '--make', 'open', ...a], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_MORE_TOOLS: mt } }).stdout || '';
+    const a1 = AD('--problem', 'rebuild a real place in 3D from my photos');
+    Tf('advise: a tool a maker sent is named for its problem, with its licence and "not tested"', () => /Sent in by makers[^\n]*not bundled or tested[\s\S]*facebookresearch\/map-anything \(Apache-2\.0\)[^\n]*real place/.test(a1) && /toolbox\.mjs vet/.test(a1));
+    Tf('advise: a line that says "Never for media" is never offered (planted fault)', () => !/kmesh/.test(AD('--problem', 'server networking for media')));
+    Tf('advise: a GPL tool is offered as a separate program, a tool with no licence for ideas only', () => /Pallaidium \(GPL-3\.0\)[^\n]*separate program/.test(AD('--problem', 'AI models inside the Blender video editor')) && /Expy-Kit \(none\)[^\n]*ideas only/i.test(AD('--problem', 'moving animation between different rigs')));
+    Tf('advise: a problem none of the sent tools answers adds no such section, and a missing guide is not an error', () => !/Sent in by makers/.test(AD('--problem', 'fringes keep showing in the audit')) && !/Sent in by makers/.test(spawnSync(process.execPath, [S('advise.mjs'), '--problem', 'rebuild a real place in 3D from my photos'], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_MORE_TOOLS: path.join(root, 'no-such.md') } }).stdout));
+  }
 }
 { // shopcheck: a product photo checked against a marketplace's main-image rules (white background, fill, size, shape)
   const { pathToFileURL } = await import('url');
