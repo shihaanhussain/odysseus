@@ -203,7 +203,7 @@ run('guard: leases refused, renewed, taken over when expired and logged; heartbe
 run('design: motion tokens, fonts with substitutes, the 4/8 grid, directions not colours, replicate first', /design self-test: ok/, S('design.mjs'), 'test');
 { // design.md from a project's look, refused while blank; versions by direction, never by colour
   const dp = path.join(root, 'design projects'); fs.mkdirSync(dp);
-  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--for', 'youtube', '--seconds', '60', '--in', dp);
+  run('design: a project for the page', /Made/, S('project.mjs'), 'new', 'Film page', '--rights', 'licensed', '--for', 'youtube', '--seconds', '60', '--in', dp);
   const pd = path.join(dp, fs.readdirSync(dp)[0]);
   run('design: init takes the look\'s palette', /Wrote .*design\.md/, S('design.mjs'), 'init', pd);
   refuse('design: check refuses blanks and fonts with no substitute', /blanks left/, S('design.mjs'), 'check', pd);
@@ -335,6 +335,11 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
+fs.mkdirSync(path.join(root, 'light facts'), { recursive: true }); fs.writeFileSync(path.join(root, 'light facts', 'script.txt'), 'The Tay Bridge fell in 1879.\n');
+refuse('light mode: no fact sheet, nothing voiced (facts first on every road)', /No fact sheet[\s\S]*--kind fiction/, S('light.mjs'), 'light facts', '--style', 'warli', '--voice', 'none');
+fs.writeFileSync(path.join(root, 'light facts', 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| The Tay Bridge fell | https://example.gov/tay | Author, Book, 2000 | primary | |\n');
+refuse('light mode: a year not on the fact sheet stops it before the voice', /1879[\s\S]*Nothing was voiced/, S('light.mjs'), 'light facts', '--style', 'warli', '--voice', 'none');
+fs.writeFileSync(path.join(root, 'light one', 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| Bridges rarely fall from one crack | https://example.gov/b | Author, Book, 2000 | primary | |\n');
 if (ffmpegHas('subtitles')) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
 else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
@@ -367,7 +372,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
 } else console.log('skip no-browser renderer: npm install --prefix ~/.odysseus @napi-rs/canvas');
 { const v = path.join(root, 'my videos'); fs.mkdirSync(v);
   for (const [t, look, views] of [['a', 'film-noir', 900], ['b', 'film-noir', 1400], ['c', 'film-noir', 1100], ['d', 'stick-figure', 300], ['e', 'watercolor', 500], ['f', 'stick-figure', 400]]) {
-    spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--said', 'the maker picked it', '--in', v]);
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'video ' + t, '--rights', 'licensed', '--post', '2027-01-0' + (t.charCodeAt(0) - 96), '--said', 'the maker picked it', '--in', v]);
     const d = path.join(v, '2027-01-0' + (t.charCodeAt(0) - 96) + '-video-' + t);
     spawnSync(process.execPath, [S('project.mjs'), 'pick', 'look', look, d]); spawnSync(process.execPath, [S('project.mjs'), 'log', d, '--views', String(views)]);
   }
@@ -418,7 +423,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   }
   // 3.0.0: the intake, and the four stages most makers skip
   run('intake questions with links', /better than the rest[\s\S]*Not sure\? https:/, S('project.mjs'), 'questions');
-  run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01', '--said', 'the first of February');
+  run('intake answers fill the brief', /Made /, S('project.mjs'), 'new', 'intake test', '--rights', 'licensed', '--in', v, '--who', 'night drivers', '--will', 'check their tyres', '--have', 'my voice', '--earns', 'yes', '--post', '2027-02-01', '--said', 'the first of February');
 // never invent a date (UNRELEASED-DATES): only the maker's date, with their words; too tight gives a smaller version, never a later date
 { const dv = path.join(root, 'dates'); fs.mkdirSync(dv, { recursive: true });
   refuse('date: a post date with no words from the maker is refused at new', /only with the maker's own words[\s\S]*when do you want to post/, S('project.mjs'), 'new', 'made up date', '--in', dv, '--post', '2027-01-06');
@@ -450,6 +455,37 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
     const rc = path.join(it, 'rights-credits.md'); fs.writeFileSync(rc, '| Asset | Kind | Source | Licence | Proof | Credit | Decision |\n|---|---|---|---|---|---|---|\n| bed.mp3 | music | a library | CC BY 4.0 | link | Bed by Ann Lee | cleared |\n| boom.wav | sound | a site | unknown | - | - | unresolved |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
     refuse('rights: an unresolved asset fails the check', /unresolved/, S('rights.mjs'), '--check', rc);
     run('rights: credit lines for the description', /1 credit line/, S('rights.mjs'), '--credits', rc, '--out', path.join(it, 'out', 'credits.md'));
+// facts and rights policy (UNRELEASED-FACTS-RIGHTS): asked at purpose, never assumed, checked at the script, the cut and the export
+run('rights policy: self-test (own, CC0, public domain; CC BY only with the credit yes; no policy asks)', /rightspolicy self-test: ok/, S('rightspolicy.mjs'), 'test');
+{ const pr = path.join(root, 'policy'); fs.mkdirSync(pr, { recursive: true }); const T = (t, fn) => { let ok = false; try { ok = !!fn() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'tay bridge', '--in', pr, '--who', 'history fans', '--will', 'share it', '--have', 'my voice'], { encoding: 'utf8' }), pd = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1]?.trim() || path.join(pr, 'none');
+  run('purpose: no rights policy holds the stage and says to ask the maker', /"state":\s*"started"[\s\S]*ask the maker the rights policy/, S('project.mjs'), 'stage', 'purpose', pd);
+  refuse('policy: an unknown rights policy is refused', /copyright-free[\s\S]*licensed/, S('project.mjs'), 'policy', pd, '--rights', 'free');
+  run('policy: the maker\'s answer is recorded and shown', /rights: copyright-free/, S('project.mjs'), 'policy', pd, '--rights', 'copyright-free');
+  run('purpose: done once the policy is recorded', /"state":\s*"done"/, S('project.mjs'), 'stage', 'purpose', pd);
+  fs.writeFileSync(path.join(pd, 'script.txt'), '[0:00] SEE: the bridge\nHEAR: The Tay Bridge fell in 1879.\nHEAR: Seventy-five people died that night.\n'); fs.rmSync(path.join(pd, 'facts.md'), { force: true });
+  run('script: no fact sheet is never a silent skip', /"state":\s*"started"[\s\S]*no facts\.md[\s\S]*--kind fiction/, S('project.mjs'), 'stage', 'script', pd);
+  const wd = spawnSync(process.execPath, [S('watchdog.mjs'), 'review', 'script', pd], { encoding: 'utf8' }), wf = path.join(pd, 'watchdog', 'script.md');
+  T('watchdog: the script review refuses a project with no fact sheet', () => /no facts\.md/.test((wd.stdout || '') + (fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '')));
+  spawnSync(process.execPath, [S('project.mjs'), 'policy', pd, '--kind', 'fiction'], { encoding: 'utf8' });
+  run('script: a made-up story is not fact-checked, and says so', /fiction|say\.mjs|story rule/, S('project.mjs'), 'stage', 'script', pd);
+  const rs = path.join(pd, 'rights.md'); spawnSync(process.execPath, [S('rights.mjs'), '--sheet', rs], { encoding: 'utf8' });
+  fs.writeFileSync(rs, fs.readFileSync(rs, 'utf8').replace('| voice.wav | voice | my own recording | my own | - | - |', '| voice.wav | voice | my own recording | my own | - | - |\n| bridge.jpg | image | https://pexels.com/x | Pexels License | https://pexels.com/x | - |\n| storm.wav | sound | https://freesound.org/y | CC BY 4.0 | https://freesound.org/y | storm by Ann, CC BY 4.0 |\n| map.png | image | https://commons.wikimedia.org/z | Public domain (1880) | https://commons.wikimedia.org/z | - |'));
+  refuse('rights: copyright-free refuses a stock-site licence and CC BY without the credit yes', /bridge\.jpg: Pexels License is not copyright-free[\s\S]*storm\.wav: CC BY 4\.0 needs a credit line/, S('rights.mjs'), '--check', rs);
+  spawnSync(process.execPath, [S('project.mjs'), 'policy', pd, '--credit-ok', 'yes'], { encoding: 'utf8' });
+  refuse('rights: with credit allowed, CC BY passes and the stock-site licence still fails', /1 problems[\s\S]*bridge\.jpg/, S('rights.mjs'), '--check', rs);
+  const lone = path.join(pr, 'lone'); fs.mkdirSync(lone, { recursive: true }); fs.copyFileSync(rs, path.join(lone, 'rights.md'));
+  refuse('rights: a sheet with no project policy asks the maker, never assumes', /no rights policy for this project: ask the maker/, S('rights.mjs'), '--check', path.join(lone, 'rights.md'));
+  fs.writeFileSync(path.join(pr, 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| 21 people died in Boston in 1919 | https://boston.gov/x | Puleo, Dark Tide, 2003 | primary | |\n');
+  fs.writeFileSync(path.join(pr, 'film.srt'), '1\n00:00:01,000 --> 00:00:03,500\nIn 1919, 21 people died in Boston.\n\n2\n00:00:04,000 --> 00:00:06,000\n<i>Over 3000 tons</i> came down.\n');
+  refuse('facts: the captions are checked by their words, not their timings', /^1 things[\s\S]*3000 tons/, S('facts.mjs'), '--script', path.join(pr, 'film.srt'), '--facts', path.join(pr, 'facts.md'));
+  fs.writeFileSync(path.join(pr, 'words.srt'), '1\n00:00:01,000 --> 00:00:01,500\nIn\n\n2\n00:00:01,500 --> 00:00:02,000\n1923\n');
+  refuse('facts: a caption that is only a number is still checked (word-by-word captions)', /1923/, S('facts.mjs'), '--script', path.join(pr, 'words.srt'), '--facts', path.join(pr, 'facts.md'));
+  fs.writeFileSync(path.join(pr, 'film.vtt'), 'WEBVTT\n\nNOTE made with version 3\nbuild 4471\n\ncue-17\n00:00:01.000 --> 00:00:03.000\nIn 1919, 21 people died in Boston.\n');
+  run('facts: cue names and NOTE blocks in a .vtt are not read as claims', /is on the fact sheet/, S('facts.mjs'), '--script', path.join(pr, 'film.vtt'), '--facts', path.join(pr, 'facts.md'));
+  refuse('rights: --policy cannot change the policy the maker set for the project', /cannot change it/, S('rights.mjs'), '--check', rs, '--policy', 'licensed');
+  fs.mkdirSync(path.join(pr, 'lf'), { recursive: true }); fs.writeFileSync(path.join(pr, 'lf', 'project.json'), JSON.stringify({ kind: 'fact' })); fs.writeFileSync(path.join(pr, 'lf', 'script.txt'), 'It fell in 1879.\n');
+  refuse('light mode: --kind fiction cannot skip the facts of a project marked fact', /marked fact/, S('light.mjs'), path.join(pr, 'lf'), '--style', 'warli', '--voice', 'none', '--kind', 'fiction'); }
     const sd = path.join(it, 'sd'), lib = path.join(sd, 'lib', 'impacts'); fs.mkdirSync(lib, { recursive: true });
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "aevalsrc='if(gt(t\\,0.25)\\,0.8*sin(2*PI*120*t)*exp(-(t-0.25)*12)\\,0)':d=1", path.join(lib, 'door_slam_wood.wav')]);
     fs.writeFileSync(path.join(sd, 'spots.json'), JSON.stringify({ fps: 30, spots: [{ t: 1.5, kind: 'impact', what: 'door slam' }, { t: 3, kind: 'impact', what: 'glass shatter', name: 'glass shatter' }] }));
@@ -1169,7 +1205,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
 }
 { // free real footage: search open archives for a script line, keep the source, author and licence, write the rights row
   const K = path.join(root, 'stock'), fx = path.join(K, 'fx'), pj = path.join(K, 'film'); fs.mkdirSync(fx, { recursive: true }); fs.mkdirSync(pj, { recursive: true });
-  fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Harbour', stage: 'make' }));
+  fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ title: 'Harbour', stage: 'make', rights: 'licensed' })); // the maker chose licensed: the licence ladder decides
   const thumb = path.join(fx, 'thumb.jpg'); fs.writeFileSync(thumb, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
   const u = 'file:///' + thumb.replace(/\\/g, '/');
   fs.writeFileSync(path.join(fx, 'commons.json'), JSON.stringify({ query: { pages: {
@@ -1184,6 +1220,11 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   T('stock: search lists the open archives with licence and author', () => s1.code === 0 && /Harbour at dawn/.test(s1.out) && /CC BY-SA 4\.0/.test(s1.out) && /Jan Visser/.test(s1.out) && /Harbour Life 1950/.test(s1.out) && /Port from orbit/.test(s1.out));
   T('stock: a non-commercial licence is marked when the film makes money, and an archive item with no licence is left out', () => /NC[^\n]*(not for a film that makes money|money)/i.test(s1.out) && !/Old reel/.test(s1.out));
   T('stock: sources needing a free key say how to add it', () => /PEXELS_API_KEY/.test(s1.out) && /PIXABAY_API_KEY/.test(s1.out));
+  { const cf = path.join(K, 'free film'); fs.mkdirSync(cf, { recursive: true }); fs.writeFileSync(path.join(cf, 'project.json'), JSON.stringify({ title: 'free film', rights: 'copyright-free' }));
+    const c1 = st('search', 'harbour at dawn', '--project', cf), c2 = st('take', cf, '1');
+    T('stock: a copyright-free project stops CC BY-SA and keeps public domain and NASA, and take refuses the stopped one', () => /Rights policy: copyright-free/.test(c1.out) && /CC BY-SA 4\.0[^\n]*\n[^\n]*STOP[^\n]*not copyright-free/.test(c1.out) && !/Harbour Life 1950[^\n]*\n[^\n]*\n[^\n]*STOP/.test(c1.out) && c2.code === 2);
+    const nf = path.join(K, 'no policy'); fs.mkdirSync(nf, { recursive: true }); fs.writeFileSync(path.join(nf, 'project.json'), '{}');
+    T('stock: a project with no rights policy stops every result and says to ask the maker', () => /ask the maker/.test(st('search', 'harbour at dawn', '--project', nf).out)); }
   const t1 = st('take', pj, '1', '--line', 'The harbour wakes before the town does.');
   const rights = (() => { try { return fs.readFileSync(path.join(pj, 'rights.md'), 'utf8') } catch { return '' } })();
   T('stock: take saves the preview and writes the rights row with source, licence and credit', () => t1.code === 0 && fs.readdirSync(path.join(pj, 'assets', 'stock')).length === 1 && /\| [^|]*harbour[^|]* \| footage \| https:\/\/commons\.wikimedia\.org[^|]* \| CC BY-SA 4\.0 \|/i.test(rights) && /Jan Visser/.test(rights));
@@ -1265,7 +1306,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
 }
 { // a team per stage: the stage head and every craft that applies work at once, each locking its own sheet; the gate waits for all
   const TM = path.join(root, 'team'); fs.mkdirSync(TM, { recursive: true });
-  spawnSync(process.execPath, [S('project.mjs'), 'new', 'team film', '--in', TM], { cwd: root, encoding: 'utf8' });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'team film', '--rights', 'licensed', '--in', TM], { cwd: root, encoding: 'utf8' });
   const d = path.join(TM, fs.readdirSync(TM).find(f => fs.existsSync(path.join(TM, f, 'project.json'))) || '');
   fs.writeFileSync(path.join(d, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
   const ag = (sess, ...a) => { const q = spawnSync(process.execPath, [S('agents.mjs'), ...a], { encoding: 'utf8', cwd: root, env: { ...process.env, CLAUDE_CODE_SESSION_ID: sess } }); return { code: q.status, out: q.stdout + q.stderr } };
@@ -1281,7 +1322,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     T('team: a second agent in the same chat cannot take a department already taken', () => same.code === 2 && /another chat or agent/i.test(same.out));
     T('team: the agent that took it gets back in with the key its brief printed, and a wrong key is refused', () => !!key && own.code === 0 && wrong.code === 2);
     const NI = path.join(root, 'noid'); fs.mkdirSync(NI, { recursive: true });
-    spawnSync(process.execPath, [S('project.mjs'), 'new', 'noid film', '--in', NI], { cwd: root, encoding: 'utf8' });
+    spawnSync(process.execPath, [S('project.mjs'), 'new', 'noid film', '--rights', 'licensed', '--in', NI], { cwd: root, encoding: 'utf8' });
     const nd = path.join(NI, fs.readdirSync(NI).find(f => fs.existsSync(path.join(NI, f, 'project.json'))) || '');
     fs.writeFileSync(path.join(nd, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
     const n1 = ag('', 'brief', 'song', nd), n2 = ag('', 'brief', 'song', nd);
@@ -1293,7 +1334,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     let kept = 0;
     for (let n = 0; n < 3; n++) {
       const CW = path.join(root, 'concurrent' + n); fs.mkdirSync(CW, { recursive: true });
-      spawnSync(process.execPath, [S('project.mjs'), 'new', 'race film', '--in', CW], { cwd: root, encoding: 'utf8' });
+      spawnSync(process.execPath, [S('project.mjs'), 'new', 'race film', '--rights', 'licensed', '--in', CW], { cwd: root, encoding: 'utf8' });
       const cd = path.join(CW, fs.readdirSync(CW).find(f => fs.existsSync(path.join(CW, f, 'project.json'))) || '');
       fs.writeFileSync(path.join(cd, 'script.txt'), 'SAY: "We never sang that song again." She sings the chorus once, quietly.\n');
       const codes = await Promise.all([run1('r1', 'brief', 'voice', cd), run1('r2', 'brief', 'song', cd), run1('r3', 'team', 'sound', cd)]);
@@ -1416,7 +1457,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
 }
 { // the status line and the recap: where the project stands, one line or a short block, read from project.json, never a chat
   const HU = path.join(root, 'hud'), hb = path.join(root, 'hud-brain'); fs.mkdirSync(HU, { recursive: true }); fs.mkdirSync(hb, { recursive: true });
-  spawnSync(process.execPath, [S('project.mjs'), 'new', 'lantern film', '--in', HU], { cwd: root, encoding: 'utf8' });
+  spawnSync(process.execPath, [S('project.mjs'), 'new', 'lantern film', '--rights', 'licensed', '--in', HU], { cwd: root, encoding: 'utf8' });
   const d = path.join(HU, fs.readdirSync(HU).find(f => fs.existsSync(path.join(HU, f, 'project.json'))) || '');
   const pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); pj.tokens = { script: { fresh: 120000 }, board: { fresh: 30500 } }; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(pj));
   fs.writeFileSync(path.join(hb, 'progress.json'), JSON.stringify({ out: path.join(d, 'frames'), files: 180, done: 720, try: 1, at: Date.now() }));

@@ -2,7 +2,9 @@
 // Rights and safety: a sheet for every asset, and checks for licences, consent, AI labels and paid promotion. See guides/rights.md.
 //   node scripts/rights.mjs --sheet rights.md
 //   node scripts/rights.mjs --scan <project folder>            files in assets/ make/ sound/ the sheet does not list
-//   node scripts/rights.mjs --check rights.md [--money yes]    exit 0 passes, 2 has problems
+//   node scripts/rights.mjs --check rights.md [--money yes] [--policy copyright-free|licensed --credit-ok yes]    exit 0 passes, 2 has problems
+//        every asset is also held to the project's rights policy (project.json "rights", next to rights.md; rightspolicy.mjs):
+//        copyright-free allows only the maker's own work, CC0 and public domain (CC BY too with --credit-ok); no policy fails and asks
 //   node scripts/rights.mjs --disclose --for youtube|tiktok|instagram|facebook
 //   node scripts/rights.mjs --credits rights.md [--out out/credits.md]   ready-to-paste credit lines for every CC BY or
 //        credit-required asset (and every bound cue in sound/spots.json with a credit), with the edit notice CC BY asks for
@@ -11,7 +13,8 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
-import { peopleIn, readAnswer, WRITE } from './lora.mjs'; // the one reader of the People table and its Consent cell, the same one the face and voice gates use
+import { peopleIn, readAnswer, WRITE } from './lora.mjs';
+import { policyOf, policyFrom, allowedBy, describe, ASK, pickPolicy } from './rightspolicy.mjs'; // the maker's per-project policy: one test for every check and finder // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 
 const argv = process.argv.slice(2), o = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
@@ -55,8 +58,9 @@ const rows = t => t.split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(
 function table(t, head) { const i = t.indexOf(head); if (i < 0) return []; const after = t.slice(i); const end = after.slice(1).search(/\n## /); return rows(end < 0 ? after : after.slice(0, end + 1)).slice(1); }
 const label = (t, k) => { const m = t.replace(/<!--[\s\S]*?-->/g, '').match(new RegExp(`\\*\\*${k}[^*]*:\\*\\*\\s*([^\\n]*)`, 'i')); return m ? m[1].trim().toLowerCase() : ''; };
 
-function check(t, money) {
+function check(t, money, policy) {
   const probs = [], ok = [];
+  if (!policy) probs.push(ASK);
   const assets = table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
   if (!assets.length) probs.push('no assets listed: list every file you did not make from nothing (even "my own" ones that use a tool)');
   for (const [a, kind = '', src = '', lic = '', proof = '', credit = '', decision = ''] of assets) {
@@ -66,6 +70,7 @@ function check(t, money) {
     if (D === 'rejected' || D === 'not used') continue; // out of the film: nothing to clear
     if (K && !KINDS.includes(K)) probs.push(`${a}: kind "${kind}" is not one of ${KINDS.join(', ')}`);
     if (!L || L === '-') { probs.push(`${a}: no licence`); continue; }
+    if (policy) { const why = allowedBy(policy, lic); if (why) probs.push(`${a}: ${why}`); }
     if (/google|no copyright intended|credit to|found (it )?online|unknown|not sure|\?/.test(L)) probs.push(`${a}: "${lic}" is not a permission. Replace it with something you can prove (guides/rights.md, the licence ladder)`);
     else if (/fair use|fair dealing/.test(L) && !/comment|critic|teach|review|parod|news/.test((L + ' ' + credit + ' ' + src).toLowerCase())) probs.push(`${a}: fair use is a defence, not a licence. Write the reason (commentary, criticism, teaching) and keep the clip short and transformed`);
     if (money && /\bnc\b|non-?commercial/.test(L)) probs.push(`${a}: ${lic} forbids commercial use, and this video earns money`);
@@ -107,8 +112,10 @@ if (o.sheet) {
   process.exit(missing.length ? 2 : 0);
 } else if (o.check) {
   const f = o.check; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
-  const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')));
+  const policy = pickPolicy(o.policy, o['credit-ok'], policyOf(path.dirname(path.resolve(f))));
+  const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')), policy);
   console.log(`${r.n} assets, ${r.probs.length} problems`);
+  console.log(`Rights policy: ${describe(policy)}`);
   for (const p of r.probs) console.log('  FIX  ' + p);
   for (const p of r.ok) console.log('  NOTE ' + p);
   console.log(r.probs.length ? 'Fix these before publishing. guides/rights.md has the licence ladder.' : 'Passes. Check it again the day before posting: licences and platform rules change.');
