@@ -455,7 +455,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
     const rc = path.join(it, 'rights-credits.md'); fs.writeFileSync(rc, '| Asset | Kind | Source | Licence | Proof | Credit | Decision |\n|---|---|---|---|---|---|---|\n| bed.mp3 | music | a library | CC BY 4.0 | link | Bed by Ann Lee | cleared |\n| boom.wav | sound | a site | unknown | - | - | unresolved |\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n');
     refuse('rights: an unresolved asset fails the check', /unresolved/, S('rights.mjs'), '--check', rc);
     run('rights: credit lines for the description', /1 credit line/, S('rights.mjs'), '--credits', rc, '--out', path.join(it, 'out', 'credits.md'));
-// facts and rights policy (UNRELEASED-FACTS-RIGHTS): asked at purpose, never assumed, checked at the script, the cut and the export
+// facts and rights policy (3.133.0): asked at purpose, never assumed, checked at the script, the cut and the export
 run('rights policy: self-test (own, CC0, public domain; CC BY only with the credit yes; no policy asks)', /rightspolicy self-test: ok/, S('rightspolicy.mjs'), 'test');
 { const pr = path.join(root, 'policy'); fs.mkdirSync(pr, { recursive: true }); const T = (t, fn) => { let ok = false; try { ok = !!fn() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'tay bridge', '--in', pr, '--who', 'history fans', '--will', 'share it', '--have', 'my voice'], { encoding: 'utf8' }), pd = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1]?.trim() || path.join(pr, 'none');

@@ -26,7 +26,7 @@ run('Checking the summit coverage', process.execPath, ['tools/coverage.mjs']);
 run('Checking for platform traps (Linux, Mac, Windows)', process.execPath, ['tools/portable.mjs']);
 run('Checking the media map (core gaps and open rows only go down)', process.execPath, ['tools/checkmap.mjs']);
 // the self-tests worth a second run in Mac mode: scripts that ask for an optional ffmpeg filter
-const SCRIPTS = 'plugin/skills/odysseus/scripts', selfTested = f => { try { return /=== 'test'|case 'test'/.test(fs.readFileSync(path.join(root, f), 'utf8')) } catch { return false } };
+const SCRIPTS = 'plugin/skills/odysseus/scripts', selfTested = f => { try { const t = fs.readFileSync(path.join(root, f), 'utf8'); return /=== 'test'|case 'test'/.test(t) && !t.includes(path.basename(f) + ' test <') } catch { return false } }; // a "test <project> ..." that needs an argument (lookgate, lab, play) is a command of the script, not a self-test
 const usesOptional = f => { try { return /from '\.\/drawtext\.mjs'/.test(fs.readFileSync(path.join(root, f), 'utf8')) } catch { return false } };
 const selfTest = (f, mac) => { process.stdout.write(`  ${path.basename(f)} self-test${mac ? ' (Mac mode)' : ''}... `); const r = spawnSync(process.execPath, [f, 'test'], { cwd: root, encoding: 'utf8', timeout: 900000, env: { ...process.env, ...(mac ? { ODYSSEUS_FFMPEG_AS: 'mac' } : {}) } }); if (r.status !== 0) { console.log('FAILED\n' + ((r.stdout || '') + (r.stderr || '')).slice(-1500)); process.exit(1); } console.log('ok'); };
 if (changedOnly) {

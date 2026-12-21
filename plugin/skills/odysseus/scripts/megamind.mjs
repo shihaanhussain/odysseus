@@ -228,8 +228,9 @@ async function selfTest() {
   const p2 = mk('Mega two'), b2 = run('agents.mjs', 'brief', 'purpose', p2);
   ok(/## Megamind remembers/.test(b2.out) && /no department sheet/.test(b2.out) && /fix:/.test(b2.out), 'the next project\'s brief recalls it, with its fix: ' + b2.out.slice(-600));
   const ms = path.join(here, '..', '..', '..', '..', 'tools', 'maker-says.mjs'); // the maker types it (F8): tests write the host's turn; an installed plugin has no such writer
-  if (fs.existsSync(ms)) { (await import('file://' + ms.replace(/\\/g, '/'))).say('yes, the purpose is right');
-    ok(run('agents.mjs', 'gate', 'purpose', p1, '--approve', '--maker-said', 'yes, the purpose is right').code === 0 && /maker approved|approved/.test(run('megamind.mjs', 'explain', 'project:' + n1).out), 'the maker\'s OK is in the graph'); }
+  if (fs.existsSync(ms)) { const M = await import('file://' + ms.replace(/\\/g, '/')), fx = M.fixtureSkill(path.join(here, '..')); M.say('yes, the purpose is right'); // the gate runs from a copy that reads the test's disposable account: the real reader reads the account's own home, where no test writes
+    const ga = spawnSync(process.execPath, [path.join(fx, 'scripts', 'agents.mjs'), 'gate', 'purpose', p1, '--approve', '--maker-said', 'yes, the purpose is right'], { encoding: 'utf8', env });
+    ok(ga.status === 0 && /maker approved|approved/.test(run('megamind.mjs', 'explain', 'project:' + n1).out), 'the maker\'s OK is in the graph: ' + ((ga.stdout || '') + (ga.stderr || '')).slice(-300)); }
   const au = path.join(tmp, 'film.mp4.audit.json'); fs.writeFileSync(au, JSON.stringify({ clean: false, flags: [{ at: 4.2, frames: 1, kind: 'skip or flash', planned: false }, { at: 9, frames: 2, kind: 'strobe', planned: true, why: 'lightning' }] }));
   ok(/1 unplanned fault/.test(run('megamind.mjs', 'ingest', au, '--project', p1).out) && /Last film "[^"]+" scored \d+/.test(run('megamind.mjs', 'ladder').out), 'the delivery gate is ingested and the film scored');
   const html = path.join(tmp, 'g.html'); run('megamind.mjs', 'graph', html);
