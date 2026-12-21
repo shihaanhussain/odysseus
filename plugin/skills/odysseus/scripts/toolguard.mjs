@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // The guard: run by the plugin's PreToolUse hook (plugin/hooks/hooks.json) before every tool call, so Odysseus's rules hold even when
-// the agent forgets them. It never blocks on its own: when a rule would be broken it has Claude Code ask the maker, with the reason.
+// the agent forgets them. When a rule would be broken it has Claude Code ask the maker, with the reason. It blocks on its own in
+// one case only: a paid call inside an Odysseus project that has no valid Greenlight (greenlight.mjs: the maker's logged yes on this
+// exact script) and no pilot the maker allowed. That is denied, with the way to get the yes.
 //   - posting or publishing anywhere: Odysseus never posts; the maker does
 //   - a paid generation with no `spend.mjs <project> --check` passed in the last 10 minutes, in this chat, for this project: the
 //     price is said before every spend (a check made in another chat, or for a project this chat is not working in, does not count)
+//   - a shell command that posts to a known paid host (curl, PowerShell or a line of code): the same rules as a paid tool. A script
+//     file that calls a paid service is not seen from here; spend.mjs --check before it is still the rule.
 //   - a destructive command (deleting folders, force push, hard reset, git clean): nothing is deleted without the maker's yes
 // ODYSSEUS_GUARD=off turns it off. Anything it cannot read lets the tool run: a broken guard must never stop the maker's work.
 //   node scripts/toolguard.mjs --replay commands.txt      past shell commands, one a line: how many it would have asked about, and which
@@ -12,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { state as greenlight, projectOf, pilotOf } from './greenlight.mjs';
 
 export const STAMP = () => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json');
 const FRESH = 10 * 60 * 1000;
@@ -37,29 +42,46 @@ const PAID = /(generate|text_to_speech|\btts\b|speech|upscale|voice_clone|voiceo
 const FREE_WORDS = new Set('estimate estimates quote cost costs price balance list get status search show read help guide poll wait check simulate'.split(' '));
 const FREE = { test: n => n.toLowerCase().split(/[^a-z0-9]+/).some(w => FREE_WORDS.has(w)) };
 
-export function judge(input, now = Date.now()) {
+// paid services reached from the shell, and the marks of a call that sends work to one (reading a list or a balance is free)
+const PAID_HOSTS = /\b(api\.elevenlabs\.io|api\.fish\.audio|api\.freepik\.com|api(\.dev)?\.runwayml\.com|api\.klingai\.com|api\.lumalabs\.ai|api\.replicate\.com|(queue\.)?fal\.run|api\.stability\.ai|api\.heygen\.com|api\.minimax\.io|api\.openai\.com\/v1\/(images|audio|videos))/i;
+const SENDS = /(-X\s*(POST|PUT)\b|--request\s+(POST|PUT)\b|\s-d\b|--data\b|--data-\w+|--json\b|\s-F\b|--form\b|-Method\s+(Post|Put)\b|-Body\b|-InFile\b|\.post\(|method\s*[:=]\s*['"](POST|PUT)|requests\.(post|put))/i;
+// a paid call: denied inside a project with no valid Greenlight and no allowed pilot; else asked about unless its price was just checked
+function paid(input, now, what) {
+  let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
+  const sid = String(input?.session_id || process.env.CLAUDE_CODE_SESSION_ID || ''), fresh = !!s && now - s.at < FRESH, mine = fresh && !(s.session && sid && s.session !== sid);
+  const same = (a, b) => !!a && !!b && path.resolve(a) === path.resolve(b), proj = (input?.cwd ? projectOf(input.cwd) : '') || (mine && s.project) || '';
+  if (proj) {
+    const g = greenlight(proj); let pilot = false;
+    // a pilot's price check lets through what fits under the pilot's cap: once the spend is logged and the cap is used, the same check opens nothing more
+    let over = '';
+    if (!g.ok && mine && s.pilot && same(s.project, proj)) try { const pl = pilotOf(JSON.parse(fs.readFileSync(path.join(proj, 'project.json'), 'utf8')), s.pilot); pilot = !!pl && (pl.spent || 0) + (+s.amount || 0) <= pl.cap; if (pl && !pilot) over = ` The pilot "${pl.mode}" has spent ${pl.spent || 0} of its ${pl.cap} ${pl.unit}: a pilot is one small test, the rest waits for the Greenlight.`; } catch {}
+    if (!g.ok && !pilot) return { deny: true, why: `${what} would spend money or credits in ${path.basename(proj)}. ${g.why}${over}` };
+  }
+  if (!fresh) return { why: `${what} may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  // a check counts only in the chat that ran it, and only for work under the project it named (a chat working elsewhere asks again)
+  if (!mine) return { why: `${what} may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  const inside = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
+  if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return { why: `${what} may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  return null;
+}
+// the rule a tool call would break: null, or { why, deny } (deny: blocked outright; else the maker is asked)
+export function rule(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};
   if (/^(Bash|PowerShell)$/.test(tool)) {
     // quoted text (a commit message, an echo) is words, not a command
-    const cmd = String(t.command || '').replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
-    for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).`;
+    const raw = String(t.command || ''), cmd = raw.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
+    for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return { why: `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).` };
+    if (PAID_HOSTS.test(raw) && SENDS.test(raw)) return paid(input, now, 'This command sends work to a paid service, so it');
     return null;
   }
   if (!tool.startsWith('mcp__')) return null;
   const name = tool.split('__').slice(2).join('__') || tool;
-  if (POSTING.test(name)) return 'Odysseus never posts, publishes or replies for the maker: the maker does. Ask the maker first.';
-  if (PAID.test(name) && !FREE.test(name) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) {
-    let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
-    if (!s || !(now - s.at < FRESH)) return `This tool may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
-    // a check counts only in the chat that ran it, and only for work under the project it named (a chat working elsewhere asks again)
-    const sid = String(input?.session_id || process.env.CLAUDE_CODE_SESSION_ID || '');
-    if (s.session && sid && s.session !== sid) return `This tool may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
-    const inside = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
-    if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return `This tool may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).`;
-  }
+  if (POSTING.test(name)) return { why: 'Odysseus never posts, publishes or replies for the maker: the maker does. Ask the maker first.' };
+  if (PAID.test(name) && !FREE.test(name) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) return paid(input, now, 'This tool');
   return null;
 }
-const ask = why => JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: `Odysseus guard: ${why}` } });
+export const judge = (input, now) => rule(input, now)?.why ?? null; // the sentence alone, as before
+const ask = w => JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: w.deny ? 'deny' : 'ask', permissionDecisionReason: `Odysseus guard: ${w.why}` } });
 
 function replay(file) {
   if (!file || !fs.existsSync(file)) { console.error('node scripts/toolguard.mjs --replay commands.txt   (one shell command a line)'); process.exit(1) }
@@ -72,9 +94,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const a = process.argv.slice(2);
   if (a[0] === '--replay') replay(a[1]);
   else {
-    // the hook: read the tool call from stdin; print an ask, or nothing; always exit 0 so a fault never stops the tool
+    // the hook: read the tool call from stdin; print an ask or a deny, or nothing; always exit 0 so a fault never stops the tool
     let raw = ''; try { raw = fs.readFileSync(0, 'utf8') } catch {}
-    try { if (String(process.env.ODYSSEUS_GUARD || '').toLowerCase() !== 'off') { const w = judge(JSON.parse(raw)); if (w) process.stdout.write(ask(w)) } } catch {}
+    try { if (String(process.env.ODYSSEUS_GUARD || '').toLowerCase() !== 'off') { const w = rule(JSON.parse(raw)); if (w) process.stdout.write(ask(w)) } } catch {}
     process.exit(0);
   }
 }

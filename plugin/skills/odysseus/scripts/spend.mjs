@@ -2,7 +2,11 @@
 // What a project has spent on paid tools, against a cap the maker set. Run --check before every paid call: it says the total
 // so far and stops the call when it would go over the cap. Each unit (credits, dollars, Fish credits...) has its own total.
 //   node scripts/spend.mjs <project> --cap 2000 [--unit credits]          the maker's limit for this project
-//   node scripts/spend.mjs <project> --check 140 [--unit credits]         before a paid call: ok, or over the cap (exit 2)
+//   node scripts/spend.mjs <project> --check 140 [--unit credits]         before a paid call: ok, or exit 2: over the cap, or no
+//                                      Greenlight (greenlight.mjs: the maker's logged yes on this exact script; one changed word ends it)
+//   node scripts/spend.mjs <project> --check 40 --pilot "voice take"      a small test before the Greenlight, against a pilot the maker
+//                                      allowed (greenlight.mjs pilot): under the pilot's own cap. The --add after it counts against
+//                                      that pilot by itself (--pilot "voice take" on --add names it outright)
 //   node scripts/spend.mjs <project> --add 140 --tool "Kling 720p" --what "shot 3" [--unit credits] [--quoted 120]   after it, log it
 //                                      (--quoted: the price told to the maker; a miss over 20% is said out loud)
 //   node scripts/spend.mjs <project>                                      every spend, totals and what is left
@@ -14,6 +18,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { state as greenlight, pilotOf } from './greenlight.mjs';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -59,11 +64,25 @@ const d = pos[0]; if (!d || !fs.existsSync(pj(d))) { console.error('spend.mjs <p
 const p = JSON.parse(fs.readFileSync(pj(d), 'utf8')), unit = str('unit') || 'credits', save = () => fs.writeFileSync(pj(d), JSON.stringify(p, null, 2) + '\n');
 if (str('cap')) { p.caps = { ...(p.caps || {}), [unit]: num('cap') }; save(); console.log(`Cap set: ${num('cap')} ${unit} for this project.`); process.exit(0); }
 // a check that passed is noted for the guard hook (toolguard.mjs), which lets the paid call through for ten minutes
-if (str('check')) { const [ok, s] = verdict(p, num('check'), unit); console.log(s); if (ok) { try { const st = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: num('check'), unit, session: process.env.CLAUDE_CODE_SESSION_ID || '' })); } catch {} } process.exit(ok ? 0 : 2); }
-if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), date: new Date().toISOString().slice(0, 10), ...(str('quoted') ? { quoted: num('quoted') } : {}) };
+if (str('check')) {
+  // the Greenlight comes first (audit fault F1: credits were spent on an empty script): no price check passes without the maker's
+  // logged yes on this exact script, or a pilot the maker allowed for this one failure mode, under its own cap
+  const pl = str('pilot') ? pilotOf(p, str('pilot')) : null, g = str('pilot') ? null : greenlight(path.resolve(d)), n = num('check');
+  const stop = str('pilot') ? (!pl ? `There is no pilot "${str('pilot')}" on this project. The maker allows one first: node scripts/greenlight.mjs pilot <project> --mode "${str('pilot')}" --cap <n> --words "their own words".`
+    : pl.unit !== unit ? `The pilot "${pl.mode}" is capped in ${pl.unit}, not ${unit}.`
+    : (pl.spent || 0) + n > pl.cap ? `Over the pilot's cap: "${pl.mode}" has spent ${pl.spent || 0} ${unit}, this needs ${n}, its cap is ${pl.cap}. A pilot is one small test: the rest waits for the Greenlight.` : '') : g.ok ? '' : g.why;
+  if (stop) { console.log(stop); process.exit(2); }
+  const [ok, s0] = verdict(p, n, unit), s = s0 + (pl ? ` (pilot "${pl.mode}": ${(pl.spent || 0) + n} of ${pl.cap})` : ''); console.log(s);
+  // which pilot the last passed price check was for is kept in the project, so the spend logged after it counts against that pilot
+  // by itself (the brief and SKILL.md give --add with no --pilot; 150 credits were once logged against a pilot capped at 60)
+  if (ok && (pl ? (p.lastCheck || {}).pilot !== pl.mode : p.lastCheck)) { if (pl) p.lastCheck = { pilot: pl.mode }; else delete p.lastCheck; save(); }
+  if (ok) { try { const st = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: num('check'), unit, session: process.env.CLAUDE_CODE_SESSION_ID || '', ...(pl ? { pilot: pl.mode } : {}) })); } catch {} } process.exit(ok ? 0 : 2); }
+if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), date: new Date().toISOString().slice(0, 10), ...(str('quoted') ? { quoted: num('quoted') } : {}), ...(str('pilot') ? { pilot: str('pilot') } : {}) };
+  // a pilot's spend counts against its own cap too: the pilot named here, else the pilot of the last passed price check
+  const pl = pilotOf(p, str('pilot') || (p.lastCheck || {}).pilot); if (pl) { pl.spent = (pl.spent || 0) + row.amount; row.pilot = pl.mode; }
   p.spend = [...(p.spend || []), row]; save();
   if (row.tool) try { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.appendFileSync(LEDGER, JSON.stringify({ ...row, project: path.basename(path.resolve(d)) }) + '\n') } catch { }   // the price memory; a read-only brain only loses the memory
   const t = totals(p)[unit], cap = (p.caps || {})[unit], m = miss(row.quoted, row.amount);
-  console.log(`Logged ${num('add')} ${unit}${str('tool') ? ' on ' + str('tool') : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${m ? '\n' + m : ''}`); process.exit(0); }
+  console.log(`Logged ${num('add')} ${unit}${str('tool') ? ' on ' + str('tool') : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${pl ? ` (pilot "${pl.mode}": ${pl.spent} of ${pl.cap}${pl.spent > pl.cap ? ', OVER THE PILOT\'S CAP: tell the maker now' : ''})` : ''}${m ? '\n' + m : ''}`); process.exit(0); }
 const T = totals(p);
 console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what ? ': ' + x.what : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${(p.caps || {})[u] !== undefined ? ` of ${p.caps[u]} (${p.caps[u] - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);

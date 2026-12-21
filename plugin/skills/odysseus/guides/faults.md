@@ -138,6 +138,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | The wrong file posted, the AI label missing, a platform limit broken | platform compliance (publish); `export.mjs --check` |
 | A takedown: music, likeness, logo, release | `rights.mjs`; music supervisor; releases |
 | An AI background, plate or full-frame AI picture in a drawn, coded or built world | `lookgate.mjs plan` (refuses the line); the art director |
+| Credits spent before the maker said yes to the script, or on a script that changed after the yes | `greenlight.mjs check`; `spend.mjs --check` exits 2; the guard denies the paid call; `lookgate.mjs test` and `assetloop.mjs init` refuse before the script is approved |
 | A batch of pictures or renders started before one test still was put beside the references and approved | `lookgate.mjs check`; `agents.mjs brief make` refuses |
 | A line of the script never said in the delivered file, or words missed | `transcript.mjs` (whisper.cpp, free and local) |
 | A face that drifts from the reference across the clips | `face.mjs` (insightface, free and local); the dailies sheet |

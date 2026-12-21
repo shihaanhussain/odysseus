@@ -4,6 +4,8 @@
 //   node scripts/lookgate.mjs plan <project>                       reads the plan (brief.md Look line, board/shots.md, script.txt, prompts.md)
 //                                                                  and refuses every line that puts an AI background, plate or full-frame
 //                                                                  AI picture into the world; exit 2 with the lines
+//   (test refuses while the script stage is not approved: the look never comes before the script. --pilot "<mode>" names a pilot
+//    the maker allowed with greenlight.mjs pilot.)
 //   node scripts/lookgate.mjs test <project> <still> --beside <ref.jpg> [<ref2.jpg>]   copies the still to look/test-still.<ext> and writes
 //                                                                  look/look-test.jpg: the still beside the reference frames, same height
 //   node scripts/lookgate.mjs approve <project>                    records the maker's yes on that exact still (look/look-test.json)
@@ -17,6 +19,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { early } from './greenlight.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), cmd = args[0];
@@ -58,6 +61,7 @@ if (cmd === 'plan') {
   console.log(`Look gate: plan read (${files.join(', ')}); ${aiWorld() ? 'a model makes the whole frame here, so the AI-background rule does not apply' : hits.length ? hits.length + ' line' + (hits.length > 1 ? 's' : '') + ' put a model where the world should be' : 'no AI background or full-frame AI picture in the plan'}.`);
   if (hits.length) fail(...hits.map(h => '- ' + h), 'Stage every beat in the world itself (guides/no-slop.md): the background is drawn, coded or built, and a model makes at most a cutout that goes into it.');
 } else if (cmd === 'test') {
+  { const e = d ? early(d, (opt('pilot') || [])[0]) : ''; if (e) fail(e); } // the look never comes before the script (audit fault F1)
   const src = pos[1], refs = opt('beside') || [];
   if (!src || !fs.existsSync(src)) fail('Give the test still: node scripts/lookgate.mjs test <project> <still.png> --beside <reference frame> [<second frame>]');
   if (!refs.length || refs.some(r => !fs.existsSync(r))) fail('Give the reference frames to put it beside (--beside <frame> [<frame>]): the look it must match, say a frame of the film it is modelled on.');

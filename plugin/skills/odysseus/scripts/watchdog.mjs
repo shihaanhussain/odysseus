@@ -242,6 +242,8 @@ if (cmd === 'review') { if (!pos[0]) usage(); review(pos[0], pos[1]); }
 
 if (cmd === 'verdict') {
   const k = pos[0]; if (!k) usage(); const d = find(pos[1]), p = pj(d), w = (p.watchdog || {})[k];
+  // the token meter: what this review cost, on its own row (watchdog-<stage>), however the verdict ends. Never blocks a verdict.
+  process.on('exit', () => { try { run('tokens.mjs', ['log', d, '--stage', 'watchdog-' + k]); } catch {} });
   const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), fresh = latestChange(d, (st.stage || {}).files || []);
   if (o.back) {
     if (o.back === true) { console.error('Say what is wrong: --back "0:42 the cut lands two frames late; the hook promises X and the picture shows Y"'); process.exit(1); }

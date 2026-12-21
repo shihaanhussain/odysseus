@@ -11,6 +11,8 @@
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { spawnArgsSync } from './spawnargs.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -61,16 +63,20 @@ if (cmd === 'run') {
   if (!want) { console.error('No second model here: neither codex nor claude is on the PATH. Give the brief to a person instead: ' + sf); process.exit(1); }
   const images = [b.sh, b.cinema].filter(Boolean), tmpOut = path.join(wd, `.${k}-second.out`);
   const prompt = text + '\n\nRead the images given to you (the frame sheets) and, if you can open files, the script named above. Then write the review and the verdict exactly in the form asked. Do not run commands, do not edit any file, do not look for anything else about this project.';
-  let r, who;
+  let r, who; const sid = crypto.randomUUID(); // the chat id the second claude runs under, so the meter can find its log
   // the real path of the command (an npm shim on Windows is codex.cmd), and the prompt on stdin: no quoting through a shell
   const exe = c => { const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }).stdout.split(/\r?\n/).map(x => x.trim()).filter(Boolean); return (process.platform === 'win32' && w.find(x => /\.(cmd|exe|bat)$/i.test(x))) || w[0] || c; };
-  const sp = (c, args, input) => { const x = exe(c), opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return /\.(cmd|bat)$/i.test(x) ? spawnSync('cmd.exe', ['/d', '/c', x, ...args], opt) : spawnSync(x, args, opt); };
+  const sp = (c, args, input) => { const x = exe(c), opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return spawnArgsSync(x, args, opt); }; // a .cmd under a folder with a space in its name (a Windows user name) stays one path
   if (want === 'codex') {
     r = sp('codex', ['exec', '--skip-git-repo-check', '-s', 'read-only', '-C', wd, '-o', tmpOut, ...(o.model && o.model !== true ? ['-m', String(o.model)] : []), ...images.flatMap(i => ['-i', i]), '-'], prompt); who = 'codex' + (o.model && o.model !== true ? ' ' + o.model : '');
   } else {
     // run inside watchdog/ so the sheets are in its folder; the Read tool alone, nothing else of the project (--add-dir loads too much and fails)
-    r = sp('claude', ['-p', '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
+    r = sp('claude', ['-p', '--session-id', sid, '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
   }
+  // the token meter: what the second model used, on the critic's row (critic-<stage>), whether or not it gave a verdict.
+  // codex says it at the end of its run ("tokens used"); claude keeps a log under the chat id it was given. Never blocks the review.
+  { const tk = (...a) => { try { spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', 'critic-' + k, ...a], { encoding: 'utf8' }); } catch {} };
+    if (want === 'codex') { const m = /tokens used\D{0,12}?(\d[\d,]*)/i.exec(`${r.stderr || ''}\n${r.stdout || ''}`); if (m) tk('--tokens', m[1], '--model', who); } else tk('--session', sid); }
   let out = (fs.existsSync(tmpOut) ? fs.readFileSync(tmpOut, 'utf8') : '') || (r.stdout || ''); fs.rmSync(tmpOut, { force: true });
   if (r.error || (r.status && !out.trim())) { console.error(`${want} did not run: ${r.error ? r.error.message : (r.stderr || '').trim().slice(-300)}`); process.exit(1); }
   const all = [...out.matchAll(/SECOND VERDICT:\s*(agree|disagree)/gi)], m = all[all.length - 1]; // the last one is the verdict; an earlier one is the model quoting the brief
@@ -83,6 +89,7 @@ if (cmd === 'run') {
 }
 
 if (cmd === 'read') {
+  process.on('exit', () => { try { spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', 'critic-' + k], { encoding: 'utf8' }); } catch {} }); // the token meter: what the critic's review cost
   if (!fs.existsSync(sf)) { console.log(`No second opinion yet for ${k}: node scripts/critic.mjs brief ${k} ${d}`); process.exit(2); }
   const t = fs.readFileSync(sf, 'utf8'), vs = [...t.matchAll(/^SECOND VERDICT:\s*(\w+)/gm)], v = vs.length ? vs[vs.length - 1][1] : 'pending';
   console.log(t.split('## Notes').slice(1).join('\n').trim() || '(nothing written yet)'); console.log(`\nVerdict: ${v}`); process.exit(v === 'agree' ? 0 : 2);

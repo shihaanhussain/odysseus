@@ -27,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { early, projectOf } from './greenlight.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), me = fileURLToPath(import.meta.url);
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -103,6 +104,7 @@ else if (!cmd || !dirArg) usage();
 const d = path.resolve(dirArg || '.');
 
 if (cmd === 'init') {
+  { const pr = projectOf(d), e = pr ? early(pr, str(o.pilot)) : ''; if (e) fail(e); } // inside a project, no asset is built on a script that is not approved (audit fault F1); --pilot "<mode>" names an allowed pilot
   const concept = str(o.concept); if (!concept || !fs.existsSync(concept)) fail('Give the concept sheet: --concept <the turnaround or concept picture>. It is the bar every round is put beside.');
   if (fs.existsSync(af(d)) && !o.again) fail(`${af(d)} exists: the cameras are fixed once, so rounds stay comparable. Add a macro with addcam; start over only with --again.`);
   let cams;
