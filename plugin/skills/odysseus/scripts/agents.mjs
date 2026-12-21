@@ -412,6 +412,7 @@ if (cmd === 'gate') {
     if (opn.length && !o.force) { console.error(`Not approved: ${opn.length} review note(s) still open, first: "${opn[0].note}". Fix them and mark each done: ${S('notes.mjs')} ${d}`); process.exit(2); }
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.done = { ...(p.done || {}), [k]: p.approved[k] }; if (o.force && o.because && o.because !== true) p.because = { ...(p.because || {}), [k]: 'forced at the gate: ' + o.because }; if (p.redo) delete p.redo[k]; if (p.auto) delete p.auto[k]; });
     if (k === 'edit') proj(['done', 'edit', d]); // remembers what the picture was locked against, so a re-time re-opens it
+    if (k === 'script' && fs.existsSync(path.join(d, 'script.txt'))) fs.copyFileSync(path.join(d, 'script.txt'), path.join(d, 'script.approved.txt')); // the next version is compared with this one (watchdog: humanize.mjs compare)
     const nx = s.road[s.road.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
     const watched = wdOk(s.project, k, s);

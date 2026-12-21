@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Your own manuals
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Your own manuals · Open data, structured facts and offline sources
 <!-- /contents -->
 
 ## Start with the question
@@ -34,6 +34,8 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 
 - **Independent means a different origin.** Five news sites quoting the same press release are one source. List sites copy each other constantly.
 - **Watch for circular reporting.** A fact enters Wikipedia without a source, a newspaper copies it, and Wikipedia then cites the newspaper. Trace each fact back to where it began.
+- **A dead or changed page is read from its archived copy.** `sources.mjs` asks the Internet Archive when a page will not open, or opens but no longer holds the claim, and prints the dated snapshot link to cite (`--archive no` turns it off). An archived copy shows the page said it then, not that it is true.
+- **Two pages with the same text are one source.** `sources.mjs` compares the pages behind a claim: when most of the long sentences match word for word on two sites, it counts them once, and refuses a number, date or name left with one source (exit 2). A smaller overlap is printed as "check". `--copies no` turns it off.
 - **When sources disagree,** say so in the video, or choose the better source and say why ("the official count was 21; some accounts say more").
 
 ## Reading a study
@@ -184,3 +186,12 @@ A camera manual, the Blender manual, a brand book, a client's brief pack or a te
 - Only books the maker owns or has a licence for, for their own use. A kit is never published, and nothing leaves the machine.
 
 Built from: [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill) (MIT): a book split into an index and chapters loaded on demand, the index checked against the text.
+
+## Open data, structured facts and offline sources
+
+Tools the maker may connect; none is bundled and each asks first. All are free to run.
+
+- **Official datasets:** ckan-mcp-server (github.com/ondata/ckan-mcp-server, MIT) searches government open-data portals (data.gov, data.gov.uk and others). A dataset from the agency that counted is a primary source: cite the dataset and its date.
+- **Structured facts:** WikidataMCP (github.com/wmde/WikidataMCP, BSD-3-Clause) looks up dates, places and numbers with their references. Wikidata is a secondary source: follow the reference it gives.
+- **No web:** openzim-mcp (github.com/cameronrye/openzim-mcp, MIT) reads an offline Wikipedia file (ZIM). Same rule as Wikipedia: a place to start, never the second source.
+- **Places and routes for map films:** the list at github.com/sparkgeo/geo-mcp-servers (MIT) names geocoding and routing servers; `osm.mjs` already draws the map.

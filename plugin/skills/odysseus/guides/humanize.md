@@ -6,6 +6,10 @@ The 23 patterns, and the way to rewrite, come from blader/humanizer (MIT, by Siq
 
 **Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · The command
 
+<!-- contents -->
+**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · Substance and versions · Other languages · The command
+<!-- /contents -->
+
 ## What goes through it
 
 - **Yes:** voiceover, narration, dialogue, on-screen text and captions, titles, descriptions, share posts, pinned comments, replies to comments, a channel description, an email to a collaborator.
@@ -76,6 +80,28 @@ Patterns 1 to 5 need a rewrite on one sighting. "Weak" ones count only beside an
 
 The full text of each pattern, with before-and-after examples, is `scripts/humanizer/humanizer.md`.
 
+## Substance and versions
+
+The 23 patterns find how a line sounds. The substance count finds lines that say nothing, and it runs in the same `check` (`--substance no` turns it off; dialogue and replies are left alone):
+
+- **S1 Sounds good, says nothing:** "and that changed everything", "it's worth noting", "the possibilities are endless". Say what happened, or cut it.
+- **S2 Says an earlier line again.** A last line that answers the first with something changed is a bookend and passes.
+- **S3 How much, with no figure:** "dramatically", "significantly", "many experts". Give the number or the name from the fact sheet, cut the claim, or mark the line `[GUESS: why]` so the maker sees it is a guess. One bare comparative ("far more air") is left alone when the picture shows how much; two need their figures.
+- **S4 A surprise that is labelled, not shown:** "Surprisingly, ...". Give the fact that surprises.
+
+**A new version never loses a line silently.** When the maker approves a script, the gate keeps a copy (`script.approved.txt`). On the next hand-in the watchdog runs `compare`: every line that is gone and every line that lost a number or a name must be named in `changes.md` with its reason (quote four words of a removed line; name the figures a softened line lost), or the stage is refused. A figure counts however it is written ("twenty-one" and "21" are the same), except a lone "one", "first", "second" or "third". It also prints both drafts' counts, so two drafts can be compared.
+
+Ideas from FeedHive/ai-slop-detector (MIT), AgriciDaniel/anti-slop (Apache-2.0) and gabelul/slopbuster (MIT), written fresh.
+
+## Other languages
+
+`humanize.mjs` reads English. For a script or caption in another language, these free skills hold that language's tells; none is bundled, so install one only on the maker's yes, and still check that no fact, name or number changed:
+
+- Korean: im-not-ai (github.com/epoko77-ai/im-not-ai, MIT), patina (github.com/devswha/patina, MIT; several languages).
+- Japanese: natural-japanese (github.com/coji/natural-japanese, MIT).
+- Chinese: qu-ai-wei (github.com/LifelongLazyLearner/qu-ai-wei, MIT; Simplified), speak-human-tw (github.com/Raymondhou0917/speak-human-tw, MIT; Traditional).
+- Russian: avoid-ai-writing-russian (github.com/ormeilu/avoid-ai-writing-russian, MIT).
+
 ## The command
 
 ```
@@ -83,6 +109,7 @@ node scripts/humanize.mjs check script.txt                  the voiceover and di
 node scripts/humanize.mjs check titles.txt --kind title     also: caption, description, post, reply, dialogue, prose
 node scripts/humanize.mjs check - --kind reply < reply.txt  text from stdin
 node scripts/humanize.mjs list                              the 23 patterns
+node scripts/humanize.mjs compare old.txt new.txt --said changes.md   what the new version removed or softened, and which draft is cleaner
 ```
 
 It runs inside `script.mjs --check`, `promote.mjs --check` and the watchdog's script review, and the script stage's gate needs it clean. It finds forms, not meaning: it cannot tell a contrast the viewer really believes from one nobody claimed outside a labelled beat, so a flagged line the maker wants to keep is kept, with a `[Snapback]` or `[Headfake]` label that says why.

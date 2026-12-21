@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Upkeep: checks that keep Odysseus itself healthy, safe and lean. Read only (bench make writes test clips to the folder you name).
-//   node scripts/upkeep.mjs lint [skill folder]                  token weight per file, dead links and #headings, missing scripts, contradictions
+//   node scripts/upkeep.mjs lint [skill folder] [--also <notes file or folder>]   token weight per file, dead links and #headings, missing
+//                                                                scripts, commands and --flags no script has, contradictions
 //   node scripts/upkeep.mjs skills [--sessions <dir>]            installed skills: how often each is used and what it costs in context
 //   node scripts/upkeep.mjs leaks [folder ...] [--sessions <dir>] [--brain <dir>]   secrets and personal data in the brain and hand-offs, masked
 //   node scripts/upkeep.mjs history "<words>" --sessions <dir> [--top 20]          past chats that hold the words, with file:line to re-check
@@ -46,8 +47,25 @@ export function claimsIn(l) {
   if (sc) for (const m of l.matchAll(/(--[a-z][\w-]*)\b[^.;\n]{0,30}?\bdefaults?\b(?:\s+(?:is|to))?:?\s+`?([\w.-]+)/gi)) out.push({ key: `${sc[1]} ${m[1]} default`, value: m[2].toLowerCase().replace(/\.$/, '') });
   return out;
 }
-export function lint(dir) {
-  const files = [path.join(dir, 'SKILL.md'), ...walk(path.join(dir, 'guides'), n => n.endsWith('.md')), ...walk(path.join(dir, 'parts'), n => n.endsWith('.md'))].filter(f => fs.existsSync(f));
+// the commands and --flags a line of a guide names, per script: `name.mjs word --flag` in backticks, or a line with node scripts/name.mjs
+export function callsIn(l) {
+  const spans = [...l.matchAll(/`([^`]+)`/g)].map(m => m[1]); if (/\bnode\s+(?:\.\/)?scripts\//.test(l.replace(/`[^`]*`/g, ''))) spans.push(l.replace(/`[^`]*`/g, ' '));
+  return spans.flatMap(s => s.split(/\s#\s|\s{3,}|&&|;|\s\|\s|(?=\bnode\s)/)).flatMap(s => { const m = /^\s*(?:\$\s*)?(?:[A-Z_]+=\S+\s+)*(?:node\s+)?(?:\.\/)?(?:scripts\/)?([\w-]+\.m?js)(?=\s)(.*)$/.exec(s); if (!m) return [];
+    const bare = m[2].replace(/"[^"]*"|'[^']*'/g, ' "" '), first = /^\s*\[?([a-z][a-z-]*(?:\|[a-z][a-z-]*)*)\]?(?=\s|$)/.exec(bare);
+    return [{ script: m[1], words: first ? first[1].split('|') : [], flags: [...new Set([...bare.matchAll(/(?<![\w-])--([a-z][\w-]*)/gi)].map(x => x[1]))] }] });
+}
+// what a script really answers to, read from its code (comments left out, the scripts it imports included)
+function answers(file, seen = new Set()) {
+  if (seen.has(file) || !fs.existsSync(file)) return ''; seen.add(file); const t = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*|\/\*|#!)/.test(l)).join('\n');
+  return t + '\n' + [...t.matchAll(/(?:from|import)\s*\(?\s*['"](\.\/[\w./-]+)['"]/g)].map(m => answers(path.join(path.dirname(file), m[1]), seen)).join('\n');
+}
+const esc = s => s.replace(/[-.*+?^$()[\]{}|\\]/g, '\\$&');
+export const hasFlag = (code, f) => { const camel = f.replace(/-(\w)/g, (_, c) => c.toUpperCase()); return new RegExp('--' + esc(f) + '(?![\\w-])|[\'"`]' + esc(f) + '[\'"`]|\\.' + esc(camel) + '\\b|[{,]\\s*' + esc(camel) + '\\s*[,}:=]').test(code) };
+// only a script that compares its first word with quoted commands can have a wrong one
+export const hasWord = (code, w) => !/(?:cmd|command|mode|sub|verb|(?:pos|a|_|argv|args|rest)\[0\])\s*===?\s*['"][a-z]|switch\s*\((?:cmd|command|mode)\)/.test(code) || new RegExp('[\'"`|/(]' + esc(w) + '[\'"`|/)$]|\\b' + esc(w) + '\\s*[:(]').test(code);
+export function lint(dir, also = []) {
+  const notes = also.flatMap(p => walk(path.resolve(p), n => n.endsWith('.md'))), codes = new Map(), codeOf = s => codes.get(s) || codes.set(s, answers(path.join(dir, 'scripts', s))).get(s), flags = [];
+  const files = [...notes, path.join(dir, 'SKILL.md'), ...walk(path.join(dir, 'guides'), n => n.endsWith('.md')), ...walk(path.join(dir, 'parts'), n => n.endsWith('.md'))].filter(f => fs.existsSync(f));
   const rel = f => path.relative(dir, f).replace(/\\/g, '/'), cache = new Map(), heads = f => cache.get(f) || cache.set(f, headings(fs.readFileSync(f, 'utf8'))).get(f);
   const weight = [], dead = [], missing = [], claims = {};
   for (const f of files) {
@@ -61,12 +79,14 @@ export function lint(dir) {
         if (h && /\.md$/i.test(target) && fs.statSync(target).isFile() && !heads(target).has(decodeURIComponent(h).toLowerCase())) dead.push({ at, link: u, why: 'no heading #' + h });
       }
       for (const [, s] of l.matchAll(/node\s+(?:\.\/)?scripts\/([\w.-]+\.m?js)\b/g)) if (!/^guides\/tools\//.test(rel(f)) && !fs.existsSync(path.join(dir, 'scripts', s))) missing.push({ at, script: 'scripts/' + s });
+      if (!/^guides\/tools\//.test(rel(f))) for (const c of callsIn(l)) { const code = codeOf(c.script); if (!code) continue;
+        for (const w of c.words) if (!hasWord(code, w)) flags.push({ at, script: c.script, name: w }); for (const g of c.flags) if (!hasFlag(code, g)) flags.push({ at, script: c.script, name: '--' + g }) }
       for (const c of claimsIn(l)) (claims[c.key] ||= []).push({ ...c, at });
     });
   }
   const contradictions = Object.entries(claims).map(([key, list]) => ({ key, values: [...new Set(list.map(c => c.value))], list })).filter(x => x.values.length > 1);
   weight.sort((a, b) => b.tokens - a.tokens);
-  return { files: files.length, total: weight.reduce((s, w) => s + w.tokens, 0), weight, dead, missing, contradictions };
+  return { files: files.length, total: weight.reduce((s, w) => s + w.tokens, 0), weight, dead, missing, flags, contradictions };
 }
 
 // ---- skills: context cost and use
@@ -300,6 +320,14 @@ async function selfTest() {
     T(L.dead.some(d => /nope\.md/.test(d.link)) && L.dead.some(d => /no-such-part/.test(d.link)) && !L.dead.some(d => /#loudness(-1)?$/.test(d.link)), 'dead link and dead #heading found, good ones kept: ' + JSON.stringify(L.dead));
     T(L.missing.length === 1 && L.missing[0].script === 'scripts/ghost.mjs', 'a guide naming a missing script is found');
     T(L.contradictions.some(c => c.key === 'youtube LUFS' && c.values.length === 2) && L.contradictions.some(c => /--fps default/.test(c.key)) && !L.contradictions.some(c => /tiktok/.test(c.key)), 'contradictions found (a range is not one): ' + JSON.stringify(L.contradictions.map(c => c.key)));
+    // flags and commands named in a guide are real ones of that script
+    w('fl/SKILL.md', '# D\nRun `node scripts/tidy.mjs check x.txt --kind post --sparkle 9` or `tidy.mjs polishall x.txt`.\n\n    node scripts/tidy.mjs list --kind a   # not --a-comment\n    node scripts/tidy.mjs draft.txt && node scripts/free.mjs anyword --old-name 3\n\nThe `other.mjs --thing` of another tool, and `tidy.mjs check|list <file> [--deep-look]`.\n');
+    w('fl/scripts/tidy.mjs', "// tidy.mjs check --only-in-a-comment\nconst [cmd] = process.argv.slice(2);\nif (cmd === 'check') go(o.kind, o['deep-look']);\nelse if (cmd === 'list') go();\n"); w('fl/scripts/free.mjs', "const slug = a[0]; const n = arg('--new-name');\n");
+    w('notes/m.md', '- run `node scripts/tidy.mjs check --gone-flag` and `node scripts/ghost.mjs`\n');
+    const F = lint(path.join(tmp, 'fl')), said = F.flags.map(x => x.script + ' ' + x.name).sort().join(', ');
+    T(said === 'free.mjs --old-name, tidy.mjs --sparkle, tidy.mjs polishall', 'planted faults: a flag and a command no script has are found, real ones kept: ' + said);
+    const N = lint(path.join(tmp, 'fl'), [path.join(tmp, 'notes')]);
+    T(N.flags.some(x => x.name === '--gone-flag' && /m\.md:1$/.test(x.at)) && N.missing.some(m => /ghost/.test(m.script)), 'the maker\'s notes (--also) are read the same way: ' + JSON.stringify(N.flags));
     const sc = skillCost(path.join(tmp, 'sk/SKILL.md')); T(sc.name === 'demo' && sc.desc === tok('A demo skill that spans two lines.') && sc.body > 10, 'skill cost reads a folded description: ' + JSON.stringify(sc));
     const key = J('gh', 'p_') + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8', mail = J('maker.private', '@', 'gmail.com');
     w('brain/notes.md', `token ${key}\ncall +44 7700 900123 or ${mail}\nfine: git@github.com and noreply@example.com\nlink https://bob:${J('hunter', '2secret')}@host.com/x\n`);
@@ -335,12 +363,14 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const cmd = a.shift(), say = (...l) => console.log(l.join('\n'));
   if (cmd === 'test') { await selfTest(); process.exit(0) }
   if (cmd === 'lint') {
-    const r = lint(path.resolve(a[0] || SKILL));
+    const also = []; for (let p; (p = opt('--also'));) { if (!fs.existsSync(p)) { console.error(`${p} does not exist.`); process.exit(1) } also.push(p) }
+    const r = lint(path.resolve(a[0] || SKILL), also);
     say(`${r.files} files, about ${r.total.toLocaleString()} tokens (characters / 4). Heaviest:`, ...r.weight.slice(0, 10).map(x => `  ${String(x.tokens).padStart(7)}  ${x.file}`));
     say(r.dead.length ? `\n${r.dead.length} dead links:` : '\nNo dead links or #headings.', ...r.dead.slice(0, 40).map(d => `  ${d.at}  ${d.link}  (${d.why})`));
     say(r.missing.length ? `\n${r.missing.length} commands name a script that does not exist:` : 'Every node scripts/... command has its script.', ...r.missing.slice(0, 40).map(m => `  ${m.at}  ${m.script}`));
+    say(r.flags.length ? `\n${r.flags.length} commands or flags the script does not have:` : 'Every command and --flag named is one its script has.', ...r.flags.slice(0, 40).map(m => `  ${m.at}  ${m.script} ${m.name}`));
     say(r.contradictions.length ? `\n${r.contradictions.length} possible contradictions (read both lines, keep one):` : 'No contradictions found.', ...r.contradictions.slice(0, 30).map(c => `  ${c.key}: ${c.values.join(' vs ')}\n` + c.list.map(x => `    ${x.at}  ${x.value}`).join('\n')));
-    process.exit(r.dead.length || r.missing.length || r.contradictions.length ? 1 : 0);
+    process.exit(r.dead.length || r.missing.length || r.flags.length || r.contradictions.length ? 1 : 0);
   } else if (cmd === 'skills') {
     const ses = opt('--sessions'), uses = { ...(await brainUses()) }; if (ses) for (const [k, n] of Object.entries(await sessionUses(ses))) uses[k] = (uses[k] || 0) + n;
     const list = scanSkills().map(s => ({ ...skillCost(s.path), uses: uses[s.name.split(':').pop()] || 0 })).sort((x, y) => y.desc + y.body / 20 - (x.desc + x.body / 20));

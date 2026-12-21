@@ -322,6 +322,8 @@ A Mac with Apple silicon runs ComfyUI and stable-diffusion.cpp directly, slower 
 
 Built from: [neuregex/freefield](https://github.com/neuregex/freefield) (MIT), rent, run and stop in one flow; [LJMStark/Colab-Tools](https://github.com/LJMStark/Colab-Tools) (MIT), cost per clip; ideas only: [mini-yifan/open-source-video-gen-skill](https://github.com/mini-yifan/open-source-video-gen-skill), [caru-ini/modal-comfyui](https://github.com/caru-ini/modal-comfyui), [runpod-workers/worker-comfyui](https://github.com/runpod-workers/worker-comfyui) (AGPL-3.0).
 
+**A volunteer network instead of a card.** AI Horde (github.com/Haidra-Org/AI-Horde, AGPL-3.0; used as a service, no code is copied) runs open image models on volunteers' computers for free, with a queue. The prompt and any reference picture leave this computer and go to a stranger's: never send a private photo, a client's work or an unreleased design, and ask the maker first. Check each model's own licence before a paid job.
+
 ## What it does not fix
 
 Local models drift faces and props like paid ones, and an 8 GB card limits length and resolution. A recurring character needs its LoRA (above, "Character LoRA"); keep the start still and the seed of each approved take, and check every frame.

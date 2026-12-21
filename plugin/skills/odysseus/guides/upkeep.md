@@ -5,16 +5,16 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test
+**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
 
 When: before a release, after a big guide edit, or when chats feel slow.
 
-    node scripts/upkeep.mjs lint [skill folder]
+    node scripts/upkeep.mjs lint [skill folder] [--also <notes file or folder>]
 
-Prints the token weight of SKILL.md, every guide and every part (characters / 4) with the ten heaviest; links to files or `#headings` that do not exist (a picture may also live in the site's docs/img); commands such as `node scripts/<name>.mjs` whose script is missing (guides/tools/ holds other skills' notes and is skipped); and possible contradictions: the same platform given two loudness targets (for example -14 LUFS in one guide and -16 LUFS in another), or one script's flag given two defaults. A range ("-14 to -16 LUFS") is not counted. Exits 1 when it finds anything. Read only.
+Prints the token weight of SKILL.md, every guide and every part (characters / 4) with the ten heaviest; links to files or `#headings` that do not exist (a picture may also live in the site's docs/img); commands such as `node scripts/<name>.mjs` whose script is missing (guides/tools/ holds other skills' notes and is skipped); commands and `--flags` that the named script's code does not have; and possible contradictions: the same platform given two loudness targets (for example -14 LUFS in one guide and -16 LUFS in another), or one script's flag given two defaults. A range ("-14 to -16 LUFS") is not counted. `--also` reads the maker's own notes the same way (a memory folder, a CLAUDE.md). It does not check version numbers. Exits 1 when it finds anything. Read only.
 
 ## Skills and their context cost
 
@@ -106,4 +106,12 @@ Ideas only (from an AGPL project: no code copied). Some stages are routine: tagg
 
     node scripts/upkeep.mjs test
 
-Runs on temporary fixtures with no network: a planted secret is found and masked, a dead link and a dead heading are found, a contradiction is found, planted instructions are kept as data and quoted, a benchmark review is scored, a CSV is streamed and grouped, and a release version mismatch is caught. Prints `upkeep self-test: ok`.
+Runs on temporary fixtures with no network: a planted secret is found and masked, a dead link and a dead heading are found, a command and a flag no script has are found, a contradiction is found, planted instructions are kept as data and quoted, a benchmark review is scored, a CSV is streamed and grouped, and a release version mismatch is caught. Prints `upkeep self-test: ok`.
+
+## Agent tests on the skill itself
+
+Three tests in the repo (`tools/`, not in the installed skill) run a fresh agent against Odysseus and grade what it does. They use the maker's own Claude Code and cost usage, so they run before a release, not on every change:
+
+- `node tools/triggers.mjs`: does the description open Odysseus when it should and stay shut when it should not, beside the maker's other installed skills (`evals/triggers.json`).
+- `node tools/evals.mjs`: the release test sheet, scored against the saved baseline; a release may not score lower.
+- `node tools/behave.mjs`: a stage agent under pressure to break a rule, and real first requests graded on the first reply (`evals/pressure.md`, `evals/requests.md`).

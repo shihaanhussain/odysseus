@@ -66,3 +66,7 @@ Built from: [MrForExample/ComfyUI-3D-Pack](https://github.com/MrForExample/Comfy
 ## Styles it makes best
 
 `callout-hero-object`, `x-ray-anatomy-3d`, `exploded-view`, `product-turntable`, `low-poly`, `claymorphism`, `2d-in-3d-grease-pencil-blender`, `handcrafted-miniature-world-tilt-shift-diorama`, and every style in 3D and miniature > Blender shots.
+
+## A hand-built node setup as a script
+
+NodeToPython (github.com/BrendanParmer/NodeToPython, GPL-3.0) is a Blender add-on that writes a node tree the maker built by hand (a material, geometry nodes, a compositor chain) out as a Python script, so the same setup can be rebuilt by code on the next film. It is an add-on the maker installs in their own Blender; none of its code is in Odysseus. Read the script it writes before reusing it.

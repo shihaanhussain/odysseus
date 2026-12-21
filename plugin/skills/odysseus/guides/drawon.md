@@ -23,6 +23,8 @@ What to feed it, and what to expect:
 
 `node scripts/drawon.mjs write "Day 1" --font my-hand.ttf --seconds 3 --mp4 yes` writes the words out letter by letter in pen order. A handwriting font reads as real (it needs ffmpeg); with no font a simple built-in pen alphabet is used, whose small letters are drawn as small capitals, so give a font for anything a viewer reads closely. One short line at a time: a paragraph written out is too slow to watch.
 
+**The maker's own hand as a font.** Free tools that turn written letters into a font file, which `drawon.mjs` and the caption styles then use like any other: draw-your-font (github.com/danilo-znamerovszkij/draw-your-font, MIT; draw in the browser), handwriting-font-pdf (github.com/riCk97306/handwriting-font-pdf, MIT; from photos of a filled sheet), punchcutter (github.com/byrishi/punchcutter, MIT; from a description or samples). tegaki (github.com/gkurt/tegaki, MIT) writes any font stroke by stroke in a web page. None is bundled: ask before installing, and use only the maker's own handwriting or a font whose licence allows it.
+
 ## Rules that keep it believable
 
 - **One stroke at a time,** at a speed a hand could move: a long line takes longer than a short one, and the pen lifts between strokes.

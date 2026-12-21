@@ -10,7 +10,7 @@ node scripts/blockout.mjs shot01.blockout.json            # grey-box camera move
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels · Prompt pools to learn from
 <!-- /contents -->
 
 ## When to use a video model
@@ -428,3 +428,7 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 **Pro.** Reference sheets per character, shot lists that hide what drifts, end-frame to start-frame continuity, a measured record of tries and credits per kind of shot, and AI shots that sit unnoticed between filmed and drawn ones.
 
 For AI clips that must land on the narration word by word, see "Flat-ink 2D world, 3D camera" in `guides/style-kits.md`: pinned keyframes every 0.7 s, at most 9 pictures a take, and retiming each pin onto its word.
+
+## Prompt pools to learn from
+
+Collections of prompts that other makers ran, with the result shown. Read them for the shape a model answers to (order of camera, subject, motion; length), then write the prompt for this shot; `make.mjs --lint` still has to pass. Never paste one whole: the result would be someone else's shot. awesome-seedance (github.com/LearnPrompt/awesome-seedance, MIT), muse-video-prompts (github.com/apimodels/muse-video-prompts, CC-BY-4.0: credit the author if a prompt is reused), lanshu-awesome-ai-video-kit (github.com/cclank/lanshu-awesome-ai-video-kit, MIT; per-model prompt shapes, mostly in Chinese).

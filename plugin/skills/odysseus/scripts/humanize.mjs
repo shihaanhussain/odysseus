@@ -6,6 +6,14 @@
 //        [--voice voice.md] [--json]       every tell with its line and the fix; exit 2 while one needs a rewrite
 //   node scripts/humanize.mjs check - --kind title < titles.txt      text from stdin
 //   node scripts/humanize.mjs list         the 23 patterns
+//   node scripts/humanize.mjs compare <old> <new> [--said changes.md] [--kind ...]
+//        a new version against the last: which draft has fewer tells and less filler, every line that is gone and every line that
+//        lost a number or a name. With --said, exit 2 while one of those is not named in changes.md (quote four words of a removed
+//        line; name the figures a softened line lost): nothing the maker approved disappears silently.
+// check also counts substance (--substance no turns it off): a line that only sounds good (S1), a line that says an earlier line
+// again (S2), "how much" with no figure (S3: give the number, cut it, or mark the line [GUESS: why]) and a surprise that is
+// labelled, not shown (S4) each need a rewrite, exit 2. Dialogue and replies are left alone. Ideas from FeedHive/ai-slop-detector
+// (MIT, its substance and stock-phrase families), AgriciDaniel/anti-slop (Apache-2.0) and slopbuster (MIT), written fresh.
 //   node scripts/humanize.mjs test         self-check: each "before" example caught, each "after" passes
 // --kind is guessed from the file name when left out (script.txt is a script, .srt and .vtt are captions).
 // --voice: the maker's own writing (voice.md, or any sample); a habit their sample has, such as dashes, is not a tell.
@@ -170,6 +178,113 @@ export function tells(text, o = {}) {
   return found;
 }
 
+// ---- substance: filler counted against what a line really says (see the header). { sentences, solid, hits: [{ s, name, line, quote, fix }] }
+const NUMWORD = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|double|twice|thirds?|quarter|dozen|percent)\b/i;
+const hasFigure = x => /\d/.test(x) || NUMWORD.test(x);
+const namesIn = x => (x.replace(/^[^A-Za-z]*[A-Za-z']+/, '').match(/\b[A-Z][a-z]{2,}\b/g) || []);
+const FILLER = words(["it'?s worth noting", 'it is worth noting', "it'?s important to note", 'it should be noted', 'needless to say', 'it goes without saying', 'at the end of the day', 'when all is said and done', 'when it comes to', "in today'?s (fast-paced |digital |modern )?(world|age|era)", 'without further ado', 'buckle up', 'the possibilities are endless', 'only time will tell', "the sky'?s the limit", 'the future is bright', 'the rest is history', '(that |it |this )?changed everything', 'nothing would ever be the same', 'would never be the same( again)?', 'everything you need to know', 'the ultimate guide', 'look no further', 'to the next level', '(unlock|harness) the (full )?(power|potential)', 'game[- ]changer', "here'?s the thing", 'the (hard |uncomfortable |simple |plain )?truth is', 'the reality is', 'believe it or not', 'read that again', "and that'?s (when|where) (everything|it all) changed", 'little did (he|she|they|we|anyone|anybody) know', 'more than meets the eye', 'one thing is (clear|certain)', 'in conclusion', 'to sum up', 'all in all', 'no fluff', 'real talk', 'a story of (hope|courage|resilience|love|survival)', 'navigate the complexit(y|ies)', 'the ins and outs of']);
+const HOWMUCH = /\b(significant(ly)?|dramatic(ally)?|drastic(ally)?|substantial(ly)?|tremendous(ly)?|vast(ly)?|skyrocket(s|ed|ing)?|plummet(s|ed|ing)?|countless|numerous|many (people|experts|studies|scientists|historians)|most (people|experts|scientists|historians))\b/i;
+// a bare comparative is weak alone (the picture may show how much): one is listed and left, two in a piece need their figures
+const COMPARE = /\b(far|much|a lot|way) (more|less|fewer|bigger|smaller|faster|slower|higher|lower|stricter|worse|better)\b/i;
+const LABEL = /^(surprisingly|interestingly|remarkably|incredibly|amazingly|shockingly|importantly|notably|crucially|fascinatingly)\b[, ]/i;
+const STOP = new Set('that this with from they them were been have into when what there their then than over about would could which while where after before because every still only just also'.split(' '));
+const content = x => [...new Set(lc(x).replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w)))];
+export function substance(text, o = {}) {
+  const kind = o.kind || 'prose', sample = lc(o.sample || ''), raw = text.split(/\r?\n/), hits = [];
+  if (INFORMAL.has(kind)) return { sentences: 0, solid: 0, hits, act: [] };
+  const S = units(text, kind).filter(u => u.kind !== 'dialogue').flatMap(u => sentencesOf(u.text).map(x => ({ u, x, guess: /\[GUESS\b[^\]]*\]/i.test(raw[u.line - 1] || '') })));
+  const hit = (s, name, z, quote, fix) => hits.push({ s, name, line: z.u.line, quote: quote.slice(0, 90), fix });
+  S.forEach((z, i) => {
+    const m = lc(z.x).match(FILLER);
+    if (m && !sample.includes(m[0])) hit('S1', 'Sounds good, says nothing', z, m[0], 'Say the specific thing that happened, with its number or name, or cut the line.');
+    if (kind === 'title') return;
+    const c = content(z.x);
+    if (c.length >= 5) for (let j = 0; j < i; j++) { const e = new Set(content(S[j].x)), share = c.filter(w => e.has(w)).length / c.length; if (share >= 0.8 && !(j === 0 && i === S.length - 1 && share < 1)) { hit('S2', 'Says an earlier line again', z, z.x, `Line ${S[j].u.line} already said it. Cut one, or make this one add a fact. (A last line that answers the first with something changed is a bookend, and passes.)`); break; } }
+    const h = z.x.match(HOWMUCH);
+    if (h && !hasFigure(z.x) && !z.guess && !sample.includes(lc(h[0]))) hit('S3', 'How much, with no figure', z, h[0], 'Give the number or the name from the fact sheet, cut the claim, or mark the line [GUESS: why] so the maker sees it is a guess.');
+    const cm = !h && z.x.match(COMPARE);
+    if (cm && !hasFigure(z.x) && !z.guess && !sample.includes(lc(cm[0]))) hits.push({ s: 'S3', name: 'How much, with no figure', weak: true, line: z.u.line, quote: cm[0], fix: 'Weak alone: fine when the picture shows how much. Two in one piece need the number, a cut, or [GUESS: why].' });
+    if (LABEL.test(z.x) && !hasFigure(z.x)) hit('S4', 'A surprise that is labelled, not shown', z, z.x.split(/\s+/).slice(0, 6).join(' '), 'Drop the label and give the fact that surprises.');
+  });
+  const weak = hits.filter(h => h.weak), act = hits.filter(h => !h.weak || weak.length >= 2);
+  return { sentences: S.length, solid: S.filter(z => hasFigure(z.x) || namesIn(z.x).length).length, hits, act };
+}
+
+// ---- figures, however they are written: "21", "twenty-one"; "2.3 million", "two point three million", "2,300,000"; "nineteen nineteen"
+// { figs: [{ key, label, soft }], text } where text has each figure replaced by one word, so the two spellings compare equal.
+// A lone "one", "first", "second" or "third" is soft: it answers a "1" or a "2nd" in the other draft, and is never itself called lost.
+const UNITS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' '), SCALE = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12, bn: 1e9 };
+const ORDS = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ');
+const numWord = w => { let i = UNITS.indexOf(w); if (i >= 0) return i; i = TENS.indexOf((w || '').replace(/ies$/, 'y')); return i >= 0 ? 20 + 10 * i : null; };
+const VAGUE = /^(tens|dozens|hundreds|thousands|millions|billions|trillions)$/, TIMES = { twice: 2, double: 2, doubled: 2, doubles: 2, thrice: 3, triple: 3, tripled: 3, triples: 3 };
+const digit = w => /^\d/.test(w || '');
+function readFigure(T, i) { // the figure that starts at token i, or null
+  const t = T[i], at = (key, n, soft) => ({ key: String(key), end: i + n, soft: !!soft }), val = v => String(+v.toPrecision(12));
+  if (VAGUE.test(t)) return at(t, 1);
+  if (TIMES[t]) return at(TIMES[t], 1);
+  if (/^quarters?$/.test(t)) return T[i - 1] === 'a' || T[i + 1] === 'of' ? at(.25, 1) : null;
+  if (t === 'third' && T[i - 1] === 'a' && T[i + 1] === 'of') return at(val(1 / 3), 1);
+  if (ORDS.includes(t)) return at('#' + (ORDS.indexOf(t) + 1), 1, ORDS.indexOf(t) < 3);
+  let j = i, tot = 0, cur = null, prev = '', year = false, scale = 0, ord = false;
+  if (t === 'half') { cur = .5; j++; if (T[j] === 'a' && (SCALE[T[j + 1]] || /^(dozen|hundred)$/.test(T[j + 1] || ''))) j++; prev = 'half'; }
+  for (; j < T.length; j++) {
+    const w = T[j], v = numWord(w), next = T[j + 1];
+    if (digit(w)) { if (j > i) break; cur = +w.replace(/,/g, ''); prev = 'digits'; continue; }
+    if (v !== null) {
+      if (cur === null) cur = v; else if (prev === 'tens' && v > 0 && v < 10) cur += v; else if (prev === 'hundred') cur += v;
+      else if ((prev === 'teen' || prev === 'tens' || prev === 'unit') && !year && !tot && cur > 9 && cur < 100 && v > 9) { cur = cur * 100 + v; year = true; } else break;
+      prev = v < 10 ? 'unit' : v < 20 ? 'teen' : 'tens'; continue;
+    }
+    if (/^(oh|o)$/.test(w) && prev === 'teen' && !year && !tot && numWord(next) > 0 && numWord(next) < 10) { cur = cur * 100 + numWord(next); year = true; prev = 'unit'; j++; continue; }
+    if (w === 'hundred' && (cur === null || cur < 100)) { cur = (cur ?? 1) * 100; prev = 'hundred'; continue; }
+    if (w === 'dozen') { cur = (cur ?? 1) * 12; prev = 'dozen'; continue; }
+    if (SCALE[w]) { if (cur === null && tot) tot *= SCALE[w]; else tot += (cur ?? 1) * SCALE[w]; scale = SCALE[w]; cur = null; prev = 'scale'; continue; }
+    if (j === i) return null;
+    if (w === 'and' && next === 'a' && T[j + 2] === 'half') { if (prev === 'scale') tot += scale / 2; else cur += .5; prev = 'half'; j += 2; continue; }
+    if (w === 'and' && (prev === 'hundred' || prev === 'scale') && numWord(next) !== null) continue;
+    if (w === 'point' && cur !== null && (numWord(next) ?? 10) < 10) { let d = ''; while ((numWord(T[j + 1]) ?? 10) < 10) d += numWord(T[++j]); cur += +('0.' + d); prev = 'point'; continue; }
+    if (w === '#ord') { ord = true; j++; break; }
+    if (cur !== null && cur < 10 && prev === 'unit' && /^(half|halves|thirds?|quarters?)$/.test(w)) { cur /= /^h/.test(w) ? 2 : /^t/.test(w) ? 3 : 4; prev = 'part'; continue; }
+    if (ORDS.includes(w) && (prev === 'hundred' || prev === 'scale' || (prev === 'tens' && ORDS.indexOf(w) < 9))) { cur = (cur ?? 0) + ORDS.indexOf(w) + 1; ord = true; j++; break; }
+    break;
+  }
+  if (j === i) return null;
+  let n = tot + (cur ?? 0);
+  if (/^(%|percent)$/.test(T[j] || '')) { n /= 100; j++; } else if (T[j] === 'per' && T[j + 1] === 'cent') { n /= 100; j += 2; }
+  return { key: (ord ? '#' : '') + val(n), end: j, soft: t === 'one' && j === i + 1 };
+}
+export function figures(text) {
+  const s = lc(text).replace(/\$([\d.,]*\d)m\b/g, '$1 million').replace(/(\d)k\b/g, '$1 thousand').replace(/(\d)(bn)\b/g, '$1 bn').replace(/(\d)(st|nd|rd|th)\b/g, '$1 #ord').replace(/(?<=[a-z])-(?=[a-z])/g, ' ');
+  const T = s.match(/#ord|\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:\.\d+)?|[a-z']+|[^\s\w']/g) || [], figs = [], out = [];
+  for (let i = 0; i < T.length;) { const f = readFigure(T, i); if (!f) { out.push(T[i++]); continue; } figs.push({ key: f.key, soft: f.soft, label: T.slice(i, f.end).join(' ').replace(/ #ord/, '').replace(/ %/, '%') }); out.push('n' + f.key.replace('#', 'o').replace('.', 'd')); i = f.end; }
+  return { figs, text: out.join(' ') };
+}
+// a figure is still there when the other text has it as a number or, for a date ("November 5th"), as its place in a row
+const hasFig = (F, f) => F.some(g => g.key === f.key || (!g.soft && g.key.replace('#', '') === f.key.replace('#', '')));
+
+// ---- a new version against the last: what is gone, and what lost a number or a name
+export function compare(oldText, newText, o = {}) {
+  const kind = o.kind || 'prose', sents = t => units(t, kind).flatMap(u => sentencesOf(u.text).map(x => ({ line: u.line, text: x })));
+  const plain = x => lc(x).replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim(), read = x => ({ ...x, ...(f => ({ figs: f.figs, norm: f.text }))(figures(x.text)) });
+  const A = sents(oldText).map(read), B = sents(newText).map(read), figs = B.flatMap(b => b.figs), all = ' ' + plain(B.map(b => b.text).join(' ')) + ' ', allNorm = ' ' + plain(B.map(b => b.norm).join(' ')) + ' ', removed = [], softened = [];
+  for (const a of A) {
+    const c = content(a.norm);
+    const kept = c.length >= 3 ? Math.max(0, ...B.map(b => { const e = new Set(content(b.norm)); return c.filter(w => e.has(w)).length / c.length; })) >= 0.5 : allNorm.includes(' ' + plain(a.norm) + ' ');
+    const names = [...new Set(namesIn(a.text))].filter(n => numWord(lc(n)) === null && !all.includes(' ' + lc(n) + ' ')), nums = a.figs.filter((f, i) => !f.soft && !hasFig(figs, f) && a.figs.findIndex(g => g.key === f.key) === i);
+    const it = { line: a.line, text: a.text, lost: [...nums.map(f => f.label), ...names], lostFigs: nums, lostNames: names };
+    if (!kept) removed.push(it); else if (it.lost.length) softened.push(it);
+  }
+  const score = t => { const l = tells(t, { kind }), v = verdict(l, kind), s = substance(t, { kind }); return { tells: v.act.length, filler: s.act.length, sentences: s.sentences, solid: s.solid }; };
+  return { removed, softened, old: score(oldText), now: score(newText) };
+}
+// the removed and softened lines that changes.md does not name: four words of a removed line quoted, every lost figure of a softened one
+export function unsaid(c, said) {
+  const F = figures(said || '').figs, t = ' ' + lc(said || '').replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const quoted = x => { const w = lc(x).replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean); if (w.length <= 4) return t.includes(' ' + w.join(' ') + ' '); for (let i = 0; i + 4 <= w.length; i++) if (t.includes(' ' + w.slice(i, i + 4).join(' ') + ' ')) return true; return false; };
+  return [...c.removed.filter(r => !quoted(r.text)).map(r => ({ ...r, what: 'removed' })), ...c.softened.filter(r => !(r.lostFigs.every(f => hasFig(F, f)) && r.lostNames.every(n => t.includes(' ' + lc(n) + ' '))) && !quoted(r.text)).map(r => ({ ...r, what: 'softened' }))];
+}
+
 // the humanizer's verdict: which tells need a rewrite
 export function verdict(list, kind) {
   const real = list.filter(t => !t.note);
@@ -225,6 +340,26 @@ const TESTS = [
   ['dialogue', "Honestly? It's not just a town, it's a trap.", 1],
 ];
 
+// substance: [kind, text, check it must find ('' = must pass clean)]
+const SUBSTANCE_TESTS = [
+  ['script', 'HEAR: In 1919 a tank burst in Boston.\nHEAR: The wave stood 25 feet high.\nHEAR: And that changed everything.', 'S1'],
+  ['prose', "It's worth noting that the tank leaked. At the end of the day, nobody listened.", 'S1'],
+  ['description', 'With this tool the possibilities are endless.', 'S1'],
+  ['script', 'HEAR: The tank on Commercial Street leaked brown syrup from every seam that winter.\nHEAR: Children came with cups.\nHEAR: That winter the tank on Commercial Street leaked brown syrup from every seam.', 'S2'],
+  ['script', 'HEAR: After the flood, safety rules got dramatically stricter.', 'S3'],
+  ['prose', 'Sales grew significantly after the change. Many experts were far more careful.', 'S3'],
+  ['prose', 'Surprisingly, the simple version won.', 'S4'],
+  ['script', 'HEAR: After the flood the rules got much stricter.\nHEAR: The fines got far higher too.', 'S3'], // two bare comparatives
+  ['script', 'HEAR: At sunset, the light skims the horizon through far more air.', ''], // one, shown by the picture: listed, left alone
+  // good pieces that must pass untouched
+  ['script', 'HEAR: In 1919 a tank burst in Boston.\nHEAR: The wave stood 25 feet high.\nHEAR: It moved at 35 miles an hour.\nHEAR: 21 people died in the North End.', ''],
+  ['script', 'HEAR: After the flood, Massachusetts made engineers sign their plans.\nHEAR: The rules got dramatically stricter after that. [GUESS: no count of the new rules]', ''],
+  ['prose', 'Sales grew significantly: from 40 to 90 a week.', ''],
+  ['prose', 'Surprisingly, the simple version got twice the clicks.', ''],
+  ['dialogue', 'Honestly? That changed everything for me.', ''],
+  ['script', 'HEAR: This boat has sat on a roof for fifty years.\nHEAR: In 1952 a flood lifted it off the river and set it down on the church.\nHEAR: The priest left it there.\nHEAR: This boat has sat on a roof for seventy years now.', ''], // a bookend: the last line answers the first
+];
+
 const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b); } catch { return path.resolve(a) === b; } })(process.argv[1], fileURLToPath(import.meta.url));
 if (main) {
   const [cmd, ...rest] = process.argv.slice(2), o = { _: [] };
@@ -241,21 +376,74 @@ if (main) {
     const vf = typeof o.voice === 'string' ? o.voice : (f !== '-' ? path.join(path.dirname(f), 'voice.md') : '');
     const sample = vf && fs.existsSync(vf) ? fs.readFileSync(vf, 'utf8') : '';
     const list = tells(text, { kind, sample }), v = verdict(list, kind);
-    if (o.json) { console.log(JSON.stringify({ kind, rewrite: v.rewrite, tells: list }, null, 1)); if (v.rewrite) process.exit(2); process.exit(0); }
+    const sub = String(o.substance || 'yes') === 'no' ? null : substance(text, { kind, sample });
+    if (o.json) { console.log(JSON.stringify({ kind, rewrite: v.rewrite || !!(sub && sub.act.length), tells: list, substance: sub }, null, 1)); if (v.rewrite || (sub && sub.act.length)) process.exit(2); process.exit(0); }
     const acting = new Set(v.act);
     for (const t of list) console.log(`${acting.has(t) ? '!' : ' '} line ${t.line}  ${t.n}. ${t.name}${t.weak ? ' (weak alone)' : ''}: "${t.quote}"\n      ${t.note || t.fix}`);
     const n = list.filter(t => !t.note).length;
     console.log(v.rewrite
       ? `\nHumanize: REWRITE. ${v.act.length} tell${v.act.length === 1 ? '' : 's'} marked ! need it (${kind}). Rewrite the passage around its point, not phrase by phrase (guides/humanize.md), check no fact, name or number changed, then run this again.`
       : `\nHumanize: clean (${kind}${n ? `; ${n} weak or informal tell${n === 1 ? '' : 's'} left alone, as the rules allow` : ''}).`);
-    if (v.rewrite) process.exit(2);
+    if (sub && sub.sentences) {
+      for (const h of sub.hits) console.log(`${sub.act.includes(h) ? "!" : " "} line ${h.line}  ${h.s}. ${h.name}: "${h.quote}"\n      ${h.fix}`);
+      const by = k => sub.act.filter(h => h.s === k).length, left = sub.hits.length - sub.act.length, parts = [[by('S1'), 'only sound good'], [by('S2'), 'repeat an earlier line'], [by('S3'), 'say how much with no figure'], [by('S4'), 'label a surprise']].filter(p => p[0]).map(p => p[0] + ' ' + p[1]);
+      console.log(`Substance: ${sub.sentences} sentence${sub.sentences === 1 ? '' : 's'}, ${sub.solid} with a number or a name${parts.length ? '; ' + parts.join(', ') + '. REWRITE: each of those goes, or gets its fact (--substance no skips this count)' : ', no filler'}${left ? `; ${left} bare comparative left alone` : ''}.`);
+    }
+    if (v.rewrite || (sub && sub.act.length)) process.exit(2);
+  } else if (cmd === 'compare') {
+    const [a, b] = o._;
+    if (!a || !b) throw new Error('Which two files? node scripts/humanize.mjs compare script.approved.txt script.txt [--said changes.md]');
+    for (const f of [a, b]) if (!fs.existsSync(f)) throw new Error(`${f} does not exist.`);
+    const kind = typeof o.kind === 'string' ? o.kind : guessKind(b), c = compare(fs.readFileSync(a, 'utf8'), fs.readFileSync(b, 'utf8'), { kind });
+    const said = typeof o.said === 'string' ? (fs.existsSync(o.said) ? fs.readFileSync(o.said, 'utf8') : '') : null, open = said === null ? [] : unsaid(c, said);
+    for (const r of c.removed) console.log(`removed   line ${r.line} of the old: "${r.text.slice(0, 100)}"${r.lost.length ? ' (with it: ' + r.lost.join(', ') + ')' : ''}`);
+    for (const r of c.softened) console.log(`softened  line ${r.line} of the old: "${r.text.slice(0, 100)}" lost ${r.lost.join(', ')}`);
+    console.log(`Old: ${c.old.tells} tell${c.old.tells === 1 ? '' : 's'} to rewrite, ${c.old.filler} filler, ${c.old.solid} of ${c.old.sentences} sentences with a number or a name. New: ${c.now.tells}, ${c.now.filler}, ${c.now.solid} of ${c.now.sentences}.`);
+    console.log(`Compare: ${c.removed.length} line${c.removed.length === 1 ? '' : 's'} removed, ${c.softened.length} softened since the last version` + (said === null ? '. Name each to the maker before they approve the new one.' : open.length ? `; ${open.length} not named in ${o.said}: ${open.map(r => `${r.what} "${r.text.slice(0, 50)}"`).join('; ')}. Write each there with its reason (quote four words of a removed line; name the figures a softened line lost)` : `, all named in ${o.said}.`));
+    if (open.length) process.exit(2);
   } else if (cmd === 'test') {
     const fail = [];
     for (const [kind, text, want] of TESTS) {
       const list = tells(text, { kind }), v = verdict(list, kind);
       if (want === 0 ? v.rewrite : !list.some(t => t.n === want && !t.note) || !v.rewrite) fail.push(`${want ? 'missed ' + want : 'flagged clean text'} (${kind}): ${text.slice(0, 70)}  -> ${list.map(t => t.n + (t.note ? 'n' : '')).join(',') || 'nothing'}`);
     }
+    for (const [kind, text, want] of SUBSTANCE_TESTS) {
+      const r = substance(text, { kind }), got = [...new Set(r.act.map(h => h.s))];
+      if (want ? !got.includes(want) : got.length) fail.push(`${want ? 'substance missed ' + want : 'substance flagged a good piece'} (${kind}): ${text.slice(0, 70)}  -> ${got.join(',') || 'nothing'}`);
+    }
+    { // a new version: what is gone and what lost its figure is named, or it is refused
+      const oldV = 'HEAR: In 1919 a tank burst in Boston.\nHEAR: The wave stood 25 feet high and moved at 35 miles an hour.\nHEAR: 21 people died in the North End.\nHEAR: The company blamed anarchists.', newV = 'HEAR: In 1919 a tank burst in Boston.\nHEAR: The wave stood very high and moved fast.\nHEAR: 21 people died in the North End.';
+      const c = compare(oldV, newV, { kind: 'script' });
+      if (c.removed.length !== 1 || !/blamed anarchists/.test(c.removed[0].text)) fail.push('compare: the removed line is not named: ' + JSON.stringify(c.removed));
+      if (c.softened.length !== 1 || c.softened[0].lost.join(',') !== '25,35') fail.push('compare: the line that lost 25 and 35 is not named: ' + JSON.stringify(c.softened));
+      if (unsaid(c, '').length !== 2) fail.push('compare: planted fault, two silent changes are not both refused');
+      if (unsaid(c, 'Removed "The company blamed anarchists": the court found no bomb. Softened the wave line (25 feet, 35 miles an hour) for pace.').length !== 0) fail.push('compare: changes named in changes.md are still refused');
+      const dec = compare('HEAR: A tank holding 2.3 million gallons burst open in 1,919 pieces.', 'HEAR: A tank holding 2.3 million gallons burst open, in 1919 pieces.', { kind: 'script' });
+      if (dec.removed.length || dec.softened.length) fail.push('compare: 2.3 and 1,919 kept in the new version are called lost: ' + JSON.stringify(dec.softened));
+      const same = compare(oldV, oldV.replace('burst', 'broke'), { kind: 'script' });
+      if (same.removed.length || same.softened.length) fail.push('compare: a reworded line that keeps its figures is called removed or softened');
+      // figures written as words: lost ones are named, the same figure written another way is not a loss
+      const one = (a, b) => { const c = compare('HEAR: ' + a, 'HEAR: ' + b, { kind: 'script' }); return [...c.removed, ...c.softened].flatMap(r => r.lost.length ? r.lost : ['(line)']).join('|') };
+      for (const [a, b, want] of [
+        ['A tank holding two million gallons burst open.', 'A tank holding all those gallons burst open.', 'two million'],
+        ['Twenty-one people died in the North End.', 'People died in the North End.', 'twenty one'],
+        ['The wave killed one hundred and fifty horses near the harbour.', 'The wave killed horses near the harbour.', 'one hundred and fifty'],
+        ['Thousands of people cleaned the harbour streets.', 'People cleaned the harbour streets.', 'thousands'],
+        ['Half the harbour streets were brown for months.', 'The harbour streets were brown for months.', 'half'],
+        ['The tank held 2.3 million gallons of syrup.', 'The tank held 2.3 gallons of syrup.', '2.3 million'],
+        ['Two people saw the harbour tank leaking.', 'A second later people saw the harbour tank leaking.', 'two'],
+      ]) if (one(a, b) !== want) fail.push(`compare: planted fault, "${a}" to "${b}" should lose "${want}", got "${one(a, b)}"`);
+      for (const [a, b] of [
+        ['Twenty-one people died in the North End.', '21 people died in the North End.'], ['21 people died in the North End.', 'Twenty one people died in the North End.'], ['Twenty-one died.', '21 died.'],
+        ['It held two million gallons of syrup.', 'It held 2,000,000 gallons of syrup.'], ['It held 2.3 million gallons of syrup.', 'It held two point three million gallons of syrup.'], ['It held two and a half million gallons of syrup.', 'It held 2.5 million gallons of syrup.'],
+        ['In nineteen nineteen the tank burst.', 'In 1919 the tank burst.'], ['By nineteen forty-five the harbour was quiet.', 'By 1945 the harbour was quiet.'], ['In nineteen oh five the harbour froze.', 'In 1905 the harbour froze.'], ['In twenty twenty-four the harbour froze.', 'In 2024 the harbour froze.'],
+        ['Half of the harbour froze that winter.', '50% of the harbour froze that winter.'], ['Two thirds of the harbour froze.', 'Two-thirds of the harbour froze.'], ['A dozen horses froze near the harbour.', '12 horses froze near the harbour.'], ['The twenty-first horse froze near the harbour.', 'The 21st horse froze near the harbour.'],
+        ['One day the harbour tank burst open.', 'The harbour tank burst open that day.'], ['They paid $40k for the harbour tank.', 'They paid forty thousand dollars for the harbour tank.'],
+      ]) if (one(a, b)) fail.push(`compare: "${a}" to "${b}" is a false loss: ${one(a, b)}`);
+      const w = compare('HEAR: Twenty-one people died in the North End.', 'HEAR: People died in the North End.', { kind: 'script' });
+      if (unsaid(w, '').length !== 1 || unsaid(w, 'The deaths line lost 21 on purpose: said on screen.').length) fail.push('compare: a figure written as a word is not named by its digits in changes.md');
+    }
     if (fail.length) { console.log('humanize self-test: FAIL\n- ' + fail.join('\n- ')); process.exit(1); }
-    console.log(`humanize self-test: ok (${TESTS.length} examples: every tell caught, every clean line passed, hook contrast allowed, dialogue read as informal)`);
+    console.log(`humanize self-test: ok (${TESTS.length} examples: every tell caught, every clean line passed, hook contrast allowed, dialogue read as informal; ${SUBSTANCE_TESTS.length} substance examples; a new version's removed and softened lines named)`);
   } else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));
 }

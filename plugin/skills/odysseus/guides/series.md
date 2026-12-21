@@ -12,6 +12,18 @@ Read with `guides/kits.md` (the series bible) and `guides/script.md` (set-up and
 4. **One line in the original tongue** for a story with one (Sanskrit, Greek, Old Norse), only from a public-domain text, said by the narrator at the episode's biggest moment and captioned with its meaning. Its pronunciation goes on the say sheet and is checked like every name.
 5. **The say sheet carries over.** Names are said the same way in every episode (`say.md`, the maker's pick). A name said two ways across a series is a fault.
 
+## Threads between episodes
+
+`node scripts/series.mjs threads <series folder>` reads every episode's script (`episodes/ep01/script.txt`) and follows what carries from one to the next. `series.mjs check` runs it, and so does `script.mjs --check` on a script inside a series folder. The marks are never spoken:
+
+- `[PROMISE: x]` this episode opens x for a later one. `[PAYOFF: ep1 x]` pays what episode 1 promised or planted.
+- `[LEARNS: who / fact]` and, later, `[USES: ep1 who / fact]`: nobody acts on what they were never shown learning.
+- `"gone": 3` on a character in series.json: dead or gone for good after episode 3. Only a shot marked `"flashback": true` may show them.
+
+It refuses (exit 2) a payoff with no set-up, a promise no later episode pays, an episode that pays nothing the last one left open or pays it after its first 10 seconds, an episode before the last that opens nothing, and a gone character in a later shot. A promise whose episode is not written yet is listed as owed.
+
+Stand-alone episodes need nothing: while no script has one of these marks, nothing is refused. To turn the check off in a series that has marks, put `"threads": "off"` in series.json; `check`, `episode` and `script.mjs` all follow it, and `"on"` turns it back on.
+
 ## The cast lock
 
 - Every character who returns uses the same cast sheet as before (`cast.mjs`): same face, costume, colours, size against the others. A new look needs the maker's yes and a story reason (years pass, a wound, a disguise).
@@ -65,6 +77,7 @@ Climb in order: an episode at the 4K rung with stiff faces still reads as 1080p.
 - [ ] The oldest open promise of the last episode is paid in the first 10 s, marked `[PAYOFF: ...]`.
 - [ ] Recap at most 3 s, old frames only, one line.
 - [ ] Ends on a question the next episode answers.
+- [ ] `series.mjs threads` passes: nothing paid that was never set up, nothing owed left unpaid, nobody gone comes back.
 - [ ] Every returning character on their old sheet; new ones sheeted and checked side by side.
 - [ ] Motifs listed and placed (first appearance, biggest moment).
 - [ ] Say sheet carried over; the original-tongue line on it.
