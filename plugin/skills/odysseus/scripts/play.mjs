@@ -26,13 +26,38 @@ const seq = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).m
 const ev = (type, name) => { const [key, code] = keyOf(name); return `(()=>{const e=new KeyboardEvent(${JSON.stringify(type)},{key:${JSON.stringify(key)},code:${JSON.stringify(code)},bubbles:true});(document.activeElement||document.body).dispatchEvent(e);return 1})()` };
 async function press(b, steps, each) { for (const k of steps) { await b.run(ev('keydown', k.name)); for (let i = 0; i < k.frames; i++) { await b.run('paint()'); if (each) await each() } await b.run(ev('keyup', k.name)); await b.run('paint()') } }
 const state = b => b.run('JSON.stringify(window.play&&typeof window.play.state==="function"?window.play.state():null)').then(JSON.parse);
-const lines = t => t.split('\n').map((l, i) => { const m = /^- \[[ x!]\]\s+(.*)$/.exec(l); if (!m) return null; const [what, ...parts] = m[1].split(' | '), f = Object.fromEntries(parts.map(p => { const i = p.indexOf(':'); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] })); return { i, what: what.trim(), keys: f.keys || '', expect: f.expect || '' } }).filter(Boolean);
+const lines = t => t.split('\n').map((l, i) => { const m = /^- \[[ x!]\]\s+(.*)$/.exec(l), was = /^- \[x\]/.test(l); if (!m) return null; const [what, ...parts] = m[1].split(' | '), f = Object.fromEntries(parts.map(p => { const i = p.indexOf(':'); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] })); return { i, was, what: what.trim(), keys: f.keys || '', expect: f.expect || '' } }).filter(Boolean);
+// what the last playtest had built and this one has not: the game got worse there between two versions
+export function worse(briefBefore, out) { const was = new Set(lines(String(briefBefore || '')).filter(l => l.was).map(l => l.what)); return out.filter(r => was.has(r.what) && r.mark !== 'BUILT').map(r => r.what) }
+// a game with a branching story (game/story.md, scripts/branch.mjs): its map is checked by itself at every playtest
+export async function storyLine(G) {
+  const f = path.join(G, 'story.md'); if (!fs.existsSync(f)) return null;
+  const { parse, check } = await import('./branch.mjs'), bad = check(parse(fs.readFileSync(f, 'utf8')));
+  return { what: 'The story map has no fault (branch.mjs check on game/story.md)', mark: bad.length ? 'BROKEN' : 'BUILT', why: bad.slice(0, 4).join('; ') + (bad.length > 4 ? '; and ' + (bad.length - 4) + ' more' : '') };
+}
 const size = o => String(o.size || '1280x720').split('x').map(Number);
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const a = process.argv.slice(2), o = {}, pos = [];
     for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; else pos.push(a[i]);
+    if (pos[0] === 'test' && !pos[1]) { // no project: the self-test of the parts that need no browser (node tools/ready.mjs --changed runs it)
+      let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error('FAIL ' + m) } };
+      ok(JSON.stringify(seq('ArrowRight x20, Space')) === '[{"name":"ArrowRight","frames":20},{"name":"Space","frames":2}]', 'keys are read: Name xN holds, a bare name taps');
+      const L = lines('# b\n- [x] Right arrow moves | keys: ArrowRight x20 | expect: s.x > s0.x\n- [ ] Reaching the door wins\n');
+      ok(L.length === 2 && L[0].keys === 'ArrowRight x20' && L[0].expect === 's.x > s0.x' && L[1].keys === '', 'brief lines are read with their keys and expect');
+      const before = '- [x] Jump works | keys: Space | expect: s.y < s0.y\n- [ ] Door wins | keys: d | expect: s.won\n- [!] Shop opens\n';
+      ok(JSON.stringify(worse(before, [{ what: 'Jump works', mark: 'BROKEN' }, { what: 'Door wins', mark: 'BROKEN' }, { what: 'Shop opens', mark: 'MISSING' }])) === '["Jump works"]', 'a line built at the last playtest and not now is named as worse; one that never worked is not');
+      ok(worse(before, [{ what: 'Jump works', mark: 'BUILT' }, { what: 'Door wins', mark: 'BUILT' }]).length === 0, 'a playtest where nothing got worse names nothing');
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'play test ')), sound = '# T\n:: start\nRain.\n* In -> hall\n:: hall\nDry.\nEND: Home\n';
+      ok(await storyLine(d) === null, 'a game with no story file gets no story line');
+      fs.writeFileSync(path.join(d, 'story.md'), sound); let r = await storyLine(d);
+      ok(r && r.mark === 'BUILT' && /branch\.mjs/.test(r.what), 'a sound story map is checked by itself and named: ' + JSON.stringify(r));
+      fs.writeFileSync(path.join(d, 'story.md'), sound.replace('-> hall', '-> cellar')); r = await storyLine(d);
+      ok(r && r.mark === 'BROKEN' && /cellar/.test(r.why), 'a story map with a fault is broken, with the fault: ' + JSON.stringify(r));
+      fs.rmSync(d, { recursive: true, force: true });
+      console.log(bad ? 'play self-test: ' + bad + ' failed' : 'play self-test: ok (to play a game: node scripts/play.mjs test <project>)'); process.exit(bad ? 1 : 0);
+    }
     const [cmd, proj] = pos; if (!['brief', 'test', 'record'].includes(cmd) || !proj || !fs.existsSync(proj)) throw Error('node scripts/play.mjs brief <project> --title --genre --goal --controls --lose | test <project> | record <project> --keys "..."');
     const G = path.join(proj, 'game'), B = path.join(G, 'brief.md'), page = path.join(G, 'index.html'); fs.mkdirSync(G, { recursive: true });
     if (cmd === 'brief') {
@@ -64,11 +89,15 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
           fs.writeFileSync(path.join(shots, 'phone.jpg'), await b.shot()); out.push({ what: 'It fits a phone (390x844), with buttons a thumb can hit', mark: wrong.length ? 'BROKEN' : 'BUILT', why: wrong.join('; ') });
         } finally { await b.close() }
       }
+      { const s = await storyLine(G); if (s) out.push(s) }
+      const lost = worse(text, out); for (const r of out) if (lost.includes(r.what)) r.why += (r.why ? '; ' : '') + 'WORSE: this was built at the last playtest';
       const T = text.split('\n'); for (const r of out) if (r.i !== undefined) T[r.i] = T[r.i].replace(/^- \[[ x!]\]/, r.mark === 'BUILT' ? '- [x]' : r.mark === 'BROKEN' ? '- [!]' : '- [ ]');
       fs.writeFileSync(B, T.join('\n'));
       const rep = out.map(r => `${r.mark.padEnd(8)}${r.what}${r.why ? '\n          ' + r.why : ''}`), built = out.filter(r => r.mark === 'BUILT').length;
       fs.writeFileSync(path.join(G, 'playtest.md'), `# Playtest ${new Date().toISOString().slice(0, 16).replace('T', ' ')}\n\n${built}/${out.length} built. Screenshots in game/playtest/.\n\n\`\`\`\n${rep.join('\n')}\n\`\`\`\n`);
-      console.log(`${rep.join('\n')}\n\n${built}/${out.length} built. Report: ${path.join(G, 'playtest.md')}`); process.exit(built === out.length && out.length ? 0 : 2);
+      const gone = lost.length ? `${lost.length} got worse since the last playtest: ${lost.join('; ')}. ` : '';
+      fs.appendFileSync(path.join(G, 'playtest-log.md'), `${new Date().toISOString().slice(0, 16).replace('T', ' ')} | ${built}/${out.length} built | ${lost.length ? 'worse: ' + lost.join('; ') : 'nothing got worse'}\n`); // one line a playtest, kept between versions
+      console.log(`${rep.join('\n')}\n\n${built}/${out.length} built. ${gone}Report: ${path.join(G, 'playtest.md')}`); process.exit(built === out.length && out.length ? 0 : 2);
     }
     // record: real play for the trailer, one screenshot a frame at 30 fps
     const steps = seq(o.keys); if (!steps.length) throw Error('record needs --keys "ArrowRight x60, Space, ..."');

@@ -17,6 +17,15 @@ The look is the Roblox town story Short (not in the style library yet; nearest l
 - **Studio stays on screen** while stills and renders run. A covered or minimised window gives white or empty frames, and after a while every call times out, even `return 1+1`. Bringing Studio to the front fixes it at once.
 - Optional skill: roblox-in-this-town (`guides/tools/roblox-in-this-town.md`).
 
+### Rule packs and helpers for Studio work
+
+Skills and references a maker can add beside Studio's own MCP skills. Licences read on GitHub on 2026-12-21; none of these has been run here yet, so try one on a copy of the project first.
+
+- **Luau and Studio rules:** [nonlooped/roblox-suite](https://github.com/nonlooped/roblox-suite), [EL4CTEO/roblox-skills](https://github.com/EL4CTEO/roblox-skills), [AshExplained/roblox-skills](https://github.com/AshExplained/roblox-skills), [MSayib/roblox-dev-skill](https://github.com/MSayib/roblox-dev-skill), [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain) (all MIT). Roblox changes its API often: when a pack and Roblox's own documentation disagree, the documentation wins.
+- **Builds, effects and trailer recipes:** [zriptic/roclicks-skills](https://github.com/zriptic/roclicks-skills) (MIT); art, UI and effect references: [isaiahagi/roblox-ai](https://github.com/isaiahagi/roblox-ai) (MIT); stud-style UI: [TemporaryLooker22/Stud-UI-Clean-Roblox](https://github.com/TemporaryLooker22/Stud-UI-Clean-Roblox) (MIT).
+- **A reference picture into a part-split low-poly model for Roblox** (through Blender, FBX out): [VynoxGames/claude-roblox-blender-skill-uiverse](https://github.com/VynoxGames/claude-roblox-blender-skill-uiverse) (MIT).
+- **Luau logic tested with Studio closed:** [Anime-Vanguards/roblox-engine-emulator](https://github.com/Anime-Vanguards/roblox-engine-emulator) (GPL-2.0: a tool to run, not code to copy). It tests scripts; pictures still come from Studio, on screen.
+
 ### The toolkit (built once per maker, reused for every film)
 
 Build small, testable pieces in the project, in this order, and check each with a picture:
