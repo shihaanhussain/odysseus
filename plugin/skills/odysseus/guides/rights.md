@@ -96,6 +96,8 @@ In the US the FTC, in the UK the ASA and CMA, and similar bodies elsewhere enfor
 
 Things platforms remove or stop showing, whoever made them: dangerous stunts that viewers could copy, medical claims that go against health authorities, election and voting misinformation, real violence shown for shock, harassment of a private person, sexual content involving minors in any form, and reuploaded content with nothing new added. Shocking history (crime, war, disasters) is allowed when it informs; keep it factual, add context, and blur what is gratuitous.
 
+**The script, read for these lines.** `node scripts/rights.mjs --risk script.txt` names, with its line number, every line that makes a health claim, promises money, shows something a viewer could copy and get hurt, or uses a proof word ("clinically proven") with no proof; with `--for douyin` (or another China platform) also a line that sends viewers to another app. `rights.mjs --check` reads the `script.txt` beside the sheet by itself, so the rights stage stays open while a line is unread. A line the maker keeps on purpose (a false claim quoted to debunk it) goes in the sheet under `## Risky lines kept`: `| the whole line | why it is fine |`; reword the line and the reason no longer covers it. It is a word check written here on 2026-12-21, not any platform's rule text: a clean result is not a platform's yes, so read the platform's own community guidelines before posting. Idea from liuxingqitd/content-risk-detector (MIT).
+
 ## Three levels
 
 - **First video:** use only your own work, YouTube Audio Library music and CC0 pictures. Write the rights sheet anyway; it takes five minutes.

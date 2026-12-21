@@ -1362,6 +1362,14 @@ window.sig=()=>{const d=x.getImageData(0,0,320,180).data;let h=0,l=0;for(let i=0
   run('branch: a story with choices is checked as a map (one planted fault each), built into a page and exported', /branch self-test: ok/, S('branch.mjs'), 'test');
   run('play: the playtest names what got worse since the last one and checks a story map by itself', /play self-test: ok/, S('play.mjs'), 'test');
   run('clips: a stream clip stacks the face camera over the game; a box outside the picture is refused', /clips self-test: (ok|skipped)/, S('clips.mjs'), 'test');
+  run('rights: a script line with a health claim, promised money, a danger to copy or a proof word is named with its line; a line kept with a reason passes', /rights self-test: ok/, S('rights.mjs'), 'test');
+  { // the level command on real files: the example passes; the same level with a 0.6 m door is refused by name
+    const LD = path.join(root, 'level check'); fs.mkdirSync(LD, { recursive: true });
+    const lv = (...x) => spawnSync(process.execPath, [S('play.mjs'), 'level', ...x], { encoding: 'utf8', cwd: root }), ex = lv('example'), good = path.join(LD, 'level.json'), narrow = path.join(LD, 'narrow.json');
+    fs.writeFileSync(good, ex.stdout); let g = { status: 1, stdout: '' }, b = g;
+    try { const j = JSON.parse(ex.stdout); j.doors[0].w = 0.6; fs.writeFileSync(narrow, JSON.stringify(j)); g = lv(good); b = lv(narrow) } catch {}
+    T('play: a level grey box is rule-checked on its numbers: the example passes, a 0.6 m door is refused by name (exit 2)', () => g.status === 0 && /^ok: 5 boxes, 1 door, 1 stair, no fault/.test(g.stdout) && b.status === 2 && /hall door is 0\.6 m wide/.test(b.stdout));
+  }
   const { findBrowser } = await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url));
   if (!findBrowser()) console.log('ok   play: skipped, no Chrome, Edge or Chromium on this machine');
   else {

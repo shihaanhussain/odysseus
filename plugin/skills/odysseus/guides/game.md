@@ -91,6 +91,8 @@ Check the grey box by eye for four things before any model is made or bought; de
 
 Stand a 1.8 m capsule in it to judge every size.
 
+**The numbers, by rule.** Write the grey box as `game/level.json`: boxes with a centre and a size, doors, stairs, and the player's width, height and tallest step (`node scripts/play.mjs level example` prints one to edit). `node scripts/play.mjs level <project>` then names what the eye misses: a piece that floats, a door or stair too narrow or low for the player, a door filled by its own wall, risers taller than the player's step, a stair that ends in the air. `play.mjs test` runs it by itself and says when a level that passed no longer does. It does not check headroom over a stair, jump gaps, or that a route runs from the start to the goal: walk the level in the engine for those. Idea from BlockoutBench (non-commercial licence: the idea only, none of its code or data).
+
 ## A generated or downloaded model: check before it goes in
 
 - **Which way it faces.** A glTF fixes the up axis and the unit but not the facing: one model faces +Z, the next −Z. Render it from labelled sides, find the face (the muzzle for a gun), write the forward axis down, and turn it once on import.

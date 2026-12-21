@@ -60,6 +60,7 @@ export function check(story) {
   if (!P.length) return ['the story has no passage: start one with a line like ":: start"'];
   if (!story.title) bad.push('the story has no title: make the first line "# Its title"');
   for (const n of new Set(names.filter((n, i) => names.indexOf(n) !== i))) bad.push('"' + n + '" is used for two passages: every passage needs its own name');
+  { const seen = new Map(); for (const n of new Set(names)) { const k = n.replace(/-/g, '_'); if (seen.has(k)) bad.push('"' + seen.get(k) + '" and "' + n + '" become one name (' + k + ') in the Ink and Yarn files, which write - as _: rename one'); else seen.set(k, n) } }
   const way = ways(story), out = reachesEnd(story), ends = P.filter(p => p.ends).map(p => p.end);
   for (const p of P) {
     const at = '"' + p.name + '"';
@@ -179,6 +180,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     ok(faults(GOOD.replace(':: hall', ':: lamp')).some(x => /"lamp" is used for two passages/.test(x)), 'a name used twice is named');
     ok(faults(GOOD.replace('END: The lamp is lit', 'END: The lamp is lit\n* Go back -> start')).some(x => /"hall" has an ending and choices/.test(x)), 'an ending that also has choices is named');
     ok(faults(GOOD.replace('END: Nobody came in', 'END: The lamp is lit')).some(x => /two endings are both called "The lamp is lit"/.test(x)), 'two endings with one name are named (the playtest could not tell them apart)');
+    ok(faults(GOOD.replace('IMG: art/gate.png', 'IMG: https://example.com/gate.png')).some(x => /picture of "start" is loaded from outside/.test(x)) && faults(GOOD.replace('IMG: art/gate.png', 'IMG: //example.com/gate.png')).some(x => /loaded from outside/.test(x)), 'a picture loaded from outside is named');
+    ok(faults(GOOD.replace(/\bwait\b/g, 'the-lamp').replace(/:: lamp|-> lamp/g, m => m.replace('lamp', 'the_lamp'))).some(x => /"the_lamp" and "the-lamp" become one name \(the_lamp\) in the Ink and Yarn files/.test(x)), 'two passages whose names differ only by - and _ are named (one knot name in the exports): ' + faults(GOOD.replace(/\bwait\b/g, 'the-lamp').replace(/:: lamp|-> lamp/g, m => m.replace('lamp', 'the_lamp'))).join(' | '));
     ok(faults('# Empty\n').some(x => /no passage/.test(x)), 'a file with no passage is refused');
     // the page and the brief
     const h = page(g, { accent: '#ff0000' }), b = brief(g);

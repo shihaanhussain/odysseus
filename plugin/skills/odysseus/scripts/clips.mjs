@@ -30,6 +30,10 @@ if (process.argv[2] === 'test') { // a made-up stream (blue game, a red face-cam
   const red = c => c[0] > 150 && c[2] < 90, blue = c => c[2] > 150 && c[0] < 90;
   const st = path.join(d, 'stack.mp4'); let r = run('--stack', '0,0.6,0.3,0.4', '--out', st);
   ok(r.s === 0 && size(st) === '1080,1920', 'the stacked clip is 1080x1920: ' + r.t + size(st));
+  const snd = o => spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', o], { encoding: 'utf8' }).stdout.trim();
+  ok(snd(st) === 'audio', 'the stacked clip keeps the stream\'s sound: ' + JSON.stringify(snd(st)));
+  for (const how of [['--stack', '0,0.6,0.3,0.4'], ['--vertical']]) for (const c of ['2', '-0.1', 'left']) { const o = path.join(d, 'nc.mp4'); r = run(...how, '--center', c, '--out', o); ok(r.s === 1 && /--center is 0 \(left\) to 1 \(right\)/.test(r.t) && !fs.existsSync(o), how[0] + ' --center ' + c + ' is refused and nothing is written: ' + r.t) }
+  { const o = path.join(d, 'c1.mp4'); r = run('--vertical', '--center', '1', '--out', o); ok(r.s === 0 && size(o) === '1080,1920', '--center 1 (the right edge) is still fine: ' + r.t) }
   ok(red(px(st, 540, 400)) && red(px(st, 40, 780)) && blue(px(st, 540, 900)) && blue(px(st, 540, 1700)), 'the face camera fills the top 42 % and the game the rest: top ' + px(st, 540, 400) + ', seam above ' + px(st, 40, 780) + ', below ' + px(st, 540, 900));
   const sh = path.join(d, 'share.mp4'); r = run('--stack', '0,0.6,0.3,0.4', '--share', '0.5', '--out', sh);
   ok(r.s === 0 && red(px(sh, 540, 930)) && blue(px(sh, 540, 1000)), '--share 0.5 moves the seam to the middle: ' + r.t);
@@ -87,6 +91,7 @@ const pick = []; for (const c of cands) { if (pick.some(p => c.a < p.b && c.b > 
 if (opt('cut')) {
   const c = pick[+opt('cut') - 1]; if (!c) { console.log('No clip ' + opt('cut')); process.exit(1); }
   const out = opt('out') || film.replace(/\.[^.]+$/, '') + `.clip${opt('cut')}.mp4`, pad = 0.15;
+  if (opt('center') !== undefined && !(+opt('center') >= 0 && +opt('center') <= 1)) { console.log(`--center is 0 (left) to 1 (right), 0.5 when left out: "${opt('center')}" is outside it`); process.exit(1); }
   let fc = null;
   if (opt('stack')) { // face camera on top, game below
     const b = String(opt('stack')).split(',').map(Number), share = +(opt('share') ?? 0.42), stop = m => { console.log(m); process.exit(1); };
