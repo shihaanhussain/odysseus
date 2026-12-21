@@ -528,6 +528,8 @@ refuse('missing film to review is refused in plain words', /not found|no file|ca
   refuse('local AI: the screen format is refused with how to export the right one', /Export \(API\)/, S('local.mjs'), 'run', 'screen wf.json', '--out', 'local out 3');
   refuse('local AI: a --set for a node the workflow lacks is refused', /no node 77/, S('local.mjs'), 'run', 'wf.json', '--out', 'local out 3', '--set', '77.text=x');
   run('local AI: the built-in templates are listed with their slots', /sdxl-still[\s\S]*prompt/, S('local.mjs'), 'templates');
+run('local video: self-test (eleven models, card fit, licence by place, off until the project turns it on)', /localvideo self-test: ok/, S('localvideo.mjs'), 'test');
+run('local video: pick for an 8 GB card in Germany leaves out the big models and the Hunyuan licence', /Wan 2\.1[\s\S]*Left out:[\s\S]*HunyuanVideo[\s\S]*FramePack \(its licence does not cover DE\)/, S('localvideo.mjs'), 'pick', '--vram', '8', '--region', 'DE');
   run('local AI: a template runs with its slots filled from plain options', /wrote 2 files/, S('local.mjs'), 'run', '--template', 'sdxl-still', '--prompt', 'a lighthouse at dusk', '--seed', '7', '--out', 'tpl out', '--url', url, '--poll', '100');
   { const tc = path.join(root, 'tpl out', 'clip.mp4'), ok = fs.existsSync(tc) && /seed=7/.test(fs.readFileSync(tc, 'utf8')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' local AI: the template seed slot reached ComfyUI'); }
   refuse('local AI: an unknown template is refused with the ones there are', /sdxl-still/, S('local.mjs'), 'run', '--template', 'nope', '--out', 'x');
