@@ -1130,6 +1130,11 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   // the replay: past commands, how many would have asked
   fs.writeFileSync(path.join(G, 'past.txt'), 'git status\nrm -rf node_modules\nnpm test\ngit reset --hard HEAD~1\nls\n');
   run('guard: replay counts what it would have asked about', /5 commands: 2 would ask/, S('toolguard.mjs'), '--replay', path.join(G, 'past.txt'));
+  // installs and key files: asked about, by a command or the Read tool; an example file and a project's own npm install pass
+  run('guard: installs, look-alike names and key-file reads ask; example files and ordinary runs pass (self-test)', /toolguard self-test: ok/, S('toolguard.mjs'), 'test');
+  T('guard: the Read tool on a .env asks, on an ordinary file stays quiet', () => asks(hook({ tool_name: 'Read', tool_input: { file_path: path.join(G, '.env') } }), /holds keys/) && quiet(hook({ tool_name: 'Read', tool_input: { file_path: path.join(G, 'brief.md') } })));
+  T('guard: pip install asks, naming the package', () => asks(hook({ tool_name: 'Bash', tool_input: { command: 'pip install whisperx' } }), /installs software \(whisperx\)/));
+  T('guard: the hook is wired to the Read tool too', () => { const h = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (h.hooks.PreToolUse || []).some(e => /\bRead\b/.test(e.matcher || '') && /Bash/.test(e.matcher || '')) });
   // the plugin ships the hook
   T('guard: the plugin\'s hooks.json runs toolguard.mjs before tools', () => { const h = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (h.hooks.PreToolUse || []).some(e => e.hooks.some(x => /guard\.mjs/.test(x.command))) });
 }
@@ -1143,6 +1148,10 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   run('vet: a tidy skill passes', /no danger found/i, S('vet.mjs'), ok1);
   refuse('vet: a repo on the never-use list is refused by name, with its reason', /never use[\s\S]*account/i, S('vet.mjs'), 'decolua/9router');
   refuse('vet: a never-use repo given as a link is refused too', /never use/i, S('vet.mjs'), 'https://github.com/guillaumemeyer/watermarks-remover');
+  run('vet: hidden characters, config risks, shell from input, keys masked, file cap (self-test)', /vet self-test: ok/, S('vet.mjs'), 'test');
+  run('toolbox: every scanned skill is vetted once and a risky one carries CHECK FIRST (self-test)', /toolbox self-test: ok/, S('toolbox.mjs'), 'test');
+  run('tokens: why finds repeat reads, the biggest result and cold-cache pauses; hud shows the cache (self-test)', /tokens\.mjs: all checks pass/, S('tokens.mjs'), '--test');
+  run('footage: best frames skip blurred and shaken seconds (self-test)', /footage self-test: ok/, S('footage.mjs'), 'test');
   run('toolbox: a tip pointing at a never-use repo says so', /never use/i, S('toolbox.mjs'), 'tip', 'https://github.com/Wei-Shaw/sub2api');
   { let n = []; try { n = JSON.parse(fs.readFileSync(S('never.json'), 'utf8')).repos } catch {} const ok = n.length >= 9 && n.every(r => r.repo && r.why && r.why.length > 15); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` vet: the never-use list holds every deal breaker with its reason (${n.length})`); }
 }

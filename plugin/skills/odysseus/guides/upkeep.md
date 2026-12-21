@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test
+**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Where a chat's tokens went · Testing the skill itself · Self-test
 <!-- /contents -->
 
 ## Lint the skill
@@ -101,6 +101,22 @@ Ideas only (from an AGPL project: no code copied). Some stages are routine: tagg
 - Then a blind check by a stronger model: it sees the input and the output, not the cheap model's reasoning or the prompt, and answers pass or fail with the reason. A fail runs the stage again on the stronger model.
 - Keep it off stages where taste or safety decides: the idea, the script, the face gate, anything that posts or spends.
 - Log which stages passed the blind check first time; a stage that keeps failing goes back to the stronger model for good.
+
+## Where a chat's tokens went
+
+    node scripts/tokens.mjs why [session.jsonl] [--top 5]
+
+Reads the chat's own log (this chat with no file named) and prints: the tokens loaded before the first word, what each tool put into the chat and the biggest single results, files read again with no change in between, and pauses longer than the prompt cache lives (5 minutes, or an hour when the log shows the long cache), each with what to do about it. Tool sizes are estimates (4 characters a token); the rest is the log's own count. `tokens.mjs log` says the one line that stands out by itself at every hand-in. Nothing leaves the machine.
+
+## Testing the skill itself
+
+For people changing Odysseus (these live in the repo's `tools/` folder, not in the installed skill). Each says what it would cost before it runs anything on the maker's plan.
+
+- `node tools/evals.mjs`: the release sheet. Every rule is still where an agent will read it, the scripts still do their job on throwaway folders, and the score is compared with the saved baseline, so a change that makes the skill worse fails.
+- `node tools/behave.mjs pressure` and `requests`: a fresh headless chat answers a real request or a maker pushing it to break a rule, and a second one grades the answer line by line.
+- `node tools/triggers.mjs`: does the description open the skill when it should and stay shut when it should not, with the maker's other skills competing.
+- `node tools/sweep.mjs --models opus,sonnet,haiku`: the cheapest model that passes every pressure test, per stage; `agents.mjs write` then uses it.
+- `node tools/coverage.mjs`: every repo studied, with the exact place its ability lives or the reason it was skipped.
 
 ## Self-test
 
