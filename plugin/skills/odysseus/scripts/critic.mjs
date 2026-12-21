@@ -7,9 +7,15 @@
 //   node scripts/critic.mjs run <stage> <folder> [--with codex|claude] [--model <name>]
 //       runs the brief through another model non-interactively (codex exec with the sheets as images, or claude -p reading them),
 //       writes its review into watchdog/<stage>-second.md with its SECOND VERDICT and a Signed line. Exit 2 when it disagrees.
+//       The model is the one the maker pinned (critic.mjs pin), found at the same path; none, or another one, is a fail (exit 2).
+//       Each run is recorded in watchdog/<stage>-critic-run.json (the binary, its version, the model's own session id, the page's and
+//       the film's hash). The watchdog counts it only when the model's host kept that session and the review is in it (F8): a
+//       hand-written "Signed:" line, a record with no session behind it, or a page edited after the run does not pass.
+//   node scripts/critic.mjs pin <codex|claude> --maker-said "<their words>"   the maker's choice of critic, by its full path
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
+import { needYes, sha, PINNED } from './makersaid.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -18,8 +24,17 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) o[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i]; else pos.push(rest[i]);
-const usage = () => { console.log('node scripts/critic.mjs brief <stage> <folder> | run <stage> <folder> [--with codex|claude] [--model m] | read <stage> <folder>'); process.exit(1); };
+const usage = () => { console.log('node scripts/critic.mjs brief <stage> <folder> | run <stage> <folder> [--with codex|claude] [--model m] | read <stage> <folder> | pin <codex|claude> --maker-said "<words>"'); process.exit(1); };
 const k = pos[0]; if (!cmd || !k) usage();
+// the critic's binary: its real path (an npm shim on Windows is codex.cmd), pinned once by the maker so a look-alike earlier on the PATH is not it
+const exe = c => { const w = (spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }).stdout || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); const x = (process.platform === 'win32' && w.find(x => /\.(cmd|exe|bat)$/i.test(x))) || w[0]; try { return x && fs.realpathSync(x); } catch { return x || null; } };
+const PIN = path.join(PINNED, 'critic-pin.json'), pins = () => { try { return JSON.parse(fs.readFileSync(PIN, 'utf8')); } catch { return {}; } };
+if (cmd === 'pin') {
+  if (!['codex', 'claude'].includes(k)) usage(); const x = exe(k); if (!x) { console.error(`${k} is not on the PATH.`); process.exit(2); }
+  const yes = needYes(o['maker-said'], `The critic is ${k} at ${x}. Pinning it needs the maker's yes.`, { since: Date.now() - 36e5 });
+  fs.mkdirSync(PINNED, { recursive: true }); fs.writeFileSync(PIN, JSON.stringify({ ...pins(), [k]: { path: x, sha: sha(x), at: new Date().toISOString(), said: yes.said } }, null, 2) + '\n');
+  console.log(`Pinned: the critic is ${k} at ${x}.`); process.exit(0);
+}
 const find = d => { let x = path.resolve(d || '.'); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(x, 'project.json'))) return x; const up = path.dirname(x); if (up === x) break; x = up; } console.error('No project.json in ' + path.resolve(d || '.')); process.exit(1); };
 const d = find(pos[1]), wd = path.join(d, 'watchdog'), sf = path.join(wd, `${k}-second.md`); fs.mkdirSync(wd, { recursive: true });
 const VIDEO = /\.(mp4|mov|mkv|webm)$/i;
@@ -56,20 +71,24 @@ if (cmd === 'brief') { const b = brief(); console.log(`Critic's brief written: $
 
 if (cmd === 'run') {
   const b = brief(), text = fs.readFileSync(sf, 'utf8').split('## Notes')[0];
-  const has = c => { const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }); return r.status === 0; };
-  const want = o.with && o.with !== true ? String(o.with) : has('codex') ? 'codex' : has('claude') ? 'claude' : null;
-  if (!want) { console.error('No second model here: neither codex nor claude is on the PATH. Give the brief to a person instead: ' + sf); process.exit(1); }
+  const P = pins(), want = o.with && o.with !== true ? String(o.with) : ['codex', 'claude'].find(c => P[c] && exe(c)) || ['codex', 'claude'].find(c => exe(c)) || null;
+  if (!want) { console.error('No critic: neither codex nor claude is on the PATH, so the second opinion fails. Give the brief to a person the maker names instead: ' + sf); process.exit(2); }
+  const bin = exe(want); if (!bin) { console.error(`No critic: ${want} is not on the PATH, so the second opinion fails.`); process.exit(2); }
+  if (!P[want]) { console.error(`The critic is not pinned: show the maker "${want} at ${bin}" and, on their yes, node scripts/critic.mjs pin ${want} --maker-said "<their words>". Until then the second opinion fails.`); process.exit(2); }
+  if (path.resolve(P[want].path).toLowerCase() !== path.resolve(bin).toLowerCase()) { console.error(`The ${want} on the PATH (${bin}) is not the one the maker pinned (${P[want].path}), so it does not count. If they installed a new one, they pin it again.`); process.exit(2); }
+  const version = ((spawnSync(/\.(cmd|bat)$/i.test(bin) ? 'cmd.exe' : bin, /\.(cmd|bat)$/i.test(bin) ? ['/d', '/c', bin, '--version'] : ['--version'], { encoding: 'utf8', timeout: 30000 }).stdout) || '').trim().split('\n')[0];
   const images = [b.sh, b.cinema].filter(Boolean), tmpOut = path.join(wd, `.${k}-second.out`);
   const prompt = text + '\n\nRead the images given to you (the frame sheets) and, if you can open files, the script named above. Then write the review and the verdict exactly in the form asked. Do not run commands, do not edit any file, do not look for anything else about this project.';
-  let r, who;
-  // the real path of the command (an npm shim on Windows is codex.cmd), and the prompt on stdin: no quoting through a shell
-  const exe = c => { const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }).stdout.split(/\r?\n/).map(x => x.trim()).filter(Boolean); return (process.platform === 'win32' && w.find(x => /\.(cmd|exe|bat)$/i.test(x))) || w[0] || c; };
-  const sp = (c, args, input) => { const x = exe(c), opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return /\.(cmd|bat)$/i.test(x) ? spawnSync('cmd.exe', ['/d', '/c', x, ...args], opt) : spawnSync(x, args, opt); };
+  let r, who, session = null;
+  // the pinned path, and the prompt on stdin: no quoting through a shell
+  const sp = (c, args, input) => { const x = bin, opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return /\.(cmd|bat)$/i.test(x) ? spawnSync('cmd.exe', ['/d', '/c', x, ...args], opt) : spawnSync(x, args, opt); };
   if (want === 'codex') {
-    r = sp('codex', ['exec', '--skip-git-repo-check', '-s', 'read-only', '-C', wd, '-o', tmpOut, ...(o.model && o.model !== true ? ['-m', String(o.model)] : []), ...images.flatMap(i => ['-i', i]), '-'], prompt); who = 'codex' + (o.model && o.model !== true ? ' ' + o.model : '');
+    r = sp('codex', ['exec', '--json', '--skip-git-repo-check', '-s', 'read-only', '-C', wd, '-o', tmpOut, ...(o.model && o.model !== true ? ['-m', String(o.model)] : []), ...images.flatMap(i => ['-i', i]), '-'], prompt); who = 'codex' + (o.model && o.model !== true ? ' ' + o.model : '');
+    for (const l of String(r.stdout || '').split('\n')) { try { const e = JSON.parse(l); session = session || e.thread_id || e.session_id || (e.payload && e.payload.id) || null; } catch {} } r.stdout = '';
   } else {
     // run inside watchdog/ so the sheets are in its folder; the Read tool alone, nothing else of the project (--add-dir loads too much and fails)
-    r = sp('claude', ['-p', '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
+    r = sp('claude', ['-p', '--output-format', 'json', '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
+    try { const j = JSON.parse(r.stdout || '{}'); session = j.session_id || null; r.stdout = String(j.result || ''); } catch {}
   }
   let out = (fs.existsSync(tmpOut) ? fs.readFileSync(tmpOut, 'utf8') : '') || (r.stdout || ''); fs.rmSync(tmpOut, { force: true });
   if (r.error || (r.status && !out.trim())) { console.error(`${want} did not run: ${r.error ? r.error.message : (r.stderr || '').trim().slice(-300)}`); process.exit(1); }
@@ -78,6 +97,8 @@ if (cmd === 'run') {
   const review = out.trim().replace(/^\s*SECOND VERDICT:.*$/gim, '').replace(/^\s*Signed:.*$/gim, '').trim();
   const page = fs.readFileSync(sf, 'utf8').replace(/## Notes[\s\S]*$/, `## Notes\n\n${review}\n\nSECOND VERDICT: ${m[1].toLowerCase()}\nSigned: ${who} (critic.mjs run, ${new Date().toISOString().slice(0, 16).replace('T', ' ')})\n`);
   fs.writeFileSync(sf, page);
+  fs.writeFileSync(path.join(wd, `${k}-critic-run.json`), JSON.stringify({ at: new Date().toISOString(), stage: k, tool: want, who, binary: bin, binarySha: sha(bin), version, session, verdict: m[1].toLowerCase(), review: review.slice(0, 600), page: sha(sf), film: film ? sha(film) : null }, null, 2) + '\n');
+  if (!session) console.error(`${who} gave no session id, so its host's log cannot vouch for this review: the watchdog will not count it.`);
   console.log(`The critic (${who}) says: SECOND VERDICT: ${m[1].toLowerCase()}. Review in ${sf}.`);
   process.exit(m[1].toLowerCase() === 'agree' ? 0 : 2);
 }

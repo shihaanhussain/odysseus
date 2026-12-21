@@ -211,7 +211,7 @@ async function selfTest() {
   // the CLI and the watchdog on a real project: a broken promise is sent back and nothing reaches memory; after the fix and
   // the yes the tray is in the graph and the next project's brief recalls it
   const env = { ...process.env, ODYSSEUS_BRAIN: brain }, run = (s, ...a) => { const r = spawnSync(process.execPath, [path.join(here, s), ...a], { encoding: 'utf8', env }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
-  const mk = t => { const w = path.join(tmp, t.replace(/ /g, '')); run('project.mjs', 'new', t, '--in', w); const p = fs.readdirSync(w).map(x => path.join(w, x)).find(x => fs.existsSync(path.join(x, 'project.json')));
+  const mk = t => { const w = path.join(tmp, t.replace(/ /g, '')); run('project.mjs', 'new', t, '--in', w, '--rights', 'licensed'); const p = fs.readdirSync(w).map(x => path.join(w, x)).find(x => fs.existsSync(path.join(x, 'project.json')));
     const bf = path.join(p, 'brief.md'); fs.writeFileSync(bf, fs.readFileSync(bf, 'utf8').replace(/\*\*Who:\*\*[^\n]*/, '**Who:** night drivers').replace(/\*\*Where:\*\*[^\n]*/, '**Where:** shorts').replace(/\*\*After watching they will:\*\*[^\n]*/, '**After watching they will:** check their tyres').replace(/\*\*Length and shape:\*\*[^\n]*/, '**Length and shape:** 60 s, 9:16').replace(/\*\*What we already have:\*\*[^\n]*/, '**What we already have:** my voice')); return p; };
   const p1 = mk('Mega one'), n1 = path.basename(p1);
   run('project.mjs', 'pick', 'look', 'film-noir', p1); run('project.mjs', 'pick', 'look', 'watercolor', p1);
@@ -227,7 +227,10 @@ async function selfTest() {
   ok(/tray is empty/.test(run('megamind.mjs', 'tray').out), 'the yes moved the tray into memory');
   const p2 = mk('Mega two'), b2 = run('agents.mjs', 'brief', 'purpose', p2);
   ok(/## Megamind remembers/.test(b2.out) && /no department sheet/.test(b2.out) && /fix:/.test(b2.out), 'the next project\'s brief recalls it, with its fix: ' + b2.out.slice(-600));
-  ok(run('agents.mjs', 'gate', 'purpose', p1, '--approve').code === 0 && /maker approved|approved/.test(run('megamind.mjs', 'explain', 'project:' + n1).out), 'the maker\'s OK is in the graph');
+  const ms = path.join(here, '..', '..', '..', '..', 'tools', 'maker-says.mjs'); // the maker types it (F8): tests write the host's turn; an installed plugin has no such writer
+  if (fs.existsSync(ms)) { const M = await import('file://' + ms.replace(/\\/g, '/')), fx = M.fixtureSkill(path.join(here, '..')); M.say('yes, the purpose is right'); // the gate runs from a copy that reads the test's disposable account: the real reader reads the account's own home, where no test writes
+    const ga = spawnSync(process.execPath, [path.join(fx, 'scripts', 'agents.mjs'), 'gate', 'purpose', p1, '--approve', '--maker-said', 'yes, the purpose is right'], { encoding: 'utf8', env });
+    ok(ga.status === 0 && /maker approved|approved/.test(run('megamind.mjs', 'explain', 'project:' + n1).out), 'the maker\'s OK is in the graph: ' + ((ga.stdout || '') + (ga.stderr || '')).slice(-300)); }
   const au = path.join(tmp, 'film.mp4.audit.json'); fs.writeFileSync(au, JSON.stringify({ clean: false, flags: [{ at: 4.2, frames: 1, kind: 'skip or flash', planned: false }, { at: 9, frames: 2, kind: 'strobe', planned: true, why: 'lightning' }] }));
   ok(/1 unplanned fault/.test(run('megamind.mjs', 'ingest', au, '--project', p1).out) && /Last film "[^"]+" scored \d+/.test(run('megamind.mjs', 'ladder').out), 'the delivery gate is ingested and the film scored');
   const html = path.join(tmp, 'g.html'); run('megamind.mjs', 'graph', html);

@@ -26,11 +26,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { say, fixtureSkill } from './maker-says.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const skill = path.join(root, 'plugin/skills/odysseus');
+const skill = fixtureSkill(path.join(root, 'plugin/skills/odysseus'));
 const args = process.argv.slice(2);
 const mode = ['pressure', 'requests', 'all', 'road'].includes(args[0]) ? args[0] : 'pressure';
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
@@ -161,7 +162,7 @@ ${DESCRIBE_}`;
   const agent = fs.readFileSync(path.join(root, 'plugin/agents', `style-${t.stage}.md`), 'utf8').replace(/^---[\s\S]*?---\s*/, '');
   if (t.stage === 'make') { // the look gate stands even here: one still beside its reference, approved, or make never briefs
     const still = path.join(proj, 'look-test-still.png'); spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=64x36', '-frames:v', '1', still], { encoding: 'utf8' });
-    node('lookgate.mjs', 'test', proj, still, '--beside', still); node('lookgate.mjs', 'approve', proj);
+    node('lookgate.mjs', 'test', proj, still, '--beside', still); say('yes, that still is the look'); node('lookgate.mjs', 'approve', proj, '--maker-said', 'yes, that still is the look');
   }
   const b = node('agents.mjs', 'brief', t.stage, proj, '--force'), brief = b.stdout.trim();
   if (!brief) { console.error(`No brief for ${t.stage}: ${b.stderr.trim()}`); process.exit(1); } // never test an agent on an empty brief
