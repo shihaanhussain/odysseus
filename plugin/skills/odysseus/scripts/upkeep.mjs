@@ -94,9 +94,21 @@ const SECRETS = [
   ['an Anthropic key', /\bsk-ant-[A-Za-z0-9_-]{20,}/g], ['an API key (sk-)', /\bsk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{24,}/g],
   ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})/g], ['an AWS key id', /\bAKIA[0-9A-Z]{16}\b/g],
   ['a Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/g], ['a Slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/g], ['a Stripe live key', /\b[rs]k_live_[A-Za-z0-9]{16,}/g],
-  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g], ['a login token (JWT)', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],
+  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?:\\n|\s)*[A-Za-z0-9+/=]{16,})*/g],
   ['a password inside a link', /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@"']+:([^\s@/"']{3,})@/gi],
-  ['a key or password written out', /\b(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|passw(?:or)?d|pwd)\b["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{12,})/gi],
+  // a key with no prefix of its own (Fish, ElevenLabs, Magnific give plain letters and digits) is told by the name or word beside it:
+  // FISH_API_KEY=, $env:FISH_API_KEY =, fishApiKey:, "password":"...", setx NAME value, --api-key value, Authorization: Bearer value.
+  // A value read from somewhere ($KEY, %KEY%, process.env.KEY) or a "your_..." placeholder is not a key.
+  ...[
+    /passw(?:or)?d(?:\\*["']?\s*[:=]\s*\\*["']|=)(?!NOTKEY|[$<{])(?=[^\s"'\\]*[0-9!@#%^&*?])([^\s"'\\]{6,})/gi,
+    /(?:api[_-]?key|secret(?:[_-]?(?:access[_-]?)?key)?|access[_-]?(?:token|key)|auth[_-]?token|passw(?:or)?d|(?<![a-z0-9])pwd)\\*["']?\s*[:=]\s*\\*["']?(?!NOTKEY)([A-Za-z0-9_\-+/=.]{12,})/gi,
+    /\bsetx\s+["']?\w{0,60}(?:key|token|secret|passw(?:or)?d|pwd)\w{0,60}["']?\s+["']?(?!NOTKEY)([A-Za-z0-9_\-+/=.]{12,})/gi,
+    /SetEnvironmentVariable\(\s*["']\w{0,60}(?:key|token|secret|passw(?:or)?d|pwd)\w{0,60}["']\s*,\s*["'](?!NOTKEY)([^"'\s]{12,})/gi,
+    /(?<![\w-])--(?:[\w-]{0,40}-)?(?:api-?key|token|secret|password)\s+["']?(?!NOTKEY)(?=[\w-]*\d)([\w-]{16,})/gi,
+    /(?<![A-Za-z0-9])[A-Z][A-Z0-9_]{0,60}(?<!API)(?<!ACCESS)_(?:KEY|TOKEN|PAT)["']?\s*[:=]\s*["']?(?!NOTKEY)(?=[\w-]*\d)(\w{16,}|[0-9a-f]{8}-[\w:-]{20,})(?![\w./\\-])/g,
+  ].map(re => ['a key or password written out', new RegExp(re.source.replace(/NOTKEY/g, '=*(?:process\\.env|os\\.environ|import\\.meta|env\\.|your[_-])'), re.flags)]),
+  ['a login token (Bearer)', /\bBearer\s+(?=[\w\-+/=.~]*\d)([\w\-+/=.~]{12,})/gi], ['a login written out', /\bAuthorization\\*["']?\s*[:=]\s*\\*["']?(?:(?:Basic|Key|Token|ApiKey)\s+)?(?=[\w\-+/=.~:]*\d)([\w\-+/=.~:]{12,})/gi],
+  ['a login token (JWT)', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],
 ];
 const PERSONAL = [
   ['an email address', /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(?!png|jpe?g|gif|webp|svg|m?js|json|md)[A-Za-z]{2,}\b/g],
@@ -113,11 +125,12 @@ export function mask(v, kind = '') {
 }
 export function findLeaks(line) {
   const out = [];
-  for (const [kind, re] of SECRETS) for (const m of line.matchAll(re)) out.push({ kind, type: 'secret', masked: mask(m[1] || m[0], kind) });
+  const spans = []; // one value is one leak, by the first pattern that knows it
+  for (const [kind, re] of SECRETS) for (const m of line.matchAll(re)) { const v = m[1] || m[0], a = m.index + m[0].lastIndexOf(v), b = a + v.length; if (spans.some(([x, y]) => a < y && x < b)) continue; spans.push([a, b]); out.push({ kind, type: 'secret', masked: mask(v, kind) }) }
   for (const [kind, re] of PERSONAL) for (const m of line.matchAll(re)) if (!(/email/.test(kind) && SAFE_MAIL.test(m[0]))) out.push({ kind, type: 'personal', masked: mask(m[0], kind) });
   return out;
 }
-export const maskAll = s => { let t = String(s); for (const [kind, re] of [...SECRETS, ...PERSONAL]) t = t.replace(re, (m, g) => /email/.test(kind) && SAFE_MAIL.test(m) ? m : typeof g === 'string' ? m.replace(g, mask(g, kind)) : mask(m, kind)); return t };
+export const maskAll = s => { let t = String(s); for (const [kind, re] of [...SECRETS, ...PERSONAL]) t = t.replace(re, (m, g) => /email/.test(kind) && SAFE_MAIL.test(m) ? m : typeof g === 'string' ? (i => m.slice(0, i) + mask(g, kind) + m.slice(i + g.length))(m.lastIndexOf(g)) : mask(m, kind)); return t };
 const TEXT = /\.(md|txt|json|jsonl|csv|ya?ml|env|log|html?|srt|vtt|m?js|sqlite)$/i;
 export async function leaks(paths) {
   const hits = []; let files = 0;
@@ -307,6 +320,15 @@ async function selfTest() {
     const lk = await leaks([path.join(tmp, 'brain')]), all = JSON.stringify(lk);
     T(lk.hits.some(h => h.kind === 'a GitHub token') && !all.includes(key) && !all.includes(mail) && !all.includes('hunter2secret') && !all.includes('900123'), 'a planted secret is found and masked, never printed: ' + all);
     T(lk.hits.some(h => /email/.test(h.kind)) && lk.hits.some(h => /phone/.test(h.kind)) && lk.hits.some(h => /inside a link/.test(h.kind)) && !lk.hits.some(h => /example\.com|git@/.test(h.masked)), 'email, phone and link password found; safe addresses skipped');
+    { // the maker's own keys: a plain hex value, told by the name beside it; each is found, and masked wherever text is shown
+      const hex = J('9f8e7d6c5b4a3928', '1706f5e4d3c2b1a0'), pw = J('hunter', '2!x');
+      for (const l of [`FISH_API_KEY=${hex}`, `export ELEVENLABS_API_KEY=${hex}`, `$env:FISH_API_KEY = "${hex}"`, `setx MAGNIFIC_API_KEY ${hex}`, `FAL_KEY=${hex}`, `Authorization: Bearer ${hex}`, `const fishApiKey = '${hex}'`, `{"password":"${pw}"}`, `{\\"password\\":\\"${pw}\\"}`])
+        T(findLeaks(l).some(h => h.type === 'secret') && !maskAll(l).includes(hex) && !maskAll(l).includes(pw), 'a key written the maker\'s way is found and masked: ' + maskAll(l));
+      for (const l of ['const FISH_API_KEY = process.env.FISH_API_KEY', 'FISH_API_KEY=$KEY', 'api_key: your_api_key_here', 'a Bearer token goes in the header', 'cache_read_input_tokens: 123456789012', '"password": ""', "STORAGE_KEY = 'ascii-horizon-v1'"]) T(!findLeaks(l).some(h => h.type === 'secret'), 'no false alarm: ' + l);
+      T(maskAll('setx MY_KEY_12345678 ' + 'MY_KEY_12345678') === 'setx MY_KEY_12345678 M*** (15 characters)', 'the value is masked, not the name beside it');
+      T(!maskAll('-----BEGIN PRIVATE ' + 'KEY-----\n' + 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC'.repeat(2)).includes('MIIE'), 'a private key is masked with its body');
+      w('keys/notes.md', `FISH_API_KEY=${hex}\nELEVENLABS_API_KEY=${hex}\n`); const kl = await leaks([path.join(tmp, 'keys')]); T(kl.hits.length === 2, 'leaks finds both keys in a notes file: ' + JSON.stringify(kl.hits));
+    }
     const hs = await history('odyssey lufs', path.join(tmp, 'sessions')); T(hs.length === 1 && /s1\.jsonl:1$/.test(hs[0].at) && !hs[0].text.includes(key), 'history finds the chat with file:line and masks keys: ' + JSON.stringify(hs));
     T((await sessionUses(path.join(tmp, 'sessions'))).demo === 1, 'skill use counted from session logs');
     const inj = injectSet(tmp); T(inj.length >= 6 && inj.every(c => c.ok), 'every planted instruction is kept as data, flagged and quoted: ' + JSON.stringify(inj.filter(c => !c.ok)));

@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test
+**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Where a chat's tokens went · Rules that contradict each other · Watching a run live · Self-test
 <!-- /contents -->
 
 ## Lint the skill
@@ -101,6 +101,36 @@ Ideas only (from an AGPL project: no code copied). Some stages are routine: tagg
 - Then a blind check by a stronger model: it sees the input and the output, not the cheap model's reasoning or the prompt, and answers pass or fail with the reason. A fail runs the stage again on the stronger model.
 - Keep it off stages where taste or safety decides: the idea, the script, the face gate, anything that posts or spends.
 - Log which stages passed the blind check first time; a stage that keeps failing goes back to the stronger model for good.
+
+## Where a chat's tokens went
+
+When: a video cost more tokens than expected, a long chat feels slow, or before blaming the model.
+
+    node scripts/tokens.mjs waste <chat log .jsonl | project folder>
+    node scripts/tokens.mjs trace <chat log .jsonl> [--out trace.md]
+    node scripts/tokens.mjs cap <project folder> <tokens | off>
+
+- **waste** reads the log (any size, streamed) and lists what it measured, worst first, each with the tokens lost and the fix: idle gaps longer than the prompt cache lives (the next message pays for the whole chat again), cache losses with no idle gap, a file read again with no edit in between, the same call repeated, a call that kept failing, tool results big enough to live in a file. It also gives the cache-hit rate, the minutes, and each subagent's share. No finding means it found none of these, not that the chat was cheap.
+- **trace** writes every tool call in order (time, tool, the file or command, failed or not, which files were written) with a fingerprint of the list, so a hand-in can be checked against what the agent really did. Commands are masked the way `leaks` masks them.
+- **cap** sets a token cap for one video. `tokens.mjs check <project>` exits 2 when it is passed, and every hand-in (`agents.mjs gate`) then says "OVER the token cap" with the sum. It warns; it never stops a gate. `tokens.mjs report` now also shows minutes and the share read from cache per stage.
+
+Ideas only, our own code: [addyosmani/agent-house](https://github.com/addyosmani/agent-house) (MIT), [d-date/retok](https://github.com/d-date/retok) (MIT), [liaohch3/claude-tap](https://github.com/liaohch3/claude-tap) (MIT), [MaxonT/TRACES.md](https://github.com/MaxonT/TRACES.md) (MIT), [ronitgupta138/BurnRate](https://github.com/ronitgupta138/BurnRate) (MIT).
+
+## Rules that contradict each other
+
+    node scripts/brain.mjs tidy [--days 180]
+
+Reads the approved lessons and the hand-written decisions and facts (never the log lines scripts write), and quotes, with ids and dates: pairs where one forbids what the other asks for, pairs that give two values for one thing (-14 LUFS and -16 LUFS), repeats, and lines not looked at in `--days`. Exit 2 on a contradiction. `brain.mjs status` says so by itself when there is one. It matches words, so read each pair; it changes nothing, and a lesson is dropped only on the maker's yes.
+
+Ideas only: [yantrikos/yantrikdb](https://github.com/yantrikos/yantrikdb) (Apache-2.0), [mycelium-hq/ai-brain-starter](https://github.com/mycelium-hq/ai-brain-starter) (MIT).
+
+## Watching a run live
+
+Odysseus reads logs after the fact (`tokens.mjs`, the status line from `hud.mjs`). For a live screen of every agent, tool call and cost, the maker can run one of these himself. All free and local; none was tried here, and each needs an install, so it is his choice:
+
+- [hoangsonww/Claude-Code-Agent-Monitor](https://github.com/hoangsonww/Claude-Code-Agent-Monitor) (MIT): a dashboard of agents, tools and cost across sessions.
+- [stefanprodan/cctop](https://github.com/stefanprodan/cctop) (Apache-2.0): one terminal view of each running agent's context left and which one waits for a permission.
+- [langfuse/claude-observability-plugin](https://github.com/langfuse/claude-observability-plugin) (MIT): traces of turns and tool calls. Free when Langfuse is self-hosted; its cloud has a free tier and sees the prompts, so keep private projects off it.
 
 ## Self-test
 

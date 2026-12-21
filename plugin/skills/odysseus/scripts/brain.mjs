@@ -26,6 +26,8 @@
 //   node scripts/brain.mjs goal ["the goal" --by <date>]   what all the work aims at (results come in from loop.mjs result)
 //   node scripts/brain.mjs suggest                         the goal, the latest results, what is working and what is not, what to build or fix next
 //   node scripts/brain.mjs export                          active brain styles, to merge into the library for everyone
+//   node scripts/brain.mjs tidy [--days 180]               approved lessons, decisions and facts that contradict each other, give two values
+//        for one thing, repeat, or were not looked at in --days; both sides quoted; read only, the maker decides (exit 2 on a contradiction)
 //   node scripts/brain.mjs test                            self-check in a throwaway brain
 import './oops.js'; // plain-English errors
 import fs from 'fs';
@@ -37,6 +39,7 @@ if (a[0] === 'test') { await selfTest(); process.exit(0) }
 const B = await import('./brain-store.js'), S = await import('./study.js'), FS = await import('./framestudy.mjs');
 const cmd = a[0], d = await B.open(), when = t => new Date(t).toISOString().slice(0, 10);
 const say = (...l) => console.log(l.join('\n'));
+const tidyItems = () => B.tidyItems(d);
 
 if (cmd === 'status' || !cmd) {
   const n = t => d.prepare('SELECT COUNT(*) c FROM ' + t).get().c, wait = B.lessons(d, 'proposed').length + B.brainStyles(d, 'proposed').length;
@@ -47,6 +50,14 @@ if (cmd === 'status' || !cmd) {
     (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id}; no = node scripts/brain.mjs reject lesson ${l.id})`);
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
+  { const T = B.tidy(tidyItems()), n = T.contradictions.length + T.values.length; if (n) say(`${n} pair${n > 1 ? 's' : ''} of lessons, decisions or facts may contradict each other: node scripts/brain.mjs tidy (both sides quoted; the maker decides).`) }
+} else if (cmd === 'tidy') {
+  const days = +(opt('--days') || 180), T = B.tidy(tidyItems(), { days }), q = x => `${x.kind} ${x.id} (${when(x.at)}): "${x.text}"`, pairs = (title, list) => { if (list.length) say('', `${title}:`, ...list.slice(0, 20).flatMap(p => [`  ${q(p.a)}`, `  ${q(p.b)}`, `    ${p.why}`]), ...(list.length > 20 ? [`  ...and ${list.length - 20} more`] : [])) };
+  say(`Read ${T.read} approved lessons, decisions and facts: ${T.contradictions.length} contradictions, ${T.values.length} with two values for one thing, ${T.duplicates.length} repeats, ${T.stale.length} not looked at in ${days} days.`);
+  pairs('Contradictions (one forbids what the other asks for)', T.contradictions); pairs('Two values for one thing', T.values); pairs('Repeats', T.duplicates);
+  if (T.stale.length) say('', `Not looked at in ${days} days (still true?):`, ...T.stale.slice(0, 20).map(x => '  ' + q(x)), ...(T.stale.length > 20 ? [`  ...and ${T.stale.length - 20} more`] : []));
+  if (T.contradictions.length + T.values.length + T.duplicates.length + T.stale.length) say('', 'Word matching only: read each pair before believing it. The newer line is usually the maker\'s latest word, but ask. Nothing was changed.', '(For the agent, not the maker: a lesson goes with node scripts/brain.mjs reject lesson <id>, only after the maker\'s yes.)');
+  process.exitCode = T.contradictions.length || T.values.length ? 2 : 0;
 } else if (cmd === 'recall') {
   const q = a.slice(1).join(' '), mem = B.recall(d, q), L0 = B.lessons(d), hit = q ? B.rank(L0, q, l => l.text, 99) : [], L = [...hit, ...L0.filter(l => !hit.includes(l))], T = B.taste(d);
   say('# What the brain knows' + (q ? ' about: ' + q : ''));
@@ -386,6 +397,22 @@ async function selfTest() {
   B.vote(d, 'old-pick', true, Date.now() - 60 * 86400000); ok(B.taste(d).find(t => t.key === 'old-pick').yes < 0.3, 'taste decays');
   B.propose(d, 'Keep the subject inside the globe.', 'test'); B.propose(d, 'Keep the subject inside the globe.', 'test');
   ok(B.lessons(d, 'proposed').length === 1 && B.lessons(d).length === 0, 'lessons wait for approval, no duplicates');
+  { // tidy: lessons and decisions that contradict, give two values for one thing, repeat each other or have gone old; a consistent set comes back clean
+    const day = 86400000, now = Date.now(), I = (id, text, age = 1) => ({ id, kind: 'lesson', text, at: now - age * day });
+    const R = B.tidy([I(1, 'Never put a whoosh on every cut.'), I(2, 'Add a whoosh on every cut for energy.'), I(3, 'Use the Fish voice, not Kokoro.'), I(4, 'Use the Fish voice for every SuppA video.'),
+      I(5, 'Music sits at -14 LUFS under the voice.'), I(6, 'Keep the music at -16 LUFS under the voice.'), I(7, 'Keep the subject inside the globe.'), I(8, 'Always keep the subject inside the globe!'), I(9, 'Render previews at half size first.', 200)], { now });
+    const pair = (k, x, y) => R[k].some(p => (p.a.id === x && p.b.id === y) || (p.a.id === y && p.b.id === x));
+    ok(R.contradictions.length === 1 && pair('contradictions', 1, 2), 'tidy finds the rule and its opposite, and only that pair');
+    ok(R.values.length === 1 && pair('values', 5, 6) && /-14 LUFS/.test(R.values[0].why) && /-16 LUFS/.test(R.values[0].why), 'tidy finds two values for one thing, quoting both');
+    ok(R.duplicates.length === 1 && pair('duplicates', 7, 8), 'tidy finds the repeated rule');
+    ok(R.stale.length === 1 && R.stale[0].id === 9 && R.read === 9, 'tidy lists what was not looked at in 180 days, and says how many it read');
+    const C = B.tidy([I(3, 'Use the Fish voice, not Kokoro.'), I(4, 'Use the Fish voice for every SuppA video.'), I(10, 'Hook in the first 3 seconds.'), I(11, 'A Short runs 35 to 60 seconds.'),
+      I(12, 'Never name a real director, their films or famous shots in an image prompt or negative; describe the method only.'), I(13, 'GPT Image refuses prompts that name a real director, and negatives that name their films or famous shots.')], { now }); // 12 and 13 say the same thing (from a real brain)
+    ok(!C.contradictions.length && !C.values.length && !C.duplicates.length && !C.stale.length, 'tidy leaves a consistent set alone');
+    // what it reads: the maker's lessons and hand-written decisions and facts, never the logs scripts write (a real brain held 410 of those to 17 of the maker's)
+    B.remember(d, 'fact', 'New skill installed: x (not video).', { source: 'toolbox' }); B.remember(d, 'decision', 'purpose approved', { source: 'agents.mjs gate' }); B.remember(d, 'decision', 'No whoosh on every cut.');
+    const it = B.tidyItems(d).map(x => x.text); ok(it.includes('No whoosh on every cut.') && !it.some(t => /New skill installed|purpose approved/.test(t)), 'tidy reads the maker\'s words, not script logs');
+  }
   B.proposeStyle(d, 'brain-test-style', 'tintype', { look: 'test look', name: 'Brain test' }, 'test');
   const S0 = [{ slug: 'tintype', name: 'Tintype', section: 'Photography', group: 'g', look: 'old' }], P0 = { styles: { tintype: ['r', 's', 'm', 0, 'own', 'not'] } };
   ok((await B.withBrain(S0, P0)).S.length === 1, 'proposed styles stay out of the library');

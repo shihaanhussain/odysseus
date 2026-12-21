@@ -239,6 +239,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
       console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
       for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
+      try { console.log('\n' + await (await import('./vet.mjs')).installedLine()) } catch (e) { console.log('\nThe installed skills could not be vetted (' + String(e.message).split('\n')[0] + ').') } // pinned skills that changed, or risky ones, named every day until the maker accepts them
       console.log('\n' + await awesome());
       console.log('Install nothing until tip says it is new and one small test passes.');
     } else console.log('Next: node scripts/toolbox.mjs overlap');
