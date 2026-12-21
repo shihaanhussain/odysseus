@@ -69,6 +69,15 @@ export function take(root) {
     if (m) { m.received = true; return m }
   });
 }
+// Drop moved sounds whose plan has changed since (timeline() names them). The request stays in the queue.
+export function forget(root, cues) {
+  return change(inbox(root), empty(), d => {
+    const gone = cues.filter(c => Object.hasOwn(d.cues || {}, c));
+    if (!gone.length) return;
+    d.cues = Object.fromEntries(Object.entries(d.cues).filter(([c]) => !gone.includes(c)));
+    return gone;
+  });
+}
 // Moving an existing note does not make its words the mover's.
 function noteCredit(old,text) {
   if (!old || old.text !== text) return {who:'maker'};
@@ -91,6 +100,7 @@ export function revise(root, action, files, tree) {
       if (h.notes) d.notes = h.notes;
       if (h.marks) d.marks = h.marks;
       if ('timing' in h) d.timing = h.timing;
+      if (h.cues) d.cues = h.cues;
       if (m.received) add(d, 'maker', 'undo', 'Withdrawn: ' + m.text, { withdraw: m.id });
       return true;
     }
@@ -115,7 +125,18 @@ export function revise(root, action, files, tree) {
       d.history.push({ layout:kind, before });
       return true;
     }
-    if (kind === 'lens') {
+    if (kind === 'cue') {
+      // A dragged sound is a request to the agent. The edit file is never touched from the page.
+      const { cue, start } = action, lanes = tree?.lanes || {};
+      const lane = ['Voice','Music','SFX','Ambience'].find(k => lanes[k]?.some(c => c.cue === cue));
+      const now = lane && lanes[lane].find(c => c.cue === cue), to = Math.round(start * 1000) / 1000;
+      if (!now || typeof start !== 'number' || !(to >= 0 && to <= 86400) || to === now.start) throw Error('Choose a sound on the timeline and a new start between 0 and 86,400 seconds.');
+      h.cues = d.cues || {};
+      // The move remembers the plan it was made against: when the plan changes, the move is out of date.
+      d.cues = { ...h.cues, [cue]: { to, planned: now.planned ?? now.start } };
+      m = add(d, 'maker', kind, 'Move ' + now.name + ' on the ' + lane + ' lane from ' + now.start + ' s to ' + to + ' s. Planned start: ' + (now.planned ?? now.start) + ' s.',
+        { cue, file:now.name, lane, from:now.start, start:to });
+    } else if (kind === 'lens') {
       const { shot, lens } = action;
       const text = lensRequest(tree, shot, lens, d.messages);
       m = add(d, 'maker', kind, text, { shot, lens });

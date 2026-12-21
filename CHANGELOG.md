@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Studio, the whole timeline.** Every shot keeps its still in a Stills lane after a clip takes the shot. Each sound placement is its own cue, listed with its start, voice first, then music and effects. Drag a sound, or type its start, to ask for a move: the agent gets the request, the edit file stays untouched and Undo takes it back. A move is dropped once the agent changes that sound in the edit. A voice the edit places in more than one piece is named (one whole take); copies of a take and old takes in Old/ are not pieces. `studio.mjs open "folder" --review yes` adds a client page, off by default, where timed notes go into the project's notes and can approve nothing. See `guides/studio.md`.
 - **Odysseus Studio** gives the maker a local board, conversation, live stage chart, timeline and animation timing editor. Turn it on once in the intake. A pick never passes a maker stop. See `guides/studio.md`.
 - A lens the maker chose in Studio cannot drop out silently: the camera brief asks for it in the SHOT line with its reason, and `camera.mjs --check` stops until it is there or the maker takes it back with Undo. Every SHOT line gives the reason for its size, angle, lens and move.
 - Studio now fits pictures, linked tries, movable replies and references on one canvas. Rename a try, follow the four production phases, arrange a rough preview or practice timing on a sample jump.

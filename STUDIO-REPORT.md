@@ -396,3 +396,12 @@ The Windows Studio test requires a file in CHROME and uses that path directly. M
 A lens the maker chose in Studio can no longer drop out silently. The camera brief asks for it in that shot's SHOT line with its reason, and `camera.mjs --check` stops until it is there or the maker takes it back with Undo. The cinematographer's card now asks for the reason behind size, angle, lens and move on every piece.
 
 The [new test before the change](tmpfilm/studio-round7/c1-red.log) failed on the missing brief line. The [Studio suite](tmpfilm/studio-round7/c1-studio.log) then passed, as did all 102 camera checks and the [changed checks](tmpfilm/studio-round7/c1-changed.log). On a scratch copy of the Ant-Man project, through the real change route, the check [named shot 3, passed once the lens was written in, and passed again after Undo](tmpfilm/studio-round7/c1-antman-lenscheck.log). The earlier fixes were [proved again](tmpfilm/studio-round7/c1-mustfix-proof.log). No page code changed, so no new screenshots. The branch is still at 3.122.0, 42 commits behind main 3.131.0.
+
+## Job 74: the whole timeline (21 Dec, Claude builder, round 1)
+
+Full report: codex-team/reports/74-studio-timeline-claude.md. Logs and screenshots: tmpfilm/studio-74/.
+
+- Works: a Stills lane that keeps each shot's still after a clip takes the shot; every sound placement as its own cue, voice then music then effects, each listed with its start; drag, Alt+arrows or a typed start to ask for a move (a request to the agent with Undo, the edit file untouched); a warning when the voice is in more than one piece; a client page (`open --review yes`, off by default) whose timed notes go into the project's notes and can approve nothing.
+- Tests: `node scripts/studio.mjs test timeline`, 8 ok lines, green three runs in a row; the older suite still 18 ok lines.
+- Tried on the Ant-Man copy: 27 shots, one voice cue, a typed move and a client note saved; no page errors.
+- Not done or not tested: port 4600 was held by another program, so the test used a free port; shots cannot be dragged; a real film was not played on the client page; loudness rules are not checked here; no live project with a road has used it.
