@@ -12,6 +12,9 @@ const files = [...fs.readdirSync(SCRIPTS).filter(f => /\.(mjs|js)$/.test(f)).map
   ...fs.readdirSync(path.join(root, 'tools')).filter(f => /\.mjs$/.test(f) && f !== 'harness-test.mjs' && f !== 'portable.mjs').map(f => path.join(root, 'tools', f))];
 
 export const RULES = [
+  { id: 'approval-fixture', lesson: 'a malformed host record can contaminate the next gate within its one-second window',
+    file: (t, f) => /integrity-test\.mjs$/.test(f) && t.split(/kind: 'human_message'/).slice(1).some(tail => !/\bcleanup\(\)/.test(tail.split(/\bnewProject\(/, 1)[0])),
+    line: l => /kind: 'human_message'/.test(l), fix: 'clean up the malformed transcript after its refusal' },
   { id: 'optional-filter', lesson: 'Homebrew\'s ffmpeg (the Mac check) has no drawtext, subtitles/ass or zscale: carousel failed only on the Mac',
     file: t => /drawtext=|[\s,;'"`\]]subtitles=|[\s,;'"`\]]ass=|zscale=/.test(t) && !/ffmpegHas\(|hasDrawtext\(|\blabel\(|hasZscale\(/.test(t),
     line: l => /drawtext=|subtitles=|[\s,;'"`\]]ass=|zscale=/.test(l),

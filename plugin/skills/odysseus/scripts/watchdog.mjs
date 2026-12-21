@@ -5,7 +5,9 @@
 //       by the watchdog itself, plus the cinema for a cut or an export (every frame, flags on a sheet). Writes watchdog/<stage>.md
 //       with the results, the hard questions, and a VERDICT: pending line for the executive's notes. Exit 2 = refused already.
 //   node scripts/watchdog.mjs verdict <stage> <folder> --approve           the watchdog's yes (only on a clean, fresh review)
-//       --force --because "..." skips the notes, flags, UNCHECKED and second-opinion stops; the reason is logged (watchdog/overrides.md)
+//       --force --because "..." --maker-said "<their words>" skips the notes, flags, UNCHECKED and second-opinion stops; the reason and the
+//       maker's words are logged (watchdog/overrides.md). F8: a check that did not run (UNCHECKED) also needs --maker-said, the maker's logged
+//       yes to going without it, and a second opinion counts only from critic.mjs run's record backed by the model's own session log, or a person the maker names (makersaid.mjs)
 //   node scripts/watchdog.mjs verdict <stage> <folder> --back "notes"      sent back to that stage's agent with the notes
 //   node scripts/watchdog.mjs second <stage> <folder>                       the blind brief for a second reviewer (written by review for edit, finish, package)
 //   node scripts/watchdog.mjs log <folder>                                 every verdict so far
@@ -15,6 +17,7 @@
 // and feeds Megamind: the yes commits the stage's tray into memory (guides/megamind.md).
 // A cut or an export also needs the second opinion (watchdog/<stage>-second.md: SECOND VERDICT: agree, signed, quoting a timestamp or a line).
 import { sentBack } from './oversee.mjs';
+import { needYes, sha, hostWrote } from './makersaid.mjs';
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,11 +35,13 @@ const save = (d, f) => { const p = pj(d); f(p); fs.writeFileSync(path.join(d, 'p
 const VIDEO = /\.(mp4|mov|mkv|webm)$/i, AUDIO = /\.(wav|mp3|m4a|flac|aac)$/i;
 const newest = (d, sub, re) => { const p = path.join(d, sub); if (!fs.existsSync(p)) return null; const fs2 = fs.readdirSync(p).filter(f => re.test(f)).map(f => path.join(p, f)).filter(f => fs.statSync(f).isFile()); return fs2.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null; };
 // --force needs --because: the reason goes into watchdog/overrides.md and project.json, and project.mjs status shows it
-function override(d, k, by) {
+function override(d, k, by, since = 0) {
   if (!o.because || o.because === true) { console.error(`--force needs a reason: --because "what was refused and why it ships anyway". It is logged in watchdog/overrides.md and shown in project.mjs status.`); process.exit(2); }
+  const yes = needYes(o['maker-said'], `Forcing ${k} past the watchdog (${o.because}) needs the maker's yes to that.`, { since }); // F8: the reason is the agent's, the yes is the maker's
   const date = new Date().toISOString().slice(0, 10); fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true });
-  fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${date} ${k} (${by}): ${o.because}\n`);
-  save(d, p => { p.overrides = [...(p.overrides || []), { date, stage: k, by, because: String(o.because) }]; });
+  fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${date} ${k} (${by}): ${o.because}; the maker said "${yes.said}"\n`);
+  save(d, p => { p.overrides = [...(p.overrides || []), { date, stage: k, by, because: String(o.because), said: yes.said }]; });
+  return yes;
 }
 const latestChange =(d, files) => Math.max(0, ...files.map(f => path.join(d, f)).filter(fs.existsSync).map(f => fs.statSync(f).isDirectory() ? Math.max(0, ...fs.readdirSync(f).map(x => { try { return fs.statSync(path.join(f, x)).mtimeMs; } catch { return 0; } })) : fs.statSync(f).mtimeMs));
 
@@ -240,6 +245,24 @@ function second(k, d) {
 if (cmd === 'second') { const k = pos[0]; if (!k) usage(); const d = find(pos[1]); second(k, d); process.exit(0); }
 if (cmd === 'review') { if (!pos[0]) usage(); review(pos[0], pos[1]); }
 
+// F8: who gave the second opinion. A model's counts only when critic.mjs run recorded it for this page and this film
+// (watchdog/<stage>-critic-run.json) and the model's own host kept the session with that review in it; a person's only when the
+// maker's own typed words name them. A hand-typed "Signed:" line, or a record with no session behind it, is neither.
+function secondFrom(d, k, sf, page, w) {
+  const dir = path.join(d, k === 'edit' ? 'edit' : 'out'), films = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => VIDEO.test(f) && !/thumb|cover/i.test(f)).map(f => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs) : [], film = films[0];
+  let run = null; try { run = JSON.parse(fs.readFileSync(path.join(d, 'watchdog', k + '-critic-run.json'), 'utf8')); } catch {}
+  const runs = run ? [run] : [];
+  if (run && run.page === sha(sf) && (!film || run.film === sha(film))) {
+    if (hostWrote(run.tool, run.session, run.review)) return { by: run.who, run: run.at, binary: run.binary, version: run.version, session: run.session };
+    console.error(`The critic's record names ${run.tool} session ${run.session || '(none)'}, but ${run.tool}'s own session log does not hold that review: run the critic again (node scripts/critic.mjs run ${k} ${d}). A record with no session behind it is not a second opinion.`); return null;
+  }
+  const by = (page.match(/^By:\s*(\S.*)$/m) || [])[1];
+  if (by) { const said = o['maker-said']; if (said && said !== true && String(said).toLowerCase().includes(by.trim().toLowerCase())) { const y = needYes(said, '', { since: w.reviewed - 1000 }); return { by: by.trim(), person: true, makerSaid: y }; }
+    console.error(`The second opinion says it is by ${by.trim()}, a person: that counts only on the maker's own words naming them (--maker-said "<their words, with ${by.trim()}'s name>"), since anyone can type a By: line.`); return null; }
+  console.error(runs.length ? `watchdog/${k}-second.md is not the page critic.mjs run wrote${film ? ', or the film changed since' : ''}: run the critic again (node scripts/critic.mjs run ${k} ${d}). A hand-edited or hand-written verdict is the first reviewer agreeing with themselves.` : `No critic run is recorded for ${k}: the second opinion comes from node scripts/critic.mjs run ${k} ${d} (another model), or from a person the maker names ("By: <name>" and --maker-said with their name). A hand-written "Signed:" line is not one.`);
+  return null;
+}
+
 if (cmd === 'verdict') {
   const k = pos[0]; if (!k) usage(); const d = find(pos[1]), p = pj(d), w = (p.watchdog || {})[k];
   const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), fresh = latestChange(d, (st.stage || {}).files || []);
@@ -255,7 +278,7 @@ if (cmd === 'verdict') {
     if (!w || !w.reviewed) { console.error(`No review yet: node scripts/watchdog.mjs review ${k} ${d} first. The watchdog approves nothing it has not checked.`); process.exit(2); }
     if (!w.clean) { console.error('The review refused it: fix the problems in watchdog/' + k + '.md and review again.'); process.exit(2); }
     if (fresh > w.reviewed + 1000) { console.error('The files changed after the review: review again, the watchdog never approves a version it has not seen.'); process.exit(2); }
-    if (o.force) override(d, k, 'watchdog.mjs verdict --force'); // a forced yes says why, and the reason is kept where the maker sees it
+    if (o.force) override(d, k, 'watchdog.mjs verdict --force', w.reviewed - 1000); // a forced yes says why, and the reason is kept where the maker sees it
     const notes = fs.existsSync(path.join(d, 'watchdog', k + '.md')) ? fs.readFileSync(path.join(d, 'watchdog', k + '.md'), 'utf8') : '';
     // the executive's own lines: anything under "## Notes" that is not the placeholder or a verdict line
     const written = notes.split('## Notes').slice(1).join('\n').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('(the executive writes here') && !l.startsWith('VERDICT:'));
@@ -266,9 +289,12 @@ if (cmd === 'verdict') {
     // every check that did not run (its tool missing or offline) is named in the notes, or the tool is installed and the review run again
     const unrun = (w.unchecked || []).filter(t => !written.some(l => l.includes(t) && /not run:\s*\S{3,}/i.test(l)));
     if (unrun.length && !o.force) { console.error(`${unrun.length} check(s) UNCHECKED, not passed: ${unrun.join(', ')}. Install the tool and review again, or write one line per check in the notes: "${unrun[0]} not run: <why, in the maker's words>".`); process.exit(2); }
+    // F8: an UNCHECKED check is a hold, not a note. It ships only on the maker's own logged yes to going without it
+    const uncheckedYes = (w.unchecked || []).length && !o.force ? needYes(o['maker-said'], `${w.unchecked.length} check(s) did not run (UNCHECKED): ${w.unchecked.join('; ')}. Tell the maker which, and what goes unchecked.`, { since: w.reviewed - 1000 }) : null;
     // the second opinion must be in and agree for a cut or an export
-    if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (!/^(Signed|By):\s*\S/m.test(s)) { console.error(`The second opinion is not signed: who gave it? critic.mjs run signs it with the model's name; a person writes "By: <name>" under their verdict. An unsigned agreement is the first reviewer agreeing with themselves.`); process.exit(2); } { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
-    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now() } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
+    let secondBy = null;
+    if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } secondBy = secondFrom(d, k, sf, s, w); if (!secondBy) process.exit(2); { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
+    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now(), ...(uncheckedYes ? { uncheckedYes } : {}), ...(secondBy ? { secondBy } : {}) } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
     // the yes commits this stage's tray into memory, and links the project to what it used (project.json picks)
     if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; B.commitTray(db, pn, k, 'watchdog yes');

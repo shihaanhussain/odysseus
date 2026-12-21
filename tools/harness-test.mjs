@@ -1,7 +1,8 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url'; import { say, fixtureSkill } from './maker-says.mjs';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
-fs.cpSync(new URL('../plugin/skills/odysseus', import.meta.url), skill, { recursive: true });
+const sourceSkill = fileURLToPath(new URL('../plugin/skills/odysseus', import.meta.url));
+fixtureSkill(sourceSkill, skill);
 process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
 let bad = 0;
 const { ffmpegHas } = await import(new URL('../plugin/skills/odysseus/scripts/drawtext.mjs', import.meta.url).href); // ODYSSEUS_FFMPEG_AS=mac: answer like Homebrew's ffmpeg
@@ -34,6 +35,7 @@ fs.writeFileSync(path.join(root, 'ink-words.json'), JSON.stringify([{ word: 'Hit
 judge('short voiced shot leaves no inked sheet', r => r.q.status === 1 && /shot 1 \(4 frames\)/.test(r.t) && !fs.existsSync(path.join(root, 'ink.json')),
   [S('sheet.mjs'), 'inked-stop-motion', '--lines', 'ink-lines.txt', '--words', 'ink-words.json', '--json', 'ink.json']);
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
+{ const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', sourceSkill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0 && /^F8: 42 assertions, all passed$/m.test(q.stdout) && (q.stdout.match(/^ok   /gm) || []).length === 42; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');
@@ -389,7 +391,9 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
     fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   }
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
-  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  refuse('gate approve without the maker\'s words is refused (F8)', /maker's own yes/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
+  say('yes, purpose is right');
+  run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes, purpose is right');
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
     const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';

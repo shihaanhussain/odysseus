@@ -19,3 +19,5 @@ Every check that failed only on another system, or only in CI, gets one line her
 1. While fixing: `node tools/ready.mjs --changed` (seconds to a few minutes).
 2. Before every push: `node tools/ready.mjs --full`. Every line green. A red is never "known": fix it, or list it in `tools/flaky.json` with a reason and a date.
 3. When CI finds something `--full` did not: add a line above and a rule to `tools/portable.mjs` (or a switch like `ODYSSEUS_FFMPEG_AS=mac`) in the same pull request as the fix.
+
+- An invalid approval transcript can affect the next gate on fast machines. Clean up that fixture inside its own test.
