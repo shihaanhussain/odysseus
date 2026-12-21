@@ -23,6 +23,11 @@
 //       the sound script, written before any sound is fetched: a bed per scene, then per cue its time, cause, place (near, far,
 //       behind a wall, on a phone), material, layer (place, contact, feeling or cut), priority (front, support, back) and the words
 //       said over it. Times read "pending alignment" until the real voice is lined up (--words).
+//   node scripts/sounddesign.mjs make spots.json --project <folder> [--only c03,c07]
+//       free foley from words, first choice when earshot is installed (Leonxlnx/earshot, MIT, Python, offline; it renders fresh
+//       takes from CC0 and public-domain recordings, no AI model): every cue with no file is rendered into
+//       <project>/assets/sounds/earshot/ with a catalog.json and a CC0 row on rights.md. A take earshot has no sound for, or
+//       that fails sfxcheck.mjs (clicks, cut tail, clipping; slow or double attack on a hit), is left for find. Then bind.
 //   node scripts/sounddesign.mjs find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07]
 //       every cue with no file yet (never bound, or "no match") is searched on Openverse (openly licensed sounds from Freesound,
 //       Jamendo, ccMixter and more; no key). The first result that is licensed for this film (CC0 first, then the shortest that
@@ -43,7 +48,7 @@ import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2), cmd = argv[0];
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
-const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] [--rebind] | verify spots.json film.mp4 [--tol 2]';
+const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | make spots.json --project <folder> [--only c03,c07] | find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] [--rebind] | verify spots.json film.mp4 [--tol 2]';
 // shared: mono samples, 10 ms levels in dB, where a file's hit starts
 const samples = (f, SR) => { const b = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout || Buffer.alloc(0); const n = Math.floor(b.length / 4); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 4)); };
 const levels = (S, SR) => { const h = Math.round(SR / 100), e = []; for (let i = 0; i + h <= S.length; i += h) { let s = 0; for (let k = 0; k < h; k++) s += S[i + k] * S[i + k]; e.push(10 * Math.log10(s / h + 1e-12)); } return e; };
@@ -216,6 +221,75 @@ if (cmd === 'script') {
   process.exit(0);
 }
 
+if (cmd === 'kit') {
+  // free effect libraries fetched on demand into the brain's cache, never bundled; each gets a catalog.json for bind
+  const KITS = { 'sfx-kit': { url: 'https://github.com/wyzowl/sfx-kit/releases/download/v1.0.0/sfx-kit-1.0.0.zip', mb: 55, what: '320 sound effects in 28 kinds, each with its sync point and level (wyzowl/sfx-kit, CC0, made in code)', credit: 'SFX Kit by Wyzowl (optional)' },
+    plinkfx: { url: 'https://github.com/maximilianfeix/plinkfx/releases/download/v0.3.0/plinkfx-wav-ogg.zip', mb: 70, what: '303 game and interface sounds: hits, doors, locks, explosions, toggles (maximilianfeix/plinkfx, sounds CC0)', credit: '' } };
+  const [, sub, name] = argv, home = path.join(process.env.ODYSSEUS_BRAIN || path.join((await import('node:os')).homedir(), '.odysseus'), 'sounds');
+  if (sub !== 'get' || !KITS[name]) { console.log(`node scripts/sounddesign.mjs kit get <name> [--from <unzipped folder>]\n${Object.entries(KITS).map(([k, v]) => `  ${k}: ${v.what}, about ${v.mb} MB${fs.existsSync(path.join(home, k, 'catalog.json')) ? ' (here: ' + path.join(home, k) + ')' : ''}`).join('\n')}\nsoundza/soundkit (250 CC0 recordings) has no download of its own: fetch single files from soundza.com only with the maker's yes.`); process.exit(sub ? 1 : 0); }
+  const K = KITS[name], dir = opt('from') ? path.resolve(opt('from')) : path.join(home, name);
+  if (!opt('from') && !fs.existsSync(path.join(dir, '.done'))) {
+    fs.mkdirSync(dir, { recursive: true }); const zip = path.join(dir, name + '.zip');
+    console.log(`Downloading ${name} (about ${K.mb} MB, CC0) into ${dir} ...`);
+    const r = await fetch(K.url, { signal: AbortSignal.timeout(600000) }); if (!r.ok) throw Error(`the ${name} download answered ${r.status}`);
+    fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
+    let x = spawnSync('tar', ['-xf', zip, '-C', dir]); if (x.status !== 0) x = spawnSync('unzip', ['-q', '-o', zip, '-d', dir]);
+    if (x.status !== 0) throw Error(`could not unpack ${zip}: unzip it into ${dir} and run this again with --from ${dir}`);
+    fs.rmSync(zip); fs.writeFileSync(path.join(dir, '.done'), new Date().toISOString());
+  }
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(wav|ogg|mp3|flac)$/i.test(e.name) ? [path.join(d, e.name)] : []);
+  const idx = (() => { for (const f of walk(dir).length ? [path.join(dir, 'sounds.json'), ...fs.readdirSync(dir).map(s => path.join(dir, s, 'sounds.json'))] : []) if (fs.existsSync(f)) return [f, JSON.parse(fs.readFileSync(f, 'utf8'))]; return null })();
+  const lic = { id: 'CC0', ...(K.credit ? { attribution: K.credit } : {}) };
+  let assets;
+  if (idx && Array.isArray(idx[1].sounds)) { // sfx-kit: tags, uses and the kit's own sync point
+    const base = path.dirname(idx[0]);
+    assets = idx[1].sounds.filter(s => fs.existsSync(path.join(base, s.file))).map(s => ({ id: s.id, path: path.relative(dir, path.join(base, s.file)).replace(/\\/g, '/'), kind: /ambien|room|loop/i.test(s.category) ? 'bed' : 'sfx', tags: [...new Set([...(s.tags || []), ...(s.use_for || []).join(' ').toLowerCase().match(/[a-z]{3,}/g) || []])], roles: [s.sync?.meets, ...(s.use_for || [])].filter(Boolean).map(String), category: s.category, license: lic, sync_at: s.sync?.at, under_voice_db: s.under_voiceover_db }));
+  } else { // a plain folder of named files: the name and folders are the tags
+    const seen = new Set(); // plinkfx ships each sound as wav and ogg: keep one, wav first
+    assets = walk(dir).sort((x, y) => (/\.wav$/i.test(y) - /\.wav$/i.test(x)) || (x < y ? -1 : 1)).filter(f => { const k = f.replace(/\.[^.\\/]+$/, ''); return !seen.has(k) && seen.add(k); }).map(f => { const rel = path.relative(dir, f).replace(/\\/g, '/'), words = rel.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z]+/).filter(w => w.length > 2); return { id: rel.replace(/\.[a-z0-9]+$/, '').replace(/[^\w-]+/g, '-'), path: rel, kind: /loop|ambien/.test(rel) ? 'bed' : 'sfx', tags: words, roles: [], category: words[0] || 'sfx', license: lic }; });
+  }
+  if (!assets.length) throw Error(`no sound files found in ${dir}`);
+  fs.writeFileSync(path.join(dir, 'catalog.json'), JSON.stringify({ name, licence: 'CC0', assets }, null, 1));
+  console.log(`${assets.length} sounds catalogued in ${dir}. Bind: node scripts/sounddesign.mjs bind sound/spots.json --library "${dir}"`);
+  process.exit(0);
+}
+
+if (cmd === 'make') {
+  // free foley rendered from words by earshot (Leonxlnx/earshot, MIT; renders from CC0 and public-domain recordings, no model)
+  const sj = argv[1], proj = opt('project'); if (!sj || !fs.existsSync(sj) || !proj) { console.log(usage); process.exit(1); }
+  const P = JSON.parse(fs.readFileSync(sj, 'utf8')), only = (opt('only') || '').split(',').filter(Boolean);
+  const dir = path.resolve(proj, 'assets', 'sounds', 'earshot'); fs.mkdirSync(dir, { recursive: true });
+  const want = [], seeds = {};
+  for (const [i, s] of P.spots.entries()) {
+    s.id = s.id || 'c' + String(i + 1).padStart(2, '0');
+    if (s.kind === 'silence' || s.kind === 'music' || (s.asset && !s.match) || (only.length && !only.includes(s.id))) continue;
+    const words = String(s.search || s.name || s.what || '').replace(/\s+/g, ' ').trim(); if (!words) continue;
+    seeds[words] = (seeds[words] || 0) + 1; // the same words twice get two takes, never one stamp for both
+    want.push({ name: s.id, want: words.slice(0, 200), seed: seeds[words], ...(s.dur ? { dur: +s.dur } : {}), _s: s });
+  }
+  if (!want.length) { console.log('Every cue already has a file.'); process.exit(0); }
+  const spec = path.join(dir, 'spec.json'); fs.writeFileSync(spec, JSON.stringify({ format: 'wav', out: dir, sounds: want.map(({ _s, ...w }) => w) }, null, 1));
+  const ex = process.env.ODYSSEUS_EARSHOT || 'earshot', js = /\.m?js$/i.test(ex);
+  const resf = path.join(dir, 'result.json'); fs.rmSync(resf, { force: true });
+  const r = spawnSync(js ? process.execPath : ex, [...(js ? [ex] : []), 'make', '--spec', spec, '--json', '--out', resf], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.error || r.status !== 0) { console.log(`earshot did not run${r.error ? ' (' + r.error.code + ')' : ': ' + String(r.stderr || '').trim().split('\n').pop()}.\nInstall it once (Python 3.12, free, offline after): uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"\nOr find sounds on Openverse instead: node scripts/sounddesign.mjs find ${sj} --project ${proj}`); process.exit(1); }
+  let res = {}; try { res = JSON.parse(fs.existsSync(resf) ? fs.readFileSync(resf, 'utf8') : r.stdout) } catch { try { res = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch {} }
+  const rows = res.sounds || [], missing = res.not_in_sound || {}, { check, samples } = await import('./sfxcheck.mjs'), { addRights } = await import('./stock.mjs');
+  const cf = path.join(dir, 'catalog.json'), cat = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : { assets: [] };
+  let got = 0, out = 0;
+  for (const w of want) {
+    const row = rows.find(x => x.name === w.name), f = row && path.join(dir, row.file), s = w._s;
+    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */, loop: !!row.loop }); return F.length ? F[0] : '' })();
+    if (why) { out++; console.log(`none      ${w.name}  "${w.want}": ${why}`); continue; }
+    cat.assets = cat.assets.filter(a => a.id !== w.name).concat({ id: w.name, path: row.file, kind: row.loop ? 'bed' : 'sfx', tags: [...new Set([...(w.want.toLowerCase().match(/[a-z]{3,}/g) || []), ...String(row.sound).toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2)])], roles: [], category: s.kind || 'sfx', license: { id: 'CC0', credit: '' }, source: 'earshot render of ' + row.sound });
+    addRights(proj, `${w.name}-earshot`, { kind: 'sound', page: 'earshot render (github.com/Leonxlnx/earshot), from CC0 and public-domain recordings', licence: 'CC0', title: row.sound, author: 'earshot', source: 'earshot' });
+    got++; console.log(`made      ${w.name}  "${w.want}" -> ${row.file} (${row.sound}, ${row.dur_s} s)`);
+  }
+  fs.writeFileSync(cf, JSON.stringify(cat, null, 1));
+  console.log(`${got} sound(s) made, ${out} left for Openverse or a library. Next: node scripts/sounddesign.mjs bind ${sj} --library ${dir}`);
+  process.exit(0);
+}
+
 if (cmd === 'find') {
   const sj = argv[1], proj = opt('project'); if (!sj || !fs.existsSync(sj) || !proj) { console.log(usage); process.exit(1); }
   const { search, savePreview, addRights } = await import('./stock.mjs');
@@ -254,7 +328,7 @@ if (cmd === 'bind') {
   // the library: a catalog (stickman kit format) or plain files named for what they are
   let lib0 = null; for (const c of ['catalog.json', 'audio-selection.json']) if (fs.existsSync(path.join(lib, c))) { lib0 = JSON.parse(fs.readFileSync(path.join(lib, c), 'utf8')); break; }
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(wav|mp3|ogg|flac|m4a|aiff?)$/i.test(e.name) ? [path.join(d, e.name)] : []);
-  const items = lib0 && Array.isArray(lib0.assets) ? lib0.assets.map(a => ({ id: a.id, file: path.join(lib, a.path), kind: a.kind || '', tags: (a.tags || []).map(String).map(x => x.toLowerCase()), roles: (a.roles || []).map(String).map(x => x.toLowerCase()), cat: String(a.category || '').toLowerCase(), style: a.style_hints || [], licence: (a.license || {}).id || null, credit: (a.license || {}).attribution_required ? (a.license || {}).attribution : null, catalogued: true }))
+  const items = lib0 && Array.isArray(lib0.assets) ? lib0.assets.map(a => ({ id: a.id, file: path.join(lib, a.path), kind: a.kind || '', tags: (a.tags || []).map(String).map(x => x.toLowerCase()), roles: (a.roles || []).map(String).map(x => x.toLowerCase()), cat: String(a.category || '').toLowerCase(), style: a.style_hints || [], sync: typeof a.sync_at === 'number' ? a.sync_at : null, licence: (a.license || {}).id || null, credit: (a.license || {}).attribution_required ? (a.license || {}).attribution : null, catalogued: true }))
     : walk(lib).map(file => { const rel = path.relative(lib, file).replace(/\.[^.]+$/, ''); return { id: rel.replace(/\\/g, '/'), file, kind: '', tags: words(rel.replace(/[_\-./\\]+/g, ' ')), roles: [], cat: path.basename(path.dirname(file)).toLowerCase(), style: [], licence: null, credit: null, catalogued: false }; });
   if (!items.length) { console.log(`No sound files in ${lib}.`); process.exit(1); }
   const score = (it, q) => { let s = 0; for (const w of q) { if (it.tags.includes(w)) s += 2; if (it.roles.some(r => r === w || r.split('-').includes(w))) s += 4; if (it.cat.split(/[-\s]/).includes(w)) s += 1; } if (s && style && it.style.includes(style)) s += 2; return s; };
@@ -267,10 +341,11 @@ if (cmd === 'bind') {
     // a cue already bound to a file from another library keeps it (find + bind on the Openverse folder must not undo the maker's own picks)
     if (s.asset && !argv.includes('--rebind') && !path.resolve(path.dirname(path.resolve(sj)), s.asset).startsWith(path.resolve(lib))) { rows.push(`kept      ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${s.asset} (bound earlier; --rebind to choose again)`); return; }
     const q = [...new Set(words(s.search || s.name || s.what || ''))], kq = s.kind === 'hard' ? [] : [s.kind];
-    const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
+    // a take made for this very cue (make) wins over a take made for another
+    const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) + (it.id === s.id ? 100 : 0) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
     s.candidates = ranked.map(([v, it]) => ({ id: it.id, score: v }));
     if (!ranked.length || !fs.existsSync(ranked[0][1].file)) { delete s.asset; s.match = 'no match'; miss++; rows.push(`no match  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  "${(s.name || s.what).slice(0, 40)}"`); return; }
-    const it = ranked[0][1], on = onsetOf(it.file);
+    const it = ranked[0][1], on = it.sync ?? onsetOf(it.file); // a kit's own sync point beats a measured one
     Object.assign(s, { asset: path.relative(path.dirname(path.resolve(sj)), it.file).replace(/\\/g, '/'), libraryId: it.id, sha256: sha(it.file), licence: it.licence, credit: it.credit, status: argv.includes('--temp') ? 'temp' : it.catalogued && it.licence ? 'final' : 'needs-clearance', onset: on, at: +Math.max(0, s.t - on).toFixed(3) }); delete s.match; n++;
     rows.push(`bound     ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${it.id} (score ${ranked[0][0]}, hit ${on.toFixed(2)} s into the file, placed at ${s.at.toFixed(2)} s, ${s.status})`);
   });
