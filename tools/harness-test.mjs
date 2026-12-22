@@ -1166,8 +1166,15 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   // after a spend check that passed, the paid call goes through for ten minutes
   const pj = path.join(G, 'film'); fs.mkdirSync(pj, { recursive: true }); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ name: 'film', stage: 'make' }));
   spawnSync(process.execPath, [S('spend.mjs'), pj, '--cap', '1000'], { encoding: 'utf8' });
+  const PAY = ['--tool', 'Kling 720p', '--shot', 'shot 1'];
+  { // free first (spend.mjs): the shot below has its free try, its price and the maker's yes on record, so the older rules are what is on trial here
+    process.env.CLAUDE_CONFIG_DIR = path.join(G, 'cfg'); const chat = path.join(G, 'cfg', 'projects', 'films', 'chat-0.jsonl'), env = { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-0' }, sp = (...a) => spawnSync(process.execPath, [S('spend.mjs'), pj, ...a], { encoding: 'utf8', env }).stdout;
+    fs.mkdirSync(path.dirname(chat), { recursive: true }); fs.writeFileSync(chat, ''); fs.writeFileSync(path.join(pj, 'free.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 9"/></svg>');
+    sp('--free', 'paper sketch', '--shot', 'shot 1', '--file', 'free.svg', '--wrong', 'the lines are too rough');
+    const line = (type, content) => fs.appendFileSync(chat, JSON.stringify({ type, uuid: type, timestamp: new Date().toISOString(), message: { content } }) + '\n'); line('assistant', sp('--ask', '140', ...PAY)); line('user', 'yes');
+  }
   { // audit fault F1: no price check passes, and no paid tool runs inside the project, before the maker's logged yes on the script
-    const early = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8' });
+    const early = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
     T('greenlight: a price check before the Greenlight exits 2', () => early.status === 2 && /No Greenlight yet/.test(early.stdout));
     const dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
     T('greenlight: a paid tool inside a project with no Greenlight is denied, not asked about', () => dn.status === 0 && dn.out?.hookSpecificOutput?.permissionDecision === 'deny' && /No Greenlight yet/.test(dn.out.hookSpecificOutput.permissionDecisionReason));
@@ -1175,11 +1182,11 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
     T('greenlight: signed in the maker\'s words on the approved script', () => sg.status === 0 && /Greenlight signed/.test(sg.stdout));
   }
-  const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8' });
+  const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
   T('guard: after spend.mjs --check passes, the paid call goes through', () => !chk.status && quiet(hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' } })));
   { // a price check counts only in the chat that ran it, and only for the project it named
     const other = path.join(G, 'other-film'); fs.mkdirSync(other, { recursive: true });
-    const c2 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-a' } });
+    const c2 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-a' } });
     const paid = (sid, cwd) => hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, session_id: sid, cwd }, { CLAUDE_CODE_SESSION_ID: '' });
     T('guard: a price check made in another chat does not count', () => !c2.status && asks(paid('chat-b', pj), /another chat/));
     T('guard: a price check for another project does not count', () => asks(paid('chat-a', other), /another project/));
@@ -1187,8 +1194,19 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   }
   { // one changed word of the script after the yes: the next price check stops, and so does the paid tool
     fs.writeFileSync(path.join(pj, 'script.txt'), 'A lighthouse keeper counts boats.\n');
-    const c3 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8' }), dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
+    const c3 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' }), dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
     T('greenlight: one changed word after signing blocks the next paid call', () => c3.status === 2 && /changed after the Greenlight/.test(c3.stdout) && dn.out?.hookSpecificOutput?.permissionDecision === 'deny');
+  }
+  run('spend: free first: no paid call without a failed free try with its file, the price and the maker\'s own yes; a tool stops after two rejected results; an unlimited tool is logged, never blocked (self-test)', /spend self-test: ok/, S('spend.mjs'), 'test');
+  T('guard: an assistant cannot write the maker\'s own answers', () => hook({ tool_name: 'Write', tool_input: { file_path: path.join(root, 'brain', 'maker-said.json') } }).out?.hookSpecificOutput?.permissionDecision === 'deny' && quiet(hook({ tool_name: 'Write', tool_input: { file_path: path.join(pj, 'script.txt') } })));
+  delete process.env.CLAUDE_CONFIG_DIR;
+  { // a normal project reaches it by itself: the brief of a stage gives the rule, the make gate and the status page name a paid try with no record
+    const at = (f, ...a) => { const q = spawnSync(process.execPath, [S(f), ...a], { encoding: 'utf8', cwd: G }); return { s: q.status, t: q.stdout + q.stderr } };
+    const fd = path.join(G, (at('project.mjs', 'new', 'Free first film', '--for', 'shorts', '--seconds', '20', '--in', G).t.match(/[^\\/\s]*free-first-film/) || ['none'])[0]);
+    const brief = at('agents.mjs', 'brief', 'purpose', fd); T('free first: a new project\'s first brief carries the rule, with the commands', () => /Free first\. Try a free tool on the real shot and log it: node .*spend\.mjs/.test(brief.t));
+    fs.writeFileSync(path.join(fd, 'make', 'shot01_v01.png'), 'x'); const clean = at('project.mjs', 'status', fd); at('spend.mjs', fd, '--add', '140', '--tool', 'Kling 720p', '--shot', 'shot 1');
+    const st = at('project.mjs', 'status', fd), gate = at('agents.mjs', 'gate', 'make', fd);
+    T('free first: the status page and the make gate name a paid try with no record; a project with none is untouched', () => !/[Pp]aid work/.test(clean.t) && /Paid work \(free first; spend\.mjs\):[\s\S]*PROBLEM: 1 paid try went out with no free try/.test(st.t) && gate.s === 2 && /Not handed in: the make check is not passed \(started: paid work: 1 paid try/.test(gate.t));
   }
   run('greenlight: sign, one changed word, pilots, early look and asset work, the guard\'s deny, the off switch (self-test)', /greenlight self-test: ok/, S('greenlight.mjs'), 'test');
   T('guard: ODYSSEUS_GUARD=off turns it off', () => quiet(hook({ tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }, { ODYSSEUS_GUARD: 'off' })));

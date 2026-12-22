@@ -382,6 +382,6 @@ Board, look, make and sound each host craft agents (the director, costume, makeu
 - `node scripts/agents.mjs team <stage> <folder>` (or `agents.mjs go <folder> --team`) lists the stage's own agent and every craft that applies, one brief each, to start at once in their own chats or subagents.
 - Each department is locked by the chat that took it: a second chat on the same department is refused, the others stay free.
 - The stage is handed in once, when `agents.mjs tree <stage>` shows every sheet closed; the watchdog reviews once, after all of them.
-- In make: the pilot shot goes first and alone, and the maker approves it. Then free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time, with the price said and `spend.mjs --check` run on the batch total first.
+- In make: the pilot shot goes first and alone, and the maker approves it. Then free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time, each after its own failed free try and the maker's yes (`spend.mjs --free`, then `--ask`), with `spend.mjs <project> --total <amount>` run on the batch total first.
 
 Built from: [Yeachan-Heo/oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (MIT): a team of agents started together on one task, each with its own lane, joined at one review.

@@ -18,7 +18,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { typed, chatLog } from './harvest.mjs'; // what the maker really wrote in a chat
+import { typed, logFile } from './harvest.mjs'; // what the maker really wrote in a chat
 import { peopleIn, readAnswer, WRITE } from './lora.mjs'; // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 
 const argv = process.argv.slice(2), o = {};
@@ -99,7 +99,7 @@ function unclear(words) {
   return '';
 }
 const ASK = 'Ask the maker once, in plain words: "Copyright free only, or do you choose to use copyrighted material, knowing the video can be muted, blocked or taken down?" and record their answer as they wrote it';
-const heard = (id, words) => { const f = chatLog(id); return f ? typed(fs.readFileSync(f, 'utf8')).some(t => (' ' + plain(t) + ' ').includes(' ' + plain(words) + ' ')) : null; };
+const heard = (id, words) => { const f = logFile(id); return f ? typed(fs.readFileSync(f, 'utf8')).some(t => (' ' + plain(t) + ' ').includes(' ' + plain(words) + ' ')) : null; };
 export function choiceOf(from) {
   const d = homeOf(from), p = d ? readP(d) : null, r = p?.rights, base = { copyrighted: false, money: !!p?.money, dir: d, note: '' };
   if (r?.choice !== 'copyrighted') return base;

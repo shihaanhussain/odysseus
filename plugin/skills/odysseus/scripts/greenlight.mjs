@@ -9,7 +9,8 @@
 //   node scripts/greenlight.mjs pilot <project> --mode "<what could fail>" --cap <n> [--unit credits] --words "the maker's own words"
 //        the one exception: a small test before the Greenlight (a voice take, one test still). One pilot per failure mode, capped,
 //        logged in project.json. Spend against it with spend.mjs <project> --check <n> --pilot "<mode>", then log it with --add:
-//        a spend logged after a pilot's price check counts against that pilot's cap, with or without --pilot.
+//        a spend logged after a pilot's price check counts against that pilot's cap, with or without --pilot. A pilot is still a
+//        paid call: its shot needs the free try, the price and the yes too (spend.mjs, "Free first").
 //   node scripts/greenlight.mjs off <project> --words "the maker's own words"    the off switch: this project runs without the gate; logged
 //   node scripts/greenlight.mjs on <project>                                     the way back
 //   node scripts/greenlight.mjs test
@@ -97,7 +98,7 @@ if (isMain) {
     if (!(cap > 0)) stop('A pilot has a cap: --cap <n> (the most it may cost).');
     if (pilotOf(readJ(pjf(d)), mode)) stop(`There is already a pilot for "${mode}" on this project: one pilot per failure mode. If it failed again, that is a new decision for the maker, not a second pilot.`);
     save(d, p => { p.pilots = [...(p.pilots || []), { mode, cap, unit, words: w, date: today(), spent: 0 }]; });
-    console.log(`Pilot allowed: "${mode}", at most ${cap} ${unit} ("${w}"). Before its paid call: node scripts/spend.mjs ${d} --check <n> --pilot "${mode}"${unit === 'credits' ? '' : ' --unit ' + unit}\nAfter it, log it: node scripts/spend.mjs ${d} --add <n> --tool "<tool>" --what "<what>"${unit === 'credits' ? '' : ' --unit ' + unit} (it counts against this pilot's cap).`); process.exit(0);
+    console.log(`Pilot allowed: "${mode}", at most ${cap} ${unit} ("${w}"). Before its paid call: node scripts/spend.mjs ${d} --check <n> --pilot "${mode}" --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (its free try and price go on record first: --free, --ask).\nAfter it, log it: node scripts/spend.mjs ${d} --add <n> --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (it counts against this pilot's cap).`); process.exit(0);
   }
   if (cmd === 'off') { const d = need(), w = words(); save(d, p => { p.greenlightOff = { words: w, date: today() }; p.overrides = [...(p.overrides || []), { date: today(), stage: 'greenlight', by: 'greenlight.mjs off', because: w }]; }); console.log(`The Greenlight gate is off for this project ("${w}"). It is listed in project.mjs status. Back on: node scripts/greenlight.mjs on ${d}`); process.exit(0); }
   if (cmd === 'on') { const d = need(); save(d, p => { delete p.greenlightOff; }); const s = state(d); console.log(`The Greenlight gate is on again. ${s.why}`); process.exit(0); }
@@ -106,8 +107,12 @@ if (isMain) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'green light ')), d = path.join(tmp, 'film'), fails = [], ok = (c, t) => { if (!c) fails.push(t); }; fs.mkdirSync(d);
     process.env.ODYSSEUS_BRAIN = path.join(tmp, 'brain');
     const sc = f => path.join(here, f), sh = (f, ...a) => { const q = spawnSync(process.execPath, [sc(f), ...a], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-g' } }); return { s: q.status, t: (q.stdout || '') + (q.stderr || '') }; };
-    const P = fn => save(d, fn), me = (...a) => sh('greenlight.mjs', ...a), spend = (...a) => sh('spend.mjs', d, ...a);
+    const P = fn => save(d, fn), me = (...a) => sh('greenlight.mjs', ...a), PAY = ['--tool', 'test picture', '--shot', 'shot 1'], spend = (...a) => sh('spend.mjs', d, ...a, ...(a[0] === '--check' ? PAY : []));
     fs.writeFileSync(pjf(d), JSON.stringify({ title: 'film', caps: { credits: 1000 } }));
+    { // free first (spend.mjs): every price check below is for a shot with its free try, its price and the maker's yes on record, so only the Greenlight is on trial
+      const cfg = path.join(tmp, 'cfg'), chat = path.join(cfg, 'projects', 'films', 'chat-g.jsonl'); fs.mkdirSync(path.dirname(chat), { recursive: true }); fs.writeFileSync(chat, ''); process.env.CLAUDE_CONFIG_DIR = cfg;
+      fs.writeFileSync(path.join(d, 'free.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 9"/></svg>'); spend('--free', 'paper sketch', '--shot', 'shot 1', '--file', 'free.svg', '--wrong', 'the lines are too rough');
+      const line = (type, content) => fs.appendFileSync(chat, JSON.stringify({ type, uuid: type, timestamp: new Date().toISOString(), message: { content } }) + '\n'); line('assistant', spend('--ask', '140', ...PAY).t); line('user', 'yes'); }
     // the real failure (audit, section 4): credits spent on an empty script. A paid call's price check before the Greenlight stops.
     let r = spend('--check', '140'); ok(r.s === 2 && /No Greenlight yet/.test(r.t), 'a price check before the Greenlight exits 2: ' + r.s + ' ' + r.t);
     ok(/project\.mjs road \S.* --skip script --why/.test(r.t) && /brief\.md/.test(r.t), 'the refusal says the way for a picture job with no script: ' + r.t);

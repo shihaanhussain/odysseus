@@ -101,7 +101,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Measure | Line | Runs it |
 |---|---|---|
 | References per locked character or product | 5 to 8 pictures, or a sheet of 8 panels; one still is never a sheet | `lookgate.mjs test`; the dailies sheet |
-| Generations per finished 30 s film | About 10, with about 15% kept for retakes; a retake changes one thing and is tried twice at most, then the shot changes | `spend.mjs` cap; the three-tries rule in `guides/faults.md` |
+| Generations per finished 30 s film | About 10, with about 15% kept for retakes; a retake changes one thing and is tried twice at most, then the shot changes | `spend.mjs` cap, and its stop after two rejected results from one tool; the three-tries rule in `guides/faults.md` |
 | A batch | Four at a time, each with a written "judge on" list before it is looked at | `lookgate.mjs`; eye |
 | A clip that comes back short | Check the imported length against the plan before cutting on it; a model may return fewer frames than asked | `export.mjs --check` lengths; `framegate.mjs edl` |
 | A plate as a start frame | Never: a character sheet as the first frame shows the grey sheet for a second | eye (dailies supervisor) |
