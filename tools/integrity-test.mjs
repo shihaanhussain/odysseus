@@ -1,7 +1,7 @@
 // node tools/integrity-test.mjs [--skill <skill folder>] : F8, gates can't be faked. Each loophole from research/loopholes.md, and each
 // attack O4 used on PR 104, is tried and must be refused; the honest way (a whole message the maker typed after the thing was shown,
 // in the host's own transcript) must still pass in one step. Run against an older skill folder to see the loopholes open.
-import { spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 import { say, criticSaid, cleanup, dirs, fixtureSkill } from './maker-says.mjs';
 const ai = process.argv.indexOf('--skill'), skill = fixtureSkill(ai > 0 ? path.resolve(process.argv[ai + 1]) : fileURLToPath(new URL('../plugin/skills/odysseus', import.meta.url)));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ody integrity ')), S = f => path.join(skill, 'scripts', f);
@@ -25,6 +25,10 @@ const fillPurpose = d => {
   node([S('agents.mjs'), 'gate', 'purpose', d]); // handed in: the watchdog reviews it
 };
 const passed = d => { fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n'); node([S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve']); sleep(1100); };
+
+// a program answering through a fake terminal: the script sees a terminal, and the program's words come in on it
+const ttyFile = path.join(root, 'fake terminal.mjs'); fs.writeFileSync(ttyFile, 'process.stdin.isTTY = true; process.stdout.isTTY = true;\n');
+const typedBy = (words, ...a) => node(['--import', pathToFileURL(ttyFile).href, ...a], words + '\n');
 
 // #1 the maker's yes at a stage gate is a whole message they typed after the watchdog passed the stage
 { const d = newProject('gate'); fillPurpose(d); say('yes ship it now'); sleep(1100); passed(d);
@@ -94,6 +98,8 @@ const passed = d => { fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), 
 { const d = newProject('force'); say('fine, pass research by hand, I checked the sources'); sleep(1100);
   refuse('#4 project done --because with the agent\'s reason alone is refused (and shows the maker what fails)', /Show the maker this/, S('project.mjs'), 'done', 'research', d, '--because', 'the maker checked the sources');
   refuse('#4 a yes said before the maker was shown it does not count', /not a message the maker typed after/, S('project.mjs'), 'done', 'research', d, '--because', 'the maker checked the sources', '--maker-said', 'fine, pass research by hand, I checked the sources');
+  { const r = typedBy('yes', S('project.mjs'), 'done', 'research', d, '--because', 'the maker checked the sources'); check('#4 a yes typed through a terminal by a program does not pass a hand mark', r.code !== 0 && /Show the maker this/.test(r.out) && !(pj(d).overrides || []).length && !(pj(d).done || {}).research, r.out); }
+  { const r = node([S('project.mjs'), 'done', 'research', d, '--because', 'the maker checked the sources', '--maker-said', 'words never typed']); check('#4 and its refusal does not offer the terminal, which would not count', r.code !== 0 && /not a message the maker typed/.test(r.out) && !/opens a terminal/.test(r.out), r.out); }
   say('ok pass research by hand, I checked the sources');
   pass('#4 honest: the hand mark passes on the maker\'s words', /done|marked/, S('project.mjs'), 'done', 'research', d, '--because', 'the maker checked the sources', '--maker-said', 'ok pass research by hand, I checked the sources');
   pass('#4 the report counts the override and shows the maker\'s words', /Forced past a refusal 1 time[\s\S]*the maker said "ok pass research by hand/, S('project.mjs'), 'status', d);
@@ -129,6 +135,8 @@ const passed = d => { fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), 
   fs.writeFileSync(path.join(we, 'edit.md'), '# Watchdog review: edit\n\n## Notes\nThe hook lands at 0:02.\n');
   fs.writeFileSync(path.join(we, 'edit-second.md'), page.replace(/Signed:.*/, 'By: Sam Lee'));
   refuse('#3 a person\'s "By:" line with no word from the maker is refused', /maker's own words naming them/, S('watchdog.mjs'), 'verdict', 'edit', e, '--approve');
+  { const r = typedBy('yes Sam Lee', S('watchdog.mjs'), 'verdict', 'edit', e, '--approve'); check('#3 a yes with their name typed through a terminal by a program does not count', r.code !== 0 && /maker's own words naming them/.test(r.out) && pj(e).watchdog.edit.verdict !== 'approved', r.out); }
+  { const r = node([S('watchdog.mjs'), 'verdict', 'edit', e, '--approve', '--maker-said', 'Sam Lee says yes, never typed']); check('#3 and its refusal does not offer the terminal, which would not count', r.code !== 0 && /not a message the maker typed/.test(r.out) && !/opens a terminal/.test(r.out), r.out); }
   say('Sam Lee watched the cut and agrees');
   pass('#3 honest: a person the maker names counts', /approved edit/, S('watchdog.mjs'), 'verdict', 'edit', e, '--approve', '--maker-said', 'Sam Lee watched the cut and agrees');
   // the critic binary itself: none on the PATH is a fail, and a look-alike earlier on the PATH is not the pinned one
