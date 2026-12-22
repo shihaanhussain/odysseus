@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -117,6 +117,10 @@ From every-frame-is-code (kiselas, MIT); `vendor/every-frame-is-code/studio.js` 
 `K.spring(start, { bounce, seconds })` in `kit.js` goes from 0 to 1 the way a real spring does: past the target, back, then still. It is the exact answer of a damped spring worked out from the time alone, so any frame can be drawn by itself and a render matches the preview. `bounce` 0 lands with no overshoot, 0.35 (the default) gives a light one, above 0.6 wobbles; `seconds` is the length of one swing. Use it for things with weight arriving: a card dropping in, a number landing, a title popping. Keep `K.prog` for moves that should not bounce (a camera, a line drawing on).
 
 Built from: the idea of skevy/wobble (MIT), a closed-form spring; the formula is the textbook damped oscillator, written fresh.
+
+## A bar-chart race
+
+`node scripts/datastory.mjs race data.csv --top 8 --title "..."` turns a CSV with one row per name per date (name, date, value) into a film page; `render.mjs race.html race.mp4 --shape 9:16` records it. Two bars change places around the moment their values cross, the leader takes the accent colour, a name with no row at a date is filled between its neighbours. Refused: fewer than two dates, a value that is not a number. Check the numbers the voice says with `datastory.mjs data.csv --claims`. Free, no packages. Ideas from racing-bars (hatemhosny, MIT) and sjvisualizer (SjoerdTilmans, MIT), written fresh.
 
 ## Free icon sets
 

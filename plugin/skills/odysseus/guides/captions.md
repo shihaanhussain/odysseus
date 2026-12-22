@@ -13,7 +13,7 @@ node scripts/export.mjs --specs                           # sizes, lengths and b
 ```
 
 <!-- contents -->
-**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · Sung lyrics · No slop in captions and titles · Check before upload · Levels
+**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · A link preview that moves · Sung lyrics · No slop in captions and titles · Check before upload · Levels
 <!-- /contents -->
 
 ## Captions, subtitles and titles
@@ -117,6 +117,9 @@ The safe place is the middle band, a little above centre or a little below the s
 ## Titles, labels and callouts
 
 - **One idea per title,** on screen long enough to read twice.
+- **Type set like print.** Real quote marks and apostrophes (“ ” ’), never the straight typewriter ones; one space after a full stop; a range of numbers takes an en dash (1914–1918); thousands get their comma (12,500). Capitals for a few words at most, with a little letter spacing; two typefaces at most, one for titles and one for reading; never stretch or squash letters to fit, change the size. Ideas from Practical Typography as gathered in danium/practicaltypography (MIT), written fresh.
+- **Chinese, Japanese and Korean words** need a font that holds them, or they show as empty boxes: Noto Sans CJK or Source Han Sans (the same design under two names; SIL Open Font License 1.1, free, commercial use allowed), with Noto Serif CJK for a bookish title. Pass it with `--font`. A font that came with the computer is licensed for that computer, not always for a video that earns money: read its licence first.
+- **Arabic, Persian, Urdu and Hebrew** run right to left and Arabic letters join: burn them with libass (`captions.mjs` burn; it orders and joins the letters), bring words on from the right, a word at a time, and never letter by letter or with letter spacing, which breaks the joins. Look at one burned frame with a reader of the language before the rest. Not tried here on a real film.
 - **Lower thirds** (name and role): left side, the lower third of the frame, inside the safe area on vertical video.
 - **Numbers and facts** big and simple; say the source on screen when it matters ("Source: WHO, 2024").
 - **Evidence tag on real footage:** every archive or news clip shown as proof carries a small tag with where it is from and when ("CCTV, Dover, 3 March 2019"; "BBC News, 2011"), in a corner inside the safe area, small type in the film's ink on a plain bar, on screen for the whole clip. A clip whose source or date is not known is not shown as evidence. (The idea of a per-shot source and date tag comes from trustfuture/simon-skills, MIT.)
@@ -214,6 +217,11 @@ Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/Comfy
 A chat app or an email takes a small file (WhatsApp about 16 MB, Discord 10, most email 25; check the app, limits change). `node scripts/export.mjs film.mp4 --fit-mb 16` makes one copy under the size: two-pass H.264 at the bitrate the size allows, a smaller frame when the bits would be spread too thin, then the copy is measured against the source (SSIM: 1 is the same picture, under 0.92 looks soft). A size that cannot hold the film is refused, and a film that already fits is left alone. It is a copy to send to a person, never the file to upload to a platform.
 
 Built from: the idea of YKLovePython/halfsize (MIT): a target size with a measured quality score. Written fresh on ffmpeg.
+
+
+## A link preview that moves
+
+`node scripts/export.mjs film.mp4 --og <folder> --from 4 --seconds 6 --url https://your.site/page/` makes og.mp4 (a short silent loop that ends on its own first frame), og.jpg (that first frame) and og.html (the og:image and og:video tags for the page head). Where an app plays og:video the link preview moves; where it does not, it shows the picture, which is the same frame. Refused: a clip that runs past the end, an address that is not https. Check the link in each app you care about before promising it. Idea from og-video-preview (hubeiqiao, MIT), written fresh.
 
 ## Sung lyrics
 

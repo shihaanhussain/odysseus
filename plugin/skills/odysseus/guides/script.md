@@ -24,6 +24,8 @@ The first lists the methods. The second prints the beats with their times and ho
 4. **The surprise.** The one fact or turn they will not expect. Without one, find one before writing.
 5. **The length.** From the platform (see `guides/lifecycle.md`). Then words: about 2.5 spoken words per second, so 60 seconds is about 150 words. Fast shorts reach 3 per second; calm documentaries 2.
 
+**For a video that teaches: the objective and the check.** Write what the viewer can do after it, as a doing word they could be tested on ("can tell a stalactite from a stalagmite", never "understands caves"). One objective per Short, three at most in a long video. Before the end, check it: ask the question on screen, hold a beat of silence, then answer it. A line that serves no objective is cut. Ideas from id-skills-for-claude (CC-BY-4.0), written fresh.
+
 ## The maker writes, the model edits
 
 No model writes an enjoyable script on its own: it writes a clean, forgettable average. What makes a script worth watching is the maker's: what they saw, what they think, how they talk, what makes them laugh. So the order is fixed:

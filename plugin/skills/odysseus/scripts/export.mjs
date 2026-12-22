@@ -8,7 +8,10 @@
 //     one copy small enough to send (WhatsApp takes about 16 MB, Discord 10, most email 25): two-pass H.264 at the bitrate the
 //     size allows, the frame stepped down when the bits would be spread too thin, then measured against the source (SSIM, 1 = the
 //     same picture; under 0.92 looks soft). Refused when the size cannot hold the film. This is a copy to send, never the upload.
-//   node scripts/export.mjs test     self-check of the size fit
+//   node scripts/export.mjs film.mp4 --og <folder> [--from 0] [--seconds 6] [--url https://your.site/page/]
+//     a moving link preview: og.mp4 (a short silent loop that ends on its own first frame), og.jpg (that first frame, the preview
+//     picture) and og.html (the og:image and og:video tags to paste into the page). Refused: a clip past the end, a link not https.
+//   node scripts/export.mjs test     self-check of the size fit and the link preview
 // Each file gets the platform's shape, H.264 high profile, yuv420p, Rec. 709 tags, a sensible bitrate, AAC 48 kHz,
 // -14 LUFS loudness and the index at the front (fast start). For a better mix, set loudness first with mix.mjs.
 import './oops.js'; // plain-English errors
@@ -92,7 +95,42 @@ if (a._[0] === 'test') { // self-test of the size fit: a real encode, a planted 
   const same = path.join(d, 'same.mp4'); r = run(film, '--fit-mb', '50', '--out', same);
   ok('a film that already fits is left as it is (nothing is encoded again)', r.code === 0 && /already/.test(r.out) && !fs.existsSync(same), r.out);
   r = run(film, '--fit-mb', '0.3', '--out', film); ok('the source is never written over', r.code === 1 && fs.statSync(film).size === big, r.out);
+  { // a moving link preview: a short silent loop whose first frame is the preview picture
+    const og = path.join(d, 'og'), sim = (x, n) => { const q = spawnSync('ffmpeg', ['-v', 'info', '-i', path.join(og, 'og.mp4'), '-i', x, '-lavfi', `[0:v]select=eq(n\\,${n})[a];[a][1:v]ssim`, '-an', '-f', 'null', '-'], { encoding: 'utf8' }); return +(((q.stderr || '').match(/SSIM.*All:([\d.]+)/) || [])[1] || 0) };
+    r = run(film, '--og', og, '--from', '1', '--seconds', '4', '--url', 'https://example.com/films/');
+    const have = ['og.mp4', 'og.jpg', 'og.html'].every(x => fs.existsSync(path.join(og, x))), q = have ? probe(path.join(og, 'og.mp4')) : null, tags = have ? fs.readFileSync(path.join(og, 'og.html'), 'utf8') : '';
+    ok('a moving link preview: a 4 s silent clip, its picture and its tags', r.code === 0 && have && q.v && !q.a && Math.abs(q.dur - 4) < 0.2, r.out);
+    ok('the preview picture is the clip\'s first frame, so nothing jumps when it starts to play', have && sim(path.join(og, 'og.jpg'), 0) > 0.9, r.out);
+    ok('the clip ends on its first frame, so the loop has no jump', have && sim(path.join(og, 'og.jpg'), Math.round(q.dur * q.fps) - 1) > 0.9, r.out + ' seam ' + (have && sim(path.join(og, 'og.jpg'), Math.round(q.dur * q.fps) - 1)));
+    ok('the tags name the picture, the clip, its type and its size, with full https links', /property="og:image" content="https:\/\/example\.com\/films\/og\.jpg"/.test(tags) && /property="og:video" content="https:\/\/example\.com\/films\/og\.mp4"/.test(tags) && /og:video:type" content="video\/mp4"/.test(tags) && have && tags.includes(`og:video:width" content="${q.v.width}"`), tags);
+    const og2 = path.join(d, 'og2'); r = run(film, '--og', og2, '--from', '5', '--seconds', '4');
+    ok('planted fault: a clip that runs past the end of the film is refused, and nothing is written', r.code === 2 && /shorter|past the end/.test(r.out) && !fs.existsSync(path.join(og2, 'og.mp4')), r.out);
+    r = run(film, '--og', og2, '--url', 'http://example.com/'); ok('a link that is not https is refused (apps only play a secure clip)', r.code === 1 && /https/.test(r.out) && !fs.existsSync(path.join(og2, 'og.mp4')), r.out);
+  }
   fs.rmSync(d, { recursive: true, force: true }); console.log(fails ? fails + ' failed' : 'export self-test passed'); process.exit(fails ? 1 : 0);
+}
+if (a.og) { // a moving link preview: a short silent loop (og:video) whose first frame is the preview picture (og:image), and the tags
+  const f = a._[0], dir = a.og === true ? null : path.resolve(a.og), from = +(a.from || 0), secs = a.seconds && a.seconds !== true ? +a.seconds : 6, url = a.url && a.url !== true ? String(a.url).replace(/\/?$/, '/') : '';
+  need(f);
+  if (!dir) { console.error('--og takes the folder to write into: node scripts/export.mjs film.mp4 --og <folder> [--from 0] [--seconds 6] [--url https://your.site/page/]'); process.exit(1); }
+  if (url && !/^https:\/\//i.test(url)) { console.error('--url must be a full https link (apps only play a clip from a secure address): ' + a.url); process.exit(1); }
+  if (!(secs >= 2 && secs <= 15) || !(from >= 0)) { console.error('--seconds takes 2 to 15, --from takes 0 or more'); process.exit(1); }
+  const p = probe(f); if (!p.v || !(p.dur > 0)) { console.error('No video stream, or no length, in ' + f); process.exit(1); }
+  if (from + secs > p.dur + 0.05) { console.log(`The film is ${p.dur.toFixed(1)} s: a clip from ${from} s for ${secs} s runs past the end. Give a shorter --seconds or an earlier --from.`); process.exit(2); }
+  const k = Math.min(1, 1280 / Math.max(p.v.width, p.v.height)), ev = x => Math.max(2, Math.round(x * k / 2) * 2), W = ev(p.v.width), H = ev(p.v.height), fps = Math.min(30, Math.round(p.fps) || 30);
+  fs.mkdirSync(dir, { recursive: true }); const jpg = path.join(dir, 'og.jpg'), mp4 = path.join(dir, 'og.mp4'), src = path.resolve(f);
+  const ff = x => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...x], { encoding: 'utf8' }); if (r.status) { console.error('ffmpeg failed: ' + (r.stderr || '').trim().split('\n').pop()); process.exit(1); } };
+  ff(['-ss', String(from), '-i', src, '-frames:v', '1', '-vf', `scale=${W}:${H}:flags=lanczos`, '-q:v', '2', jpg]);
+  // the last half second fades into the first frame, so the loop comes round with no jump
+  ff(['-ss', String(from), '-t', String(secs), '-i', src, '-loop', '1', '-framerate', String(fps), '-t', '0.7', '-i', jpg, '-filter_complex',
+    `[0:v]scale=${W}:${H}:flags=lanczos,fps=${fps},format=yuv420p,setsar=1[a];[1:v]fps=${fps},format=yuv420p,setsar=1[b];[a][b]xfade=transition=fade:duration=0.5:offset=${secs - 0.5},format=yuv420p[v]`,
+    '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-movflags', '+faststart', '-t', String(secs), mp4]);
+  const base = url || 'https://YOUR-SITE/', tag = (k2, v) => `<meta property="${k2}" content="${v}">`;
+  fs.writeFileSync(path.join(dir, 'og.html'), ['<!-- Paste into the <head> of the page. Put og.jpg and og.mp4 at these addresses (full https links). -->',
+    tag('og:image', base + 'og.jpg'), tag('og:image:width', W), tag('og:image:height', H), tag('og:video', base + 'og.mp4'), tag('og:video:secure_url', base + 'og.mp4'), tag('og:video:type', 'video/mp4'), tag('og:video:width', W), tag('og:video:height', H), ''].join('\n'));
+  console.log(`${path.relative(process.cwd(), mp4)}  ${W}x${H} ${fps} fps, ${secs} s, no sound, ${(fs.statSync(mp4).size / 1e6).toFixed(2)} MB; og.jpg is its first frame; og.html has the tags${url ? '' : ' (put your own https address in place of YOUR-SITE)'}.`);
+  console.log('Where an app plays og:video the preview moves; where it does not, it shows og.jpg, the same first frame. Check the link in each app you care about: which ones play a clip changes.');
+  process.exit(0);
 }
 if (a['fit-mb']) { // a copy that fits a size limit, with its likeness to the source measured
   const f = a._[0], mb = +a['fit-mb']; need(f);

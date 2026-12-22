@@ -7,6 +7,9 @@
 //   node scripts/series.mjs check <series folder>             refuses (exit 2): a blank card, a character or place with no approved
 //                                                             picture, a picture file missing, a shot naming someone not in the bible
 //   node scripts/series.mjs approve <series folder> <character or location id> <picture>   the maker said yes to this picture
+//   node scripts/series.mjs threads <series folder>           set-ups and pay-offs across episodes ("threads" in series.json: id, what, planted,
+//                                                             then paid, by or open). check refuses a set-up nobody pays off, a pay-off
+//                                                             before its set-up, a deadline passed; each episode.md says what to plant and pay
 //   node scripts/series.mjs budget <series folder> [--have 30000]   clips x price x expected retakes, per episode and in all
 //   node scripts/series.mjs budget-ok <series folder>         record the maker's yes to the budget shown (needed before episode 1)
 //   node scripts/series.mjs episode <series folder> <n> [--out <episode project>]   episode.md: the cards word for word, the
@@ -58,6 +61,17 @@ export function check(S, dir) {
     if (s.location && !places.has(s.location)) bad.push(`episode ${e.n} shot ${s.id}: location ${s.location} is not in the bible`);
     if (blank(s.action)) bad.push(`episode ${e.n} shot ${s.id}: no action`);
   }
+  // set-ups and pay-offs (threads, optional): nothing planted is forgotten, nothing pays off before it is planted
+  const N = Math.max((S.plan && S.plan.episodes) || 0, (S.episodes || []).length), written = n => ((S.episodes || []).find(e => e.n === n) || {}).shots?.length > 0;
+  for (const t of S.threads || []) {
+    const id = 'set-up ' + (t.id || '(no id)');
+    if (blank(t.what)) bad.push(`${id}: no words for what is planted`);
+    if (!(t.planted >= 1 && t.planted <= N)) { bad.push(`${id}: planted in episode ${t.planted ?? '?'}, which the series does not have (1 to ${N})`); continue }
+    if (t.paid != null) { if (t.paid < t.planted) bad.push(`${id}: paid off in episode ${t.paid}, before it is planted in episode ${t.planted}`); else if (t.paid > N) bad.push(`${id}: paid off in episode ${t.paid}, which the series does not have`); continue }
+    if (!blank(t.open)) continue;
+    if (t.by == null) bad.push(`${id} (planted in episode ${t.planted}): no pay-off. Give "paid" (the episode), "by" (the latest episode) or "open" (why it stays open)`);
+    else if (written(t.by)) bad.push(`${id} (planted in episode ${t.planted}): due by episode ${t.by}, whose shot list is written, and still not paid off`);
+  }
   const p = S.price || {};
   for (const k of ['clip', 'clip_seconds', 'retakes']) if (!(p[k] > 0)) bad.push(`price.${k} is not set`);
   return bad;
@@ -89,6 +103,16 @@ export function budgetText(S, have) {
   return { text: L.join('\n'), B };
 }
 
+// the threads of a series, per episode: what to plant, what to pay off, what is still open
+export function threadText(S, n) {
+  const T = S.threads || [], line = t => `${t.id}: ${t.what}`;
+  if (n == null) return T.length ? T.map(t => `${t.paid != null ? 'Set' : t.open ? 'Open on purpose' : 'Still open'}: ${line(t)} (planted in episode ${t.planted}${t.paid != null ? ', paid off in ' + t.paid : t.open ? ': ' + t.open : t.by != null ? ', due by ' + t.by : ''})`).join('\n') : 'No threads in the bible ("threads": [{ "id": "T1", "what": "...", "planted": 1, "paid": 6 }]).';
+  const L = [...T.filter(t => t.planted === n).map(t => 'Plant here: ' + line(t) + (t.paid != null ? ` (pays off in episode ${t.paid})` : '')),
+    ...T.filter(t => t.paid === n).map(t => `Pay off here: ${line(t)} (planted in episode ${t.planted})`),
+    ...T.filter(t => t.planted < n && (t.paid == null ? !t.open : t.paid > n)).map(t => `Still open, keep it true: ${line(t)} (planted in episode ${t.planted}${t.paid != null ? ', pays off in ' + t.paid : t.by != null ? ', due by ' + t.by : ''})`)];
+  return L.length ? ['## Set-ups and pay-offs', '', ...L.map(x => '- ' + x), ''] : [];
+}
+
 // the episode brief: everything a maker needs for one episode, copied out of the bible, never retyped
 export function episodeText(S, n) {
   const e = (S.episodes || []).find(x => x.n === n); if (!e) throw new Error(`Episode ${n} is not in ${FILE}`);
@@ -101,6 +125,7 @@ export function episodeText(S, n) {
     '## Characters in this episode (each card word for word in every still they are in; attach the pictures as references)', '',
     ...who.flatMap(id => { const c = cs.get(id); return [`### ${c.name} (${c.id})`, '', c.card, '', `Pictures: ${refs(c)}`, ''] }),
     '## Places', '', ...where.flatMap(id => { const l = ls.get(id); return [`### ${l.name} (${l.id})`, '', l.card, '', `Pictures: ${refs(l)}`, ''] }),
+    ...threadText(S, n),
     '## Shots', '', e.shots.length ? '' : 'No shot list yet: write it into the bible first (episodes[].shots), then run this again.',
     ...e.shots.flatMap(s => [`### ${s.id} (${s.seconds || S.price.clip_seconds} s${s.camera ? ', ' + s.camera : ''}${s.join ? ', then ' + s.join : ''})`, '',
       `- Action: ${s.action}`, s.blockout ? `- Camera reference: node scripts/blockout.mjs ${s.blockout} (guides/ai-video.md, "Camera reference")` : '',
@@ -131,6 +156,8 @@ if (main) {
     if (!fs.existsSync(path.resolve(dir, a[3]))) throw new Error(`No picture ${a[3]} (give it relative to the series folder, e.g. refs/clockmaker-sheet.png)`);
     const r = (it.refs = it.refs || []).find(x => x.file === a[3]); if (r) r.approved = today(); else it.refs.push({ file: a[3], approved: today() });
     save(dir, S); console.log(`${a[2]}: ${a[3]} approved ${today()}. Every episode attaches it from now on.`);
+  } else if (cmd === 'threads' && dir) {
+    const S = load(dir), bad = check(S, dir).filter(b => /^set-up /.test(b)); console.log(threadText(S) + (bad.length ? '\n\nTo fix:\n  ' + bad.join('\n  ') : '')); if (bad.length) process.exit(2);
   } else if (cmd === 'budget' && dir) {
     console.log(budgetText(load(dir), +(arg('--have') || 0)).text);
   } else if (cmd === 'budget-ok' && dir) {
@@ -143,7 +170,7 @@ if (main) {
     const now = budget(S).total; if (now > S.budget_ok.total * 1.1) { console.log(budgetText(S).text + `\n\nThe budget grew from ${S.budget_ok.total} to ${now} since the yes: show it again, then budget-ok.`); process.exit(2) }
     fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'episode.md'), episodeText(S, n));
     console.log(`Wrote ${path.join(out, 'episode.md')}: the cards word for word, the pictures to attach, the shots and their prompts, the cost.`);
-  } else { console.error('Use: node scripts/series.mjs new|check|approve|budget|budget-ok|episode <series folder> ... | test'); process.exit(1) }
+  } else { console.error('Use: node scripts/series.mjs new|check|approve|threads|budget|budget-ok|episode <series folder> ... | test'); process.exit(1) }
 }
 
 function selfTest() {
@@ -172,6 +199,24 @@ function selfTest() {
   ok(check(S, dir).some(b => /no approved reference/.test(b)), 'a character with no approved picture is refused');
   S.characters[0].refs[0] = { file: 'refs/gone.png', approved: '2026-12-09' };
   ok(check(S, dir).some(b => /gone.png is missing/.test(b)), 'a missing picture file is refused');
+  // set-ups and pay-offs across episodes: nothing planted is forgotten, nothing pays off before it is planted
+  S.characters[0].refs[0] = { file: 'refs/c1.png', approved: '2026-12-09' };
+  ok(check(S, dir).length === 0 && !/Set-ups/.test(episodeText(S, 1)), 'a bible with no threads is checked and written as before');
+  S.threads = [{ id: 'T1', what: 'the brass key he hides in the clock', planted: 1, paid: 6 }];
+  ok(check(S, dir).length === 0, 'a thread planted in 1 and paid in 6 passes: ' + check(S, dir).join('; '));
+  ok(/Set-ups and pay-offs/.test(episodeText(S, 1)) && /Plant here: T1/.test(episodeText(S, 1)), 'the episode that plants a thread is told to plant it');
+  S.threads[0].paid = null;
+  ok(check(S, dir).some(b => /T1.*no pay-off/.test(b)), 'planted fault: a set-up with no pay-off episode, no deadline and no reason is refused');
+  S.threads[0].open = 'the key is for season two'; ok(check(S, dir).length === 0, 'a thread left open on purpose, with the reason, passes');
+  delete S.threads[0].open; S.threads[0].paid = 1; S.threads[0].planted = 4;
+  ok(check(S, dir).some(b => /T1.*before it is planted/.test(b)), 'a pay-off before its set-up is refused');
+  S.threads[0] = { id: 'T1', what: 'the brass key', planted: 1, by: 1 };
+  ok(check(S, dir).some(b => /T1.*due by episode 1/.test(b)), 'a set-up past its deadline in an episode that has its shot list is refused');
+  S.threads[0] = { id: 'T1', what: 'the brass key', planted: 1, by: 5 };
+  ok(check(S, dir).length === 0 && /Still open.*T1/.test(threadText(S)), 'a set-up whose deadline episode is not written yet passes and is listed as open');
+  S.threads[0] = { id: 'T1', what: '', planted: 12, paid: 13 };
+  ok(check(S, dir).filter(b => /T1/.test(b)).length >= 2, 'a thread with no words, or planted in an episode the series does not have, is refused');
+  delete S.threads;
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('series self-test: ok');
 }

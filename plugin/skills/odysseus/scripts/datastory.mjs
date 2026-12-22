@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // A CSV becomes a checked data story for an explainer: the findings plain maths can prove, each with its exact number and the
 // rows it came from, one flat editorial chart per finding, and a check of every number the script means to say out loud.
+//   node scripts/datastory.mjs race <data.csv> [--label col] [--time col] [--value col] [--top 8] [--seconds 20] [--title "..."] [--out race.html]
+//        a bar-chart race as a film page: one row per name per date; bars slide past each other, the leader in the accent colour.
+//        Refused: fewer than two dates, a value that is not a number. Then: node scripts/render.mjs race.html race.mp4 --shape 9:16
 //   node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt]
 //        reads the CSV (header row first; quotes, commas and "" inside quotes are fine) and works out each column's type
 //        (number, date, category). Writes <out>/story.md (default folder: <csv name>-story) with the findings: the biggest
@@ -232,6 +235,78 @@ export function story(csvFile, { out, look = INK, W = 1920, H = 1080, claims = [
 }
 const mark = c => c.status === 'ok' ? 'ok' : c.status === 'off' ? `off (data says ${c.says})` : "can't check";
 
+// ---- A bar-chart race: a CSV of name, date and value becomes a film page (render.mjs records it). Free, drawn in code. ----
+// The CSV is long: one row per name per date. A name with no row at a date is filled between its neighbours (0 before its first).
+export function raceData(d, { label, time, value } = {}) {
+  const col = (want, type, what) => { const j = want != null ? d.header.indexOf(want) : d.types.indexOf(type); if (j < 0) throw plain(want != null ? `no column "${want}" (columns: ${d.header.join(', ')})` : `a race needs a ${what} column and none was found (columns: ${d.header.map((h, i) => `${h} (${d.types[i]})`).join(', ')}); name it with --${what === 'date' ? 'time' : what === 'name' ? 'label' : 'value'}`, 2); return j };
+  const tj = col(time, 'date', 'date'), lj = col(label, 'category', 'name'), vj = col(value, 'number', 'number');
+  let times = []; const names = [], seen = new Map();
+  d.rows.forEach((r, i) => {
+    const raw = String(r[vj] ?? '').trim(); if (raw === '') return;
+    const n = toNum(raw); if (Number.isNaN(n)) throw plain(`row ${i + 2}: "${r[vj]}" in ${d.header[vj]} is not a number`, 2);
+    if (!times.includes(r[tj])) times.push(r[tj]); if (!names.includes(r[lj])) names.push(r[lj]); seen.set(r[tj] + '\u0000' + r[lj], n);
+  });
+  if (times.length < 2) throw plain(`a race needs at least two dates in ${d.header[tj]}; this CSV has ${times.length}`, 2);
+  const key = times.every(t => !Number.isNaN(toNum(t))) ? toNum : times.every(t => !Number.isNaN(Date.parse(t))) ? Date.parse : null;
+  if (key) times = times.map((t, i) => [key(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  const v = times.map(() => names.map(() => 0));
+  names.forEach((nm, j) => {
+    const known = times.map((t, i) => seen.has(t + '\u0000' + nm) ? i : -1).filter(i => i >= 0), at = i => seen.get(times[i] + '\u0000' + nm);
+    times.forEach((t, i) => {
+      if (seen.has(t + '\u0000' + nm)) { v[i][j] = at(i); return }
+      const a = known.filter(k => k < i).pop(), b = known.find(k => k > i);
+      v[i][j] = a == null ? 0 : b == null ? at(a) : at(a) + (at(b) - at(a)) * (i - a) / (b - a);
+    });
+  });
+  return { names, times, v, label: d.header[lj], value: d.header[vj], time: d.header[tj] };
+}
+// the bars at one moment, u from 0 (first date) to 1 (last): each value part-way between its two dates; two bars change
+// places around the moment their values cross, sliding, never jumping. Worked out from u alone: any frame can be drawn by itself.
+// This same function is written into the film page, so what is tested is what is filmed.
+export function raceAt(R, u, top) {
+  const n = R.times.length - 1, x = Math.min(1, Math.max(0, u)) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, A = R.v[i], B = R.v[i + 1], W = 0.3;
+  const over = (V, k, j) => V[k] > V[j] || (V[k] === V[j] && k < j);   // is bar k above bar j at this date (a tie goes to the earlier name)
+  return R.names.map((name, j) => {
+    let rank = 0;
+    for (let k = 0; k < R.names.length; k++) if (k !== j) {
+      const a = over(A, k, j), b = over(B, k, j);
+      if (a === b) { rank += a ? 1 : 0; continue }
+      // the two swap around the moment their values cross, over 0.3 of the step between the dates
+      const den = (A[j] - A[k]) - (B[j] - B[k]), c = Math.min(1 - W / 2, Math.max(W / 2, den ? (A[j] - A[k]) / den : 0.5)), g = Math.min(1, Math.max(0, (f - c) / W + 0.5)), s = g * g * (3 - 2 * g);
+      rank += a ? 1 - s : s;
+    }
+    return { name, value: A[j] + (B[j] - A[j]) * f, rank };
+  }).filter(b => b.rank < top).sort((a, b) => a.rank - b.rank);
+}
+export function racePage(R, { top = 8, seconds, title, look = INK, source = 'data' } = {}) {
+  top = Math.max(1, Math.min(top, R.names.length)); seconds = seconds || Math.min(60, Math.max(8, 1.2 * (R.times.length - 1) + 1.5));
+  const esc = s => JSON.stringify(String(s)).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:${look.paper}}canvas{display:block}</style><canvas></canvas><script>
+// A bar-chart race, written by datastory.mjs race. Record it: node scripts/render.mjs <this page> race.mp4 --shape 9:16
+const R = ${JSON.stringify(R).replace(/</g, '\\u003c')}, TOP = ${top}, SECS = ${+seconds}, HOLD = Math.min(1.5, SECS * 0.15), L = ${JSON.stringify(look)}, TITLE = ${esc(title || `${R.value} by ${R.label}`)}, SRC = ${esc('Source: ' + source)};
+${raceAt.toString()}
+const cv = document.querySelector('canvas'), c = cv.getContext('2d'), F = '"Segoe UI","Helvetica Neue",Arial,sans-serif';
+const fmt = v => Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : (Math.round(v * 10) / 10).toLocaleString('en-US');
+window.film = { seconds: ${+seconds}, draw(t) {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, s = Math.min(W, H) / 1080, n = R.times.length - 1, NUM = R.times.every(x => String(x).trim() !== '' && isFinite(+x));
+  const u = Math.min(1, Math.max(0, t / (SECS - HOLD))), rows = raceAt(R, u, TOP), max = Math.max(1e-9, ...rows.map(b => b.value)), i0 = Math.min(n - 1, Math.floor(u * n));
+  const mx = 70 * s, y0 = 240 * s, y1 = H - 130 * s, slot = (y1 - y0) / TOP, bh = slot * 0.7, gut = (W - 2 * mx) * 0.28, room = W - 2 * mx - gut - 210 * s;
+  c.globalAlpha = 1; c.fillStyle = L.paper; c.fillRect(0, 0, W, H); c.textBaseline = 'middle';
+  c.textAlign = 'right'; c.fillStyle = L.soft; c.globalAlpha = 0.3; c.font = '700 ' + 170 * s + 'px ' + F; c.fillText(NUM ? String(Math.floor(+R.times[i0] + (+R.times[i0 + 1] - +R.times[i0]) * (u * n - i0) + 1e-9)) : String(R.times[Math.min(n, Math.round(u * n))]), W - mx, y1 - 100 * s, W - 2 * mx);
+  c.globalAlpha = 1; c.textAlign = 'left'; c.fillStyle = L.ink; c.font = '700 ' + 58 * s + 'px ' + F; c.fillText(TITLE, mx, 110 * s, W - 2 * mx);
+  c.fillStyle = L.soft; c.font = '400 ' + 28 * s + 'px ' + F; c.fillText(SRC, mx, H - 60 * s, W - 2 * mx);
+  for (const b of rows.slice().reverse()) {   // the leader is drawn last, on top of a bar it is passing; a bar leaving the chart sinks a little and fades
+    const y = y0 + (b.rank > TOP - 1 ? TOP - 1 + (b.rank - TOP + 1) * 0.3 : b.rank) * slot, w = Math.max(2 * s, room * Math.max(0, b.value) / max); c.globalAlpha = Math.min(1, TOP - b.rank);
+    c.fillStyle = b.rank < 0.5 ? L.accent : L.ink; c.fillRect(mx + gut, y, w, bh);
+    c.fillStyle = L.ink; c.textAlign = 'right'; c.font = '600 ' + Math.min(40 * s, bh * 0.5) + 'px ' + F; c.fillText(b.name, mx + gut - 16 * s, y + bh / 2, gut - 16 * s);
+    c.textAlign = 'left'; c.font = '700 ' + Math.min(40 * s, bh * 0.5) + 'px ' + F; c.fillText(fmt(b.value), mx + gut + w + 14 * s, y + bh / 2);
+  }
+  c.globalAlpha = 1;
+} };
+</script>
+`;
+}
+
 function selfTest() {
   const r = [], t = (n, f) => { let ok = false; try { ok = !!f() } catch {} r.push([n, ok]) };
   const d = parseCsv('year,region,sales\r\n2019,Asia,100\n2019,"Euro, pe",80\n2023,Asia,200\n2023,"Euro, pe",""\n2023,"He said ""hi""",5\n');
@@ -250,11 +325,20 @@ function selfTest() {
   t('a bar chart: accent on one bar, axis from zero, flat, source', () => (b.match(/class="bar"[^>]*fill="#c8102e"/g) || []).length === 1 && /data-min="0"/.test(b) && !/gradient|filter|shadow/i.test(b) && /Source: x\.csv/.test(b));
   const l = lineSvg({ title: 'T', points: [{ label: '2019', value: 1 }, { label: '2023', value: 2 }], source: 'x.csv' });
   t('a line chart: a polyline and one accent point', () => /<polyline/.test(l) && (l.match(/class="point"[^>]*fill="#c8102e"/g) || []).length === 1);
+  // bar-chart race
+  const rc = () => { const x = parseCsv('year,team,points\n2020,Ajax,10\n2020,Bern,30\n2020,Cork,20\n2021,Ajax,40\n2021,Bern,30\n2022,Ajax,50\n2022,Bern,35\n2022,Cork,60\n'); x.types = types(x); return raceData(x) };
+  t('race: names, dates in order, and a missing value filled between its neighbours', () => { const R = rc(); return R.times.join() === '2020,2021,2022' && R.names.join() === 'Ajax,Bern,Cork' && R.v[1][2] === 40 && R.label === 'team' && R.value === 'points' });
+  t('race: at a date the bars are in order of value, ranks 0, 1, 2', () => { const a = raceAt(rc(), 0, 3); return a.map(x => x.name).join() === 'Bern,Cork,Ajax' && a.map(x => x.rank).join() === '0,1,2' && a[0].value === 30 });
+  t('race: between two dates the value is in between and the bar slides, never jumps', () => { const R = rc(); let worst = 0, prev = null; for (let i = 0; i <= 600; i++) { const a = raceAt(R, i / 600, 3).find(x => x.name === 'Ajax'); if (prev != null) worst = Math.max(worst, Math.abs(a.rank - prev)); prev = a.rank } const m = raceAt(R, 0.25, 3).find(x => x.name === 'Ajax'); return m.value === 25 && worst < 0.05 && prev === 1 });   // a jump would be a step of 1; two swaps can overlap, each at most 0.017 a step here
+  t('race: a bar passes another when its value does, not before (found by looking: the old half-way swap put a smaller bar first)', () => { const a = raceAt(rc(), 0.25, 3), r = n => a.find(x => x.name === n); return r('Ajax').value < r('Bern').value && r('Ajax').rank > r('Bern').rank + 0.9 && raceAt(rc(), 0.45, 3)[0].name === 'Ajax' });
+  t('race: only the top rows are kept, and the same moment twice is the same', () => { const R = rc(); return raceAt(R, 1, 2).map(x => x.name).join() === 'Cork,Ajax' && JSON.stringify(raceAt(R, 0.37, 3)) === JSON.stringify(raceAt(R, 0.37, 3)) });
+  t('race: planted fault, one date only is refused, and so is a value that is not a number', () => { const one = parseCsv('year,team,points\n2020,Ajax,10\n2020,Bern,30\n'); one.types = types(one); let a = false, b = false; try { raceData(one) } catch (e) { a = e.plain && /two/.test(e.message) } const nn = parseCsv('year,team,points\n2020,Ajax,10\n2021,Ajax,lots\n2021,Bern,3\n2020,Bern,1\n'); nn.types = ['date', 'category', 'number']; try { raceData(nn) } catch (e) { b = e.plain && /row 3/.test(e.message) } return a && b });
+  t('race: the page is a film page that carries the same code that was tested', () => { const h = racePage(rc(), { top: 3, seconds: 9, title: 'Points' }); return /window\.film = \{ seconds: 9/.test(h) && h.includes(raceAt.toString()) && !/<script src/.test(h) && /Source: /.test(h) });
   t('an unclosed quote is refused', () => { try { parseCsv('a,b\n"x,1\n'); return false } catch (e) { return e.plain } });
   return r;
 }
 
-const USE = 'use: node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt] | test';
+const USE = 'use: node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt] | race <data.csv> [--label col] [--time col] [--value col] [--top 8] [--seconds 20] [--title "..."] [--look ...] [--out race.html] | test';
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const o = flags(process.argv.slice(2));
@@ -262,6 +346,15 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     if (o._[0] === 'test' && o._.length === 1) {
       const r = selfTest(); for (const [t, ok] of r) console.log((ok ? 'ok   ' : 'FAIL ') + t);
       const n = r.filter(x => !x[1]).length; console.log(n ? `${n} failed` : 'all passed'); process.exit(n ? 1 : 0);
+    }
+    if (o._[0] === 'race') {
+      const csv = o._[1]; if (!csv) fail(USE); if (!fs.existsSync(csv) || !fs.statSync(csv).isFile()) fail(`not found: ${csv}`);
+      const d = parseCsv(fs.readFileSync(csv, 'utf8')); d.types = types(d);
+      const R = raceData(d, { label: o.label, time: o.time, value: o.value }), top = Math.max(1, Math.min(+(o.top || 8), R.names.length)), out = path.resolve(o.out || path.parse(csv).name + '-race.html');
+      if (o.seconds != null && !(+o.seconds >= 3)) fail('--seconds must be 3 or more');
+      fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, racePage(R, { top, seconds: +o.seconds || 0, title: o.title, look: readLook(o.look), source: path.basename(csv) }));
+      console.log(`Race: ${R.names.length} ${R.label} over ${R.times.length} ${R.time} (${R.times[0]} to ${R.times[R.times.length - 1]}), the top ${top} shown; ends with ${raceAt(R, 1, 1)[0].name} first -> ${out}\nRecord it: node scripts/render.mjs "${out}" race.mp4 --shape 9:16`);
+      process.exit(0);
     }
     const csv = o._[0]; if (!csv) fail(USE);
     if (!fs.existsSync(csv) || !fs.statSync(csv).isFile()) fail(`not found: ${csv}`);

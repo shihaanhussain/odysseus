@@ -4,6 +4,10 @@
 //   node scripts/diagram.mjs draw spec.json --out frame.svg [--size 1920x1080] [--hand yes]
 //        --hand yes: a hand-drawn look (each line and box edge drawn as two slightly wobbly, seeded strokes, the way
 //        Excalidraw and rough.js look; labels unchanged). The default stays flat.
+//   node scripts/diagram.mjs dots spec.json|flow.mmd --out film.html [--seconds 8] [--size 1920x1080] [--hand yes]
+//        the diagram as a film page with a dot travelling along every link, each link a beat after the one before; the film
+//        loops with no jump (seconds in steps of 1.6). Then: node scripts/render.mjs film.html flow.mp4
+//        Any command takes a Mermaid flowchart (.mmd or .mermaid) in place of spec.json: see mermaid() below.
 //   node scripts/diagram.mjs excalidraw spec.json --out diagram.excalidraw [--size 1920x1080]
 //        the same layout as an editable Excalidraw file: a shape per node with its label inside, a bound arrow per link
 //        (its label on the arrow), the title as free text, the highlight filled with the accent, the paper as background.
@@ -68,6 +72,15 @@ function overlaps(pos, W, H) {
 }
 // where a link's line starts and ends: on the line between the two box centres, GAP px outside each box
 const GAP = 8;
+// a link label sits above the middle of its line (28 px italic): it may not run into a box, where it would be drawn behind it.
+// Its width is an estimate (half its size per letter), so the first 10 px into a box are let through.
+function labelClash(spec, pos) {
+  const p = [];
+  for (const [a, b, lab] of spec.links || []) { if (!lab) continue; const [s, e] = ends(pos, a, b), w = String(lab).length * 28 * 0.5, x = (s.x + e.x) / 2 - w / 2, y = (s.y + e.y) / 2 - 14 - 26;
+    const hit = Object.entries(pos).find(([, B]) => x + 10 < B.x + B.w && B.x < x + w - 10 && y < B.y + B.h && B.y < y + 30);
+    if (hit) p.push(`the link label "${lab}" (${a} to ${b}) runs into the box "${hit[0]}" and would be drawn behind it: shorten it to about ${Math.max(1, Math.floor(Math.hypot(e.x - s.x, e.y - s.y) / 14))} letters, or say it in the voice`) }
+  return p;
+}
 function ends(pos, a, b) { const c = id => ({ x: pos[id].x + pos[id].w / 2, y: pos[id].y + pos[id].h / 2 });
   const A = c(a), B = c(b), dx = B.x - A.x, dy = B.y - A.y, cut = (bx, t) => { const s = Math.min(Math.abs((bx.w / 2 + GAP) / (dx || 1e-9)), Math.abs((bx.h / 2 + GAP) / (dy || 1e-9))); return t ? { x: B.x - dx * s, y: B.y - dy * s } : { x: A.x + dx * s, y: A.y + dy * s } }; return [cut(pos[a], 0), cut(pos[b], 1)] }
 // seeded randomness, so the same spec always gives the same wobble, ids and seeds (FNV-1a hash, mulberry32 generator)
@@ -143,6 +156,46 @@ export function times(spec, words) {
     return { id: n.id, label: n.label ?? n.id, t: null } });
 }
 
+// A Mermaid flowchart as the spec (the part of Mermaid a frame can hold): `A[Label] --> B(Label)`, `A -->|label| B`,
+// `A -- label --> B`, chains, `;` between statements. Two comment lines carry what Mermaid has no word for:
+// `%% title: ...` and `%% highlight: <node id>`. A ring becomes a cycle, a branching one a tree, the rest a flow.
+// Written fresh from the public Mermaid syntax (mermaid-js/mermaid, MIT); the idea of dots on a flow from csthink/dashmotion (MIT).
+export function mermaid(text) {
+  const nodes = [], seen = new Map(), links = []; let title, highlight;
+  const unq = s => s == null ? s : s.trim().replace(/^"(.*)"$/, '$1'), node = (id, label) => { if (!seen.has(id)) { const n = { id, label: unq(label) ?? id }; seen.set(id, n); nodes.push(n) } else if (label != null) seen.get(id).label = unq(label); return id };
+  const NODE = /^([A-Za-z0-9_]+)\s*(?:\(\[(.+?)\]\)|\(\((.+?)\)\)|\[\[(.+?)\]\]|\[(.+?)\]|\((.+?)\)|\{(.+?)\})?\s*/, ARROW = /^(?:--\s*([^-|>\s][^|>]*?)\s*-->|-->\s*\|([^|]*)\||-\.->|==>|-->|---)\s*/;
+  String(text).split(/\r?\n/).forEach((line, i) => {
+    const c = /^\s*%%\s*(title|highlight)\s*:\s*(.+?)\s*$/i.exec(line); if (c) { if (c[1].toLowerCase() === 'title') title = c[2]; else highlight = c[2]; return }
+    for (const stmt of line.replace(/%%.*$/, '').split(';').map(s => s.trim()).filter(Boolean)) {
+      if (/^(flowchart|graph|classDef|class|style|linkStyle|click|direction|subgraph|end)\b/.test(stmt)) continue;
+      const no = () => Error(`line ${i + 1}: cannot read "${stmt}" (a node is A, A[Label], A(Label) or A{Label}; a link is -->, -->|label| or -- label -->)`);
+      let s = stmt, m = NODE.exec(s); if (!m) throw no();
+      let cur = node(m[1], m.slice(2).find(x => x != null)); s = s.slice(m[0].length);
+      while (s) { const a = ARROW.exec(s); if (!a) throw no(); s = s.slice(a[0].length); m = NODE.exec(s); if (!m) throw no(); const nxt = node(m[1], m.slice(2).find(x => x != null)), lab = unq(a[1] ?? a[2]); links.push(lab ? [cur, nxt, lab] : [cur, nxt]); cur = nxt; s = s.slice(m[0].length) }
+    }
+  });
+  const out = {}, inn = {}; for (const [a, b] of links) { out[a] = (out[a] || 0) + 1; inn[b] = (inn[b] || 0) + 1 }
+  const ring = nodes.length >= 3 && links.length === nodes.length && nodes.every(n => out[n.id] === 1 && inn[n.id] === 1), tree = nodes.every(n => (inn[n.id] || 0) <= 1) && nodes.some(n => out[n.id] >= 2);
+  return { type: ring ? 'cycle' : tree ? 'tree' : 'flow', ...(title ? { title } : {}), nodes, links, ...(highlight ? { highlight } : {}) };
+}
+// where the dot of link k is at time t, from 0 (leaving its box) to 1 (arriving): one trip takes 1.6 s, and each link starts
+// 0.4 s after the one before it, so the eye follows the flow. From time alone: any frame can be drawn by itself.
+export function dotAt(k, t) { const f = ((t - 0.4 * k) / 1.6) % 1; return f < 0 ? f + 1 : f }
+// the diagram as a film page with a dot travelling along every link (render.mjs records it)
+function dotsPage(spec, pos, W, H, seconds, hand) {
+  const P = { ink: '#1f1a14', paper: '#f2ede2', accent: '#c0392b', ...(spec.palette || {}) }, E = (spec.links || []).map(([a, b]) => { const [s, e] = ends(pos, a, b); return [s.x, s.y, e.x, e.y].map(v => +v.toFixed(1)) });
+  const pic = svg(spec, pos, W, H, null, hand).replace(/<\/svg>\s*$/, E.map(() => `<circle class="dot" r="11" fill="${P.accent}" stroke="${P.paper}" stroke-width="3"/>`).join('\n') + '\n</svg>');
+  return `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:${P.paper}}svg{display:block;width:100vw;height:100vh}</style>
+${pic}<script>
+// A diagram with travelling dots, written by diagram.mjs dots. Record it: node scripts/render.mjs <this page> flow.mp4
+const E = ${JSON.stringify(E)}, dots = [...document.querySelectorAll('.dot')];
+${dotAt.toString()}
+window.film = { seconds: ${seconds}, draw(t) { dots.forEach((d, k) => { const f = dotAt(k, t), e = E[k]; d.setAttribute('cx', e[0] + (e[2] - e[0]) * f); d.setAttribute('cy', e[1] + (e[3] - e[1]) * f) }) } };
+film.draw(0);
+</script>
+`;
+}
+
 // node scripts/diagram.mjs test: the Excalidraw file and the hand look checked end to end in a throwaway folder
 function selfTest() {
   const me = fileURLToPath(import.meta.url), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'diagram-test-')), f = n => path.join(dir, n), read = n => { try { return fs.readFileSync(f(n), 'utf8') } catch { return '' } };
@@ -161,6 +214,20 @@ function selfTest() {
     go('draw', f('spec.json'), '--out', f('flat.svg')); go('draw', f('spec.json'), '--out', f('hand.svg'), '--hand', 'yes'); const h = read('hand.svg'), fl = read('flat.svg');
     T('hand: one group per node, balanced groups, differs from flat', (h.match(/<g data-node=/g) || []).length === 4 && (h.match(/<g[\s>]/g) || []).length === (h.match(/<\/g>/g) || []).length && h !== fl && h.trim().endsWith('</svg>'));
     T('hand: the flat default is unchanged byte for byte', crypto.createHash('sha1').update(fl).digest('hex') === '4750c3f5b1e352bbe0ad8a408e44105a50f53271');
+    // a Mermaid flow as the spec, and dots that travel along the links
+    const mm = 'flowchart LR\n  %% title: How a letter crossed the sea\n  %% highlight: s\n  w[Writer] --> p(Port office)\n  p -->|six weeks| s{Ship}\n  s -- by hand --> r((Reader)); r --> x[Reply]\n  classDef big fill:#f00\n';
+    let M = null; try { M = mermaid(mm) } catch { }
+    T('mermaid: boxes, round and diamond nodes, both ways of writing a link label, two statements on a line, style lines ignored', !!M && M.nodes.map(n => n.id + ':' + n.label).join() === 'w:Writer,p:Port office,s:Ship,r:Reader,x:Reply' && JSON.stringify(M.links) === JSON.stringify([['w', 'p'], ['p', 's', 'six weeks'], ['s', 'r', 'by hand'], ['r', 'x']]) && M.title === 'How a letter crossed the sea' && M.highlight === 's' && M.type === 'flow');
+    T('mermaid: a ring is drawn as a cycle, a branching one as a tree', (() => { try { return mermaid('graph TD\n a --> b --> c --> a\n %% highlight: a').type === 'cycle' && mermaid('graph TD\n a --> b\n a --> c\n %% highlight: a').type === 'tree' } catch { return false } })());
+    T('mermaid: planted fault, a line it cannot read is refused with its line number', (() => { try { mermaid('flowchart LR\n a --> b\n a ~~> c\n'); return false } catch (e) { return /line 3/.test(e.message) } })());
+    fs.writeFileSync(f('flow.mmd'), mm); const dm = go('draw', f('flow.mmd'), '--out', f('mm.svg')); T('mermaid: a .mmd file is drawn like a spec', dm.status === 0 && (read('mm.svg').match(/<rect /g) || []).length === 6 && /six weeks/.test(read('mm.svg')));
+    fs.writeFileSync(f('nohi.mmd'), 'flowchart LR\n a --> b\n'); const nh = go('draw', f('nohi.mmd'), '--out', f('nohi.svg')); T('mermaid: no highlight is refused, and the message says how to give one', nh.status === 2 && /%% highlight/.test(nh.stderr) && !fs.existsSync(f('nohi.svg')));
+    fs.writeFileSync(f('long.json'), JSON.stringify({ ...spec, links: [['w', 'p'], ['p', 's', 'six long weeks at sea'], ['s', 'r']] })); const ll = go('draw', f('long.json'), '--out', f('long.svg'));
+    T('a link label too long for the gap between its boxes is refused (found by looking: it was drawn behind the boxes)', ll.status === 2 && /six long weeks at sea.*(covers|behind|runs into)/.test(ll.stderr) && !fs.existsSync(f('long.svg')));
+    const dd = go('dots', f('flow.mmd'), '--out', f('dots.html'), '--seconds', '8'), page = read('dots.html');
+    T('dots: a film page with one travelling dot per link, moved by the same code that is tested', dd.status === 0 && /window\.film = \{ seconds: 8/.test(page) && (page.match(/<circle class="dot"/g) || []).length === 4 && page.includes(dotAt.toString()));
+    T('dots: a dot runs from 0 to 1 along its link, each link a beat after the one before, and the film loops with no jump', dotAt(0, 0) === 0 && dotAt(0, 0.8) === 0.5 && Math.abs(dotAt(1, 0.4)) < 1e-9 && Math.abs(dotAt(0, 8) - dotAt(0, 0)) < 1e-9 && dotAt(2, 3.3) >= 0 && dotAt(2, 3.3) < 1);
+    const d7 = go('dots', f('flow.mmd'), '--out', f('d7.html'), '--seconds', '7'); T('dots: a length that would make the loop jump is refused', d7.status === 2 && /1\.6/.test(d7.stderr) && !fs.existsSync(f('d7.html')));
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   console.log(fails ? `${fails} failed` : 'all passed'); return fails ? 1 : 0;
 }
@@ -170,12 +237,15 @@ if (process.argv[1] &&((a, b) => { try { return fs.realpathSync(path.resolve(a))
     const a = process.argv.slice(2), o = {}, pos = [];
     for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; else pos.push(a[i]);
     const [cmd, file] = pos; if (cmd === 'test') process.exit(selfTest());
-    if (!['draw', 'reveal', 'excalidraw'].includes(cmd) || !file || !o.out) throw Error('node scripts/diagram.mjs draw spec.json --out frame.svg [--hand yes] | excalidraw spec.json --out diagram.excalidraw | reveal spec.json --words words.json --out <folder> | test');
-    const spec = JSON.parse(fs.readFileSync(file, 'utf8')), [W, H] = String(o.size || '1920x1080').split('x').map(Number), hand = /^(yes|true|1)$/i.test(String(o.hand ?? 'no'));
-    const probs = check(spec); let P = null; if (!probs.length) { P = layout(spec, W, H); probs.push(...overlaps(P, W, H)) }
+    if (!['draw', 'reveal', 'excalidraw', 'dots'].includes(cmd) || !file || !o.out) throw Error('node scripts/diagram.mjs draw spec.json|flow.mmd --out frame.svg [--hand yes] | dots spec.json|flow.mmd --out film.html [--seconds 8] | excalidraw spec.json --out diagram.excalidraw | reveal spec.json --words words.json --out <folder> | test');
+    const mmd = /\.(mmd|mermaid)$/i.test(file), spec = mmd ? mermaid(fs.readFileSync(file, 'utf8')) : JSON.parse(fs.readFileSync(file, 'utf8')), [W, H] = String(o.size || '1920x1080').split('x').map(Number), hand = /^(yes|true|1)$/i.test(String(o.hand ?? 'no'));
+    const probs = check(spec); let P = null; if (!probs.length) { P = layout(spec, W, H); probs.push(...overlaps(P, W, H), ...labelClash(spec, P)) }
+    if (mmd) probs.forEach((p, i) => { if (/^one highlight/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% highlight: <node id>)' });
+    if (cmd === 'dots' && !probs.length) { const sec = o.seconds === undefined ? 8 : +o.seconds; if (!(sec >= 1.6) || Math.abs(sec / 1.6 - Math.round(sec / 1.6)) > 1e-6) probs.push(`--seconds ${o.seconds}: a dot's trip takes 1.6 s, so the film loops with no jump only at 1.6, 3.2, 4.8, 6.4, 8 ... seconds`) }
     if (probs.length) { console.error(`Not drawn: ${probs.length} problem(s)\n${probs.map(p => '  - ' + p).join('\n')}`); process.exit(2) }
     if (cmd === 'excalidraw') { const X = excalidraw(spec, P, W, H), k = t => X.elements.filter(e => e.type === t).length; fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, JSON.stringify(X, null, 2) + '\n');
       console.log(`Wrote ${o.out}: ${k('rectangle')} shapes, ${k('arrow')} arrows, ${k('text')} texts. Open it at excalidraw.com (free, no account) to adjust, export a PNG, then drawon.mjs render draws it on.`); process.exit(0) }
+    if (cmd === 'dots') { const sec = o.seconds === undefined ? 8 : +o.seconds; fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, dotsPage(spec, P, W, H, sec, hand)); console.log(`Wrote ${o.out}: ${spec.nodes.length} nodes, a dot travelling along each of ${(spec.links || []).length} links, ${sec} s, loops with no jump.\nRecord it: node scripts/render.mjs "${o.out}" flow.mp4 --shape ${W >= H ? '16:9' : '9:16'}`); process.exit(0) }
     if (cmd === 'draw') { fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, svg(spec, P, W, H, null, hand)); console.log(`Drew ${o.out}${hand ? ' (hand-drawn)' : ''}: ${spec.nodes.length} nodes, ${(spec.links || []).length} links, highlight "${[].concat(spec.highlight)[0]}". Look at it at the size it will play before it goes in the edit.`); process.exit(0) }
     if (!o.words) throw Error('reveal needs --words words.json (captime.mjs or whisper word times)');
     const T = times(spec, JSON.parse(fs.readFileSync(o.words, 'utf8'))), last = Math.max(0, ...T.map(x => x.t ?? 0));

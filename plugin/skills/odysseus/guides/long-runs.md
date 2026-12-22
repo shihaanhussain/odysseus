@@ -54,4 +54,6 @@ Every `agents.mjs go` rewrites `<project>/card.md`, and every loop run, report, 
 - **Waiting on:** the maker for what, or nothing.
 - **Lease:** who holds what until when, read live each time the card is shown.
 
+**A safe moment to compact.** Right after a maker stop is approved, the stage, its gate and the next command are in the files, so the chat can be compacted or a fresh one started with nothing lost: `recap.mjs` puts the card back by itself when the chat starts again. In the middle of a stage is the wrong moment: what was tried and refused lives only in the chat. Idea from compact-adviser (kunchenguid, MIT).
+
 `wake.mjs` prints each project's card before its next step, and the card of any loop that waits on the agent or the maker. `agents.mjs brief` prints the card above the task. `guard.mjs card <folder> [--loop <name>]` shows one. A fresh chat reads the card and goes on; it does not need the old chat.
