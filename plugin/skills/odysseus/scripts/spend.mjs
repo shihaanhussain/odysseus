@@ -5,6 +5,9 @@
 //   node scripts/spend.mjs <project> --check 140 [--unit credits]         before a paid call: ok, or over the cap (exit 2)
 //   node scripts/spend.mjs <project> --add 140 --tool "Kling 720p" --what "shot 3" [--unit credits] [--quoted 120]   after it, log it
 //                                      (--quoted: the price told to the maker; a miss over 20% is said out loud)
+//   node scripts/spend.mjs <project> --failed timeout|refused|error|bad|charged --tool "Kling 720p" --what "shot 3" [--why "..."] [--json]
+//                                      a paid step failed: the next steps in order (look, log, ask, retake only after a yes);
+//                                      the third failed try of one --what says change the shot. Kept in project.json (failed).
 //   node scripts/spend.mjs <project>                                      every spend, totals and what is left
 //   node scripts/spend.mjs --price "seedance 720p"                        what that tool really cost before, across every project
 //   node scripts/spend.mjs test
@@ -28,6 +31,22 @@ export function verdict(p, amount, unit) {
     : [true, `OK: ${spent} ${unit} spent so far, this ${amount} brings it to ${spent + amount} of ${cap} (${cap - spent - amount} left). Still quote it to the maker and wait for a yes.`];
 }
 
+// a paid step that failed (idea: vibeframe's recovery field; own code): the next steps in order, each an action a script can read and
+// a reason a person can. Nothing here spends: a retake always waits for the price and the maker's yes.
+const KINDS = {
+  timeout: ['unknown', [['look', 'open the tool\'s own history or library: the job often finished after the wait ran out'], ['wait', 'if it is still running there, wait for it; do not send it again, a second send pays twice'], ['log', 'if it was charged, log it: spend.mjs <project> --add'], ['ask', 'tell the maker what the history shows before anything is sent again']]],
+  refused: ['usually not', [['change-prompt', 'the tool refused the prompt: change what it objected to; the same prompt is never sent again as it was'], ['look', 'check the balance: most tools do not charge a refusal, some do'], ['ask', 'tell the maker what was refused and what the changed prompt says']]],
+  error: ['unknown', [['look', 'check the tool\'s history and balance: an error can still have charged'], ['log', 'if it was charged, log it: spend.mjs <project> --add'], ['ask', 'tell the maker; one more try of the same call needs the price told again and a yes']]],
+  bad: ['yes', [['log', 'the result is wrong but it was paid: spend.mjs <project> --add'], ['keep', 'keep the file and say what is wrong with it (the good two seconds may still be used)'], ['retake', 'another take of the same shot', 'price told, then the maker\'s yes']]],
+  charged: ['yes', [['log', 'charged with nothing to show: spend.mjs <project> --add'], ['look', 'look for the file in the tool\'s history or library before calling it lost'], ['ask', 'tell the maker: only the maker asks the tool for a refund']]],
+};
+export function recover(kind, tries) {
+  const k = KINDS[kind]; if (!k) return null;
+  let next = k[1].map(([action, why, needs]) => ({ action, why, ...(needs ? { needs } : {}) }));
+  if (tries >= 3) next = [...next.filter(x => x.action !== 'retake' && x.action !== 'change-prompt'), { action: 'change-shot', why: tries + ' failed tries of this step: change the shot (go wider, another angle, hide what keeps breaking) or the tool; the same idea is not tried again' }];
+  return { kind, tries, charged: k[0], ask: true, next };
+}
+
 // a quote that missed: the sentence to say, or '' when it was within 20%
 export const miss = (quoted, actual) => !(quoted > 0) || Math.abs(actual - quoted) / quoted <= 0.2 ? ''
   : `The quote was ${quoted}, the real price ${actual} (${actual > quoted ? '+' : ''}${Math.round((actual - quoted) / quoted * 100)}%). Tell the maker, and quote from spend.mjs --price next time.`;
@@ -47,6 +66,14 @@ if (pos[0] === 'test') {
   ok(miss(4300, 8640).includes('+101%') && miss(4300, 4160) === '' && miss(0, 50) === '', 'a quote that missed by more than 20% is said');
   const rows = [{ tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 1080p', unit: 'credits', amount: 8640 }, { tool: 'Kling 720p', unit: 'credits', amount: 140 }];
   const pr = prices(rows, 'seedance 720p'); ok(pr.length === 1 && pr[0][2] === 2 && pr[0][4] === 4160, 'past prices match every word asked');
+  // a paid step that failed: what to do next, as steps a script can read
+  const t1 = recover('timeout', 1), b1 = recover('bad', 1), b3 = recover('bad', 3), rf = recover('refused', 1);
+  ok(t1.next[0].action === 'look' && !t1.next.some(x => x.action === 'retry') && t1.ask === true, 'planted fault: a timed-out paid call is never sent again before its history is looked at (a second send pays twice)');
+  ok(b1.next[0].action === 'log' && b1.next.some(x => x.action === 'retake' && x.needs === 'price told, then the maker\'s yes'), 'a bad result was still paid: log it, and a retake waits for the price and the yes');
+  ok(b3.next.some(x => x.action === 'change-shot') && !b3.next.some(x => x.action === 'retake'), 'planted fault: the third failed try of one shot changes the shot, never a fourth take of the same');
+  ok(rf.next[0].action === 'change-prompt' && rf.charged === 'usually not', 'a refused prompt is changed, never sent again as it was');
+  ok(recover('weird', 1) === null, 'an unknown kind of failure is asked about, not guessed');
+  ok(recover('error', 1).next.every(x => x.action && x.why), 'good case: every step has an action and a reason');
   console.log('spend self-test: ok'); process.exit(0);
 }
 if (str('price')) {
@@ -65,5 +92,13 @@ if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), wha
   if (row.tool) try { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.appendFileSync(LEDGER, JSON.stringify({ ...row, project: path.basename(path.resolve(d)) }) + '\n') } catch { }   // the price memory; a read-only brain only loses the memory
   const t = totals(p)[unit], cap = (p.caps || {})[unit], m = miss(row.quoted, row.amount);
   console.log(`Logged ${num('add')} ${unit}${str('tool') ? ' on ' + str('tool') : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${m ? '\n' + m : ''}`); process.exit(0); }
+if (str('failed')) {
+  const kind = str('failed'), what = str('what'), tries = (p.failed || []).filter(x => x.what === what && what).length + 1, r = recover(kind, tries);
+  if (!r) { console.error('What kind of failure? --failed timeout | refused | error | bad | charged  (timeout: no answer came; refused: the tool rejected the prompt; error: the tool broke; bad: a file came but it is wrong; charged: paid, no file)'); process.exit(1); }
+  const row = { ...r, tool: str('tool'), what, why: str('why'), date: new Date().toISOString().slice(0, 10) }; p.failed = [...(p.failed || []), row]; save();
+  if (o.json) console.log(JSON.stringify(row, null, 1));
+  else console.log(`Failed paid step${row.tool ? ' on ' + row.tool : ''}${what ? ' (' + what + ')' : ''}: ${kind}, try ${tries}. Charged: ${r.charged}.\n` + r.next.map((x, i) => `  ${i + 1}. ${x.action}: ${x.why}${x.needs ? ' (needs: ' + x.needs + ')' : ''}`).join('\n') + '\nNothing is sent again until the maker has heard this.');
+  process.exit(0);
+}
 const T = totals(p);
 console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what ? ': ' + x.what : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${(p.caps || {})[u] !== undefined ? ` of ${p.caps[u]} (${p.caps[u] - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);

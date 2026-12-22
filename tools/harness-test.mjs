@@ -3044,6 +3044,12 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
   q = read([w('bronzearrivesNDS', 0.4)]); T('ocr: joined junk is still refused', () => q.code === 2 && /bronzearrivesnds/.test(q.t));
 }
 run('ads: brand off a public page, sign-ins refused, stock-list ads, one-change variants, public Ad Library, two-order bracket, consent gate', /ads self-test: ok/, S('ads.mjs'), 'test');
+run('score keep: a fix is kept only when a number moved, a changed threshold is refused, three tries with no gain stop', /score self-test: ok/, S('score.mjs'), 'test');
+run('taste agree: the critic against the maker, a proven generous lean tightens the gate, a harsh one never loosens it', /taste self-test: ok/, S('taste.mjs'), 'test');
+run('notes page: marks on the frame are cleaned, drawn on the picture and kept with the note', /notes self-test: ok/, S('notes.mjs'), 'test');
+run('coldread panel: five viewers, shuffled order, a split vote, a missing viewer and copied answers refused, a misleading option cannot win', /coldread self-test: ok/, S('coldread.mjs'), 'test');
+run('brain: memory, lessons, and a planted instruction from outside is not stored while the maker\'s words are', /brain self-test: ok/, S('brain.mjs'), 'test');
+run('spend: caps, price memory, and the next steps after a failed paid step', /spend self-test: ok/, S('spend.mjs'), 'test');
 run('adspend: cut, tired, keep from an export, a real winner or not, a dry-run plan, no network in the code', /adspend self-test: ok/, S('adspend.mjs'), 'test');
 run('adsets: main picture on white checked, listing set, carousel cards, app-store slots', /adsets self-test: ok/, S('adsets.mjs'), 'test');
 run('routing: "make ads for every car in my dealer inventory" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'make ads for every car in my dealer inventory');

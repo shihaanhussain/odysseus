@@ -193,7 +193,7 @@ For the maker's own face, give their photo as the reference and never describe t
 
 ### Packaging lab
 
-For each idea: five titles from the formulas the niche teardown found (never a copied title), each under 60 characters, scored 1 to 5 on curiosity, clarity and honesty; keep the best three. Then two thumbnail concepts: what is on screen, how many words, where the face looks, which one colour pops. Title and thumbnail tell one story together and never repeat each other.
+For each idea: five titles from the formulas the niche teardown found (never a copied title), each under 60 characters, scored 1 to 5 on curiosity, clarity and honesty; keep the best three. Then two thumbnail concepts: what is on screen, how many words, where the face looks, which one colour pops. Title and thumbnail tell one story together and never repeat each other. To choose between the best few, ask a panel: `coldread.mjs panel titles.txt --audience "..."` writes five briefs, one per kind of viewer (the commuter, the expert, the newcomer, the skeptic, the teenager), each with the options in another order and each for its own fresh subagent; `coldread.mjs panelcheck titles.txt` counts the vote. It refuses a split vote, a missing viewer and two answers in the same words, and an option two viewers call misleading cannot win. Lines can be titles, thumbnail words, hooks or picture paths. The maker still chooses.
 
 ### No slop in titles
 

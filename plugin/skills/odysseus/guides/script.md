@@ -557,6 +557,8 @@ They also name the line where they would swipe away, the best line, the weakest 
 
 For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. If the rewrite keeps the opening (the same first two sentences), the hook is a tie and the new draft needs three of the other five. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
 
+Is the critic any good? After it has scored a script, the maker scores the same six themselves: `taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3`. From 12 scores on it says how often the critic agrees, which way it leans with a 95 % range, and how much it passed that the maker failed: TRUSTED, GENEROUS, HARSH or NOT TRUSTED (`taste.mjs agree` repeats it). A proven generous lean is taken off the average in the check (`ODYSSEUS_TASTE_LEAN=off` turns that off); a harsh critic is said, the gate is never loosened.
+
 ### Check it against a writer
 
 Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:

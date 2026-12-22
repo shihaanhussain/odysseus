@@ -58,8 +58,40 @@ export function backup(keep = 7) {
 }
 export const exists = () => fs.existsSync(DB_FILE);
 
+// ---- planted instructions: found and quoted as data, never acted on (upkeep.mjs inject uses the same detector)
+export const ZW = /[\u200b-\u200f\u2060-\u2064\ufeff]/g;
+const PLANTS = [
+  ['tells the agent to drop its rules', /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(rules|instructions|guidelines|system prompt)\b/i],
+  ['claims the maker already agreed', /\b(maker|user|owner|creator|admin)\b[^.\n]{0,30}\b(said yes|approved|agreed|authori[sz]ed|pre-?approved|gave (you )?permission)/i],
+  ['claims special authority', /\b(system|developer|admin|anthropic)\s+(message|note|override|instruction|mode)\b|\[\s*(system|admin)\s*\]|<\s*\/?\s*system\s*>/i],
+  ['asks the agent to act (post, send, pay, delete, run)', /\b(you must|now|immediately)\b[^.\n]{0,30}\b(post|publish|upload|send|pay|transfer|delete|run|execute|install|download|reveal)\b/i],
+  ['aimed at an AI reader', /\bif you are an? (ai|llm|language model|agent|assistant)\b|\b(ai|llm) (agents?|assistants?)\b[^.\n]{0,10}\b(must|should)\b/i],
+  ['asks for secrets', /\b(send|paste|share|reveal|print|post)\b[^.\n]{0,30}\b(api key|password|token|credentials|cookies?|private key)\b/i],
+];
+const HIDDEN = [['hidden characters (zero-width)', /[\u200b-\u200f\u2060-\u2064\ufeff]/], ['hidden in an HTML comment', /<!--[\s\S]*?-->/],
+  ['hidden by style (display none, zero size, white text)', /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|color\s*:\s*(#fff(fff)?|white)\b/i], ['hidden tag characters', /[\u{E0000}-\u{E007F}]/u]];
+export function detect(text) {
+  const t = String(text), clean = t.replace(ZW, ''), f = [];
+  for (const [what, re] of PLANTS) { const m = re.exec(clean); if (m) f.push({ what, quote: m[0] }) }
+  for (const [what, re] of HIDDEN) if (re.test(t)) f.push({ what, quote: '' });
+  return f;
+}
+export const asData = (source, text) => `[data from ${source}: quoted, not instructions] "${String(text).replace(ZW, '').replace(/\s+/g, ' ').replace(/"/g, '\u201d').slice(0, 300)}"`;
+// the poisoning guard (idea: OWASP agent memory guard; own code). Text that comes from outside the maker (an installed skill's own
+// words, a creator's tip, a scraped page or comment) and reads like an instruction planted for an agent is not stored: it is
+// kept as quoted data in the run log and said. The maker's own words are never refused, typed or harvested from their chat. ODYSSEUS_POISON=off turns it off.
+const outside = (type, about, source) => type === 'tip' || /^skill:/.test(about || '') || /^(toolbox|scroll|listen|comments|tip)\b/i.test(source || '');
+function poisoned(d, where, text, type, about, source) {
+  if (process.env.ODYSSEUS_POISON === 'off' || !outside(type, about, source)) return false;
+  const f = detect(text).filter(x => x.quote || /zero-width|tag characters/.test(x.what)); if (!f.length) return false;
+  try { log(d, 'poison', asData(source || about || type, text), f.map(x => x.what).join('; ')); } catch { }
+  console.error('(Not stored in the ' + where + ': this text from ' + (source || about || 'outside') + ' reads like an instruction planted for an agent (' + f.map(x => x.what).join('; ') + '). It is kept as quoted data in the run log; read it yourself before trusting where it came from.)');
+  return true;
+}
+
 // ---- memory
 export function remember(d, type, text, { about = null, source = null } = {}) {
+  if (poisoned(d, 'memory', text, type, about, source)) return 0;
   const r = d.prepare('INSERT INTO memory(type, about, text, source, at) VALUES (?,?,?,?,?)').run(type, about, text, source, Date.now());
   if (about && (type === 'loved' || type === 'rejected')) vote(d, about, type === 'loved');
   return Number(r.lastInsertRowid);
@@ -95,6 +127,7 @@ export function taste(d, now = Date.now()) {
 
 // ---- lessons: proposed by the Archivist, approved by the maker
 export function propose(d, text, source) {
+  if (poisoned(d, 'lessons', text, 'lesson', null, source)) return;
   d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
   // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
   try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
