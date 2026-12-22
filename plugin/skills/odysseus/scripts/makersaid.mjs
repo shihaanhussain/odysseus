@@ -104,13 +104,14 @@ export function find(quote, { since = 0, folder = process.cwd() } = {}) {
 // this same command without --maker-said, for the maker to type themselves where the chat cannot be read (another assistant, or Claude run
 // by a program). Quoted for PowerShell and bash (PowerShell also reads curly quotes as quotes): nothing in it can run as a command
 const quoted = s => /^[\w./:=,@+-]+$/.test(s) ? s : /[$`"!%\r\n\u2018-\u201f]/.test(s) ? "'" + s.replace(/['"\u2018-\u201f]/g, '\u02bc') + "'" : '"' + s + '"';
-export function terminalHelp() {
+function terminalHelp() {
   const a = process.argv.slice(2), i = a.indexOf('--maker-said'); if (i >= 0) a.splice(i, a[i + 1] === undefined || a[i + 1].startsWith('--') ? 1 : 2);
   return `If this is not a normal Claude Code chat (another assistant, or Claude started by a program), their yes cannot be read here, and an assistant's word never counts. The maker opens a terminal, types this, and then their yes when it asks:\n  cd ${quoted(process.cwd())}\n  node ${[path.resolve(process.argv[1]), ...a].map(quoted).join(' ')}`;
 }
 
-// the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none.
-export function needYes(quote, what, { since = 0, folder } = {}) {
+// the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none. chatOnly: the caller
+// always passes a quote and takes no terminal yes (a check passed by hand, a second opinion from a person), so the refusal offers none
+export function needYes(quote, what, { since = 0, folder, chatOnly = false } = {}) {
   if ((!quote || quote === true) && process.stdin.isTTY) {
     process.stdout.write(`${what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
@@ -119,7 +120,7 @@ export function needYes(quote, what, { since = 0, folder } = {}) {
   }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
   const r = find(quote, { since, folder });
-  if (!r.row) { console.error(`Refused: ${r.why}.\n${terminalHelp()}`); process.exit(2); }
+  if (!r.row) { console.error(`Refused: ${r.why}.${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
   return { said: String(quote), at: r.row.at, chat: r.row.chat };
 }
 

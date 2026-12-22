@@ -284,8 +284,7 @@ function secondFrom(d, k, sf, page, w) {
     console.error(`The critic's record names ${run.tool} session ${run.session || '(none)'}, but ${run.tool}'s own session log does not hold that review: run the critic again (node scripts/critic.mjs run ${k} ${d}). A record with no session behind it is not a second opinion.`); return null;
   }
   const by = (page.match(/^By:\s*(\S.*)$/m) || [])[1];
-  if (by) { const said = o['maker-said'], names = s => String(s).toLowerCase().includes(by.trim().toLowerCase());
-    if (said && said !== true ? names(said) : process.stdin.isTTY) { const y = needYes(said, `The second opinion is by ${by.trim()}: say yes with their name in it.`, { since: w.reviewed - 1000, folder: d }); if (names(y.said)) return { by: by.trim(), person: true, makerSaid: y }; }
+  if (by) { const said = o['maker-said']; if (said && said !== true && String(said).toLowerCase().includes(by.trim().toLowerCase())) { const y = needYes(said, '', { since: w.reviewed - 1000, folder: d, chatOnly: true }); return { by: by.trim(), person: true, makerSaid: y }; }
     console.error(`The second opinion says it is by ${by.trim()}, a person: that counts only on the maker's own words naming them (--maker-said "<their words, with ${by.trim()}'s name>"), since anyone can type a By: line.`); return null; }
   console.error(runs.length ? `watchdog/${k}-second.md is not the page critic.mjs run wrote${film ? ', or the film changed since' : ''}: run the critic again (node scripts/critic.mjs run ${k} ${d}). A hand-edited or hand-written verdict is the first reviewer agreeing with themselves.` : `No critic run is recorded for ${k}: the second opinion comes from node scripts/critic.mjs run ${k} ${d} (another model), or from a person the maker names ("By: <name>" and --maker-said with their name). A hand-written "Signed:" line is not one.`);
   return null;
