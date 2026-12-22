@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url'; import { say, fixtureSkill } from './maker-says.mjs';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import { say, fixtureSkill } from './maker-says.mjs';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 const sourceSkill = fileURLToPath(new URL('../plugin/skills/odysseus', import.meta.url));
 fixtureSkill(sourceSkill, skill);
@@ -36,6 +36,17 @@ judge('short voiced shot leaves no inked sheet', r => r.q.status === 1 && /shot 
   [S('sheet.mjs'), 'inked-stop-motion', '--lines', 'ink-lines.txt', '--words', 'ink-words.json', '--json', 'ink.json']);
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 { const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', sourceSkill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0 && /^F8: 42 assertions, all passed$/m.test(q.stdout) && (q.stdout.match(/^ok   /gm) || []).length === 42; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
+{ // Studio: on a Windows CI runner the test browser is named here; elsewhere on Windows the test asks for CHROME, so it never opens the maker's own browser
+  const had = process.env.CHROME; if (process.env.CI && process.platform === 'win32' && !had) process.env.CHROME = (await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url).href)).findBrowser() || '';
+  run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
+  if (had === undefined) delete process.env.CHROME;
+  // a yes pressed on the Studio page needs the same proof as any other (F8): refused until the maker typed the words in the chat
+  const d = path.join(root, 'studio yes'), pj = path.join(d, 'project.json'); fs.mkdirSync(d);
+  fs.writeFileSync(pj, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round1', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
+  const press = ['--input-type=module', '-e', `import { answer } from ${JSON.stringify(pathToFileURL(S('studio.mjs')).href)}; answer(${JSON.stringify(d)}, { stage: 'purpose', id: 'round1', choice: 'approve', text: 'Yes, the Studio round is right.' }); console.log('studio approved')`];
+  refuse('studio: Approve on the page alone approves nothing', /type the same words in the chat/, ...press);
+  say('Yes, the Studio round is right.');
+  judge('studio: the same words typed in the chat approve the stage, and are kept', r => { const p = JSON.parse(fs.readFileSync(pj, 'utf8')); return r.q.status === 0 && /studio approved/.test(r.t) && !!p.approved?.purpose && p.makerWords?.purpose === 'Yes, the Studio round is right.' && !p.makerStop }, press); }
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');

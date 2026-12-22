@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Odysseus Studio** gives the maker a local board, conversation, live stage chart, timeline and animation timing editor. Turn it on once in the intake. A pick never passes a maker stop. See `guides/studio.md`.
+- A lens the maker chose in Studio cannot drop out silently: the camera brief asks for it in the SHOT line with its reason, and `camera.mjs --check` stops until it is there or the maker takes it back with Undo. Every SHOT line gives the reason for its size, angle, lens and move.
+- Studio now fits pictures, linked tries, movable replies and references on one canvas. Rename a try, follow the four production phases, arrange a rough preview or practice timing on a sample jump.
 ## 3.134.0
 
 - **Games: stories with choices, a playtest that remembers, levels checked on their numbers.**

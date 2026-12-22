@@ -6,7 +6,12 @@ const ls = d => { try { return fs.readdirSync(d).sort().reverse().map(x => path.
 // a launcher script can point at a browser that was never installed (as /usr/bin/chromium does in some containers): such a script must answer --version
 const runs = p => { if (win) return true; try { const fd = fs.openSync(p, 'r'), h = Buffer.alloc(2); fs.readSync(fd, h, 0, 2, 0); fs.closeSync(fd); if (h.toString() !== '#!') return true } catch { return true } return spawnSync(p, ['--version'], { stdio: 'ignore', timeout: 15000 }).status === 0 };
 // the first Chrome, Edge or Chromium found: CHROME, the usual places, PATH, then Playwright and Puppeteer downloads
-export function findBrowser() {
+export function findBrowser({ requireChrome = false } = {}) {
+  if (requireChrome) {
+    if (!env.CHROME || !fs.statSync(env.CHROME, { throwIfNoEntry: false })?.isFile())
+      throw Error('Set CHROME to the headless browser executable before running Studio tests.');
+    return env.CHROME;
+  }
   const spots = [env.CHROME, ...[env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean).flatMap(p => [p + '/Google/Chrome/Application/chrome.exe', p + '/Microsoft/Edge/Application/msedge.exe', p + '/Chromium/Application/chrome.exe']),
     ...['/Applications', home + '/Applications'].flatMap(p => [p + '/Google Chrome.app/Contents/MacOS/Google Chrome', p + '/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', p + '/Chromium.app/Contents/MacOS/Chromium']),
     ...(env.PATH || env.Path || '').split(path.delimiter).filter(Boolean).flatMap(p => ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'chrome', 'msedge'].map(n => path.join(p, n + (win ? '.exe' : ''))))];
@@ -57,8 +62,8 @@ export async function open(url, w, h) {
 }
 // any web page (not a film page): init scripts run before the page's own, busy() counts requests still loading,
 // shot(clip) takes a PNG of part of the page. Used by framestudy.mjs capture.
-export async function openPage(url, w, h, { init = [], args: extra = [], features = [] } = {}) {
-  const exe = findBrowser(); if (!exe) throw Error('No browser found. ' + HELP);
+export async function openPage(url, w, h, { init = [], args: extra = [], features = [], requireChrome = false } = {}) {
+  const exe = findBrowser({ requireChrome }); if (!exe) throw Error('No browser found. ' + HELP);
   const loading = new Set(), listen = m => { const id = m.params?.requestId; if (m.method === 'Network.requestWillBeSent') loading.add(id); else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') loading.delete(id) };
   const st = await start(exe, w, h, extra, listen).catch(() => start(exe, w, h, [...extra, '--no-sandbox'], listen)).catch(e => { throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
   const { send, capture, errors, close } = st;

@@ -25,6 +25,7 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
+import { preference, offer, launch } from './studio-store.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -194,6 +195,7 @@ const QUESTIONS = [
   { key: 'level', q: 'Your first video, and will it earn money?', options: ['First video, no money yet', 'First video, it must earn', 'I post often, it earns', 'Pro or client work'], unsure: `${SITE}/money-guide/`, flag: '--level first|good|pro --earns' },
 ];
 if (cmd === 'questions' || cmd === 'ask') {
+  if (!o.light && preference() === undefined) QUESTIONS.push({ key: 'studio', flag: '--studio yes|no', q: offer, options: ['Yes', 'No'], unsure: 'Off unless you say yes. Record with --studio yes or --studio no.' });
   if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/odysseus/examples' } }, null, 1)); process.exit(0); }
   console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
   QUESTIONS.forEach((x, i) => console.log(`${String(i + 1).padStart(2)}. ${x.q}\n    ${x.options.join(' / ')}\n    Not sure? ${x.unsure}\n`));
@@ -236,6 +238,7 @@ if (cmd === 'new') {
   fs.writeFileSync(path.join(d, 'script.txt'), `# One shot per block. See guides/script.md and guides/storyboard.md.\n# [0:00] SEE: what we see  SHOT: MS, eye level, still  AT: place  WHO: person\n# HEAR: the words\n`);
   fs.writeFileSync(path.join(d, 'README.md'), `# ${title}\n\n${p.for}, ${p.shape}, about ${p.seconds} seconds${postShow(p) ? ', post ' + postShow(p) : ''}.\n\nWhere things are: brief.md (the plan page), ideas.txt, facts.md (sources), budget.txt, script.txt (the board script), board/ (shot list, boards, animatic), assets/ (pictures, footage, music: licences in facts.md), make/ (shots, named shot01_v01), edit/, sound/, out/ (exports, thumbnails, captions).\n\nWhat to do next: ${S('project.mjs')} next ${rel(d)}\n`);
   const b = learn(path.dirname(d)), keep = b.lessons.filter(l => l.lift > 0).slice(0, 5), avoid = b.lessons.filter(l => l.lift < 0).slice(0, 3);
+  if (preference(o.studio) === true) launch(d);
   console.log(`Made ${d}${b.withResults ? `\n\nFrom your ${b.withResults} earlier videos with results:${keep.length ? '\n  worked: ' + keep.map(say).join('\n          ') : ''}${avoid.length ? '\n  did worse: ' + avoid.map(say).join('\n             ') : ''}${!keep.length && !avoid.length ? ' nothing stands out yet. Record your picks (project.mjs pick look <slug>) so the next videos can be compared.' : ''}` : ''}\n\n${tokenTips(p, d)}\n\nNext: ${S('project.mjs')} next ${rel(d)}`);
   process.exit(0);
 }
