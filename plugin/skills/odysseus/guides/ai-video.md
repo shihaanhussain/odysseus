@@ -10,7 +10,7 @@ node scripts/blockout.mjs shot01.blockout.json            # grey-box camera move
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · A wall of takes · Levels
 <!-- /contents -->
 
 ## When to use a video model
@@ -418,6 +418,12 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 - No skipped step, impossible grip or object that changes by itself left in: regenerate the shot, or film that insert on a phone with matching framing when it keeps failing. Never hide it with speed.
 - No hype words in prompts. When in doubt about a frame, cut it.
 - The price is stated before every spend.
+
+## A wall of takes
+
+Ten takes of one shot are picked by watching them move, not from stills: a wobble, a pop or a drifting face hides between the frames of a sheet. `node scripts/dailies.mjs wall make/shot04 --out wall.mp4` plays every take at once in numbered cells (a short take plays again); say the numbers to keep. Over 24 takes it writes wall-1.mp4, wall-2.mp4. The takes that survive still go through `dailies.mjs` and the frame audit.
+
+Idea: [Cerzi/videoswarm](https://github.com/Cerzi/videoswarm) (GPL-3.0: the idea only).
 
 ## Levels
 

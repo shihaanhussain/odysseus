@@ -64,11 +64,17 @@ run('see: rolling captions merged, frame budget, pinned seconds, near-identical 
 run('demand: rising, steady and falling readers, the busiest day, ASKED/NICHE/QUIET from search completions', /demand self-test: ok/, S('demand.mjs'), 'test');
 run('channelkit: brand mark fanned out to every platform size, checked', /channelkit self-test: ok/, S('channelkit.mjs'), 'test');
 run('upkeep: lint, leaks masked, injection set flagged, planted-fault bench, release dry run', /upkeep self-test: ok/, S('upkeep.mjs'), 'test');
+if (!spawnSync('ffmpeg', ['-version']).error) run('viz: an audiogram with a waveform lane per voice, drawn in the colour asked for; a missing voice file and a fifth voice refused', /viz self-test: ok/, S('viz.mjs'), 'test');
+run('series: the bible, the budget, and set-ups paid off across episodes (a set-up nobody pays off is refused)', /series self-test: ok/, S('series.mjs'), 'test');
 run('longform: words and time said first, the voice fitted to the asked minutes or stopped with a word count', /longform self-test: ok/, S('longform.mjs'), 'test');
 run('master: one rate, sound as long as the picture, no stream-copy joins, flash cuts, stutter, cadence judder, dead stretches by cut', /master self-test: ok/, S('master.mjs'), 'test');
 run('scrub: location and device tags removed, AI labels kept, C2PA files refused', /scrub self-test: ok/, S('scrub.mjs'), 'test');
 run('framecite: cited times checked against the video and pulled as frames', /framecite self-test: ok/, S('framecite.mjs'), 'test');
-run('listen: search, rising topics, new repos, mentions and imports, offline', /listen self-test: ok/, S('listen.mjs'), 'test');
+run('listen: search, rising topics, new repos, mentions, imports and the maker\'s own RSS and Atom feeds (a title that gives orders stays quoted text), offline', /listen self-test: ok/, S('listen.mjs'), 'test');
+run('campaign: a brief becomes rules code can check and a by-eye list (an order in the brief is only shown); real clips that break a rule are named with what was measured', /campaign self-test: ok/, S('campaign.mjs'), 'test');
+run('loop: the after-release call, and bets made before posting scored after (over-sure, under-sure, honest); a bet after the numbers is refused', /loop self-test: ok/, S('loop.mjs'), 'test');
+run('foley: the cues, a babble voice (one blip a letter, a lift at a question) and a sound placed around the head (the far ear later, quieter)', /foley self-test: ok/, S('foley.mjs'), 'test');
+if (!spawnSync('ffmpeg', ['-version']).error) { run('soundcheck --like: the mix against a reference track band by band; a planted 110 Hz boom is named as too much bass', /soundcheck self-test: ok/, S('soundcheck.mjs'), 'test'); run('dailies wall: every take playing in its own numbered cell, a short take plays again, an empty folder refused', /dailies self-test: ok/, S('dailies.mjs'), 'test'); }
 run('carousel: slides from a script or a finished video at each platform size, checked', /carousel self-test: ok/, S('carousel.mjs'), 'test');
 { const q = spawnSync(process.execPath, [S('carousel.mjs'), 'test'], { cwd: root, encoding: 'utf8', timeout: 240000, env: { ...process.env, ODYSSEUS_NO_DRAWTEXT: '1' } }), ok = q.status === 0 && /carousel self-test: ok/.test(q.stdout); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'carousel: with no drawtext in ffmpeg (Homebrew on a Mac) the text is drawn in the browser instead', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-600)); }
 run('stats: private analytics to a measure CSV, every missing number said so', /stats self-test: ok/, S('stats.mjs'), 'test');
@@ -106,6 +112,21 @@ run('stills: index stills by prompt and find them again', /stills self-test: ok/
   chk('publish: the Chinese platforms each ask for the AI declaration', r.code === 0 && (r.out.match(/AI/g) || []).length >= 4, r.out);
 }
 run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogue allowed', /humanize self-test: ok/, S('humanize.mjs'), 'test');
+{ // a new draft against the script the maker approved: a cut number is refused by the watchdog until it is named
+  const kp = path.join(root, 'kept proj'), sheet = () => { spawnSync(process.execPath, [S('watchdog.mjs'), 'review', 'script', kp], { cwd: root, encoding: 'utf8', timeout: 300000 }); const f = path.join(kp, 'watchdog', 'script.md'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '' };
+  fs.cpSync(path.join(skill, 'examples', 'project-molasses'), kp, { recursive: true }); const sf = path.join(kp, 'script.txt');
+  const t0 = sheet(); console.log(!/humanize\.mjs kept/.test(t0) ? 'ok  ' : (bad++, 'FAIL'), 'kept: a project with no approved script is reviewed as before');
+  fs.copyFileSync(sf, path.join(kp, 'script.approved.txt')); const t1 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t1) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the approved script unchanged passes');
+  fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace('35 miles an hour', 'great speed')); const t2 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t2) && /1 number or name gone/.test(t2) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, a number cut from the approved script is refused by the watchdog');
+  fs.writeFileSync(path.join(kp, 'script.removed.txt'), '35\n'); const t3 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t3) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the same cut named in script.removed.txt passes');
+  // a new fact is not a cut: the watchdog lets it through (facts.mjs --script, in the script stage's own check, asks for its source), and a cut next to it is still refused
+  fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace(/\n*$/, '\nHEAR: They rebuilt the wave with 4 scale models.\n')); const t4 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t4) ? 'ok  ' : (bad++, 'FAIL'), 'kept: a number added after approval goes through the watchdog (a new fact is not a cut)');
+  fs.rmSync(path.join(kp, 'script.removed.txt')); const t5 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t5) && /1 number or name gone/.test(t5) && !/\d+ new\. Put each back/.test(t5) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, the cut is still refused when a new number sits next to it, and the message keeps cuts and new facts apart');
+  // the normal road: script is not a maker stop, so the copy is saved where the maker says yes to the script, at stop 1 (the light gate)
+  const k2 = path.join(root, 'kept road'); fs.cpSync(path.join(skill, 'examples', 'project-molasses'), k2, { recursive: true }); const ap2 = path.join(k2, 'script.approved.txt');
+  const g = spawnSync(process.execPath, [S('agents.mjs'), 'gate', 'light', k2, '--approve', '--force', '--because', 'harness: the maker said yes at stop 1'], { cwd: root, encoding: 'utf8', timeout: 300000 });
+  console.log(g.status === 0 && fs.existsSync(ap2) && fs.readFileSync(ap2, 'utf8') === fs.readFileSync(path.join(k2, 'script.txt'), 'utf8') ? 'ok  ' : (bad++, 'FAIL'), 'kept: the maker\'s yes at stop 1 (the light gate) saves script.approved.txt, with no gate script --approve', g.status === 0 ? '' : (g.stdout + g.stderr).slice(-400));
+}
 { // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
   const td = path.join(root, 'taste test'), sc = path.join(td, 'script.txt'), an = path.join(td, 'taste', 'answers.md');
   fs.mkdirSync(path.join(td, 'taste'), { recursive: true });
@@ -187,7 +208,69 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
   refuse('supers --check: one every half second is too dense', /one every 0\.\d s/, S('multicam.mjs'), 'supers', '--check', 'mc dense.json', '--words', 'mc pills.json');
   run('lookbook check: 15 cuts on the 120 BPM grid sum to exactly 10.00 s', /15 hard cuts[\s\S]*10\.00 s in all/, S('lookbook.mjs'), 'check');
   refuse('lookbook fits: a carried bag does not fit', /does not fit/, S('lookbook.mjs'), 'fits', 'mini', 'crossbody', 'bag');
-  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook'], ['trim the start off without losing quality', 'lossless'], ['let me edit it by hand in OpenCut', 'opencut'], ['open the cut in Shotcut', 'shotcut'], ['make it a CapCut draft', 'capcut'], ['I finish in Premiere', 'appplugin'], ['a vlog from my raw clips', 'vlog'], ['my footage is shaky, stabilise it', 'clipfix'], ['blur out the number plate', 'clipfix'], ['crop the black bars off', 'clipfix']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+  for (const [q, id] of [['make my talking head look multicam', 'multicam'], ['compress the film to under 16 MB for WhatsApp', 'fit-size'], ['a bar chart race of the biggest countries', 'race'], ['make the link preview of my page play as a video', 'og-video'], ['an audiogram for my podcast episode', 'audiogram'], ['turn this mermaid flowchart into an animated diagram with travelling dots', 'flow-dots'], ['add kinetic text', 'supers'], ['collage reel from my video', 'collage'], ['lookbook ad from this product photo', 'lookbook'], ['trim the start off without losing quality', 'lossless'], ['let me edit it by hand in OpenCut', 'opencut'], ['open the cut in Shotcut', 'shotcut'], ['make it a CapCut draft', 'capcut'], ['I finish in Premiere', 'appplugin'], ['a vlog from my raw clips', 'vlog'], ['my footage is shaky, stabilise it', 'clipfix'], ['blur out the number plate', 'clipfix'], ['crop the black bars off', 'clipfix']]) run(`routing: "${q}" reaches ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+  { // a route fires only on the thing's own name (or a plain name for it), never on a mood, a complaint or a common word: 14 routes of the "other" theme
+    const { methodsFor } = await import(new URL('../plugin/skills/odysseus/scripts/ways.mjs', import.meta.url));
+    const REACH = {
+      'fit-size': ['compress the film to under 16 MB for WhatsApp', 'shrink this video file to 8 MB'],
+      'race': ['a bar chart race of the biggest countries', 'make a racing bar chart from this CSV'],
+      'og-video': ['make the link preview of my page play as a video', 'add an og:video tag and clip for my site'],
+      'audiogram': ['an audiogram for my podcast episode', 'a waveform video of my podcast', 'a waveform lane per speaker for my interview'],
+      'flow-dots': ['turn this mermaid flowchart into an animated diagram with travelling dots', 'an animated flowchart of our sign-up'],
+      'sankey': ['a sankey of where my budget goes', 'draw a sankey diagram of my traffic'],
+      'campaign': ['I joined a clipping campaign, check my clips against the brief', 'what are the clipping campaign rules in this brief'],
+      'babble': ['give my cartoon character a babble voice', 'make him talk in animalese'],
+      'place-sound': ['binaural sound for the monster walking behind the viewer', 'an 8D audio version of the footsteps'],
+      'tone-match': ['match my mix to a reference track', 'does my mix sound thin next to a reference track'],
+      'feeds': ['follow these rss feeds for video ideas', 'what is new in my RSS feeds this week'],
+      'takes-wall': ['play all my takes at once to pick one', 'make a wall of takes from this folder'],
+      'letters': ['make each letter of the title bounce in', 'a letter-by-letter animation for the headline'],
+      'bets': ['how accurate are my predictions about my videos', 'what is my Brier score so far'],
+    };
+    const PLAIN = [
+      'plan an ad campaign for my shop', "write the campaign brief for my client's ad", 'here is the campaign brief from the brand, make the ad', 'plan the campaign requirements with my client', 'what are the campaign requirements for a google ads video', 'campaign rules for my giveaway video',
+      'I get paid per view on youtube, how much', 'where does the hero go next', 'my baby babbles in the video', 'add a sound effect on the left click', 'a 3d audio visualizer for my song', 'the reference photo for the face',
+      'my film is dull, how do I fix the story', 'the film is too dull, critique it', 'my film is thin on story', 'the film is harsh on the villain, soften it', 'the voiceover sounds thin, add more facts', 'what should I feed the algorithm',
+      'a brick wall behind the presenter', 'a letter to my future self, read aloud', 'I bet this one does well', 'cut my podcast into a short', 'make my two hour podcast into a reel', 'turn my podcast clip into a short with captions',
+      'a waveform video of my song', 'keep only the voice in my interview, remove the traffic', 'clean my interview so only the voice stays', 'remove the background noise, only the voice of the interview should stay', 'my interview has no video problems, just cut the pauses', 'edit the interview, no picture in picture',
+      'fit 5 tips in under 60 seconds', 'make a video about why hard drives under 100 MB cost so much in 1985', 'the logo is too big for the frame', 'the title is too large for a phone screen', 'keep the film under 3 minutes', 'squeeze the story of Rome into a 40 second short',
+      'compress the script to 90 words', 'what size should my video be for instagram', 'send the film to my client by email', 'make a discord server trailer', 'a horse race documentary', 'make a car race animation',
+      'explain the space race in 60 seconds', 'the arms race between the US and USSR', 'a short about racing pigeons', 'top 10 fastest cars video', 'ranking the best Marvel films', 'how did the population of India change over the years',
+      'bar chart of my sales for a short', 'a marathon race recap reel', 'make a preview of my video', 'a trailer that plays before the film', 'share my video on linkedin', 'write the link in bio text',
+      'animated intro for my website', 'make a thumbnail preview for youtube', 'preview the edit before I approve it', 'share a video with my client for review', 'make a share preview image for my video', 'a moving background loop for my site',
+      'turn my interview into three reels', 'clean the audio of my interview recording', 'interview without a camera operator, how do I film it', 'a documentary about a conversation no camera ever caught', 'add captions to my podcast clip', 'music only, no voiceover, for the podcast intro',
+      'a mermaid swimming under the sea', 'draw a diagram of how a jet engine works', 'animated map with a route', 'connect the dots puzzle video', 'polka dots pattern background', 'explain how blood flows through the heart',
+      'an animated infographic on sleep', 'moving dots on a map of flights', 'a flow chart of my sales process', 'halftone dots style for my poster', 'where did the time go, a video about growing old', 'where does the money go when you buy a coffee',
+      'a video about how the budget of Titanic was spent', 'where my views come from', 'explain inflation', 'a story about where the energy goes when a star dies', 'energy drink ad', 'where did all the bees go',
+      'my ad budget is 200 dollars', 'a short on where the money went in the Enron scandal', 'make 3 clips for my ad campaign', 'clip my podcast into shorts', 'the brand sent a campaign brief, they want a 15 second clip for instagram', 'cut a clip for the new shoe campaign, brief attached',
+      'campaign brief for a video clip of a new perfume', 'a baby babbling video', 'talking animal explainer', 'a robot voice for my character', 'make the character talk with a real voice', 'a video about how babies learn to talk',
+      'bleep out the swearing', 'add a beep when the timer ends', 'a babbling brook ambience', 'pick a voice for the narrator', 'the villain speaks in riddles', 'add sound effects to my short',
+      'the sound comes from the wrong scene', '3d animation of a phone', '3d character with sound', 'the music is too loud behind the voice', 'spatial map of the city', 'a sound logo for my brand',
+      'the dialogue moves too fast', 'surround the hero with enemies', 'explain how 3d audio works in a video', 'make a film like this track of thoughts', 'make a video like that film', 'a track and field reference video',
+      'the script sounds dull', 'match the colour to my reference', 'the plot is thin', 'the film is dull, make it exciting', 'the voiceover sounds thin', 'film sounds harsh, rewrite the title',
+      'a harsh winter documentary', 'make a video for my instagram feed', 'post to my facebook feed', 'make an rss feed for my podcast', 'feed the birds animation', 'a short about feeding sharks',
+      'watch my video and tell me what to fix', 'read my script', 'follow the news about the war', 'watch these videos and copy the style', 'how the RSS paramilitary shaped India, a documentary', 'compare two styles side by side',
+      'a wall of water crashes over the ship', 'before and after side by side', 'make all the clips the same colour', 'play the two songs at once', 'a video wall of tv screens behind the news host', 'pick the best take',
+      'cut all my clips to the beat', 'two people talking on one screen', 'a wall of videos behind the hero in the scene', 'a letter from my grandfather, read aloud', 'every letter she wrote to him, a short film', 'a video teaching each letter of the alphabet',
+      'the letters of Van Gogh documentary', 'write a sales letter', 'big bold title text', 'animate my logo', 'letters fly in the post office scene', 'animate the title word by word',
+      'a kids song where every letter has an animal', 'a video about sports betting', 'how to win a bet', 'predict it before posting is boring', 'calibrate the colours of my monitor', 'how good are my titles',
+      'how good are my thumbnails', 'how accurate are the predictions of Nostradamus', 'call me before you post it', 'explain calibration of a thermometer', 'how accurate were the predictions in Back to the Future', 'ranking over time of my channel videos',
+      'where did the time go, a nostalgic montage', 'each letter of the alphabet for kids', 'a video wall of tv screens in the background', 'how accurate are the predictions in The Simpsons', 'why hard drives under 100 MB cost so much', 'a conversation no camera ever caught',
+      'the mix is muddy', 'the voiceover sounds muddy', 'show where the views go after the click', 'my podcast is audio only, make it a video', 'a thumbnail under 2 MB for youtube', 'my raw video is 900 MB, trim the start',
+      'compress the story into one minute', 'the file is too big for whatsapp', 'keep the hero image under 5 MB', 'a bar race between two bartenders', 'the Christmas number one chart race, explained', 'the link preview of my video looks wrong',
+      'the audiogram at the hearing clinic scares her, a short film', 'the waveform of my interview is clipping, fix it', 'I only have the audio of my podcast', 'a diagram of a mermaid skeleton', 'red dots moving along the coast at dawn', 'the story of Captain Sankey and his steam engine',
+      'the audio is clipping, fix it', 'an ad clip for my Whop community', 'the client sent campaign rules, cut the clip to 20 seconds', "my baby's babbling voice is too quiet, raise it", 'remove the babble of voices in the cafe', 'binaural beats for a sleep video',
+      'my phone recorded spatial audio, turn it to stereo', 'a sound comes from behind the door, build the tension', 'find the tonal balance between funny and sad in my script', 'use this reference track for the mood of the music', 'cut the shots to the reference track', 'I want music that sounds like this track',
+      'submit my rss feed to spotify', 'check my rss feed before the podcast goes live', 'it takes wall paint and patience, a DIY short', 'we shot all the takes at once, cut the best one', 'he spells her name letter by letter, slowly', 'explain each letter of the word SMART',
+      'title drops in on the beat', 'score my predictions for the big fight in a reel', 'he makes a bet before the race, open on that', 'is my hook good or dull', 'the interview is harsh, cut it kinder', 'add captions to every clip',
+      'write three ad hooks for a coffee shop', 'make the music quieter under the voice', 'a calm lofi song for my study video',
+      'squeeze a short out of my 400 MB file', 'make each letter of the name stand for a value', 'I filmed with binaural audio mics', 'a documentary on how a clipping campaign cheated creators',
+    ];
+    const says = (name, ok, got) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' routing: ' + name + (ok ? '' : ', got ' + (got || 'nothing'))) };
+    for (const [id, qs] of Object.entries(REACH)) for (const q of qs) { const g = methodsFor(q).map(m => m.id); says(`"${q}" reaches ${id}`, g.includes(id), g.join('+')) }
+    const wrong = PLAIN.map(q => [q, methodsFor(q).map(m => m.id).filter(id => REACH[id])]).filter(([, g]) => g.length);
+    says(`${PLAIN.length} ordinary maker sentences reach none of the 14 named routes`, PLAIN.length >= 60 && !wrong.length, wrong.map(([q, g]) => `"${q}" -> ${g.join('+')}`).join('; '));
+  }
   for (const q of ['the camera is steady on a tripod', 'a grainy film look', 'add letterbox bars for a cinematic look', 'a proxy war documentary']) run(`routing: "${q}" does not reach clipfix`, /^(?![\s\S]*\[clipfix\])/, S('ways.mjs'), '--ask', q);
   for (const q of ['schedule a YouTube premiere', 'each shot cut lands on the beat', 'without losing the viewer', 'no voiceover, music only', 'CapCut style captions']) run(`routing: "${q}" reaches no editor route`, /No named method/, S('ways.mjs'), '--ask', q);
   { const { methodsFor } = await import(new URL('../plugin/skills/odysseus/scripts/ways.mjs', import.meta.url)); for (const [q, w] of [['make a photo of my grandma speak','photo-talk'],['talking avatar from my photo','photo-talk'],['make the lips match new audio','relip'],['change what he says in this video','relip'],['dub my clip into Spanish','relip'],['put new words on my video clip','relip'],['use my face to control a character','face-drive'],['green screen me over a map','presenter'],['add a BSL signer to my film','signer'],['mouth movements for my blender character','talker'],['make my cartoon character talk','talker'],['a vtuber host','talker'],['make my talking head look multicam','multicam'],['new line of sneakers video',''],['change the background line in my clip',''],['replace the voice in my video with music',''],['a host of problems people talk about',''],['a photo of a mountain',''],['a video about sign painting',''],['trim my clip','']]) { const g = methodsFor(q).map(m => m.id).join('+'); if (g !== w) bad++; console.log((g === w ? 'ok  ' : 'FAIL') + ` routing: "${q}" reaches ${w || 'no method'}` + (g === w ? '' : ', got ' + (g || 'nothing'))) } }
@@ -2199,6 +2282,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const csv = path.join(root, 'sales.csv');
   fs.writeFileSync(csv, 'year,region,sales\n2019,Asia,100\n2019,Europe,80\n2019,"Americas, North",60\n2021,Asia,150\n2021,Europe,85\n2021,"Americas, North",70\n2023,Asia,200\n2023,Europe,90\n2023,"Americas, North",75\n');
   const outDir = path.join(root, 'story');
+  run('datastory test: the story, the race and the sankey (one scale, no flow before its box, a loop refused)', /all passed/, S('datastory.mjs'), 'test');
   run('datastory: writes a story', /finding/i, S('datastory.mjs'), csv, '--out', outDir);
   const story = fs.existsSync(path.join(outDir, 'story.md')) ? fs.readFileSync(path.join(outDir, 'story.md'), 'utf8') : '';
   T('datastory: the biggest region with its exact total and share', () => /Asia/.test(story) && /450/.test(story) && /49\.5\s?%/.test(story));
@@ -2369,7 +2453,27 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     for (const [q, id] of [['export this clip as a gif', 'gif'], ['turn the loop into a GIF for the README', 'gif'], ['add a little handheld shake to the render', 'shake'], ['the camera feels too locked off, make it handheld', 'shake']]) run(`routing: "${q}" names ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
     for (const q of ['a gift box unboxing ad', 'shaky footage from my phone', 'a milkshake ad', 'the camera is steady on a tripod']) run(`routing: "${q}" does not reach shake or gif`, /^(?![\s\S]*\[(shake|gif)\])/, S('ways.mjs'), '--ask', q);
   }
+  run('kit.js letters: every letter sits where the whole word would put it (a kerned pair keeps its gap), an accent stays on its letter, each letter gets its own move', /kit letters ok/, fileURLToPath(new URL('./kit-letters-test.cjs', import.meta.url)), S('kit.js'));
+  run('kit.js spring: rests before its start, overshoots, settles on the target, the same frame twice, and refuses a spring that never settles', /kit spring ok/, '-e', `const fs = require('fs'), vm = require('vm'), file = process.argv[1];
+const ctx = { window: {}, innerWidth: 320, innerHeight: 180, Math, Array, String, Number };
+vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx);
+const K = ctx.window.kit({ getContext: () => ({ setTransform() {}, fillRect() {} }), width: 0, height: 0 }, { fps: 24 });
+const at = s => { K.begin(s, '#fff'); return K.spring(1) }, xs = [...Array(121)].map((_, i) => at(1 + i / 40)), peak = Math.max(...xs);
+const bad = [];
+if (typeof K.spring !== 'function') bad.push('no spring');
+else {
+  if (at(0.5) !== 0 || at(1) !== 0) bad.push('not at rest before its start: ' + at(0.5));
+  if (!(peak > 1.05 && peak < 1.5)) bad.push('no overshoot past the target (peak ' + peak.toFixed(3) + ')');
+  if (Math.abs(xs[120] - 1) > 0.002) bad.push('not settled on the target after 3 s: ' + xs[120]);
+  if (xs.findIndex(x => x >= 1) > 20) bad.push('too slow to reach the target');
+  K.begin(1.4, '#fff'); const a = K.spring(1), b = K.spring(1); K.begin(9, '#fff'); K.begin(1.4, '#fff'); if (a !== b || a !== K.spring(1)) bad.push('a frame drawn alone differs');
+  K.begin(1.2, '#fff'); if (!(K.spring(1, { bounce: 0 }) < 1.0001 && Math.max(...[...Array(200)].map((_, i) => { K.begin(1 + i / 50, '#fff'); return K.spring(1, { bounce: 0 }) })) <= 1.0001)) bad.push('bounce 0 still overshoots');
+  let threw = false; try { K.begin(2, '#fff'); K.spring(1, { bounce: 1.5 }) } catch { threw = true } if (!threw) bad.push('planted fault: a bounce of 1.5 (a spring that never settles) was accepted');
+}
+console.log(bad.length ? 'FAIL ' + bad.join('; ') : 'kit spring ok: overshoots to ' + peak.toFixed(3) + ' and settles'); process.exit(bad.length ? 1 : 0);
+`, S('kit.js'));
   run('lossless: self-test', /ok/, S('lossless.mjs'), 'test');
+  if (!spawnSync(ff, ['-version']).error) { run('export: a copy that fits a size, measured against the source; an impossible size refused; a link preview that loops on its first frame', /export self-test passed/, S('export.mjs'), 'test'); run('viz: an audiogram with a lane per voice in the colour asked for; a missing voice file refused', /viz self-test: ok/, S('viz.mjs'), 'test'); run('colourmatch: a tint the levels miss is refused by its perceptual difference', /colourmatch self-test passed/, S('colourmatch.mjs'), 'test'); }
   if (!spawnSync(ff, ['-version']).error) { // lossless trim and join: a 6 s clip with a keyframe every 2 s
     const LS = S('lossless.mjs'), src = path.join(root, 'keys.mp4'), q = f => (spawnSync(process.env.ODYSSEUS_FFPROBE || 'ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration,width,codec_name', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout || '').trim();
     spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=f=440', '-t', '6', '-c:v', 'libx264', '-g', '48', '-keyint_min', '48', '-sc_threshold', '0', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);

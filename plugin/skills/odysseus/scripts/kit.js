@@ -8,6 +8,9 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
   const ease = { in: u => u * u * u, out: u => 1 - (1 - u) ** 3, both: u => u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, line: u => u };
   const prog = (from, to, e = 'both') => ease[e](clamp((t - from) / (to - from)));   // 0 to 1 between two times
+  // a spring from 0 to 1 starting at a time: overshoots, swings back and settles, worked out from time alone (the exact answer of a
+  // damped spring, no stepping), so any frame can be drawn alone. bounce 0 = no overshoot, 0.35 = a light one, near 1 = wobbly; seconds = one swing
+  const spring = (from, { bounce = .35, seconds = .6 } = {}) => { if (!(bounce >= 0 && bounce < 1) || !(seconds > 0)) throw Error('spring: bounce goes from 0 (no overshoot) to under 1, and seconds is above 0'); const s = t - from; if (s <= 0) return 0; const z = 1 - bounce, w = 2 * Math.PI / seconds; if (z >= 1) return 1 - Math.exp(-w * s) * (1 + w * s); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)) };
   const boil = () => Math.floor(t * fps / (hold * 2));                                  // changes every few frames
   const begin = (time, bg) => { t = time; beat = boil(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = bg; c.fillRect(0, 0, W, H) };
   // a hand-drawn line through points; upTo 0..1 draws it on
@@ -25,6 +28,18 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   const text = (str, x, y, { size = 60, font = 'sans-serif', weight = 600, color = '#111', align = 'center', upTo = 1, rot = 0, alpha = 1 } = {}) => {
     c.save(); c.translate(x, y); c.rotate(rot); c.font = `${weight} ${size}px ${font}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.globalAlpha *= alpha; c.fillStyle = color; const lines = String(str).split('\n'), ws = lines.map(l => c.measureText(l).width); let n = Math.round(lines.join('').length * clamp(upTo));
     lines.forEach((l, k) => { c.fillText(l.slice(0, Math.max(0, n)), align === 'center' ? -ws[k] / 2 : align === 'right' ? -ws[k] : 0, (k - (lines.length - 1) / 2) * size * 1.2); n -= l.length }); c.restore();
+  };
+  // kinetic type: every letter moved on its own, yet sitting exactly where the whole word would put it. A letter's place is the width of
+  // the text up to and including it, less its own width, so kerned pairs (AV, To) keep their gap and an accent stays on its letter.
+  // each(i, n, ch) returns that letter's { dx, dy, rot, scale, alpha }; spaces keep their gap and are not counted. Returns the places.
+  const letters = (str, x, y, { size = 60, font = 'sans-serif', weight = 600, color = '#111', align = 'center' } = {}, each) => {
+    c.save(); c.font = `${weight} ${size}px ${font}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = color;
+    const g = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(String(str))].map(s => s.segment) : Array.from(String(str));
+    const total = c.measureText(g.join('')).width, x0 = align === 'center' ? -total / 2 : align === 'right' ? -total : 0; let pre = '';
+    const out = g.map(ch => { pre += ch; const w = c.measureText(ch).width; return { ch, x: c.measureText(pre).width - w, w } }), ink = out.filter(l => l.ch.trim());
+    ink.forEach((l, i) => { const m = (each && each(i, ink.length, l.ch)) || {}, a = m.alpha ?? 1, k = m.scale ?? 1; if (a <= 0) return;
+      c.save(); c.translate(x + x0 + l.x + l.w / 2 + (m.dx || 0), y + (m.dy || 0)); c.rotate(m.rot || 0); c.scale(k, k); c.globalAlpha *= a; c.fillText(l.ch, -l.w / 2, 0); c.restore() });
+    c.restore(); out.width = total; return out;
   };
   // two-bone limb: joint position from where the end should be
   const bend = (ax, ay, bx, by, l1, l2, side) => { const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - .01) || .01, g = Math.atan2(dy, dx), q = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * side; return [[ax + Math.cos(g + q) * l1, ay + Math.sin(g + q) * l1], [ax + Math.cos(g) * d, ay + Math.sin(g) * d]] };
@@ -61,5 +76,5 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   // read a sheet.json from scripts/sheet.mjs: K.cue(sheet, 'subject') gives that object's current key (act, shot) and u, 0 to 1 of the way to its next key
   const cue = (X, obj) => { const f = t * X.fps, ks = X.shots.flatMap(s => s.keys.filter(k => k.obj === obj).map(k => ({ ...k, shot: s.n }))), i = Math.max(0, ks.findLastIndex(k => k.f <= f)), k = ks[i] || { act: '', f: 0 }, nx = ks[i + 1]; return { act: k.act, shot: k.shot || 0, u: nx ? clamp((f - k.f) / Math.max(1, nx.f - k.f)) : 1 } };
   const cam = (x, y, z, f) => { c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-x, -y); f(); c.restore() };
-  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
+  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, spring, boil, begin, line, ring, box, arrow, text, letters, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
 };

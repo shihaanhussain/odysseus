@@ -156,6 +156,9 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
 - **Sprite sheet import:** set the pivot to the effect's anchor (feet, muzzle, point of impact), use nearest-neighbour filtering with no compression, and play at the sheet's own frame rate. Ready-made pixel effects with acts and Aseprite-style sheets: `guides/tools/pixelfx.md`. From pixelfx (MIT).
 
+- **A generated Minecraft world:** minecraft-citygen (Apache-2.0) fills a world with a city and gdpc (MIT) builds structures in a live world from code; film it as in `guides/capture.md`. Neither is tried here yet.
+
+
 ### Pixel pictures from an image model
 
 From pixelcore (MIT). Words alone pull in the model's average pixel art: soft glows, airbrushed gradients, the wrong pixel size.

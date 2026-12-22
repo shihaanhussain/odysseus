@@ -73,6 +73,17 @@ Give it words. Measured on two English computer voices and four short texts (202
 - **Your own face** can drive it: guides/local-ai.md, "Your own face drives a character".
 - Models packed with Draco, meshopt or KTX2 are refused: export them plain.
 
+## A babble voice
+
+A character can talk without a recording or an AI voice: one short blip for every letter of its line, the way game and cartoon characters babble. `node scripts/foley.mjs babble "Hi there. OK?" --out line.wav` makes it in code (free, nobody's voice, no browser needed).
+
+- **One voice per character.** Pick a `--pitch` (semitones, low for a big character) and a `--speed` and keep both in every line; write them on the character's card.
+- **It follows the writing.** A comma rests, a full stop rests longer, a question lifts at its end. The captions carry the words, so every babbled line needs its caption.
+- **The mouth.** `line.wav.json` holds the time of every letter and whether it is a vowel: open the mouth on each vowel, close it in the rests.
+- Mix it like any voice (`mix.mjs --voice line.wav`). Not for a narrator: a viewer cannot follow 30 seconds of blips.
+
+Built from: the idea of [hakihakii/bibibobo](https://github.com/hakihakii/bibibobo) (MIT); the sound is written fresh.
+
 ## Pitfalls
 
 - A mouth that moves on a dead face. Keep the blinks, looks and head moves on.

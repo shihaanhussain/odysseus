@@ -112,6 +112,7 @@ A campaign is a set of pieces on one idea, run over weeks.
 ```sh
 node scripts/series.mjs check <series>                  # refuses a blank card, a character or place with no approved picture, a shot naming someone not in the bible
 node scripts/series.mjs approve <series> C1 refs/c1-sheet.png   # after the maker's yes on that picture
+node scripts/series.mjs threads <series>                # set-ups and pay-offs: what is planted, paid off, still open
 node scripts/series.mjs budget <series> --have 30000     # clips x price x expected retakes, per episode and in all
 node scripts/series.mjs budget-ok <series>               # the maker said yes to that total
 node scripts/series.mjs episode <series> 1 --out <episode project>   # episode.md: cards word for word, pictures, shots and prompts, the cost
@@ -119,6 +120,7 @@ node scripts/series.mjs episode <series> 1 --out <episode project>   # episode.m
 
 - **The budget comes before episode 1.** `episode` refuses until the maker has seen `budget` and said yes, and again if the bible grows more than a tenth past that yes. Episodes with no shot list yet are priced from the planned ones. Real numbers change the plan: eight 60-second episodes of Seedance 2.5 at 720p with a video reference and two tries a clip come to about half a million credits, so most series mix a few camera-reference shots with cheaper ones (stills with a camera move, a cheaper model, shots held longer).
 - **A card changes in the bible, never in an episode.** Every episode.md is copied out of series.json; a fix made in one episode is lost in the next.
+- **Set-ups and pay-offs.** A thing planted in one episode (a hidden letter, a promise, a running joke) goes in `"threads"`: `{ "id": "T1", "what": "the letter under the till", "planted": 1, "paid": 6 }`, or `"by": 6` (the latest episode), or `"open": "why it stays open"`. `check` refuses a set-up nobody pays off, a pay-off before its set-up and a deadline passed; every episode.md says what to plant, what to pay off and what is still open. No `threads`, no check.
 - **Between episodes** (`guides/series.md`): the last episode's open promise paid in the first 10 s, a recap of 3 s at most, every episode ending on a question, the cast locked, a sound per main character, the running map, covers in one layout, and the quality ladder (1080p clean, 2K acting, 4K directed, IMAX a world) climbed one rung a season.
 - **One project per episode**, made with `loop.mjs next <series> --from <last episode> --as keep`, so characters and world carry over.
 - **Watch the drop between episodes:** if views fall by more than half from one episode to the next, the opening of the series is the problem, not the episode.

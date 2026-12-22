@@ -17,6 +17,8 @@
 5. **Check, then render:** `render_preview` at the moments that matter and look at them (the key still first, as on any route). Save the `.ecproj` inside the write folder. For the film, `renderQueue.add`, the output settings with an explicit path, `renderQueue.render`, then read each queue item's result and errors before calling it done.
 6. **Our checks still run** on the rendered file: `framegate.mjs`, `qc.mjs`, `ocr.mjs` and the watchdog, the same as for any engine; `provenance.mjs record` names the `.ecproj` it came from.
 
+**More effects.** qwertyonek/craft-plugins (MIT, not tried here) adds glow, chromatic aberration and displacement plugins to EffectCraft; ask `list_commands` after installing, never memory.
+
 ## Pitfalls
 
 Layer ids taken from a name; a key placed in layer time on an offset layer; an export reported done without reading the queue's errors; footage outside the read folder (it will not load); a Lottie export that silently drops effects, cameras or sound (read its warnings and keep the `.ecproj` as the master).

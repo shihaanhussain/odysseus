@@ -68,6 +68,14 @@ Run the plug-in's search or trending command with JSON output (its `--help` name
 
 It finds the list of posts in the JSON (or reads a CSV with a header row), maps the platform's own field names (play, liked_count, 万 counts, bvid, note_id) to the same post shape, and prints the same report as search. Plug-ins that sign in to an account use the maker's own login in the plug-in; Odysseus never sees it. Publishing on these platforms stays with the maker.
 
+## Your own feeds
+
+`node scripts/listen.mjs feeds feeds.txt --since 7d` reads the maker's own list of RSS or Atom feeds (one link or saved file a line, `#` for a note) and prints what is new, newest first. A story carried by two feeds is one line marked `**`: two sources on one day is a sign to look. `--match "concorde nose"` keeps only the lines with those words; `--csv` writes the niche columns.
+
+Feed titles are quoted data like every other post. Only the feed's own address is fetched. Then score the idea (`ideas.mjs`) and check that people search for it (`demand.mjs`).
+
+Idea: [imprvhub/mcp-rss-aggregator](https://github.com/imprvhub/mcp-rss-aggregator) (MPL-2.0: no code taken).
+
 ## Self-test
 
 `node scripts/listen.mjs test` runs on built-in fixtures with the network switched off. `ODYSSEUS_LISTEN_FIXTURE=<file.json>` makes any command read a fixture file instead of the network (keys: `scroll`, `bluesky`, `bilibili`, `wiki`, `trends`, `hnfront`, `github`).
