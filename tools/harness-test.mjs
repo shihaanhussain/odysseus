@@ -28,6 +28,7 @@ run('portable: the platform traps CI used to find are caught on any machine', /p
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
 run('studio: stills lane, moved sound cues and the client review page', /studio timeline self-test: ok/, S('studio.mjs'), 'test', 'timeline');
+run('studio: the film tree on a finished film, a bare plan and a half-written project', /studio tree self-test: ok/, S('studio.mjs'), 'test', 'tree');
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');

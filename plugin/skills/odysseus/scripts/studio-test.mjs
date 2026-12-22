@@ -1,4 +1,4 @@
-import { filmTree, layoutTree, credit } from './studio-tree.mjs';
+import { filmTree, credit } from './studio-tree.mjs';
 import { boardShots } from './board-script.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -166,34 +166,6 @@ export async function test() {
       }
       assert.equal(findBrowser({requireChrome:true}),chrome);
     }
-    for(const count of [3,12,27]){
-      const rows=[{center:1,items:[{w:300,h:90,drop:95},{w:780,h:240},{w:280,h:140,drop:95}]}];
-      for(let i=0;i<count;i+=6){
-        const items=Array.from({length:Math.min(6,count-i)},(_,j)=>({
-          w:[235,550,1080,1570][(i+j)%4],h:[200,1200,435,800,290][(i+j)%5],shot:i+j+1
-        }));
-        rows.push({items,collect:true,rise:210});
-      }
-      rows.push({items:[{w:1750,h:1050}],collect:true});
-      const {boxes,edges,radius,height}=layoutTree(rows);
-      assert.equal(boxes.filter(b=>b.shot).length,count);
-      assert.equal(boxes[1].x,0);
-      assert.equal(boxes.at(-1).x,0);
-      for(const [i,a] of boxes.entries()){
-        assert(Math.abs(a.x)+a.w/2<=radius&&a.y>=0&&a.y+a.h<=height);
-        for(const b of boxes.slice(i+1))assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2||a.y+a.h<=b.y||b.y+b.h<=a.y,'overlapping tree nodes');
-        for(const e of edges){
-          // The cubic stays inside the rectangle spanned by its endpoints.
-          assert(Math.max(e.x,e.u)<=a.x-a.w/2||Math.min(e.x,e.u)>=a.x+a.w/2||e.v<=a.y||e.y>=a.y+a.h,'curve through a node');
-          for(const [x,y,v] of [[e.x,e.start,e.y],[e.u,e.v,e.end]])if(y!=null&&v!=null){
-            assert(Math.abs(x-a.x)>=a.w/2||v<=a.y||y>=a.y+a.h,'stem through a node');
-          }
-        }
-      }
-    }
-    ok('tree layout at 3, 12 and 27 shots, mixed heights, clear curves and stems');
-    const pathRows=[false,false,true,false].map(yes=>({items:[{w:120,h:60,yes}]}));
-    assert.deepEqual(layoutTree(pathRows).edges.map(e=>!!e.heavy),[true,true,true,true,false,false]);
     const rejection={state:'Rejected',reason:'The code-drawn people looked bad.',who:'agent',author:'Zeus'};
     const scriptText='[1] SHOT: 24mm SEE: Station\n[0:04] [Arrival] SEE: Train HEAR: Here\nSHOT: 85 mm';
     const projectTree=(board='',look='')=>filmTree([{k:'camera'}],{picks:{look}},[],
@@ -225,7 +197,7 @@ export async function test() {
     assert.equal(credit({by:'Reviewer'}).name,'Reviewer');
     const sentBack=filmTree([{k:'script'}],{watchdog:{script:{verdict:'sent back',notes:'Revise'}}},[],()=>'',()=>{});
     assert.equal(credit(sentBack.nodes.script.redoBy).style,'attribution');
-    ok('agent rejection stays navy, maker and unknown credits, continuous accepted path');
+    ok('agent rejection stays navy, maker and unknown credits');
     fs.mkdirSync(root);
     const notes=JSON.stringify({idea:'Test',script:'Words',shots:[{n:1,see:'Move'}],waiting:'v3.png',approved:true});
     const imported=filmTree([],{},[{name:'v3.png',kind:'image'}],name=>name==='film-notes.json'?notes:'',()=>{});

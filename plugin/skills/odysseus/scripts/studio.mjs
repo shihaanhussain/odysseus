@@ -2,7 +2,8 @@
 // node scripts/studio.mjs open|wait|say <folder> | test. See guides/studio.md.
 import { optics, lensFields, lensOptions, latestLenses, lensSentence } from './studio-lens.js';
 import './oops.js';
-import { filmTree, layoutTree, credit } from './studio-tree.mjs';
+import { filmTree, touches, credit } from './studio-tree.mjs';
+import { filmFiles, lockOf, madeFromScript, shotStills, treeChange, treeKinds, treeRecord, wordsReader } from './studio-tree-store.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -48,6 +49,7 @@ export function scan(root) {
     }
   }
   walk('');
+  for (const f of filmFiles(root)) { files.push(f); stamp.push(f.url) } // tree: a film the maker keeps elsewhere
   files.sort((a,b) => a.name.localeCompare(b.name, 'en', { numeric:true }));
   return { files, drafts, links, stamp: hash(JSON.stringify(stamp)) };
 }
@@ -192,12 +194,13 @@ export function serve(root, open, port = 0, { review = false } = {}) {
   change(box, empty(), () => true);
   const page = fs.readFileSync(path.join(here,'studio.html'),'utf8').replace('STUDIO_TOKEN',token)
     .replace('/* TREE_STYLE */',()=>fs.readFileSync(path.join(here,'studio-tree.css'),'utf8'))
-    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+layoutTree.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8'));
-  let listed = new Map(), stamp, progress, tree, busy = false;
+    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+touches.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8'));
+  let listed = new Map(), stamp, progress, tree, treeKey, busy = false;
   function snapshot() {
     const { files, drafts, links, stamp:key } = scan(root), data = read(inbox(root), empty());
     listed = new Map(files.map(f => [f.url.slice(3),f]));
     const project = optional(root,'project.json',{}), stages = [];
+    if (treeKey !== key) { treeKey = key; tree = null } // tree: his saved words show at once, also while the road is read
     if (stamp !== key && !busy) {
       stamp = key; tree = null;
       progress = { title:project.title || path.basename(root), stages: !links.length && project.title ? progress?.stages || stages : stages };
@@ -228,10 +231,16 @@ export function serve(root, open, port = 0, { review = false } = {}) {
       return typeof value==='string'||name==='order.json'?value:JSON.stringify(value,null,2);
     }, name=>inside(root,name),drafts);
     if (!project.title && tree.title) progress.title=tree.title;
+    // tree: words that can be changed, pictures for shots without any, the maker's changes and notes, another chat's lease
+    if (!tree.raw) { const raw = wordsReader(root); tree.raw = Object.fromEntries(['idea','look'].map(k=>[k,raw(k) ?? ''])); for (const s of tree.shots) s.raw = raw('shot:'+s.n); tree.recipe = madeFromScript(root) }
+    tree.stills = {};
+    for (const [n,f] of Object.entries(shotStills(root,tree,files))) { listed.set(f.url.slice(3),f); tree.stills[n] = f.url }
+    const lock = lockOf(root);
+    Object.assign(data,treeRecord(root,data));
     const { stale, ...mix } = timeline(root,files,data.cards,tree,data.cues);
     if (stale.length && forget(root,stale)) data.cues = Object.fromEntries(Object.entries(data.cues).filter(([c])=>!stale.includes(c)));
     const answered=tree.waiting&&data.messages.some(m=>m.who==='maker'&&m.review===tree.waiting&&!m.undone);
-    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, ...mix, ...data, history:data.history.length,
+    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, lock, ...mix, ...data, history:data.history.length,
       reviewNotes:(project.notes || []).filter(n=>!n.done && Number.isFinite(n.at)).concat(data.client || []) };
   }
   async function json(req) {
@@ -269,12 +278,14 @@ export function serve(root, open, port = 0, { review = false } = {}) {
         }
         if (req.url === '/state') return send(200,JSON.stringify(snapshot()),'application/json');
         const f = listed.get(safeName(req.url,[...listed.keys()]));
-        if (f) return media(req,res,inside(root,f.name),f);
+        if (f) return media(req,res,f.real || inside(root,f.name),f);
       }
       if (req.method !== 'POST' || req.url !== '/change') return send(404,'Not listed.');
       const a = await json(req);
       if (a.kind === 'close') { send(200,'Closed.'); server.close(); server.closeIdleConnections?.(); setTimeout(()=>server.closeAllConnections?.(),500).unref(); return }
-      if (a.kind === 'gate') answer(root,a);
+      if (lockOf(root) && !['gate','message'].includes(a.kind)) throw Error('Read only: '+lockOf(root).holder+' is working on this film until '+lockOf(root).until+'.');
+      if (treeKinds.has(a.kind)) { const s = snapshot(); treeChange(root,a,on=>touches(s,on)) }
+      else if (a.kind === 'gate') answer(root,a);
       else revise(root,a,[...listed.values()],a.kind==='lens'?snapshot().tree:a.kind==='cue'?snapshot():undefined);
       if (['timing','undo'].includes(a.kind)) syncTiming(root);
       send(200,'Saved.');
@@ -298,6 +309,7 @@ export function syncTiming(root) {
   });
 }
 async function main([cmd,folder,...args]) {
+  if (cmd === 'test' && folder === 'tree') return (await import('./studio-tree-test.mjs')).treeTest();
   if (cmd === 'test' && folder === 'timeline') return (await import('./studio-timeline-test.mjs')).timelineTest();
   if (cmd === 'test') return (await import('./studio-test.mjs')).test();
   if (cmd === 'setting') {
@@ -313,7 +325,7 @@ async function main([cmd,folder,...args]) {
     const kind = opt('kind'), text = args.at(-1);
     if (!['read','question','done','note'].includes(kind) || args.length < 3) throw Error('Use --kind read|question|done|note followed by your words.');
     const cards = args.flatMap((s,i)=>s==='--card' ? [args[i+1]] : []);
-    change(inbox(root), empty(), d=>add(d,'agent',kind,text,{cards,author:opt('by','')}));
+    change(inbox(root), empty(), d=>add(d,'agent',kind,text,{cards,author:opt('by',''),about:opt('about')}));
     console.log('On the board.'); return;
   }
   if (cmd === 'wait') {

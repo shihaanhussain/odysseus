@@ -29,11 +29,18 @@ export function read(file, fallback) {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) { if (e.code === 'ENOENT') return fallback; throw e }
 }
+// Windows refuses to replace a file while another program reads it. That passes within moments.
+export function swap(tmp, file) {
+  for (let n = 0; ; n++) try { return fs.renameSync(tmp, file) } catch (e) {
+    if (n > 60 || !/EPERM|EBUSY|EACCES/.test(e.code)) throw e;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+  }
+}
 export function atomic(file, data) {
   const tmp = file + '.' + randomUUID();
   try {
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-    fs.renameSync(tmp, file);
+    swap(tmp, file);
   } finally { fs.rmSync(tmp, { force: true }) }
 }
 export function change(file, initial, fn) {
@@ -174,10 +181,11 @@ export function revise(root, action, files, tree) {
       }
       m = add(d, 'maker', kind, card + ' \u00b7 ' + (state || (parent ? 'from ' + parent : 'first try')) + (kind === 'state' && d.cards[card].reason ? ' / ' + d.cards[card].reason : ''), { cards: [card] });
     } else if (kind === 'pin') {
-      if (time === undefined ? !has(card) || ![x,y].every(v => Number.isFinite(v) && v >= 0 && v <= 1) : !Number.isFinite(time) || time < 0) throw Error('Choose a picture or a time.');
+      const old = d.notes.find(n => n.id === id), on = action.on ?? old?.on; // tree notes (studio-tree-store.mjs)
+      if (on !== undefined ? !/^(?:line|shot):\d{1,6}$|^[a-z]{2,12}$/.test(on) || time !== undefined && !(Number.isFinite(time) && time >= 0) : time === undefined ? !has(card) || ![x,y].every(v => Number.isFinite(v) && v >= 0 && v <= 1) : !Number.isFinite(time) || time < 0) throw Error('Choose a picture or a time.');
       h.notes = d.notes;
       if (id && !d.notes.some(n => n.id === id)) throw Error('Note missing.');
-      const n = { ...noteCredit(d.notes.find(a=>a.id===id),text), id: id || randomUUID(), text, card, time, x, y };
+      const n = { ...noteCredit(d.notes.find(a=>a.id===id),text), id: id || randomUUID(), text, card, time, x, y, ...(on === undefined ? {} : { on, to: String(action.to ?? old?.to ?? '').slice(0, 60), at: old?.at || new Date().toISOString() }), ...(old?.done ? { done: old.done } : {}) };
       d.notes = [...d.notes.filter(old => old.id !== id), n];
       m = add(d, 'maker', kind, text, { pin: n, cards: card ? [card] : [] });
     } else if (kind === 'timing') {
