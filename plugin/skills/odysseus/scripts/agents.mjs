@@ -397,6 +397,8 @@ if (cmd === 'brief') {
   process.exit(0);
 }
 
+// every hand-in and every send-back is a point to go back to or branch from (snap.mjs); never blocks a gate
+const snap = (d, why) => { try { spawnSync(process.execPath, [path.join(here, 'snap.mjs'), 'save', d, '--why', why], { encoding: 'utf8', timeout: 60000 }); } catch {} };
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
   for (const n of [k, 'watchdog-' + k]) G.release(d, n, { force: true }); // a hand-in, a yes or a no ends the work on that stage: its lease is given back
@@ -423,6 +425,7 @@ if (cmd === 'gate') {
   }
   if (o.redo) {
     if (o.redo === true) { console.error('Say what to change: --redo "the hook is too slow"'); process.exit(1); }
+    snap(d, `${k} before it was sent back: ${String(o.redo).slice(0, 80)}`);
     // a redo reopens that stage and every stage after it, so nothing built on the old version slips through
     save(d, p => { sentBack(p, k, 'maker', o.redo); p.redo = { ...(p.redo || {}), [k]: String(o.redo) }; for (const x of KEYS.slice(KEYS.indexOf(k))) { for (const f of ['approved', 'done', 'auto']) if (p[f]) delete p[f][x]; } if (p.handedIn) delete p.handedIn[k]; });
     await mind('rejected', `${path.basename(path.resolve(d))}: the maker sent the ${k} stage back: ${o.redo}`, String(o.redo));
@@ -447,7 +450,7 @@ if (cmd === 'gate') {
     save(d, p => { p.pendingWatchdog = { ...(p.pendingWatchdog || {}), [k]: today() }; });
     console.log(`Handed to the watchdog: ${k} (${out}). Its checks pass; its own review comes next, and nothing reaches the maker before its yes.\n${wdNext(k, rest[1])}`); process.exit(0);
   }
-  save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; });
+  save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; }); snap(d, k + ' handed in');
   { const tk = spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', k], { encoding: 'utf8' }), oc = (tk.stdout || '').split(/\r?\n/).find(l => l.startsWith('OVER the token cap')); if (oc) console.log(oc); } // the token learner: what this stage cost, never blocks a gate; a passed cap (tokens.mjs cap) is said at the hand-in
   if (!STOPS[k] && !o.every) {
     // not a stop: approved by its own check; the maker sees it at the next stop

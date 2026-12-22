@@ -55,3 +55,13 @@ Every `agents.mjs go` rewrites `<project>/card.md`, and every loop run, report, 
 - **Lease:** who holds what until when, read live each time the card is shown.
 
 `wake.mjs` prints each project's card before its next step, and the card of any loop that waits on the agent or the maker. `agents.mjs brief` prints the card above the task. `guard.mjs card <folder> [--loop <name>]` shows one. A fresh chat reads the card and goes on; it does not need the old chat.
+
+## Points to go back to
+
+Every hand-in and every "send it back" keeps the project as it was: its text, plans and boards whole, its pictures, sounds and clips by fingerprint (`scripts/snap.mjs`, in `.snaps/`).
+
+    node scripts/snap.mjs list <project>
+    node scripts/snap.mjs diff <project> 3
+    node scripts/snap.mjs branch <project> 3 <new folder>
+
+**diff** says what is new, changed and gone since that point, and for the script which lines were taken out and put in: read it out with any new version, so nothing the maker approved disappears without a word. **branch** opens the project as it was at that point in a new folder, to try another way from there; the project itself is never rolled back. A clip that is no longer there is named. `ODYSSEUS_SNAPS=off` turns it off.

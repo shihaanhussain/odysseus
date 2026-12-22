@@ -239,7 +239,10 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
       console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
       for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
-      try { console.log('\n' + await (await import('./vet.mjs')).installedLine()) } catch (e) { console.log('\nThe installed skills could not be vetted (' + String(e.message).split('\n')[0] + ').') } // pinned skills that changed, or risky ones, named every day until the maker accepts them
+      // each in its own process: these scripts read this one, so importing them from here would wait for itself for ever
+      for (const [what, ...args] of [['The installed skills could not be vetted', 'vet.mjs', '--installed', '--line'], ['The check for a changed app or model did not run', 'upkeep.mjs', 'drift', '--quiet'], ['The token history was not updated', 'tokens.mjs', 'keep', '--daily']]) {
+        const q = spawnSync(process.execPath, [path.join(here, args[0]), ...args.slice(1)], { encoding: 'utf8', timeout: 180000 }), t = (q.stdout || '').trim(); if (t) console.log('\n' + t); else if (q.status) console.log(`\n${what} (${(q.stderr || q.error?.message || '').trim().split('\n')[0]}).`); // skills that changed or are risky are named every day until the maker accepts them
+      }
       console.log('\n' + await awesome());
       console.log('Install nothing until tip says it is new and one small test passes.');
     } else console.log('Next: node scripts/toolbox.mjs overlap');

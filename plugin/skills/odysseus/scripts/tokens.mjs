@@ -13,11 +13,19 @@
 //        the files each agent wrote, and a fingerprint of the whole list (a changed or dropped line changes it)
 //   node scripts/tokens.mjs cap <project> <n | off>       the maker's token limit for this video; every hand-in says when it is passed
 //   node scripts/tokens.mjs check <project>               under the cap or no cap: exit 0; over it: exit 2 with the sum
+//   node scripts/tokens.mjs price <chat log .jsonl | project>   each agent's model and what its tokens cost at the API's list price, per prompt too,
+//        and what the lighter models saved against running everything on the strongest one (a plan is not billed this way: use it to compare)
+//   node scripts/tokens.mjs keep [--show]                 every chat's token totals kept in the brain (tokens-history.jsonl), because Claude Code deletes
+//        its logs after 30 days; done by itself at every hand-in (this chat) and once a day (all of them)
+//   node scripts/tokens.mjs limits                        new tokens in the last 5 hours and 7 days from every log here, and the plan's own percentages
+//   node scripts/tokens.mjs trace <chat log .jsonl> --sign --out trace.md | verify trace.md    the trace signed with this machine's key; a changed line fails
 //   node scripts/tokens.mjs --test
-// Tokens, not dollars: on a plan the price of a token is not fixed, and price tables go stale. A chat log is read in pieces and never changed.
+// Tokens first: on a plan the price of a token is not fixed, and price tables go stale (price says the date of its list). A chat log is read in pieces and never changed.
 // Built from (ideas only, our own code): addyosmani/agent-house (MIT, a ranked report of where a run wasted tokens), d-date/retok and
 // serkankorkut/tokenmeter (MIT, cache hit rate from local logs), nicobailon/pi-cached-compaction (an idle chat loses its cache),
-// MaxonT/TRACES.md and dreadnode/agent-lens (MIT, one plain trace of every tool call and who wrote which file), ronitgupta138/BurnRate (MIT, a token cap).
+// MaxonT/TRACES.md and dreadnode/agent-lens (MIT, one plain trace of every tool call and who wrote which file), ronitgupta138/BurnRate (MIT, a token cap),
+// realgarit/fable-baton and CallMeDiegoJr/xrad-agent (MIT, a model per agent role with the saving measured), mag123c/toktrack and
+// mordechaipotash/brain-mcp (MIT, history kept past the 30 days), Cygnux-Labs/Tracekit (MIT) and samvallad33/vestige (AGPL: idea only), a signed record.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
@@ -28,7 +36,8 @@ import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
 import { maskAll } from './upkeep.mjs'; // a key in a command is masked before the line is cut, so a cut key is never shown either
 
-const argv = process.argv.slice(2), o = {}, pos = [];
+const MAIN = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
+const argv = MAIN ? process.argv.slice(2) : [], o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, ...rest] = pos;
 const pj = d => path.join(d, 'project.json'), load = d => JSON.parse(fs.readFileSync(pj(d), 'utf8')), store = (d, p) => fs.writeFileSync(pj(d), JSON.stringify(p, null, 2) + '\n');
@@ -44,10 +53,16 @@ function logFile(id) {
   return '';
 }
 // every line of a file, one at a time, without holding the file: a chat log can be larger than one string may be (one here was 617 MB)
-export function eachLine(file, fn, piece = 1 << 20) {
-  const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(piece), dec = new StringDecoder('utf8'); let rest = '', i = 0, n;
-  try { while ((n = fs.readSync(fd, buf, 0, piece, null)) > 0) { const parts = (rest + dec.write(buf.subarray(0, n))).split('\n'); rest = parts.pop(); for (const l of parts) fn(l, i++); } } finally { fs.closeSync(fd); }
+export function eachLine(file, fn, piece = 1 << 20, from = 0) {
+  const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(piece), dec = new StringDecoder('utf8'); let rest = '', i = 0, n, at = from;
+  try { while ((n = fs.readSync(fd, buf, 0, piece, at)) > 0) { at += n; const parts = (rest + dec.write(buf.subarray(0, n))).split('\n'); rest = parts.pop(); for (const l of parts) fn(l, i++); } } finally { fs.closeSync(fd); }
   fn(rest + dec.end(), i++); return i;
+}
+// where in a log a moment begins (a log grows in time order): a few small reads instead of the whole file. A little early is fine: the caller checks each time
+export function placeOf(file, ts) {
+  const size = fs.statSync(file).size, fd = fs.openSync(file, 'r'), buf = Buffer.alloc(1 << 18); let lo = 0, hi = size;
+  try { while (hi - lo > 1 << 20) { const mid = Math.floor((lo + hi) / 2), n = fs.readSync(fd, buf, 0, buf.length, mid), t = Date.parse((/"timestamp":"([^"]+)"/.exec(buf.toString('latin1', 0, n)) || [])[1] || ''); if (t && t < ts) lo = mid; else hi = mid; } } finally { fs.closeSync(fd); }
+  return lo;
 }
 // fresh = what was newly written or read this turn (input, cache writes, output); reread = the cached conversation sent again each turn
 // read = reread, written = cache writes, secs = from the first counted reply to the last
@@ -117,8 +132,53 @@ export function trace(file) {
   const text = calls.map(c => `${c.ts ? new Date(c.ts).toISOString().slice(0, 19).replace('T', ' ') : '(no time)         '}  ${c.who}  ${c.name}  ${c.what}  ${c.failed ? 'FAILED' : c.done ? 'ok' : 'no answer logged'}`);
   return { calls, wrote, text, print: crypto.createHash('sha256').update(text.join('\n')).digest('hex').slice(0, 16) };
 }
+// ---- what it cost, by model. API list prices in dollars per million tokens [input, output, cache read], cached 2026-11-03 (scripts/fresh.json has the
+// date to check it again); writing the cache costs 1.25 times the input price for 5 minutes and 2 times for an hour
+export const PRICED = '2026-11-03', PRICES = { 'fable-5-2': [8, 40, .2], 'fable-5-1': [10, 50, 1], 'fable-5': [10, 50, 1], 'opus-5-5': [4, 20, .2], 'opus-5': [5, 25, .5], 'opus-4-8': [5, 25, .5], 'opus-4-7': [5, 25, .5], 'opus-4-6': [5, 25, .5], 'sonnet-5-5': [2, 10, .1], 'sonnet-5': [2, 10, .2], 'sonnet-4-6': [3, 15, .3], 'haiku-5-5': [.1, .5, .01], 'haiku-4-5': [1, 5, .1] };
+const short = m => String(m || '').replace(/-20\d{6}$/, '');
+export function cost(model, t) {
+  const k = short(model).replace(/^claude-/, ''), fam = k.split('-')[0], near = Object.keys(PRICES).find(x => x.startsWith(fam + '-')), p = PRICES[k] || PRICES[near];
+  return p ? { usd: (t.inp * p[0] + t.out * p[1] + t.read * p[2] + t.w5 * p[0] * 1.25 + t.w1 * p[0] * 2) / 1e6, known: !!PRICES[k], near } : { usd: null, known: false };
+}
+// tokens by model of one log, each reply once; days: per day too
+export function bill(file, since = 0) {
+  const by = {}, seen = new Set();
+  eachLine(file, l => {
+    if (!l.includes('"usage"')) return; let j; try { j = JSON.parse(l); } catch { return; } const m = j.message; if (!m?.usage || !m.model || m.model === '<synthetic>' || seen.has(m.id)) return; seen.add(m.id);
+    const ts = Date.parse(j.timestamp || '') || 0; if (since && ts < since) return; const u = m.usage, h = u.cache_creation?.ephemeral_1h_input_tokens || 0, w = u.cache_creation_input_tokens || 0, b = by[short(m.model)] ||= { inp: 0, read: 0, w5: 0, w1: 0, out: 0, turns: 0, first: ts, last: ts };
+    b.inp += u.input_tokens || 0; b.read += u.cache_read_input_tokens || 0; b.w1 += h; b.w5 += Math.max(0, w - h); b.out += u.output_tokens || 0; b.turns++; b.last = Math.max(b.last, ts);
+  }, undefined, since ? placeOf(file, since) : 0);
+  return by;
+}
+const freshOf = by => Object.values(by).reduce((n, b) => n + b.inp + b.w5 + b.w1 + b.out, 0);
+// prompts the maker typed: a user message that is not a tool result, a summary or something the app added
+function prompts(file) { let n = 0; eachLine(file, l => { if (!l.includes('"type":"user"') || l.includes('"tool_result"') || l.includes('"isMeta":true') || l.includes('"isCompactSummary":true') || l.includes('"isSidechain":true')) return; try { const c = JSON.parse(l).message?.content; if (c && !/^\s*<(command|local-command|system|task)/.test(typeof c === 'string' ? c : c[0]?.text || '')) n++; } catch {} }); return n; }
+const BR = (...p) => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), ...p), PROJECTS = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
+const chatLogs = () => { const b = PROJECTS(); return fs.existsSync(b) ? fs.readdirSync(b).flatMap(d => { try { return fs.readdirSync(path.join(b, d)).filter(f => f.endsWith('.jsonl')).map(f => path.join(b, d, f)); } catch { return []; } }) : []; };
+export const historyRows = () => { try { return fs.readFileSync(BR('tokens-history.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
+// the totals of these chats into the history: a chat already there and unchanged is skipped, one that grew is replaced; stops after ms and says how many wait
+export function keep(files, ms = Infinity) {
+  const rows = new Map(historyRows().map(r => [r.id, r])), t0 = Date.now(); let added = 0, updated = 0, left = 0;
+  for (const f of files) {
+    const id = path.basename(f, '.jsonl'), st = fs.statSync(f), subs = subagentLogs(f), size = st.size + subs.reduce((n, x) => n + fs.statSync(x).size, 0), old = rows.get(id); if (old && old.size === size) continue; if (Date.now() - t0 >= ms) { left++; continue; }
+    const models = {}; for (const x of [f, ...subs]) for (const [m, b] of Object.entries(bill(x))) { const q = models[m] ||= { inp: 0, read: 0, w5: 0, w1: 0, out: 0, turns: 0 }; for (const k of Object.keys(q)) q[k] += b[k]; }
+    rows.set(id, { id, folder: path.basename(path.dirname(f)), day: new Date(st.mtimeMs).toISOString().slice(0, 10), size, subagents: subs.length, models }); if (old) updated++; else added++;
+  }
+  if (added || updated) { fs.mkdirSync(BR(), { recursive: true }); const tmp = BR('tokens-history.jsonl.tmp'); fs.writeFileSync(tmp, [...rows.values()].map(r => JSON.stringify(r)).join('\n') + '\n'); fs.renameSync(tmp, BR('tokens-history.jsonl')); }
+  return { added, updated, left, total: rows.size };
+}
+// the daily look (toolbox.mjs refresh): the logs closest to being deleted first, for at most this many seconds (ODYSSEUS_KEEP_SECONDS, 0 = off)
+export function keepLine(seconds = +(process.env.ODYSSEUS_KEEP_SECONDS ?? 20)) { if (!(seconds > 0)) return ''; const at = new Map(chatLogs().map(f => [f, fs.statSync(f).mtimeMs])), r = keep([...at.keys()].sort((a, b) => at.get(a) - at.get(b)), seconds * 1000); return r.added || r.updated ? `Token history: ${r.added + r.updated} chats kept past the app's 30-day clean-up (${r.total} in all${r.left ? `, ${r.left} left for the next look` : ''}): node scripts/tokens.mjs keep --show` : ''; }
+// the plan's percentages as the app last gave them to the status line (hud.mjs), and whether the use runs ahead of an even pace
+export function paceOf(w, span, now = Date.now()) { if (!w || typeof w.used !== 'number') return null; const gone = w.resets ? Math.max(0, Math.min(1, 1 - (w.resets - now) / span)) : null; return { used: w.used, resets: w.resets, ahead: gone !== null && w.used > 100 * gone + 5, gone }; }
+export const SPAN = { five_hour: 5 * 3600e3, seven_day: 7 * 864e5 };
+// this machine's signing key, made the first time and kept in the brain; the public half goes on the trace
+function signer() { const f = BR('sign.key'); if (!fs.existsSync(f)) { fs.mkdirSync(BR(), { recursive: true }); fs.writeFileSync(f, crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 }); } return crypto.createPrivateKey(fs.readFileSync(f)); }
+const pubOf = key => crypto.createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64');
+
 // a chat log named outright, or the chat a project's stages were counted from
 function logOf(a) {
+  if (a && !fs.existsSync(a)) { console.error(`There is no file or folder at ${a}`); process.exit(1); } // never another chat's numbers under this name
   if (a && /\.jsonl$/i.test(a) && fs.existsSync(a)) return path.resolve(a);
   const d = path.resolve(a || '.'); let id = process.env.CLAUDE_CODE_SESSION_ID || ''; try { id = load(d).tokensMark?.session || id; } catch {}
   return logFile(id);
@@ -145,7 +205,8 @@ if (cmd === 'log') {
   const p = load(d); if (!p.tokensMark || p.tokensMark.session !== id) { console.log(`No start mark in this chat, so nothing is counted (the chat may hold other work). Stages started with agents.mjs brief are counted by themselves.`); said(); process.exit(0); }
   const m = p.tokensMark.line;
   const t = usage(f, m), s = add(d, stage, t, { session: id, line: t.lines - 1 });
-  console.log(`${stage}: ${k(t.fresh)} new tokens and ${k(t.reread)} re-read over ${t.turns} replies${t.secs ? ` in ${Math.round(t.secs / 60)} min` : ''} (this stage so far: ${k(s.fresh)} new).`); const oc = overCap(load(d)); if (oc) console.log(oc); process.exit(0);
+  console.log(`${stage}: ${k(t.fresh)} new tokens and ${k(t.reread)} re-read over ${t.turns} replies${t.secs ? ` in ${Math.round(t.secs / 60)} min` : ''} (this stage so far: ${k(s.fresh)} new).`); const oc = overCap(load(d)); if (oc) console.log(oc); if (fs.statSync(f).size < 3e8) try { keep([f]); } catch {} // this chat's totals outlive its log
+  process.exit(0);
 }
 
 if (cmd === 'mark') {
@@ -170,11 +231,45 @@ if (cmd === 'cap' || cmd === 'check') {
   if (cmd === 'cap') { const v = String(rest[1] ?? '').replace(/[,_]/g, ''); if (v === 'off') { delete p.tokenCap; store(d, p); console.log('Token cap off.'); process.exit(0); } if (!/^\d+$/.test(v) || !+v) { console.error('Give the cap as a whole number of tokens, or off: node scripts/tokens.mjs cap <project> 2000000'); process.exit(1); } p.tokenCap = +v; store(d, p); console.log(`Token cap for this video: ${p.tokenCap} new tokens (${total(p.tokens)} used so far). Every hand-in says when it is passed.`); process.exit(0); }
   const oc = overCap(p); console.log(oc || (p.tokenCap ? `Under the token cap: ${total(p.tokens)} of ${p.tokenCap} tokens.` : 'No token cap set (tokens.mjs cap <project> <n>).')); process.exit(oc ? 2 : 0);
 }
+if (cmd === 'price') {
+  const f = logOf(rest[0]); if (!f) { console.error('No chat log found. Name it: node scripts/tokens.mjs price <the chat\'s .jsonl file>'); process.exit(1); }
+  const rows = [['main', f], ...subagentLogs(f).map(x => [path.basename(x, '.jsonl'), x])].flatMap(([who, x]) => Object.entries(bill(x)).map(([m, b]) => ({ who, m, b, ...cost(m, b) }))), $ = n => '$' + n.toFixed(2);
+  if (!rows.length) { console.log('No reply with a token count in ' + path.basename(f)); process.exit(0); }
+  const sum = rows.reduce((n, r) => n + (r.usd || 0), 0), n = prompts(f), guess = [...new Set(rows.filter(r => !r.known).map(r => r.m))], top = rows.filter(r => r.usd !== null).map(r => r.m).sort((a, b) => cost(b, { inp: 1, out: 1, read: 1, w5: 1, w1: 1 }).usd - cost(a, { inp: 1, out: 1, read: 1, w5: 1, w1: 1 }).usd)[0], all = top ? rows.reduce((s, r) => s + (r.usd === null ? 0 : cost(top, r.b).usd), 0) : 0;
+  console.log(`${path.basename(f)}, at the API's list price of ${PRICED} (a plan is not billed this way; use it to compare runs):`);
+  const list = [...rows].sort((a, b) => (b.usd || 0) - (a.usd || 0)); for (const r of list.slice(0, 25)) console.log(`  ${r.who.padEnd(24)} ${r.m.padEnd(20)} ${(r.usd === null ? 'no price' : $(r.usd)).padStart(9)}  ${k(freshOf({ x: r.b }))} new, ${k(r.b.read)} re-read, ${r.b.turns} replies`); if (list.length > 25) console.log(`  and ${list.length - 25} more agents, ${$(list.slice(25).reduce((s, r) => s + (r.usd || 0), 0))}`);
+  console.log(`Total ${$(sum)}${n ? `, ${n} prompt${n > 1 ? 's' : ''}: ${$(sum / n)} each` : ''}.`);
+  if (top && new Set(rows.map(r => r.m)).size > 1) console.log(`The same tokens all on ${top}: ${$(all)}. The lighter models saved ${$(all - sum)} (${all ? Math.round(100 * (all - sum) / all) : 0}%), if the work held up: check the watchdog's send-backs before moving more to them.`);
+  if (guess.length) console.log(`No list price here for ${guess.join(', ')}: counted at its family's newest price, a guess.`); process.exit(0);
+}
+if (cmd === 'keep') {
+  if (o.daily) { const t = keepLine(); if (t) console.log(t); process.exit(0); }
+  if (!o.show) { const r = keep(chatLogs(), o.seconds ? +o.seconds * 1000 : Infinity); console.log(`Token history: ${r.added} chat${r.added === 1 ? '' : 's'} added, ${r.updated} chat${r.updated === 1 ? '' : 's'} updated, ${r.total} kept in ${BR('tokens-history.jsonl')}${r.left ? `; ${r.left} still to read (run it again)` : ''}.`); process.exit(0); }
+  const by = {}; for (const r of historyRows()) { const m = by[r.day.slice(0, 7)] ||= { chats: 0, usd: 0, models: {} }; m.chats++; for (const [n, b] of Object.entries(r.models)) { m.models[n] = (m.models[n] || 0) + freshOf({ x: b }); m.usd += cost(n, b).usd || 0; } }
+  const e = Object.entries(by).sort(); console.log(e.length ? e.map(([m, x]) => `${m}  ${x.chats} chat${x.chats > 1 ? 's' : ''}  ${Object.entries(x.models).sort((a, b) => b[1] - a[1]).map(([n, t]) => `${n} ${k(t)} new`).join(', ')}  $${x.usd.toFixed(0)} at list price`).join('\n') : 'Nothing kept yet: node scripts/tokens.mjs keep'); process.exit(0);
+}
+if (cmd === 'limits') {
+  const now = Date.now(), logs = chatLogs().flatMap(f => [f, ...subagentLogs(f)]), win = (ms) => { let n = 0, chats = 0; for (const f of logs) { if (now - fs.statSync(f).mtimeMs > ms) continue; const x = freshOf(bill(f, now - ms)); if (x) { n += x; chats++; } } return { n, chats }; }, a = win(SPAN.five_hour), b = o.quick ? null : win(SPAN.seven_day);
+  console.log(`Last 5 hours: ${k(a.n)} new tokens in ${a.chats} logs on this machine.${b ? `\nLast 7 days: ${k(b.n)} new tokens in ${b.chats} logs.` : ''}`);
+  let L = null; try { L = JSON.parse(fs.readFileSync(BR('limits.json'), 'utf8')); } catch {}
+  if (!L) console.log('The plan\'s own percentages are not known: Claude Code gives them to the status line only (node scripts/hud.mjs setup), or type /usage.');
+  else for (const [w, name] of [['five_hour', '5-hour'], ['seven_day', 'weekly']]) { const p = paceOf(L[w], SPAN[w], now); if (p) console.log(`${Math.round(p.used)}% of the ${name} limit used${p.resets ? `, resets ${new Date(p.resets).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}${p.gone !== null ? `; ${Math.round(100 * p.gone)}% of the time has passed${p.ahead ? ': ahead of an even pace, so put heavy stages after the reset' : ''}` : ''} (seen ${Math.round((now - L.at) / 60000)} min ago)`); }
+  process.exit(0);
+}
+if (cmd === 'verify') {
+  const f = rest[0]; if (!f || !fs.existsSync(f)) { console.error('Name the signed trace: node scripts/tokens.mjs verify trace.md'); process.exit(1); }
+  const t = fs.readFileSync(f, 'utf8'), signed = /^Signature: /m.test(t), m = /(?<=\n)Signature: ([\w+/=]+)\nKey: ([\w+/=]+)\n$/.exec(t); // the key line is the end of the file: nothing after it was signed
+  if (!signed) { console.log('REFUSED: this trace is not signed.'); process.exit(2); }
+  const good = m && [m[1], m[2]].every(x => Buffer.from(x, 'base64').toString('base64') === x) && (() => { try { return crypto.verify(null, Buffer.from(t.slice(0, m.index)), crypto.createPublicKey({ key: Buffer.from(m[2], 'base64'), format: 'der', type: 'spki' }), Buffer.from(m[1], 'base64')); } catch { return false; } })(), mine = good && fs.existsSync(BR('sign.key')) && pubOf(signer()) === m[2];
+  if (!good) { console.log('REFUSED: the trace was changed after it was signed.'); process.exit(2); }
+  console.log(`Unchanged since it was signed${mine ? ' on this machine' : ', by another machine\'s key: ' + m[2].slice(-12) + ' (ask whoever made it whether that is theirs)'}.`); process.exit(0);
+}
 if (cmd === 'waste' || cmd === 'trace') {
   const f = logOf(rest[0]); if (!f) { console.error(`No chat log found. Name it: node scripts/tokens.mjs ${cmd} <the chat's .jsonl file> (Claude Code keeps them under .claude/projects in the home folder)`); process.exit(1); }
   if (cmd === 'trace') {
-    const T = trace(f), body = [`# Trace of ${path.basename(f)}`, `${T.calls.length} tool calls, ${T.calls.filter(c => c.failed).length} failed. Fingerprint ${T.print} (of the lines below: a changed or dropped line changes it).`, '', ...T.text, '', '## Files written', ...(Object.keys(T.wrote).length ? Object.entries(T.wrote).map(([file, by]) => `${maskAll(file)}  (${Object.entries(by).map(([w, n]) => `${w} ${n}`).join(', ')})`) : ['none'])].join('\n') + '\n';
-    if (o.out && o.out !== true) { fs.writeFileSync(o.out, body); console.log(`${T.calls.length} tool calls, ${T.calls.filter(c => c.failed).length} failed, ${Object.keys(T.wrote).length} files written. Fingerprint ${T.print}. Written to ${o.out}`); } else process.stdout.write(body);
+    const T = trace(f); let body = [`# Trace of ${path.basename(f)}`, `${T.calls.length} tool calls, ${T.calls.filter(c => c.failed).length} failed. Fingerprint ${T.print} (of the lines below: a changed or dropped line changes it).`, '', ...T.text, '', '## Files written', ...(Object.keys(T.wrote).length ? Object.entries(T.wrote).map(([file, by]) => `${maskAll(file)}  (${Object.entries(by).map(([w, n]) => `${w} ${n}`).join(', ')})`) : ['none'])].join('\n') + '\n';
+    if (o.sign) { const key = signer(); body += `\nSignature: ${crypto.sign(null, Buffer.from(body + '\n'), key).toString('base64')}\nKey: ${pubOf(key)}\n`; if (!o.out || o.out === true) { console.error('A signed trace goes into a file: add --out trace.md'); process.exit(1); } }
+    if (o.out && o.out !== true) { fs.writeFileSync(o.out, body); console.log(`${T.calls.length} tool calls, ${T.calls.filter(c => c.failed).length} failed, ${Object.keys(T.wrote).length} files written. Fingerprint ${T.print}. ${o.sign ? 'Signed. ' : ''}Written to ${o.out}`); } else process.stdout.write(body);
     process.exit(0);
   }
   const W = waste(f), wasted = W.findings.reduce((n, x) => n + x.tokens, 0), fresh = W.input + W.written + W.out;
@@ -217,7 +312,7 @@ if (cmd === 'tips') {
 
 if (o.test || cmd === 'test') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tok-')), f = path.join(tmp, 'chat.jsonl'), bad = [], ok = (name, pass) => { if (!pass) bad.push(name); };
-  const line = (id, u) => JSON.stringify({ message: { id, usage: u } });
+  const M2 = n => ({ inp: n, read: 0, w5: 0, w1: 0, out: 0, turns: 1 }), line = (id, u) => JSON.stringify({ message: { id, usage: u } });
   fs.writeFileSync(f, [line('a', { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 5000, output_tokens: 50 }), line('a', { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 5000, output_tokens: 50 }), line('b', { input_tokens: 1, output_tokens: 9 })].join('\n'));
   const u = usage(f); ok('usage', u.fresh === 170 && u.reread === 5000 && u.turns === 2 && u.lines === 3);
   // a log is read in pieces, never whole (a real one here was 617 MB, more than one string can hold): a line cut by a piece's edge is still one line
@@ -265,6 +360,10 @@ if (o.test || cmd === 'test') {
     ok('trace: a key is masked', /7 tool calls/.test(tr) && /characters\)/.test(tr) && !leaky(tr)); ok('trace --out: a key is masked in the file', fs.existsSync(outf) && !leaky(fs.readFileSync(outf, 'utf8')));
     ok('waste: a key is masked', /ran 4 times/.test(wa) && /largest: Bash curl/.test(wa) && !leaky(wa));
   }
+  { // a compacted chat starts its cache again: that is not a lost cache
+    const cp = path.join(tmp, 'compact.jsonl'); fs.writeFileSync(cp, [A('z1', 0, U(0, 60000)), A('z2', 1, U(60000, 100)), JSON.stringify({ type: 'user', isCompactSummary: true, message: { content: 'summary' } }), A('z3', 2, U(0, 9000))].join('\n')); ok('waste: a compacted chat is not a lost cache', waste(cp).findings.length === 0);
+  }
+  ok('waste: a log that is not there is said, never another chat', (q => q.status === 1 && /nope\.jsonl/.test(q.stderr))(spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'waste', 'nope.jsonl'], { encoding: 'utf8' })));
   // ---- the cap, the time and the cache hit rate per stage
   const pd = path.join(tmp, 'film'); fs.mkdirSync(pd); fs.writeFileSync(pj(pd), JSON.stringify({ title: 'film', tokens: { make: { fresh: 900, reread: 9000, out: 0, turns: 10, secs: 600, hit: 91 } } }));
   const run = (...a) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...a], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: '' } });
@@ -273,8 +372,31 @@ if (o.test || cmd === 'test') {
   ok('cap: the log line says it is over', /OVER the token cap/.test(run('log', pd, '--stage', 'edit', '--tokens', '1').stdout));
   ok('report: time and cache hit per stage, and the total is the sum of its lines', (r => /make\b.*10 min.*91% from cache/.test(r) && /film: 1101 new tokens|film: 1k new tokens/.test(r))(run('report', pd).stdout));
   ok('cap: off again', run('cap', pd, 'off').status === 0 && run('check', pd).status === 0);
+  { // a window of a long log is found without reading it all, and gives the same sum
+    const lf = path.join(tmp, 'long.jsonl'), t0 = Date.UTC(2026, 0, 1); fs.writeFileSync(lf, Array.from({ length: 6000 }, (_, i) => JSON.stringify({ type: 'assistant', timestamp: new Date(t0 + i * 60000).toISOString(), pad: 'x'.repeat(900), message: { id: 'l' + i, model: 'claude-opus-5-5', usage: { input_tokens: 1, output_tokens: 0 } } })).join('\n') + '\n');
+    ok('limits: the window of a long log', placeOf(lf, t0 + 5000 * 60000) > 3e6 && bill(lf, t0 + 5000 * 60000)['claude-opus-5-5'].inp === 1000);
+  }
+  { // ---- price per run and per agent, what the lighter model saved, history that outlives the logs, the last 5 hours, a signed trace
+    const home = path.join(tmp, 'cfg'), pd2 = path.join(home, 'projects', 'one'), br = path.join(tmp, 'brain'), env = { ...process.env, CLAUDE_CONFIG_DIR: home, ODYSSEUS_BRAIN: br, CLAUDE_CODE_SESSION_ID: '' }, now = Date.now(); fs.mkdirSync(path.join(pd2, 'c1', 'subagents'), { recursive: true });
+    const go = (...a) => { const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...a], { encoding: 'utf8', env, cwd: tmp }); return { s: q.status, t: q.stdout + q.stderr } };
+    const R2 = (id, model, u, ago) => JSON.stringify({ type: 'assistant', timestamp: new Date(now - ago * 60000).toISOString(), message: { id, model, usage: u, content: [] } }), M = n => ({ input_tokens: n, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 });
+    const c1 = path.join(pd2, 'c1.jsonl'); fs.writeFileSync(c1, [JSON.stringify({ type: 'user', message: { role: 'user', content: 'make it' } }), R2('x1', 'claude-opus-5-5', M(1e6), 90), R2('x1', 'claude-opus-5-5', M(1e6), 90), R2('x2', 'claude-opus-5-5', { input_tokens: 0, output_tokens: 1e6, cache_read_input_tokens: 1e6, cache_creation_input_tokens: 2e6, cache_creation: { ephemeral_5m_input_tokens: 1e6, ephemeral_1h_input_tokens: 1e6 } }, 60 * 9)].join('\n') + '\n');
+    fs.writeFileSync(path.join(pd2, 'c1', 'subagents', 'agent-light.jsonl'), R2('y1', 'claude-haiku-4-5-20251001', M(1e6), 30) + '\n');
+    const B1 = bill(c1), m = B1['claude-opus-5-5']; ok('price: tokens by model, one reply once', m.turns === 2 && m.inp === 1e6 && m.w5 === 1e6 && m.w1 === 1e6);
+    ok('price: the sum by hand', Math.abs(cost('claude-opus-5-5', m).usd - (4 + 20 + .2 + 5 + 8)) < 1e-9 && cost('claude-opus-5-5', m).known); ok('price: a model not on the list is said to be a guess', cost('claude-opus-9-9', M2(1e6)).known === false && cost('claude-opus-9-9', M2(1e6)).usd === 4 && cost('somebody-else-1', M2(5)).usd === null);
+    const p1 = go('price', c1); ok('price: per agent, per prompt, and what the lighter model saved', /main\s+claude-opus-5-5\s+\$37\.20/.test(p1.t) && /agent-light\s+claude-haiku-4-5\s+\$1\.00/.test(p1.t) && /Total \$38\.20/.test(p1.t) && /1 prompt/.test(p1.t) && /saved \$3\.00/.test(p1.t) && /list price/.test(p1.t));
+    ok('keep: every chat is written once', /1 chat added/.test(go('keep').t) && /0 chats added/.test(go('keep').t)); fs.appendFileSync(c1, R2('x3', 'claude-opus-5-5', M(500), 1) + '\n'); ok('keep: a chat that grew is replaced, not doubled', /1 chat updated/.test(go('keep').t) && fs.readFileSync(path.join(br, 'tokens-history.jsonl'), 'utf8').trim().split('\n').length === 1);
+    fs.renameSync(pd2, path.join(tmp, 'gone')); fs.mkdirSync(pd2); const h1 = go('keep', '--show'); ok('keep: the history is still there when the logs are gone', /1 chat/.test(h1.t) && /claude-opus-5-5/.test(h1.t)); fs.rmSync(pd2, { recursive: true }); fs.renameSync(path.join(tmp, 'gone'), pd2);
+    fs.writeFileSync(path.join(br, 'limits.json'), JSON.stringify({ at: now, five_hour: { used: 40, resets: now + 3600e3 }, seven_day: { used: 80, resets: now + 3 * 864e5 } }));
+    const lm = go('limits'); ok('limits: the last five hours counted from every log, and the plan line the app gave', /5 hours: 2\.0M new tokens/.test(lm.t) && /40% of the 5-hour limit/.test(lm.t) && /ahead of an even pace/.test(lm.t));
+    const tf = path.join(tmp, 'signed.md'); ok('trace: signed', /Signed/.test(go('trace', w, '--sign', '--out', tf).t) && go('verify', tf).s === 0); const good = fs.readFileSync(tf, 'utf8');
+    fs.writeFileSync(tf, good.replace('FAILED', 'ok')); ok('verify: a changed line is refused', (q => q.s === 2 && /changed after it was signed/.test(q.t))(go('verify', tf)));
+    fs.writeFileSync(tf, good.replace(/\n$/, 'approved\n')); ok('verify: a word added on the key line is refused', go('verify', tf).s === 2);
+    for (const [what, more] of [['a line', 'x\n'], ['an empty line', '\n'], ['a second signature', good.slice(good.indexOf('Signature: '))]]) { fs.writeFileSync(tf, good + more); ok(`verify: ${what} added after the key is refused`, (q => q.s === 2 && /changed after it was signed/.test(q.t))(go('verify', tf))); }
+    fs.writeFileSync(tf, good.replace(/Fingerprint \w+/, 'Fingerprint 0123456789abcdef').replace('FAILED', 'ok')); ok('verify: a new fingerprint does not help without the key', go('verify', tf).s === 2); fs.writeFileSync(tf, good.replace(/^Signature: .*$/m, '')); ok('verify: an unsigned trace is refused', go('verify', tf).s === 2);
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(bad.length ? 'tokens.mjs: FAILED (' + bad.join('; ') + ')' : 'tokens.mjs: all checks pass'); process.exit(bad.length ? 1 : 0);
 }
 
-console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));
+if (MAIN) console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));

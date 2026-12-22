@@ -141,12 +141,14 @@ function tidyRead(text) {
 }
 // what tidy reads: approved lessons, and the decisions and facts written by hand (a script's own log lines are not the maker's rules)
 export const tidyItems = d => [...lessons(d).map(l => ({ id: l.id, kind: 'lesson', text: l.text, at: l.at })), ...d.prepare("SELECT id, type, text, source, at FROM memory WHERE type IN ('decision','fact')").all().filter(m => !/^(toolbox|agents\.mjs|watchdog|build:|compare|reverse)/i.test(m.source || '')).map(m => ({ id: 'm' + m.id, kind: m.type, text: m.text, at: m.at }))];
+// "Remove white rims" wants what "No white rims" wants: a line that opens by taking something away forbids it
+const AWAY = /^\s*((always|never|do not|don't)\s+)?(remove|avoid|cut out|take out|drop|strip|erase|get rid of|clean off)\b/i;
 export function tidy(items, { now = Date.now(), days = 180 } = {}) {
   const R = items.slice(0, 2000).map(x => ({ ...x, ...tidyRead(x.text) })), out = { read: R.length, contradictions: [], values: [], duplicates: [], stale: R.filter(x => now - x.at > days * 86400000).map(({ id, kind, text, at }) => ({ id, kind, text, at })) };
   const slim = ({ id, kind, text, at }) => ({ id, kind, text, at });
   for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
     const a = R[i], b = R[j], shared = [...a.words].filter(w => b.words.has(w)); if (shared.length < 2) continue;
-    const small = Math.min(a.words.size, b.words.size), union = new Set([...a.words, ...b.words]).size, opp = shared.filter(w => a.negated.has(w) !== b.negated.has(w));
+    const small = Math.min(a.words.size, b.words.size), union = new Set([...a.words, ...b.words]).size, turn = AWAY.test(a.text) !== AWAY.test(b.text), opp = shared.filter(w => (a.negated.has(w) !== b.negated.has(w)) !== turn);
     if (opp.length / shared.length >= 0.5 && shared.length / small >= 0.6) { out.contradictions.push({ a: slim(a), b: slim(b), why: `one forbids what the other asks for (${opp.slice(0, 3).join(', ')})` }); continue }
     const two = Object.keys(a.values).filter(u => b.values[u] && a.values[u].length === 1 && b.values[u].length === 1 && a.values[u][0].n !== b.values[u][0].n);
     if (two.length && shared.length / small >= 0.5) { out.values.push({ a: slim(a), b: slim(b), why: `${a.values[two[0]][0].said} in one, ${b.values[two[0]][0].said} in the other` }); continue }

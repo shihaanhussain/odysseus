@@ -28,6 +28,8 @@
 //   node scripts/brain.mjs export                          active brain styles, to merge into the library for everyone
 //   node scripts/brain.mjs tidy [--days 180]               approved lessons, decisions and facts that contradict each other, give two values
 //        for one thing, repeat, or were not looked at in --days; both sides quoted; read only, the maker decides (exit 2 on a contradiction)
+//   node scripts/brain.mjs pack <file.sqlite>              this brain as one file, to carry to another machine
+//   node scripts/brain.mjs merge <file.sqlite> [--yes]     another machine's brain into this one: counts first, changes only with --yes; nothing doubled or deleted
 //   node scripts/brain.mjs test                            self-check in a throwaway brain
 import './oops.js'; // plain-English errors
 import fs from 'fs';
@@ -51,6 +53,14 @@ if (cmd === 'status' || !cmd) {
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
   { const T = B.tidy(tidyItems()), n = T.contradictions.length + T.values.length; if (n) say(`${n} pair${n > 1 ? 's' : ''} of lessons, decisions or facts may contradict each other: node scripts/brain.mjs tidy (both sides quoted; the maker decides).`) }
+} else if (cmd === 'pack' || cmd === 'merge') {
+  const Y = await import('./brain-sync.js'), go = a.includes('--yes'), f = a.slice(1).find(x => !x.startsWith('--'));
+  try {
+    if (!f) throw Error(cmd === 'pack' ? 'Name the file to write: brain.mjs pack my-brain.sqlite' : 'Name the other machine\'s file: brain.mjs merge my-brain.sqlite');
+    if (path.resolve(f) === path.resolve(B.DB_FILE)) throw Error('That file is this brain itself');
+    if (cmd === 'pack') { const r = Y.pack(d, f); say(`Packed: ${r.memory} memories and ${r.lessons} lessons in ${path.resolve(f)} (${Math.round(r.bytes / 1024)} KB). It holds the maker's private notes: carry it, never post it. On the other machine: node scripts/brain.mjs merge <the file>`) }
+    else { let kept = ''; if (go) { kept = B.dir('backups', 'before-merge-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.sqlite'); Y.pack(d, kept) } say(Y.report(Y.merge(d, f, { go }), go), ...(kept ? ['The brain as it was: ' + kept] : [])) }
+  } catch (e) { console.error(String(e.message).replace(/\.$/, '')); process.exit(1) }
 } else if (cmd === 'tidy') {
   const days = +(opt('--days') || 180), T = B.tidy(tidyItems(), { days }), q = x => `${x.kind} ${x.id} (${when(x.at)}): "${x.text}"`, pairs = (title, list) => { if (list.length) say('', `${title}:`, ...list.slice(0, 20).flatMap(p => [`  ${q(p.a)}`, `  ${q(p.b)}`, `    ${p.why}`]), ...(list.length > 20 ? [`  ...and ${list.length - 20} more`] : [])) };
   say(`Read ${T.read} approved lessons, decisions and facts: ${T.contradictions.length} contradictions, ${T.values.length} with two values for one thing, ${T.duplicates.length} repeats, ${T.stale.length} not looked at in ${days} days.`);
@@ -394,6 +404,17 @@ async function selfTest() {
   B.remember(d, 'fact', 'render jitter came from a camera clamp in blender'); B.remember(d, 'fact', 'the cutout fringe showed on the render');
   ok(B.recall(d, 'rendering jitter')[0].text.startsWith('render jitter'), 'recall ranks the rare word first and meets rendering with render');
   const T = B.taste(d); ok(T[0].key === 'tintype' && T.at(-1).key === 'snow-globe' && T.at(-1).score <= -1.9, 'taste ranks');
+  { // two machines: everything arrives once, a decision travels, and nothing here is lost
+    const Y = await import('./brain-sync.js'), { DatabaseSync } = await import('node:sqlite'), here2 = path.join(tmp, 'there.sqlite'); Y.pack(d, here2); let twice = ''; try { Y.pack(d, here2) } catch (e) { twice = e.message } ok(/already a file/.test(twice), 'pack never writes over a file');
+    const o = new DatabaseSync(here2), t0 = Date.now(); o.exec("DELETE FROM memory"); const im = o.prepare('INSERT INTO memory(type, about, text, source, at) VALUES (?,?,?,?,?)'); im.run('fact', null, 'from the laptop', null, t0); im.run('loved', 'tintype', 'the tintype border', null, d.prepare("SELECT at FROM memory WHERE text = 'the tintype border'").get().at);
+    const il = o.prepare('INSERT INTO lessons(text, source, status, at) VALUES (?,?,?,?)'); il.run('Laptop lesson', 'x', 'approved', t0); il.run('Waiting here', 'x', 'approved', t0); il.run('Both decided', 'x', 'rejected', t0 + 5); o.prepare('INSERT INTO studies(id, title, source, at) VALUES (?,?,?,?)').run(1, 'A film', 'link', t0); o.prepare('INSERT INTO shots(study, n, start, "end") VALUES (1, 1, 0, 2)').run(); o.close();
+    const hl = d.prepare('INSERT INTO lessons(text, source, status, at) VALUES (?,?,?,?)'); hl.run('Waiting here', 'x', 'proposed', t0 - 9); hl.run('Both decided', 'x', 'approved', t0 - 5); d.prepare('INSERT INTO studies(id, title, source, at) VALUES (?,?,?,?)').run(1, 'Mine', 'mine', t0);
+    const count = () => ['memory', 'lessons', 'studies', 'shots'].map(t => d.prepare('SELECT COUNT(*) c FROM ' + t).get().c).join(), was = count(), dry = Y.merge(d, here2); ok(dry.memory === 1 && dry.lessons === 2 && dry.studies === 1 && count() === was, 'a dry run counts and changes nothing: ' + JSON.stringify(dry));
+    Y.merge(d, here2, { go: true }); ok(B.recall(d, 'laptop')[0].text === 'from the laptop' && ['Laptop lesson', 'Waiting here'].every(x => B.lessons(d).some(l => l.text === x)) && !B.lessons(d).some(l => l.text === 'Both decided'), 'memories and decisions arrive, the newer decision stays');
+    ok(dry.decided.length === 1 && dry.decided[0].kept === 'rejected', 'two different decisions are said'); ok(d.prepare("SELECT study FROM shots").get().study === d.prepare("SELECT id FROM studies WHERE title = 'A film'").get().id && d.prepare("SELECT COUNT(*) c FROM studies WHERE title = 'Mine'").get().c === 1, 'a study keeps its own shots under its new number');
+    const again = Y.merge(d, here2, { go: true }); ok(!again.memory && !again.lessons && !again.studies && !again.edges, 'the second time nothing is added: ' + JSON.stringify(again)); const junk = path.join(tmp, 'junk.sqlite'); fs.writeFileSync(junk, 'hello'); let m = ''; try { Y.merge(d, junk) } catch (e) { m = e.message } ok(/is not a brain/.test(m), 'another file is refused');
+    d.exec("DELETE FROM lessons; DELETE FROM studies; DELETE FROM shots; DELETE FROM memory WHERE text = 'from the laptop'");
+  }
   B.vote(d, 'old-pick', true, Date.now() - 60 * 86400000); ok(B.taste(d).find(t => t.key === 'old-pick').yes < 0.3, 'taste decays');
   B.propose(d, 'Keep the subject inside the globe.', 'test'); B.propose(d, 'Keep the subject inside the globe.', 'test');
   ok(B.lessons(d, 'proposed').length === 1 && B.lessons(d).length === 0, 'lessons wait for approval, no duplicates');
@@ -408,6 +429,7 @@ async function selfTest() {
     ok(R.stale.length === 1 && R.stale[0].id === 9 && R.read === 9, 'tidy lists what was not looked at in 180 days, and says how many it read');
     const C = B.tidy([I(3, 'Use the Fish voice, not Kokoro.'), I(4, 'Use the Fish voice for every SuppA video.'), I(10, 'Hook in the first 3 seconds.'), I(11, 'A Short runs 35 to 60 seconds.'),
       I(12, 'Never name a real director, their films or famous shots in an image prompt or negative; describe the method only.'), I(13, 'GPT Image refuses prompts that name a real director, and negatives that name their films or famous shots.')], { now }); // 12 and 13 say the same thing (from a real brain)
+    { const W = B.tidy([I(1, 'No white rims on cutouts.'), I(2, 'Remove white rims on cutouts before render.')]), V = B.tidy([I(1, 'Never remove white rims on cutouts.'), I(2, 'Remove white rims on cutouts before render.')]); ok(!W.contradictions.length && V.contradictions.length === 1, 'tidy: "no rims" and "remove rims" agree, "never remove" does not: ' + JSON.stringify([W.contradictions.length, V.contradictions.length])) }
     ok(!C.contradictions.length && !C.values.length && !C.duplicates.length && !C.stale.length, 'tidy leaves a consistent set alone');
     // what it reads: the maker's lessons and hand-written decisions and facts, never the logs scripts write (a real brain held 410 of those to 17 of the maker's)
     B.remember(d, 'fact', 'New skill installed: x (not video).', { source: 'toolbox' }); B.remember(d, 'decision', 'purpose approved', { source: 'agents.mjs gate' }); B.remember(d, 'decision', 'No whoosh on every cut.');

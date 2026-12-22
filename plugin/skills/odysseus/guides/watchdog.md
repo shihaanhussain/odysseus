@@ -46,6 +46,10 @@ And a fault the maker finds is a fault the watchdog missed. Before the fixed ver
 - finish: the stricter app safe zone (`qc.mjs --strict-safe`, on a vertical film, from RapidOCR's word boxes): a caption or title outside x 71 to 1027, y 347 to 1426 on 1080 by 1920, or right of x 886 below y 868, refused; project.json `watermark` names a mark that may sit outside.
 - every stage: the department sheet (`departments/<stage>.md`, guides/departments.md): a blank Done line is a refusal, and so is a Done line with no evidence: it names the file, the number or the timecode that shows the duty was done, or says "not needed: why".
 
+## Look only at what changed
+
+After each verdict the watchdog keeps what that version looked like (`watchdog/<stage>.seen`, small). At the next review `changed.mjs` compares the new cut with it, four frames a second, sharp enough that one changed digit or two swapped letters in a caption count (another encode of the same pictures does not), names the seconds that are new, and puts only those on `watchdog/<stage>-changed.jpg`. Parts that only moved in time count as already seen; a join where something was taken out is shown. Look at that sheet first. It saves looks, not checks: every measured check still runs on every frame, and the last look before delivery is the whole film at normal speed. By hand: `node scripts/changed.mjs new.mp4 --old old.mp4 --sheet changed.jpg`.
+
 ## The sin counter, the frames to account for, and the second opinion
 
 The watchdog counts sins the way CinemaSins does (guides/faults.md is the catalogue). Two rules make the count honest:

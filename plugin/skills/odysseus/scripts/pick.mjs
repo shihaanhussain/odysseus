@@ -11,6 +11,11 @@
 //        line and exits 0. No answer within --timeout seconds: one line, exit 2.
 //        Only the listed files are served: "..", absolute paths and anything not in the list are refused. The page has no
 //        outside links or scripts and works offline. Answers posted from another website are refused.
+//   node scripts/pick.mjs ask [questions.json] [--out answers.json] [--open yes]    the opening questions as one form instead of a list in the chat
+//        (with no file: the ones project.mjs questions gives); writes answers.json and prints one line per answer
+//   node scripts/pick.mjs pins <pictures, clips or board.html...> [--project <folder>] [--out pins.json] [--open yes]   the maker clicks where
+//        something should change and writes it there; on a clip the pin keeps the moment. Each pin has its pixel and lands in the project's review
+//        notes (notes.mjs), so the stop is not approved while one is open. A board page is photographed first (needs Chrome or Edge)
 //   node scripts/pick.mjs test                                                       self-check (no network)
 // Built from: ideas only, code is our own. Innei/artideck (licence not stated) for the idea of handing an agent's drawn
 // options to a person in the browser and sending their choice straight back.
@@ -18,8 +23,10 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { formPage, pinPage, readForm, readPins, readQuestions, toNotes, whereOf } from './pick-pages.js';
 
 const KINDS = { png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', mp4: 'video', webm: 'video', txt: 'text', md: 'text' };
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain; charset=utf-8', md: 'text/plain; charset=utf-8' };
@@ -76,6 +83,11 @@ export function collect(args) {
   });
 }
 
+// a board page as one long picture, so a pin has a place on it
+async function photograph(file) {
+  const { openPage } = await import('./browser.mjs'), p = await openPage(pathToFileURL(path.resolve(file)).href, 1280, 900);
+  try { const h = Math.min(12000, Math.max(200, await p.run('Math.ceil(document.documentElement.scrollHeight)'))); await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: h, deviceScaleFactor: 1, mobile: false }); const png = await p.shot({ x: 0, y: 0, width: 1280, height: h }), out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ody-pins-')), path.basename(file) + '.png'); fs.writeFileSync(out, png); return out } finally { await p.close() }
+}
 const plain = (m, code = 1) => Object.assign(Error(m), { plain: true, code });
 const fail = (m, code = 1) => { console.error(m); process.exit(code) };
 function flags(a) {
@@ -85,9 +97,10 @@ function flags(a) {
 }
 const opener = url => process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
 
-function serve({ options, question, many, port, timeout, out, open }) {
+// page and read: another page than the picker's, and what turns the sent JSON into { answer, line } (it throws in plain words when it cannot)
+function serve({ options = [], question, many, port, timeout, out, open, page: other, read, waiting }) {
   const names = options.map(o => o.name), byName = Object.fromEntries(options.map(o => [o.name, o]));
-  const page = buildPage({ question, options, many });
+  const page = other || buildPage({ question, options, many });
   let done = false;
   const srv = http.createServer((req, res) => {
     const send = (code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(body) };
@@ -96,8 +109,9 @@ function serve({ options, question, many, port, timeout, out, open }) {
     if (req.method === 'GET' && (url === '/' || url === '/index.html')) return send(200, page, 'text/html; charset=utf-8');
     if (req.method === 'GET' && url.startsWith('/f/')) {
       const n = safeName(url, names); if (!n) return send(404, 'not an option');
-      res.writeHead(200, { 'content-type': TYPES[ext(n)], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-      return fs.createReadStream(byName[n].file).pipe(res);
+      const head = { 'content-type': TYPES[ext(byName[n].file)], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'accept-ranges': 'bytes' }, size = fs.statSync(byName[n].file).size, r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if (r && +r[1] < size) { const from = +r[1], to = Math.min(size - 1, r[2] ? +r[2] : size - 1); res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); return fs.createReadStream(byName[n].file, { start: from, end: to }).pipe(res) } // a clip is scrubbed by asking for parts of it
+      res.writeHead(200, { ...head, 'content-length': size }); return fs.createReadStream(byName[n].file).pipe(res);
     }
     if (req.method === 'POST' && url === '/answer') {
       const origin = req.headers.origin; if (origin && origin !== local && origin !== `http://localhost:${srv.address().port}`) return send(403, 'refused: from another site');
@@ -106,6 +120,10 @@ function serve({ options, question, many, port, timeout, out, open }) {
       req.on('data', c => { body += c; if (body.length > 1e6) req.destroy() });
       req.on('end', () => {
         let a; try { a = JSON.parse(body) } catch { return send(400, 'not JSON') }
+        if (read) {
+          let r; try { r = read(a) } catch (e) { return send(400, String(e.message)) }
+          fs.writeFileSync(out, JSON.stringify({ ...r.answer, at: new Date().toISOString() }, null, 2)); done = true; send(200, 'ok'); console.log(r.line + '\n-> ' + out); srv.close(); setTimeout(() => process.exit(0), 100); return;
+        }
         const picked = Array.isArray(a.picked) ? a.picked.filter(x => names.includes(x)) : [];
         if (!picked.length || picked.length !== a.picked.length) return send(400, 'pick one of the options');
         if (!many && picked.length > 1) return send(400, 'pick only one');
@@ -124,7 +142,7 @@ function serve({ options, question, many, port, timeout, out, open }) {
   srv.on('error', e => fail(e.code === 'EADDRINUSE' ? `port ${port} is in use: use --port 0 for any free port` : `the picker could not start: ${e.message}`, 2));
   srv.listen(port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${srv.address().port}/`;
-    console.log(`open ${url} to pick from ${options.length} options (waiting up to ${timeout} s)`);
+    console.log(`open ${url} to ${waiting || `pick from ${options.length} options`} (waiting up to ${timeout} s)`);
     if (open) { const [c, a] = opener(url); try { spawn(c, a, { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' }).unref() } catch {} }
   });
   setTimeout(() => { if (!done) { console.error(`no answer within ${timeout} s: nothing was written`); process.exit(2) } }, timeout * 1000);
@@ -143,10 +161,21 @@ function selfTest() {
   t('the page has no outside links or scripts', () => !/https?:\/\//i.test(p) && !/<script[^>]+src=/i.test(p) && !/<link/i.test(p));
   t('one pick by default, ticks with --many', () => /type="radio"/.test(p) && /type="checkbox"/.test(buildPage({ options: [{ name: 'a.png', kind: 'image' }], many: true })));
   t('kinds', () => kindOf('x.WEBP') === 'image' && kindOf('x.webm') === 'video' && kindOf('x.md') === 'text' && kindOf('x.exe') === null);
+  const Q = readQuestions({ questions: [{ key: 'who', q: 'Who <is> it for?', options: ['Kids', 'Buyers'] }, { key: 'have', q: 'What do you have?', options: ['Footage', 'A voice'], multi: true }] });
+  t('form: one form, text escaped, "You decide" on every question, no outside links or scripts', () => { const f = formPage(Q); return (f.match(/<fieldset/g) || []).length === 2 && /Who &lt;is&gt; it for/.test(f) && (f.match(/value="You decide"/g) || []).length === 2 && !/<script[^>]+src=|<link/i.test(f) });
+  t('form: answers come back in order, own words kept', () => JSON.stringify(readForm(Q, { answers: { have: { picked: ['Footage', 'A voice', 'Nonsense'], text: 'and a map' }, who: { picked: ['Kids', 'Buyers'], text: '' } } })) === '{"who":"Kids","have":"Footage; A voice; and a map"}');
+  t('form: an open question is refused', () => { try { readForm(Q, { answers: { who: { picked: ['Kids'] } } }); return false } catch (e) { return /answer every question/.test(e.message) } });
+  t('form: a file with no questions is refused', () => { try { readQuestions({}); return false } catch (e) { return /no questions/.test(e.message) } });
+  const pp = pinPage([{ name: 'a "b".png', kind: 'image' }, { name: 'v.mp4', kind: 'video' }]);
+  t('pins: the page escapes names, has a scrubber for a clip, no outside links or scripts', () => /data-name="a &quot;b&quot;\.png"/.test(pp) && /type="range"/.test(pp) && !/https?:|<script[^>]+src=|<link/i.test(pp));
+  const rp = readPins(['a.png', 'v.mp4'], { pins: [{ name: 'a.png', x: .9, y: .1, w: 1000, h: 500, note: 'the title is cut' }, { name: 'v.mp4', x: .5, y: .5, t: 12.345, w: 1080, h: 1920, note: 'too fast' }], note: 'warmer' });
+  t('pins: each has its pixel, its moment and a place in words', () => rp.pins[0].x === 900 && rp.pins[0].y === 50 && rp.pins[1].at === 12.35 && /top right \(900,50 of 1000x500\)/.test(whereOf(rp.pins[0])) && !('at' in rp.pins[0]));
+  t('pins: one with no note, on an unknown file or off the picture is refused', () => [{ name: 'a.png', x: .1, y: .1, w: 9, h: 9, note: '' }, { name: 'zz', x: .1, y: .1, w: 9, h: 9, note: 'x' }, { name: 'a.png', x: 2, y: .1, w: 9, h: 9, note: 'x' }].every(p => { try { readPins(['a.png'], { pins: [p] }); return false } catch { return true } }));
+  t('pins: they become open review notes, numbered after the ones there', () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pins-')); try { fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify({ notes: [{ n: 4, note: 'old', at: 3 }] })); toNotes(d, rp); const n = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).notes; return n.length === 4 && n[1].n === 5 && n[2].at === 12.35 && /the title is cut \[a\.png, top right/.test(n[1].note) && n[3].note === 'warmer' && n.every(x => !x.done) } finally { fs.rmSync(d, { recursive: true, force: true }) } });
   return r;
 }
 
-const USE = 'use: node scripts/pick.mjs <folder or files...> [--question "..."] [--many] [--port 0] [--timeout 900] [--out answer.json] [--open yes] | test';
+const USE = 'use: node scripts/pick.mjs <folder or files...> [--question "..."] [--many] [--port 0] [--timeout 900] [--out answer.json] [--open yes] | ask [questions.json] | pins <files...> [--project <folder>] | test';
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const o = flags(process.argv.slice(2));
@@ -156,6 +185,18 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const n = r.filter(x => !x[1]).length; console.log(n ? `${n} failed` : 'all passed'); process.exit(n ? 1 : 0);
     }
     if (!o._.length) fail(USE);
+    const web = { port: Number(o.port ?? 0), timeout: Number(o.timeout ?? 1800), open: /^(yes|true|1)$/i.test(o.open || '') };
+    if (o._[0] === 'ask' && o._.length <= 2 && !(o._.length === 1 && fs.existsSync('ask'))) {
+      let j; if (o._[1]) { if (!fs.existsSync(o._[1])) throw plain('not found: ' + o._[1]); try { j = JSON.parse(fs.readFileSync(o._[1], 'utf8')) } catch { throw plain(`${o._[1]} is not JSON`) } }
+      else j = JSON.parse(spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'project.mjs'), 'questions', '--json'], { encoding: 'utf8' }).stdout);
+      let list; try { list = readQuestions(j) } catch (e) { throw plain(e.message) }
+      serve({ ...web, page: formPage(list, o.question), waiting: `answer ${list.length} questions`, out: path.resolve(o.out || 'answers.json'), read: a => { const x = readForm(list, a); return { answer: { answers: x }, line: Object.entries(x).map(([k, v]) => `${k}: ${v}`).join('\n') } } });
+    } else if (o._[0] === 'pins' && o._.length > 1) {
+      const files = []; for (const f of o._.slice(1)) { if (/\.html?$/i.test(f)) { if (!fs.existsSync(f)) throw plain('not found: ' + f); files.push(await photograph(f)) } else files.push(f) }
+      const options = collect(files).filter(x => x.kind !== 'text'); if (!options.length) fail('no picture, clip or board page to pin notes on', 2);
+      if (o.project && !fs.existsSync(path.join(o.project, 'project.json'))) fail('there is no project.json in ' + o.project);
+      serve({ ...web, options, page: pinPage(options, o.question), waiting: `pin notes on ${options.length} picture${options.length > 1 ? 's' : ''}`, out: path.resolve(o.out || path.join(o.project || '.', 'pins.json')), read: a => { const r = readPins(options.map(x => x.name), a), n = o.project ? toNotes(path.resolve(o.project), r) : 0; return { answer: r, line: [...r.pins.map(p => `${p.n}. ${p.at !== undefined ? p.at + ' s, ' : ''}${whereOf(p)}: ${p.note}`), ...(r.note ? ['Overall: ' + r.note] : []), ...(n ? [`${n} notes added to the project (node scripts/notes.mjs ${o.project})`] : [])].join('\n') } } });
+    } else {
     const options = collect(o._);
     if (!options.length) fail('no pictures, videos or text files to pick from (png, jpg, webp, mp4, webm, txt, md)', 2);
     const port = Number(o.port ?? 0), timeout = Number(o.timeout ?? 900);
@@ -164,6 +205,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const first = path.resolve(o._[0]), dir = fs.statSync(first).isDirectory() ? first : path.dirname(first);
     const out = path.resolve(o.out || path.join(dir, 'answer.json'));
     serve({ options, question: o.question || 'Which one?', many: !!o.many, port, timeout, out, open: /^(yes|true|1)$/i.test(o.open || '') });
+    }
   } catch (e) {
     if (e && e.plain) fail(e.message, e.code || 1);
     throw e;

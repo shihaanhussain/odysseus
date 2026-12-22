@@ -13,7 +13,7 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 It writes a shot list (`shots.md`), printable boards (`boards.html`) and an animatic (`animatic.html`) that plays every shot for its time, with the words as subtitles. Put a picture called `shot01.png` (or `.jpg`) per shot in the pictures folder and it uses them; until then each box shows its description.
 
 <!-- contents -->
-**Contents:** The five kinds of board · Step 1. Split the script into shots · Step 2. What each box holds · Step 2b. The action sheet: what every object does, and when · Shot words · Step 3. Make the shots join · Step 4. Draw them · Step 5. The animatic · Comics and many-panel boards · No slop in boards · Check before you shoot or animate · Levels
+**Contents:** The five kinds of board · Step 1. Split the script into shots · Step 2. What each box holds · Step 2b. The action sheet: what every object does, and when · Shot words · Step 3. Make the shots join · Step 4. Draw them · Step 5. The animatic · Notes pinned on a board · Comics and many-panel boards · No slop in boards · Check before you shoot or animate · Levels
 <!-- /contents -->
 
 ## The five kinds of board
@@ -217,6 +217,14 @@ Fix it here. Changing a two-second box is free; changing a finished shot is not.
 node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 node scripts/finish.mjs boards/animatic.mp4 boards/animatic-voice.mp4 --audio scratch.wav
 ```
+
+## Notes pinned on a board
+
+"The third one feels off" costs a round of questions. Let the maker click the place instead:
+
+    node scripts/pick.mjs pins boards/board.html stills/03.png cut.mp4 --project <folder> --open yes
+
+A local page opens with the boards, stills or clips; each click makes a numbered pin with a note, and on a clip the pin keeps the moment. Each note comes back with its pixel ("top right, 900,50 of 1000x500") and joins the project's review notes, so the stop is not approved while one is open (`notes.mjs`). Nothing leaves the computer.
 
 ## Comics and many-panel boards
 

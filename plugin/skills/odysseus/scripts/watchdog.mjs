@@ -91,6 +91,8 @@ function review(k, dir) {
     // every flag (flash, stub, freeze, jitter, dup, lazy) must be named in the notes as meant, or it is a refusal at the verdict
     toName.push(...fr.stdout.split('\n').filter(l => /^(FLASH|STUB|FREEZE|JITTER|DUP|LAZY)\s/.test(l)).map(l => l.trim()));
     if (fs.existsSync(sheet)) L.push(`The cinema sheet: ${sheet} (every flagged frame with its neighbours). Look at every one; a frame that should not be there is a refusal.`);
+    // a later round: what changed since the version this watchdog already gave a verdict on, on its own small sheet (changed.mjs). Every check above and below still runs on the whole film
+    const seenF = path.join(wd, `${k}.seen`); if (fs.existsSync(seenF)) { const cs = path.join(wd, `${k}-changed.jpg`), ch = run('changed.mjs', [film, '--old', seenF, '--sheet', cs]), t = (ch.stdout || '').split('\n').filter(x => x.trim()); ran.push(`changed since the last look (changed.mjs): ${ch.status === 1 ? 'could not run, so look at all of it' : t[0]}`); if (ch.status !== 1) L.push(...t, 'Look at the changed sheet first; the rest was looked at last round. The last look before delivery is the whole film, at normal speed.'); }
     const rv = run('review.mjs', [film]); ran.push(`file facts (review.mjs): ${(rv.stdout.match(/^\d+x\d+.*$/m) || ['ran'])[0]}`);
     const bl = (rv.stdout.match(/^black parts: (.*)$/m) || [])[1], fz = (rv.stdout.match(/^still for over 3 s: (.*)$/m) || [])[1];
     if (bl && bl !== 'none') bad.push('black parts: ' + bl); if (fz && fz !== 'none') { L.push('Held still over 3 s at: ' + fz + ' (name each in the notes as meant, or it is refused)'); toName.push(...fz.split(/,\s*/).map(x => 'HELD ' + x.trim())); }
@@ -240,6 +242,8 @@ function second(k, d) {
 if (cmd === 'second') { const k = pos[0]; if (!k) usage(); const d = find(pos[1]); second(k, d); process.exit(0); }
 if (cmd === 'review') { if (!pos[0]) usage(); review(pos[0], pos[1]); }
 
+// a verdict means this version was looked at: what it looked like is kept small, so the next round can start from what changed
+function looked(k, d) { const film = k === 'edit' ? newest(d, 'edit', VIDEO) : ['finish', 'package', 'publish', 'deliver'].includes(k) ? newest(d, 'out', VIDEO) : null; if (film) run('changed.mjs', ['mark', film, '--out', path.join(d, 'watchdog', `${k}.seen`)]); }
 if (cmd === 'verdict') {
   const k = pos[0]; if (!k) usage(); const d = find(pos[1]), p = pj(d), w = (p.watchdog || {})[k];
   const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), fresh = latestChange(d, (st.stage || {}).files || []);
@@ -249,6 +253,7 @@ if (cmd === 'verdict') {
     const f = path.join(d, 'watchdog', k + '.md'); if (fs.existsSync(f)) fs.appendFileSync(f, `\nVERDICT: sent back (${new Date().toISOString().slice(0, 10)})\n${o.back}\n`);
     // the watchdog's reasons are already reviewed: each line is a fault at this stage, stored at once; the tray stays pending
     mega((B, db) => { for (const l of String(o.back).split(/\n|;\s+/).map(x => x.trim()).filter(Boolean)) B.fault(db, { project: path.basename(d), stage: k, text: l, check: 'watchdog', rel: 'sent_back', source: 'watchdog.mjs verdict --back' }); });
+    if (w?.reviewed && fresh <= w.reviewed + 1000) looked(k, d); // only the version it reviewed
     console.log(`Sent back to the ${k} agent with the watchdog's notes. It comes back here after the fix: node scripts/agents.mjs brief ${k} ${d}`); process.exit(0);
   }
   if (o.approve) {
@@ -269,6 +274,7 @@ if (cmd === 'verdict') {
     // the second opinion must be in and agree for a cut or an export
     if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (!/^(Signed|By):\s*\S/m.test(s)) { console.error(`The second opinion is not signed: who gave it? critic.mjs run signs it with the model's name; a person writes "By: <name>" under their verdict. An unsigned agreement is the first reviewer agreeing with themselves.`); process.exit(2); } { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
     save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now() } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
+    looked(k, d);
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
     // the yes commits this stage's tray into memory, and links the project to what it used (project.json picks)
     if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; B.commitTray(db, pn, k, 'watchdog yes');
