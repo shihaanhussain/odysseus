@@ -20,11 +20,14 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].sl
 const str = k => (o[k] && o[k] !== true ? String(o[k]) : ''), num = k => +str(k).replace(/[,$£€]/g, '');
 const pj = d => path.join(path.resolve(d), 'project.json');
 export const totals = p => (p.spend || []).reduce((t, x) => ({ ...t, [x.unit]: (t[x.unit] || 0) + x.amount }), {});
+// the cap that holds: the maker's own, or the tighter limit Mentes (executive producer, project.json mentes.caps) set under it; Mentes never raises it
+export const capOf = (p, unit) => { const own = (p.caps || {})[unit], ep = (p.mentes?.caps || {})[unit]; return own === undefined || !(ep < own) ? own : ep; };
+const whose = (p, unit) => capOf(p, unit) < (p.caps || {})[unit] ? ` (the limit Mentes set; the maker's cap is ${p.caps[unit]})` : '';
 // the verdict for one more spend: [ok, sentence]
 export function verdict(p, amount, unit) {
-  const spent = totals(p)[unit] || 0, cap = (p.caps || {})[unit];
+  const spent = totals(p)[unit] || 0, cap = capOf(p, unit);
   if (cap === undefined) return [false, `No cap set for ${unit} on this project. Ask the maker for one (how many ${unit} at most) before spending.`];
-  return spent + amount > cap ? [false, `Over the cap: ${spent} ${unit} spent, this needs ${amount}, the cap is ${cap}. Do not spend. Ask the maker to raise the cap or choose a cheaper way.`]
+  return spent + amount > cap ? [false, `Over the cap: ${spent} ${unit} spent, this needs ${amount}, the cap is ${cap}${whose(p, unit)}. Do not spend. Ask the maker to raise the cap or choose a cheaper way.`]
     : [true, `OK: ${spent} ${unit} spent so far, this ${amount} brings it to ${spent + amount} of ${cap} (${cap - spent - amount} left). Still quote it to the maker and wait for a yes.`];
 }
 
@@ -43,7 +46,10 @@ const ledger = () => { try { return fs.readFileSync(LEDGER, 'utf8').split('\n').
 if (pos[0] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } }, p = { caps: { credits: 300 }, spend: [{ amount: 140, unit: 'credits' }, { amount: 5, unit: 'dollars' }] };
   ok(verdict(p, 140, 'credits')[0] === true, 'under the cap'); ok(verdict(p, 200, 'credits')[0] === false, 'over the cap stops');
-  ok(verdict(p, 1, 'dollars')[0] === false, 'no cap for a unit stops'); ok(totals(p).credits === 140 && totals(p).dollars === 5, 'totals per unit');
+  ok(verdict(p, 1, 'dollars')[0] === false, 'no cap for a unit stops');
+  const ep = { caps: { credits: 10 }, mentes: { caps: { credits: 2 } }, spend: [] }; // Mentes, the executive producer, may set a tighter limit than the maker's cap: the lower one holds
+  ok(verdict(ep, 3, 'credits')[0] === false && /Mentes/.test(verdict(ep, 3, 'credits')[1]), 'the limit Mentes set stops a spend the maker\'s cap would allow'); ok(verdict(ep, 2, 'credits')[0] === true, 'a spend inside the limit Mentes set goes on');
+  ok(verdict({ ...ep, mentes: { caps: { credits: 50 } } }, 11, 'credits')[0] === false, 'Mentes never raises the maker\'s cap'); ok(totals(p).credits === 140 && totals(p).dollars === 5, 'totals per unit');
   ok(miss(4300, 8640).includes('+101%') && miss(4300, 4160) === '' && miss(0, 50) === '', 'a quote that missed by more than 20% is said');
   const rows = [{ tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 1080p', unit: 'credits', amount: 8640 }, { tool: 'Kling 720p', unit: 'credits', amount: 140 }];
   const pr = prices(rows, 'seedance 720p'); ok(pr.length === 1 && pr[0][2] === 2 && pr[0][4] === 4160, 'past prices match every word asked');
@@ -63,7 +69,7 @@ if (str('check')) { const [ok, s] = verdict(p, num('check'), unit); console.log(
 if (str('add')) { const row = { amount: num('add'), unit, tool: str('tool'), what: str('what'), date: new Date().toISOString().slice(0, 10), ...(str('quoted') ? { quoted: num('quoted') } : {}) };
   p.spend = [...(p.spend || []), row]; save();
   if (row.tool) try { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.appendFileSync(LEDGER, JSON.stringify({ ...row, project: path.basename(path.resolve(d)) }) + '\n') } catch { }   // the price memory; a read-only brain only loses the memory
-  const t = totals(p)[unit], cap = (p.caps || {})[unit], m = miss(row.quoted, row.amount);
+  const t = totals(p)[unit], cap = capOf(p, unit), m = miss(row.quoted, row.amount);
   console.log(`Logged ${num('add')} ${unit}${str('tool') ? ' on ' + str('tool') : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${m ? '\n' + m : ''}`); process.exit(0); }
 const T = totals(p);
-console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what ? ': ' + x.what : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${(p.caps || {})[u] !== undefined ? ` of ${p.caps[u]} (${p.caps[u] - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);
+console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what ? ': ' + x.what : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${capOf(p, u) !== undefined ? ` of ${capOf(p, u)}${whose(p, u)} (${capOf(p, u) - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);

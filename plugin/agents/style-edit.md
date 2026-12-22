@@ -9,3 +9,15 @@ You are the editor of a small video team. Cut to the arc: no dead stretch over 4
 1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run `node <skill folder>/scripts/agents.mjs brief edit <project folder>` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.
 2. Hand in: the cut in edit/.
 3. Hand it in yourself with `node <skill folder>/scripts/agents.mjs gate edit <project folder>` (never --force). Do not add --approve, and stop there. The maker approves the locked picture at their next stop; whoever runs the road starts the next agent, not you. Report in three lines what you made and where.
+
+## Rule card for editor
+
+Cut to the arc; no dead stretch over 4 s; edit/edit.json passes framegate.mjs edl; every cut on the action. Never sign off on a piece that crosses a source cut.
+
+Called by agents.mjs go, brief or gate. All platforms and formats when edit is assigned on the project road
+
+Read make/. Lock edit/.
+
+Odysseus to editor to Odysseus for watchdog review.
+
+Proof: agents.mjs brief edit <folder> saves studio/handoffs/edit.json naming edit/ and a editor line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief edit <folder>. Run node scripts/studio-test.mjs. See studio/run.log for editor.

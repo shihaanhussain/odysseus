@@ -12,6 +12,9 @@
 //   node scripts/agents.mjs gate <stage> [folder] --approve            the maker says yes: the stage is done, the next agent may start
 //        (--force past the watchdog or open notes needs --because "...": logged in watchdog/overrides.md, shown in project.mjs status)
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
+//   node scripts/agents.mjs review [folder]              ask Athena now: has her engine watched and heard this exact export? (advice only; the finish gate asks the same)
+//   node scripts/agents.mjs lesson [folder] --note "..."  Megamind stores a finding; it reaches the next brief after the maker's yes
+//   node scripts/agents.mjs coverage | test              every agent has a card, a row and a hand-off that its own brief leaves (coverage); test adds the two-run bench (studio-test.mjs)
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
 //   node scripts/agents.mjs write <dir> [--heavy fable] [--light opus]   the model per agent: heavy work (judgment, taste, craft) on the strongest model, light work (lists, logistics, paperwork) on a lighter one; 'inherit' uses the chat's model
@@ -29,6 +32,28 @@ import { reading } from './load.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
 // pick gets the heavy/light default of agents.mjs write (--heavy, --light)
+import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, handoff, handin } from './studio.mjs';
+async function studio(s, k, brief = false, role = k) {
+  let release = () => {};
+  try {
+    // a skill installed alone makes its cards here, before the lock: that takes seconds on a busy machine, longer than another chat waits for the lock
+    const cards = agentFolder(s.folder);
+    release = acquire(path.join(s.folder, 'studio'));
+    checkCoverage(studioRows, cards);
+    const plan = production(s, k);
+    // Athena is asked at the gate and by every later stage; the finisher's own brief is never held up by her
+    if (brief !== 'blind' && !(brief && role==='finish') && ['finish','package','deliver','publish'].includes(k)) taste(s.folder,k);
+    if (brief) {
+      handoff(role,s.folder,studioRows[role],s.stage?.k===role ? s.stage.files || [] : undefined);
+      const lessons = await memory(s.folder, k);
+      if (brief === 'blind') return; // recall runs on the producer side only
+      console.log('Mentes to Agamemnon to Odysseus: ' + JSON.stringify(plan));
+      console.log('Megamind, latest approved lessons: ' + JSON.stringify(lessons));
+    } else if (studioRows[k]?.original && s.stage?.k===k) handin(k,s.folder,s.stage.files || []); // the gate: what was really handed in
+  } catch (e) { console.error(e.message); process.exitCode = 2; }
+  finally { release(); }
+  if (process.exitCode === 2) process.exit(2);
+}
 const MODEL = k => { try { const m = JSON.parse(fs.readFileSync(process.env.ODYSSEUS_MODELS || path.join(here, 'models.json'), 'utf8')).stages?.[k]; return /^(opus|sonnet|haiku)$/.test(m || '') ? `model: ${m}\n` : '' } catch { return '' } };
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -79,7 +104,7 @@ const AGENTS = [
   ['archive', 'archivist', 'Pack the project with checksums, back it up off this drive and check it (archive.mjs --backup) before anything is deleted, keep reusable parts in the library with their licences, list heavy files for the maker to back up or delete, and write the next idea.', 'archive.json, library entries, and the next idea in ideas.txt', 'what is kept, and what is made next'],
   ['watchdog', 'studio executive', 'The 27th agent, the one nothing gets past. Every hand-in of every stage on the road comes to you before the maker sees it: run the stage\'s checks again yourself (watchdog.mjs review), sit in the cinema for any cut or export (every frame, every flag on the sheet, at normal speed and at publishing speed), ask the hard questions, and write notes a fixer can act on: timecode, what is wrong, what fixed looks like. Approve only pristine work; anything less goes back to its agent with your notes and returns to you after the fix. You never fix it yourself, you never soften a refusal because time is short, and you never let a stage reach the maker on a check you did not run. You are the sin counter: watch as CinemaSins would and count every sin, from a stray frame to a line that lies; the work is done when the count is zero. Every flagged or held frame is named in your notes with why it is meant, or the cut goes back; a cut or an export also waits for the blind second opinion (watchdog/<stage>-second.md). On a remake, run framestudy.mjs compare yourself on every move spec.md lists as copied exactly, and refuse a hand-in that has not passed it.', 'watchdog/<stage>.md with your notes and VERDICT: approved, or sent back (watchdog.mjs verdict)', 'nothing here: the maker sees a stage only after the watchdog approved it'],
   ['critic', 'early-screening critic', 'The 28th agent, the critic at the early screening, after the studio executive and before the maker. You have read nothing about the project and you keep it that way: you watch the cut, the finish or the package as a working critic watches for the viewer, the way Roger Ebert reviewed, with the film\'s own moments as evidence. One line on what it is and who it is for; stars out of four with the sentence that earns them; what works, with timecodes; every moment that would make a viewer swipe, say "AI" or stop trusting it, with the timecode and what fixed looks like; the frame that gives it away; whether you would watch the next one. Then the verdict: SECOND VERDICT: agree (it may reach the maker with the fails fixed or accepted) or disagree (it goes back first), and your signature. You are the blind second opinion the watchdog needs; you are run by a different model than the one that made the film whenever the machine has one (critic.mjs run --with codex|claude), or by a person.', 'watchdog/<stage>-second.md: the review, SECOND VERDICT: agree or disagree, Signed', 'nothing here: the watchdog reads the review and gives its verdict'],
-  ['ghost', 'ghost director', 'You are not on this film until it needs you. The executive producer calls you when a stage has been sent back twice, or when the maker asks: the director has lost the thread or is not getting the best out of it, and everyone close to the work has stopped seeing it. Come in fresh: the brief, the vision, the send-back notes, then the work itself beside them. Find the one thing it drifted from, say what is already good and must be kept, and leave at most five orders in the order they matter, each one something the stage\'s agent can do and check. You do not take the credit, you do not start the film again, and you do not do the stage\'s work: you get it back on its own vision, then you leave.', 'ghost/<stage>.md: Vision, What drifted, Keep, Orders (five at most), Done when, Signed; oversee.mjs close exits 0', 'nothing: its orders go back to the stage, and the watchdog reviews the result'],
+  ['ghost', 'ghost director', 'As Mentes, you oversee limits on every film. You enter as ghost director when a stage has been sent back twice, or when the maker asks: the director has lost the thread or is not getting the best out of it, and everyone close to the work has stopped seeing it. Come in fresh: the brief, the vision, the send-back notes, then the work itself beside them. Find the one thing it drifted from, say what is already good and must be kept, and leave at most five orders in the order they matter, each one something the stage\'s agent can do and check. You do not take the credit, you do not start the film again, and you do not do the stage\'s work: you get it back on its own vision, then you leave.', 'ghost/<stage>.md: Vision, What drifted, Keep, Orders (five at most), Done when, Signed; oversee.mjs close exits 0', 'nothing: its orders go back to the stage, and the watchdog reviews the result'],
 ];
 const KEYS = AGENTS.map(a => a[0]);
 // the crafts every film award honours that had no head of their own: each is an agent with its own department, working inside a
@@ -147,19 +172,23 @@ const pjFile = d => path.join(d, 'project.json');
 // every change to project.json is read, changed and written under a lock file, and lands by rename: two stages or departments
 // writing at once both keep their change (a lock older than 10 s is from a crashed run and is taken over)
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const save = (d, f) => {
-  const pf = pjFile(d), lk = pf + '.lock', t0 = Date.now(); let fd;
+const acquire = pf => {
+  const lk = pf + '.lock', t0 = Date.now(); let fd;
   for (;;) {
     try { fd = fs.openSync(lk, 'wx'); break } catch (e) { if (e.code !== 'EEXIST') throw e }
     try { if (Date.now() - fs.statSync(lk).mtimeMs > 10000) { fs.rmSync(lk, { force: true }); continue } } catch {}
     if (Date.now() - t0 > 8000) { console.error(`${pf} is being changed by another chat right now; run the command again in a moment`); process.exit(2) }
     pause(40);
   }
+  return () => { fs.closeSync(fd); fs.rmSync(lk, { force: true }); };
+};
+const save = (d, f) => {
+  const pf = pjFile(d), release = acquire(pf);
   try {
     const p = JSON.parse(fs.readFileSync(pf, 'utf8')); f(p);
     const tmp = `${pf}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(p, null, 2) + '\n');
     for (let n = 0; ; n++) { try { fs.renameSync(tmp, pf); break } catch (e) { if (n > 20 || !/EPERM|EBUSY|EACCES/.test(e.code)) { fs.rmSync(tmp, { force: true }); throw e } pause(25) } }
-  } finally { fs.closeSync(fd); fs.rmSync(lk, { force: true }) }
+  } finally { release(); }
 };
 // take a lock in one step: the check runs on the newest project.json under the file lock, so two chats cannot both pass it
 const take = (d, check, set) => { let why = ''; save(d, p => { why = check(p); if (why) throw Object.assign(Error(why), { held: true }); set(p) }); };
@@ -173,6 +202,31 @@ const takeLease = (d, k) => { const r = G.take(d, k, { holder: me, force: !!o.fo
 // department locks (agents.mjs brief <craft>): held for 2 hours by the key the brief printed
 const LOCK_MS = 2 * 3600000, newKey = () => Math.random().toString(36).slice(2, 8);
 
+if (cmd === 'test' || cmd === 'coverage') {
+  checkCoverage();
+  const run=spawnSync(process.execPath,[path.join(here,'studio-test.mjs'),...(cmd==='coverage'?['--rows-only']:[])],{encoding:'utf8'});
+  process.stdout.write(run.stdout || '');
+  process.stderr.write(run.stderr || '');
+  if (run.status!==0) process.exit(run.status || 2);
+  const lines=run.stdout.split(/\r?\n/);
+  if (Object.keys(studioRows).some(k=>(cmd==='test' || studioRows[k].original) && !lines.includes('PASS + FAULT '+k)) ||
+      (cmd==='test' && !lines.includes('Studio integration passed'))) {
+    console.error('Missing executable studio tests'); process.exit(2);
+  }
+  console.log('Agent coverage passed.'); process.exit(0);
+}
+if (cmd === 'review') {
+  const d=stage('finish',rest[0]).folder, release=acquire(path.join(d,'studio'));
+  try { taste(d,'review'); }
+  catch(e) { console.error(e.message); process.exitCode=2; }
+  finally { release(); }
+  process.exit(process.exitCode || 0);
+}
+if (cmd === 'lesson') {
+  if (typeof o.note !== 'string' || !o.note.trim()) { console.error('Give a lesson with --note'); process.exit(2); }
+  await memory(stage('purpose', rest[0]).folder, 'lesson', o.note);
+  console.log('Megamind proposed a lesson for owner review.'); process.exit(0);
+}
 if (cmd === 'list' || !cmd) {
   console.log('One agent per stage; each project runs only the stages it needs (project.mjs road). Each reads the project folder, does its stage and hands in files. The maker is asked only twice, plus posting: before anything is made or paid for (after light), before it goes out (after package), and at publish.\n');
   const EX = ['finance', 'crew', 'locations', 'schedule', 'deliver'], roleLine = r => r.role + (r.also ? ` (${r.also.join(', ')})` : '');
@@ -196,6 +250,7 @@ if (cmd === 'run' || cmd === 'go') {
     const v = G.decide({ force: !!o.force, held: other && `${other.holder} is working ${other.name} until ${G.local(other.expires)}`, waiting: b.waiting && b.pj === fp.pj ? b.waiting : '', same: !!b.fp && b.fp === fp.all });
     if (!v.run) { console.log(v.say); process.exit(0); }
   }
+  await studio(first, 'run');
   // what this run found, for the recovery card (card.md) and the heartbeat (.heartbeat.json), both rewritten on the way out
   const R = { evidence: 'no stage checked yet', next: '', waiting: 'nothing', maker: '' };
   if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } try { goCard(D0, first, R) } catch (e) { console.error('card not updated: ' + e.message) } }); // the maker's live page and the card follow every run
@@ -208,6 +263,7 @@ if (cmd === 'run' || cmd === 'go') {
     if (appr[k]) { R.evidence = `${k}: approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`; if (go) console.log(`done  ${k} (${name}): approved ${appr[k]}${(p.auto || {})[k] ? ' by its own check' : ' by the maker'}`); continue; }
     // look always gets its own agent: a Look line written earlier (by the producer, say) is not a hand-in, and skipping the art director needs the maker's yes
     const s = stage(k, dir), early = AGENT_RUNS.has(k) && s.stage.state === 'done' && !(p.handedIn || {})[k], handed = (s.stage.state === 'done' && !early) || (p.handedIn || {})[k];
+    if (handed && ['finish','package','deliver','publish'].includes(k)) await studio(s, k);
     const si = stepIn(p, k);
     if (si.who && go) { // the stage keeps failing: a fresh pair of eyes, then the maker, before anyone works it again
       R.evidence = `${k}: ${si.why}`;
@@ -258,7 +314,8 @@ function goCard(d, first, R) {
 
 if (cmd === 'brief' && rest[0] === 'critic') {
   const k = rest[1], dir = rest[2]; if (!k) { console.error(`Which stage does the critic review? ${S('agents.mjs')} brief critic <stage> <folder>`); process.exit(1); }
-  const s = stage(k, dir), r = spawnSync(process.execPath, [path.join(here, 'critic.mjs'), 'brief', k, s.folder], { encoding: 'utf8' }); process.stdout.write(r.stdout);
+  const s = stage(k, dir); await studio(s, k, 'blind','critic');
+  const r = spawnSync(process.execPath, [path.join(here, 'critic.mjs'), 'brief', k, s.folder], { encoding: 'utf8' }); process.stdout.write(r.stdout);
   const sf = path.join(s.folder, 'watchdog', k + '-second.md');
   console.log(`\n# Agent 28: early-screening critic (critic), reviewing the ${k} stage\n\nYour brief is the file above (${sf}): read it and nothing else of this project. Write your review and your SECOND VERDICT line into it, under "## Notes", and sign it (Signed: <who>). Report in three lines: stars, the one fail that matters most, your verdict. When the host has another model, prefer: node scripts/critic.mjs run ${k} ${s.folder} --with codex`);
   process.exit(0);
@@ -267,6 +324,7 @@ if (cmd === 'brief' && rest[0] === 'critic') {
 if (cmd === 'brief' && rest[0] === 'watchdog') {
   const k = rest[1], dir = rest[2]; if (!k) { console.error(`Which stage does the watchdog review? ${S('agents.mjs')} brief watchdog <stage> <folder>`); process.exit(1); }
   const [, name, role] = agentOf('watchdog'), [, aname, , out] = agentOf(k), s = stage(k, dir), p = s.project;
+  await studio(s, k, true,'watchdog');
   const took = takeLease(s.folder, 'watchdog-' + k); if (took) console.log(took + '\n');
   const r = wdReview(k, s.folder);
   const L = [`# Agent 27: ${name} (watchdog), reviewing the ${k} stage (${aname})`, '', `Project: "${p.title}", ${p.for}, ${p.shape}, about ${p.seconds} s. Folder: ${s.folder}`, '', '## Your job', role, '', `Read first: guides/watchdog.md, then what the ${aname} was held to:`, reading(s.stage.guide).text, '', `## What the ${aname} handed in`, out, `Files: ${(s.stage.files || []).join(', ') || '(none)'}`, '', '## The review the checks already made (watchdog/' + k + '.md)', r.stdout.trim(), '', '## Now your own look', '- Open every file of the hand-in and read or watch all of it, not a sample. For a cut or an export: the cinema sheet, every flagged frame, then the whole thing at normal speed, then muted, then at publishing speed.', '- Answer every hard question in one line each under "## Notes" in watchdog/' + k + '.md. A question you cannot answer from the files is a refusal.', '- Notes a fixer can act on: timecode or file, what is wrong, what fixed looks like. Numbers, not adjectives.', '- The bar is a film the maker would put their name on with nothing to apologise for: a single stray frame, an unsourced number, a generic AI look or a skipped step is a refusal, however small, however late.', '', '## Your verdict (one of these, nothing else)', `- Pristine: ${S('watchdog.mjs')} verdict ${k} ${s.folder} --approve`, `- Anything less: ${S('watchdog.mjs')} verdict ${k} ${s.folder} --back "your notes" (it goes back to the ${aname}, and returns to you after the fix)`, '', '## Rules', '- You never fix the work yourself and never soften a refusal because time or credits are short.', '- You approve only a version you reviewed: the verdict is refused if the files changed after the review.', '- One simple command per call, as printed here. Report in three lines: what you checked (with numbers), what you refused, your verdict.'];
@@ -276,6 +334,7 @@ if (cmd === 'brief' && rest[0] === 'watchdog') {
 if (cmd === 'brief' && rest[0] === 'ghost') {
   const k = rest[1], dir = rest[2]; if (!k) { console.error(`Which stage does the ghost director step in on? ${S('agents.mjs')} brief ghost <stage> <folder>`); process.exit(1); }
   const [, name, role] = agentOf('ghost'), [, aname, arole] = agentOf(k), s = stage(k, dir), p = s.project, si = stepIn(p, k), f = path.join(s.folder, 'ghost', k + '.md');
+  await studio(s, k, true,'ghost');
   if (si.who !== 'ghost') { console.error(si.who === 'maker' ? `The ghost director has already been in on ${k}: ${si.why}. The maker decides now.` : `Nobody called the ghost director on ${k}. To call it: ${S('oversee.mjs')} call ${k} ${rel(s.folder)} "why"`); process.exit(2); }
   fs.mkdirSync(path.dirname(f), { recursive: true });
   if (fs.existsSync(f) && (p.ghost || {})[k]?.times) fs.renameSync(f, f.replace(/\.md$/, `-${p.ghost[k].times}.md`)); // an earlier visit is kept beside it
@@ -304,6 +363,11 @@ if (cmd === 'tree') {
   const k = rest[0]; if (!k || !(DEPT[k] || CRAFT[k])) { console.error(`${S('agents.mjs')} tree <stage or craft> <folder>`); process.exit(1); }
   const host = CRAFT[k] ? CRAFT[k][2] : k, s = stage(['watchdog', 'critic', 'ghost'].includes(host) ? 'purpose' : host, rest[1]), d = s.folder;
   const heads = CRAFT[k] ? [k] : [k, ...CRAFTS.filter(c => c[2] === k && c[5](d)).map(c => c[0])];
+  const trace=path.join(d,'studio/production.jsonl');
+  if (fs.existsSync(trace)) for (const line of fs.readFileSync(trace,'utf8').trim().split('\n')) {
+    const {name,stage,detail}=JSON.parse(line);
+    console.log(name+' ['+stage+'] '+detail);
+  }
   let open = 0, bad = [];
   for (const h of heads) { const f = path.join(d, 'departments', h + '.md');
     if (!fs.existsSync(f)) { console.log(`${h} (${agentOf(h)[1]}): no sheet yet: ${S('agents.mjs')} department ${h} ${rel(d)}`); open++; continue; }
@@ -316,6 +380,7 @@ if (cmd === 'tree') {
 }
 if (cmd === 'brief' && CRAFT[rest[0]]) {
   const [k, name, host, award, role] = CRAFT[rest[0]], s = stage(host, rest[1]);
+  await studio(s, k, true);
   { // one chat per department: another chat holding this craft's sheet is refused; the other departments of the team stay free
     // only the key the department's brief printed reopens it: a second agent of the same chat is refused like another chat
     const held = q => { const lk = (q.deptWork || {})[k]; return lk && Date.now() - lk.since < LOCK_MS && !o.force && !(o.key && o.key !== true && lk.key && String(o.key) === lk.key) ? `Another chat or agent took the ${k} department of this project ${Math.round((Date.now() - lk.since) / 60000)} min ago. Work on another department, or wait. If this is that same agent, add the --key its brief printed (--force only if that chat is gone).` : '' };
@@ -349,6 +414,7 @@ if (cmd === 'brief') {
     const lg = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', s.folder], { encoding: 'utf8' });
     if (lg.status) { console.error(`The look gate refuses to start the make stage:\n${(lg.stdout + lg.stderr).trim()}\nThis is not skipped with --force: fix the plan, make one test still, put it beside the reference frames (lookgate.mjs test) and get the maker's yes (lookgate.mjs approve).`); process.exit(2); }
   }
+  await studio(s, k, true);
   const took = takeLease(s.folder, k);
   spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'mark', s.folder], { encoding: 'utf8' }); // the token learner counts this stage from here
   const L = [], card = G.cardText(path.join(s.folder, G.CARD), s.folder);
@@ -399,6 +465,7 @@ if (cmd === 'brief') {
 
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
+  if (o.approve || !o.redo) await studio(s, k);
   for (const n of [k, 'watchdog-' + k]) G.release(d, n, { force: true }); // a hand-in, a yes or a no ends the work on that stage: its lease is given back
   save(d, p => { for (const c of CRAFTS) if (c[2] === k && p.deptWork) delete p.deptWork[c[0]]; }); // and its departments are free again
   if (o.approve) {
@@ -471,13 +538,19 @@ if (cmd === 'write') {
   for (const [k, name, role, out, ok] of AGENTS) {
     if (k === 'watchdog') { fs.writeFileSync(path.join(dir, 'style-watchdog.md'), `---\nname: style-watchdog\ndescription: The studio executive of the Odysseus video pipeline, the 27th agent, the one nothing gets past. Use when an Odysseus project (a folder with project.json) has a stage handed in and waiting for the watchdog's review (agents.mjs go says "watchdog reviews <stage>"). It runs the checks again, watches every frame, asks the hard questions and gives the verdict; the maker sees a stage only after its yes.\n---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run "node <skill folder>/scripts/agents.mjs brief watchdog <stage> <project folder>" (the full path, no cd first). That brief is your task: follow it exactly.\n2. Write your notes in watchdog/<stage>.md: one line per hard question, then what is wrong, where, and what fixed looks like.\n3. Give the verdict yourself: "node <skill folder>/scripts/watchdog.mjs verdict <stage> <project folder> --approve", or "--back "your notes"". Never --force. Never fix the work; never start the next stage. Report in three lines: what you checked with numbers, what you refused, your verdict.\n`); continue; }
     if (k === 'critic') { fs.writeFileSync(path.join(dir, 'style-critic.md'), `---\nname: style-critic\ndescription: The early-screening critic of the Odysseus video pipeline, the 28th agent and the watchdog's blind second opinion. Use when an Odysseus project has a cut, a finish or a package under the watchdog's review and watchdog/<stage>-second.md waits for a verdict. It has read nothing else about the project and reviews the file as a working critic would, then writes SECOND VERDICT: agree or disagree.\n${oc ? 'mode: subagent\n' : MODEL(k)}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run "node <skill folder>/scripts/agents.mjs brief critic <stage> <project folder>" (the full path, no cd first). Read the brief file it names and nothing else of the project.\n2. Write your review under "## Notes" in that file, end with your SECOND VERDICT line and "Signed: <who you are>".\n3. Report in three lines: stars, the one fail that matters most, your verdict. Never fix the work; never read the executive's notes.\n`); continue; }
-    if (k === 'ghost') { fs.writeFileSync(path.join(dir, 'style-ghost.md'), `---\nname: style-ghost\ndescription: The ghost director of the Odysseus video pipeline, the 29th agent, the fresh eyes that step in when the director has lost track. Use when agents.mjs go says "ghost director steps in on <stage>" (a stage was sent back twice), or when the maker asks for a second director on an Odysseus project. It writes what drifted and at most five orders; the stage's own agent carries them out.\n${oc ? 'mode: subagent\n' : MODEL(k)}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run "node <skill folder>/scripts/agents.mjs brief ghost <stage> <project folder>" (the full path, no cd first). That brief is your task: follow it exactly.\n2. Fill ghost/<stage>.md: every line, five orders at most.\n3. Run "node <skill folder>/scripts/oversee.mjs close <stage> <project folder>" until it exits 0. Report in three lines: what drifted, what stays, your first order.\n`); continue; }
+    if (k === 'ghost') { fs.writeFileSync(path.join(dir, 'style-ghost.md'), `---\nname: style-ghost\ndescription: Mentes, executive producer and ghost director of the Odysseus video pipeline, the 29th agent, the fresh eyes that step in when the director has lost track. Use when agents.mjs go says "ghost director steps in on <stage>" (a stage was sent back twice), or when the maker asks for a second director on an Odysseus project. It writes what drifted and at most five orders; the stage's own agent carries them out.\n${oc ? 'mode: subagent\n' : MODEL(k)}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run "node <skill folder>/scripts/agents.mjs brief ghost <stage> <project folder>" (the full path, no cd first). That brief is your task: follow it exactly.\n2. Fill ghost/<stage>.md: every line, five orders at most.\n3. Run "node <skill folder>/scripts/oversee.mjs close <stage> <project folder>" until it exits 0. Report in three lines: what drifted, what stays, your first order.\n`); continue; }
     fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (stage ${k}). Use when an Odysseus project (a folder with project.json) is at the ${k} stage and the maker wants that stage done. It works from the brief that agents.mjs writes and hands its work in at its gate.\n${oc ? 'mode: subagent\n' : MODEL(k)}---\n\nYou are the ${name} of a small video team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run \`node <skill folder>/scripts/agents.mjs brief ${k} <project folder>\` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.\n2. Hand in: ${out}.\n3. Hand it in yourself with \`node <skill folder>/scripts/agents.mjs gate ${k} <project folder>\` (never --force). ${STOPS[k] ? `This stage is a stop: show the maker the gate's message in plain words and wait. Run it again with --approve only after the maker says yes; a no goes back with --redo "their words". The maker approves ${ok}.` : `Do not add --approve, and stop there. The maker approves ${ok} at their next stop; whoever runs the road starts the next agent, not you.`} Report in three lines what you made and where.\n`)
   }
   for (const [k, name, host, award, role] of CRAFTS) fs.writeFileSync(path.join(dir, `style-${k}.md`), `---\nname: style-${k}\ndescription: The ${name} agent of the Odysseus video pipeline (${award}). Use when an Odysseus project (a folder with project.json) reaches its ${host} stage and the film needs this craft, or when agents.mjs tree ${host} lists ${k} as open. It fills its department's tree (every role, every task) and closes it.\n${oc ? 'mode: subagent\n' : ''}---\n\nYou are the ${name} of a small film team. ${role}\n\n1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run \`node <skill folder>/scripts/agents.mjs brief ${k} <project folder>\`.\n2. Write the sheet with \`agents.mjs department ${k} <project folder>\` and close every task with evidence, each role's review last.\n3. Hand back only when \`agents.mjs tree ${k} <project folder>\` exits 0.\n`);
   const heavy = typeof o.heavy === 'string' ? o.heavy : 'fable', light = typeof o.light === 'string' ? o.light : 'opus';
+  for (const [k, r] of Object.entries(studioRows)) {
+
+    const file = path.join(dir, 'style-' + k + '.md');
+    const head = r.original || k === 'ghost' ? fs.readFileSync(file, 'utf8') : ['---','name: style-' + k, 'description: ' + r.name + '. ' + r.call + '.', ...(oc ? ['mode: subagent'] : []), '---', ''].join('\n');
+    fs.writeFileSync(file, head + '\n' + studioCard(k) + '\n');
+  }
   if (!oc) for (const fn of fs.readdirSync(dir).filter(x => /^style-.+\.md$/.test(x))) { const k = fn.slice(6, -3), m = weight(k) === 'light' ? light : heavy, p = path.join(dir, fn), s = fs.readFileSync(p, 'utf8'); if (m !== 'inherit' && !/^model:/m.test(s.split('\n---')[0])) fs.writeFileSync(p, s.replace(/^(description: .*)$/m, `$1\nmodel: ${m}`)) }
-  console.log(`Wrote ${AGENTS.length + CRAFTS.length} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}${oc ? '' : ` (heavy work on ${heavy}, light work on ${light})`}`); process.exit(0);
+  console.log(`Wrote ${AGENTS.length + CRAFTS.length + Object.values(studioRows).filter(r => !r.original).length - 1} ${oc ? 'OpenCode subagents' : 'agents'} to ${dir}${oc ? '' : ` (heavy work on ${heavy}, light work on ${light})`}`); process.exit(0);
 }
 
 if (cmd === 'show') { const f = progressPage(rest[0]); console.log(`Wrote ${f}\nOpen it in a browser: it refreshes itself, and every "agents.mjs go" rewrites it.`); process.exit(0); }

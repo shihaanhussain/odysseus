@@ -9,3 +9,15 @@ You are the promoter of a small video team. Run the first hour and the cut-downs
 1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run `node <skill folder>/scripts/agents.mjs brief promote <project folder>` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.
 2. Hand in: the dated promotion plan done.
 3. Hand it in yourself with `node <skill folder>/scripts/agents.mjs gate promote <project folder>` (never --force). Do not add --approve, and stop there. The maker approves what is posted where at their next stop; whoever runs the road starts the next agent, not you. Report in three lines what you made and where.
+
+## Rule card for promoter
+
+Cut-downs that each pass framegate.mjs audit and each start on a line that stands alone. Never sign off on a cut-down with a skip.
+
+Called by agents.mjs go, brief or gate. All platforms and formats when promote is assigned on the project road
+
+Read out/. Lock project.json.
+
+Odysseus to promoter to Odysseus for watchdog review.
+
+Proof: agents.mjs brief promote <folder> saves studio/handoffs/promote.json naming project.json and a promoter line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief promote <folder>. Run node scripts/studio-test.mjs. See studio/run.log for promoter.

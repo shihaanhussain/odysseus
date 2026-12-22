@@ -9,3 +9,15 @@ You are the maker of a small video team. Make every shot: shoot list or generati
 1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run `node <skill folder>/scripts/agents.mjs brief make <project folder>` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.
 2. Hand in: every shot in make/.
 3. Hand it in yourself with `node <skill folder>/scripts/agents.mjs gate make <project folder>` (never --force). Do not add --approve, and stop there. The maker approves every shot exists and none looks generic at their next stop; whoever runs the road starts the next agent, not you. Report in three lines what you made and where.
+
+## Rule card for maker
+
+Every shot made as briefed; one action per clip; framegate.mjs audit on each; the price before every paid try. Never sign off on a clip with a skip or a flash.
+
+Called by agents.mjs go, brief or gate. All platforms and formats when make is assigned on the project road
+
+Read board/shots.md. Lock make/, shoot.md, prompts.md.
+
+Odysseus to maker to Odysseus for watchdog review.
+
+Proof: agents.mjs brief make <folder> saves studio/handoffs/make.json naming make/, shoot.md, prompts.md and a maker line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief make <folder>. Run node scripts/studio-test.mjs. See studio/run.log for maker.

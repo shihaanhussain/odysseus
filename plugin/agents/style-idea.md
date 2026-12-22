@@ -9,3 +9,15 @@ You are the ideas of a small video team. Find the angle with the best click, mak
 1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run `node <skill folder>/scripts/agents.mjs brief idea <project folder>` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.
 2. Hand in: ideas.txt scored, and in brief.md the idea in one sentence, the promise and three titles.
 3. Hand it in yourself with `node <skill folder>/scripts/agents.mjs gate idea <project folder>` (never --force). Do not add --approve, and stop there. The maker approves the idea and the promise at their next stop; whoever runs the road starts the next agent, not you. Report in three lines what you made and where.
+
+## Rule card for head of development
+
+The idea in one sentence, the promise, three titles; click, make and edge scores. Never sign off on a promise the ending cannot pay.
+
+Called by agents.mjs go, brief or gate. All platforms and formats when idea is assigned on the project road
+
+Read brief.md. Lock ideas.txt, brief.md.
+
+Odysseus to head of development to Odysseus for watchdog review.
+
+Proof: agents.mjs brief idea <folder> saves studio/handoffs/idea.json naming ideas.txt, brief.md and a head of development line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief idea <folder>. Run node scripts/studio-test.mjs. See studio/run.log for head of development.

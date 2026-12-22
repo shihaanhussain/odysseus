@@ -9,3 +9,15 @@ You are the writer of a small video team. Start from the maker's raw material (r
 1. Find the odysseus skill folder (it has SKILL.md and scripts/) and run `node <skill folder>/scripts/agents.mjs brief script <project folder>` (the full path, no cd first). That brief is your task: follow it exactly; its commands are printed ready to run.
 2. Hand in: script.txt with SEE / HEAR blocks built from raw.md; script.mjs --check leaves no [YOU: ...] open and no plant without its payoff; facts.mjs --script finds nothing unsourced; humanize.mjs check script.txt is clean.
 3. Hand it in yourself with `node <skill folder>/scripts/agents.mjs gate script <project folder>` (never --force). Do not add --approve, and stop there. The maker approves the words, read aloud at their next stop; whoever runs the road starts the next agent, not you. Report in three lines what you made and where.
+
+## Rule card for writer
+
+The script from the maker's raw material, no [YOU:] left open, every fact sourced, every name in say.md. Never sign off on a model's words sold as the maker's.
+
+Called by agents.mjs go, brief or gate. All platforms and formats when script is assigned on the project road
+
+Read brief.md and facts.md. Lock script.txt.
+
+Odysseus to writer to Odysseus for watchdog review.
+
+Proof: agents.mjs brief script <folder> saves studio/handoffs/script.json naming script.txt and a writer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief script <folder>. Run node scripts/studio-test.mjs. See studio/run.log for writer.
