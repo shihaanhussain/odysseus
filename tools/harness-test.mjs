@@ -958,6 +958,125 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
 { // game look: frames packed into a sprite sheet and cut back, pixel art raised into voxels, a square tile turned isometric
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), G = path.join(root, 'game look'); fs.mkdirSync(path.join(G, 'run'), { recursive: true });
   for (let i = 0; i < 8; i++) ff('-f', 'lavfi', '-i', `color=c=0x${(i * 30 + 16).toString(16).padStart(2, '0')}4080:size=32x24`, '-frames:v', '1', path.join(G, 'run', `run${i + 1}.png`));
+  const checkFx = (name, ok) => { if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: ' + name) };
+  run('game look: connected reports include free pixel effects', /Connected: Higgsfield[\s\S]*- pixel effects: free: sprites\.mjs fx[^\n]*game\.md\)\.\r?\n/, S('ways.mjs'), '--connected', 'Higgsfield');
+  for (const job of ['pack an existing sprite sheet', 'draw a pixel art character', 'pixel art spell sprite sheet']) {
+    const report = once([S('ways.mjs'), '--job', job]);
+    checkFx('routes ' + job, report.q.status === 0 && /WAYS TO MAKE IT/.test(report.t) &&
+      (job.includes('spell') ? /^A\. Pixel effects/m.test(report.t) : !/^[A-Z]\. Pixel effects/m.test(report.t)));
+  }
+  { // the action asked for wins over the effect named: packing frames the maker already has is never a new flame
+    const q = 'pack my existing fire frames into a fire sprite sheet', ask = once([S('ways.mjs'), '--ask', q]), job = once([S('ways.mjs'), '--job', q]);
+    const sheet = /node scripts\/sprites\.mjs sheet <frames folder>/;
+    checkFx('packing existing fire frames goes to the sheet packer, never a new flame', ask.q.status === 0 && job.q.status === 0 && /\[spritesheet\]/.test(ask.t) && sheet.test(ask.t) && /^A\. Sprite sheet from your frames/m.test(job.t) && sheet.test(job.t) && !/sprites\.mjs fx|Pixel effects/.test(ask.t + job.t));
+    const q2 = 'Draw a pixel fire effect when the character hits the ground', ask2 = once([S('ways.mjs'), '--ask', q2]), job2 = once([S('ways.mjs'), '--job', q2]);
+    checkFx('a fire effect stays fire when the sentence also says hits', ask2.q.status === 0 && job2.q.status === 0 && [ask2.t, job2.t].every(t => t.includes('node scripts/sprites.mjs fx fire --out fire.png') && !/fx (hit|spell)/.test(t)));
+  }
+  refuse('game look: reject protocols and alternate streams', /local PNG/, S('sprites.mjs'), 'fx', 'fire', '--out', 'file:unexpected.png');
+  checkFx('no redirected image', !fs.existsSync(path.join(root, 'unexpected.png')));
+  fs.mkdirSync(path.join(G, 'blocked.json'));
+  refuse('game look: blocked map', /output|exist/i, S('sprites.mjs'), 'fx', 'fire', '--out', path.join(G, 'blocked.png'));
+  checkFx('blocked map leaves no image', !fs.existsSync(path.join(G, 'blocked.png')));
+  fs.writeFileSync(path.join(G, 'saved.png'), 'original');
+  refuse('game look: protect existing image', /output|exist/i, S('sprites.mjs'), 'fx', 'hit', '--out', path.join(G, 'saved.png'));
+  checkFx('original stays intact without a new map', fs.readFileSync(path.join(G, 'saved.png'), 'utf8') === 'original' && !fs.existsSync(path.join(G, 'saved.json')));
+  refuse('game look: unknown effects cannot silently become fire', /fire, hit or spell/, S('sprites.mjs'), 'fx', 'typo', '--out', path.join(G, 'bad.png'));
+  for (const effect of ['fire', 'hit', 'spell']) {
+    const request = 'pixel art ' + effect + ' sprite sheet';
+    const route = once([S('ways.mjs'), '--ask', request]);
+    const job = once([S('ways.mjs'), '--job', request]);
+    const command = route.t.match(/\[pixelfx\]\r?\n\s*Runs: node scripts\/sprites\.mjs (fx \w+ --out \w+\.png)(?=\s|$)/);
+    const expected = 'fx ' + effect + ' --out ' + effect + '.png';
+    checkFx(effect + ' command in both routes', route.q.status === 0 && command?.[1] === expected &&
+      job.q.status === 0 && job.t.includes('node scripts/sprites.mjs ' + expected));
+    if (command?.[1] !== expected) continue;
+    const png = path.join(root, effect + '.png'), json = path.join(root, effect + '.json');
+    run('game look: timed pixel ' + effect, /12 frames/, S('sprites.mjs'), ...command[1].split(' '));
+    const pair = [png, json].every(f => fs.statSync(f, { throwIfNoEntry: false })?.isFile());
+    checkFx(effect + ' writes PNG and JSON', pair);
+    if (!pair) continue;
+    const header = fs.readFileSync(png);
+    const sized = header.length >= 24 && header.toString('hex', 0, 16) === '89504e470d0a1a0a0000000d49484452' &&
+      header.readUInt32BE(16) === 384 && header.readUInt32BE(20) === 32;
+    checkFx(effect + ' PNG is a 384x32 strip', sized);
+    if (!sized) continue;
+    const map = JSON.parse(fs.readFileSync(json)), raw = ff('-i', png, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-').stdout;
+    checkFx(effect + ' sheet header', map.image === path.basename(png) && map.frameWidth === 32 && map.frameHeight === 32 && map.cols === 12 && map.rows === 1);
+    // the colours are written here, not read from the output under test: a sheet in the wrong or a single colour fails
+    const want = { fire: ['#c33324', '#ff8926', '#fff18a'], hit: ['#cd3055', '#ffb541', '#fffde0'], spell: ['#6941cf', '#32d9ef', '#eaffff'] }[effect], seen = new Set();
+    for (let k = 0; k + 3 < raw.length; k += 4) seen.add(raw.toString('hex', k, k + 4));
+    checkFx(effect + ' is drawn in its own three colours, each one used', JSON.stringify(map.palette) === JSON.stringify(want) && want.every(c => seen.has(c.slice(1) + 'ff')) && seen.size === 4);
+    const palette = new Set(['00000000', ...want.map(c => c.slice(1) + 'ff')]), poses = new Set();
+    let ok = raw.length === 384 * 32 * 4 && map.frames.length === 12 && map.loop === (effect !== 'hit');
+    let shape = true;
+    for (const [i, f] of map.frames.entries()) {
+      // Flames have a broad base, impacts expand away from the centre, spells keep a central star and orbiting spark.
+      const solid = (x, y) => raw[(384 * y + i * 32 + x) * 4 + 3] === 255;
+      if (effect === 'fire') shape &&= solid(10, 29) && solid(21, 29) && solid(15, 25);
+      if (effect === 'hit') shape &&= solid(15, 15) === (i === 0) && solid(16, 16) === (i === 0);
+      if (effect === 'spell') shape &&= solid(15, 15) && solid(Math.round(15.5 + 13 * Math.cos(i * Math.PI / 6)), Math.round(15.5 + 13 * Math.sin(i * Math.PI / 6)));
+      let pose = '';
+      ok &&= f.x === i * 32 && f.y === 0 && f.w === 32 && f.h === 32 && f.durationMs === 80;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const k = (384 * y + f.x + x) * 4, pixel = raw.toString('hex', k, k + 4);
+        ok &&= palette.has(pixel);
+        pose += pixel;
+      }
+      ok &&= pose.includes('00000000') && /[1-9a-f]/.test(pose);
+      poses.add(pose);
+    }
+    checkFx(effect + ' silhouette and motion', shape);
+    ok &&= poses.size === 12;
+    if (!ok) bad++;
+    console.log((ok ? 'ok  ' : 'FAIL') + ' game look: distinct transparent frames, palette and timing for ' + effect);
+  }
+  { // stickers and GIFs: every file is opened again and measured (size, weight, see-through corner), never trusted from the tool's own line
+    const P = S('sprites.mjs'), probe = f => spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_read_frames', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim();
+    const rgba = (f, pre = []) => spawnSync('ffmpeg', ['-v', 'error', ...pre, '-i', f, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 26 }).stdout, kb = f => fs.statSync(f).size / 1024;
+    const rim = px => { for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 32 && px[i + 1] > px[i] + 40 && px[i + 1] > px[i + 2] + 40) return true; return false }; // a visible pixel still tinted with the removed green backdrop
+    const grid = path.join(G, 'grid.png'), pack = path.join(G, 'pack');
+    ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=128x128', '-vf', 'drawbox=16:16:32:32:0xcc2244:fill,drawbox=80:16:32:32:0x2244cc:fill,drawbox=16:80:32:32:0xeeee22:fill', '-frames:v', '1', grid); // three drawings on a green backdrop, the fourth cell empty
+    run('game look: a 2x2 sheet becomes a WhatsApp sticker pack, the empty cell left out', /3 stickers[^\n]*whatsapp[\s\S]*1 empty cell left out/i, P, 'sticker', grid, '--grid', '2x2', '--key', '#00ff00', '--for', 'whatsapp', '--out', pack);
+    { const files = fs.existsSync(pack) ? fs.readdirSync(pack).filter(x => /\.webp$/.test(x)).sort() : [], list = fs.existsSync(path.join(pack, 'pack.json')) ? JSON.parse(fs.readFileSync(path.join(pack, 'pack.json'), 'utf8')) : {};
+      const ok = files.length === 3 && list.stickers?.length === 3 && files.every(x => { const p = path.join(pack, x), px = rgba(p); return probe(p).startsWith('512,512') && kb(p) <= 100 && px.length === 512 * 512 * 4 && px[3] === 0 && px[(256 * 512 + 256) * 4 + 3] === 255 && !rim(px) });
+      checkFx('each sticker is 512x512, under 100 KB, see-through at the corner and solid in the middle', ok); }
+    refuse('game look: a sticker with its backdrop still on is refused, not shipped as a square', /see-through[\s\S]*--key/i, P, 'sticker', grid, '--grid', '2x2', '--for', 'whatsapp', '--out', path.join(G, 'square'));
+    checkFx('the refused pack left no sticker behind', !fs.existsSync(path.join(G, 'square')) || !fs.readdirSync(path.join(G, 'square')).length);
+    refuse('game look: an app the sticker limits are not written for is named', /telegram, whatsapp or discord/, P, 'sticker', grid, '--grid', '2x2', '--key', '#00ff00', '--for', 'signal', '--out', path.join(G, 'x'));
+    { // a sheet that is not square: the tool's own see-through padding must not count as a removed backdrop
+      const wide = path.join(G, 'wide.png'), clip = path.join(G, 'wide.mp4'), wp = path.join(G, 'wide pack');
+      ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=960x540', '-vf', 'drawbox=100:80:120:120:0xcc2244:fill,drawbox=420:80:120:120:0x2244cc:fill,drawbox=740:80:120:120:0xeeee22:fill,drawbox=100:350:120:120:0x8822cc:fill', '-frames:v', '1', wide); // 3x2 cells of 320x270, four drawings, two cells empty
+      ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=640x360:rate=12:duration=1', '-vf', 'drawbox=260:120:120:120:0xcc2244:fill', '-pix_fmt', 'yuv420p', clip);
+      refuse('game look: a wide sheet with its backdrop still on is refused too', /see-through[\s\S]*--key/i, P, 'sticker', wide, '--grid', '3x2', '--for', 'whatsapp', '--out', path.join(G, 'wide square'));
+      checkFx('the refused wide pack left no sticker behind', !fs.existsSync(path.join(G, 'wide square')) || !fs.readdirSync(path.join(G, 'wide square')).length);
+      refuse('game look: a wide clip with its backdrop still on is refused as a moving sticker', /see-through[\s\S]*--key/i, P, 'sticker', clip, '--for', 'telegram', '--out', path.join(G, 'wide clip'));
+      checkFx('the refused moving sticker is not on disk', !fs.existsSync(path.join(G, 'wide clip', 'sticker.webm')));
+      run('game look: the wide sheet with its backdrop removed becomes four stickers, two empty cells left out', /4 stickers[^\n]*whatsapp[\s\S]*2 empty cells left out/i, P, 'sticker', wide, '--grid', '3x2', '--key', '#00ff00', '--for', 'whatsapp', '--out', wp);
+      { const files = fs.existsSync(wp) ? fs.readdirSync(wp).filter(x => /\.webp$/.test(x)) : [];
+        checkFx('each wide sticker is 512x512, see-through at the corner, no green left', files.length === 4 && files.every(x => { const p = path.join(wp, x), px = rgba(p); return probe(p).startsWith('512,512') && px[3] === 0 && !rim(px) })); }
+      run('game look: a wide picture meant as a square sticker passes with --opaque yes', /1 stickers? of 512x512/i, P, 'sticker', wide, '--opaque', 'yes', '--for', 'telegram', '--out', path.join(G, 'wide opaque'));
+    }
+    const strip = path.join(root, 'fire.png');
+    if (fs.existsSync(strip)) for (const [app, ext, box, limit, pre] of [['whatsapp', 'webp', 512, 500, []], ['discord', 'png', 320, 512, []], ['telegram', 'webm', 512, 256, ['-c:v', 'libvpx-vp9']]]) {
+      const o = path.join(G, 'moving ' + app);
+      run('game look: the fire strip becomes a moving ' + app + ' sticker', new RegExp('moving sticker[^\\n]*12 frames[^\\n]*' + app, 'i'), P, 'sticker', strip, '--size', '32x32', '--for', app, '--out', o); // the guide's own command: small pixel art stays sharp by itself
+      const p = path.join(o, 'sticker.' + ext), there = fs.existsSync(p), px = there ? rgba(p, pre) : Buffer.alloc(0);
+      checkFx('the moving ' + app + ' sticker is ' + box + ' px, 12 frames, under ' + limit + ' KB and see-through', there && probe(p) === box + ',' + box + ',12' && kb(p) <= limit && px.length === box * box * 4 && px[3] === 0 && px.some((v, i) => i % 4 === 3 && v === 255));
+      if (app === 'discord') checkFx('the moving discord sticker kept its pixels sharp (every pixel fully solid or fully see-through)', there && px.every((v, i) => i % 4 !== 3 || v === 0 || v === 255));
+    } else checkFx('the fire strip is there for the moving stickers', false);
+    refuse('game look: a smoothed pixel sticker over the weight limit is told about --pixel yes', /over discord's 512 KB[\s\S]*--pixel yes/i, P, 'sticker', strip, '--size', '32x32', '--pixel', 'no', '--for', 'discord', '--out', path.join(G, 'smooth'));
+    refuse('game look: --pixel takes yes or no', /--pixel is yes[^\n]*or no/i, P, 'sticker', strip, '--size', '32x32', '--pixel', 'maybe', '--for', 'discord', '--out', path.join(G, 'maybe'));
+    checkFx('the sticker line of the guide and the tool header both name --pixel', /sprites\.mjs sticker[^\n]*--pixel/.test(fs.readFileSync(path.join(skill, 'guides', 'game.md'), 'utf8')) && /^\/\/[^\n]*--pixel yes/m.test(fs.readFileSync(P, 'utf8')));
+    const g = path.join(G, 'fire.gif');
+    run('game look: the fire strip becomes a looping GIF with sharp pixels', /GIF: 128x128, 12 frames/, P, 'gif', strip, '--size', '32x32', '--scale', '4', '--fps', '12', '--out', g);
+    { const px = fs.existsSync(g) ? rgba(g) : Buffer.alloc(0); checkFx('the GIF is 128x128, 12 frames, see-through outside the flame', fs.existsSync(g) && probe(g) === '128,128,12' && px[3] === 0 && px.some((v, i) => i % 4 === 3 && v === 255)); }
+    refuse('game look: a GIF heavier than the asked limit is refused and not written', /over the 0\.1 KB limit[\s\S]*nothing was written/i, P, 'gif', strip, '--size', '32x32', '--scale', '4', '--max-kb', '0.1', '--out', path.join(G, 'heavy.gif'));
+    checkFx('the refused GIF is not on disk', !fs.existsSync(path.join(G, 'heavy.gif')));
+    for (const [q, id, cmd] of [['make a sticker pack of my character for whatsapp', 'sticker', 'sprites.mjs sticker'], ['export this clip as a small gif', 'gif', 'sprites.mjs gif']]) {
+      const ask = once([S('ways.mjs'), '--ask', q]), job = once([S('ways.mjs'), '--job', q]);
+      checkFx('"' + q + '" is routed to ' + cmd, ask.q.status === 0 && job.q.status === 0 && ask.t.includes('[' + id + ']') && ask.t.includes(cmd) && job.t.includes(cmd));
+    }
+  }
   run('game look: eight frames packed into a 4-wide sprite sheet with its map', /sprite sheet: 128x48, 8 frames/, S('sprites.mjs'), 'sheet', path.join(G, 'run'), '--cols', '4', '--out', path.join(G, 'run.png'));
   { const j = fs.existsSync(path.join(G, 'run.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'run.json'), 'utf8')) : {}, ok = j.frames?.length === 8 && j.frames[5].x === 32 && j.frames[5].y === 24; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sheet map gives each frame its place'); }
   run('game look: a sheet cut back into its frames', /8 frames/, S('sprites.mjs'), 'slice', path.join(G, 'run.png'), '--size', '32x24', '--out', path.join(G, 'cut'));
