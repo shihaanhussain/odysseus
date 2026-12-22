@@ -55,6 +55,7 @@ run('longform: words and time said first, the voice kept whole or stopped with a
 run('levelonce: the gain found by measuring, one encode on target and under the true peak, a levelled file left alone', /levelonce self-test: ok/, S('levelonce.mjs'), 'test');
 run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
 run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
+run('bench: the maker\'s loved and sent-back films scored blind on real timecodes; text-only, part-watched and self-judged scores refused', /bench self-test: ok/, S('bench.mjs'), 'test');
 run('contract: every brief carries the channel rules, a broken contract refuses the brief, the Greenlight copies it', /contract self-test: ok/, S('contract.mjs'), 'test');
 run('master: one rate, sound as long as the picture, no stream-copy joins, flash cuts, stutter, cadence judder, dead stretches by cut', /master self-test: ok/, S('master.mjs'), 'test');
 run('scrub: location and device tags removed, AI labels kept, C2PA files refused', /scrub self-test: ok/, S('scrub.mjs'), 'test');
