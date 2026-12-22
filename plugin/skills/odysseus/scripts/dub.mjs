@@ -149,6 +149,10 @@ function positions(file, cues, filmEnd) {
   });
 }
 
+// Only the moments someone speaks. aselect keeps or drops whole blocks of sound, and how long a block is depends on how ffmpeg's threads
+// happened to run: a long one carries music from after the line, where it is loud again, and the measure is wrong. So 10 ms blocks first.
+const spoken = spans => `asetnsamples=n=480:p=0,aselect='${spans.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+')}',asetpts=N/SR/TB`;
+
 function join(o) {
   const film = need(o._[0], 'The film'), srt = need(o._[1], 'The translated subtitles'), lang = (o.lang || langOf(srt)).toLowerCase(), cues = parse(fs.readFileSync(srt, 'utf8')), dir = need(o.clips, '--clips'), D = dur(film);
   const ways = [o.bed !== undefined, o.split !== undefined && yes(o.split), o.over !== undefined && yes(o.over)].filter(Boolean).length;
@@ -196,7 +200,7 @@ function join(o) {
     // the bed alone is lowered by what is missing; the duck is keyed by the voice, so the bed drops by exactly that much
     const need16 = o.under === undefined ? 16 : Number(o.under); if (!(need16 >= 0 && need16 <= 40)) throw Error('--under is how many LU the music sits below the voice (16; 0 switches the check off)');
     const said = cues.map(c => [c.start, Math.min(c.end ?? D, D)]).filter(([a, b]) => b - a > 0.05), some = said.filter((_, i) => i % Math.ceil(said.length / 150) === 0);
-    const pick = `aselect='${some.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+')}',asetpts=N/SR/TB`;
+    const pick = spoken(some);
     const under = extra => `[1:a]aformat=channel_layouts=stereo,asplit=2[v][key];[0:a]aresample=48000,aformat=channel_layouts=stereo,${bedLine}${extra ? `,volume=-${extra.toFixed(1)}dB` : ''}[b];[b][key]sidechaincompress=${duck}[low]`;
     let gap = null, lower = 0;
     if (need16 && some.length) {
@@ -258,6 +262,9 @@ function test() {
   let f = fit(c, [2.5, 1], 6); ok(f[0].speed === 1 && !f[0].over, 'a line may use the pause after it'); f = fit(c, [3.2, 1], 6); ok(f[0].speed > 1 && f[0].speed <= FAST && !f[0].over, 'a little long is sped up'); ok(fit(c, [4, 1], 6)[0].over > FAST, 'far too long is refused'); ok(fit(c, [1, 1.9], 6)[1].speed === 1, 'the last line may run to the film\'s end');
   ok([...lines('1,3-4', 5)].join() === '0,2,3' && throws(() => lines('9', 5), /no line 9/) && throws(() => lines('a', 5), /not a line/), 'line lists');
   const a = captionArea({ fps: 2, frames_: [{ words: [] }, { words: [] }, { words: [{ conf: 0.9, box: [0.2, 0.8, 0.8, 0.85] }] }, { words: [{ conf: 0.9, box: [0.2, 0.1, 0.8, 0.15] }] }] }, [0.55, 0.95]); ok(a.times.length === 1 && a.times[0].join() === '0.5,1.5' && a.box[1] > 0.7 && a.box[1] + a.box[3] < 0.9, 'caption area and its times; words outside the band left alone'); ok(captionArea({ fps: 1, frames_: [{ words: [] }] }, [0, 1]) === null, 'no captions, no area');
+  // the same sound in small and in very long blocks measures the same: quiet (-40 dB) while a line is spoken, loud everywhere else
+  const heard = n => Number((/mean_volume: (-?[\d.]+)/.exec(ff(['-f', 'lavfi', '-i', "aevalsrc='(0.01+0.7*(1-between(t,1,2)-between(t,4,5)))*sin(1257*t)':s=48000:d=8", '-af', `asetnsamples=n=${n}:p=0,${spoken([[1.05, 1.95], [4.05, 4.95]])},volumedetect`, '-f', 'null', '-'], 'The block test')) || [])[1] ?? -91), small = heard(256), big = heard(36000);
+  ok(small < -40 && Math.abs(small - big) < 0.5, `the music under a line is measured the same however ffmpeg cuts the sound into blocks (${small} and ${big} dB)`);
   console.log('dub self-test: ok'); return 0;
 }
 

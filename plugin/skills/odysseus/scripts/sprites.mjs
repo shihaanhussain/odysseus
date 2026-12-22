@@ -118,6 +118,8 @@ function poses(o) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
 // A character clip as a sticker: the background keyed out, square, looping forever, inside the size its app takes.
+// An animated WebP read from its own chunks: ffmpeg and ffprobe before version 8 write one but cannot read it back (they answer 0 frames).
+const webpInfo = b => { let flags = 0, loop = -1, ms = 0, frames = 0; for (let p = 12; p + 8 <= b.length;) { const id = b.toString('latin1', p, p + 4), len = b.readUInt32LE(p + 4); if (id === 'VP8X') flags = b[p + 8]; if (id === 'ANIM') loop = b.readUInt16LE(p + 12); if (id === 'ANMF') { frames++; ms += b.readUIntLE(p + 20, 3) } p += 8 + len + (len & 1) } return { flags, loop, ms, frames } };
 const STICKER = { webp: { kb: 500, secs: 10, of: 'an animated WebP sticker (WhatsApp takes 512 px and 500 KB)' }, webm: { kb: 256, secs: 3, of: 'a video sticker (Telegram takes VP9, 512 px, 3 s and 256 KB)' }, png: { kb: 0, secs: 10, of: 'an APNG (web pages and apps that take it)' } };
 function clipSticker(o) {
   const film = o._[1], out = o.out || 'sticker.webp', ext = path.extname(out).slice(1).toLowerCase(), kind = STICKER[ext], S = Number(o.size || 512), fps = Number(o.fps || 15), from = Number(o.from || 0);
@@ -147,7 +149,7 @@ function clipSticker(o) {
     if (maxKb && bytes > maxKb * 1024) throw Error(`It is ${Math.ceil(bytes / 1024)} KB at the lowest quality and ${kind.of.split(' (')[0]} may be ${maxKb} KB. Shorten it (--seconds), or lower --fps or --size`);
     // the file itself, read back: animated, see-through, playing forever
     const b = fs.readFileSync(tmp); let frames = 0, fine = false;
-    if (ext === 'webp') { let flags = 0, loop = -1, ms = 0; for (let p = 12; p + 8 <= b.length;) { const id = b.toString('latin1', p, p + 4), len = b.readUInt32LE(p + 4); if (id === 'VP8X') flags = b[p + 8]; if (id === 'ANIM') loop = b.readUInt16LE(p + 12); if (id === 'ANMF') { frames++; ms += b.readUIntLE(p + 20, 3) } p += 8 + len + (len & 1) } fine = (flags & 0x02) && (flags & 0x10) && loop === 0 && frames >= 2 && Math.abs(ms - n * 1000 / fps) <= 1000 / fps + 1; frames = n } // equal frames are stored once and held: the time is what must add up
+    if (ext === 'webp') { const { flags, loop, ms, frames: kept } = webpInfo(b); fine = (flags & 0x02) && (flags & 0x10) && loop === 0 && kept >= 2 && Math.abs(ms - n * 1000 / fps) <= 1000 / fps + 1; frames = n } // equal frames are stored once and held: the time is what must add up
     else if (ext === 'png') { const i = b.indexOf('acTL', 0, 'latin1'); frames = i > 0 ? b.readUInt32BE(i + 4) : 0; fine = i > 0 && b.readUInt32BE(i + 8) === 0 && frames >= 2 }
     else { const t = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name:stream_tags=alpha_mode', '-of', 'csv=p=0', tmp], { encoding: 'utf8' }).stdout; frames = n; fine = /vp9/.test(t) && /\b1\b/.test(t) }
     if (!fine) throw Error(`The ${ext} came out without its see-through background or its loop: nothing was written`);
@@ -199,7 +201,7 @@ function moving(src, o, fps) {
 }
 const keyOut = o => { if (!o.key) return ''; if (!/^#?[0-9a-f]{6}$/i.test(o.key)) throw Error('--key is the backdrop colour to remove, like #00ff00'); return 'colorkey=0x' + o.key.replace('#', '') + ':0.12:0,' };
 const fpsOf = (o, d) => { const n = Number(o.fps || d); if (!(n >= 1 && n <= 60)) throw Error('--fps is 1 to 60'); return n };
-const countFrames = f => Number(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim()) || 0;
+const countFrames = f => /\.webp$/i.test(f) ? webpInfo(fs.readFileSync(f)).frames : Number(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim()) || 0;
 // what is see-through and what is solid in the first frame of a finished file, read back from the file itself
 // extra = a filter chain: then it is the art as it goes in (cut and keyed), before the tool pads it to a square with see-through pixels of its own
 const alphaOf = (f, pre = [], extra = []) => { const px = spawnSync('ffmpeg', ['-v', 'error', ...pre, ...(Array.isArray(f) ? f : ['-i', f]), ...extra, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 28 }).stdout || Buffer.alloc(0); let clear = 0, solid = 0; for (let i = 3; i < px.length; i += 4) { if (px[i] < 16) clear++; else if (px[i] >= 128) solid++ } return { clear, solid } };
