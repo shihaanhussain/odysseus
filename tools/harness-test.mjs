@@ -1633,7 +1633,8 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     fs.renameSync(path.join(cache, 'foo-plugin'), path.join(V, 'foo-gone')); put('other-plugin', '1.0.0', { 'SKILL.md': md });
     T('vet installed: a skill of the same name from another plugin is a new one', () => (r => r.status === 0 && /Removed since the last look: foo/.test(r.t) && /1 new and clean/.test(r.t))(look()));
   }
-  { // the daily look (wake.mjs runs toolbox refresh once a day) says it by itself
+  if (!sqliteOk) refuse('toolbox refresh on old Node: a plain refusal', /needs Node 22\.5/, S('toolbox.mjs'), 'refresh'); else
+  { // the daily look (wake.mjs runs toolbox refresh once a day) says it by itself (its scan is kept in the brain: Node 22.5)
     const aw = path.join(V, 'awesome.md'); fs.writeFileSync(aw, '# list\n');
     const refresh = extra => { const q = spawnSync(process.execPath, [S('toolbox.mjs'), 'refresh'], { encoding: 'utf8', env: { ...env, ODYSSEUS_AWESOME_FIXTURE: aw, ODYSSEUS_VET_ROOTS: skills, ...extra } }); return (q.stdout || '') + (q.stderr || '') };
     T('toolbox refresh: with the skills pinned and unchanged, one quiet line', () => /Installed skills: all 1 pinned, none changed or risky/.test(refresh({})));
@@ -1673,6 +1674,7 @@ run('tokens: waste finds each planted fault and leaves a clean chat alone; trace
 }
 // build-b:end tokens
 // build-b:start brain (tidy: lessons that contradict each other, said by itself in brain status)
+if (!sqliteOk) refuse('brain tidy on old Node: a plain refusal', /needs Node 22\.5/, S('brain.mjs'), 'tidy'); else
 { const brain = path.join(root, 'tidy-b'), env = { ...process.env, ODYSSEUS_BRAIN: brain };
   const br = (...a) => { const q = spawnSync(process.execPath, [S('brain.mjs'), ...a], { cwd: root, encoding: 'utf8', env }); return { status: q.status, t: (q.stdout || '') + (q.stderr || '') } };
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
@@ -1721,6 +1723,9 @@ run('tokens: waste finds each planted fault and leaves a clean chat alone; trace
   for (const [c, tool] of [['rm make/a.png'], ['rm make/a.png make/b.png 2>/dev/null'], ['rm -v "make/my shot 2.png" && ls make'], ['test -f make/a.png && rm make/a.png'], ['if [ -f make/a.png ]; then rm make/a.png; fi'], ['unlink make/a.png'], ['git rm --cached make/a.png'], ['Remove-Item -LiteralPath "make/a.png" -Force -ErrorAction SilentlyContinue', 'PowerShell'], ['if (Test-Path make/a.png) { Remove-Item make/a.png }', 'PowerShell'], ['Clear-Content make/log.txt', 'PowerShell'],
     ['ls -la make && git status'], ['git add -A && git commit -m "rm the old intro, del the rd note"'], ["git commit -m \"$(cat <<'EOF'\nDon't rm -rf the renders\n\nIt's $(rm -rf x) in words\nEOF\n)\""], ['grep -rn "rm -rf" guides | head -5'], ['rg "Remove-Item|del " scripts'], ['node scripts/pace.mjs make --in 0 --out 12'], ['node scripts/make.mjs "Casa del Sol" --video'], ['ffmpeg -y -i make/a.mp4 -metadata title="Casa del Sol" make/b.mp4'], ['npm test 2>&1 | tail -20'], ['npm run build && npm ci'], ['docker run --rm -v .:/w alpine ls /w'], ['cp make/a.png make/c.png; mkdir -p make/new'], ['cat > make/n.md <<EOF\nThen rm the file.\nEOF'], ['gh pr create --title "Guard" --body "asks before rm -rf"'], ['sed -n "/rm /p" notes.md'], ['for i in 1 2 3; do echo "$i"; done'], ['cd make && ls'], ['curl -s https://example.com/model.json -o make/model.json'], ['which rm; man rm'], ['node scripts/form.mjs --term x # rm this later'], ['Get-ChildItem make -Recurse | Measure-Object', 'PowerShell'], ['Get-Content make/n.md | Select-String "rm"', 'PowerShell'], ['Write-Output "del is short for Remove-Item"', 'PowerShell'], ['Get-Process node | Select-Object Id', 'PowerShell'], ['New-Item -ItemType Directory make/new', 'PowerShell']])
     T('guard turned round: quiet for ' + JSON.stringify(c).slice(0, 70), () => { const r = hook(c, proj, tool); return (r.status === 0 && r.d === '') || console.log('  asked: ' + r.why) });
+  // the temp folder passes, but not for a project that sits in it: every neighbour there is other work
+  { const was = env.TEMP, inTemp = d => { env.TEMP = env.TMP = env.TMPDIR = d }; for (const c of ['rm ../other/keep.txt', 'mv ../other/keep.txt make/', 'mv make/a.png ../other/a.png', 'for f in ../other/*; do mv "$f" make/; done']) T('guard boundary: a project inside the temp folder still asks before ' + c, () => { inTemp(G); const r = hook(c); inTemp(was); return r.d === 'ask' && /outside this project/.test(r.why) });
+    T('guard boundary: a move from a temp folder beside the project passes', () => { const r = hook(`mv "${was.replace(/\\/g, '/')}/x.wav" make/`); return r.status === 0 && r.d === '' }); }
   T('guard boundary: a folder the maker allows passes', () => { env.ODYSSEUS_GUARD_FOLDERS = out; const r = hook('rm ../other/keep.txt'); delete env.ODYSSEUS_GUARD_FOLDERS; return r.d === '' });
   T('guard preview: a folder delete says what it takes and how to keep a copy', () => { const r = hook('rm -rf make'); return r.d === 'ask' && /2 files, 3 KB/.test(r.why) && /--keep/.test(r.why) });
   T('guard preview: a folder that is not there is said', () => /nothing is there now/.test(hook('rm -rf nope').why));
@@ -1780,6 +1785,7 @@ run('tokens: waste finds each planted fault and leaves a clean chat alone; trace
 }
 // build-b:end hud2
 // build-b:start daily (the daily tool look runs the pins, the drift check and the token history by itself, on a normal machine)
+if (sqliteOk) // toolbox refresh needs Node 22.5; its plain refusal is tested above
 { const H = path.join(root, 'daily-b'), home = path.join(H, 'home'), brain = path.join(H, 'brain'), sk = path.join(home, '.claude', 'skills', 'capper'), aw = path.join(H, 'aw.md'); for (const d of [sk, brain, path.join(home, '.claude', 'projects', 'p')]) fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(aw, '# list\n'); fs.writeFileSync(path.join(sk, 'SKILL.md'), '---\nname: capper\ndescription: Captions. Use when a film has none.\n---\n# Capper\n'); fs.writeFileSync(path.join(home, '.claude', 'projects', 'p', 'c.jsonl'), JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id: 'a', model: 'claude-opus-5-5', usage: { input_tokens: 10, output_tokens: 5 } } }) + '\n');
   const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: '', ODYSSEUS_BRAIN: brain, ODYSSEUS_AWESOME_FIXTURE: aw, ODYSSEUS_KEEP_SECONDS: '20', CLAUDE_CODE_SESSION_ID: '' }; delete env.ODYSSEUS_VET_ROOTS; delete env.CLAUDE_CONFIG_DIR;
@@ -4008,7 +4014,8 @@ run('score keep: a fix is kept only when a number moved, a changed threshold is 
 run('taste agree: the critic against the maker, a proven generous lean tightens the gate, a harsh one never loosens it', /taste self-test: ok/, S('taste.mjs'), 'test');
 run('notes page: marks on the frame are cleaned, drawn on the picture and kept with the note', /notes self-test: ok/, S('notes.mjs'), 'test');
 run('coldread panel: five viewers, shuffled order, a split vote, a missing viewer and copied answers refused, a misleading option cannot win', /coldread self-test: ok/, S('coldread.mjs'), 'test');
-run('brain: memory, lessons, and a planted instruction from outside is not stored while the maker\'s words are', /brain self-test: ok/, S('brain.mjs'), 'test');
+if (!sqliteOk) refuse('brain on old Node: a plain refusal', /needs Node 22\.5/, S('brain.mjs'), 'test');
+else run('brain: memory, lessons, and a planted instruction from outside is not stored while the maker\'s words are', /brain self-test: ok/, S('brain.mjs'), 'test');
 run('spend: caps, price memory, and the next steps after a failed paid step', /spend self-test: ok/, S('spend.mjs'), 'test');
 run('art: a photo as triangles and as dots; a dark photo is drawn light on dark', /art self-test: ok/, S('art.mjs'), 'test');
 run('finish: the worn tape look runs a one-wire signal, keeps the size, the frames and the sound', /finish self-test: ok/, S('finish.mjs'), 'test');

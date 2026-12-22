@@ -139,7 +139,9 @@ function outside(cmd, cwd, ps) {
   if (!TOUCHES.test(cmd)) return null;
   const home = cwd && find(cwd); if (!home) return null;
   const real = p => { try { return fs.realpathSync(p) } catch { return p } };
-  const free = [home, os.tmpdir(), process.env.TEMP, process.env.TMPDIR, ...(process.platform === 'win32' ? [] : ['/tmp']), ...(process.env.ODYSSEUS_GUARD_FOLDERS || '').split(path.delimiter)].filter(Boolean), ok = p => free.some(d => isIn(p, d) || isIn(real(p), real(d)));
+  // the temp folder passes, unless this project sits in it: then its neighbours are other work, not scratch files
+  const temps = [os.tmpdir(), process.env.TEMP, process.env.TMPDIR, ...(process.platform === 'win32' ? [] : ['/tmp'])].filter(d => d && !isIn(home, d) && !isIn(real(home), real(d)));
+  const free = [home, ...temps, ...(process.env.ODYSSEUS_GUARD_FOLDERS || '').split(path.delimiter)].filter(Boolean), ok = p => free.some(d => isIn(p, d) || isIn(real(p), real(d)));
   for (const t of touches(cmd, cwd, ps)) {
     const p = t.from.find(x => !ok(x)); if (p) return `This command would ${t.verb} ${p}, which is outside this project's folder (${home}). ${took(p)}Ask the maker first.`;
     if (t.to && !ok(t.to) && !/[\\/]old([\\/]|$)/i.test(t.to)) return `This command would move ${t.from.map(x => path.basename(x)).join(', ') || 'something'} to ${t.to}, outside this project's folder (${home}). Ask the maker first (an Old folder passes).`;

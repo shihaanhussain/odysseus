@@ -75,11 +75,12 @@ function run(text, S) {
   const place = p => {
     if (p === null) return null;
     if (process.platform === 'win32') p = p.replace(/^\/tmp(?=\/|$)/, () => os.tmpdir()).replace(/^\/([a-z])(?=\/|$)/i, '$1:');
+    else if (/^[a-z]:[\\/]/i.test(p)) return null; // a Windows drive named on another system: never a file of this project
     p = p.replace(/^~(?=[\\/]|$)/, () => os.homedir()).replace(/[\\/]?\*+[^\\/]*$/, x => /^[\\/]/.test(x) ? '/' : '') || '.'; if (/^[a-z]:$/i.test(p)) p += '/';
     return path.isAbsolute(p) ? path.resolve(p) : cwd === null ? null : path.resolve(cwd, p);
   };
   // the words after a command that are not flags, and the target of a move
-  const argsOf = (w, mv) => { const args = []; let to = null; for (let i = 1; i < w.length; i++) { const x = w[i]; if (TAKES.test(x)) i++; else if (NAMED.test(x)) { if (/dest/i.test(x)) to = w[++i]; else if (w[i + 1] !== undefined) args.push(w[++i]) } else if (mv && /^(-t|--target-directory)$/.test(x)) to = w[++i]; else if (/^[\d&]?>|^</.test(x)) { if (/[<>]$/.test(x)) i++ } else if (!/^-/.test(x) && !(process.platform === 'win32' && /^\/{1,2}[a-z]$/i.test(x))) args.push(x) } return { args, to } };
+  const argsOf = (w, mv) => { const args = []; let to = null; for (let i = 1; i < w.length; i++) { const x = w[i]; if (TAKES.test(x)) i++; else if (NAMED.test(x)) { if (/dest/i.test(x)) to = w[++i]; else if (w[i + 1] !== undefined) args.push(w[++i]) } else if (mv && /^(-t|--target-directory)$/.test(x)) to = w[++i]; else if (/^[\d&]?>|^</.test(x)) { if (/[<>]$/.test(x)) i++ } else if (!/^-/.test(x) && !((process.platform === 'win32' || S.win) && /^\/{1,2}[a-z]$/i.test(x))) args.push(x) } return { args, to } };
   // what is in a folder ends in /*, and in /** when its subfolders come too: that mark stays on through pipes, loops and variables
   const under = (list, all = false) => list.map(v => v === null ? v : /[*]/.test(v) ? all ? v.replace(/[\\/]?[^\\/]*$/, '') + '/**' : v : v.replace(/[\\/]$/, '') + (all ? '/**' : '/*'));
   const found = w => under(roots(w).flatMap(values), !w.some((x, i) => x === '-maxdepth' && /^[01]$/.test(w[i + 1]))), isDeep = w => { const e = w.indexOf('--'); return (e < 0 ? w : w.slice(0, e)).slice(1).flatMap(values).some(x => x !== null && (ps ? DEEP_PS : DEEP).test(x)) };
@@ -103,7 +104,7 @@ function run(text, S) {
     if (/^(popd|pop-location)$/i.test(v)) { cwd = dirs.pop() ?? null; return [] }
     if (SHELL.test(v)) { const i = w.findIndex((x, k) => k && /^-[a-z]*c$/.test(x)); if (i > 0 && w[i + 1] !== undefined) inner(plain(w[i + 1]), { vars: new Map(vars), ps: false }); return [null] }
     if (PWSH.test(v)) { const i = w.findIndex((x, k) => k && /^-c(ommand)?$/i.test(x)); inner(plain((i > 0 ? w.slice(i + 1) : w.slice(1).filter(x => !/^-/.test(x))).join(' ')), { vars: new Map([...vars].map(([k, x]) => [k.toLowerCase(), x])), ps: true }); return [null] }
-    if (/^cmd$/i.test(v)) { const i = w.findIndex((x, k) => k && /^\/{1,2}c$/i.test(x)); if (i > 0) inner(plain(w.slice(i + 1).join(' ')), { vars: new Map(vars) }); return [null] }
+    if (/^cmd$/i.test(v)) { const i = w.findIndex((x, k) => k && /^\/{1,2}c$/i.test(x)); if (i > 0) inner(plain(w.slice(i + 1).join(' ')), { vars: new Map(vars), win: true }); return [null] } // its flags start with / on every system
     if (/^(eval|iex|invoke-expression)$/i.test(v)) return inner(plain(w.slice(1).join(' ')));
     if (v === 'xargs') {
       let i = 1, mark = null; for (; i < w.length && /^-/.test(w[i]); i++) { const x = w[i]; if (/^-I./.test(x)) mark = x.slice(2); else if (x === '-I') mark = w[++i]; else if (x === '-i') mark = '{}'; else if (/^-[nPLsdEa]$/.test(x)) i++ }
@@ -213,7 +214,7 @@ export function unproven(cmd, cwd, home, allowed = [], ps = false) {
     for (const x of targets) {
       if (/[$\u0001`<>]/.test(x) || (ps && x[0] === '@')) return 'a name that is only known when it runs';
       if (/[*?[\]{}]/.test(x)) return 'a wildcard, which can take many files';
-      if (/^~/.test(x) || /^[a-z]:(?![\\/])/i.test(x) || /^[a-z]\w+:/i.test(x)) return 'a place that is not a plain path (' + x.slice(0, 60) + ')';
+      if (/^~/.test(x) || (process.platform === 'win32' ? /^[a-z]:(?![\\/])/i : /^[a-z]:/i).test(x) || /^[a-z]\w+:/i.test(x)) return 'a place that is not a plain path (' + x.slice(0, 60) + ')';
       let p = x; if (process.platform === 'win32') p = p.replace(/^\/tmp(?=\/|$)/, () => os.tmpdir()).replace(/^\/([a-z])(?=\/)/i, '$1:');
       p = path.resolve(cwd, p); const inside = (a, b) => { const r = path.relative(b, a); return r !== '' && !/^\.\.([\\/]|$)/.test(r) && !path.isAbsolute(r) };
       // where the folder it is in really is, links followed
