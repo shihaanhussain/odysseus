@@ -65,6 +65,8 @@ export function say(textFile, out) {
 // every job in a video: the free way (open source, run in code by the assistant) and the paid way (a connected tool)
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
+  ['sprite sheet', 'sprites.mjs poses for a keyed clip, sheet for existing frames (guides/game.md)', 'none needed'],
+  ['stereo dub', 'dub.mjs join --positions with the original stereo dialogue (guides/dub.md)', 'none needed'],
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
   ['a score in a DAW', 'LMMS (open source: piano roll, built-in instruments, renders without a window; guides/tools/lmms.md), REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
@@ -104,6 +106,12 @@ export const JOBS = [
 
 // Methods a request names in plain words. ways.mjs --ask "<request>" says which one it is, what runs, and where the guide is.
 export const METHODS = [
+  { id: 'sprites', re: /\bsprite (sheet|atlas)s?\b/i, name: 'Game poses from a clip', run: 'node scripts/sprites.mjs poses clip.mp4 --key 00ff00 --count 8 --out poses.png (use the background colour). For a folder of frames use sprites.mjs sheet instead', guide: 'guides/game.md, "Game art in a film"' },
+  { id: 'stereodub', re: /\b(stereo|panned)\b.{0,40}\bdub(bed|bing)?\b|\bdub(bed|bing)?\b.{0,40}\b(stereo|panned)\b/i, name: 'Keep dialogue placement', run: 'node scripts/dub.mjs join film.mp4 words.es.srt --clips words.es.dub --bed bed.wav --positions dialogue.wav', guide: 'guides/dub.md, "What goes under the voice"' },
+  { id: 'sticker', re: /\b(animated|whatsapp|telegram|looping|moving|video)\b.{0,30}\bstickers?\b|\bstickers?\b.{0,30}\b(pack|animated|whatsapp|telegram|loop)/i, not: /\bprint/i, name: 'A looping see-through sticker from a clip', run: 'node scripts/sprites.mjs sticker clip.mp4 --key 00ff00 --out wave.webp (the backdrop colour as the key; .webm for a video sticker of 3 s at most, .png for an APNG; --from and --seconds pick the moment)', guide: 'guides/game.md, "Game art in a film"' },
+  { id: 'adpool', re: /\b(ad|shot|clip|creative)s? pool\b|every hook (with|x|times) every|\bhooks? ?(x|×) ?bod(y|ies)|\brecombin|\bmix(ing)? (and match )?(the )?hooks/i, name: 'Every hook with every body and call, from the maker\'s clips', run: 'node scripts/ads.mjs pool <pool folder> <out folder> (one folder per part in play order; read pool.md), then again into a new folder with --build yes', guide: 'guides/ads.md, "Variants that change one thing"' },
+  { id: 'repeats', re: /\b(keep|kept|keeps) (on )?(repeating|saying|telling|correcting)\b|\brepeat(ed|ing)? (correction|mistake|step|fix)s?\b|\bsame (correction|mistake|steps?) (again|over|every)/i, name: 'What is said, run or sent back again and again', run: 'node scripts/harvest.mjs repeats <folder of chat logs> [--projects <folder of videos>] [--propose] (only the folder the maker names is read; keys and personal details are masked)', guide: 'guides/permissions.md, "The guard"' },
+  { id: 'leaks', re: /\b(mcp|setup|config|settings)\b.{0,40}\b(secrets?|keys?|tokens?|leaks?|passwords?)\b|\b(secrets?|keys?|leaks?)\b.{0,40}\b(mcp|config|before (i )?shar)/i, name: 'Keys and personal details in a setup before it is shared', run: 'node scripts/upkeep.mjs leaks <folder> (the folder holding .mcp.json, settings or a hand-off; values are masked, exit 1 when a secret is found)', guide: 'guides/upkeep.md, "Leaks: secrets and personal data"' },
   { id: 'multicam', re: /multi[\s-]?cam|multi[\s-]?angle|more (camera )?angles|camera angles|virtual (camera|angle)s?|cuts? between angles|punch[\s-]?ins?/i, name: 'Multicam from one talking-head take', run: 'node scripts/multicam.mjs plan <words.json>, then check, then angles (free, ffmpeg crops) or prompt (AI, price and yes first) and measure', guide: 'guides/talking-head-ai.md, "Multicam from one take"' },
   { id: 'supers', re: /kinetic|\bsupers\b|call[\s-]?outs?|(animated|moving|bold) (text|words|type)|motion[\s-]?graphics? text/i, name: 'Kinetic supers (and optional whips)', run: 'node scripts/multicam.mjs plan <words.json> --kinetic, then supers, then supers --check (blocked words scanned before anything is generated)', guide: 'guides/talking-head-ai.md, "Kinetic supers"' },
   { id: 'collage', re: /collage|cut[\s-]?paper|motion[\s-]?hack|(motion[\s-]?graphics?|animated|stylised|stylized) reel|reel from my (video|take|talking)/i, name: 'Collage reel from a talking head (motion hack)', run: 'node scripts/multicam.mjs anchor <take>, collage <words.json>, collage --check', guide: 'guides/talking-head-ai.md, "Collage reel"' },
@@ -134,6 +142,7 @@ export const methodsFor = q => { const hit = METHODS.filter(m => m.re.test(Strin
 
 // how close each route can get to a look, said plainly. A route that cannot reach the look fails however good the numbers are.
 export const REACH = {
+  sprites: { '2d': ['high', 'transparent poses from a fixed camera and a single background colour'] },
   tool: { '2d': ['medium', 'drawn styles drift between clips; lines and colours wobble'], '3d': ['high', 'cartoon 3D is what these models do best'], real: ['high', 'the only route to near-real people, skin and metal'] },
   remotion: { '2d': ['high', 'flat drawings, text, maps and stills moved exactly'], '3d': ['low', 'no 3D characters; only pre-rendered clips cut together'], real: ['low', 'edits real footage or AI clips, cannot make them'] },
   blender: { '2d': ['medium', 'grease pencil or inked toon shading, slow to set up'], '3d': ['high', 'real models, light and camera'], real: ['medium', 'near-real only with good models and textures and hours of rendering'] },
@@ -181,6 +190,8 @@ function report({ look = 'any', connected = '', job = '' }) {
     br && ff ? 'Needs: nothing, it works here now.' : 'Needs: a browser and ffmpeg (run doctor.mjs).',
     'Happens: the style is drawn in code from its own plan: 2D drawings with kit.js, simple 3D with three.js in film.mjs.',
     'Speed: about 0.2 to 0.5 s a frame. Free. Best for: drawn-in-code styles (stick figure, blueprint, pixel, cutout, simple 3D cartoon).']);
+  if (/sprite (sheet|atlas)/i.test(job)) add('sprites', 'Game animation frames', ff ? 4 : 0, ['Use sprites.mjs poses on a keyed clip or sprites.mjs sheet on pictures. Requires ffmpeg.']);
+  if (/stereo.*dub|dub.*stereo/i.test(job)) add('stereodub', 'Stereo dialogue', ff ? 4 : 0, ['Use dub.mjs join --positions dialogue.wav with isolated stereo dialogue. Requires ffmpeg.']);
   ways.sort((a, b) => b.fit - a.fit);
   ways.forEach((w, i) => out.push(`${String.fromCharCode(65 + i)}. ${w.name}${i === 0 ? '  (best fit for ' + (look === 'any' ? 'this' : 'a ' + look + ' look') + ')' : ''}`, ...w.lines.map(l => '   ' + l)));
   out.push('', 'Other free tools (Godot, Bevy in Rust, Motion Canvas, Revideo, Manim, Lottie, Rive, Babylon.js, PlayCanvas, O3DE, Filament, Gaussian splats, MediaPipe, FreeMoCap, Cascadeur, OpenToonz, Krita, Pencil2D, Synfig, LuxCoreRender, Mitsuba, Material Maker, Natron, DaVinci Resolve) and which is good for which: guides/engines.md');

@@ -5,6 +5,8 @@
 //   node scripts/ads.mjs brand <https://their-site.com> <folder>     one public page the maker named: colours, fonts, logo -> .agents/brand.md (draft)
 //   node scripts/ads.mjs catalog <stock.csv> <folder> [--seconds 15]   one ad folder per row: brief.md + shots.md; price and words go on in the edit
 //   node scripts/ads.mjs variants <variants.csv> <folder>               refuses a row that changes more than one thing from the control row
+//   node scripts/ads.mjs pool <pool folder> <out folder> [--max 12] [--build yes]   every hook with every body and call from the maker's own clips: pool.md says
+//                                                                    which pairs change one thing; --build joins each ad (ffmpeg) and measures its length
 //   node scripts/ads.mjs library "<advertiser or words>" [--country US] [--out research.md]   the public Meta Ad Library link + a sheet to fill
 //   node scripts/ads.mjs bracket <entries.txt> [--out bracket.md]     every pair judged twice, in both orders
 //   node scripts/ads.mjs score <bracket.md>                           reads the verdicts: a pair that flips with the order is a tie
@@ -17,7 +19,7 @@
 // Built from: dembrandt/dembrandt (MIT), Manavarya09/design-extract (MIT) and byadityaraj/designmd (MIT), the idea of reading a brand
 // off its own site; david-d2c2/motion-promo-reels (MIT), one promo per catalogue row; fendouai/ViralForge (Apache-2.0) and
 // iart-ai/ad-video-skills (MIT), variants from one template; DaoyuanLi2816/pairjudge (MIT), judging both orders; Jakeschincariol/arena-skill
-// (MIT), the bracket; ishwarjha/claude-marketing-research-skill (Apache-2.0), the buyer and awareness research before the copy; RamsesAguirre777/facebook-ads-library-mcp (MIT), the public Ad Library as the source; riffkit/skill (MIT), the swap.
+// (MIT), the bracket; RoshanGH/mixed_cut (MIT), a pool of hooks, bodies and calls recombined; ishwarjha/claude-marketing-research-skill (Apache-2.0), the buyer and awareness research before the copy; RamsesAguirre777/facebook-ads-library-mcp (MIT), the public Ad Library as the source; riffkit/skill (MIT), the swap.
 // The code is our own.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -28,6 +30,7 @@ import net from 'node:net';
 import https from 'node:https';
 import dnsCb from 'node:dns';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { peopleIn, readAnswer, SAYS_NO, WRITE } from './lora.mjs'; // the one strict reader of rights.md, shared with the LoRA, face and voice gates
 
 // ---------- small helpers ----------
@@ -211,6 +214,49 @@ function variants(o) {
   fs.mkdirSync(dir, { recursive: true });
   writeNew(path.join(dir, 'variants.md'), `# Variants of one ad (${today()})\n\nEach changes one thing from the control. Draft all of them low and look at every one before any full render.\nThe results columns are the maker's to fill after posting (guides/measure.md). A difference under about 20% on a few hundred views is noise.\n\n| Variant | What changed | Cost | Posted | Link | Views | Clicks | Result |\n|---|---|---|---|---|---|---|---|\n${[ctl, ...rest].map(line).join('\n')}\n`, 'give another folder');
   console.log(`${rest.length} variant${rest.length === 1 ? '' : 's'} of one ad, each changing one thing: ${path.join(dir, 'variants.md')}`);
+}
+
+// ---------- the pool: every hook with every body and every call, from the maker's own clips ----------
+const CLIP = /\.(mp4|mov|webm|mkv|m4v)$/i, partSlug = f => path.basename(f).replace(/\.\w+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'clip';
+// parts: [{ name, clips: [file] }] in play order -> every combination; "changes" counts the parts that differ from the first ad (the control)
+export function poolPlan(parts, max = 12) {
+  if (parts.length < 2) throw Error('A pool needs two parts or more, one folder each, named in play order (1 hooks, 2 body, 3 call)');
+  const empty = parts.find(p => !p.clips.length); if (empty) throw Error(`${empty.name} has no clip in it`);
+  const n = parts.reduce((k, p) => k * p.clips.length, 1);
+  if (n > max) throw Error(`That is ${n} ads (${parts.map(p => p.clips.length).join(' x ')}), more than anyone looks at one by one. Take clips out of the pool, or pass --max ${n} to plan them all`);
+  let all = [[]]; for (const p of parts) all = all.flatMap(c => p.clips.map(x => [...c, x]));
+  return all.map((clips, i) => ({ name: `${String(i + 1).padStart(2, '0')}-${clips.map(partSlug).join('+')}`, clips, changes: clips.filter((c, j) => c !== all[0][j]).length }));
+}
+// a phone stores an upright video sideways with a turn flag (a display matrix, or the older rotate tag). Players and ffmpeg turn it, so the shape is read after the turn
+export const shownSize = v => { const r = Math.abs(Math.round(+((v.side_data_list || []).find(s => s.rotation !== undefined)?.rotation ?? v.tags?.rotate ?? 0))) % 180; return r === 90 ? { w: v.height, h: v.width } : { w: v.width, h: v.height } };
+function pool(o) {
+  const [, src, dir] = o._; if (!src || !dir || !fs.existsSync(src) || !fs.statSync(src).isDirectory()) throw Error('node scripts/ads.mjs pool <pool folder> <out folder> [--max 12] [--build yes]   (the pool: one folder per part in play order, like "1 hooks", "2 body", "3 call", with the clips inside)');
+  const nat = (a, b) => a.localeCompare(b, undefined, { numeric: true }), max = o.max === undefined ? 12 : Math.round(+o.max); if (!(max >= 1)) throw Error('--max is a number of ads');
+  const parts = fs.readdirSync(src, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort(nat).map(name => ({ name, clips: fs.readdirSync(path.join(src, name)).filter(f => CLIP.test(f)).sort(nat).map(f => path.join(src, name, f)) }));
+  const ads = poolPlan(parts, max), info = new Map();
+  for (const f of parts.flatMap(p => p.clips)) {
+    const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate:stream_tags=rotate:stream_side_data=rotation:format=duration', '-of', 'json', f], { encoding: 'utf8' }); if (r.error) throw Error('ffprobe is needed (it comes with ffmpeg) and was not found');
+    let j = {}; try { j = JSON.parse(r.stdout) } catch {} const v = (j.streams || []).find(s => s.codec_type === 'video'); if (!v || !(+j.format?.duration > 0)) throw Error(`${f} has no picture ffprobe can read: it cannot be part of an ad`);
+    const [a, b] = String(v.r_frame_rate).split('/').map(Number); info.set(f, { ...shownSize(v), fps: a / (b || 1) || 30, sound: j.streams.some(s => s.codec_type === 'audio'), secs: +j.format.duration });
+  }
+  const first = info.get(parts[0].clips[0]), shape = i => i.w > i.h ? 'wide' : i.w < i.h ? 'upright' : 'square', base = f => path.basename(f);
+  const odd = [...info].filter(([, i]) => shape(i) !== shape(first)); if (odd.length) throw Error(`${odd.map(([f]) => base(f)).join(', ')}: ${shape(odd[0][1])}, and the first clip is ${shape(first)}. One shape per pool: re-frame it first (it is never stretched or cropped here)`);
+  const mute = [...info].filter(([, i]) => !i.sound); if (mute.length && mute.length < info.size) throw Error(`${mute.map(([f]) => base(f)).join(', ')}: no sound, and the other clips have it. Give every clip its sound, or none`);
+  const len = a => a.clips.reduce((s, c) => s + info.get(c).secs, 0), W = first.w - first.w % 2, H = first.h - first.h % 2, fps = Math.round(first.fps * 100) / 100;
+  const versus = a => a.changes === 0 ? 'the control' : a.changes === 1 ? `changes one thing: ${parts[a.clips.findIndex((c, j) => c !== ads[0].clips[j])].name}` : `changes ${a.changes} things: compare it only with an ad one step away from it`;
+  fs.mkdirSync(dir, { recursive: true });
+  writeNew(path.join(dir, 'pool.md'), `# Ad pool (${today()})\n\n${ads.length} ads from ${parts.map(p => `${p.clips.length} x ${p.name}`).join(', ')}, played in that order. Every clip is the maker's own; nothing is generated.\nA fair test changes one thing: read a pair's numbers against each other only when the table says so. Results are the maker's to fill after posting (guides/measure.md).\n\n| Ad | Parts | Seconds | Against the first ad | Views | Clicks | Verdict |\n|---|---|---|---|---|---|---|\n${ads.map(a => `| ${a.name} | ${a.clips.map(base).join(' > ')} | ${len(a).toFixed(1)} | ${versus(a)} |  |  |  |`).join('\n')}\n`, 'give another folder');
+  if (!(o.build !== undefined && /^(yes|true|1)$/i.test(String(o.build)))) { console.log(`${ads.length} ads planned from ${parts.length} parts: ${path.join(dir, 'pool.md')}\nNothing joined yet. Look at the list, then run it again into a new folder with --build yes.`); return }
+  const bad = [];
+  for (const a of ads) {
+    const out = path.join(dir, a.name + '.mp4'), n = a.clips.length, snd = first.sound;
+    const chain = a.clips.map((_, i) => `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},format=yuv420p[v${i}]` + (snd ? `;[${i}:a]aresample=48000,aformat=channel_layouts=stereo[a${i}]` : '')).join(';');
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-n', ...a.clips.flatMap(c => ['-i', c]), '-filter_complex', `${chain};${a.clips.map((_, i) => `[v${i}]` + (snd ? `[a${i}]` : '')).join('')}concat=n=${n}:v=1:a=${snd ? 1 : 0}[v]${snd ? '[a]' : ''}`, '-map', '[v]', ...(snd ? ['-map', '[a]', '-c:a', 'aac', '-b:a', '192k'] : []), '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', out], { encoding: 'utf8' });
+    if (r.error) throw Error('ffmpeg is needed and was not found'); if (r.status) { bad.push(`${a.name}: ffmpeg stopped: ${(r.stderr || '').trim().split('\n').pop()}`); continue }
+    const p = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out], { encoding: 'utf8' }), got = +p.stdout || 0; if (Math.abs(got - len(a)) > 0.25) bad.push(`${a.name}: it is ${got.toFixed(2)} s and its parts add up to ${len(a).toFixed(2)} s`);
+  }
+  if (bad.length) { console.log(`Joined ${ads.length - bad.length} of ${ads.length}. Not right:\n  ${bad.join('\n  ')}`); process.exitCode = 2; return }
+  console.log(`Joined ${ads.length} ads at ${W}x${H}, ${fps} fps${first.sound ? ', with their sound' : ', silent'}: ${dir}\nEach is as long as its parts (measured). Watch every one before any goes out; pool.md says which pairs are a fair test.`);
 }
 
 // ---------- the competitors' live ads, from Meta's public library ----------
@@ -453,6 +499,12 @@ async function test() {
   { const bt = '## Entries\n1. Alpha\n2. Beta\n\n## Pairs\n### 1\nA: Alpha\nB: Beta\nBetter: Both\n### 2\nA: Beta\nB: Alpha\nBetter: A\n'; let e3 = ''; try { score(bt) } catch (x) { e3 = x.message } T('score: "Better: Both" is refused, not read as B', () => /write A or B only/.test(e3));
     T('score: a numbered note outside Entries is not an entry', () => score(bt.replace('Better: Both', 'Better: B') + '\n## Notes\n1. judged by Sam\n').table.length === 2);
     e3 = ''; try { score(bt.replace('Better: Both', 'Better: B').replace('A: Beta', 'A: Beta (edited)')) } catch (x) { e3 = x.message } T('score: an edited A or B line is refused, not scored as nothing', () => /no longer matches/.test(e3)) }
+  { const P = (...n) => n.map((k, i) => ({ name: 'p' + i, clips: Array.from({ length: k }, (_, j) => `c${i}${j}.mp4`) })), four = poolPlan(P(2, 2, 1));
+    T('pool: every hook with every body and call, the first ad the control', () => four.length === 4 && four[0].changes === 0 && four.filter(x => x.changes === 1).length === 2 && four.filter(x => x.changes === 2).length === 1 && new Set(four.map(x => x.name)).size === 4 && four[3].clips.join() === 'c01.mp4,c11.mp4,c20.mp4');
+    let pe = ''; try { poolPlan(P(3, 3, 2)) } catch (x) { pe = x.message } T('pool: more ads than --max is refused with the count', () => /18 ads/.test(pe) && /--max 18/.test(pe) && poolPlan(P(3, 3, 2), 18).length === 18);
+    pe = ''; try { poolPlan(P(3)) } catch (x) { pe = x.message } T('pool: one part alone is refused', () => /two parts/.test(pe));
+    pe = ''; try { poolPlan(P(2, 0)) } catch (x) { pe = x.message } T('pool: an empty part is refused by name', () => /p1 has no clip/.test(pe)) }
+  T('pool: a clip stored sideways with a turn flag is read by the shape it plays in', () => { const s = v => { const x = shownSize(v); return x.w + 'x' + x.h }; return s({ width: 1920, height: 1080, side_data_list: [{ rotation: -90 }] }) === '1080x1920' && s({ width: 1920, height: 1080, side_data_list: [{ side_data_type: 'x' }, { rotation: 90 }] }) === '1080x1920' && s({ width: 1920, height: 1080, tags: { rotate: '270' } }) === '1080x1920' && s({ width: 1920, height: 1080, side_data_list: [{ rotation: 180 }] }) === '1920x1080' && s({ width: 1920, height: 1080 }) === '1920x1080' });
   { const vf = path.join(D, 'vv'); fs.mkdirSync(vf); fs.writeFileSync(path.join(vf, 'variants.md'), 'RESULTS'); fs.writeFileSync(path.join(D, 'v.csv'), 'hook,cta\nA,Call\nB,Call\n'); const rr = ok(variants, path.join(D, 'v.csv'), vf); T('variants: a variants.md with the maker\'s results is never written over', () => rr.code !== 0 && fs.readFileSync(path.join(vf, 'variants.md'), 'utf8') === 'RESULTS') }
   fs.rmSync(D, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   console.log(bad ? `ads self-test: ${bad} failed` : 'ads self-test: ok'); process.exit(bad ? 1 : 0);
@@ -461,10 +513,10 @@ async function test() {
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), o = { _: [] };
   for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; else o._.push(a[i]);
-  const C = { brand, catalog, variants, library, bracket, score: scoreCmd, buyer, swap, test }[o._[0]];
-  const KNOWN = { brand: [], catalog: ['seconds'], variants: [], library: ['country', 'out'], bracket: ['out'], score: [], buyer: ['product', 'check'], swap: ['person', 'uses', 'client', 'on'], test: [] }[o._[0]] || [];
+  const C = { brand, catalog, variants, pool, library, bracket, score: scoreCmd, buyer, swap, test }[o._[0]];
+  const KNOWN = { brand: [], catalog: ['seconds'], variants: [], pool: ['max', 'build'], library: ['country', 'out'], bracket: ['out'], score: [], buyer: ['product', 'check'], swap: ['person', 'uses', 'client', 'on'], test: [] }[o._[0]] || [];
   const extra = Object.keys(o).filter(k => k !== '_' && !KNOWN.includes(k));
-  if (!C) { console.error('node scripts/ads.mjs brand <url> <folder> | catalog <stock.csv> <folder> | variants <variants.csv> <folder> | library "<words>" | bracket <entries.txt> | score <bracket.md> | buyer <folder> --product "<what>" | buyer --check <buyer.md> | swap <project> --person "<name>" | test'); process.exit(1) }
+  if (!C) { console.error('node scripts/ads.mjs brand <url> <folder> | catalog <stock.csv> <folder> | variants <variants.csv> <folder> | pool <pool folder> <out folder> | library "<words>" | bracket <entries.txt> | score <bracket.md> | buyer <folder> --product "<what>" | buyer --check <buyer.md> | swap <project> --person "<name>" | test'); process.exit(1) }
   if (extra.length) { console.error(`ads.mjs ${o._[0]} does not take --${extra.join(', --')}`); process.exit(1) }
   await C(o);
 }

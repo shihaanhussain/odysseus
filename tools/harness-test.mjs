@@ -146,6 +146,13 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
 { // 3.85.0: one take, four methods (guides/talking-head-ai.md)
   run('multicam: planner rules, refusals, supers, collage, prompts, free render and measure', /multicam self-test: ok/, S('multicam.mjs'), 'test');
   run('cardreel: the rules, the locked template, timing to the voice and two renders at most', /cardreel self-test: ok/, S('cardreel.mjs'), 'test');
+  run('routing: a keyed sprite sheet reaches pose extraction', /node scripts\/sprites\.mjs poses clip\.mp4 --key 00ff00 --count 8 --out poses\.png (?=\()/, S('ways.mjs'), '--ask', 'sprite sheet from a video');
+  run('routing: stereo dubbing reaches the dialogue reference', /node scripts\/dub\.mjs join film\.mp4 words\.es\.srt --clips words\.es\.dub --bed bed\.wav --positions dialogue\.wav\s*$/m, S('ways.mjs'), '--ask', 'dub with stereo positions');
+  run('routing: a sticker of the character reaches the sticker export', /\[sticker\][\s\S]*node scripts\/sprites\.mjs sticker clip\.mp4 --key 00ff00 --out wave\.webp/, S('ways.mjs'), '--ask', 'turn the mascot clip into a whatsapp sticker');
+  run('routing: mixing hooks, bodies and calls reaches the ad pool', /\[adpool\][\s\S]*node scripts\/ads\.mjs pool <pool folder> <out folder>/, S('ways.mjs'), '--ask', 'make every hook with every body and cta from my shot pool');
+  run('routing: what the maker keeps repeating reaches the repeats count', /\[repeats\][\s\S]*node scripts\/harvest\.mjs repeats <folder of chat logs>/, S('ways.mjs'), '--ask', 'what corrections do I keep repeating across chats');
+  run('routing: sharing a setup reaches the secret scan', /\[leaks\][\s\S]*node scripts\/upkeep\.mjs leaks <folder>/, S('ways.mjs'), '--ask', 'check my mcp config for keys before I share my setup');
+  run('routing: a plain sticker sheet for print is not the animated sticker', /^(?![\s\S]*\[sticker\])/, S('ways.mjs'), '--ask', 'a printable sticker sheet of the logo');
   run('routing: a card reel request reaches the card reel', /\[cardreel\]/, S('ways.mjs'), '--ask', 'a card reel about a true story with old photos');
   run('routing: a tips reel in card style reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', '5 money mistakes, card style, ~20 s, free');
   run('routing: a first-time maker\'s tips reel reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', 'ody can you make an Instagram reel with 5 quick tips for sleeping better');
@@ -916,6 +923,34 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
   const ff = (...a) => spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]), G = path.join(root, 'game look'); fs.mkdirSync(path.join(G, 'run'), { recursive: true });
   for (let i = 0; i < 8; i++) ff('-f', 'lavfi', '-i', `color=c=0x${(i * 30 + 16).toString(16).padStart(2, '0')}4080:size=32x24`, '-frames:v', '1', path.join(G, 'run', `run${i + 1}.png`));
   run('game look: eight frames packed into a 4-wide sprite sheet with its map', /sprite sheet: 128x48, 8 frames/, S('sprites.mjs'), 'sheet', path.join(G, 'run'), '--cols', '4', '--out', path.join(G, 'run.png'));
+  const film = path.join(G, 'poses.mkv'), atlas = path.join(G, 'poses.png');
+  ff('-f', 'lavfi', '-i', 'color=lime:s=64x48:r=10:d=1', '-vf', "drawbox=x=8:y=8:w=16:h=16:c=red:t=fill,drawbox=x=24:y=8:w=32:h=16:c=red:t=fill:enable=eq(n\\,6)", '-c:v', 'ffv1', film);
+  run('game look: keep the one-frame reach', /2 frames/, S('sprites.mjs'), 'poses', film, '--key', '00ff00', '--count', '2', '--out', atlas);
+  {
+    const json = path.join(G, 'poses.json'), map = fs.existsSync(json) && JSON.parse(fs.readFileSync(json));
+    const pixels = fs.existsSync(atlas) && ff('-i', atlas, '-pix_fmt', 'rgba', '-f', 'rawvideo', '-').stdout;
+    const ok = map.frames?.length === 2 && map.frames[1].sourceFrame === 6 && pixels.length === 128 * 48 * 4 && pixels[3] === 0 && pixels[(128 * 16 + 64 + 40) * 4 + 3] === 255;
+    if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: keyed background, solid reaching arm and source index');
+  }
+  refuse('game look: repeated frames cannot fill a pose sheet', /distinct poses/, S('sprites.mjs'), 'poses', film, '--key', '00ff00', '--count', '3', '--out', path.join(G, 'bad.png'));
+  { // a keyed clip as a sticker: see-through, square, looping forever, inside the size the chat apps take
+    const st = path.join(G, 'wave.webp'), chunks = b => { const c = []; for (let p = 12; p + 8 <= b.length;) { const n = b.readUInt32LE(p + 4); c.push([b.toString('latin1', p, p + 4), b.subarray(p + 8, p + 8 + n)]); p += 8 + n + (n & 1) } return c };
+    run('game look: a keyed clip becomes a looping see-through sticker', /sticker: 10 frames, 64x64/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', st);
+    { const b = fs.existsSync(st) ? fs.readFileSync(st) : Buffer.alloc(0), c = b.length > 12 ? chunks(b) : [], x = c.find(k => k[0] === 'VP8X')?.[1], an = c.find(k => k[0] === 'ANIM')?.[1], j = fs.existsSync(path.join(G, 'wave.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'wave.json'), 'utf8')) : {};
+      const ok = b.toString('latin1', 8, 12) === 'WEBP' && x && (x[0] & 0x02) && (x[0] & 0x10) && an && an.readUInt16LE(4) === 0 && c.filter(k => k[0] === 'ANMF').reduce((t, k) => t + k[1].readUIntLE(12, 3), 0) === 1000 && j.bytes === b.length && j.frames === 10 && j.loops === true && b.length < 500 * 1024;
+      if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sticker file itself is animated, has alpha, loops forever and plays the whole second'); }
+    refuse('game look: the wrong key leaves the background, so no sticker is written', /background is still there/, S('sprites.mjs'), 'sticker', film, '--key', '0000ff', '--fps', '10', '--size', '64', '--out', path.join(G, 'solid.webp'));
+    refuse('game look: a sticker over its size limit is refused with the size', /KB/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--max-kb', '0.1', '--out', path.join(G, 'heavy.webp'));
+    { const ok = !fs.existsSync(path.join(G, 'solid.webp')) && !fs.existsSync(path.join(G, 'heavy.webp')) && !fs.existsSync(path.join(G, 'heavy.json')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: a refused sticker leaves no file behind'); }
+    const long = path.join(G, 'long.mkv'); ff('-f', 'lavfi', '-i', 'color=lime:s=64x48:r=10:d=4', '-vf', 'drawbox=x=8:y=8:w=16:h=16:c=red:t=fill,scroll=h=0.02', '-c:v', 'ffv1', long);
+    refuse('game look: a video sticker over 3 s is refused with how to pick the moment', /3 s at most[\s\S]*--seconds/, S('sprites.mjs'), 'sticker', long, '--key', '00ff00', '--out', path.join(G, 'long.webm'));
+    run('game look: a 2 s moment of smooth movement as a video sticker, with no warning', /sticker: 20 frames, 64x64, 2\.0 s(?![\s\S]*sudden jump)/, S('sprites.mjs'), 'sticker', long, '--key', '00ff00', '--from', '1', '--seconds', '2', '--fps', '10', '--size', '64', '--out', path.join(G, 'long.webm'));
+    { const tag = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name:stream_tags=alpha_mode', '-of', 'csv=p=0', path.join(G, 'long.webm')], { encoding: 'utf8' }).stdout, ok = /vp9/.test(tag) && /\b1\b/.test(tag); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the video sticker is VP9 with its alpha kept'); }
+    { const cut = path.join(G, 'cut.mkv'); ff('-f', 'lavfi', '-i', 'color=lime:s=64x48:r=10:d=1', '-vf', "drawbox=x=8:y=8:w=8:h=8:c=red:t=fill:enable=lt(n\\,5),drawbox=x=16:y=4:w=40:h=40:c=red:t=fill:enable=gte(n\\,5)", '-c:v', 'ffv1', cut);
+      run('game look: a cut or zoom inside the moment is named with its time', /sudden jump at 0\.5 s/, S('sprites.mjs'), 'sticker', cut, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', path.join(G, 'cut.png')); }
+    run('game look: the same clip as an APNG for a web page', /sticker: 10 frames, 64x64/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', path.join(G, 'wave.png'));
+    { const b = fs.existsSync(path.join(G, 'wave.png')) ? fs.readFileSync(path.join(G, 'wave.png')) : Buffer.alloc(0), i = b.indexOf('acTL', 0, 'latin1'), ok = i > 0 && b.readUInt32BE(i + 4) === 10 && b.readUInt32BE(i + 8) === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the APNG holds ten frames and plays forever'); }
+  }
   { const j = fs.existsSync(path.join(G, 'run.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'run.json'), 'utf8')) : {}, ok = j.frames?.length === 8 && j.frames[5].x === 32 && j.frames[5].y === 24; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sheet map gives each frame its place'); }
   run('game look: a sheet cut back into its frames', /8 frames/, S('sprites.mjs'), 'slice', path.join(G, 'run.png'), '--size', '32x24', '--out', path.join(G, 'cut'));
   { const raw = Buffer.alloc(64); for (let k = 0; k < 16; k++) raw.set([255, 0, 0, (k % 4) + Math.floor(k / 4) < 2 ? 0 : 255], k * 4); fs.writeFileSync(path.join(G, 'px.rgba'), raw); ff('-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '4x4', '-i', path.join(G, 'px.rgba'), '-frames:v', '1', path.join(G, 'px.png')); } // 3 see-through pixels in a corner
@@ -1378,6 +1413,34 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('play: record captures real play as a video for the trailer', () => r.status === 0 && fs.existsSync(path.join(PG, 'game', 'play.mp4')) && fs.statSync(path.join(PG, 'game', 'play.mp4')).size > 1000);
   }
 }
+{ // ad pool: every hook with every body and call, joined from the maker's own clips
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const A = path.join(root, 'ad pool'), mk = (f, colour, secs, size = '320x180', sound = true) => { fs.mkdirSync(path.dirname(f), { recursive: true }); spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${colour}:s=${size}:r=10:d=${secs}`, ...(sound ? ['-f', 'lavfi', '-i', `sine=f=300:d=${secs}`] : []), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...(sound ? ['-c:a', 'aac', '-shortest'] : []), f]) };
+  const go = (...a) => { const q = spawnSync(process.execPath, [S('ads.mjs'), 'pool', ...a], { cwd: root, encoding: 'utf8', timeout: 240000 }); return { code: q.status, t: q.stdout + q.stderr } };
+  const secs = f => Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout);
+  const pool = path.join(A, 'pool'); mk(path.join(pool, '1 hooks', 'question.mp4'), 'red', 1); mk(path.join(pool, '1 hooks', 'number.mp4'), 'blue', 1); mk(path.join(pool, '2 body', 'demo.mp4'), 'green', 2); mk(path.join(pool, '3 call', 'buy.mp4'), 'white', 1); mk(path.join(pool, '3 call', 'visit.mp4'), 'gray', 1, '640x360');
+  let q = go(pool, path.join(A, 'plan'));
+  T('ad pool: the plan lists all four ads and which ones change one thing from the first', () => q.code === 0 && /4 ads/.test(q.t) && (fs.readFileSync(path.join(A, 'plan', 'pool.md'), 'utf8').match(/one thing/g) || []).length >= 2 && !fs.readdirSync(path.join(A, 'plan')).some(f => /\.mp4$/.test(f)));
+  q = go(pool, path.join(A, 'made'), '--build', 'yes'); const made = fs.existsSync(path.join(A, 'made')) ? fs.readdirSync(path.join(A, 'made')).filter(f => /\.mp4$/.test(f)) : [];
+  T('ad pool: --build joins every ad, each as long as its parts, at one size', () => q.code === 0 && made.length === 4 && made.every(f => Math.abs(secs(path.join(A, 'made', f)) - 4) < 0.25) && /320x180/.test(q.t));
+  { const px = (f, t) => spawnSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', path.join(A, 'made', f), '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {}).stdout, f = made.find(x => /number/.test(x) && /visit/.test(x)), a = f && px(f, 0.5), b = f && px(f, 2), c = f && px(f, 3.5);
+    T('ad pool: the parts play in the order of the folders (hook, body, call)', () => a[2] > 150 && a[0] < 90 && b[1] > 90 && b[0] < 60 && Math.abs(c[0] - c[2]) < 30 && c[0] > 90); }
+  q = go(pool, path.join(A, 'made'), '--build', 'yes'); T('ad pool: a second run keeps what is there', () => q.code !== 0 && /already there/.test(q.t) && !/\n\s+at /.test(q.t));
+  mk(path.join(pool, '2 body', 'tall.mp4'), 'green', 2, '180x320'); q = go(pool, path.join(A, 'tall'), '--build', 'yes'); T('ad pool: an upright clip among wide ones is refused by name before anything is joined', () => q.code !== 0 && /tall\.mp4/.test(q.t) && !fs.existsSync(path.join(A, 'tall', 'pool.md')));
+  fs.renameSync(path.join(pool, '2 body', 'tall.mp4'), path.join(A, 'tall.mp4')); mk(path.join(pool, '2 body', 'mute.mp4'), 'green', 2, '320x180', false); q = go(pool, path.join(A, 'mute'), '--build', 'yes'); T('ad pool: a clip with no sound among clips with sound is refused by name', () => q.code !== 0 && /mute\.mp4[\s\S]*no sound/.test(q.t));
+  fs.renameSync(path.join(pool, '2 body', 'mute.mp4'), path.join(A, 'mute.mp4')); for (const n of ['a', 'b', 'c', 'd', 'e']) fs.copyFileSync(path.join(pool, '2 body', 'demo.mp4'), path.join(pool, '2 body', n + '.mp4'));
+  q = go(pool, path.join(A, 'many')); T('ad pool: 24 ads is over the limit and says how to raise it', () => q.code !== 0 && /24 ads/.test(q.t) && /--max 24/.test(q.t));
+  { // a phone stores an upright video sideways with a turn flag: the pool reads the shape it plays in, not the stored one
+    const ph = path.join(A, 'phone'), flat = path.join(A, 'flat.mp4'), turn = (f, colour) => { mk(flat, colour, 1); fs.mkdirSync(path.dirname(f), { recursive: true }); spawnSync('ffmpeg', ['-v', 'error', '-y', '-display_rotation', '90', '-i', flat, '-c', 'copy', f]) };
+    turn(path.join(ph, '1 hooks', 'a.mp4'), 'red'); turn(path.join(ph, '1 hooks', 'b.mp4'), 'blue'); turn(path.join(ph, '2 body', 'c.mp4'), 'green');
+    const pm = path.join(A, 'phone made'); q = go(ph, pm, '--build', 'yes'); const pf = fs.existsSync(pm) ? fs.readdirSync(pm).filter(f => /\.mp4$/.test(f)).map(f => path.join(pm, f)) : [];
+    const size = f => spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f], { encoding: 'utf8' }).stdout.trim();
+    const edge = f => Math.max(...spawnSync('ffmpeg', ['-v', 'error', '-ss', '0.5', '-i', f, '-frames:v', '1', '-vf', 'crop=8:8:0:ih/2,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {}).stdout);
+    T('ad pool: clips stored sideways with a turn flag are joined upright and fill the frame (no strip between black bars)', () => q.code === 0 && /Joined 2 ads at 180x320/.test(q.t) && pf.length === 2 && pf.every(f => size(f) === '180x320' && edge(f) > 150));
+    fs.copyFileSync(path.join(ph, '2 body', 'c.mp4'), path.join(pool, '2 body', 'turned.mp4')); q = go(pool, path.join(A, 'turned'), '--max', '99', '--build', 'yes');
+    T('ad pool: one turned clip among true wide ones is refused by name as upright', () => q.code !== 0 && /turned\.mp4[^\n]*upright/.test(q.t) && !fs.existsSync(path.join(A, 'turned', 'pool.md'))); fs.rmSync(path.join(pool, '2 body', 'turned.mp4'));
+  }
+}
 { // harvest: the maker's corrections and decisions from a chat log, proposed as lessons; nothing is used until the maker says yes
   const HV = path.join(root, 'harvest'), brain = path.join(root, 'harvest-brain'); fs.mkdirSync(HV, { recursive: true });
   const J = (role, content, extra = {}) => JSON.stringify({ type: role, message: { role, content }, ...extra });
@@ -1408,6 +1471,39 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   T('harvest: a chat that never touched Odysseus is left alone by the hook', () => { hv(['--hook'], JSON.stringify({ transcript_path: other })); return !/tabs not spaces/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout) });
   T('harvest: a broken hook input exits 0', () => hv(['--hook'], 'not json').code === 0);
   T('harvest: the plugin hooks run it at Stop', () => { const k = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (k.hooks.Stop || []).some(e => e.hooks.some(x => /harvest\.mjs/.test(x.command))) });
+  { // repeats: what the maker keeps saying, the steps run again and again, the stage that keeps failing, counted across chats and videos
+    const C = path.join(HV, 'chats'), P = path.join(HV, 'videos'), key = ['gh', 'p_'].join('') + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'; fs.mkdirSync(C, { recursive: true });
+    const sh = c => J('assistant', [{ type: 'tool_use', name: 'Bash', input: { command: c } }]), steps = ['node "/x/odysseus/scripts/find.mjs" --video warli', 'cd film && node scripts/sheet.mjs warli --seconds 30', 'node scripts/pace.mjs film/sheet.json'].map(sh);
+    fs.writeFileSync(path.join(C, 'a.jsonl'), [J('user', 'make the reel for the odysseus project'), ...steps, J('user', 'no, slower. the cuts are too fast in the hook'), J('user', 'never put a whoosh on every cut')].join('\n') + '\n');
+    fs.writeFileSync(path.join(C, 'b.jsonl'), [J('user', 'odysseus: the next one'), ...steps, J('user', 'the cuts in the hook are too fast, slower please'), J('user', 'use the Fish voice, not Kokoro, key ' + key)].join('\n') + '\n');
+    fs.writeFileSync(path.join(C, 'c.jsonl'), [J('user', 'ody (odysseus) again'), sh('node scripts/doctor.mjs'), ...steps, J('user', 'too fast again, make the hook cuts slower'), J('user', 'too fast again, make the hook cuts slower')].join('\n') + '\n');
+    fs.writeFileSync(path.join(C, 'd.jsonl'), [J('user', 'no, slower. the cuts are too fast in the hook'), sh('node tools/build.mjs')].join('\n') + '\n');
+    const pj = (n, sentBack) => { fs.mkdirSync(path.join(P, n), { recursive: true }); fs.writeFileSync(path.join(P, n, 'project.json'), JSON.stringify({ name: n, sentBack })) };
+    pj('one', [{ k: 'look', by: 'watchdog', why: 'flat light', at: 1 }, { k: 'look', by: 'maker', why: 'flat light', at: 2 }]); pj('two', [{ k: 'look', by: 'watchdog', why: 'Flat light', at: 1 }]); pj('three', [{ k: 'edit', by: 'watchdog', why: 'jump cut', at: 1 }]);
+    const r1 = hv(['repeats', C, '--projects', P]);
+    T('harvest repeats: a correction said in three chats is counted once per chat, however it was worded', () => r1.code === 0 && /3 chats[^\n]*(too fast|slower)/i.test(r1.out) && (r1.out.match(/^ +\d+ chats +"/gm) || []).length === 1);
+    T('harvest repeats: said in one chat only is not a repeat', () => !/whoosh/.test(r1.out) && !/Fish voice/.test(r1.out));
+    T('harvest repeats: a chat that never touched Odysseus is not counted, and is said', () => /1 (chat )?left out/.test(r1.out) && !/4 chats/.test(r1.out));
+    T('harvest repeats: the same three steps run in three chats are named in order as one candidate command', () => /3 chats[^\n]*find\.mjs[^\n]*sheet\.mjs[^\n]*pace\.mjs/.test(r1.out) && !/doctor\.mjs/.test(r1.out));
+    T('harvest repeats: the stage sent back in two of three videos is named with its usual reason', () => /look[^\n]*2 of 3 videos[^\n]*3 times[^\n]*flat light/i.test(r1.out) && !/\bedit\b[^\n]*of 3 videos/.test(r1.out));
+    const r2 = hv(['repeats', C, '--min', '1']);
+    T('harvest repeats: a key in what the maker typed is never printed', () => r2.code === 0 && /Fish voice/.test(r2.out) && !r2.out.includes(key));
+    if (sqliteOk) {
+      const p2 = hv(['repeats', C, '--propose']);
+      T('harvest repeats: --propose puts only the repeat in the brain, with its count, once', () => p2.code === 0 && /1 proposed/.test(p2.out) && /0 proposed/.test(hv(['repeats', C, '--propose']).out) && /3 chats/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+    }
+    const r3 = hv(['repeats', path.join(HV, 'nowhere')]);
+    T('harvest repeats: no folder of chats is a plain refusal', () => r3.code === 1 && /folder of chat logs/.test(r3.out) && !/\n\s+at /.test(r3.out));
+    fs.mkdirSync(path.join(HV, 'none'), { recursive: true }); fs.writeFileSync(path.join(HV, 'none', 'x.jsonl'), J('user', 'odysseus: hello there') + '\n');
+    T('harvest repeats: nothing repeated says so and proposes nothing', () => { const r = hv(['repeats', path.join(HV, 'none')]); return r.code === 0 && /Nothing (is )?repeated/.test(r.out) });
+    { // the commonest corrections have one key word ("no, slower"): word for word in three chats is a repeat too
+      const C2 = path.join(HV, 'short'); fs.mkdirSync(C2, { recursive: true });
+      for (const [n, extra] of [['e', 'slower zoom on the map'], ['f', 'make it slower'], ['g', 'louder']]) fs.writeFileSync(path.join(C2, n + '.jsonl'), [J('user', 'odysseus: the next reel'), J('user', 'no, slower'), J('user', 'never put a whoosh on every cut'), J('user', extra)].join('\n') + '\n');
+      const s1 = hv(['repeats', C2]), s2 = hv(['repeats', C2, '--min', '1']);
+      T('harvest repeats: a one-word correction typed word for word in three chats is listed, like the longer saying beside it', () => s1.code === 0 && /3 chats +"no, slower"/.test(s1.out) && /3 chats +"never put a whoosh on every cut"/.test(s1.out) && (s1.out.match(/^ +\d+ chats? +"/gm) || []).length === 2);
+      T('harvest repeats: a one-word correction does not swallow a longer one that only shares the word', () => /1 chat +"slower zoom on the map"/.test(s2.out) && /1 chat +"louder"/.test(s2.out));
+    }
+  }
 }
 { // the status line and the recap: where the project stands, one line or a short block, read from project.json, never a chat
   const HU = path.join(root, 'hud'), hb = path.join(root, 'hud-brain'); fs.mkdirSync(HU, { recursive: true }); fs.mkdirSync(hb, { recursive: true });
@@ -3015,6 +3111,31 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
   q = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'bed.wav', '--keep', 'yes'); T('dub: joined to the film at -14 LUFS, the original kept as track 2', () => q.code === 0 && /8\.0 s, -1[345]/.test(q.t) && spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', 'film.es.mp4'], { cwd: D, encoding: 'utf8' }).stdout.trim().split(/\s+/).length === 2);
   const loud = (a, b) => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-hide_banner', '-ss', String(a), '-t', String(b - a), '-i', 'film.es.voice.wav', '-af', 'volumedetect', '-f', 'null', '-'], { cwd: D, encoding: 'utf8' }).stderr)[1]);
   T('dub: each line is heard on its own time and the gaps are silent', () => loud(1.1, 2) > -40 && loud(4.1, 4.5) > -40 && loud(0, 0.9) < -60 && loud(2.6, 3.9) < -60);
+  { // the owner's rule (21 Dec): while someone speaks, the music sits 16 LU or more under the voice
+    const band = (f, af) => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-hide_banner', '-ss', '1.2', '-t', '0.7', '-i', f, '-map', '0:a:0', '-af', af + ',volumedetect', '-f', 'null', '-'], { cwd: D, encoding: 'utf8' }).stderr)[1]);
+    const under = f => band(f, 'highpass=f=700,highpass=f=700,highpass=f=700') - band(f, 'lowpass=f=400,lowpass=f=400,lowpass=f=400'), note = f => fs.existsSync(path.join(D, f)) ? fs.readFileSync(path.join(D, f), 'utf8') : '';
+    T('dub: music already far under the voice is left as it is, and the report gives the measure', () => !/lowered/.test(note('film.es.dub.md')) && /Music: [\d.]+ LU under the voice/.test(note('film.es.dub.md')) && !/lowered/.test(q.t));
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=200:d=8', '-af', 'volume=4', 'loudbed.wav'], { cwd: D });
+    const q2 = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'loudbed.wav', '--out', 'loud.mp4'), u2 = q2.code === 0 ? under('loud.mp4') : -99;
+    T(`dub: music that sat too close is lowered until it is 16 LU under the voice, and the report says by how much (${u2.toFixed(1)} dB between the tones)`, () => q2.code === 0 && u2 >= 14 && u2 < 22 && /lowered [\d.]+ dB/.test(note('loud.dub.md')) && /16 LU/.test(q2.t));
+    const q3 = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'loudbed.wav', '--under', '0', '--out', 'asis.mp4'), u3 = q3.code === 0 ? under('asis.mp4') : 99;
+    T(`dub: --under 0 switches the rule off and says so (${u3.toFixed(1)} dB between the tones)`, () => q3.code === 0 && u3 < 12 && /not checked/.test(note('asis.dub.md')));
+  }
+  spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'aevalsrc=sin(440*t)*lt(t\\,3)|sin(440*t)*gt(t\\,3):d=8', 'positions.wav'], { cwd: D });
+  const placed = file => go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'bed.wav', '--positions', file, '--out', 'placed.mp4');
+  q = placed('bed.wav'); T('dub: mono cannot provide stereo positions', () => q.code && /stereo dialogue/.test(q.t));
+  const reference = fs.readFileSync(path.join(D, 'positions.wav')), voice = path.join(D, 'placed.voice.wav');
+  fs.writeFileSync(voice, reference);
+  q = placed('placed.voice.wav');
+  T('dub: a voice output cannot overwrite the dialogue reference', () => q.code === 1 && /own name/.test(q.t) && fs.readFileSync(voice).equals(reference) && !fs.existsSync(path.join(D, 'placed.mp4')));
+  spawnSync('ffmpeg', ['-v', 'error', '-i', 'positions.wav', '-t', '4.1', 'short.wav'], { cwd: D });
+  q = placed('short.wav');
+  T('dub: a tenth of the last cue is insufficient', () => q.code === 1 && /stereo dialogue.*line 2/.test(q.t) && !fs.existsSync(path.join(D, 'placed.mp4')));
+  q = placed('positions.wav');
+  const channel = (t, ch, file = 'placed.voice.wav') => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-ss', t, '-t', '0.3', '-i', file, '-map', '0:a:0', '-af', 'pan=mono|c0=c' + ch + ',volumedetect', '-f', 'null', '-'], { cwd: D, encoding: 'utf8' }).stderr)[1]);
+  const balance = t => channel(t, 0, 'placed.mp4') - channel(t, 1, 'placed.mp4');
+  T('dub: primary MP4 audio favours left then right over the bed', () => q.code === 0 && balance('1.1') > 10 && balance('4.1') < -10);
+  T('dub: original left then right placement survives the mix', () => q.code === 0 && channel('1.1', 0) > -40 && channel('1.1', 1) < -60 && channel('4.1', 1) > -40 && channel('4.1', 0) < -60 && /Stereo positions/.test(fs.readFileSync(path.join(D, 'placed.dub.md'), 'utf8')));
   q = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub'); T('dub: what goes under the voice must be chosen', () => q.code && /--bed[\s\S]*--split[\s\S]*--over/.test(q.t) && !/\n\s+at /.test(q.t));
   q = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'bed.wav', '--out', 'film.mp4'); T('dub: the film itself is never overwritten', () => q.code && /own name/.test(q.t));
   fs.writeFileSync(path.join(D, 'w.es.srt'), srt([1, 2, 'otras palabras nuevas'], [4, 5, 'cinco seis'])); q = go(E, 'join', 'film.mp4', 'w.es.srt', '--clips', 'w.es.dub', '--bed', 'bed.wav'); T('dub: a clip of the old words is not used after the words change', () => q.code && /line 1 was voiced/.test(q.t));

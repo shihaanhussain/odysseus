@@ -140,6 +140,10 @@ From scenario-labs/skills (MIT). Flat emission cards and an orthographic camera 
 
 ## Game art in a film
 
+For a short character action on a solid background, run `node scripts/sprites.mjs poses clip.mp4 --key 00ff00 --count 8 --out poses.png`. Give the background in hex. Lock the camera and keep the character centred. The command picks distinct silhouettes, restores time order and records zero-based source frames in the JSON map. Check hair and edges against a contrasting colour. It misses changes inside the same outline. Use a frame folder for exact timing.
+
+For a sticker of the character, run `node scripts/sprites.mjs sticker clip.mp4 --key 00ff00 --from 2 --seconds 2 --out wave.webp`. It keys the backdrop, fits the moment in a 512 px square and loops it forever: `.webp` for an animated sticker, `.webm` for a video sticker of 3 s at most, `.png` for an APNG. It refuses a key that leaves the backdrop and a file over its size limit, and names a jump on the repeat or a cut inside the moment. Render the character on a flat colour none of its parts use: a fill the colour of the backdrop goes see-through too.
+
 Pixel art, sprites and game tiles also make films: a Minecraft-style short, a retro game look, a game trailer. `sprites.mjs` turns game art into film parts.
 
 - **Sprite sheets:** `node scripts/sprites.mjs sheet <frames> --cols 8` packs animation frames into one sheet with a map of where each frame sits (for an engine or a web page). `slice sheet.png --size 32x32` cuts a sheet back into frames to animate in a film. Scale pixel art up with nearest-neighbour so the pixels stay sharp.
