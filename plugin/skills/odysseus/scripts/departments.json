@@ -683,7 +683,7 @@
     "balance: levels per scene, the voice clear on a phone speaker",
     "carve: the 1 to 4 kHz pocket in the music under the voice; duck where needed",
     "pan and space: sides from the picture, one weight layer centred",
-    "check: soundcheck.mjs bed under the voice 12 to 26 dB; sounddesign.mjs pocket >= 3 dB",
+    "check: soundcheck.mjs bed under the voice 16 to 26 dB; sounddesign.mjs pocket >= 3 dB",
     "review: report to the head of sound"
    ],
    "greats": "sound",

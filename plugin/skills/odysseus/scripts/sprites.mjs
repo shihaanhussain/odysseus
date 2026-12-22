@@ -191,7 +191,7 @@ function moving(src, o, fps) {
     if (o.size) {
       if (!/^\d+x\d+$/.test(o.size)) throw Error('--size is the frame size, like 32x32');
       const { w, h } = size(src), [fw, fh] = o.size.split('x').map(Number), cols = Math.floor(w / fw), rows = Math.floor(h / fh); if (!cols || !rows) throw Error('A ' + fw + 'x' + fh + ' frame does not fit in a ' + w + 'x' + h + ' sheet');
-      ff('-i', src, '-vf', 'crop=' + cols * fw + ':' + rows * fh + ':0:0,untile=' + cols + 'x' + rows, '-start_number', '0', path.join(tmp, 'f%05d.png'));
+      ff('-i', src, '-vf', 'format=rgba,crop=' + cols * fw + ':' + rows * fh + ':0:0,untile=' + cols + 'x' + rows, '-start_number', '0', path.join(tmp, 'f%05d.png'));
       return { args: ['-framerate', String(fps), '-i', path.join(tmp, 'f%05d.png')], pre: '', tmp, done };
     }
     return { args: ['-i', src], pre: 'fps=' + fps + ',', tmp, done };
@@ -247,7 +247,7 @@ function appSticker(o) {
       const [ext, limit] = app.still, g = o.grid || '1x1'; if (!/^[1-9]\d?x[1-9]\d?$/.test(g)) throw Error('--grid is columns x rows, like 3x3');
       const [cols, rows] = g.split('x').map(Number), { w, h } = size(src), cw = Math.floor(w / cols), ch = Math.floor(h / rows); let empty = 0;
       for (let i = 0; i < cols * rows; i++) {
-        const file = path.join(work, 'sticker' + String(made.length + 1).padStart(2, '0') + '.' + ext), vf = 'crop=' + cw + ':' + ch + ':' + (i % cols) * cw + ':' + Math.floor(i / cols) * ch + ',', art = vf + keyOut(o) + 'format=rgba';
+        const file = path.join(work, 'sticker' + String(made.length + 1).padStart(2, '0') + '.' + ext), vf = 'format=rgba,crop=' + cw + ':' + ch + ':' + (i % cols) * cw + ':' + Math.floor(i / cols) * ch + ',', art = vf + keyOut(o) + 'format=rgba';
         const tries = ext === 'webp' ? [['-lossless', '1'], ['-q:v', '80'], ['-q:v', '60'], ['-q:v', '40']].map(t => ['-c:v', 'libwebp', ...t]) : [[]];
         let kb = 0; for (const t of tries) { ff('-i', src, '-vf', art + ',' + fit(cw, ch), ...t, '-frames:v', '1', file); kb = kbOf(file); if (kb <= limit) break }
         const a = alphaOf(file); if (!a.solid) { fs.rmSync(file); empty++; continue }

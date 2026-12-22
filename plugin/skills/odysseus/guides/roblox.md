@@ -365,7 +365,7 @@ finally:
 - Every spoken word exactly once and in sync: **assert it in code before rendering.** Break chunks at punctuation. A bold font that exists on the machine or a free font file in the project.
 
 **Sound:**
-- Never publish silent. Loudness: the Odysseus target wins, **−14 LUFS, −1 dBTP** (hits measured −14 to −16). Music or room sound 8 to 12 dB under the voice (Odysseus's `mix.mjs` ducking is fine), effects on visible events only.
+- Never publish silent. Loudness: the Odysseus target wins, **−14 LUFS, −1 dBTP** (hits measured −14 to −16). Music at least 16 dB under the voice (Odysseus's `mix.mjs` ducking is fine), effects on visible events only.
 - Many makers add music in the app's sound library: then deliver voice only, and say so. Never put a copyrighted song in the file; only sounds the maker has rights to.
 
 ## Edit

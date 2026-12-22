@@ -125,7 +125,7 @@ node scripts/flight.mjs film.mp4                         (continuous-flight styl
 | True peak | −1 dBTP or lower; no sample at full scale |
 | Digital silence | none over 0.25 s: room tone or air under every shot |
 | Sound hits (effects, accents) | 4 per 10 s or more; about 8 in a busy cartoon |
-| Bed under a voice | 12 to 26 dB down: blended, never fighting the words |
+| Bed under a voice | 16 to 26 dB down: blended, never fighting the words |
 | No voice | the music and effects lead: no sag over 2 s more than 10 LU below the master |
 | Sync | 1 frame |
 

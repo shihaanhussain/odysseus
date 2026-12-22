@@ -12,7 +12,7 @@
 
 1. **Pick the style first, then the tool.** `find.mjs` and the style's plan line set the brief; this skill is one way to make it.
 2. **Odysseus's script and pace.** The triple hook, the beat sheet and Odysseus's pace replace the skill's five-stage script and word counts.
-3. **Odysseus's sound.** Voice from the tool the maker chose; −14 LUFS, −1 dBTP, music 15 to 20 dB under the voice; never a video model's own audio.
+3. **Odysseus's sound.** Voice from the tool the maker chose; −14 LUFS, −1 dBTP, music 16 to 20 dB under the voice; never a video model's own audio.
 4. **A 20-second preview first**, with sound and captions, then the full film.
 5. **Finish and check like any film.** `frames.mjs`, `review.mjs`, the audit and the phone-size watch.
 

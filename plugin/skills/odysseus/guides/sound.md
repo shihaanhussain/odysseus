@@ -217,7 +217,7 @@ From scenario-labs/skills (MIT).
 
 ### Mixing music under a voice
 
-- About **15 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
+- **16 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
 - Fade in over half a second, never a hard start unless it is a hit.
 - End the music on the end of a phrase, not in the middle of a bar.
 
@@ -325,7 +325,7 @@ Generate an effect only when none of these has it, and price it first (a single 
 From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
 
 - **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
-- **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 15 to 20 dB under the voice.
+- **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 16 to 20 dB under the voice.
 - **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
 
 ### Asking a tool for sound or music
@@ -412,7 +412,7 @@ From stickman-video-director (MIT).
 | What | Where it sits |
 |---|---|
 | Voice peaks | Around -6 to -10 dBFS before the final loudness step |
-| Music under voice | 15 to 20 dB below the voice |
+| Music under voice | 16 to 20 dB below the voice, never closer than 16 (`voiceclear.mjs`) |
 | Effects | Peaks under the voice: impacts 8 dB, whooshes 12, clicks and foley 14; one joke hit may come within 3. `soundcheck.mjs --effects effects.wav --against voice.wav` refuses one that shouts or cannot be heard |
 | Ambience | 25 to 30 dB below the voice |
 

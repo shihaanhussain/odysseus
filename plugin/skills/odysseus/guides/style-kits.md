@@ -167,7 +167,7 @@ From stickman-video-director (MIT). Its music (CC BY 4.0) and fonts keep their o
 
 **Minimal line art.** Nearest library styles: `stick-figure`, `whiteboard`. Plan line: a slender ink figure reaches for a step icon as the step's words write themselves beside it | near-white paper with a faint grid, thin ink, one line of captions | beige parchment, heavy texture, full-screen pictures with a slow zoom.
 - Paper #FDFDFC with a faint 64 px grid (rgba(76,90,105,0.036), 0.8 px lines); a plain band across the bottom 110 px for captions. At 1280x720: Noto Sans 600, 34 px, baseline at y 660. Portrait captions at 64 units on a 1080-wide frame, which is about 16 px on a 320 px phone.
-- Music very low, under the voice; Odysseus's music level (15 to 20 dB under the voice) still decides.
+- Music very low, under the voice; Odysseus's music level (16 to 20 dB under the voice) still decides.
 
 **Rules for all three.** Never a slideshow of full-screen pictures with a slow zoom: everything is drawn and moves. Nothing important sits still for more than 2.5 s (a caption change or a whole-frame zoom does not count). Watch the whole portrait cut at 1x in a window 320 to 480 px wide before calling it done.
 
@@ -192,7 +192,7 @@ Nearest library styles: `vox-atlas`, `satellite-zoom`, `shaded-relief`, `route-m
 - **Five looks, cut between them every 2.5 to 5.5 s.** (A) A tilted satellite map with a blurred horizon and near edge. (B) Printed atlas paper with real hillshade. (C) A framed archive photo on one side, words building on the other. (D) Grey relief with fine white routes. (E) One giant number over a red-washed map. Never hold one flat map for 8 s or more.
 - **Script.** 65 to 95 words for 30 to 35 s, calm and curious, no exclamation marks. 5 to 8 beats: hook, scale contrast, zoom to ground level, archive proof and key number, trade or impact routes, tension, closing number. A 0.25 to 0.45 s breath between clauses.
 - **Timing.** Every cut, pin, word box and boom lands on its spoken word to within 0.05 s, with word times from forced alignment (MFA or whisperX), not from silences.
-- **Where the kit's numbers lose:** loudness is −14 LUFS, not −15; music sits 15 to 20 dB under the voice, not 10 to 14; routes are drawn in screen space at a constant width, never painted into the map texture; every number on screen needs two sources.
+- **Where the kit's numbers lose:** loudness is −14 LUFS, not −15; music sits 16 to 20 dB under the voice, not 10 to 14; routes are drawn in screen space at a constant width, never painted into the map texture; every number on screen needs two sources.
 - **Rights.** Satellite and relief tiles from Esri's services come under Esri's terms: read them before a monetised post, and show the attribution their service page asks for on screen and in the description. Natural Earth is public domain. Each archive photo goes on the fact sheet with its author and licence.
 - **The rest of it:** tilted-map camera numbers in `guides/camera.md`, map palettes in `guides/colour.md`, map labels and number panels in `guides/captions.md`, the bed and cues in `guides/sound.md`, the tile and texture method in `guides/tools/threejs.md`, and the checks in `guides/qa-checklist.md` (D).
 
