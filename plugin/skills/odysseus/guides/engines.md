@@ -1,5 +1,7 @@
 # Free tools to make it: which is good for which
 
+With local ffmpeg, [pick sprite poses](game.md#game-art-in-a-film) from a keyed clip or [keep the stereo dialogue placement](dub.md#what-goes-under-the-voice) in a dub. Both steps are free.
+
 Read this when the maker asks which free or open-source tool to use, when `ways.mjs` or `advise.mjs` offers a local route, or before installing anything big. Show the two or three that fit the look (one line each: what it is good at, what it costs in time and disk, whether Claude can drive it), recommend one, and let the maker pick. Never install without a yes, and only from the official link.
 
 Licences and prices change; these were checked on the date in `scripts/fresh.json` ("Free tool licences"). Check the official page before telling a company it is free for them.

@@ -22,6 +22,8 @@ The logo read off a page is a pointer: ask the client for the real file. A paid 
 
 Write the control ad as the first row of `variants.csv` (columns such as `hook, opening, cta, format`), one variant per row under it. `node scripts/ads.mjs variants variants.csv <folder>` refuses a row that changes two things or nothing, and writes `variants.md` with the results columns for the maker. Draft every variant low and look at all of them before any full render (`guides/ugc.md`, "One ad into ten").
 
+When the clips are already shot, put them in one folder per part in play order (`1 hooks`, `2 body`, `3 call`) and run `node scripts/ads.mjs pool <pool folder> <out folder>`. It lists every hook with every body and call in `pool.md` and marks which ads change one thing from the first, so only fair pairs are compared. More than 12 ads is refused until `--max` says so. Run it again into a new folder with `--build yes` to join each ad with ffmpeg at the first clip's size; each is measured against the length of its parts. One shape per pool (a phone clip counts as the shape it plays in), and sound on every clip or none.
+
 ## Competitors' live ads
 
 `node scripts/ads.mjs library "<advertiser or words>" --country US` gives the link to Meta's public Ad Library (active video ads, no sign-in) and writes `ad-research.md`, a sheet to fill by eye: first line, first second, how the product shows, the call, the landing page. Read five to ten that have run longest; an ad running for weeks is likely paying its way. Take the order of hook, proof and offer, never the words, footage or music. No scraping, no logins, a few pages at a time.
