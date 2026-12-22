@@ -5,7 +5,7 @@ Claude builds the models in Blender through the Blender connector (`guides/blend
 For everything around the models (picking the genre from data, the story bible, set-ups and payoffs across a whole game, the fun test, a browser-first engine, and the release road to web, phones and Steam), read `guides/game-design.md` first.
 
 <!-- contents -->
-**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it · A playable ad
+**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it · A story with choices · More free tools for a game · A playable ad
 <!-- /contents -->
 
 ## Pick the engine first
@@ -90,6 +90,8 @@ Check the grey box by eye for four things before any model is made or bought; de
 - **Something dividing the ground** (walls, hedges, terraces), so open space reads as chosen, not left over.
 
 Stand a 1.8 m capsule in it to judge every size.
+
+**The numbers, by rule.** Write the grey box as `game/level.json`: boxes with a centre and a size, doors, stairs, and the player's width, height and tallest step (`node scripts/play.mjs level example` prints one to edit). `node scripts/play.mjs level <project>` then names what the eye misses: a piece that floats, a door or stair too narrow or low for the player, a door filled by its own wall, risers taller than the player's step, a stair that ends in the air. `play.mjs test` runs it by itself and says when a level that passed no longer does. It does not check headroom over a stair, jump gaps, or that a route runs from the start to the goal: walk the level in the engine for those. Idea from BlockoutBench (non-commercial licence: the idea only, none of its code or data).
 
 ## A generated or downloaded model: check before it goes in
 
@@ -178,7 +180,42 @@ For a small game that goes with a film (a playable teaser, a web game for a chan
 4. **Play it.** `node scripts/play.mjs test <project>` opens the page fresh for each line in a headless browser, presses the keys, screenshots the result and marks the line BUILT, BROKEN or MISSING; the brief is ticked and `game/playtest.md` written. It exits 2 while any line is not built.
 5. **Trailer from real play.** `node scripts/play.mjs record <project> --keys "ArrowRight x60, Space, ArrowRight x30"` records real play to `game/play.mp4` for the trailer's edit. Never cut a game trailer from mock-ups.
 
-Built from: [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT): a game brief whose lines are checked off by playing the build.
+**The playtest remembers.** Every `play.mjs test` adds one line to `game/playtest-log.md`. A line that was built at the last playtest and is not now is marked WORSE and counted at the end, so a new version never quietly loses what the old one had.
+
+Built from: [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT): a game brief whose lines are checked off by playing the build. Ideas only, our own code: [echoo19/hearth](https://github.com/echoo19/hearth) (MIT), [genex-games/genex-desktop](https://github.com/genex-games/genex-desktop) (MIT), [WenyiWU0111/RSIGame](https://github.com/WenyiWU0111/RSIGame) (Apache-2.0): a playtester that remembers between versions.
+
+## A story with choices
+
+A visual novel, a choice-card game or the dialogue of a story game is one text file, `game/story.md`, checked as a map before anyone plays it:
+
+    # The lamp at the gate
+    :: start
+    Rain. The gate lamp is out, and someone is knocking.
+    * Open the gate -> hall
+    * Light the lamp first -> lamp
+    :: hall
+    She hands you a second lantern.
+    END: The lamp is lit
+
+A passage has choices or an ending, never both. `IMG: art/gate.png` on its own line gives a passage a picture.
+
+1. **Check the map.** `node scripts/branch.mjs check <project>` names every fault: a choice that leads to no passage, a passage nothing leads to, a dead end that is not an ending, a loop with no way out, a name or an ending used twice.
+2. **Build and play.** `node scripts/branch.mjs build <project> --bg "#14131f" --ink "#f3efe6" --accent "#f2b134"` (the style's palette) writes `game/index.html` and a brief with one line per ending and its shortest key path. `node scripts/play.mjs test <project>` then plays it to every ending, and checks the map again by itself at every later playtest.
+3. **Into an engine.** `node scripts/branch.mjs export <project> --to ink` (or `yarn`) writes the same checked story for a dialogue plug-in: Ink for [paulloz/godot-ink](https://github.com/paulloz/godot-ink) (MIT), Yarn for [YarnSpinnerTool/YarnSpinner-Godot](https://github.com/YarnSpinnerTool/YarnSpinner-Godot) (MIT). The export has not been tried in an engine here: play it there first. [dialogic-godot/dialogic](https://github.com/dialogic-godot/dialogic) (MIT) and [nathanhoad/godot_dialogue_manager](https://github.com/nathanhoad/godot_dialogue_manager) (MIT) have their own editors and formats; a larger visual novel in the browser: [yhdgms1/novely](https://github.com/yhdgms1/novely) (ISC), [EndoHizumi/webTaleKit](https://github.com/EndoHizumi/webTaleKit) (MIT); in Godot: [rakugoteam/VisualNovelKit](https://github.com/rakugoteam/VisualNovelKit) (MIT).
+
+Built from (ideas only, our own code): [yhdgms1/novely](https://github.com/yhdgms1/novely) (ISC), [monologue-tool/monologue](https://github.com/monologue-tool/monologue) (MIT), [Sisyphe42/ReignsAgent](https://github.com/Sisyphe42/ReignsAgent) (MIT), [zenstory-ai/novel-to-game](https://github.com/zenstory-ai/novel-to-game) (MIT): a branching story as data, walked and playtested blind; [RimoChan/Librian](https://github.com/RimoChan/Librian) (MPL-2.0): a visual novel from a script.
+
+## More free tools for a game
+
+Each is a tool the maker installs and runs; none is bundled. Licences read on GitHub on 2026-12-21; none of these has been run here yet, so try one on a copy of the project first.
+
+- **A small puzzle game from a short text script:** [increpare/PuzzleScript](https://github.com/increpare/PuzzleScript) (MIT), in the browser, exports one HTML file that `play.mjs` can play.
+- **A three.js character controller and vehicles** for a game or a game-like code film: [2600th/Kinema](https://github.com/2600th/Kinema) (MIT). The same game as a desktop or Android build: [ThreeNativeHQ/threenative-engine](https://github.com/ThreeNativeHQ/threenative-engine) (MIT).
+- **Sword-slash trails with matching sounds:** [sparklecatta-lang/XSXB-Slash](https://github.com/sparklecatta-lang/XSXB-Slash) (MIT); judge them by the rules in `guides/vfx.md`, "Game effects".
+- **Props written as a small code file,** with errors that name the exact line and a turntable of each: [uilianks/kiln](https://github.com/uilianks/kiln) (MIT). Odysseus's own way is `model3d.mjs` (`parts/make.md`) and Blender scripts.
+- **A downloaded asset collection searched by licence and by "made with AI":** [digitalhobbit/assetcat](https://github.com/digitalhobbit/assetcat) (MIT). Every asset used still gets its line in `rights.md`.
+- **A scan or a generated model into a clean low-poly quad mesh with UVs and LODs:** [CurioCrafter/CurioMesh](https://github.com/CurioCrafter/CurioMesh) (GPL-3.0), a Blender add-on to run, not to copy from. The budgets above decide the target.
+- **No-code game maker:** [4ian/GDevelop](https://github.com/4ian/GDevelop) (MIT for the engine and editor; the name and logo are not).
 
 ## A playable ad
 

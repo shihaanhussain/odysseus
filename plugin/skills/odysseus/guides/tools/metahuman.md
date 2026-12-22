@@ -14,6 +14,8 @@
 6. **Light the face** with a soft key and a rim: near-real skin falls into the uncanny under flat light.
 7. **Test still** of the close-up before any render: eyes, teeth and hair are where it breaks.
 
+**Out of Unreal.** [creategamecharacters/metahuman-to-glb](https://github.com/creategamecharacters/metahuman-to-glb) (MIT; licence read 2026-12-21, not run here) takes a MetaHuman into Blender or three.js as a GLB with its face shapes. Read Epic's MetaHuman licence first: it limits where a MetaHuman may be rendered. To drive a Blender face from the maker's own iPhone capture: `guides/local-ai.md`, "Your own face drives a character".
+
 ## Pitfalls
 
 Dead eyes (add small eye darts and blinks every 2 to 6 seconds); hair that flickers at a distance; the same face for every background person (make three or four); lips that do not match the words (wide shot, or real face capture); a real person's likeness by accident (compare with the reference and change it).

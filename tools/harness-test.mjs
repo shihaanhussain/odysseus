@@ -1468,6 +1468,17 @@ window.sig=()=>{const d=x.getImageData(0,0,320,180).data;let h=0,l=0;for(let i=0
     const ad = spawnSync(process.execPath, [S('advise.mjs'), '--pipeline', 'code', '--make', 'open', '--problem', 'set up claude code hooks for a new code project'], { encoding: 'utf8' });
     T('advise: a new code project is pointed at claude-code-setup first', () => /1\. claude-code-setup/.test(ad.stdout));
   }
+  run('branch: a story with choices is checked as a map (one planted fault each), built into a page and exported', /branch self-test: ok/, S('branch.mjs'), 'test');
+  run('play: the playtest names what got worse since the last one and checks a story map by itself', /play self-test: ok/, S('play.mjs'), 'test');
+  run('clips: a stream clip stacks the face camera over the game; a box outside the picture is refused', /clips self-test: (ok|skipped)/, S('clips.mjs'), 'test');
+  run('rights: a script line with a health claim, promised money, a danger to copy or a proof word is named with its line; a line kept with a reason passes', /rights self-test: ok/, S('rights.mjs'), 'test');
+  { // the level command on real files: the example passes; the same level with a 0.6 m door is refused by name
+    const LD = path.join(root, 'level check'); fs.mkdirSync(LD, { recursive: true });
+    const lv = (...x) => spawnSync(process.execPath, [S('play.mjs'), 'level', ...x], { encoding: 'utf8', cwd: root }), ex = lv('example'), good = path.join(LD, 'level.json'), narrow = path.join(LD, 'narrow.json');
+    fs.writeFileSync(good, ex.stdout); let g = { status: 1, stdout: '' }, b = g;
+    try { const j = JSON.parse(ex.stdout); j.doors[0].w = 0.6; fs.writeFileSync(narrow, JSON.stringify(j)); g = lv(good); b = lv(narrow) } catch {}
+    T('play: a level grey box is rule-checked on its numbers: the example passes, a 0.6 m door is refused by name (exit 2)', () => g.status === 0 && /^ok: 5 boxes, 1 door, 1 stair, no fault/.test(g.stdout) && b.status === 2 && /hall door is 0\.6 m wide/.test(b.stdout));
+  }
   const { findBrowser } = await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url));
   if (!findBrowser()) console.log('ok   play: skipped, no Chrome, Edge or Chromium on this machine');
   else {
@@ -1484,6 +1495,23 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('play: test marks each line built, broken or missing, and exits 2 while one is not built', () => q.status === 2 && /BUILT\s+Right arrow/.test(t) && /BROKEN\s+Space/.test(t) && /MISSING\s+Reaching the door/.test(t));
     T('play: the brief is ticked and each check leaves a screenshot', () => /- \[x\] Right arrow/.test(fs.readFileSync(path.join(PG, 'game', 'brief.md'), 'utf8')) && fs.readdirSync(path.join(PG, 'game', 'playtest')).filter(f => f.endsWith('.jpg')).length >= 2);
     const r = spawnSync(process.execPath, [S('play.mjs'), 'record', PG, '--keys', 'ArrowRight x30', '--out', path.join(PG, 'game', 'play.mp4')], { encoding: 'utf8', cwd: root, timeout: 240000 });
+    { // a branching story built by branch.mjs is played to every ending; the same page with one choice re-wired is caught and named as worse
+      const BG = path.join(root, 'story game'); fs.mkdirSync(path.join(BG, 'game'), { recursive: true });
+      fs.writeFileSync(path.join(BG, 'game', 'story.md'), '# The gate\n:: start\nRain. Someone knocks.\n* Open -> hall\n* Wait -> wait\n:: hall\nShe comes in.\nEND: Let in\n:: wait\nThe knocking stops.\nEND: Nobody came\n');
+      const bq = spawnSync(process.execPath, [S('branch.mjs'), 'build', BG], { encoding: 'utf8', cwd: root }), pt = () => { const q = spawnSync(process.execPath, [S('play.mjs'), 'test', BG], { encoding: 'utf8', cwd: root, timeout: 240000 }); return { s: q.status, t: q.stdout + q.stderr } };
+      const first = pt(); T('branch: the built story is played to every ending and its map checked by itself', () => bq.status === 0 && first.s === 0 && /BUILT\s+The ending "Let in"/.test(first.t) && /BUILT\s+The ending "Nobody came"/.test(first.t) && /BUILT\s+The story map has no fault \(branch\.mjs/.test(first.t));
+      const pg = path.join(BG, 'game', 'index.html'); fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace('"text":"Open","to":"hall"', '"text":"Open","to":"wait"'));
+      const second = pt(); T('play: a line built at the last playtest and broken now is named as worse, and the log keeps both playtests', () => second.s === 2 && /WORSE: this was built at the last playtest/.test(second.t) && /1 got worse since the last playtest/.test(second.t) && fs.readFileSync(path.join(BG, 'game', 'playtest-log.md'), 'utf8').trim().split('\n').length === 2);
+    }
+    { // version 2 of a story drops an ending the playtest had played: the rebuilt brief keeps it, the ticks and the maker's own line, so the playtest names the loss
+      const B2 = path.join(root, 'story game two'), G2 = path.join(B2, 'game'), V1 = '# The ferry\n:: dock\nThe horn sounds.\n* Board -> deck\n* Stay -> shore\n:: deck\nWind and salt.\n* Go below -> hold\n* Look up -> sky\n:: hold\nDark crates.\nEND: Found the cat\n:: sky\nClear night.\nEND: Saw the stars\n:: shore\nThe ferry leaves.\nEND: Left behind\n';
+      fs.mkdirSync(G2, { recursive: true }); fs.writeFileSync(path.join(G2, 'story.md'), V1);
+      const bld = () => spawnSync(process.execPath, [S('branch.mjs'), 'build', B2], { encoding: 'utf8', cwd: root }), pt = () => { const q = spawnSync(process.execPath, [S('play.mjs'), 'test', B2], { encoding: 'utf8', cwd: root, timeout: 240000 }); return { s: q.status, t: q.stdout + q.stderr } };
+      bld(); const one = pt(), mine = '- [ ] Boarding is one step | keys: 1 | expect: s.at === "deck" && s.steps === 1'; fs.appendFileSync(path.join(G2, 'brief.md'), mine + '\n');
+      fs.writeFileSync(path.join(G2, 'story.md'), V1.replace('* Look up -> sky\n', '').replace(':: sky\nClear night.\nEND: Saw the stars\n', ''));
+      const b2 = bld(), two = pt(), br = fs.readFileSync(path.join(G2, 'brief.md'), 'utf8');
+      T('branch: a rebuilt story that lost a played ending is named worse by the playtest, and the maker\'s own brief line is kept and played', () => one.s === 0 && /6\/6 built/.test(one.t) && b2.status === 0 && /Saw the stars/.test(b2.stdout) && two.s === 2 && /BROKEN\s+The ending "Saw the stars"/.test(two.t) && /1 got worse since the last playtest: The ending "Saw the stars" can be reached/.test(two.t) && /BUILT\s+Boarding is one step/.test(two.t) && /- \[x\] The ending "Found the cat"/.test(br) && /worse: The ending "Saw the stars"/.test(fs.readFileSync(path.join(G2, 'playtest-log.md'), 'utf8')));
+    }
     T('play: record captures real play as a video for the trailer', () => r.status === 0 && fs.existsSync(path.join(PG, 'game', 'play.mp4')) && fs.statSync(path.join(PG, 'game', 'play.mp4')).size > 1000);
   }
 }

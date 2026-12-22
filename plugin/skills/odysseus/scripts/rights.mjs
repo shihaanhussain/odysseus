@@ -6,6 +6,13 @@
 //        every asset is also held to the project's rights policy (project.json "rights", next to rights.md; rightspolicy.mjs):
 //        copyright-free allows only the maker's own work, CC0 and public domain (CC BY too with --credit-ok); no policy fails and asks
 //   node scripts/rights.mjs --disclose --for youtube|tiktok|instagram|facebook
+//   node scripts/rights.mjs --risk script.txt [--sheet-file rights.md] [--for douyin,...]   the Safety lines of guides/rights.md as a
+//        word check on what the video says: health claims, promised money, things a viewer could copy and get hurt, proof words
+//        with no proof, and (only when --for names a China platform) sending viewers to another app. It names lines to read, with
+//        their numbers; it holds no platform's rule text, and a clean result is not a platform's yes. exit 0 clean, 2 lines to read.
+//        --check runs it by itself on the script.txt beside the sheet. To keep a line on purpose, with the maker's reason, add
+//        "## Risky lines kept" to the sheet: | the whole line | why it is fine |
+//   node scripts/rights.mjs test                              self-check
 //   node scripts/rights.mjs --credits rights.md [--out out/credits.md]   ready-to-paste credit lines for every CC BY or
 //        credit-required asset (and every bound cue in sound/spots.json with a credit), with the edit notice CC BY asks for
 // An optional last column, Decision, says what happened to each asset: cleared, rejected, unresolved or not used.
@@ -54,13 +61,58 @@ const DISCLOSE = {
   facebook: ['AI: Meta adds "AI info" labels and asks you to label realistic AI video and audio yourself.', 'Paid promotion: use the "paid partnership" label and tag the brand.', 'Music: in-app music is licensed for use inside Facebook only; Rights Manager claims block or take earnings.'],
 };
 
+// What a video says, read against the Safety lines of guides/rights.md. Odysseus's own word lists (written 2026-12-21; no platform page
+// was read for them: scripts/fresh.json). Idea from liuxingqitd/content-risk-detector (MIT): a script is checked before it is posted.
+const ILL = 'cancer|diabetes|depression|anxiety|adhd|autism|arthritis|acne|eczema|alzheimer\'?s|dementia|asthma|covid|hiv|aids|obesity|baldness|hair loss|high blood pressure|heart disease|tumou?rs?|infections?|diseases?|illness(?:es)?';
+const RISK = [
+  ['health', 'a health claim. Platforms remove medical claims that go against health authorities: say what one named study found, with its source in facts.md, or cut it', [
+    new RegExp(`\\b(?:cures?|cured|heals?|healed|reverses?|reversed|eliminates?|gets? rid of)\\s+(?:your\\s+|the\\s+|all\\s+|any\\s+)?(?:${ILL})\\b`, 'i'),
+    /\b(?:doctors?|big pharma) hate\b|\b(?:doctors?|big pharma|they)\s+(?:don'?t want you to know|won'?t tell you)\b/i,
+    /\b(?:stop|quit|throw away|ditch|you don'?t need)\s+(?:taking\s+)?(?:your\s+)?(?:medication|medicine|meds|insulin|antidepressants|chemo(?:therapy)?|vaccines?)\b/i,
+    /\binstead of (?:seeing |going to )?(?:a |your |the )?(?:doctor|chemo(?:therapy)?|medication|medicine|vaccine|surgery)\b/i,
+    /\b(?:miracle|secret) (?:cure|pill|remedy|treatment)\b/i, /\blose \d+ ?(?:kg|kilos?|lbs?|pounds?|stone) in \d+ (?:days?|weeks?)\b/i, /\bno side effects\b/i]],
+  ['money', 'a promised result with money. Say what happened in one named case, with its number, or cut it', [
+    /\bguaranteed (?:income|returns?|profits?|results?|approval|wins?|money)\b/i, /\b(?:risk[- ]free|zero risk|you (?:can'?t|cannot) lose)\b/i, /\bget rich (?:quick|fast|overnight)\b/i,
+    /\b(?:make|earn) \$?\d[\d,.]*k? (?:a|per|every) (?:day|week|month|hour)\b/i, /\bdouble your (?:money|income|investment)\b/i]],
+  ['danger', 'something a viewer could copy and get hurt. Show the safe way, or say plainly not to copy it', [
+    /\btry this at home\b/i, /\b(?:mix|mixing|combine|combining) (?:bleach|ammonia) (?:and|with) (?:ammonia|bleach|vinegar|alcohol)\b/i,
+    /\b(?:without|no need for|no need to wear|(?:you )?don'?t need|skip the|skip your) (?:a |an |any |the |your )?(?:mask|respirator|gloves|goggles|safety glasses|helmet|harness|seat ?belt|life ?jacket|eye protection|hearing protection|electrician|permit)\b/i,
+    /\b(?:with|while|leave|leaving) the (?:power|mains|breaker|gas) (?:still )?on\b/i, /\bwithout (?:turning|switching|shutting) off the (?:power|mains|breaker|gas|water)\b/i]],
+  ['proof', 'a proof word with no proof beside it. Name the study or the body that said so (facts.md), or cut the word', [
+    /\b(?:clinically|scientifically|medically) proven\b/i, /\bdoctor[- ]recommended\b/i, /\bfda[- ]approved\b/i, /(?:^|[^\d.])100 ?% (?:safe|guaranteed|effective)\b/i]],
+  ['off-platform', 'sending viewers to another app or a phone number. Chinese platforms limit this (not read on their own pages here: read the platform\'s rule before posting)', [
+    /\b(?:wechat|weixin|whatsapp|telegram|qq)\b|微信|加我|私信/i, /\b(?:dm|text|message|call) me (?:on|at)\b/i, /(?<![\d-])\+?\d(?:[ -]?\d){9,13}(?![\d-])/]]
+];
+const CHINA = ['douyin', 'xiaohongshu', 'bilibili', 'kuaishou', 'channels'];
+// a safe-way line ("never work with the power on", "do not try this at home") is the opposite of the fault
+const NOT = /\b(?:don'?t|do not|never|not|nobody should|no one should)\b[^.!?]{0,60}$/i;
+function riskLines(text, { china = false } = {}) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim() || line.trim().startsWith('#')) return;
+    for (const [kind, why, res] of RISK) {
+      if (kind === 'off-platform' && !china) continue;
+      for (const re of res) { const m = re.exec(line); if (!m) continue; if (kind === 'danger' && !/^\W*(?:you )?don'?t need|^\W*no need/i.test(m[0]) && NOT.test(line.slice(0, m.index))) continue; out.push({ n: i + 1, kind, quote: m[0].trim(), line: line.trim(), why }); break }
+    }
+  });
+  return out;
+}
+const flat = l => String(l).toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"'“”]+|[\s"'“”.!?]+$/g, '');
+// the risky lines of the script that the sheet does not keep with a reason ("## Risky lines kept": | the whole line | why it is fine |)
+function riskOpen(sheetText, script, opt) {
+  const kept = table(sheetText || '', '| Line').filter(r => r[0] && r[1] && !/^[-?\s]*$/.test(r[1])).map(r => flat(r[0]));
+  return riskLines(script, opt).filter(h => !kept.includes(flat(h.line)));
+}
+const riskSay = (h, file) => `${file} line ${h.n}: "${h.quote}": ${h.why}. To keep it on purpose, in the maker's words: add "## Risky lines kept" to the sheet with | ${h.line} | why it is fine |`;
+
 const rows = t => t.split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
 function table(t, head) { const i = t.indexOf(head); if (i < 0) return []; const after = t.slice(i); const end = after.slice(1).search(/\n## /); return rows(end < 0 ? after : after.slice(0, end + 1)).slice(1); }
 const label = (t, k) => { const m = t.replace(/<!--[\s\S]*?-->/g, '').match(new RegExp(`\\*\\*${k}[^*]*:\\*\\*\\s*([^\\n]*)`, 'i')); return m ? m[1].trim().toLowerCase() : ''; };
 
-function check(t, money, policy) {
+function check(t, money, policy, script, opt) {
   const probs = [], ok = [];
   if (!policy) probs.push(ASK);
+  if (script) { const open = riskOpen(t, script, opt), kept = riskLines(script, opt).length - open.length; for (const h of open) probs.push(riskSay(h, 'script.txt')); if (kept) ok.push(`${kept} risky line(s) of the script kept with a reason (Risky lines kept): read the reasons again before posting`); }
   const assets = table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
   if (!assets.length) probs.push('no assets listed: list every file you did not make from nothing (even "my own" ones that use a tool)');
   for (const [a, kind = '', src = '', lic = '', proof = '', credit = '', decision = ''] of assets) {
@@ -99,6 +151,31 @@ function check(t, money, policy) {
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 
+if (argv[0] === 'test') { // node scripts/rights.mjs test: the risk check and the sheet check, one planted fault each
+  let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error('FAIL ' + m) } }, one = (t, kind, re, opt) => { const r = riskLines(t, opt); return r.length === 1 && r[0].kind === kind && re.test(r[0].quote) };
+  const good = 'In 1919 a tank of molasses burst in Boston.\nDoctors once thought leeches could cure a fever.\nHe earned three dollars a day.\nDo not try this at home.\nNever work with the power on.\nWear a mask and gloves for this part.\nThe study found no risk to the fish.';
+  ok(riskLines(good).length === 0, 'risk: a plain script, history and safe-way lines included, has no line to read (got ' + JSON.stringify(riskLines(good)[0]) + ')');
+  ok(one('Hello.\nThis tea cures diabetes in a week.', 'health', /cures diabetes/) && riskLines('Hello.\nThis tea cures diabetes in a week.')[0].n === 2, 'risk: "cures diabetes" is a health claim, named with its line number');
+  ok(one('You can stop taking your medication.', 'health', /stop taking your medication/) && one('This is what doctors don\'t want you to know.', 'health', /doctors don't want you to know/) && one('Lose 10 kg in 7 days.', 'health', /lose 10 kg in 7 days/i), 'risk: stopping medicine, "doctors don\'t want you to know" and a weight promise are health claims');
+  ok(one('Guaranteed approval for every driver.', 'money', /guaranteed approval/i) && one('You can make $500 a day with this.', 'money', /make \$500 a day/) && one('It is risk-free.', 'money', /risk-free/), 'risk: guaranteed approval, a daily income and "risk-free" are money promises');
+  ok(one('Go on, try this at home.', 'danger', /try this at home/) && one('You don\'t need a mask for this.', 'danger', /don't need a mask/) && one('I changed the socket with the power on.', 'danger', /with the power on/) && one('Mix bleach with ammonia for a stronger cleaner.', 'danger', /mix bleach with ammonia/i), 'risk: copying a stunt, skipping safety gear, live power and a toxic mix are danger lines');
+  ok(one('It is clinically proven.', 'proof', /clinically proven/) && one('100% safe for children.', 'proof', /100% safe/), 'risk: "clinically proven" and "100% safe" are proof words');
+  ok(riskLines('Add me on WeChat for the list.').length === 0 && one('Add me on WeChat for the list.', 'off-platform', /wechat/i, { china: true }), 'risk: sending viewers to another app is looked for only when a China platform is named');
+  ok(riskLines('They hate the cold.\nOn 2026-06-21 the tank burst, 2 300 000 gallons of it.', { china: true }).length === 0 && one('Call 138 0013 8000 for the list.', 'off-platform', /138 0013 8000/, { china: true }), 'risk: "they hate", a date and a big number are not faults; a phone number is, on a China platform: ' + JSON.stringify(riskLines('They hate the cold.\nOn 2026-06-21 the tank burst, 2 300 000 gallons of it.', { china: true }).map(h => h.quote)));
+  ok(riskLines('This tea cures diabetes. It is risk-free.').length === 2, 'risk: two kinds in one line are both named');
+  const sheet = (rows) => '# Rights\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| voice.wav | voice | my own recording | my own | - | - |\n\n## Labels\n\n**AI made or changed something that looks real:** no\n\n**Paid promotion, free product or affiliate links:** no\n' + (rows ? '\n## Risky lines kept\n\n| Line | Why it is fine |\n|---|---|\n' + rows + '\n' : '');
+  const scr = 'A calm opening.\nIn 1850 a salesman said his tonic cures cancer.\nIt did not.';
+  const P = { rights: 'copyright-free', creditOk: false }; // the maker's policy: main's rule, checked beside the script
+  ok(check(sheet(), false, P).probs.length === 0, 'sheet: a sound sheet with no script passes untouched');
+  ok(check(sheet(), false, P, good).probs.length === 0, 'sheet: a sound sheet beside a plain script passes untouched');
+  { const p = check(sheet(), false, P, scr).probs; ok(p.length === 1 && /script\.txt line 2/.test(p[0]) && /cures cancer/.test(p[0]) && /Risky lines kept/.test(p[0]), 'sheet: a risky line in the script beside the sheet is a problem, with its line, its words and the way to keep it: ' + JSON.stringify(p)); }
+  ok(check(sheet('| In 1850 a salesman said his tonic cures cancer. | a quoted false claim from 1850, said to be false in the next line; source in facts.md |'), false, P, scr).probs.length === 0 && check(sheet('| In 1850 a salesman said his tonic cures cancer. | a quoted false claim from 1850 |'), false, P, scr).ok.some(x => /1 risky line\(s\) of the script kept/.test(x)), 'sheet: a line kept with its reason passes, and the sheet says one was kept');
+  ok(check(sheet('| In 1850 a salesman said his tonic cures cancer. | - |'), false, P, scr).probs.length === 1 && check(sheet('| In 1850 a salesman said his tonic cures cancer. |  |'), false, P, scr).probs.length === 1, 'sheet: a kept line with no reason is still a problem');
+  ok(check(sheet('| a calm opening | fine |'), false, P, scr).probs.length === 1, 'sheet: a reason given for another line keeps nothing');
+  ok(check(sheet('| In 1850 a salesman said his tonic cures cancer. | a quoted false claim from 1850 |'), false, P, scr + '\nThis new tea cures cancer too.').probs.length === 1, 'sheet: keeping one line does not keep a second line with the same words');
+  { const p = check(sheet(), false, null, scr).probs; ok(p.length === 2 && p[0] === ASK && /script\.txt line 2/.test(p[1]), 'sheet: a project with no rights policy and a risky line is told both, neither hides the other: ' + JSON.stringify(p)); }
+  console.log(bad ? 'rights self-test: ' + bad + ' failed' : 'rights self-test: ok'); process.exit(bad ? 1 : 0);
+}
 if (o.sheet) {
   const f = o.sheet === true ? 'rights.md' : o.sheet;
   if (fs.existsSync(f)) { console.error(`${f} already exists.`); process.exit(1); }
@@ -112,14 +189,24 @@ if (o.sheet) {
   process.exit(missing.length ? 2 : 0);
 } else if (o.check) {
   const f = o.check; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
+  const sf = path.join(path.dirname(f), 'script.txt'), china = String(o.for || '').toLowerCase().split(',').some(k => CHINA.includes(k.trim())); // the script beside the sheet is read by itself
   const policy = pickPolicy(o.policy, o['credit-ok'], policyOf(path.dirname(path.resolve(f))));
-  const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')), policy);
+  const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')), policy, fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '', { china });
   console.log(`${r.n} assets, ${r.probs.length} problems`);
   console.log(`Rights policy: ${describe(policy)}`);
+  if (fs.existsSync(sf)) console.log(`  READ script.txt against the Safety lines (rights.mjs --risk): ${r.probs.filter(p => p.startsWith('script.txt line')).length} line(s) to read`);
   for (const p of r.probs) console.log('  FIX  ' + p);
   for (const p of r.ok) console.log('  NOTE ' + p);
   console.log(r.probs.length ? 'Fix these before publishing. guides/rights.md has the licence ladder.' : 'Passes. Check it again the day before posting: licences and platform rules change.');
   process.exit(r.probs.length ? 2 : 0);
+} else if (o.risk) {
+  const f = o.risk; if (f === true || !fs.existsSync(f)) { console.error(`No ${f === true ? 'file given' : f}. Use: rights.mjs --risk script.txt [--sheet-file rights.md] [--for douyin]`); process.exit(1); }
+  const sh = o['sheet-file'] && o['sheet-file'] !== true ? o['sheet-file'] : path.join(path.dirname(f), 'rights.md'), china = String(o.for || '').toLowerCase().split(',').some(k => CHINA.includes(k.trim()));
+  const text = fs.readFileSync(f, 'utf8'), all = riskLines(text, { china }), open = riskOpen(fs.existsSync(sh) ? fs.readFileSync(sh, 'utf8') : '', text, { china }), n = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#')).length;
+  for (const h of open) console.log('  READ ' + riskSay(h, path.basename(f)));
+  if (all.length > open.length) console.log(`  NOTE ${all.length - open.length} line(s) kept with a reason in ${sh}`);
+  console.log(`${n} lines read, ${open.length} to read against the platform's rules${china ? '' : ' (sending viewers to another app is only looked for with --for a China platform)'}. This is a word check from guides/rights.md, "Safety lines": it holds no platform's rule text, and a clean result is not a platform's yes.`);
+  process.exit(open.length ? 2 : 0);
 } else if (o.credits) {
   const f = o.credits === true ? 'rights.md' : o.credits; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
   const t = fs.readFileSync(f, 'utf8'), lines = [], seen = new Set();
