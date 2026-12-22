@@ -492,7 +492,7 @@ if (cmd === 'gate') {
     console.log(`Handed to the watchdog: ${k} (${out}). Its checks pass; its own review comes next, and nothing reaches the maker before its yes.\n${wdNext(k, rest[1])}`); process.exit(0);
   }
   save(d, p => { p.handedIn = { ...(p.handedIn || {}), [k]: today() }; }); snap(d, k + ' handed in');
-  { const tk = spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', k], { encoding: 'utf8' }), oc = (tk.stdout || '').split(/\r?\n/).find(l => l.startsWith('OVER the token cap')); if (oc) console.log(oc); } // the token learner: what this stage cost, never blocks a gate; a passed cap (tokens.mjs cap) is said at the hand-in
+  { const tk = spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', k], { encoding: 'utf8' }), said = (tk.stdout || '').split(/\r?\n/).filter(l => /^(OVER the token cap|Where it went:)/.test(l)); if (said.length) console.log(said.join('\n')); } // the token learner: what this stage cost, never blocks a gate; a passed cap (tokens.mjs cap) and where the tokens went (tokens.mjs waste) are said at the hand-in
   if (!STOPS[k] && !o.every) {
     // not a stop: approved by its own check; the maker sees it at the next stop
     save(d, p => { p.approved = { ...(p.approved || {}), [k]: today() }; p.auto = { ...(p.auto || {}), [k]: true }; });

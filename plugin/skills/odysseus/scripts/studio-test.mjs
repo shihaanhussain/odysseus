@@ -151,6 +151,8 @@ export async function test() {
   const script = name => fileURLToPath(new URL('./'+name+'.mjs',import.meta.url));
   const old = process.env.ODYSSEUS_BRAIN;
   process.env.ODYSSEUS_BRAIN = brain;
+  // the test's own project is no part of the chat that runs it: no start mark from that chat's log is written into it
+  const chat = ['CLAUDE_CODE_SESSION_ID','CODEX_THREAD_ID'].map(k=>[k,process.env[k]]); for(const [k] of chat)delete process.env[k];
   const run = (name,...args) => spawnSync(process.execPath,[script(name),...args],{ encoding:'utf8' });
   const ok = s=>console.log('ok   '+s);
   try {
@@ -541,6 +543,7 @@ export async function test() {
     console.log('studio self-test: ok');
   } finally {
     if(old===undefined)delete process.env.ODYSSEUS_BRAIN;else process.env.ODYSSEUS_BRAIN=old;
+    for(const [k,v] of chat)if(v!==undefined)process.env[k]=v;
     fs.rmSync(tmp,{recursive:true,force:true,maxRetries:4});
   }
 }

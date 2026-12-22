@@ -1664,6 +1664,12 @@ run('tokens: waste finds each planted fault and leaves a clean chat alone; trace
   const over = sh(S('agents.mjs'), 'gate', 'purpose', d);
   T('tokens cap: over the cap the hand-in says so by itself, with the sum, and still hands in', () => over.status === 0 && /OVER the token cap: 60000 of 50000 tokens/.test(over.t) && /Handed in: purpose/.test(over.t));
   T('tokens cap: check refuses over the cap', () => sh(S('tokens.mjs'), 'check', d).status === 2);
+  { // and where the tokens went, when something stands out in this stage of the chat
+    const hc = path.join(root, 'tokens-chat'), u = { input_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 9000, output_tokens: 20 }, pf = path.join(d, 'project.json'); fs.mkdirSync(path.join(hc, 'projects', 'x'), { recursive: true });
+    fs.writeFileSync(path.join(hc, 'projects', 'x', 'cap-chat.jsonl'), [{ type: 'user', timestamp: '2027-01-01T00:00:00Z', message: { role: 'user', content: 'a private word' } }, { type: 'assistant', timestamp: '2027-01-01T00:00:01Z', message: { id: 'm1', role: 'assistant', usage: u, content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ffprobe -show_frames film.mp4' } }] } }, { type: 'user', timestamp: '2027-01-01T00:00:02Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'x'.repeat(60000) }] } }, { type: 'assistant', timestamp: '2027-01-01T00:00:03Z', message: { id: 'm2', role: 'assistant', usage: u, content: [{ type: 'text', text: 'done' }] } }].map(x => JSON.stringify(x)).join('\n') + '\n');
+    fs.writeFileSync(pf, JSON.stringify({ ...JSON.parse(fs.readFileSync(pf, 'utf8')), tokensMark: { session: 'cap-chat', line: 0 } })); const q = spawnSync(process.execPath, [S('agents.mjs'), 'gate', 'purpose', d], { cwd: root, encoding: 'utf8', timeout: 120000, env: { ...process.env, CLAUDE_CONFIG_DIR: hc, CLAUDE_CODE_SESSION_ID: 'cap-chat', CODEX_THREAD_ID: '' } }), t = (q.stdout || '') + (q.stderr || '');
+    T('tokens: a hand-in says by itself where the tokens went, and none of the maker\'s words', () => q.status === 0 && /^Where it went: .*tokens\.mjs waste/m.test(t) && !/private word/.test(t));
+  }
 }
 // build-b:end tokens
 // build-b:start brain (tidy: lessons that contradict each other, said by itself in brain status)
