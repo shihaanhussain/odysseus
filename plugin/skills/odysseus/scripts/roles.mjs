@@ -1,5 +1,6 @@
 // The crew called only when a job needs it: Solon (legal), Cerberus (licences and secrets), Daedalus (model versions), Ariadne (cut-outs),
-// Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand), Themis (release). No command of its own: agents.mjs calls it at every gate and at the make brief, through
+// Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand), Themis (release), and the second half below them.
+// Who is needed for which format is one table, TABLE, near the end: agents.mjs casts from it. No command of its own: agents.mjs calls it at every gate and at the make brief, through
 // callCrew in studio.mjs. Each role reads the project, runs the check the skill already has, and gives back one of three answers:
 //   { idle: why }                    this job does not need it: "not called: why" in studio/run.log
 //   { faults: [...] }                refused, in plain words with the next step
@@ -7,6 +8,7 @@
 // Off for one project: "<role>": {"off": "why"} in project.json, the maker's word, logged at every use.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -322,6 +324,239 @@ async function themis(d, p, { rows, others }) {
     value: { rows: list }, say: list.length + ' of ' + list.length + ' rows pass (' + list.map(r => r.row + (/by hand: |off by the maker/.test(r.note) ? ' [' + r.note + ']' : '')).join(', ') + ')' };
 }
 
+
+// ======== the second half of the crew. Each calls the check the skill already has; where there was none, the measurement is here.
+const ff = (args, who, binary) => { const r = spawnSync('ffmpeg', ['-nostdin', '-nostats', ...args], { ...(binary ? {} : { encoding: 'utf8' }), maxBuffer: 2 ** 30 });
+  if (r.error) throw Error(who + ' needs ffmpeg to measure this, and it is not on this computer. Ask the maker to install it (node scripts/doctor.mjs says how); nothing was passed.'); return r; };
+const probe = (file, who, args) => { const r = spawnSync('ffprobe', ['-v', 'error', ...args, '-of', 'json', file], { encoding: 'utf8', maxBuffer: 2 ** 28 });
+  if (r.error) throw Error(who + ' needs ffprobe to read this, and it is not on this computer. Ask the maker to install ffmpeg (node scripts/doctor.mjs says how); nothing was passed.'); try { return r.status ? null : JSON.parse(r.stdout); } catch { return null; } };
+const FILM = /\.(mp4|mov|webm|mkv)$/i, SOUND = /\.(wav|mp3|m4a|flac|aac|ogg)$/i, SUBS = /\.(srt|vtt|ass)$/i;
+const films = d => walk(d, 'out', n => FILM.test(n)), some = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const speaks = d => /^\s*(HEAR|SAY):\s*\S/im.test(read(d, 'script.txt')) || walk(d, 'sound', n => /^(voice|vo)\b.*/i.test(n) && SOUND.test(n)).length > 0;
+
+// ---- Calliope: the told story, held to the reference the maker picked
+const told = (file, who) => { const p = probe(file, who, ['-show_entries', 'format=duration']), r = ff(['-v', 'info', '-i', file, '-af', 'silencedetect=noise=-38dB:d=0.25,ebur128', '-f', 'null', '-'], who), t = String(r.stderr);
+  if (!p || r.status) return null; const all = Number(p.format.duration), gaps = [...t.matchAll(/silence_duration: ([\d.]+)/g)].map(m => Number(m[1])), quiet = gaps.reduce((a, b) => a + b, 0);
+  return { seconds: Number(all.toFixed(1)), pauses: Number((60 * gaps.length / all).toFixed(1)), quiet: Math.round(100 * quiet / all), range: Number(t.match(/LRA:\s+([\d.]+) LU\s+Threshold/)?.[1] ?? [...t.matchAll(/LRA:\s+([\d.]+) LU/g)].at(-1)?.[1] ?? 0) }; };
+function calliope(d) {
+  const take = walk(d, 'sound', n => /^voice\b.*/i.test(n) && SOUND.test(n))[0], ref = [...walk(d, 'sound', n => /^reference\b/i.test(n) && SOUND.test(n)), ...walk(d, 'refs', n => SOUND.test(n))][0], faults = [];
+  if (!take) return { faults: ['no telling to hear yet: sound/voice.wav is missing. Record the whole story in one take and save it there.'] };
+  if (!ref) return { faults: ['no sound reference: nobody said how this story should sound. Ask the maker for a telling they love, and save it as sound/reference.wav (it is only measured, never used in the film).'] };
+  const a = told(path.join(d, take), 'Calliope'), b = told(path.join(d, ref), 'Calliope'); if (!a || !b) return { faults: [(a ? ref : take) + ' cannot be read as sound. Save it again as a plain WAV.'] };
+  if (Math.abs(a.quiet - b.quiet) > 12) faults.push(take + ' is ' + a.quiet + '% silence and the reference is ' + b.quiet + '%: the telling ' + (a.quiet < b.quiet ? 'rushes; leave the listener the pauses' : 'drags; close the gaps that carry nothing') + ', in a new whole take.');
+  if (b.pauses > 2 && (a.pauses < b.pauses * 0.5 || a.pauses > b.pauses * 2)) faults.push(take + ' pauses ' + a.pauses + ' times a minute and the reference ' + b.pauses + '. Tell it again with the rhythm of the reference (direct.mjs sheet marks the pauses line by line).');
+  if (a.range < b.range - 3) faults.push(take + ' has a loudness range of ' + a.range + ' LU and the reference ' + b.range + ' LU: it is told at one level. Tell it again, quieter where it is close and fuller where it opens up.');
+  return { faults, files: [take, ref], value: { take: a, reference: b }, say: take + ' keeps the shape of ' + ref + ': silence ' + a.quiet + '% (' + b.quiet + '%), ' + a.pauses + ' pauses a minute (' + b.pauses + '), range ' + a.range + ' LU (' + b.range + '). Not judged: the acting and the words; listen to it' };
+}
+
+// ---- Echo: dialogue editor
+function echo(d) {
+  const takes = walk(d, 'sound', n => /^(voice|vo)\b.*/i.test(n) && SOUND.test(n)).filter(f => !f.includes('/stems/')), faults = [], listen = [];
+  // voicestuck.mjs also flags ordinary speech (a long vowel matches itself at 0.93 to 0.96, or holds for 160 ms): only what is far past that is refused, the rest is named to listen to
+  const clear = x => Number(x.match(/match ([\d.]+)/)?.[1] || 0) >= 0.98 || Number(x.match(/for (\d+) ms/)?.[1] || 0) >= 300; if (!takes.length) return { idle: 'no voice take in sound/' };
+  for (const f of takes) { const r = node('voicestuck.mjs', [path.join(d, f)]), l = linesOf(r), flags = l.filter(x => /^(FROZEN|STUTTER)/.test(x)), bad = flags.filter(clear); listen.push(...flags.filter(x => !clear(x)).map(x => f + ' at ' + (x.match(/[\d.]+ s/) || [''])[0]));
+    if (!l.some(x => /^STUCK (PASS|FAIL)/.test(x))) throw Error('Echo could not measure ' + f + ' (voicestuck.mjs): ' + l.find(Boolean) + '. Nothing was passed.');
+    if (bad.length) faults.push(f + ' has ' + some(bad.length, 'fault') + ' a listener hears as a stuck voice: ' + bad.slice(0, 5).map(x => x.trim()).join('; ') + '. Record or generate that take again, whole; never patch one word in.'); }
+  const fit = ['sound/fit.txt', 'sound/voice.fit.txt'].find(f => fs.existsSync(path.join(d, f)));
+  if (fit) { const r = node('voicecheck.mjs', [path.join(d, takes[0]), '--fit', path.join(d, fit)]); if (r.status) faults.push(takes[0] + ' was cut into pieces and it can be heard (voicecheck.mjs): ' + linesOf(r).filter(x => /OVERLAP|SPEED/.test(x)).slice(0, 3).join('; ') + '. Use one whole take.'); }
+  return { faults, files: takes, value: { takes, listen, fit: fit || null, by: ['voicestuck.mjs', ...(fit ? ['voicecheck.mjs'] : [])] }, say: some(takes.length, 'voice take') + ' with no frozen or repeated syllable: ' + takes.join(', ') + (listen.length ? '. Listen again at ' + listen.slice(0, 6).join(', ') + ': a long vowel, or a small stumble' : '') + '. Not judged: clicks, breaths and the read; listen once with headphones' };
+}
+
+// ---- Callimachus: books. A PDF is read here, with nothing to install: its pages, its fonts
+async function pdf(file) {
+  const { inflateSync } = await import('node:zlib'), raw = fs.readFileSync(file).toString('latin1'); if (!raw.startsWith('%PDF')) return null; let text = raw;
+  for (const m of raw.matchAll(/<<(?:[^<>]|<<[^<>]*>>)*\/Type\s*\/ObjStm(?:[^<>]|<<[^<>]*>>)*>>\s*stream\r?\n/g)) { const from = m.index + m[0].length, to = raw.indexOf('endstream', from); try { text += '\n' + inflateSync(Buffer.from(raw.slice(from, to), 'latin1')).toString('latin1'); } catch { return null; } }
+  const boxes = [...text.matchAll(/\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/g)].map(m => [m[3] - m[1], m[4] - m[2]].map(x => Math.round(x * 25.4 / 72)).join(' x '));
+  const loose = [...text.matchAll(/<<(?:[^<>]|<<[^<>]*>>|<[0-9A-Fa-f\s]*>)*>>/g)].map(m => m[0]).filter(o => (/\/Type\s*\/FontDescriptor/.test(o) && !/\/FontFile[23]?\b/.test(o)) || (/\/Type\s*\/Font\b/.test(o) && /\/Subtype\s*\/(Type1|TrueType)\b/.test(o) && !/\/FontDescriptor\b/.test(o)))
+    .map(o => (o.match(/\/(?:FontName|BaseFont)\s*\/([^\s/<>[\]()]+)/) || [])[1] || 'a font with no name');
+  return { pages: (text.match(/\/Type\s*\/Page\b(?!s)/g) || []).length, sizes: [...new Set(boxes)], loose: [...new Set(loose)] };
+}
+async function callimachus(d) {
+  const books = walk(d, 'out', n => /\.pdf$/i.test(n)), faults = [], done = [];
+  if (!books.length) return { faults: ['no laid-out chapter in out/: a book is handed in as a PDF. Lay the chapter out as one page of HTML with its page size, print it to PDF from the browser, and save it in out/.'] };
+  for (const f of books) { const p = await pdf(path.join(d, f)); if (!p || !p.pages || !p.sizes.length) { faults.push(f + ' cannot be read as a PDF with pages. Export it again.'); continue; }
+    if (p.sizes.length > 1) faults.push(f + ' has pages of ' + p.sizes.length + ' sizes (' + p.sizes.join(', ') + ' mm): a printer takes one. Set one page size and export again.');
+    if (p.loose.length) faults.push(f + ' does not carry its own letters (' + p.loose.slice(0, 5).join(', ') + '): the printer\u2019s computer would put another font in. Export again with fonts embedded.');
+    done.push({ file: f, ...p }); }
+  return { faults, files: done.map(x => x.file), value: { books: done }, say: done.map(x => x.file + ': ' + some(x.pages, 'page') + ' of ' + x.sizes[0] + ' mm, every font inside').join('; ') + '. Not measured: bleed, picture sharpness and widows; look at every page, then ask the printer for their sheet' };
+}
+
+// ---- Mnemosyne: a restored clip beside the original it came from
+const FAULT = /^(FLASH|STUB|FREEZE|JITTER|DUP|BLINK)\b/;
+function mnemosyne(d, p, { format }) {
+  const old = walk(d, 'restore/original', n => FILM.test(n)), faults = [], done = [];
+  if (!old.length) return format?.has.includes('old') ? { faults: ['no original to hold the restoration to. Keep the damaged clips, untouched, in restore/original/, and save each restored one under the same name in restore/.'] } : { idle: 'nothing old is restored (restore/original/ is empty)' };
+  const film = f => { const v = probe(path.join(d, f), 'Mnemosyne', ['-count_packets', '-show_entries', 'stream=codec_type,nb_read_packets,r_frame_rate,duration']), pic = v?.streams.find(s => s.codec_type === 'video'); if (!pic) return null;
+    const r = node('frames.mjs', [path.join(d, f)]), l = linesOf(r); if (!l.some(x => /^\d+ frames, /.test(x))) throw Error('Mnemosyne could not read the frames of ' + f + ' (frames.mjs): ' + l.find(Boolean) + '. Nothing was passed.');
+    return { frames: Number(pic.nb_read_packets), rate: pic.r_frame_rate, sound: v.streams.some(s => s.codec_type === 'audio'), flags: l.filter(x => FAULT.test(x)) }; };
+  for (const o of old) { const name = o.slice('restore/original/'.length), base = name.replace(/\.\w+$/, ''), mine = walk(d, 'restore', n => FILM.test(n)).filter(f => !f.startsWith('restore/original/')).find(f => f.slice(8).replace(/\.\w+$/, '') === base);
+    if (!mine) { faults.push(o + ' has no restored clip beside it: save it as restore/' + base + '.mp4 (clipfix.mjs denoise, deinterlace, steady; guides/clean.md).'); continue; }
+    const a = film(o), b = film(mine); if (!a || !b) { faults.push((a ? mine : o) + ' cannot be opened as a film. Export it again.'); continue; }
+    if (a.frames !== b.frames || a.rate !== b.rate) faults.push(mine + ' has ' + b.frames + ' frames at ' + b.rate + ' and the original ' + a.frames + ' at ' + a.rate + ': the restoration dropped or invented pictures. Restore again at the original\u2019s own rate.');
+    if (a.sound && !b.sound) faults.push(mine + ' lost its sound. Copy the track over, or restore it too.');
+    const count = (x, k) => x.flags.filter(y => y.startsWith(k)).length, fresh = ['FLASH', 'STUB', 'FREEZE', 'JITTER', 'DUP', 'BLINK'].filter(k => count(b, k) > count(a, k));
+    if (fresh.length) faults.push(mine + ' has faults the original did not have: ' + b.flags.filter(x => fresh.some(k => x.startsWith(k))).slice(0, 4).join('; ') + '. A restoration never adds damage: do that stretch again, lighter.');
+    done.push({ original: o, restored: mine, frames: b.frames, flagsBefore: a.flags.length, flagsAfter: b.flags.length }); }
+  return { faults, files: done.flatMap(x => [x.original, x.restored]), value: { clips: done, by: ['frames.mjs'] }, say: done.map(x => x.restored + ' keeps all ' + x.frames + ' frames of its original, flags ' + x.flagsBefore + ' before and ' + x.flagsAfter + ' after').join('; ') + '. Not judged: whether faces and grain still look like the film; watch both side by side' };
+}
+
+// ---- a run sheet, for a stage (Thespis) and for a live show (Talthybius)
+const clockOf = t => { const m = String(t).trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/); return m ? (Number(m[1] || 0) * 60 + Number(m[2])) * 60 + Number(m[3]) : NaN; };
+function runsheet(d, want) { // the faults, and the rows
+  const rows = tables(read(d, 'runsheet.md')).filter(r => r.cue !== undefined), faults = [], ask = ' runsheet.md is one table: | ' + want.map(w => w[0].toUpperCase() + w.slice(1)).join(' | ') + ' |, one row a cue, the time as 0:00, and the word none where a cue has nothing.';
+  if (!rows.length) return { rows, faults: ['no run sheet, so nobody backstage knows what comes next.' + ask] };
+  const gone = want.filter(w => rows[0][w] === undefined); if (gone.length) return { rows, faults: ['the run sheet has no column for ' + gone.join(', ') + '.' + ask] };
+  for (const r of rows) { const blank = want.filter(w => !r[w] || /^(-|\?|tbd|tbc|_+)$/i.test(r[w])); if (blank.length) faults.push('cue ' + (r.cue || '?') + ' has no ' + blank.join(', no ') + '. Fill it, or write none.'); }
+  const t = rows.map(r => clockOf(r.time)); t.forEach((x, i) => { if (Number.isNaN(x)) faults.push('cue ' + rows[i].cue + ': "' + rows[i].time + '" is not a time (write 0:45 or 1:02:10).'); else if (i && x < t[i - 1]) faults.push('cue ' + rows[i].cue + ' at ' + rows[i].time + ' comes after a later one (' + rows[i - 1].time + '). Put the cues in order.'); });
+  return { rows, faults };
+}
+function thespis(d) {
+  const { rows, faults } = runsheet(d, ['cue', 'time', 'who', 'moves', 'light', 'sound', 'props']);
+  const cast = [...new Set([...read(d, 'script.txt').matchAll(/^\s*WHO:\s*(.+)$/gim)].flatMap(m => m[1].split(/,|\band\b|&/)).map(x => x.replace(/\(.*?\)/g, '').trim()).filter(x => x && !/^none$/i.test(x)))], on = rows.map(r => (r.who || '').toLowerCase()).join(' | ');
+  if (rows.length) for (const c of cast) if (!on.includes(c.toLowerCase())) faults.push(c + ' is in the script (WHO:) and on no cue of the run sheet: nobody calls them on. Add their entrance.');
+  return { faults, files: rows.length ? ['runsheet.md'] : [], value: { cues: rows.length, cast }, say: some(rows.length, 'cue') + ' in order, each with who, moves, light, sound and props' + (cast.length ? '; on the sheet: ' + cast.join(', ') : '') + '. Not judged: whether it can be walked in the time; rehearse it once with a clock' };
+}
+function talthybius(d) {
+  const { rows, faults } = runsheet(d, ['cue', 'time', 'source', 'sound', 'backup']), test = walk(d, 'live', n => /^test\b/i.test(n) && FILM.test(n) || /^test\b.*\.(ts|flv)$/i.test(n))[0]; let got = null;
+  if (!test) faults.push('no test stream on record. Send one minute of the real set-up to a private address, record what arrives, and save it as live/test.mp4: the show is not opened on an untested line.');
+  else { const v = probe(path.join(d, test), 'Talthybius', ['-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:packet=pts_time']), t = (v?.packets || []).map(x => Number(x.pts_time)).filter(x => !Number.isNaN(x)).sort((a, b) => a - b), [n, m] = String(v?.streams?.[0]?.r_frame_rate || '0/1').split('/').map(Number);
+    // the picture's own step, from the file, so a rate the container guesses wrong hides nothing
+    const steps = t.slice(1).map((x, i) => x - t[i]), step = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)], gaps = steps.map((x, i) => ({ at: t[i], lost: Math.round(x / step) - 1 })).filter(x => x.lost > 0), secs = t.length ? t.at(-1) - t[0] : 0;
+    if (!t.length || !(step > 0)) faults.push(test + ' holds no picture that can be read. Record the test stream again.');
+    else { if (secs < 30) faults.push(test + ' is only ' + secs.toFixed(0) + ' s: a line is known after 30 s or more. Run the test longer.');
+      if (gaps.length) faults.push(test + ' dropped ' + some(gaps.reduce((a, g) => a + g.lost, 0), 'frame') + ' (first at ' + gaps[0].at.toFixed(1) + ' s). Lower the picture size or the bitrate, use a cable instead of wifi, and test again.');
+      got = { file: test, seconds: Number(secs.toFixed(1)), frames: t.length, rate: Number((1 / step).toFixed(2)), says: n && m ? Number((n / m).toFixed(2)) : null }; } }
+  return { faults, files: test ? [test] : [], value: { cues: rows.length, test: got }, say: got ? some(rows.length, 'cue') + ' in order, and a test stream of ' + got.seconds + ' s, ' + got.frames + ' frames, none dropped. Not known: the line on the day; test again an hour before' : '' };
+}
+
+// ---- Agon: plays the build
+function agon(d) {
+  if (!fs.existsSync(path.join(d, 'game', 'index.html'))) return { faults: ['no game to play: game/index.html is missing. Write the promises first (node scripts/play.mjs brief <folder>), then build the page (guides/game.md, "Make the game").'] };
+  const r = node('play.mjs', ['test', d]), l = linesOf(r), count = l.find(x => /^\d+\/\d+ built/.test(x)), bad = l.map((x, i) => /^(BROKEN|MISSING)/.test(x) ? x.replace(/\s+/g, ' ').trim() + (l[i + 1]?.startsWith('   ') ? ' (' + l[i + 1].trim().slice(0, 160) + ')' : '') : '').filter(Boolean);
+  if (!count) throw Error('Agon could not play the game (play.mjs test): ' + l.filter(Boolean).at(-1) + '. Nothing was passed.');
+  return { faults: r.status ? ['the game does not do what it promises, ' + count.replace(/\..*/, '') + ': ' + bad.slice(0, 6).join('; ') + '. Fix the game (never the check), then play it again: node scripts/play.mjs test <folder>.'] : [],
+    files: ['game/index.html'], value: { count: count.replace(/\..*/, ''), by: ['play.mjs test'] }, say: 'played with real keys: ' + count.replace(/\..*/, '') + ' and it fits a phone. Not judged: whether it is fun; hand it to one person who has never seen it' };
+}
+
+// ---- Apollo: a track as a release
+function apollo(d) {
+  const songs = walk(d, 'out', n => /\.(wav|flac|mp3|m4a|aac|ogg)$/i.test(n)), faults = [], done = []; if (!songs.length) return { faults: ['no finished track in out/. Master the mix (node scripts/mix.mjs) and save the release there as a WAV or FLAC.'] };
+  for (const f of songs) { const at = path.join(d, f), v = probe(at, 'Apollo', ['-show_entries', 'stream=codec_name,sample_rate,channels:format=duration']), a = v?.streams?.[0]; if (!a) { faults.push(f + ' cannot be read as sound. Export it again.'); continue; }
+    if (!/^(pcm_|flac|alac)/.test(a.codec_name)) faults.push(f + ' is ' + a.codec_name + ', already squeezed once: shops squeeze it again. Export a WAV or FLAC from the mix, never from an MP3.');
+    if (Number(a.sample_rate) < 44100 || a.channels !== 2) faults.push(f + ' is ' + a.sample_rate + ' Hz with ' + some(a.channels, 'channel') + ': a release is 44100 Hz or more, in stereo.');
+    const r = node('mix.mjs', ['--check', at, '--for', 'youtube']), l = linesOf(r), n = l.join(' ').match(/loudness (-?[\d.]+) LUFS.*?true peak (-?[\d.]+) dBTP/);
+    if (r.status === 2) faults.push(f + ' does not meet the streaming level (-14 LUFS, true peak -1 dBTP; mix.mjs --check): ' + l.filter(x => x.startsWith('- ')).map(x => x.slice(2)).join(' ')); else if (r.status || !n) throw Error('Apollo could not measure ' + f + ' (mix.mjs --check): ' + l.filter(Boolean).at(-1) + '. Nothing was passed.');
+    if (n) done.push({ file: f, codec: a.codec_name, rate: Number(a.sample_rate), lufs: Number(n[1]), peak: Number(n[2]), seconds: Number(Number(v.format.duration).toFixed(1)) }); }
+  return { faults, files: songs, value: { tracks: done, by: ['mix.mjs --check'] }, say: done.map(x => x.file + ': ' + x.lufs + ' LUFS, true peak ' + x.peak + ' dBTP, ' + x.codec + ' at ' + x.rate + ' Hz').join('; ') + '. Not judged: the music. Who wrote and owns it goes on the rights sheet before a shop takes it' };
+}
+
+// ---- Thamyris: the paper behind every piece of music
+const TUNE = /(^|[^a-z])(music|song|theme|score|track|bed|tune|jingle)([^a-z]|$)/i;
+function thamyris(d) {
+  const files = ['sound', 'assets', 'music'].flatMap(s => walk(d, s, n => SOUND.test(n))).filter(f => TUNE.test(f.replace(/^music\//, 'music ')) && !/\/(stems|mix|reference)\b|\/mix\./i.test(f)), rowsOf = assets(d), faults = [], done = [];
+  if (!files.length) return { idle: 'no music file in sound/, assets/ or music/' };
+  for (const f of files) { const n = path.posix.basename(f), r = rowsOf.find(x => x.asset.toLowerCase().includes(n.toLowerCase()));
+    if (!r) faults.push(f + ' has no row on the rights sheet, so nobody can show it may be used. Add it to rights.md (Asset: ' + n + ', Kind: music, where it is from, its licence, the proof), or take it out.');
+    else if (!own(r) && (!r.source || !r.licence || r.source === '-' || r.licence === '-')) faults.push(f + ': its row in rights.md has no ' + (!r.source || r.source === '-' ? 'source' : 'licence') + '. Fill it from the page it came from.');
+    else done.push({ file: f, licence: r.licence, credit: r.credit || '-' }); }
+  return { faults, files, value: { music: done }, say: done.map(x => x.file + ' (' + x.licence + ')').join(', ') + ', each on the rights sheet. Not judged: whether the song fits the scene' };
+}
+
+// ---- Antigone: nobody is in a film who did not say yes
+async function antigone(d) {
+  const { peopleIn, readAnswer, WRITE } = await import('./lora.mjs'), rows = peopleIn(read(d, 'rights.md')).filter(r => r.name), faults = [];
+  const cast = tables(read(d, 'crew.md')).filter(r => r.role && (r.actor || r.who || r.name || r.person)).map(r => r.actor || r.who || r.name || r.person).filter(n => n !== '-' && !/^_*$/.test(n)), known = n => rows.find(r => r.name.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(r.name.toLowerCase()));
+  if (!rows.length && !cast.length) return { idle: 'no real person is named on the rights sheet or cast in crew.md' };
+  for (const n of cast) if (!known(n)) faults.push(n + ' is cast in crew.md and has no row under People and voices in rights.md. Ask them, then write their answer there: Consent: ' + WRITE + '.');
+  for (const r of rows) { const a = readAnswer(r.answer, r.name); if (a !== 'yes' && a !== 'invented') faults.push(r.name + ' has not said yes (rights.md says "' + (r.answer || 'nothing') + '"). Take them out, or ask them; their own yes and its day go in the Consent cell: ' + WRITE + '. Nobody else can say it for them.'); }
+  return { faults, value: { people: rows.map(r => ({ name: r.name, answer: readAnswer(r.answer, r.name) })) }, say: some(rows.length, 'person').replace('persons', 'people') + ' on the sheet, each with a yes or invented: ' + rows.map(r => r.name).join(', ') + '. Not known: whether the yes covers this very use; ask when the film turned out differently' };
+}
+
+// ---- Arges: continuity
+function arges(d, p, { stage }) {
+  const f = ['board/continuity.md', 'continuity.md'].find(x => fs.existsSync(path.join(d, x)));
+  if (!f) return { idle: 'no continuity ledger (continuity.mjs sheet script.txt --out board/continuity.md makes one when a person or a prop comes back)' };
+  const r = node('continuity.mjs', ['check', path.join(d, f)]), l = linesOf(r).filter(Boolean);
+  return { faults: r.status ? l.filter(x => x.startsWith('REFUSED')).slice(0, 6).map(x => f + ': ' + x.slice(8) + '. Show the change on screen and write it as that scene\u2019s Note, or put it back.').concat(l.some(x => x.startsWith('REFUSED')) ? [] : [f + ': ' + l.at(-1)]) : [],
+    files: [f], value: { ledger: f, by: ['continuity.mjs check'] }, say: (l.at(-1) || '').replace(/\.$/, '') + ' (' + f + '). Not seen: the pictures; hold each scene against its row' };
+}
+
+// ---- Rhadamanthus: every file that goes out, not only the newest
+function rhadamanthus(d) {
+  const list = films(d), faults = [], done = []; if (!list.length) return { idle: 'no film in out/' };
+  for (const f of list) { const r = node('qc.mjs', [path.join(d, f)]), l = linesOf(r).filter(Boolean), res = l.find(x => /^RESULT:/.test(x)), bad = l.filter(x => /^(FLASHING|Frame audit: .*[1-9]\d* unplanned|- )/.test(x));
+    if (!res) throw Error('Rhadamanthus could not check ' + f + ' (qc.mjs): ' + l.at(-1) + '. Nothing was passed.');
+    if (r.status) faults.push(f + ' fails quality control: ' + (bad.slice(0, 3).join(' ') || res) + ' Fix the cut and export it again: node scripts/qc.mjs ' + f + ' shows it.'); else done.push(f); }
+  return { faults, files: done, value: { films: done, by: ['qc.mjs'] }, say: some(done.length, 'film') + ' checked for flashing and stray frames, each on its own: ' + done.join(', ') };
+}
+
+// ---- Lysias: other languages
+const LANG = /[._-](?!en\b)([a-z]{2}(?:-[a-z]+)?)\.srt$/i;
+function lysias(d) {
+  const all = ['out', 'edit', 'captions'].flatMap(s => walk(d, s, n => /\.srt$/i.test(n))), other = all.filter(f => LANG.test(f) && !/[._-](v\d|hd)\./i.test(f)), faults = [], done = [];
+  if (!other.length) return { idle: 'no subtitles in another language' };
+  for (const f of other) { const stem = f.replace(LANG, ''), from = [stem + '.srt', stem + '.en.srt'].find(x => all.includes(x)) || all.find(x => !LANG.test(x));
+    if (!from) { faults.push(f + ' has no master to be held to. Put the film\u2019s own captions beside it as ' + stem + '.srt.'); continue; }
+    const r = node('translate.mjs', ['--check', path.join(d, f), '--from', path.join(d, from)]), l = linesOf(r).filter(Boolean);
+    if (r.status) faults.push(f + ' is not ready (translate.mjs --check, against ' + from + '): ' + l.filter(x => !/^\d+ (cues|lines)/.test(x)).slice(0, 4).map(x => x.replace(/^- /, '')).join('; ') + '. Correct those lines and keep the times.'); else done.push({ file: f, from, language: f.match(LANG)[1] }); }
+  return { faults, files: done.map(x => x.file), value: { languages: done, by: ['translate.mjs --check'] }, say: done.map(x => x.file + ' keeps every line and time of ' + x.from).join('; ') + '. Not judged: whether it is well said; one native speaker reads it, or the maker is told that nobody did' };
+}
+
+// ---- Melampus: everyone can follow it
+function melampus(d) {
+  const list = films(d); if (!list.length) return { idle: 'no film in out/' }; if (!speaks(d)) return { idle: 'nobody speaks in this film' };
+  const subs = ['out', 'edit', 'captions'].flatMap(s => walk(d, s, n => SUBS.test(n))), inside = f => (probe(path.join(d, f), 'Melampus', ['-show_entries', 'stream=codec_type'])?.streams || []).some(s => s.codec_type === 'subtitle'), carried = list.filter(inside);
+  if (!subs.length && carried.length < list.length) return { faults: ['somebody speaks in ' + list.filter(f => !carried.includes(f)).join(', ') + ' and there are no captions: a deaf viewer, and everyone watching with the sound off, gets nothing. Make them from the voice (node scripts/captions.mjs words.srt out/captions --style bold) and save them in out/.'] };
+  return { faults: [], files: subs, value: { films: list, captions: subs, carried }, say: 'captions are there for ' + some(list.length, 'film') + ' (' + [...subs, ...carried].slice(0, 5).join(', ') + '). Not seen: whether they are switched on in the post, and the colour-blind sheet; look at it' };
+}
+
+// ---- Zeuxis: the thumbnail, at the size a phone shows it. thumb.mjs leaves thumb.json beside its pictures: where each line of
+// words is and how big; the light and dark of those very places are read here from the picture itself.
+const PICTURE = /\.(jpe?g|png|webp)$/i, PHONE = { wide: 168, tall: 135 }; // the sidebar, and a cover in a grid: the sizes thumb.mjs draws in check.jpg
+export const thumbsIn = (d, sub = 'out') => walk(d, sub, n => PICTURE.test(n)).filter(f => /thumb|cover/i.test(f.slice(sub.length)) && !/check|sheet/i.test(path.posix.basename(f)));
+export async function readable(d, list, sub = 'out') { // { faults, done } for each picture
+  const { createHash } = await import('node:crypto'), faults = [], done = [], notes = walk(d, sub, n => n === 'thumb.json').flatMap(f => { try { return JSON.parse(read(d, f)).pictures; } catch { return []; } });
+  for (const f of list) { const at = path.join(d, f), n = notes.find(x => x.sha256 === createHash('sha256').update(fs.readFileSync(at)).digest('hex')), again = ' Make it again with fewer, bigger words: node scripts/thumb.mjs --pic <frame> --text "Two|*WORDS*" <folder>, then look at check.jpg.';
+    if (!n) { const r = node('ocr.mjs', [at, '--project', d]), l = linesOf(r).filter(Boolean); if (r.status === 0) done.push({ file: f, by: 'ocr.mjs' });
+      else faults.push(f + (r.status === 2 ? ' cannot be read at phone size: ' + l.slice(0, 2).join(' ') + again : ' was not made by thumb.mjs and the reading model is not on this computer, so nothing shows its words can be read on a phone. Make it with thumb.mjs (its words are then measured), or ask the maker whether to install the model: ' + (l.find(x => /pip install/.test(x)) || 'node scripts/ocr.mjs says how') )); continue; }
+    const small = PHONE[n.width > n.height ? 'wide' : 'tall'] / n.width, words = n.words.map(w => ({ ...w, phone: w.size * small })); if (!words.length) { done.push({ file: f, words: 0 }); continue; }
+    const main = words.reduce((a, b) => b.size > a.size ? b : a), least = n.width > n.height ? 7.8 : 8.7; // 60 px of 1280 and 70 px of 1080, the limits thumb.mjs warns at
+    if (main.phone < least) { faults.push(f + ' cannot be read at phone size: its biggest words, "' + main.text + '", are ' + main.phone.toFixed(1) + ' px high there (' + least + ' needed).' + again); continue; }
+    const W = Math.round(n.width * small), H = Math.round(n.height * small), r = ff(['-v', 'error', '-i', at, '-vf', 'scale=' + W + ':' + H + ':flags=area,format=gray', '-frames:v', '1', '-f', 'rawvideo', '-'], 'Zeuxis', true); if (r.status || r.stdout.length < W * H) { faults.push(f + ' cannot be opened as a picture. Make it again.'); continue; }
+    const light = v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, px = [];
+    for (let y = Math.max(0, Math.floor(main.y * small)); y < Math.min(H, Math.ceil((main.y + main.h) * small)); y++) for (let x = Math.max(0, Math.floor(main.x * small)); x < Math.min(W, Math.ceil((main.x + main.w) * small)); x++) px.push(r.stdout[y * W + x]);
+    px.sort((a, b) => a - b); const q = k => light(px[Math.min(px.length - 1, Math.floor(px.length * k))] ?? 0), ratio = (q(0.9) + 0.05) / (q(0.1) + 0.05);
+    if (ratio < 3) { faults.push(f + ' cannot be read at phone size: "' + main.text + '" hardly stands out from the picture behind it (contrast ' + ratio.toFixed(1) + ' to 1 there, 3 needed). Put the words on a darker or lighter part, or use --look yellow-box.'); continue; }
+    done.push({ file: f, words: words.length, phone: Number(main.phone.toFixed(1)), contrast: Number(ratio.toFixed(1)), small: words.filter(w => w.phone < least).map(w => w.text) }); }
+  return { faults, done };
+}
+async function zeuxis(d, p, { format }) {
+  if (!format?.online) return { idle: 'this job does not go on the internet, so it needs no thumbnail' };
+  const list = thumbsIn(d); if (!list.length) return { faults: ['no thumbnail in out/, and everything that goes on the internet has one. Make it from a real frame: node scripts/thumb.mjs --pic <frame> --text "Two|*WORDS*" <folder>/out/thumb.'] };
+  const { faults, done } = await readable(d, list);
+  return { faults, files: done.map(x => x.file), value: { thumbs: done }, say: some(done.length, 'thumbnail') + ' read at phone size: ' + done.map(x => x.file + (x.phone ? ' (words ' + x.phone + ' px high, contrast ' + x.contrast + ' to 1' + (x.small.length ? '; too small to count on: "' + x.small.join('", "') + '"' : '') + ')' : x.words === 0 ? ' (no words on it)' : '')).join(', ') + '. Not judged: whether anyone would tap it; the maker picks' };
+}
+
+// ---- Dike: the title and text, held to the platform's own limits
+function dike(d, p, { format }) {
+  if (!format?.online) return { idle: 'this job does not go on the internet' };
+  const pack = ['package.txt', 'out/package.txt'].find(f => read(d, f).trim()), brief = read(d, 'brief.md'), faults = [];
+  const from = pack && /^TITLE:\s*\S|^TITLE:\s*\n\s*\S/im.test(read(d, pack)) ? pack : ['title.txt', 'out/title.txt'].find(f => read(d, f).trim()) || (field(brief, 'Title') || field(brief, 'Three titles') ? 'brief.md' : p.picks?.title ? 'project.json' : '');
+  if (!from) return { faults: ['no title anywhere (package.txt, title.txt, or the Title line in brief.md), and everything that goes on the internet has one. Write it with the packager and let the maker pick.'] };
+  const site = /^(youtube|shorts|reels|tiktok|facebook)$/.test(p.for || 'shorts') ? p.for || 'shorts' : p.for === 'instagram' ? 'reels' : 'youtube', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dike-'));
+  try { const title = from === pack ? '' : from.endsWith('.txt') ? read(d, from).trim().split(/\r?\n/)[0] : (field(brief, 'Title') || field(brief, 'Three titles') || p.picks?.title || '').split(/\s*(?:;|\||\s\/\s|\s\d[.)]\s)\s*/)[0].replace(/^\d[.)]\s*/, ''), f = path.join(tmp, 'package.txt');
+    fs.writeFileSync(f, from === pack ? read(d, pack) : 'TITLE:\n' + title + '\n'); const l = linesOf(node('publish.mjs', ['--check', f, '--for', site])); if (!l.some(x => /things to fix/.test(x))) throw Error('Dike could not read the platform\u2019s limits (publish.mjs --check): ' + l.filter(Boolean).at(-1) + '. Nothing was passed.');
+    const over = l.filter(x => /^! /.test(x) && /the limit is|no TITLE/.test(x)).map(x => x.slice(2)); if (over.length) faults.push(from + ': ' + over.join(' ') + ' Shorten it: the platform cuts it or refuses the post.');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  return { faults, files: from.endsWith('.json') ? [] : [from], value: { title: from, site, by: ['publish.mjs --check'] }, say: 'there is a title (' + from + ') and it keeps to the limits of ' + site + '. Not judged: whether it is true; the packager and the watchdog hold it to the film' };
+}
+
+// ---- Prometheus: a format nobody has made before gets its row first
+function prometheus(d, p, { format }) {
+  if (!format?.unknown) return { idle: 'this format has its row in the crew table' };
+  return { faults: ['"' + format.unknown + '" is a format the crew table does not know, so nobody can say who it needs. Pick the nearest one it has (node scripts/agents.mjs cast <folder> --format <name>; with no name it lists them all), or, for something truly new, add its row to TABLE in scripts/roles.mjs with its crew, and run node scripts/agents.mjs coverage.'] };
+}
+
 const row = (name, call, inputs, output, handoff, rule, pass, fault) => ({ name, call, inputs, output, handoff, card: rule, pass, fault, test: 'studio-test.mjs' });
 const LANE = ' You are called only when the job needs you: studio/run.log says why you were or were not. The maker switches you off for one project with "KEY": {"off": "why"} in project.json, and back on by taking that line out.';
 const lane = (k, r) => ({ ...r, card: r.card + LANE.replace('KEY', k) });
@@ -353,16 +588,122 @@ export const roleRows = {
   themis: lane('themis', row('Themis', 'Every project, all platforms, at the publish gate, after every other check', 'every stage\u2019s own check read again (project.mjs status), the answers of the called crew and the locked files in studio/', 'studio/release.json', 'Every stage\u2019s checks to Themis to the publisher',
     'Release gatekeeper: nothing goes out with a failing row. Read every stage\u2019s check again on the day, never an old yes; the row is right or it is not. You own the test bench of the crew (agents.mjs test) and its coverage check (agents.mjs coverage): run both after any change to the skill, and upkeep.mjs release before a new version of it. You never post, and your pass is not the maker\u2019s yes.',
     'agents.mjs gate publish locks studio/release.json with every row and its note', 'One failing row, or a locked file changed by hand, stops the release and is named')),
+  calliope: lane('calliope', row('Calliope', 'A spoken story or audiobook, any platform, at the sound and publish gates', 'sound/voice.wav, and the telling the maker loves in sound/reference.wav or refs/', 'studio/telling.json', 'Writer to Calliope to the voice director and the sound designer', 'Head of spoken stories: the telling carries it, with no picture to help. Ask the maker for one telling they love; it is measured, never used in the film. One whole take, never line by line. Mark the pauses and the stressed word first (node scripts/direct.mjs sheet script.txt). The gate holds the take to the reference: how much of it is silence, how often it pauses, how far it moves between quiet and full. You do not write the words and you do not mix.', 'agents.mjs gate sound locks studio/telling.json with the take and the reference side by side', 'A telling with its pauses gone, and one with no reference, are each refused')),
+  callimachus: lane('callimachus', row('Callimachus', 'A book, magazine or newspaper, at the finish and publish gates', 'the laid-out PDF files in out/', 'studio/book.json', 'Writer to Callimachus to Aristarchus and the printer', 'Head of books: a chapter that can go to the printer as it is. One page size all through, every font inside the file, no page left out. The gate reads the PDF itself. Look at every page after it: a single line left alone at the top, a heading at the foot, a picture gone soft. Ask the printer for their sheet (bleed, spine) before the cover.', 'agents.mjs gate finish locks studio/book.json with the pages, the size and the fonts', 'A chapter whose font is not inside the file and one with two page sizes are each refused')),
+  mnemosyne: lane('mnemosyne', row('Mnemosyne', 'Any project with an old clip to restore (restore/original/), all platforms, at the make and publish gates', 'restore/original/ and the restored clip of the same name in restore/', 'studio/restored.json', 'Researcher to Mnemosyne to the maker and the editor', 'Restorer: old film made clean, with nothing added that was not there. Keep the damaged original untouched in restore/original/. Work light: node scripts/clipfix.mjs denoise, deinterlace, steady or bars, one at a time, looking after each. The gate counts the frames of both, and refuses any flash, freeze or flicker the original did not have (frames.mjs). Grain is not dirt, and a face is never redrawn. Say on the rights sheet where the old film is from.', 'agents.mjs gate make locks studio/restored.json with the frames and flags of both', 'A restored clip with a frozen stretch the original did not have, and one that lost frames, are each refused')),
+  thespis: lane('thespis', row('Thespis', 'A play or any piece for a stage, at the light and publish gates', 'runsheet.md and the WHO lines of script.txt', 'studio/runsheet.json', 'Writer to Thespis to the director, the gaffer, costume and sound', 'Head of the stage: a show runs on its run sheet. runsheet.md is one table: Cue, Time, Who, Moves, Light, Sound, Props, one row for every change, the word none where a cue has nothing. Everyone in the script is called on by a cue. Block it so that every face can be seen from the last row. Rehearse with a clock and correct the times; nobody works at height or in the dark without the safety officer.', 'agents.mjs gate light locks studio/runsheet.json with every cue and the cast', 'A run sheet with an empty cue, and an actor nobody calls on, are each refused')),
+  talthybius: lane('talthybius', row('Talthybius', 'A livestream or live show, at the finish and publish gates', 'runsheet.md and the recording of the test stream, live/test.mp4', 'studio/live.json', 'Director to Talthybius to the live output and the maker', 'Live director: nothing goes live on an untested line. runsheet.md is one table: Cue, Time, Source, Sound, Backup; every cue says what you cut to when its source dies. Send at least 30 s of the real set-up to a private address, record what arrives, and save it as live/test.mp4: the gate counts every frame for one that was dropped. You prepare the show; the maker goes live, never you.', 'agents.mjs gate finish locks studio/live.json with the cues and the test stream', 'A test stream with dropped frames, and a show with no test, are each refused')),
+  agon: lane('agon', row('Agon', 'A game or anything the viewer plays, at the make and publish gates', 'game/brief.md and game/index.html', 'studio/play.json', 'Maker to Agon to Megamind and back to the maker', 'Playtest lead: play it like a player, not like its maker. Every promise in game/brief.md has its keys and what must then be true; the gate opens the game fresh for each, presses the keys and looks (node scripts/play.mjs test <folder>), then once more at phone size. Then try to break it by hand: every key at once, no key at all, the edge of the map, losing on purpose. A bug you find becomes a new line in the brief. Never soften a check to make it pass.', 'agents.mjs gate make locks studio/play.json with the promises kept', 'A game that does not move when its key is pressed is refused, with the promise it breaks')),
+  apollo: lane('apollo', row('Apollo', 'A song, a score or an album put out as music, at the finish and publish gates', 'the finished tracks in out/', 'studio/track.json', 'Composer and songwriter to Apollo to the shops and the maker', 'Music producer: a track that stands alone, not a score under a film. Mix, then master once, to the streaming level (-14 LUFS, true peak -1 dBTP), as WAV or FLAC, 44100 Hz or more, stereo. Listen on a phone, in earbuds and in a car before you hand it in. Who wrote it, who plays on it and how it is split is written down before release (money.mjs, rights.md). You never upload it.', 'agents.mjs gate finish locks studio/track.json with the level, the peak and the format', 'A track mastered too loud, and one exported from an MP3, are each refused')),
+  prometheus: lane('prometheus', row('Prometheus', 'Any project whose format has no row in the crew table, at the purpose, light and publish gates', 'the format in project.json and the crew table in scripts/roles.mjs', 'studio/format.json', 'Trend researcher and analyst to Prometheus to the crew table', 'Head of new formats: a new kind of work gets its row before anyone works on it. First look whether an old format fits (node scripts/agents.mjs cast <folder> --format, with no name, lists them). For something truly new, write down who it needs from idea to release and why, show the maker, then add its row and run node scripts/agents.mjs coverage. Never invent a format to get round a gate.', 'agents.mjs gate purpose lets a format with its row through, and the cast shows the row it used', 'A project in a format with no row is stopped at its first gate')),
+  zeuxis: lane('zeuxis', row('Zeuxis', 'Anything for the internet, all platforms, at the package and publish gates', 'the thumbnails in out/ and the thumb.json that thumb.mjs leaves beside them', 'studio/thumbs.json', 'Packager to Zeuxis to Eris and the publisher', 'Thumbnail designer: one picture, read in half a second on a phone. Make it from a real frame with node scripts/thumb.mjs, three or four words, one accent. The gate shrinks it to the size a phone shows and measures the height of the words and how far they stand out from the picture. A picture made elsewhere is read by the word reader (ocr.mjs) or it does not pass. It promises only what the film shows. You offer two; the maker picks.', 'agents.mjs gate package locks studio/thumbs.json with the height and contrast of the words at phone size', 'A project with no thumbnail, one whose words are too small on a phone and one whose words melt into the picture are each refused')),
+  dike: lane('dike', row('Dike', 'Anything for the internet, all platforms, at the package and publish gates', 'package.txt, title.txt or the title in brief.md', 'studio/platform.json', 'Packager to Dike to the publisher', 'Platform keeper: the post fits the rules of the place it goes to. There is always a title, and title, description and caption keep to the length the platform allows (publish.mjs --check). Read what else it says; those lines are advice. The labels for AI, paid promotion and children come from the rights sheet: node scripts/rights.mjs --disclose --for <platform> shows what to tick. The maker ticks it.', 'agents.mjs gate package locks studio/platform.json with the title and the platform', 'A post with no title, and one longer than the platform allows, are each refused')),
+  echo: lane('echo', row('Echo', 'Any project with a recorded or made voice, all platforms, at the sound and publish gates', 'the voice takes in sound/', 'studio/dialogue.json', 'Voice director to Echo to the mixer', 'Dialogue editor: every word clean before it reaches the mix. Take out clicks, bumps and long breaths, keep the breaths that act. One whole take: never build a sentence from pieces. The gate listens for a syllable that freezes or says itself twice (voicestuck.mjs), and, when a voice was fitted to a picture (sound/fit.txt), for the joins (voicecheck.mjs). A bad stretch is recorded again, whole.', 'agents.mjs gate sound locks studio/dialogue.json with each take', 'A take with a stuck syllable is refused with its second')),
+  thamyris: lane('thamyris', row('Thamyris', 'Any project with a music file, all platforms, at the sound and publish gates', 'the music in sound/, assets/ and music/, and rights.md', 'studio/music.json', 'Composer to Thamyris to the mixer and the rights clearer', 'Music supervisor: every song in the film has its paper. Music comes in late, after the rights stage has passed, so you look again at the sound gate: each music file has its own row on the rights sheet, with where it is from and its licence. Never a hit, never a few seconds of one. Free and licensed places are in guides/sound.md. Say which scene each track is for, and why it comes in and goes out there.', 'agents.mjs gate sound locks studio/music.json with each track and its licence', 'A track added after the rights stage, with no row on the sheet, is refused')),
+  antigone: lane('antigone', row('Antigone', 'Any project with a real person, face or voice in it, all platforms, at the light, package and publish gates', 'the People table in rights.md and the cast in crew.md', 'studio/consent.json', 'Casting director and rights clearer to Antigone to the maker', 'Keeper of consent: nobody is in a film who did not say yes. Everyone cast and every real face or voice has a row under People and voices, with their own yes and its day. A no, a maybe or a yes taken back takes them out, however late. Be hardest for children, for the dead and for people in trouble: ask who speaks for them. An invented person says invented. You never write a yes that nobody gave.', 'agents.mjs gate light locks studio/consent.json with each person and their answer', 'Somebody cast with no row, and somebody who said no, are each refused')),
+  arges: lane('arges', row('Arges', 'Any project with a continuity ledger, all platforms, at the board, make and publish gates', 'board/continuity.md', 'studio/continuity.json', 'Board artist to Arges to the maker and the editor', 'Continuity: what a scene leaves, the next one finds. Make the ledger when a person, a coat or a prop comes back: node scripts/continuity.mjs sheet script.txt --out board/continuity.md, one entry a scene. The gate refuses a coat, a hand prop, a side of the light or a time of day that changes with no Note that shows it. Then hold every shot in make/ against its row by eye.', 'agents.mjs gate board locks studio/continuity.json with the ledger', 'A coat that changes between two scenes with no Note is refused')),
+  rhadamanthus: lane('rhadamanthus', row('Rhadamanthus', 'Any project with a film in out/, all platforms, at the publish gate', 'every film in out/', 'studio/qc.json', 'Finisher to Rhadamanthus to Themis', 'Quality control: every file that goes out is checked, not only the newest. A version made for another platform is another file: it gets the whole check again (qc.mjs: flashing that can cause seizures, and every frame for a skip or a stray). A fault is sent back to the finisher with its second. You never fix it yourself and never wave through a file you did not run.', 'agents.mjs gate publish locks studio/qc.json with every film in out/', 'A second version with a stray picture in it is refused beside a clean first one')),
+  lysias: lane('lysias', row('Lysias', 'Any project with subtitles in another language, all platforms, at the finish and publish gates', 'the .srt files in out/, edit/ and captions/ with a language in their name, and the master beside them', 'studio/languages.json', 'Captions to Lysias to the publisher', 'Head of other languages: the same film, said well in another tongue. Make the sheets with node scripts/translate.mjs --sheet words.srt --to es,hi, write every line for the ear, keep the times. The gate holds each file to its master (translate.mjs --check): no line missing, none left in the first language, each short enough to read. A dub is made with dub.mjs (guides/dub.md), and a real person’s voice only with their yes. Say when no native speaker has read it.', 'agents.mjs gate finish locks studio/languages.json with each language and its master', 'A subtitle file with a line nobody translated is refused')),
+  melampus: lane('melampus', row('Melampus', 'Any film in which somebody speaks, all platforms, at the publish gate', 'the films in out/ and the captions in out/, edit/ and captions/', 'studio/access.json', 'Finisher to Melampus to the publisher', 'Accessibility: everyone can follow it. A film with speech has captions, as a file or inside the film; most people watch with the sound off. Name the sounds that matter, not only the words. Look at the colour-blind sheet qc.mjs makes: nothing may depend on red against green. Text stays long enough to be read twice. Flashing is stopped by quality control.', 'agents.mjs gate publish locks studio/access.json with the films and their captions', 'A film with speech and no captions is refused')),
 };
+// ======== who is called when: one row for each format, read by agents.mjs (cast). A row: its name, what is in it, and everyone it must have.
+// The second list is written out and not worked out from the first, so the two can be held against each other: checkTable() refuses a row
+// that lost somebody its own contents ask for, and tools/checkmap.mjs holds every row to the media map (data/media-map.csv).
+// The seven who watch over every job (REVIEWERS) are in no row: they are always cast.
+export const REVIEWERS = ['ghost', 'agamemnon', 'megamind', 'athena', 'watchdog', 'critic', 'themis'];
+const ALL = 'purpose idea package publish ', NET = ' measure zeuxis dike', FILMED = ALL + 'script aristarchus board camera look light make edit finish director chloris rhadamanthus', HEARD = ' sound score thelxiepeia molpe',
+  VIDEO = FILMED + HEARD + NET, SET = ' finance crew locations schedule safety performance costume makeup rights research plan antigone', TOLD = ALL + 'script aristarchus sound finish voice echo', STILL = ALL + 'look camera light make finish', GAME = ALL + 'script aristarchus board look camera light make sound finish agon', PAGE = ALL + 'script aristarchus look make finish';
+export const TABLE = Object.fromEntries(Object.entries({
+  short: ['YouTube Short', 'words picture motion sound net', VIDEO], reel: ['Reel or card reel', 'words picture motion sound net', VIDEO], tiktok: ['TikTok video', 'words picture motion sound net', VIDEO],
+  'fb-video': ['Facebook video', 'words picture motion sound net', VIDEO], story: ['Story (24 hours)', 'words picture motion sound net', VIDEO],
+  'yt-long': ['YouTube long form', 'words picture motion sound net', VIDEO + ' research plan rights screen promote money'], 'ad-video': ['Video ad', 'words picture motion sound net', VIDEO + ' plan rights eunomia'],
+  campaign: ['Campaign', 'words picture motion sound net', VIDEO + ' plan rights eunomia promote'], 'music-video': ['Music video', 'words picture motion sound net', VIDEO + ' plan rights thamyris'],
+  'tv-commercial': ['TV commercial', 'words picture motion sound', FILMED + HEARD + SET + ' deliver eunomia'], 'film-short': ['Short film', 'words picture motion sound', FILMED + HEARD + SET + ' screen'],
+  'film-feature': ['Feature film', 'words picture motion sound', FILMED + HEARD + SET + ' screen deliver money archive promote measure stunts vfx choreography voice song showrunner arges thamyris echo melampus'],
+  'tv-series': ['TV series', 'words picture motion sound', FILMED + HEARD + SET + ' showrunner screen deliver archive arges'], 'tv-animated': ['Animated series', 'words picture motion sound', FILMED + HEARD + ' showrunner performance plan rights archive arges'],
+  'tv-news-live': ['Live TV', 'words picture motion sound live', ALL + 'script aristarchus look camera light make edit sound finish director chloris rhadamanthus score thelxiepeia molpe research talthybius'],
+  livestream: ['Livestream', 'words picture motion sound net live', ALL + 'script aristarchus look camera light make edit sound finish director chloris rhadamanthus score thelxiepeia molpe talthybius' + NET],
+  'film-silent': ['Silent film', 'words picture motion sound', FILMED + HEARD], 'film-bw': ['Black-and-white film', 'words picture motion sound', FILMED + HEARD], 'film-doc': ['Documentary', 'words picture motion sound', FILMED + HEARD + ' research plan rights screen antigone'],
+  'film-newsreel': ['Newsreel or archive film', 'words picture motion sound old', FILMED + HEARD + ' research rights mnemosyne'], remaster: ['Restored film', 'picture motion sound old', ALL + 'research rights look camera light make edit finish director chloris rhadamanthus mnemosyne' + HEARD],
+  'film-anim2d': ['Drawn animation', 'words picture motion sound', FILMED + HEARD + ' performance'], 'film-anim3d': ['3D animation', 'words picture motion sound', FILMED + HEARD + ' performance'], 'film-stopmotion': ['Stop motion', 'words picture motion sound', FILMED + HEARD + ' performance'],
+  'film-experimental': ['Experimental film', 'words picture motion sound', FILMED + HEARD], 'anim3d-loop': ['3D motion graphics', 'words picture motion sound net', VIDEO], roblox: ['Story filmed in a game engine', 'words picture motion sound net', VIDEO],
+  'interactive-video': ['Branching video', 'words picture motion sound net', VIDEO + ' plan'], 'meme-gif': ['Meme or GIF', 'picture motion net', ALL + 'look camera light make edit finish director chloris rhadamanthus' + NET],
+  'radio-drama': ['Radio drama', 'words sound spoken net', TOLD + ' performance score calliope' + NET], podcast: ['Podcast', 'words sound spoken net', TOLD + ' research score' + NET], audiobook: ['Audiobook', 'words sound spoken oral net', TOLD + ' calliope score' + NET],
+  'spoken-story': ['Spoken story', 'words sound spoken oral net', TOLD + ' calliope score' + NET], 'music-track': ['Song or album', 'words sound track net', ALL + 'script aristarchus sound score song finish thamyris apollo' + NET], 'audio-ad': ['Audio ad', 'words sound spoken', TOLD + ' score plan rights'],
+  'stage-play': ['Play for a stage', 'words sound stage', ALL + 'script aristarchus board camera look light sound score director performance costume makeup safety thespis'],
+  book: ['Book', 'words book', PAGE + ' callimachus research'], magazine: ['Magazine or newspaper', 'words picture book', PAGE + ' callimachus research rights'],
+  'ad-print': ['Poster or billboard', 'words picture', STILL + ' script aristarchus eunomia'], carousel: ['Carousel', 'words picture net', PAGE + ' board' + NET], photo: ['Photograph', 'picture', STILL], 'photo-series': ['Photo book', 'words picture', STILL + ' script aristarchus board'],
+  picture: ['Picture', 'picture', STILL], thumbnail: ['Thumbnail', 'picture net', STILL + NET], comic: ['Comic', 'words picture', PAGE + ' board'], 'manga-webtoon': ['Webtoon', 'words picture net', PAGE + ' board' + NET], infographic: ['Infographic', 'words picture net', STILL + ' script aristarchus research' + NET],
+  slides: ['Slides', 'words picture', STILL + ' script aristarchus'], webpage: ['Web page', 'words picture sound net', GAME.replace(' agon', '') + NET], model3d: ['3D model', 'picture', STILL], render3d: ['3D picture', 'picture', STILL],
+  'game-2d': ['2D game', 'words picture sound play', GAME], 'game-3d': ['3D game', 'words picture sound play', GAME], 'game-web': ['Browser game', 'words picture sound play net', GAME + NET], 'playable-ad': ['Playable ad', 'words picture sound play net', GAME + ' eunomia' + NET], 'vr-ar': ['VR or AR piece', 'words picture sound play', GAME],
+}).map(([k, [name, has, crew]]) => [k, { name, has: has.split(' '), crew: [...new Set(crew.split(/\s+/).filter(Boolean))] }]));
+// what a thing with this in it cannot do without; checked against every row, never used to fill one in
+const ASKS = [[[], ALL.trim()], [['words'], 'script aristarchus'], [['picture'], 'look make'], [['motion'], 'director camera light edit finish chloris rhadamanthus'], [['sound'], 'sound'], [['motion', 'sound'], 'thelxiepeia molpe'], [['spoken'], 'voice echo'],
+  [['net'], 'package zeuxis dike publish measure'], [['oral'], 'calliope'], [['book'], 'callimachus'], [['stage'], 'thespis'], [['live'], 'talthybius'], [['play'], 'agon'], [['track'], 'apollo'], [['old'], 'mnemosyne']];
+export function checkTable(table = TABLE, known) {
+  const bad = [], plain = { net: 'it goes on the internet', play: 'somebody plays it', old: 'something old is restored', live: 'it goes out live', stage: 'it is for a stage', track: 'it is released as music', oral: 'it is a told story' };
+  for (const [k, r] of Object.entries(table)) { for (const [has, need] of ASKS) if (has.every(h => r.has.includes(h))) for (const n of need.split(' ')) if (!r.crew.includes(n)) bad.push(r.name + ' (' + k + ') has lost ' + (roleRows[n]?.name || 'the ' + n + ' agent') + ', and it cannot do without: ' + (has.map(h => plain[h] || 'it has ' + h).join(' and ') || 'every job has it'));
+    if (known) for (const n of r.crew) if (!known(n)) bad.push(r.name + ' (' + k + ') asks for "' + n + '", and there is no such agent'); }
+  for (const k of Object.keys(roleRows)) if (!WORK[k] || !(AT[k] || k === 'themis')) bad.push(roleRows[k].name + ' has a rule card and no gate calls it');
+  if (bad.length) throw Error('The crew table (TABLE in scripts/roles.mjs) is broken:\n- ' + bad.slice(0, 12).join('\n- ') + '\nPut each one back, then run node scripts/agents.mjs coverage. Nothing was cast.');
+}
+const NAMES = { shorts: 'short', reels: 'reel', instagram: 'reel', 'card-reel': 'reel', facebook: 'fb-video', tiktok: 'tiktok' };
+export function formatOf(p) {
+  const say = k => ({ id: k, ...TABLE[k], online: TABLE[k].has.includes('net') || (TABLE[k].has.includes('motion') && SOCIAL.test(p.for || 'shorts')) });
+  if (p.format) { const k = NAMES[p.format] || String(p.format).toLowerCase(); return Object.hasOwn(TABLE, k) ? { ...say(k), from: 'the format in project.json' } : { unknown: String(p.format), id: '', name: String(p.format), has: [], crew: ALL.trim().split(' '), online: false, from: 'the format in project.json' }; }
+  const f = String(p.for || 'shorts').toLowerCase(), long = Number(p.seconds || 60) > 180;
+  if (f === 'youtube') return { ...say(long || p.shape === '16:9' ? 'yt-long' : 'short'), from: 'YouTube, ' + (p.seconds || 60) + ' s, ' + (p.shape || '9:16') };
+  if (NAMES[f] || Object.hasOwn(TABLE, f)) return { ...say(NAMES[f] || f), from: 'made for ' + f };
+  return { ...say(long ? 'yt-long' : 'short'), online: SOCIAL.test(f), from: 'its length only: "' + f + '" is no row of the table. Say which one with agents.mjs cast <folder> --format <name>' };
+}
+// everyone, in or out, each with the reason. stages: every stage agent; road and skip from project.mjs; crafts: [key, host stage, needed by this film]
+export function castOf(d, p, { stages, road, skip = {}, crafts, name }) {
+  const f = formatOf(p), talks = f.has.includes('spoken') || speaks(d), must = new Set(f.crew), inn = {}, out = {}, a = /^[aeiou]/i.test(f.name) ? 'an ' : 'a ', want = a + f.name + ' needs it';
+  if (f.online) for (const k of ['package', 'publish', 'zeuxis', 'dike', 'measure']) must.add(k);
+  if (talks && f.has.includes('motion')) for (const k of ['voice', 'echo', 'melampus']) must.add(k); if (!talks) for (const k of ['voice', 'echo', 'melampus']) must.delete(k);
+  if (p.silent) for (const k of ['thelxiepeia', 'molpe', 'score']) must.delete(k);
+  let seen = []; try { seen = read(d, 'studio/production.jsonl').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)); } catch { /* a line cut short: the record is read again next time */ }
+  const put = (k, where, why, kind) => { where[k] = { name: name(k), why, kind }; }, missing = [], spare = [];
+  for (const k of REVIEWERS) put(k, inn, 'watches over every job', 'reviewer');
+  for (const k of stages) { if (inn[k]) continue; if (road.includes(k)) { put(k, inn, must.has(k) ? want : 'on the road, though ' + a + f.name + ' can do without it', 'agent'); if (!must.has(k)) spare.push(k); }
+    else { put(k, out, skip[k] ? 'left out on the road: ' + skip[k] : 'not on this road', 'agent'); if (must.has(k)) missing.push(k); } }
+  for (const [k, host, applies] of crafts) { const on = road.includes(host), yes = on && (applies || must.has(k)); put(k, yes ? inn : out, yes ? (must.has(k) ? want : 'the script or the cast asks for it') : on ? 'nothing in the script or the cast asks for it' : 'its stage (' + host + ') is not on this road', 'agent'); }
+  const ran = (k, call) => (call.match(/\b(?:when|with|for) .*/)?.[0].replace(/, (all|any) platforms?.*$/, '') || call).replace(/^for /, '');
+  for (const k of ['chloris', 'thelxiepeia', 'molpe', ...Object.keys(roleRows)]) { if (inn[k]) continue; const did = seen.filter(x => x.k === k && x.output !== '-').at(-1); put(k, did || must.has(k) ? inn : out, did ? 'called at the ' + did.stage + ' gate, where the job needed it' : must.has(k) ? want : !roleRows[k] ? (p.silent ? 'silent on purpose' : 'no film with sound') : ONLY[k] ? 'only for: ' + roleRows[k].call.split(/, (?:any platform, )?at the/)[0].replace(/^An? /, '') : 'joins at its gate if the job shows it: ' + ran(k, roleRows[k].call), 'check'); }
+  const n = kind => Object.values(inn).filter(x => x.kind === kind).length, isAgent = k => stages.includes(k) || crafts.some(c => c[0] === k);
+  const loads = Object.values(TABLE).map(r => ({ name: r.name, n: r.crew.filter(isAgent).length })), most = loads.reduce((x, y) => y.n > x.n ? y : x);
+  return { format: f.id || f.unknown, name: f.name, from: f.from, online: f.online, counts: { agents: n('agent'), checks: n('check'), reviewers: n('reviewer'), everyone: Object.keys(inn).length + Object.keys(out).length, most }, in: inn, out, missing, spare };
+}
+export const castLine = c => 'Cast for ' + (/^[aeiou]/i.test(c.name) ? 'an ' : 'a ') + c.name + ' (read from ' + c.from + '): ' + c.counts.agents + ' agents loaded, ' + c.counts.checks + ' checks at the gates, ' + c.counts.reviewers + ' reviewers; ' + Object.keys(c.out).length + ' of ' + c.counts.everyone + ' stay out. The biggest job in the table (' + c.counts.most.name + ') loads ' + c.counts.most.n + ' agents.';
+export const castGaps = c => c.missing.map(k => 'The table says ' + (/^[aeiou]/i.test(c.name) ? 'an ' : 'a ') + c.name + ' needs ' + (c.out[k] || c.in[k]).name + ' (' + k + '), and it is not there: ' + c.out[k]?.why + '.');
+
+// ---- built and never called: every check in scripts/ that no gate, brief or agent file names, and everyone cast on a job who left no line
+export function uncalled(dir = here) {
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.mjs')).sort(), text = Object.fromEntries(files.map(f => [f, load(path.join(dir, f))])), bare = t => t.split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l)).join('\n');
+  const root = ['agents.mjs', 'project.mjs', 'roles.mjs', 'studio.mjs', 'watchdog.mjs', 'light.mjs', 'critic.mjs', 'oversee.mjs', 'ask.mjs'], named = new Set(root), say = f => { for (const m of f.matchAll(/([\w-]+)\.mjs/g)) named.add(m[1] + '.mjs'); };
+  for (const f of root) say(bare(text[f] || '')); say(load(path.join(dir, 'departments.json')));
+  for (const f of [...named]) if (!root.includes(f) && text[f]) for (const m of bare(text[f]).matchAll(/(?:from|import\(|here\(|run\(|node\(|tool\(|join\(here,)\s*['"](?:\.\/)?([\w-]+\.mjs)['"]/g)) named.add(m[1]); // a check run by a check that is called
+  return files.filter(f => !named.has(f) && !/-test\.mjs$/.test(f) && (/exit(?:s)? 2\b|\brefuse[sd]?\b|REFUSED/i.test(text[f].split(/\r?\n/).slice(0, 45).filter(l => /^\s*\/\//.test(l)).join('\n')) || /\b[A-Z]{4,} FAIL\b/.test(bare(text[f])))); // a check says so at its top, or prints its verdict (STUCK FAIL)
+}
+export function idleCast(d) { // on this job: cast, and no line of theirs in the run log
+  let c; try { c = JSON.parse(read(d, 'studio/cast.json')); } catch { return []; }
+  const log = read(d, 'studio/production.jsonl').split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l).k]; } catch { return []; } });
+  return Object.entries(c.in).filter(([k]) => !log.includes(k)).map(([k, v]) => ({ k, name: v.name }));
+}
+
 // who works at which gate; "brief" is before the stage starts. At publish everybody reads again and Themis has the last word.
-const AT = { solon: ['script', 'light', 'package'], cerberus: ['rights', 'make', 'sound'], daedalus: ['make'], ariadne: ['make'], aristarchus: ['script', 'finish', 'package'], pheme: ['idea'], eris: ['package'], eunomia: ['look', 'finish', 'package'], themis: [] }, BEFORE = { make: ['cerberus', 'daedalus'] };
-const WORK = { solon, cerberus, daedalus, ariadne, aristarchus, pheme, eris, eunomia, themis };
+const AT = { solon: ['script', 'light', 'package'], cerberus: ['rights', 'make', 'sound'], daedalus: ['make'], ariadne: ['make'], aristarchus: ['script', 'finish', 'package'], pheme: ['idea'], eris: ['package'], eunomia: ['look', 'finish', 'package'], themis: [],
+  prometheus: ['purpose', 'light'], calliope: ['sound'], echo: ['sound'], thamyris: ['sound'], callimachus: ['finish'], mnemosyne: ['make'], thespis: ['light'], talthybius: ['finish'], agon: ['make'], apollo: ['finish'], arges: ['board', 'make'], antigone: ['light', 'package'], lysias: ['finish'], zeuxis: ['package'], dike: ['package'], melampus: [], rhadamanthus: [] }, BEFORE = { make: ['cerberus', 'daedalus'] };
+const WORK = { solon, cerberus, daedalus, ariadne, aristarchus, pheme, eris, eunomia, prometheus, calliope, echo, thamyris, callimachus, mnemosyne, thespis, talthybius, agon, apollo, arges, antigone, lysias, rhadamanthus, melampus, zeuxis, dike, themis };
+// these belong to one kind of work: on any other they are not cast, and nobody asks them (studio/cast.json says so)
+const ONLY = { calliope: 'oral', callimachus: 'book', thespis: 'stage', talthybius: 'live', agon: 'play', apollo: 'track' };
 // desk: { lock(k, value, detail), idle(k, detail), refuse(k, detail), off(k), hash(file), rows() } from studio.mjs
 export async function callRoles(d, p, stage, when, desk) {
-  const who = when === 'brief' ? BEFORE[stage] || [] : stage === 'publish' ? Object.keys(WORK).filter(k => k !== 'themis') : Object.keys(AT).filter(k => AT[k].includes(stage)), others = [], idle = [];
+  const who = when === 'brief' ? BEFORE[stage] || [] : stage === 'publish' ? Object.keys(WORK).filter(k => k !== 'themis') : Object.keys(AT).filter(k => AT[k].includes(stage)), others = [], idle = [], format = formatOf(p);
   const one = async k => {
+    if ((ONLY[k] && !format.has.includes(ONLY[k])) || (k === 'prometheus' && !format.unknown)) return;
     const name = roleRows[k].name, off = desk.off(k); if (off) return others.push({ name, off });
-    const r = await WORK[k](d, p, { stage, when, rows: desk.rows, others });
+    const r = await WORK[k](d, p, { stage, when, rows: desk.rows, others, format });
     if (r.idle) { desk.idle(k, r.idle); idle.push(name + ' (' + r.idle + ')'); }
     else if (r.faults.length) desk.refuse(k, r.faults.length + ': ' + r.faults[0].split('\n')[0]);
     else { desk.lock(k, { stage, ...r.value, ...(r.files ? { files: r.files.map(file => ({ file, sha256: desk.hash(file) })) } : {}) }, r.say); console.log(name + ': ' + r.say + '.'); }

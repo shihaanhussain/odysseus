@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Who is called when, and seventeen more of the crew** (scripts/roles.mjs, guides/departments.md). One table says who each format needs; `agents.mjs cast` shows who is in, who is out and why, and the count beside the biggest job. The seven reviewers are always cast. Anything for the internet needs a title and a thumbnail whose words can be read at phone size, in light mode too: `thumb.mjs` now leaves `thumb.json`, from which the gate measures. `agents.mjs uncalled` names every check nobody calls. New: Prometheus (new formats), Calliope (spoken stories), Callimachus (books), Mnemosyne (restoration), Thespis (stage), Talthybius (live), Agon (playtest), Apollo (releases), Zeuxis (thumbnail), Dike (platform), Echo (dialogue), Thamyris (music paper), Antigone (consent), Arges (continuity), Lysias (languages), Melampus (captions) and Rhadamanthus (quality control on every file). The `#` lines of the script template no longer call costume, make-up and performance onto a film with nobody in it.
+
 - **Nine more of the crew, called only when a job needs them** (scripts/roles.mjs, guides/departments.md): Solon (legal), Cerberus (licences and secrets), Daedalus (model versions), Ariadne (cut-outs), Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand) and Themis (release). agents.mjs calls them at its gates, studio/run.log says why each was or was not called, and each has the maker's own off switch. cutout.mjs check measures a cut-out made anywhere, with ffmpeg only.
 
 ## 3.131.0

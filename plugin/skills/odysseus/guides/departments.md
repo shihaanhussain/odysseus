@@ -154,6 +154,38 @@ Athena judges the delivered film, and her engine does the judging (`athena.mjs`,
 | Eunomia, client and brand | look, finish, package, publish | there is a client or a brand sheet | `brand.mjs check`, two frames a second | `studio/brand.json` | a sheet nobody approved, a frame off the brand's colours, no client yes at publish |
 | Themis, release | publish | always | `project.mjs status`, everybody above, the locks in `studio/` | `studio/release.json` | one failing row, a locked file changed by hand |
 
+**Who is called when** is one table: `TABLE` in `scripts/roles.mjs`, a row for each format with everyone it must have. `agents.mjs` reads the format from `project.json` (`"format"`), else from the platform and the length, and casts from the row, the road and what the film shows. Who is in, who is out and why is kept in `studio/cast.json` and `studio/run.log`, one line of it is printed by every `agents.mjs go`, in the producer's first brief and to the maker at Stop 1. The seven who watch over every job (Mentes, Agamemnon, Megamind, Athena, the watchdog, the critic, Themis) are always cast.
+
+```
+node scripts/agents.mjs cast <folder>                    everyone, in or out, with the reason
+node scripts/agents.mjs cast <folder> --format podcast   say what kind of work it is (--format alone lists them all)
+node scripts/agents.mjs uncalled <folder>                checks nobody calls, and who was cast here and left no line
+```
+
+A small job loads fewer agents: the producer's brief names the stages this format can do without and prints the `project.mjs road ... --skip` command. Nothing comes off by itself, and a needed stage that was taken off is named on every run. A row that lost somebody its own contents ask for stops every command by name, and so does a role no gate calls; `tools/checkmap.mjs` holds each row to the media map.
+
+The second half of the called crew works the same way as the first:
+
+| Who | Called at | Needed when | Measured by | Locks | Refused |
+|---|---|---|---|---|---|
+| Prometheus, new formats | purpose, light, publish | the format in project.json has no row | the crew table | `studio/format.json` | a format nobody knows |
+| Calliope, spoken stories | sound, publish | audiobook, spoken story | the take beside `sound/reference.wav`: silence, pauses, range | `studio/telling.json` | a rushed or flat telling, no reference |
+| Callimachus, books | finish, publish | book, magazine | the PDF itself: page size, fonts | `studio/book.json` | a font left out, two page sizes |
+| Mnemosyne, restoration | make, publish | there is a clip in `restore/original/` | `frames.mjs` on both, frame for frame | `studio/restored.json` | a new freeze or flicker, lost pictures |
+| Thespis, the stage | light, publish | a play | `runsheet.md` against the script | `studio/runsheet.json` | an empty cue, an actor nobody calls |
+| Talthybius, live | finish, publish | a livestream, live TV | `runsheet.md` and every frame of `live/test.mp4` | `studio/live.json` | a dropped frame, no test |
+| Agon, playtest | make, publish | a game | `play.mjs test` | `studio/play.json` | a promise the game breaks |
+| Apollo, releases | finish, publish | a song or album | `mix.mjs --check`, the file format | `studio/track.json` | too loud, made from an MP3 |
+| Zeuxis, thumbnail | package, publish | it goes on the internet | the words at phone size, from `thumb.json` (`thumb.mjs`), else `ocr.mjs` | `studio/thumbs.json` | none, too small, no contrast |
+| Dike, platform | package, publish | it goes on the internet | `publish.mjs --check` | `studio/platform.json` | no title, one over the limit |
+| Echo, dialogue | sound, publish | there is a voice take | `voicestuck.mjs`, `voicecheck.mjs` | `studio/dialogue.json` | a stuck or repeated syllable |
+| Thamyris, music paper | sound, publish | there is a music file | its row in `rights.md` | `studio/music.json` | a song with no row or licence |
+| Antigone, consent | light, package, publish | a real person is cast or listed | `crew.md` against the People table | `studio/consent.json` | no yes, or a no |
+| Arges, continuity | board, make, publish | there is a continuity ledger | `continuity.mjs check` | `studio/continuity.json` | a coat that changes by itself |
+| Lysias, languages | finish, publish | subtitles in another language | `translate.mjs --check` | `studio/languages.json` | a line nobody translated |
+| Melampus, access | publish | somebody speaks in a film | captions in `out/`, `edit/`, `captions/` or the film | `studio/access.json` | speech with no captions |
+| Rhadamanthus, quality control | publish | there is a film in `out/` | `qc.mjs` on every film | `studio/qc.json` | a second version nobody checked |
+
 Playback is Theia's and the channel's numbers are Jaeger's: they have their own jobs and nothing here repeats them.
 
 **Colour, mix and master are three agents, in that order, at the finish gate** (`agents.mjs gate finish`, before Athena): Chloris the colourist, Thelxiepeia the re-recording mixer and Molpe the mastering engineer. Each has one input, one locked output and a measurement that is not its own word; each lock carries the digest of the lock before it, so a skipped or changed step shows; none is skipped because a piece is short.

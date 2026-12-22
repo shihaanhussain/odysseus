@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { carries } from './levelonce.mjs';
-import { roleRows, callRoles } from './roles.mjs';
+import { roleRows, callRoles, castOf, checkTable } from './roles.mjs';
+export { TABLE, castLine, castGaps, uncalled, idleCast, formatOf } from './roles.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The folder beside "skills" is ours only inside the plugin itself (its manifest sits there too). A skill installed alone lives under
@@ -134,6 +135,7 @@ export function checkCoverage(map = rows, folder = agentFolder()) {
     if (r.test !== 'studio-test.mjs' || !fs.existsSync(path.join(here,r.test))) throw Error(k + ' missing test');
     for (const field of ['name','inputs','output','handoff','call','pass','fault']) if (!r[field]?.trim()) throw Error(k + ' missing ' + field);
   }
+  checkTable(undefined, k => Object.hasOwn(map, k)); // who is called when: a format that lost somebody it needs stops here, by name
 }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 function lock(d, k, value, stage, detail = '', output = rows[k].output) { return seal(d, rows[k].name, value, stage, detail, output, k); }
@@ -191,6 +193,13 @@ export function production(s, stage) {
   lock(d,'agamemnon',plan,stage,JSON.stringify({schedule,spent,tokens,over}));
   if (over.length) throw Error('Mentes must resolve overspending with the owner: '+over.join(', '));
   return plan;
+}
+// Who is in, who is out and why, from the crew table (roles.mjs) and what this project shows. Written again only when it changed.
+export function casting(s, stages, crafts, stage) {
+  const c = castOf(s.folder, s.project, { stages, road:s.road, skip:s.skipped || {}, crafts, name:k => rows[k]?.name || k }), file = path.join(s.folder,'studio/cast.json');
+  let old = null; if (fs.existsSync(file)) { const { digest, ...was } = JSON.parse(fs.readFileSync(file,'utf8')); old = digest === sha(JSON.stringify(was)) ? JSON.stringify(was) : ''; }
+  if (old !== JSON.stringify(c)) seal(s.folder,'Agamemnon',c,stage,'cast for '+c.name+', in: '+Object.entries(c.in).map(([k,v]) => v.name+' ('+k+': '+v.why+')').join(', ')+'; out: '+Object.entries(c.out).map(([k,v]) => v.name+' ('+k+')').join(', '),'studio/cast.json','cast');
+  return c;
 }
 // The crew called only when the job needs it (roles.mjs): at a gate, and before the make stage starts. Every call and every reason not to
 // call goes into the run log under the role's own name; a refusal is logged and stops the gate.

@@ -14,6 +14,8 @@
 //   node scripts/agents.mjs gate <stage> [folder] --redo "what to change"   the maker says no: the note goes into the agent's next brief
 //   node scripts/agents.mjs review [folder]              ask Athena now: has her engine watched and heard this exact export? (advice only; the finish gate asks the same)
 //   node scripts/agents.mjs lesson [folder] --note "..."  Megamind stores a finding; it reaches the next brief after the maker's yes
+//   node scripts/agents.mjs cast [folder] [--format <name>]   who is called for this project, who is not, and why (the crew table in roles.mjs); --format says what it is, with no name it lists them all
+//   node scripts/agents.mjs uncalled [folder]            every check in scripts/ that no gate, brief or agent calls, by name; with a folder, also who was cast there and left no line in its run log
 //   node scripts/agents.mjs coverage | test              every agent has a card, a row and a hand-off that its own brief leaves (coverage); test adds the two-run bench (studio-test.mjs)
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
@@ -33,7 +35,9 @@ import { briefLines as askBrief, gate as askGate, gateText as askText } from './
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
 // pick gets the heavy/light default of agents.mjs write (--heavy, --light)
-import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, handoff, handin } from './studio.mjs';
+import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, handoff, handin, casting, castLine, castGaps, uncalled, idleCast, TABLE } from './studio.mjs';
+// who is called for this project: the crew table, the road and what the film shows (studio/cast.json)
+const castNow = (s, k) => casting(s, KEYS, CRAFTS.map(c => [c[0], c[2], !!c[5](s.folder)]), k);
 async function studio(s, k, brief = false, role = k) {
   let release = () => {};
   try {
@@ -42,8 +46,9 @@ async function studio(s, k, brief = false, role = k) {
     release = acquire(path.join(s.folder, 'studio'));
     checkCoverage(studioRows, cards);
     const plan = production(s, k);
+    castNow(s, k);
     // the crew called only when the job needs it (roles.mjs): legal, licences, engines, cut-outs, proofreading, release
-    if (s.stage && k !== 'run' && (!brief || (brief === true && role === k))) await callCrew(s.folder,s.stage,brief ? 'brief' : 'gate');
+    if (s.stage && k !== 'run' && (!brief || (brief === true && role === k))) { await callCrew(s.folder,s.stage,brief ? 'brief' : 'gate'); castNow(s, k); }
     // colour, mix and master, in that order, each measured and locked before Athena is asked (the finish gate; never skipped for a short piece)
     if (!brief && k === 'finish') finishing(s.folder,k);
     // Athena is asked at the gate and by every later stage; the finisher's own brief is never held up by her
@@ -120,20 +125,22 @@ const KEYS = AGENTS.map(a => a[0]);
 // the crafts every film award honours that had no head of their own: each is an agent with its own department, working inside a
 // host stage; the host cannot pass until the craft's tree is closed. [key, title, host stage, award, job, when it applies]
 const has = (d, f) => fs.existsSync(path.join(d, f)), rd = (d, f) => { try { return fs.readFileSync(path.join(d, f), 'utf8'); } catch { return ''; } };
-const people = d => has(d, 'cast') || /\bWHO:/.test(rd(d, 'script.txt')) || /- \*\*Cast\*\*: (?!none)/i.test(rd(d, 'pins.md') + rd(d, 'board/pins.md'));
+// what the script itself says: the template's own # lines (they explain WHO: and HEAR:) call nobody
+const words = d => rd(d, 'script.txt').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join('\n');
+const people = d => has(d, 'cast') || /\bWHO:/.test(words(d)) || /- \*\*Cast\*\*: (?!none)/i.test(rd(d, 'pins.md') + rd(d, 'board/pins.md'));
 const CRAFTS = [
   ['director', 'director', 'board', 'Best Director, and the cinematic designer (the overall feel)', 'Hold the vision: the film in one sentence, the one feeling, the rules of its world. Give every shot one job tied to a word; read every stage\'s hand-in against the vision and send back what drifts.', () => true],
   ['showrunner', 'showrunner', 'script', 'Outstanding Series (Emmys)', 'On a series, hold the vision across every episode: this script against the series bible and the episodes before it, the promise it pays, the question it leaves open and what is saved for later. You answer for the season; the director answers for this film.', d => [d, path.dirname(d), path.dirname(path.dirname(d))].some(x => has(x, 'series.json')) || /\bepisode\s+\d/i.test(rd(d, 'brief.md'))],
   ['safety', 'safety officer', 'schedule', 'the safety rules of every set, which come before any award', 'Whenever real people are filmed: every risk of the day has an answer, a medic and a hospital are on the call sheet, and nobody is asked for more than they agreed to. You can stop the day, and no schedule, budget or shot overrules you: a risk with no answer is a scene that is not filmed.', () => true],
   ['performance', 'performance director', 'make', 'Best Actor, Actress, Supporting Actor and Supporting Actress', 'Direct every performance, drawn, animated, voiced or filmed: the lead\'s want and change, each side character\'s want and reactions, faces, eyes and mouths per pin from the cast sheets, lip sync within a frame; nobody poses for the camera.', people],
-  ['stunts', 'stunt coordinator', 'board', 'Best Stunt Design (from 2028)', 'Design every physical action: beats of anticipation, contact and recoil pinned two a second, possible for a real body, safe for real people, readable on camera.', d => /\| action\b/.test(rd(d, 'pins.md') + rd(d, 'board/pins.md')) || /\b(fight|fall|chase|crash|jump|punch|stunt)\b/i.test(rd(d, 'script.txt'))],
+  ['stunts', 'stunt coordinator', 'board', 'Best Stunt Design (from 2028)', 'Design every physical action: beats of anticipation, contact and recoil pinned two a second, possible for a real body, safe for real people, readable on camera.', d => /\| action\b/.test(rd(d, 'pins.md') + rd(d, 'board/pins.md')) || /\b(fight|fall|chase|crash|jump|punch|stunt)\b/i.test(words(d))],
   ['costume', 'costume designer', 'look', 'Best Costume Design', 'Dress every character per scene on the cast sheet: era, place and palette right, one memorable detail, the same outfit across cuts, wear that grows and never resets.', people],
   ['makeup', 'makeup and hair designer', 'look', 'Best Makeup and Hairstyling', 'Every face and head of hair per scene: sweat, dust, wounds and age that grow with the story; partings that never swap; prosthetics checked at the face gate.', people],
-  ['vfx', 'VFX supervisor', 'make', 'Best Visual Effects', 'Plan every effect before it is a picture (what is real, what is added, which pass), then composite it so it matches the plate: edges, light, shadow, grain; nothing melts, floats or pops in.', d => /- \*\*Made\*\*: (ai|3d)/i.test(rd(d, 'pins.md') + rd(d, 'board/pins.md')) || /\b(explo\w*|magic|spell|fire|smoke|vfx|effect)\b/i.test(rd(d, 'script.txt'))],
+  ['vfx', 'VFX supervisor', 'make', 'Best Visual Effects', 'Plan every effect before it is a picture (what is real, what is added, which pass), then composite it so it matches the plate: edges, light, shadow, grain; nothing melts, floats or pops in.', d => /- \*\*Made\*\*: (ai|3d)/i.test(rd(d, 'pins.md') + rd(d, 'board/pins.md')) || /\b(explo\w*|magic|spell|fire|smoke|vfx|effect)\b/i.test(words(d))],
   ['score', 'composer', 'sound', 'Best Original Score, and Best Soundtrack and Music Supervision (Grammys, Guild of Music Supervisors)', 'Music written or chosen for this film: a theme per character or idea, tempo set by the cut, in like a trailer and out on a tail, every licence on file.', () => true],
-  ['voice', 'voice director', 'sound', 'Best Voice-Over and Motion Capture (Annies, Critics\' Choice)', 'Whenever anyone speaks, on screen or over it: how every line is said, recorded or generated to that note, in sync with its mouth and captions; captured performances keep the actor\'s timing.', d => /\bHEAR:|\bSAY:|"[^"]{3,}"/.test(rd(d, 'script.txt')) || has(d, 'sound/voice.wav')],
-  ['choreography', 'choreographer', 'board', 'Best Choreography (Chita Rivera Awards)', 'Every dance and staged movement in counts on the music, pinned on the beat, the same bodies in the same places across cuts.', d => /\b(danc\w*|choreograph\w*|march\w*|in step|routine)\b/i.test(rd(d, 'script.txt'))],
-  ['song', 'songwriter', 'sound', 'Best Original Song', 'Only when the film has a song: words and music written for it, the lyric on its picture, writers and splits on paper.', d => /\bsong\b|\bsings?\b|lyric/i.test(rd(d, 'script.txt') + rd(d, 'brief.md'))],
+  ['voice', 'voice director', 'sound', 'Best Voice-Over and Motion Capture (Annies, Critics\' Choice)', 'Whenever anyone speaks, on screen or over it: how every line is said, recorded or generated to that note, in sync with its mouth and captions; captured performances keep the actor\'s timing.', d => /\bHEAR:|\bSAY:|"[^"]{3,}"/.test(words(d)) || has(d, 'sound/voice.wav')],
+  ['choreography', 'choreographer', 'board', 'Best Choreography (Chita Rivera Awards)', 'Every dance and staged movement in counts on the music, pinned on the beat, the same bodies in the same places across cuts.', d => /\b(danc\w*|choreograph\w*|march\w*|in step|routine)\b/i.test(words(d))],
+  ['song', 'songwriter', 'sound', 'Best Original Song', 'Only when the film has a song: words and music written for it, the lyric on its picture, writers and splits on paper.', d => /\bsong\b|\bsings?\b|lyric/i.test(words(d) + rd(d, 'brief.md'))],
 ];
 const CRAFT = Object.fromEntries(CRAFTS.map(c => [c[0], c]));
 // which award each of the 29 agents answers to, so the whole Academy has a head
@@ -213,7 +220,7 @@ const takeLease = (d, k) => { const r = G.take(d, k, { holder: me, force: !!o.fo
 const LOCK_MS = 2 * 3600000, newKey = () => Math.random().toString(36).slice(2, 8);
 
 if (cmd === 'test' || cmd === 'coverage') {
-  checkCoverage();
+  try { checkCoverage(); } catch (e) { console.error(e.message); process.exit(2); }
   const run=spawnSync(process.execPath,[path.join(here,'studio-test.mjs'),...(cmd==='coverage'?['--rows-only']:[])],{encoding:'utf8'});
   process.stdout.write(run.stdout || '');
   process.stderr.write(run.stderr || '');
@@ -224,6 +231,24 @@ if (cmd === 'test' || cmd === 'coverage') {
     console.error('Missing executable studio tests'); process.exit(2);
   }
   console.log('Agent coverage passed.'); process.exit(0);
+}
+if (cmd === 'cast') {
+  if (o.format === true) { console.log('Formats in the crew table: ' + Object.entries(TABLE).map(([k, r]) => k + ' (' + r.name + ')').join(', ') + '.'); process.exit(0); }
+  let s = stage('purpose', rest[0]);
+  if (o.format) { if (!Object.hasOwn(TABLE, o.format)) { console.error('"' + o.format + '" has no row in the crew table, so nobody can say who it needs. The rows: ' + Object.keys(TABLE).join(', ') + '. Pick the nearest, or add its row first (TABLE in scripts/roles.mjs).'); process.exit(2); }
+    save(s.folder, p => { p.format = p.format === 'card-reel' && o.format === 'reel' ? p.format : o.format; }); s = stage('purpose', rest[0]); }
+  await studio(s, 'run');
+  const c = castNow(s, 'run'), cards = agentFolder(s.folder), words = ks => Math.round(ks.reduce((n, k) => { try { return n + fs.statSync(path.join(cards, 'style-' + k + '.md')).size; } catch { return n; } }, 0) / 4 / 100) * 100, loads = kind => Object.entries(c.in).filter(([, v]) => v.kind === kind);
+  console.log(castLine(c) + '\n\n' + [['agent', 'Agents loaded'], ['check', 'Checks at the gates'], ['reviewer', 'Reviewers, always cast']].map(([kind, t]) => t + ':\n' + loads(kind).map(([k, v]) => '  in   ' + v.name + ' (' + k + '): ' + v.why).join('\n')).join('\n') + '\nNot called:\n' + Object.entries(c.out).map(([k, v]) => '  out  ' + v.name + ' (' + k + '): ' + v.why).join('\n'));
+  const every = [...KEYS, ...CRAFTS.map(x => x[0])].filter(k => c.in[k]?.kind !== 'reviewer');
+  console.log('\nTheir agent files: about ' + words(loads('agent').map(x => x[0])) + ' tokens for these ' + c.counts.agents + ', about ' + words(every) + ' for all ' + every.length + '.');
+  for (const x of [...castGaps(c), ...spareLine(c, rest[0])]) console.log(x); process.exit(0);
+}
+if (cmd === 'uncalled') {
+  const list = uncalled(), idle = rest[0] ? idleCast(stage('purpose', rest[0]).folder) : [];
+  console.log(list.length ? list.length + ' checks in scripts/ that no gate, brief or agent calls. Wire each into its stage, or stop saying the skill does it:\n' + list.map(f => '- ' + f).join('\n') : 'Every check in scripts/ is called by a gate, a brief or an agent.');
+  if (rest[0]) console.log(idle.length ? 'Cast on this job and no line in its run log yet: ' + idle.map(x => x.name + ' (' + x.k + ')').join(', ') + '.' : 'Everyone cast on this job left a line in its run log.');
+  process.exit(0);
 }
 if (cmd === 'review') {
   const d=stage('finish',rest[0]).folder, release=acquire(path.join(d,'studio'));
@@ -250,6 +275,9 @@ if (cmd === 'list' || !cmd) {
   process.exit(0);
 }
 
+// the stages this format can do without, as one command for the producer; never taken off by itself, and the maker sees what was left out at Stop 1
+function spareLine(c, dir) { const k = c.spare.filter(x => !['purpose', 'light', 'package', 'publish', 'camera'].includes(x)); return k.length ? ['A job like this can do without: ' + k.join(', ') + '. Keep the ones it shows it needs (research when the script states a fact, rights when anything is borrowed, AI-made or a real person is in it, plan when money or a date is set), and take the rest off: ' + S('project.mjs') + ' road ' + (dir ? rel(path.resolve(dir)) : '.') + ' --skip ' + k.join(',') + ' --why "not needed for this kind of work: ' + c.name + '"'] : []; }
+
 if (cmd === 'run' || cmd === 'go') {
   // go: the whole road in one command, one plain line per stage, stopping only where the maker or an agent is needed; --every stops at every stage
   const go = cmd === 'go', every = go && o.every, dir = rest[0], first = stage('purpose', dir), p = first.project, appr = p.approved || {}, D0 = path.resolve(first.folder);
@@ -261,6 +289,7 @@ if (cmd === 'run' || cmd === 'go') {
     if (!v.run) { console.log(v.say); process.exit(0); }
   }
   await studio(first, 'run');
+  { const c = castNow(first, 'run'); if (go) console.log([castLine(c), ...castGaps(c)].join('\n') + '\n'); }
   // what this run found, for the recovery card (card.md) and the heartbeat (.heartbeat.json), both rewritten on the way out
   const R = { evidence: 'no stage checked yet', next: '', waiting: 'nothing', maker: '' };
   if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } try { goCard(D0, first, R) } catch (e) { console.error('card not updated: ' + e.message) } }); // the maker's live page and the card follow every run
@@ -309,6 +338,7 @@ if (cmd === 'run' || cmd === 'go') {
     process.exit(0);
   }
   R.evidence = `every gate on the road approved (${first.road.length} stages)`; R.next = 'log the numbers at 7 and 28 days after posting (loop.mjs due lists them), then project.mjs learn';
+  { const idle = idleCast(D0), never = uncalled(); console.log(`The audit: ${idle.length ? 'cast and no line in the run log: ' + idle.map(x => x.name).join(', ') : 'everyone cast left a line in the run log'}; ${never.length} checks in the skill are called by nobody (${S('agents.mjs')} uncalled names them).`); }
   console.log(`Every gate is approved for "${p.title}". Log the numbers again in a week and a month, then: ${S('project.mjs')} learn`);
   process.exit(0);
 }
@@ -443,6 +473,7 @@ if (cmd === 'brief') {
   if (DEPT[k]) L.push('', '## Your department (guides/departments.md): you are every one of these', ...DEPT[k].map(r => `- ${r.role}: ${r.duty} (catches: ${r.catches})${r.greats ? `; borrow a method: ${S('crew.mjs')} --${r.greats} list` : ''}`), `Make the sheet (${S('agents.mjs')} department ${k} ${s.folder}) and fill every Done line with what was done, or "not needed: why". The watchdog refuses a blank.`);
   { const R = (() => { try { return JSON.parse(fs.readFileSync(path.join(s.folder, 'refs', 'refs.json'), 'utf8')); } catch { return []; } })().filter(r => r.stage === k || (k === 'make' && r.stage === 'look'));
     L.push('', '## The maker\'s references (guides/references.md)', ...(R.length ? [...R.map(r => '- ' + r.ref + (r.note ? ': ' + r.note : '')), 'Match them: list what each shows (refs.mjs match for a picture), work from that, and compare your result side by side before handing in.'] : ['None yet. In your one message of questions, ask for ' + (REF_ASK[k] || 'anything they love for this stage') + ' (as many as they like; save each with ' + S('refs.mjs') + ' add ' + s.folder + ' <file or link> --for ' + k + ' --note "what they love"). With none, go on from the library and the brain.'])); }
+  if (k === 'purpose') { const c = castNow(s, k); L.push('', '## Who is called (the crew table; studio/cast.json has everyone, in or out, and why)', castLine(c), ...castGaps(c), ...spareLine(c, s.folder), `Another kind of work? ${S('agents.mjs')} cast ${rel(s.folder)} --format <name> sets it (no name: the list).`); }
   L.push(...asking(s, k));
   { // Megamind: what went wrong before at this stage and with this style or voice, with its fix and the check that catches it (guides/megamind.md)
     let M = ['- Nothing yet: Megamind starts small and grows with every check, watchdog note and maker OK.'];
@@ -538,7 +569,7 @@ if (cmd === 'gate') {
   const SK = STOPS[k] || [`Your OK on the ${k} stage`, `Is this right: ${ok}?`]; // --every: a stop at every stage
   const files = proj(['files', d]).split(/\r?\n/), parts = (STOPS[k] ? since(k).filter(x => s.road.includes(x)) : [k]).map(x => { const [, nm, , o2] = agentOf(x), st = stage(x, rest[1]).stage, f2 = (files.find(l => l.startsWith(x.padEnd(9))) || '').slice(10).trim(); return `- ${x} (${nm}): ${o2}${f2 ? '\n    files: ' + f2 : ''}\n    automatic check: ${st.state}${st.note ? ' (' + st.note + ')' : ''}`; });
   let waiting = ''; if (k === 'package') try { const B = await import('./brain-store.js'); if (B.sqliteOk()) { const L = B.lessons(await B.open(), 'proposed'); if (L.length) waiting = '\n\nNew lessons waiting (yes or no to each):\n' + L.map(l => `- "${l.text}"`).join('\n'); } } catch {}
-  const skipped = Object.entries(s.skipped || {}), roadLine = k === 'light' ? `\n\nThe road for this video: ${s.road.join(' > ')}${skipped.length ? `\nLeft out: ${skipped.map(([x, w]) => x + ' (' + w + ')').join('; ')}` : ''}. Say if a stage should be added or dropped.` : '';
+  const skipped = Object.entries(s.skipped || {}), roadLine = k === 'light' ? `\n\nThe road for this video: ${s.road.join(' > ')}${skipped.length ? `\nLeft out: ${skipped.map(([x, w]) => x + ' (' + w + ')').join('; ')}` : ''}. Say if a stage should be added or dropped.${(c => '\n' + [castLine(c), ...castGaps(c)].join('\n'))(castNow(s, k))}` : '';
   console.log(`YOUR OK NEEDED: ${SK[0]}.\n${SK[1]}${roadLine}\n\nWhat was made since the last stop:\n${parts.join('\n')}${waiting}\n\nReply yes, or no and say what to change (and which part). Nothing moves on until you answer.\n\n(For the agent, not the maker: yes = ${S('agents.mjs')} gate ${k} ${rest[1] || ''} --approve; no = ${S('agents.mjs')} gate <the part> ${rest[1] || ''} --redo "their words", which reopens that part and everything after it.)`);
   process.exit(0);
 }
@@ -568,7 +599,7 @@ if (cmd === 'write') {
 
 if (cmd === 'show') { const f = progressPage(rest[0]); console.log(`Wrote ${f}\nOpen it in a browser: it refreshes itself, and every "agents.mjs go" rewrites it.`); process.exit(0); }
 
-console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, write, show`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: list, go, run, brief, gate, cast, uncalled, write, show`); process.exit(1);
 
 // The live progress page: where the road stands, what waits for the maker, and the newest pictures, in one page that reloads itself.
 function progressPage(dir) {

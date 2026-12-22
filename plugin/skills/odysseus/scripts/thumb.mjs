@@ -3,11 +3,13 @@
 //   node scripts/thumb.mjs --pic frame.jpg --text "Most people|rinse rice|*WRONG*" --look yellow-box <folder>
 //   [--for youtube,vertical] [--pic2 b.jpg] [--focus 70,40] [--point 62,40] [--accent "#FFD400"] [--font brand.ttf] [--title "the video title"]
 // Lines are split by |. *words* are the accent: a box, a colour or the big number, by look.
-// Writes youtube.jpg (1280x720), vertical.jpg (1080x1920, for Shorts, Reels, TikTok and Facebook) and check.jpg.
+// Writes youtube.jpg (1280x720), vertical.jpg (1080x1920, for Shorts, Reels, TikTok and Facebook), check.jpg and thumb.json (where each
+// line of words is and how big, by the picture's hash: the package gate measures from it whether a phone shows them, roles.mjs).
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { open, temp } from './browser.mjs';
 
@@ -136,7 +138,7 @@ window.film={seconds:1,ready:document.fonts.ready.then(()=>Promise.all([...docum
 
 const kinds = (a.for || 'youtube,vertical').split(',').map(s => s.trim()).filter(k => ZONE[k]);
 const SZ = { youtube: [1280, 720], vertical: [1080, 1920] };
-const made = {}, sizes = {};
+const made = {}, sizes = {}, notes = [];
 for (const k of kinds) {
   const [W, H] = SZ[k], dir = temp(), f = path.join(dir, 'thumb.html');
   fs.writeFileSync(f, page(k, W, H));
@@ -146,9 +148,13 @@ for (const k of kinds) {
     sizes[k] = await b.run('[...document.querySelectorAll(".fit")].map(f=>+f.dataset.size)');
     made[k] = path.join(out, k + '.jpg');
     fs.writeFileSync(made[k], await b.shot());
+    const words = await b.run('[...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.tagName)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>{const r=document.createRange();r.selectNodeContents(e);const q=r.getBoundingClientRect();return{text:e.textContent.trim(),size:Math.round(parseFloat(getComputedStyle(e).fontSize)),x:Math.round(q.x),y:Math.round(q.y),w:Math.round(q.width),h:Math.round(q.height)}})');
+    notes.push({ file: k + '.jpg', width: W, height: H, sha256: createHash('sha256').update(fs.readFileSync(made[k])).digest('hex'), words });
     fs.writeFileSync(path.join(out, k + '.html'), fs.readFileSync(f, 'utf8'));
   } finally { await b.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 }
+
+fs.writeFileSync(path.join(out, 'thumb.json'), JSON.stringify({ look, pictures: notes }, null, 2) + '\n');
 
 // the test sheet: how people really see it
 const ins = [], parts = [];

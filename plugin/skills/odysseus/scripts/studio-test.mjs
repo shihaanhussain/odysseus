@@ -33,6 +33,8 @@ const run = (script, args, status = 0, env = {}) => {
 const make = title => run('project', ['new', title, '--in', temp]).match(/^Made (.+)$/m)[1];
 const ff = (...args) => { const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], { maxBuffer: 64 * 1024 * 1024 }); assert.equal(r.status, 0, String(r.stderr)); return r.stdout; };
 const sha256 = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const castSay = text => text.split('\n').find(l => l.startsWith('Cast for ')) + ' ' + text.split('\n').find(l => l.startsWith('Their agent files'));
+const thumbFor = (at, out) => { ff('-f', 'lavfi', '-i', 'color=c=0x203040:s=720x1280', '-frames:v', '1', path.join(at, 'frame.png')); run('thumb', ['--pic', path.join(at, 'frame.png'), '--text', 'Who|*DID IT?*', '--look', 'yellow-box', '--for', 'vertical', path.join(at, out)]); }; // a real thumbnail, as every job for the internet has one
 const read0 = file => fs.readFileSync(file, 'utf8');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const sealed = file => { const { digest, ...data } = json(file); assert.equal(createHash('sha256').update(JSON.stringify(data)).digest('hex'), digest, file); return data; };
@@ -59,7 +61,7 @@ const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut
 
 // ---- the crew called only when a job needs it (roles.mjs), each on the real gate of a made-up project: the planted fault is refused in plain
 // words, the good case goes through and is locked, and the run log says why each role was or was not called. --roles-only runs just this.
-if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only')) {
+if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only') && !process.argv.includes('--cast-only')) {
   const t = make('Called crew'), T = f => path.join(t, f), put = (f, text) => { fs.mkdirSync(path.dirname(T(f)), { recursive: true }); fs.writeFileSync(T(f), text); };
   const pj0 = json(T('project.json')), set = change => fs.writeFileSync(T('project.json'), JSON.stringify({ ...json(T('project.json')), ...change }));
   const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
@@ -211,6 +213,7 @@ if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only
   fs.rmSync(T('.agents'), { recursive: true }); fs.rmSync(T('out'), { recursive: true }); fs.rmSync(T('brief.md'));
 
   // Themis: a release with one failing row is refused by name; with every row passing it is locked. The rows are read again, never taken on the word of an old yes
+  thumbFor(t, 'out/thumb'); put('title.txt', 'Who put out the lamp?\n'); // a Short has both, or Themis names them too
   const road = run('project', ['status', t, '--json']), stages = JSON.parse(road).stages.map(s => s.k), before = stages.slice(0, stages.indexOf('publish'));
   set({ approved: Object.fromEntries(before.map(k => [k, '2026-12-01'])), done: Object.fromEntries(before.map(k => [k, '2026-12-01'])) });
   const release = () => { const lines = [], was = console.log; console.log = (...x) => lines.push(x.join(' ')); return callCrew(t, { k: 'publish', state: 'todo' }, 'gate', { rows: () => before.map(k => ({ k, state: k === 'rights' && broken ? 'started' : 'done', note: k === 'rights' && broken ? '1 of 3 files are not on the rights sheet' : '' })) }).then(() => lines.join('\n'), e => e.message).finally(() => { console.log = was; }); };
@@ -228,7 +231,7 @@ if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only
   const s = make('Short road'), put2 = (f, text) => { fs.mkdirSync(path.dirname(path.join(s, f)), { recursive: true }); fs.writeFileSync(path.join(s, f), text); };
   run('project', ['road', s, '--skip', stages.filter(k => !['purpose', 'camera', 'light', 'package', 'publish'].includes(k)).join(','), '--why', 'bench: a short road']);
   let b = read0(path.join(s, 'brief.md')); for (const [k, v] of Object.entries({ Who: 'people who like the sea', Where: 'YouTube Shorts', 'After watching they will': 'follow', 'Length and shape': '10 seconds, 9:16', 'What we already have': 'nothing' })) b = b.replace(new RegExp('(\\*\\*' + k + ':\\*\\*)[^\\n]*'), '$1 ' + v);
-  put2('brief.md', b); put2('lights.md', '## 1 the tower\nMoonlight from the left.\n'); put2('out/thumb.jpg', 'x');
+  put2('brief.md', b); put2('lights.md', '## 1 the tower\nMoonlight from the left.\n'); run('project', ['pick', 'title', 'Who put out the lamp?', s]); thumbFor(s, 'out/thumb'); fs.copyFileSync(path.join(s, 'out/thumb/vertical.jpg'), path.join(s, 'out/thumb.jpg'));
   put2('script.txt', '[1 the tower]\nHEAR: The lamp went dark.\nSHOT: wide shot, eye level, 35 mm, still, tripod, the tower against the sea\nHEAR: The boats came home.\nSHOT: medium shot, eye level, 50 mm, slow push in, the boats at the quay\n');
   r = ask('gate', 'publish', s);
   assert.match(r.text, /Themis: \d+ of \d+ rows pass \(purpose, camera, light, package, Solon, .*Athena needs a delivered movie/s, r.text);
@@ -240,6 +243,133 @@ if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only
   fs.writeFileSync(T('project.json'), JSON.stringify(pj0));
 }
 if (process.argv.includes('--roles-only')) process.exit(0);
+
+// ---- who is called when: the crew table (TABLE in roles.mjs), the cast made from it, and the second half of the crew, each on the real gate of a
+// made-up project of its own kind. --cast-only runs just this.
+if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only') && !process.argv.includes('--roles-only')) {
+  const { TABLE, REVIEWERS, checkTable, castOf, uncalled } = await import('./roles.mjs');
+  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
+  const ok = k => console.log('PASS + FAULT ' + k), good = 'HEAR: The lamp in the tower went dark at midnight.\nSHOT: the tower, wide\nHEAR: Nobody ever lit it again.\n';
+  const job = (title, format) => { const d = make(title), at = f => path.join(d, f); if (format) ask('cast', d, '--format', format);
+    return { d, at, put: (f, text) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), text); }, dir: f => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); return at(f); }, gate: k => ask('gate', k, d),
+      locked: f => sealed(at('studio/' + f + '.json')), has: f => fs.existsSync(at('studio/' + f + '.json')), log: who => read0(at('studio/run.log')).split('\n').filter(l => l.split(' ')[1] === who).at(-1) || '',
+      set: change => fs.writeFileSync(at('project.json'), JSON.stringify({ ...json(at('project.json')), ...change })) }; };
+  const refused = (r, re) => { assert.equal(r.code, 2, r.text.slice(-900)); assert.match(r.text, re); };
+
+  // the table: whole as it stands; a format that lost somebody it needs is named, whoever it is; every format keeps its reviewers
+  checkTable(TABLE, k => Object.hasOwn(rows, k));
+  const without = (f, k) => ({ ...TABLE, [f]: { ...TABLE[f], crew: TABLE[f].crew.filter(x => x !== k) } });
+  for (const [f, k, name] of [['audiobook', 'calliope', 'Calliope'], ['short', 'zeuxis', 'Zeuxis'], ['short', 'package', 'the package agent'], ['yt-long', 'edit', 'the edit agent'], ['podcast', 'voice', 'the voice agent'], ['book', 'callimachus', 'Callimachus'], ['game-web', 'agon', 'Agon'], ['reel', 'chloris', 'the chloris agent']])
+    assert.throws(() => checkTable(without(f, k)), new RegExp(TABLE[f].name + ' \\(' + f + '\\) has lost ' + name));
+  assert.throws(() => checkTable({ ...TABLE, short: { ...TABLE.short, crew: [...TABLE.short.crew, 'nobody'] } }, k => Object.hasOwn(rows, k)), /asks for "nobody", and there is no such agent/);
+  const s1 = job('Plain short'), road = JSON.parse(run('project', ['stage', 'purpose', s1.d])).road, all = [...new Set([...road, 'finance', 'crew', 'locations', 'schedule', 'deliver', 'watchdog', 'critic', 'ghost'])];
+  for (const [k, r] of Object.entries(TABLE)) { // no format ever goes out without somebody its row asks for, reviewers included
+    const c = castOf(s1.d, { format: k, for: 'shorts' }, { stages: all, road: all, crafts: ['director', 'showrunner', 'safety', 'performance', 'stunts', 'costume', 'makeup', 'vfx', 'score', 'voice', 'choreography', 'song'].map(x => [x, 'board', false]), name: x => x });
+    assert.deepEqual(r.crew.filter(x => !c.in[x] && !(['voice', 'echo', 'melampus'].includes(x) && !r.has.includes('spoken'))), [], k); assert.ok(REVIEWERS.every(x => c.in[x]), k); if (c.online) assert.ok(c.in.zeuxis && c.in.dike && c.in.package, k); }
+
+  // the good case: a plain short video has the roles it needs and nobody else; a feature film loads more; the producer's road makes it smaller
+  s1.put('script.txt', '# notes for the writer, WHO: is who is on screen\nSEE: a lamp in a tower goes dark\n'); let r = ask('go', s1.d); assert.match(r.text, /Cast for a YouTube Short \(read from made for shorts\): \d+ agents loaded, \d+ checks at the gates, 7 reviewers; \d+ of \d+ stay out\. The biggest job in the table \(Feature film\) loads \d+ agents\./);
+  let c1 = s1.locked('cast'); const names = kind => Object.keys(c1.in).filter(k => c1.in[k].kind === kind).sort();
+  assert.deepEqual(names('check'), ['aristarchus', 'chloris', 'dike', 'molpe', 'rhadamanthus', 'thelxiepeia', 'zeuxis']); assert.deepEqual(names('reviewer'), [...REVIEWERS].sort());
+  for (const k of ['costume', 'makeup', 'stunts', 'voice', 'showrunner', 'calliope', 'agon', 'thespis', 'finance']) assert.ok(c1.out[k]?.why, k + ' is out, with its reason');
+  assert.match(s1.log('Agamemnon') + read0(s1.at('studio/run.log')), /Agamemnon run studio\/cast\.json [0-9a-f]{64} "cast for YouTube Short, in: .*Zeuxis \(zeuxis: a YouTube Short needs it\).*; out: .*Calliope \(calliope\)/);
+  const before = c1.counts.agents, trim = ask('brief', 'purpose', s1.d).text.match(/## Who is called[\s\S]*?road \S+ --skip (\S+) --why "([^"]+)"/); assert.ok(trim, 'the producer is not shown what the job can do without');
+  run('project', ['road', s1.d, '--skip', trim[1], '--why', trim[2]]); r = ask('cast', s1.d); c1 = s1.locked('cast'); assert.ok(c1.counts.agents <= before - 7, before + ' to ' + c1.counts.agents); assert.deepEqual(c1.missing, []);
+  const size = r.text.match(/about (\d+) tokens for these \d+, about (\d+) for all/); assert.ok(Number(size[1]) < Number(size[2]) * 0.7, r.text.slice(-400)); console.log('Small job: ' + castSay(r.text));
+  const big = job('Big film', 'film-feature'); run('project', ['road', big.d, '--add', 'finance,crew,locations,schedule,deliver']); r = ask('cast', big.d); assert.ok(big.locked('cast').counts.agents >= c1.counts.agents * 2); assert.deepEqual(big.locked('cast').missing, []); console.log('Big job: ' + castSay(r.text));
+  // a needed stage taken off the road is said out loud, on every run and to the maker
+  run('project', ['road', s1.d, '--skip', 'sound', '--why', 'no time']); assert.match(ask('go', s1.d).text, /The table says a YouTube Short needs sound designer \(sound\), and it is not there: left out on the road: no time/); run('project', ['road', s1.d, '--back', 'sound']);
+  s1.put('script.txt', good); ask('go', s1.d); c1 = s1.locked('cast'); assert.ok(c1.in.voice && c1.in.echo && c1.in.melampus, 'somebody speaks, and nobody directs the voice');
+  { const f = s1.at('studio/cast.json'), was = read0(f); fs.writeFileSync(f, was.replace('"online": true', '"online": false')); refused(ask('go', s1.d), /Agamemnon output changed outside the workflow/); fs.writeFileSync(f, was); }
+
+  // the same faults in a copy of the skill, on the normal road: a role dropped from the table, a role no gate calls, a check nobody calls
+  { const copy = path.join(temp, 'broken table'), at = f => path.join(copy, 'scripts', f), skill = path.join(import.meta.dirname, '..'); for (const f of ['scripts', 'guides']) fs.cpSync(path.join(skill, f), path.join(copy, f), { recursive: true }); for (const f of fs.readdirSync(skill).filter(f => f.endsWith('.json'))) fs.copyFileSync(path.join(skill, f), path.join(copy, f));
+    const src = read0(at('roles.mjs')), go = (...a) => { const x = spawnSync(process.execPath, [at('agents.mjs'), ...a], { cwd: temp, encoding: 'utf8', maxBuffer: 2 ** 26 }); return { code: x.status, text: x.stdout + x.stderr }; };
+    const change = (a, b) => { assert.ok(src.includes(a), a); fs.writeFileSync(at('roles.mjs'), src.replace(a, b)); };
+    change("NET = ' measure zeuxis dike'", "NET = ' measure dike'"); refused(go('go', s1.d), /YouTube Short \(short\) has lost Zeuxis, and it cannot do without: it goes on the internet[\s\S]*Nothing was cast/);
+    change("lysias: ['finish'], ", ''); refused(go('coverage'), /Lysias has a rule card and no gate calls it/); fs.writeFileSync(at('roles.mjs'), src);
+    fs.writeFileSync(at('plantcheck.mjs'), '// node scripts/plantcheck.mjs film.mp4 : refuses a film with no ending (exit 2)\nprocess.exit(2);\n');
+    assert.match(go('uncalled').text, /\n- plantcheck\.mjs\n/); assert.ok(!uncalled(path.join(copy, 'scripts')).includes('voicestuck.mjs')); fs.writeFileSync(at('roles.mjs'), src.replaceAll('voicestuck.mjs', 'elsewhere.mjs')); assert.ok(uncalled(path.join(copy, 'scripts')).includes('voicestuck.mjs'));
+    fs.rmSync(copy, { recursive: true, force: true }); }
+
+  // Prometheus: a format with no row stops at its first gate; the nearest one goes through
+  { const j = job('New kind'); j.set({ format: 'smell-film' }); refused(j.gate('purpose'), /Prometheus: "smell-film" is a format the crew table does not know/); assert.match(j.log('Prometheus'), /refused/);
+    refused(ask('cast', j.d, '--format', 'smell-film'), /has no row in the crew table/); assert.equal(ask('cast', j.d, '--format', 'story').code, 0); assert.doesNotMatch(j.gate('purpose').text, /Prometheus/); ok('prometheus'); }
+
+  // a voice made of syllables that never repeat; pauses: how much of every 3 s is silence; stuck: one syllable held from 2 s
+  const voice = (file, { seconds = 24, pause = 0.8, stuck = false, soft = 0 } = {}) => { const SR = 16000, n = SR * seconds, b = Buffer.alloc(44 + n * 2); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    let f = [], len = 0, from = 0; for (let i = 0; i < n; i++) { const t = i / SR; if (!(stuck && t > 2 && t < 4) && t >= from + len) { from = t; len = 0.06 + rnd() * 0.05; f = [110 + rnd() * 90, 300 + rnd() * 600, 1000 + rnd() * 1500, 2600 + rnd() * 2500, rnd(), rnd(), rnd()]; }
+      const u = Math.min(1, (t - from) / len), glide = stuck && t > 2 && t < 4 ? 1 : 1 + 0.9 * u, env = stuck && t > 2 && t < 4 ? 1 : Math.sin(Math.PI * u), quiet = t % 3 > 3 - pause ? 0 : soft && Math.floor(t / 6) % 2 ? 1 - soft : 1;
+      const v = 0.4 * Math.sin(2 * Math.PI * f[0] * t) + f[4] * 0.3 * Math.sin(2 * Math.PI * f[1] * glide * t) + f[5] * 0.25 * Math.sin(2 * Math.PI * f[2] * glide * t) + f[6] * 0.2 * Math.sin(2 * Math.PI * f[3] * t); b.writeInt16LE(Math.round(20000 * v * env * quiet * 0.8), 44 + i * 2); }
+    fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, b); };
+
+  // Calliope: a told story beside the telling the maker loves
+  { const j = job('Told story', 'audiobook'); refused(j.gate('sound'), /Calliope: no telling to hear yet/); voice(j.at('sound/voice.wav'), { soft: 0.6 }); refused(j.gate('sound'), /Calliope: no sound reference/);
+    voice(j.at('sound/reference.wav'), { pause: 0.9, soft: 0.6 }); assert.match(j.gate('sound').text, /Calliope: sound\/voice\.wav keeps the shape of sound\/reference\.wav: silence \d+%/); assert.ok(j.locked('telling').reference.pauses > 10); assert.match(j.log('Calliope'), /studio\/telling\.json [0-9a-f]{64}/);
+    voice(j.at('sound/voice.wav'), { pause: 0 }); refused(j.gate('sound'), /Calliope: sound\/voice\.wav is \d+% silence and the reference is \d+%: the telling rushes/); assert.doesNotMatch(s1.gate('sound').text, /Calliope/); ok('calliope'); }
+
+  // Echo: a syllable that sticks. Thamyris: a song that came in after the rights stage
+  { const j = job('Stuck voice'); voice(j.at('sound/voice.wav'), { stuck: true }); refused(j.gate('sound'), /Echo: sound\/voice\.wav has \d+ faults? a listener hears as a stuck voice: .*(FROZEN|STUTTER)\s+[23]\.\d/); voice(j.at('sound/voice.wav')); assert.match(j.gate('sound').text, /Echo: 1 voice take with no frozen or repeated syllable/); assert.equal(j.locked('dialogue').takes[0], 'sound/voice.wav'); ok('echo');
+    assert.match(j.log('Thamyris'), /not called: no music file/); lav(TONE.music, '-t', '2', j.at('sound/music.wav')); refused(j.gate('sound'), /Thamyris: sound\/music\.wav has no row on the rights sheet/);
+    const sheet = lic => '# Rights\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| music.wav | music | https://example.org/bed | ' + lic + ' | page saved 2026-12-01 | - |\n'; j.put('rights.md', sheet('-')); refused(j.gate('sound'), /its row in rights\.md has no licence/); j.put('rights.md', sheet('CC0')); assert.match(j.gate('sound').text, /Thamyris: sound\/music\.wav \(CC0\), each on the rights sheet/); assert.equal(j.locked('music').music.length, 1); ok('thamyris'); }
+
+  // Callimachus: a chapter as a PDF, its font inside or not, one page size or two
+  { const j = job('Lamp book', 'book'), pdf = ({ font = true, second = '0 0 419.5 595.3' } = {}) => ['%PDF-1.4', '1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj', '2 0 obj <</Type /Pages /Kids [3 0 R 4 0 R] /Count 2>> endobj', '3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 419.5 595.3] /Resources <</Font <</F1 5 0 R>>>>>> endobj', '4 0 obj <</Type /Page /Parent 2 0 R /MediaBox [' + second + ']>> endobj',
+      '5 0 obj <</Type /Font /Subtype /TrueType /BaseFont /Garland /FontDescriptor 6 0 R>> endobj', '6 0 obj <</Type /FontDescriptor /FontName /Garland /Flags 32' + (font ? ' /FontFile2 7 0 R' : '') + '>> endobj', '%%EOF', ''].join('\n');
+    refused(j.gate('finish'), /Callimachus: no laid-out chapter in out\//); j.put('out/chapter-1.pdf', pdf({ font: false })); refused(j.gate('finish'), /Callimachus: out\/chapter-1\.pdf does not carry its own letters \(Garland\)/);
+    j.put('out/chapter-1.pdf', pdf({ second: '0 0 612 792' })); refused(j.gate('finish'), /has pages of 2 sizes \(148 x 210, 216 x 279 mm\)/); j.put('out/chapter-1.pdf', pdf()); assert.match(j.gate('finish').text, /Callimachus: out\/chapter-1\.pdf: 2 pages of 148 x 210 mm, every font inside/); assert.equal(j.locked('book').books[0].pages, 2); ok('callimachus'); }
+
+  // Mnemosyne: a restored clip that freezes where the original moved, and one that lost pictures
+  { const j = job('Old reel', 'remaster'); refused(j.gate('make'), /Mnemosyne: no original to hold the restoration to/); const o = j.dir('restore/original/harbour.mp4'), mine = j.at('restore/harbour.mp4'); lav('testsrc2=size=320x240:rate=25', '-t', '3', '-vf', 'noise=alls=18:allf=t', '-pix_fmt', 'yuv420p', o);
+    refused(j.gate('make'), /restore\/original\/harbour\.mp4 has no restored clip beside it/); ff('-i', o, '-vf', 'hqdn3d=4,select=not(between(n\\,30\\,45)),fps=25', '-pix_fmt', 'yuv420p', '-t', '2', mine); refused(j.gate('make'), /restore\/harbour\.mp4 has \d+ frames .* the original 75/);
+    ff('-i', o, '-vf', "hqdn3d=4,loop=loop=11:size=1:start=30,select='not(between(n,42,52))',setpts=N/25/TB", '-frames:v', '75', '-pix_fmt', 'yuv420p', mine); refused(j.gate('make'), /restore\/harbour\.mp4 has faults the original did not have: (FREEZE|DUP|JITTER)/);
+    run('clipfix', ['denoise', o, '--amount', '4', '--out', mine]); assert.match(j.gate('make').text, /Mnemosyne: restore\/harbour\.mp4 keeps all 75 frames of its original/); assert.equal(j.locked('restored').clips[0].frames, 75); ok('mnemosyne'); }
+
+  // Thespis: the run sheet of a play
+  { const j = job('Lamp play', 'stage-play'), H = '| Cue | Time | Who | Moves | Light | Sound | Props |\n|---|---|---|---|---|---|---|\n', a = '| 1 | 0:00 | Mara | enters left | dawn, slow | gulls | lamp |\n', b = '| 2 | 1:30 | Oren | enters right, stops | none | door | none |\n';
+    j.put('script.txt', good + 'WHO: Mara, Oren\n'); refused(j.gate('light'), /Thespis: no run sheet/); j.put('runsheet.md', H + a + b.replace('door', '')); refused(j.gate('light'), /Thespis: cue 2 has no sound\. Fill it, or write none/); j.put('runsheet.md', H + a); refused(j.gate('light'), /Oren is in the script \(WHO:\) and on no cue/);
+    j.put('runsheet.md', H + b + a); refused(j.gate('light'), /cue 1 at 0:00 comes after a later one/); j.put('runsheet.md', H + a + b); assert.match(j.gate('light').text, /Thespis: 2 cues in order/); assert.deepEqual(j.locked('runsheet').cast, ['Mara', 'Oren']); ok('thespis'); }
+
+  // Talthybius: a test stream that dropped five frames
+  { const j = job('Lamp live', 'livestream'); j.put('runsheet.md', '| Cue | Time | Source | Sound | Backup |\n|---|---|---|---|---|\n| 1 | 0:00 | camera 1 | host mic | holding card |\n| 2 | 5:00 | clip | clip | camera 1 |\n'); refused(j.gate('finish'), /Talthybius: no test stream on record/);
+    const t = j.dir('live/test.mp4'), line = (...vf) => lav('testsrc2=size=160x90:rate=30', '-t', '32', ...vf, '-pix_fmt', 'yuv420p', t); line('-vf', 'select=not(between(n\\,300\\,304))', '-fps_mode', 'vfr'); refused(j.gate('finish'), /Talthybius: live\/test\.mp4 dropped 5 frames \(first at 10\.0 s\)/); line(); assert.match(j.gate('finish').text, /a test stream of 32 s, 960 frames, none dropped/); assert.equal(j.locked('live').test.frames, 960); ok('talthybius'); }
+
+  // Agon: a game whose key does nothing
+  { const j = job('Lamp game', 'game-web'), page = step => '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lamp</title><body style="margin:0"><canvas width="300" height="300"></canvas><script>let x=0;addEventListener("keydown",e=>{if(e.key==="ArrowRight")x+=' + step + '});window.film={seconds:1,ready:Promise.resolve(),draw(){}};window.play={state(){return{x}}}</script>';
+    refused(j.gate('make'), /Agon: no game to play/); run('play', ['brief', j.d, '--title', 'Lamp', '--genre', 'walk', '--goal', 'reach the tower', '--controls', 'arrows', '--lose', 'none']); j.put('game/brief.md', '# Lamp\n\n- [ ] The keeper walks right | keys: ArrowRight x5 | expect: s.x > s0.x\n');
+    j.put('game/index.html', page(0)); refused(j.gate('make'), /Agon: the game does not do what it promises, 1\/2 built: BROKEN The keeper walks right/); j.put('game/index.html', page(4)); assert.match(j.gate('make').text, /Agon: played with real keys: 2\/2 built/); assert.equal(j.locked('play').count, '2/2 built'); ok('agon'); }
+
+  // Apollo: a track too loud, and one made from an MP3
+  { const j = job('Lamp song', 'music-track'); refused(j.gate('finish'), /Apollo: no finished track in out\//); stems(j.d); mixdown(j.d); const mix = j.at('sound/mix.wav'), song = j.dir('out/lamp.wav'); ff('-i', mix, '-af', 'volume=8dB', '-ac', '2', song); refused(j.gate('finish'), /Apollo: out\/lamp\.wav does not meet the streaming level/);
+    ff('-i', mix, '-ac', '2', '-b:a', '320k', j.at('out/lamp.mp3')); fs.rmSync(song); refused(j.gate('finish'), /out\/lamp\.mp3 is mp3, already squeezed once/); fs.rmSync(j.at('out/lamp.mp3')); ff('-i', mix, '-ac', '2', song); assert.match(j.gate('finish').text, /Apollo: out\/lamp\.wav: -1[345](\.\d+)? LUFS, true peak -?\d/); assert.equal(j.locked('track').tracks.length, 1); ok('apollo'); }
+
+  // Antigone: cast and never asked, and somebody who said no. Arges: a coat that changes by itself
+  { const j = job('Two people'), people = x => '# Rights\n\n## People and voices\n\n| Who | In which shot | Consent | Where it is kept |\n|---|---|---|---|\n| Ana Reed | 1 | ' + x + ' | drive |\n'; j.put('crew.md', '| Role | Actor |\n|---|---|\n| Mara | Ana Reed |\n'); refused(j.gate('light'), /Antigone: Ana Reed is cast in crew\.md and has no row/);
+    j.put('rights.md', people('she said no')); refused(j.gate('light'), /Antigone: Ana Reed has not said yes \(rights\.md says "she said no"\)/); j.put('rights.md', people('yes, 2026-12-01')); assert.match(j.gate('light').text, /Antigone: 1 person on the sheet/); assert.equal(j.locked('consent').people[0].answer, 'yes'); ok('antigone');
+    const scene = (t, coat, note = 'none') => '## [' + t + '] the tower\nPlace: tower\nWho: Mara\nWears: ' + coat + '\nHolds: lamp\nLight from: left\nFaces: right\nTime of day: night\nNote: ' + note + '\n\n'; j.put('board/continuity.md', scene('0:00', 'red coat') + scene('0:05', 'blue coat')); refused(j.gate('board'), /Arges: board\/continuity\.md: .*wears "blue coat" after "red coat" with no Note/);
+    j.put('board/continuity.md', scene('0:00', 'red coat') + scene('0:05', 'blue coat', 'she changes behind the door')); assert.match(j.gate('board').text, /Arges: Continuity: 2 scenes, every change accounted for/); assert.equal(j.locked('continuity').ledger, 'board/continuity.md'); ok('arges'); }
+
+  // Lysias: a line nobody translated
+  { const j = job('Lamp abroad'), srt = b => '1\n00:00:00,000 --> 00:00:02,000\n' + b + '\n'; j.put('out/lamp.srt', srt('The lamp went dark.')); j.put('out/lamp.es.srt', srt('[TRANSLATE] The lamp went dark.')); refused(j.gate('finish'), /Lysias: out\/lamp\.es\.srt is not ready/); j.put('out/lamp.es.srt', srt('La luz se apagó.')); assert.match(j.gate('finish').text, /Lysias: out\/lamp\.es\.srt keeps every line and time of out\/lamp\.srt/); assert.equal(j.locked('languages').languages[0].language, 'es'); ok('lysias'); }
+
+  // Zeuxis and Dike at the package gate: no thumbnail, no title; words too small; words that melt into the picture; a picture nobody measured
+  { const j = job('Lamp thumb'), pic = (n, src) => { ff('-f', 'lavfi', '-i', src, '-frames:v', '1', j.at(n)); return j.at(n); }, thumb = (text, look, p, ...more) => { fs.rmSync(j.at('out'), { recursive: true, force: true }); run('thumb', ['--pic', p, '--text', text, '--look', look, '--for', 'vertical', ...more, j.at('out/thumb')]); }, dark = pic('dark.png', 'color=c=0x203040:s=720x1280'), white = pic('white.png', 'color=c=white:s=720x1280');
+    refused(j.gate('package'), /Zeuxis: no thumbnail in out\/, and everything that goes on the internet has one/); refused(j.gate('package'), /Dike: no title anywhere/);
+    thumb('Everybody who ever sailed past this harbour at night|remembers precisely where the old keeper left his lamp', 'yellow-box', dark); refused(j.gate('package'), /Zeuxis: out\/thumb\/vertical\.jpg cannot be read at phone size: its biggest words, .* are \d\.\d px high there/); assert.match(j.log('Zeuxis'), /refused/); assert.ok(!j.has('thumbs'));
+    thumb('Pale|words', 'question', white, '--accent', '#1b1b1b'); refused(j.gate('package'), /Zeuxis: .*hardly stands out from the picture behind it/);
+    j.put('title.txt', 'The lamp ' + 'that nobody ever lit again '.repeat(5)); refused(j.gate('package'), /Dike: title\.txt: YouTube Shorts: title is \d+ characters; the limit is 100/); j.put('title.txt', 'Who put out the lamp?\n');
+    thumb('Who|*DID IT?*', 'yellow-box', dark); r = j.gate('package'); assert.match(r.text, /Zeuxis: 1 thumbnail read at phone size: out\/thumb\/vertical\.jpg \(words \d+(\.\d)? px high, contrast \d+(\.\d)? to 1/, r.text.slice(-600)); assert.match(r.text, /Dike: there is a title \(title\.txt\)/); assert.ok(j.locked('thumbs').thumbs[0].contrast >= 3 && j.locked('platform').site === 'shorts');
+    fs.copyFileSync(dark, j.at('out/cover.png')); refused(j.gate('package'), /Zeuxis: out\/cover\.png was not made by thumb\.mjs|Zeuxis: out\/cover\.png cannot be read/); fs.rmSync(j.at('out/cover.png'));
+    // and the release: Themis names the thumbnail that is gone, or too small, and the version that was never checked
+    const film = j.at('out/shorts.mp4'), fine = (f, ...vf) => ff('-f', 'lavfi', '-i', 'testsrc2=size=270x480:rate=30', '-t', '3', ...vf, '-pix_fmt', 'yuv420p', f); fine(film); const release = () => { const lines = [], was = console.log; console.log = (...x) => lines.push(x.join(' ')); return callCrew(j.d, { k: 'publish', state: 'todo' }, 'gate', { rows: () => [] }).then(() => lines.join('\n'), e => e.message).finally(() => { console.log = was; }); };
+    j.put('script.txt', good); assert.match(await release(), /Themis: not released[\s\S]*- Melampus: somebody speaks in out\/shorts\.mp4 and there are no captions/); j.put('out/shorts.srt', '1\n00:00:00,000 --> 00:00:02,000\nThe lamp in the tower went dark at midnight.\n\n2\n00:00:02,000 --> 00:00:03,000\nNobody ever lit it again.\n');
+    let said = await release(); assert.match(said, /Themis: \d+ of \d+ rows pass/, said); assert.ok(j.locked('access').captions.length && j.locked('qc').films.length === 1); ok('melampus');
+    fine(j.at('out/tiktok.mp4'), '-vf', "drawbox=t=fill:c=white:enable='between(n,40,42)'"); said = await release(); assert.match(said, /- Rhadamanthus: out\/tiktok\.mp4 fails quality control/, said); fs.rmSync(j.at('out/tiktok.mp4')); ok('rhadamanthus');
+    fs.rmSync(j.at('out/thumb'), { recursive: true }); assert.match(await release(), /Themis: not released[\s\S]*- Zeuxis: no thumbnail in out\//); ok('zeuxis'); fs.rmSync(j.at('title.txt')); assert.match(await release(), /- Dike: no title anywhere/); ok('dike');
+    j.set({ format: 'film-short', for: 'cinema' }); assert.doesNotMatch(await release(), /Zeuxis: no thumbnail/); } // not for the internet: nobody asks for one
+}
+if (process.argv.includes('--cast-only')) process.exit(0);
 
 // ---- Chloris (colour), Thelxiepeia (mix), Molpe (master): three agents, three locked outputs, in order, at the normal finish gate.
 // Planted: no hero named, one shot off-grade, a grade signed by hand, a missing layer, music over the voice, a flat lifeless mix,
