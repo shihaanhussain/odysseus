@@ -5,7 +5,10 @@
 //     [--music-gain -16] [--duck 10] [--clean light|normal|off]
 // The voice is cleaned (low cut, light noise cut, de-ess, gentle compression), the music dips under the voice,
 // and the whole mix is set to the platform's loudness in two passes, with peaks kept under the limit.
+// The parts exactly as they are in the mix are saved beside it in sound/, for soundbed.mjs and voiceclear.mjs: music.wav, effects.wav,
+// mixed-voice.wav and mixed-room.wav. A file of yours under one of those names is kept as original-<name> first, and the output says so.
 import './oops.js'; // plain-English errors
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -62,6 +65,23 @@ if (!a.voice && !a.music) {
 if (!out) { console.error('Give the output file, for example mix.wav'); process.exit(1); }
 for (const k of ['voice', 'music', 'sfx', 'ambience']) if (a[k]) need(a[k]);
 
+// The stems this run will leave behind, and which of them the last run wrote (so that no file of the maker's is ever taken for one of ours).
+const home = path.basename(path.dirname(path.resolve(out))) === 'sound' ? path.dirname(path.resolve(out)) : path.join(path.dirname(path.resolve(out)), 'sound');
+const NAMES = { music: 'music.wav', sfx: 'effects.wav', voice: 'mixed-voice.wav', ambience: 'mixed-room.wav' };
+const book = path.join(home, 'mix-stems.json'), sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+let last = {}; try { last = JSON.parse(fs.readFileSync(book, 'utf8')) || {}; } catch {}
+const ours = k => { const f = path.join(home, NAMES[k]); return !!last[k]?.sha256 && fs.existsSync(f) && sha(f) === last[k].sha256; };
+const notes = [];
+for (const k of Object.keys(NAMES)) if (a[k]) {
+  // Mixing our own bed again would lower it twice: go back to the file it was made from.
+  const stem = Object.keys(NAMES).find(n => fs.existsSync(path.join(home, NAMES[n])) && fs.realpathSync(path.join(home, NAMES[n])) === fs.realpathSync(a[k]) && ours(n));
+  if (!stem) continue;
+  const from = path.resolve(home, last[stem].from || '');
+  if (!last[stem].from || !fs.existsSync(from)) { console.error(a[k] + ' is the part mix.mjs saved from the last mix, already lowered. Give the original file' + (last[stem].from ? ' (it was ' + from + ')' : '') + '.'); process.exit(1); }
+  notes.push('used ' + from + ' for --' + k + ': ' + a[k] + ' is the part saved from the last mix');
+  a[k] = from;
+}
+
 const ins = [], fc = [];
 let n = 0, mix = [];
 const clean = a.clean || 'normal';
@@ -73,34 +93,111 @@ if (a.voice) {
     'deesser=i=0.4', // harsh s sounds
     'acompressor=threshold=-20dB:ratio=3:attack=8:release=180:makeup=3' // even level
   ].join(',');
-  fc.push(`[${v}:a]aformat=sample_rates=48000:channel_layouts=stereo,${chain},asplit=2[vo][vk]`);
+  fc.push(`[${v}:a]aformat=sample_rates=48000:channel_layouts=stereo,${chain}${a.music ? ',asplit=2[vo][vk]' : '[vo]'}`);
   mix.push('[vo]');
 }
 if (a.music) {
   ins.push('-i', a.music); const m = n++;
   const g = a['music-gain'] ?? -16, duck = +(a.duck ?? 10);
-  fc.push(`[${m}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${g}dB[mu]`);
+  fc.push(`[${m}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${g}dB,asplit=2[mu][song]`); // the song before the duck, to write down what the duck did
   if (a.voice) {
     // the music dips by about --duck dB whenever the voice speaks, and comes back in the pauses
     const ratio = Math.max(2, Math.min(20, 1 + duck / 2));
     fc.push(`[mu][vk]sidechaincompress=threshold=0.02:ratio=${ratio}:attack=25:release=450:makeup=1[md]`);
     mix.push('[md]');
   } else mix.push('[mu]');
-} else if (a.voice) fc.push('[vk]anullsink');
+}
 for (const k of ['sfx', 'ambience']) if (a[k]) {
   ins.push('-i', a[k]); const s = n++;
   fc.push(`[${s}:a]aformat=sample_rates=48000:channel_layouts=stereo${k === 'ambience' ? ',volume=-10dB' : ''}[${k}]`);
   mix.push(`[${k}]`);
 }
+// Each part goes to the mix and, untouched, to a file of its own.
+const keys = ['voice', 'music', 'sfx', 'ambience'].filter(k => a[k]);
+mix.forEach((label, i) => fc.push(`${label}asplit=2[m${i}][s${i}]`));
+mix = mix.map((label, i) => `[m${i}]`);
 fc.push(`${mix.join('')}amix=inputs=${mix.length}:duration=longest:normalize=0[pre]`);
 
-const tmp = path.join(os.tmpdir(), 'mix-' + process.pid + '.wav');
-let r = ff(['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), '-map', '[pre]', '-ar', '48000', '-c:a', 'pcm_s24le', tmp]);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mix-')), raw = k => path.join(tmp, k + '.f32'), pre = path.join(tmp, 'pre.wav');
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+const RAW = ['-ar', '48000', '-ac', '2', '-c:a', 'pcm_f32le', '-f', 'f32le'];
+let r = ff(['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), '-map', '[pre]', '-ar', '48000', '-c:a', 'pcm_s24le', pre, ...keys.flatMap((k, i) => ['-map', `[s${i}]`, ...RAW, raw(k)]), ...(a.music ? ['-map', '[song]', ...RAW, raw('song')] : [])]);
 if (r.status) { console.error(r.stderr); process.exit(1); }
-const m = measure(tmp);
-r = ff(['-y', '-v', 'error', '-i', tmp, '-af', `loudnorm=I=${TI}:TP=${TP}:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', out]);
-fs.rmSync(tmp, { force: true });
+const m = measure(pre);
+r = ff(['-y', '-v', 'error', '-i', pre, '-filter_complex', `[0:a]loudnorm=I=${TI}:TP=${TP}:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,asplit=2[o][g]`, '-map', '[o]', '-ar', '48000', out, '-map', '[g]', ...RAW, raw('after'), '-map', '0:a', ...RAW, raw('before')]);
 if (r.status) { console.error(r.stderr); process.exit(1); }
 const f = measure(out);
+
+// loudnorm rides the level when one gain cannot reach the target, so the parts get the very same ride: its gain, read off every 10 ms from
+// the mix before and after it. That way they add up to the mix that is delivered. Read in pieces: a podcast may run for hours.
+const BLOCK = 480, SECOND = 48000 * 2;
+const floats = (fd, at, n) => { const b = Buffer.alloc(n * 4); fs.readSync(fd, b, 0, n * 4, at * 4); return new Float32Array(b.buffer, b.byteOffset, n); };
+const total = Math.floor(fs.statSync(raw('before')).size / 8) * 2, curve = [];
+{
+  const x = fs.openSync(raw('before')), y = fs.openSync(raw('after'));
+  let g = NaN;
+  for (let at = 0; at < total; at += SECOND) {
+    const n = Math.min(SECOND, total - at), p = floats(x, at, n), q = floats(y, at, n);
+    for (let i = 0; i < n; i += BLOCK * 2) {
+      let dot = 0, own = 0;
+      for (let k = i; k < Math.min(n, i + BLOCK * 2); k++) { dot += p[k] * q[k]; own += p[k] * p[k]; }
+      if (own / BLOCK > 1e-10 && dot > 0) g = dot / own; // through silence the last gain holds
+      curve.push(g);
+    }
+  }
+  fs.closeSync(x); fs.closeSync(y);
+  const first = curve.find(v => v > 0) || 1;
+  for (let i = 0; i < curve.length && !(curve[i] > 0); i++) curve[i] = first;
+}
+const levels = {}; // of each part as mixed, in dB, every 100 ms, both channels together
+const ridden = k => {
+  levels[k] = [];
+  const x = fs.openSync(raw(k)), y = fs.openSync(raw(k + '-as-mixed'), 'w');
+  for (let at = 0; at < total; at += SECOND) {
+    const p = floats(x, at, Math.min(SECOND, total - at));
+    for (let i = 0; i < p.length; i++) {
+      const c = Math.max(0, Math.min(curve.length - 1, ((at + i) >> 1) / BLOCK - 0.5)), j = Math.floor(c), w = c - j;
+      p[i] *= curve[j] * (1 - w) + curve[Math.min(j + 1, curve.length - 1)] * w;
+    }
+    fs.writeSync(y, Buffer.from(p.buffer, p.byteOffset, p.byteLength));
+    for (let i = 0; i < p.length; i += 9600) {
+      let e = 0; const to = Math.min(p.length, i + 9600);
+      for (let j = i; j < to; j += 2) e += ((p[j] + p[j + 1]) / 2) ** 2;
+      levels[k].push(+(10 * Math.log10(e / ((to - i) / 2) + 1e-14)).toFixed(1));
+    }
+  }
+  fs.closeSync(x); fs.closeSync(y);
+  return raw(k + '-as-mixed');
+};
+
+fs.mkdirSync(home, { recursive: true });
+const record = {};
+for (const [k, name] of Object.entries(NAMES)) {
+  const file = path.join(home, name), exists = fs.existsSync(file);
+  if (exists && ours(k)) { if (!a[k]) { fs.rmSync(file); notes.push('removed ' + file + ', a part of the last mix that is not in this one'); } }
+  else if (exists && a[k]) {
+    let kept = path.join(home, 'original-' + name);
+    for (let i = 2; fs.existsSync(kept); i++) kept = path.join(home, 'original-' + name.replace('.wav', '-' + i + '.wav'));
+    const given = Object.keys(NAMES).filter(x => a[x] && fs.realpathSync(a[x]) === fs.realpathSync(file));
+    fs.renameSync(file, kept);
+    for (const x of given) a[x] = kept;
+    notes.push('kept your own ' + file + ' as ' + kept);
+  }
+}
+for (const k of keys) {
+  const file = path.join(home, NAMES[k]);
+  r = ff(['-y', '-v', 'error', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', ridden(k), '-c:a', 'pcm_f32le', '-bitexact', file]);
+  if (r.status) { console.error(r.stderr); process.exit(1); }
+  record[k] = { file: NAMES[k], sha256: sha(file), from: path.relative(home, path.resolve(a[k])).replaceAll('\\', '/') };
+}
+// What the bed should be at every moment: the song's own level in this mix, and how far the voice ducked it (soundbed.mjs reads these).
+if (a.music) {
+  ridden('song');
+  record.music.undipped = levels.song;
+  record.music.duck = levels.song.map((v, i) => +Math.max(0, v - (levels.music[i] ?? -140)).toFixed(1));
+}
+fs.writeFileSync(book, JSON.stringify(record) + '\n');
 console.log(`wrote ${out}: ${(+f.input_i).toFixed(1)} LUFS, peak ${(+f.input_tp).toFixed(1)} dBTP (target ${TI} / ${TP} for ${plat})`);
+console.log('saved its parts as mixed in ' + home + ': ' + keys.map(k => NAMES[k]).join(', '));
+for (const x of notes) console.log(x);
 console.log(`Put it on the video: node scripts/finish.mjs picture.mp4 film.mp4 --audio ${out}   Then check: node scripts/mix.mjs --check film.mp4 --for ${plat}`);

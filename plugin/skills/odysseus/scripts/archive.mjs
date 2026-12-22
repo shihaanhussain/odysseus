@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Archive and reuse: pack a finished video, keep its reusable parts in a library, and turn it into the next videos. See guides/archive.md.
 //   node scripts/archive.mjs --pack <project folder>                         archive.json: files, sizes, checksums, picks, results, licences; lists heavy files (deletes nothing)
+//                                                                            and the sound's stems in out/stems/ (stems.mjs), so the film can be dubbed or re-cut in years to come
 //   node scripts/archive.mjs --backup <project folder> --to <second drive folder | rclone remote:path>   copies it off this drive and checks every file
 //   node scripts/archive.mjs --keep <file> --as character --name "Mara" [project folder] [--library <dir>]
 //   node scripts/archive.mjs --library [<dir>]
@@ -9,6 +10,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { checkStems, deliver } from './stems.mjs';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -22,6 +24,8 @@ const licenceFor = (d, name) => { const f = path.join(d, 'rights.md'); if (!fs.e
 
 if (o.pack) {
   const d = path.resolve(o.pack === true ? '.' : o.pack), p = project(d);
+  // the stems first, so they are in the list; stems already delivered for this same mix are kept
+  let stems; try { const s = path.join(d, 'out', 'stems', 'stems.json'), was = fs.existsSync(s) ? JSON.parse(fs.readFileSync(s, 'utf8')) : null; stems = was?.status === 'none' || (was && !p.silent && !fs.existsSync(path.join(d, 'sound', 'mix-stems.json')) && !checkStems(path.dirname(s)).length) ? was : deliver(d); } catch (e) { stems = { status: 'fault', faults: [e.message] }; }
   const fl = walk(d).filter(f => path.basename(f) !== 'archive.json').map(f => ({ file: path.relative(d, f).replace(/\\/g, '/'), bytes: fs.statSync(f).size }));
   for (const f of fl) f.sha256 = hash(path.join(d, f.file));
   const total = fl.reduce((a, f) => a + f.bytes, 0), out = fl.filter(f => f.file.startsWith('out/'));
@@ -29,7 +33,8 @@ if (o.pack) {
   if (!out.length) warn.push('no final export in out/');
   if (!fs.existsSync(path.join(d, 'rights.md'))) warn.push('no rights.md: the proof for a claim next year (rights.mjs --sheet)');
   if (!(p.results || []).length) warn.push('no results logged yet (project.mjs log), so the second brain cannot learn from this video');
-  const a = { title: p.title, packed: new Date().toISOString().slice(0, 10), picks: p.picks || {}, results: p.results || [], total_bytes: total, files: fl };
+  const why = [...(stems.faults || []), ...(stems.status === 'lossy' ? stems.lossy : [])]; if (why.length) warn.push('the stems are not delivered: ' + why.join('; ') + ` (node scripts/stems.mjs deliver ${d})`); else if (stems.said) warn.push(`stems: ${stems.status === 'none' ? 'none' : 'from a lossy source, never to be sold as lossless'}, in the maker's words: "${stems.said}"`); if (stems.unheard?.length) warn.push('stems, not checked: ' + stems.unheard.join('; '));
+  const a = { stems: { status: stems.status, ...(why.length ? { why } : {}), ...(stems.said ? { said: stems.said } : {}) }, title: p.title, packed: new Date().toISOString().slice(0, 10), picks: p.picks || {}, results: p.results || [], total_bytes: total, files: fl };
   fs.writeFileSync(path.join(d, 'archive.json'), JSON.stringify(a, null, 1) + '\n');
   console.log(`wrote ${path.join(d, 'archive.json')}: ${fl.length} files, ${mb(total)}, ${out.length} in out/`);
   const heavy = fl.filter(f => !f.file.startsWith('out/')).sort((x, y) => y.bytes - x.bytes).slice(0, 8).filter(f => f.bytes > 20 * 1048576);

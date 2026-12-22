@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -136,6 +137,8 @@ if (o.sheet) {
 if (o.check) {
   const kind = o.check; if (!SHEETS[kind]) { console.error('Sheets: ' + Object.keys(SHEETS).join(', ')); process.exit(1); }
   const r = check(kind, path.resolve(pos[0] || '.'));
+  // what the sheet promises a cinema or a buyer is held against the files (masters.mjs claims)
+  if (kind === 'deliver' && r.status !== 1) { const c = spawnSync(process.execPath, [fileURLToPath(new URL('./masters.mjs', import.meta.url)), 'claims', path.resolve(pos[0] || '.')], { encoding: 'utf8' }); if (c.status) { r.problems.push(...((c.stdout || '') + (c.stderr || '')).split('\n').filter(l => l.trim() && !/^Claims: FAIL/.test(l)).map(l => l.replace(/^- /, ''))); r.status = 2; } }
   console.log(r.status === 0 ? `${SHEETS[kind][0]}: ${r.rows} rows, 0 problems.` : r.problems.map(p => '- ' + p).join('\n') + (r.status === 2 ? `\n${r.problems.length} problems in ${SHEETS[kind][0]}.` : ''));
   process.exit(r.status);
 }

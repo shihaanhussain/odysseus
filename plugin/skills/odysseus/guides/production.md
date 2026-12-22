@@ -41,7 +41,7 @@ Each stage has a sheet to fill in and a check. `node scripts/shoot.mjs --sheet <
 
 ## Cinemas and festivals
 
-`node scripts/shoot.mjs --dcp master.mp4` checks the master against a 2K cinema package: 24 fps (or 25, 48), 1998x1080 flat or 2048x858 scope, 48 kHz sound. Make the package itself with DCP-o-matic (free, open source), play it in its player, and test it on a real projector before a festival.
+`node scripts/shoot.mjs --dcp master.mp4` checks the master against a 2K cinema package: 24 fps (or 25, 48), 1998x1080 flat or 2048x858 scope, 48 kHz sound. Then `node scripts/masters.mjs dcp master.mov --title "Name" --type SHR` makes the package through DCP-o-matic (free, open source, installed once). Play it in its player, and test it on a real projector before a festival. For a buyer or a dub, send the stems too (guides/sound.md, "Stems").
 
 The press kit: a one-line logline, a short and a long synopsis, a director's statement, the cast and crew list, five stills, a poster, the trailer link and a contact. Read `guides/promote.md` for where each version goes.
 

@@ -683,7 +683,7 @@
     "balance: levels per scene, the voice clear on a phone speaker",
     "carve: the 1 to 4 kHz pocket in the music under the voice; duck where needed",
     "pan and space: sides from the picture, one weight layer centred",
-    "check: soundcheck.mjs bed under the voice 12 to 26 dB; sounddesign.mjs pocket >= 3 dB",
+    "check: soundcheck.mjs bed under the voice 12 to 26 dB; sounddesign.mjs pocket >= 3 dB; stems.mjs sources finds no MP3 in the mix",
     "review: report to the head of sound"
    ],
    "greats": "sound",
@@ -737,7 +737,7 @@
   },
   {
    "role": "mastering",
-   "duty": "Codec, colour tags, loudness and faststart per platform (export.mjs --check); the build record written (provenance.mjs).",
+   "duty": "Codec, colour tags, loudness and faststart per platform (export.mjs --check); the build record written (provenance.mjs). For cinema, buyers or HDR: one 10-bit master, measured (masters.mjs master, check).",
    "catches": "a hand-patched export"
   },
   {
@@ -895,7 +895,7 @@
  "archive": [
   {
    "role": "archivist",
-   "duty": "Backup off this drive, checked file by file, before anything is deleted; reusable parts in the library with licences.",
+   "duty": "The sound kept in stems that add up to the mix (stems.mjs); backup off this drive, checked file by file, before anything is deleted; reusable parts in the library with licences.",
    "catches": "the lost master"
   },
   {

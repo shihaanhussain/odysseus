@@ -435,6 +435,23 @@ To compare two mixes, match their loudness first, play them one after the other 
 5. `node scripts/mix.mjs --check film.mp4 --for <platform>` shows no problems.
 6. The music and effects are yours, licensed, or from the platform's library for that platform.
 
+### Stems
+
+The sound handed over in parts, so the film can be dubbed, re-cut or sold later. `archive.mjs --pack` makes them by itself; by hand:
+
+```sh
+node scripts/stems.mjs deliver <project>                 # out/stems/: dialogue, music, effects, music-and-effects, full-mix
+node scripts/stems.mjs sources <project>                 # which sounds went in as an MP3 or another lossy copy
+node scripts/stems.mjs surround <project>/out/stems      # a 5.1 bed (--layout 7.1): dialogue in the centre
+node scripts/stems.mjs spatial <project>/out/stems --at sounds.json   # AmbiX for a 360 or dome film
+```
+
+- **What you get:** 48 kHz 24-bit WAV files, all as long as the mix to the sample. They are held against the mix: a part left out, a part from another mix, a part changed after `mix.mjs` saved it, an empty part, or a voice left in the music and effects is refused, and nothing is handed over. So is a hole of two seconds or more, also in music far under a voice, and the answer gives the time.
+- **From another editor:** give its own exports with `--dialogue`, `--music`, `--effects` and `--mix`. When an equaliser or a lossy export changed that mix as a whole, a hole in quiet music cannot be measured. The answer then says `NOT CHECKED`, names the part and where it is silent: listen to that file alone from start to end before it goes out. A missing sound shorter than two seconds, or one under -70 dB, can also slip by.
+- **Lossy sources:** an MP3 cannot be made whole again. Ask the voice tool and the music library for the WAV. An MP3 saved as WAV is found too, by the pitch where its sound stops dead. When no WAV exists the maker says so once (`--lossy-ok "why"`), and the stems carry those words.
+- **Surround:** the bed is made by rule and measured (folded to two speakers it is within 1.5 dB of the stereo mix). It is not a mix made by ear in a cinema, and it is not Dolby Atmos, which needs Dolby's own tools.
+- **Spatial:** each sound can be placed by hand: `[{"file":"door.wav","at":12.4,"az":90,"el":0,"gain":-3}]`, degrees to the left and up. First-order ambisonics, the kind YouTube 360 takes.
+
 ## Levels
 
 **First video.** Phone close to your mouth in a soft room, ten seconds of room tone, one song from the platform library, `mix.mjs` to mix and check. Listen on a phone.
