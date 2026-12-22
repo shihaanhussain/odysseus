@@ -21,7 +21,7 @@
 //   node scripts/toolguard.mjs test
 //   node scripts/toolguard.mjs --rule "<words>" --why "<the maker's reason>"   ask first whenever a command or tool name holds every word (with the maker's yes)
 //   node scripts/toolguard.mjs --rules | --unrule <number>                     list them; take one off
-//   node scripts/toolguard.mjs --private "<a name or detail>" [--but "gmail notion"]   ask before it leaves this machine, except to those tools
+//   node scripts/toolguard.mjs --private "<a name or detail>" [--but "gmail calendar"]   ask before it leaves this machine, except to those tools
 //   node scripts/toolguard.mjs --private-list | --unprivate <number>            list them (masked); take one off
 //   node scripts/toolguard.mjs --keep <file or folder>                          a checked copy in the Old folder beside it, before a delete; deletes nothing
 // Built from: garrytan/gstack (MIT, a destructive-command hook measured on past commands), anthropics/claude-plugins-official (hooks in a plugin).
