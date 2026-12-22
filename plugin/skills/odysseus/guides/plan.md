@@ -46,10 +46,12 @@ Count everything that costs money or credits, and count the tries.
 
 ```
 unit: credits
-video clips, 5 s, 720p     | 12 | 140 | 3
-start stills               | 12 | 30  | 2
-voice-over, per 1,000 characters | 1 | 50 | 2
+video clips, 5 s, 720p     | 12 | 140 | 3 | your video model
+start stills               | 12 | 30  | 2 | your picture model
+voice-over, per 1,000 characters | 1 | 50 | 2 | your voice tool
 seconds: 60
+render minutes: 20
+days: 2
 ```
 
 `brief.mjs --budget budget.txt --have 6000` shows each line with and without tries, the total, the cost per finished second, the biggest cost, and whether it fits with room for fixes.
@@ -59,6 +61,18 @@ seconds: 60
 - **Test the biggest cost first.** Make one clip before the other eleven.
 - **Draft cheap, finish once.** Low resolution and short drafts for choosing; full quality only for the shots in the cut.
 - **Free is time.** A free tool still costs hours; put them in the schedule.
+
+### The forecast for the whole film
+
+`node scripts/forecast.mjs <project>` adds the plan up into one forecast: money per tool, Claude tokens, render time on this machine and working days, each as a range with its sum. The maker sees it by itself at the first stop (`agents.mjs gate light`), and that stop does not open without it.
+
+- **What it needs:** in `budget.txt`, every paid step with its count, price, tries and tool, a new `unit:` line for steps paid in another unit, `render minutes:` and `days:`. Your best guess is fine: it is shown as yours. `days` is a length, never a date.
+- **A free film** needs no money lines: "free tools only" on the Budget line of brief.md is enough. If that line says free and a step is paid, it stops and quotes both.
+- **Tokens** come from finished films. The first film says "not known yet" instead of a guess.
+- **The yes covers the numbers that were shown.** A budget or cap changed after that is shown again, with what changed.
+- **While it is made:** `spend.mjs --add` says when the money passes the range the maker approved. `watch.mjs` logs how long each render really took.
+- **At the second stop** the same lines stand beside what it really took. The miss is kept in the brain and corrects the next forecast. Spending nobody logged is said, and never teaches "free".
+- **Off for one film:** `forecast.mjs <project> --off --because "the maker's words"`; the approval page says so. `--on` brings it back.
 
 ## The schedule, worked back from the post date
 
@@ -136,7 +150,7 @@ One folder per video, the same layout every time:
 ## Check before you start making
 
 1. `node scripts/brief.mjs --check brief.md` shows no problems.
-2. The budget fits with 20% left over, and the biggest cost has been tested once.
+2. The budget fits with 20% left over, the biggest cost has been tested once, and `forecast.mjs` exits 0.
 3. The schedule starts today or later.
 4. Every paid or risky step has a backup.
 5. The look test passes on a phone.
