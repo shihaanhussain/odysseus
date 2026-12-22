@@ -9,6 +9,8 @@ const NAMED = /^-(path|literalpath|destination)$/i, TAKES = /^-(filter|include|e
 const SHELL = /^(ba|z|da|k)?sh$/i, PWSH = /^(powershell|pwsh)$/i;
 const FILTER = /^(grep|egrep|rg|head|tail|sort|uniq|tr|sed|awk|cut|tee|where-object|where|\?|select-object|select|sort-object|foreach-object|foreach|%)$/i;
 const LISTS = /^(ls|dir|get-childitem|gci|get-item|gi|echo|printf|write-output|resolve-path|rvpa|realpath|readlink|dirname|cygpath)$/i;
+// a delete that goes through folders: rm -r, -rf, --recursive; -Recurse or the start of it (not -Recurse:$false); rd /s, del /s
+const DEEP = /^(-[dfiIPrRv]*[rR][dfiIPrRv]*|--r[a-z]*|\/{1,2}s)$/i, DEEP_PS = /^(-r(e(c(u(r(se?)?)?)?)?)?(:(?!\$?false$).*)?|-rf|-fr|\/s)$/i;
 const LEAD = /^(if|then|else|elif|do|while|until|!|time|sudo|command|exec|env|nohup|builtin|nice|export|local|declare|readonly|\{|\})$/;
 const HEAD = /^(if|elseif|while|until|switch|foreach|for|catch|function)$/i; // PowerShell words whose brackets are not a value
 
@@ -41,7 +43,7 @@ function read(s, ps, subs) {
   end(); return out;
 }
 
-// [{ verb: 'delete' | 'move', from: [paths], to: path | null, unknown: [words whose place cannot be known] }], following any cd before it
+// [{ verb: 'delete' | 'move', from: [paths], to: path | null, unknown: [words whose place cannot be known], deep: goes through folders }], following any cd before it
 export function touches(cmd, cwd, ps = false) {
   const out = []; run(String(cmd), { cwd, vars: new Map(), out, ps, deep: 0 }); return out;
 }
@@ -76,8 +78,10 @@ function run(text, S) {
     return path.isAbsolute(p) ? path.resolve(p) : cwd === null ? null : path.resolve(cwd, p);
   };
   // the words after a command that are not flags, and the target of a move
-  const argsOf = (w, mv) => { const args = []; let to = null; for (let i = 1; i < w.length; i++) { const x = w[i]; if (TAKES.test(x)) i++; else if (NAMED.test(x)) { if (/dest/i.test(x)) to = w[++i]; else if (w[i + 1] !== undefined) args.push(w[++i]) } else if (mv && /^(-t|--target-directory)$/.test(x)) to = w[++i]; else if (/^[\d&]?>|^</.test(x)) { if (/[<>]$/.test(x)) i++ } else if (!/^-/.test(x) && !(process.platform === 'win32' && /^\/[a-z]$/i.test(x))) args.push(x) } return { args, to } };
-  const under = list => list.map(v => v === null || /[*]/.test(v) ? v : v.replace(/[\\/]$/, '') + '/*');
+  const argsOf = (w, mv) => { const args = []; let to = null; for (let i = 1; i < w.length; i++) { const x = w[i]; if (TAKES.test(x)) i++; else if (NAMED.test(x)) { if (/dest/i.test(x)) to = w[++i]; else if (w[i + 1] !== undefined) args.push(w[++i]) } else if (mv && /^(-t|--target-directory)$/.test(x)) to = w[++i]; else if (/^[\d&]?>|^</.test(x)) { if (/[<>]$/.test(x)) i++ } else if (!/^-/.test(x) && !(process.platform === 'win32' && /^\/{1,2}[a-z]$/i.test(x))) args.push(x) } return { args, to } };
+  // what is in a folder ends in /*, and in /** when its subfolders come too: that mark stays on through pipes, loops and variables
+  const under = (list, all = false) => list.map(v => v === null ? v : /[*]/.test(v) ? all ? v.replace(/[\\/]?[^\\/]*$/, '') + '/**' : v : v.replace(/[\\/]$/, '') + (all ? '/**' : '/*'));
+  const found = w => under(roots(w).flatMap(values), !w.some((x, i) => x === '-maxdepth' && /^[01]$/.test(w[i + 1]))), isDeep = w => { const e = w.indexOf('--'); return (e < 0 ? w : w.slice(0, e)).slice(1).flatMap(values).some(x => x !== null && (ps ? DEEP_PS : DEEP).test(x)) };
   const roots = w => { let i = 1; while (/^-[HLPO]/.test(w[i] || '')) i++; const r = []; while (i < w.length && !/^[-(!]/.test(w[i])) r.push(w[i++]); return r.length ? r : ['.'] };
 
   // one command; pipe: the places handed to it through a pipe, or null. Gives back what it would hand on
@@ -94,25 +98,25 @@ function run(text, S) {
     const v = w[0].replace(/^.*[\\/]/, '').replace(/\.(exe|cmd)$/i, '');
     if (v === 'for' && !ps) { const i = w.indexOf('in'); if (w[1]) vars.set(w[1], i > 0 ? w.slice(i + 1).flatMap(values) : [null]); return [] }
     if (v === 'read') { for (const n of w.slice(1).filter(x => /^\w+$/.test(x))) vars.set(n, pipe || [null]); return pipe || [] }
-    if (/^(cd|pushd|set-location|sl|chdir)$/i.test(v)) { const t = w.slice(1).filter((x, i, l) => !(/^\/d$/i.test(x) && l.length > 1) && !/^-./.test(x))[0]; dirs.push(cwd); if (t === '-') cwd = dirs.at(-2) ?? null; else { const d = t === undefined ? [os.homedir()] : values(t); cwd = d.length === 1 ? place(d[0]) : null } return [] }
+    if (/^(cd|pushd|push-location|set-location|sl|chdir)$/i.test(v)) { const t = w.slice(1).filter((x, i, l) => !(/^\/d$/i.test(x) && l.length > 1) && !/^-./.test(x))[0]; dirs.push(cwd); if (t === '-') cwd = dirs.at(-2) ?? null; else { const d = t === undefined ? [os.homedir()] : values(t); cwd = d.length === 1 ? place(d[0]) : null } return [] }
     if (/^(popd|pop-location)$/i.test(v)) { cwd = dirs.pop() ?? null; return [] }
     if (SHELL.test(v)) { const i = w.findIndex((x, k) => k && /^-[a-z]*c$/.test(x)); if (i > 0 && w[i + 1] !== undefined) inner(plain(w[i + 1]), { vars: new Map(vars), ps: false }); return [null] }
     if (PWSH.test(v)) { const i = w.findIndex((x, k) => k && /^-c(ommand)?$/i.test(x)); inner(plain((i > 0 ? w.slice(i + 1) : w.slice(1).filter(x => !/^-/.test(x))).join(' ')), { vars: new Map([...vars].map(([k, x]) => [k.toLowerCase(), x])), ps: true }); return [null] }
-    if (/^cmd$/i.test(v)) { const i = w.findIndex((x, k) => k && /^\/c$/i.test(x)); if (i > 0) inner(plain(w.slice(i + 1).join(' ')), { vars: new Map(vars) }); return [null] }
+    if (/^cmd$/i.test(v)) { const i = w.findIndex((x, k) => k && /^\/{1,2}c$/i.test(x)); if (i > 0) inner(plain(w.slice(i + 1).join(' ')), { vars: new Map(vars) }); return [null] }
     if (/^(eval|iex|invoke-expression)$/i.test(v)) return inner(plain(w.slice(1).join(' ')));
     if (v === 'xargs') {
       let i = 1, mark = null; for (; i < w.length && /^-/.test(w[i]); i++) { const x = w[i]; if (/^-I./.test(x)) mark = x.slice(2); else if (x === '-I') mark = w[++i]; else if (x === '-i') mark = '{}'; else if (/^-[nPLsdEa]$/.test(x)) i++ }
       if (i < w.length) handed(w.slice(i), mark, pipe || [null]); return [null];
     }
     if (v === 'find') {
-      const r = under(roots(w).flatMap(values)); if (w.includes('-delete')) put('delete', r, null, ['find']);
+      const r = found(w); if (w.includes('-delete')) put('delete', r, null, ['find']);
       for (let i = 0; i < w.length; i++) if (/^-(exec|execdir|ok|okdir)$/.test(w[i])) { let e = i + 1; while (e < w.length && w[e] !== ';' && w[e] !== '+') e++; if (e > i + 1) handed(w.slice(i + 1, e), '{}', r); i = e }
       return r;
     }
     const del = DELETES.test(v), mv = MOVES.test(v);
     if (del || mv) {
       const { args, to: named } = argsOf(w, mv); let to = named; if (mv && to === null && args.length > (ps && pipe ? 0 : 1)) to = args.pop();
-      const from = args.flatMap(values); if (!args.length && pipe) from.push(...pipe); put(del ? 'delete' : 'move', from, to === null ? null : values(to), args); return [];
+      const from = args.flatMap(values); if (!args.length && pipe) from.push(...pipe); put(del ? 'delete' : 'move', from, to === null ? null : values(to), args, del && isDeep(w)); return [];
     }
     if (pipe && /^(foreach-object|foreach|%|where-object|where|\?)$/i.test(v)) { vars.set('_', pipe); vars.set('psitem', pipe); return pipe }
     if (pipe && (FILTER.test(v) || /^\.\w+$/.test(w[0]))) return pipe;
@@ -121,11 +125,12 @@ function run(text, S) {
   // what a command prints, as places
   function told(w) {
     const v = w[0].replace(/^.*[\\/]/, '').replace(/\.exe$/i, '');
-    if (v === 'find') return under(roots(w).flatMap(values)); if (v === 'git') return [cwd === null ? null : './*']; if (/^(pwd|get-location|gl)$/i.test(v)) return [cwd];
+    if (v === 'find') return found(w); if (v === 'git') return [cwd === null ? null : './*']; if (/^(pwd|get-location|gl)$/i.test(v)) return [cwd];
     if (v === 'mktemp') return [path.join(os.tmpdir(), '*')]; if (/^(seq|date|basename|wc)$/.test(v)) return ['0'];
     if (/^(grep|egrep|rg)$/.test(v)) { const a = argsOf(w).args.slice(1); return under(a.length ? a.flatMap(values) : ['.']) }
     if (/^join-path$/i.test(v)) { const [a, b] = argsOf(w).args; return a === undefined ? [null] : values(a).map(x => x === null ? null : path.join(x, b === undefined ? '*' : values(b)[0] ?? '*')) }
-    if (LISTS.test(v)) { const a = argsOf(w).args.flatMap(values), l = /^(ls|dir|get-childitem|gci)$/i.test(v); return a.length ? l ? under(a) : a : ['./*'] }
+    if (LISTS.test(v)) { const a = argsOf(w).args.flatMap(values), l = /^(ls|dir|get-childitem|gci)$/i.test(v); const all = l && (ps ? isDeep(w) : w.some(x => /^(-\w*R\w*|--recursive|\/{1,2}s)$/.test(x))); // ls -r only turns the order round
+      return a.length ? l ? under(a, all) : a : [all ? './**' : './*'] }
     if (ps && /^[$\u0001.~\\/]|[\\/.*]|^[a-z]:/i.test(w[0])) return w.flatMap(values); // a path or a variable standing by itself
     return [null];
   }
@@ -136,9 +141,9 @@ function run(text, S) {
   }
   // a text handed to another shell: what is known of its $( ) and variables was already written in it
   const plain = t => t.replace(/\u0001(\d+)\u0001/g, (_, i) => `$(${subs[i].text})`);
-  function put(verb, from, to, words) {
+  function put(verb, from, to, words, deep = false) {
     const f = from.map(place), t = to === null ? [] : to.map(place), unknown = f.includes(null) || t.includes(null) ? [words.map(x => plain(x)).join(' ').replace(/\$\(\)/g, '').trim() || 'names handed to it by another command'] : [];
-    if (f.length || unknown.length) out.push({ verb, from: [...new Set(f.filter(x => x !== null))], to: t.find(x => x !== null) ?? null, unknown });
+    if (f.length || unknown.length) out.push({ verb, from: [...new Set(f.filter(x => x !== null))], to: t.find(x => x !== null) ?? null, unknown, deep: verb === 'delete' && (deep || from.some(x => /\*\*$/.test(x || ''))) });
   }
 
   const dirs = [], held = [], blocks = []; let up = [], last = '';

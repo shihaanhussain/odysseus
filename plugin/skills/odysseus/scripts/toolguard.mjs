@@ -4,7 +4,7 @@
 //   - posting or publishing anywhere: Odysseus never posts; the maker does
 //   - a paid generation with no `spend.mjs <project> --check` passed in the last 10 minutes, in this chat, for this project: the
 //     price is said before every spend (a check made in another chat, or for a project this chat is not working in, does not count)
-//   - a destructive command (deleting folders, force push, hard reset, git clean): nothing is deleted without the maker's yes
+//   - a destructive command (deleting folders in any shape guard-shell.js reads, force push, hard reset, git clean): nothing is deleted without the maker's yes
 //   - a key or password written out in a command or a connector call (it would sit in the chat log and may leave the machine): shown masked
 //   - a delete or a move of something outside the open project's folder (temp and Old folders, and ODYSSEUS_GUARD_FOLDERS, are allowed),
 //     also in loops, pipes, brackets and other shells (guard-shell.js), and one whose place cannot be known
@@ -61,21 +61,27 @@ const words = s => String(s).toLowerCase().split(/[^a-z0-9.+#-]+/).filter(Boolea
 // the maker's own rule: every word of it is a whole word of the command or the tool's name
 const ruled = text => { const have = new Set(words(text)); for (const r of rules()) { const w = words(r.words); if (w.length && w.every(x => have.has(x))) return `The maker's rule: ${r.why} (rule "${r.words}"; node scripts/toolguard.mjs --rules lists them).` } return null };
 // a cheap first look, so the leak patterns (upkeep.mjs, one list for the whole skill) load only when something key-shaped is there
-const KEYISH = /sk-|gh[pousr]_|github_pat_|AKIA|AIza|xox[abprs]-|_live_|PRIVATE KEY|eyJ|:\/\/[^\s/@]+:[^\s/@]+@|(api[_-]?key|secret|_key|token|passw(or)?d|pwd)\w*[\\"']*\s*[:=,\s]|\bbearer\s|\bauthorization\b/i;
+const KEYISH = /sk-|gh[pousr]_|github_pat_|AKIA|AIza|xox[abprs]-|_live_|PRIVATE KEY|eyJ|:\/\/[^\s/@]+:[^\s/@]+@|(key|secret|token|passw(or)?d|pwd)\w*[\\"']*\s*[:=,\s]|\bbearer\s|\bauthorization\b/i;
 async function keyIn(text, connector) {
   if (!KEYISH.test(text)) return null;
   const { findLeaks } = await import('./upkeep.mjs');
   // a signed media link carries a login-shaped token on purpose: connectors hand them out and must get them back whole
-  const hit = findLeaks(text).find(x => x.type === 'secret' && !(connector && /JWT/.test(x.kind)));
+  const hit = findLeaks(text).find(x => x.type === 'secret' && !(connector && /JWT|web address/.test(x.kind)));
   return hit ? `This ${connector ? 'connector call' : 'command'} carries what looks like ${hit.kind}, written out: ${hit.masked}. It would stay in the chat log${connector ? ' and go to that service' : ' and may leave the machine'}. A key belongs in an environment variable the maker sets; ask the maker first.` : null;
 }
 // ---- what a command deletes or moves, and where that is (the shell is read in guard-shell.js)
 // PowerShell by the tool's name, or by how the command starts (a past command in a list has no tool's name)
 const isPS = (tool, cmd) => tool === 'PowerShell' || /^\s*(foreach\s*\(|\$\w+\s*=|(get|remove|move|set)-\w+\b)/i.test(cmd);
 const isIn = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
+const TOUCHES = /\b(rm|del|erase|rd|rmdir|unlink|shred|ri|mv|mi|move|remove-item|move-item)\b|\s-delete\b/i;
+// a delete that goes through folders, in any shape the list above does not see (a loop, brackets, a pipe, another shell, the flag last)
+function deep(cmd, cwd, ps) {
+  if (!TOUCHES.test(cmd) || !touches(cmd, cwd, ps).some(t => t.deep)) return null;
+  return `This command deletes a folder, or files in every subfolder, and everything in it for good. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).${preview(cmd, cwd, ps)}`;
+}
 // inside an Odysseus project, a delete or a move that reaches past the project's folder is asked about
 function outside(cmd, cwd, ps) {
-  if (!/\b(rm|del|erase|rd|rmdir|unlink|shred|ri|mv|mi|move|remove-item|move-item)\b|\s-delete\b/i.test(cmd)) return null;
+  if (!TOUCHES.test(cmd)) return null;
   const home = cwd && find(cwd); if (!home) return null;
   const real = p => { try { return fs.realpathSync(p) } catch { return p } };
   const free = [home, os.tmpdir(), process.env.TEMP, process.env.TMPDIR, ...(process.platform === 'win32' ? [] : ['/tmp']), ...(process.env.ODYSSEUS_GUARD_FOLDERS || '').split(path.delimiter)].filter(Boolean), ok = p => free.some(d => isIn(p, d) || isIn(real(p), real(d)));
@@ -126,8 +132,8 @@ async function personal(tool, t, shell, mcp) {
 }
 // everything the hook checks: the maker's own rules, a key written out, then Odysseus's three rules (judge)
 export async function guard(input, now = Date.now()) {
-  const tool = String(input?.tool_name || ''), t = input?.tool_input || {}, shell = /^(Bash|PowerShell)$/.test(tool), mcp = tool.startsWith('mcp__');
-  return ruled(shell ? t.command || '' : tool.replace(/_/g, ' ')) || await keyIn(shell ? String(t.command || '') : mcp ? JSON.stringify(t) : '', mcp) || await personal(tool, t, shell, mcp) || judge(input, now) || (shell ? outside(String(t.command || ''), input?.cwd, isPS(tool, String(t.command || ''))) : null);
+  const tool = String(input?.tool_name || ''), t = input?.tool_input || {}, shell = /^(Bash|PowerShell)$/.test(tool), mcp = tool.startsWith('mcp__'), cmd = String(t.command || ''), ps = isPS(tool, cmd);
+  return ruled(shell ? t.command || '' : tool.replace(/_/g, ' ')) || await keyIn(shell ? String(t.command || '') : mcp ? JSON.stringify(t) : '', mcp) || await personal(tool, t, shell, mcp) || judge(input, now) || (shell ? outside(cmd, input?.cwd, ps) || deep(cmd, input?.cwd || process.cwd(), ps) : null);
 }
 export function judge(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};

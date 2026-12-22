@@ -358,6 +358,8 @@ if (o.test || cmd === 'test') {
     const go = (...a) => { const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...a], { encoding: 'utf8' }); return q.stdout + q.stderr }, leaky = t => t.includes('sk-ant') || t.includes('api03') || t.includes(hex.slice(0, 6));
     const tr = go('trace', s), wa = go('waste', s); go('trace', s, '--out', outf);
     ok('trace: a key is masked', /7 tool calls/.test(tr) && /characters\)/.test(tr) && !leaky(tr)); ok('trace --out: a key is masked in the file', fs.existsSync(outf) && !leaky(fs.readFileSync(outf, 'utf8')));
+    const s3 = path.join(tmp, 'secret3.jsonl'); fs.writeFileSync(s3, ['export REPLICATE_API_TOKEN=' + 'r8_' + hex, `CLOUDFLARE_API_TOKEN=${hex} npx wrangler deploy`, `echo "token: ${hex}"`, `node a.mjs --key=${hex}`, `curl "https://x.example/v1?token=${hex}"`].flatMap((c, i) => [A('m' + i, i, U(0, 100), [['r' + i, 'Bash', { command: c }]]), R(i, 'r' + i, 'ok', false)]).join('\n') + '\n');
+    spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'trace', s3, '--sign', '--out', outf], { env: { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'sign-brain') } }); ok('trace --sign: an API token, a plain token and a plain key are masked in the file', (t => /Signature: /.test(t) && (t.match(/characters\)/g) || []).length === 5 && !leaky(t))(fs.readFileSync(outf, 'utf8')));
     ok('waste: a key is masked', /ran 4 times/.test(wa) && /largest: Bash curl/.test(wa) && !leaky(wa));
   }
   { // a compacted chat starts its cache again: that is not a lost cache
