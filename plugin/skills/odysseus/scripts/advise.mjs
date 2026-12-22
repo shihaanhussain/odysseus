@@ -3,6 +3,7 @@
 // matched to how the maker wants to work (paid AI, online tools, open source on their machine, or a mix).
 //   node scripts/advise.mjs [project] [--pipeline blender|code|ai|talk] [--make open|online|paid|mix] [--connected "fish audio, higgsfield"]
 //   node scripts/advise.mjs --problem "fringes keep showing in the audit"     the tool that fixes a problem that keeps coming back
+//        also names up to three tools makers sent in (guides/tools/more-tools.md) that answer it: licence shown, none bundled or tested
 //   node scripts/advise.mjs test
 // It only suggests. Nothing is installed without the maker's yes, and only from the official link it gives.
 import './oops.js'; // plain-English errors
@@ -127,6 +128,18 @@ export function advise({ pipeline = 'all', make = 'mix', problem = '', has = fou
   return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a)), inside];
 }
 
+// The tools makers sent in, one table line each (guides/tools/more-tools.md): the ones whose "use it when" answers the problem.
+// A line that says "Never ..." is a warning, not an offer, and is left out. Two of the problem's words must be in the line (one is enough when it is the project's own name).
+const STOP = new Set('the and for with from that this into have has are was not but can will its his her their your our out off over under about what when where which while how why who make made need needs want wants keep keeps look looks film video videos clip clips shot shots'.split(' '));
+const words = t => [...new Set(String(t).toLowerCase().replace(/['’]s\b/g, '').split(/[^a-z0-9.]+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(w => (w.length > 2 || /\d/.test(w)) && !STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w))];
+export function sentRows(text) { let section = ''; const rows = []; for (const l of String(text).split(/\r?\n/)) { const h = l.match(/^## (.+)/); if (h) section = h[1].trim(); const m = l.match(/^\| ([\w.-]+\/[\w.-]+)([^|]*)\| ([^|]+) \| ([^|]+) \|\s*$/); if (m) rows.push({ repo: m[1], licence: m[3].trim(), when: m[4].trim(), section }); } return rows; }
+export function sent(problem, text, top = 3) {
+  const want = words(problem); if (!want.length) return [];
+  return sentRows(text).filter(r => !/^never\b/i.test(r.when)).map(r => { const name = words(r.repo.split('/')[1].replace(/[-_]/g, ' ')), line = words(r.when + ' ' + r.section); return { ...r, score: want.filter(w => line.includes(w)).length + 2 * want.filter(w => w.length > 4 && name.includes(w)).length }; }).filter(r => r.score >= 2).sort((a, b) => b.score - a.score).slice(0, top);
+}
+// what the licence allows, in a few words
+export const licenceNote = l => /^(A?GPL|LGPL)/i.test(l) ? 'run it as a separate program, no code copied from it' : /^(MIT|Apache|BSD|ISC|CC0|CC-BY|0BSD|Unlicense|Zlib)/i.test(l) ? 'free to use, with credit' : 'ideas only until its licence file is read';
+
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const str = k => (o[k] && o[k] !== true ? String(o[k]) : '');
@@ -146,6 +159,13 @@ if (pos[0] === 'test') {
     ok(inside[0] && inside[0][0] === id && h.some(t => t[0] === id) && !m.some(t => t[0] === id), `"${p}": ${id} is bundled, here, and named first`);
   }
   for (const d of Object.values(BUNDLED)) ok(['LICENSE', 'SOURCE.md'].every(f => fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'vendor', d, f))), `vendor/${d} has its licence and SOURCE.md`);
+  const MT = '## 3D from the real world\n| Project | Licence | Use it when |\n|---|---|---|\n| a/map-anything | Apache-2.0 | A real place rebuilt in 3D from photos, at true size |\n| b/kmesh | Apache-2.0 | Never for media: it is server networking |\n| c/Expy-Kit | none | Moving animation between different rigs |\n| d/Pallaidium | GPL-3.0 | AI models inside Blender\'s video editor |\n| e/physika (was x) | MIT | Breaks and falls |';
+  ok(sentRows(MT).length === 5 && sentRows(MT)[0].section === '3D from the real world' && sentRows(MT)[4].repo === 'e/physika', 'every table line is read, with its section');
+  ok(sent('rebuild a real place in 3D from my photos', MT)[0]?.repo === 'a/map-anything', 'a sent tool is found by what it is for');
+  ok(sent('server networking for media', MT).length === 0, 'a "Never ..." line is never offered');
+  ok(sent('fringes keep showing in the audit', MT).length === 0 && sent('', MT).length === 0 && sent('a place', MT).length === 0, 'one common word is not a match');
+  ok(sent('try physika on this wall', MT)[0]?.repo === 'e/physika', 'the project\'s own name is enough');
+  ok(/separate program/.test(licenceNote('GPL-3.0')) && /ideas only/.test(licenceNote('none')) && /ideas only/.test(licenceNote('Other')) && /with credit/.test(licenceNote('MIT')), 'the licence is put in plain words');
   console.log('advise self-test: ok'); process.exit(0);
 }
 
@@ -160,6 +180,11 @@ if (str('problem')) { // code-made scenes that answer the request (guides/scenes
   if (scenes.length) console.log(`Code-made scenes for this, nothing to install (guides/scenes.md):\n${scenes.map(r => `  ${r.e.name}: node scripts/kit.mjs make ${r.e.id} --out <folder>\n    makes: ${r.e.makes}`).join('\n')}\n`);
 }
 if (inside.length) console.log(`Inside Odysseus for this, nothing to install:\n${inside.map(t => `  ${t[1]}: read vendor/${BUNDLED[t[0]]}/${t[0] === 'mgstyles' ? 'README.md and prompts/' : 'SKILL.md'} and follow it in place\n    gain: ${t[6]}`).join('\n')}\n`);
+if (str('problem')) { // tools makers sent in that answer this, by name; nothing here is installed or tested
+  let text = ''; try { text = fs.readFileSync(process.env.ODYSSEUS_MORE_TOOLS || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'guides', 'tools', 'more-tools.md'), 'utf8') } catch {}
+  const s = sent(str('problem'), text);
+  if (s.length) console.log(`Sent in by makers for this, not bundled or tested by Odysseus (guides/tools/more-tools.md):\n${s.map(r => `  ${r.repo} (${r.licence}): ${r.when}. ${licenceNote(r.licence)[0].toUpperCase() + licenceNote(r.licence).slice(1)}`).join('\n')}\n  Use what is already here first. Before any of these is installed: read its licence file, run node scripts/toolbox.mjs vet on it, and ask the maker.\n`);
+}
 console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
 if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }
 console.log(`\nMissing, most help first${str('problem') ? ` for "${str('problem')}"` : ''}:`);

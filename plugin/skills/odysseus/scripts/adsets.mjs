@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 // Sets that go around an ad: a shop listing's pictures (main image checked against the shop's rule), a swipe carousel cut from a
-// video's script, and app-store screenshot and preview sizes checked before upload.
+// video's script, app-store screenshot and preview sizes checked before upload, and a real screenshot or screen recording set in a drawn phone.
 //   node scripts/adsets.mjs listing "<product>" --shop amazon|shopee|tiktok|etsy [--out listing.md]   the picture set, one job each
 //   node scripts/adsets.mjs main <picture> [--shop amazon]       exit 2 when the main picture breaks the rule (background, fill, size)
 //   node scripts/adsets.mjs carousel <script.txt> [--out cards] [--brand <folder>]   1080x1350 cards: cover, one point each, the call
 //   node scripts/adsets.mjs store <file...>                    each screenshot or preview: which store slot it fits, or why none
+//   node scripts/adsets.mjs phone <screenshot or screen recording> [--out x.png|x.mp4] [--size 1080x1920] [--bg #101014] [--body #0b0b0d] [--island no]
+//        the capture keeps its own shape inside a phone drawn by ffmpeg (round corners, rim, camera island); a wide or blown-up capture is refused
 //   node scripts/adsets.mjs test
 // Guide: guides/ads.md ("Shop listings", "Carousels", "App and software ads"). Sizes change: each table says when it was read.
 // Built from: feichanggege/ecommerce-visual-copywriting-skill (MIT), xianyu110/ecommerce-image-skills (MIT), motiful/product-shots (MIT),
 // dlazy-ai/ecommerce-skills (MIT) and forest-USTC/ecommerce-visual-planning-skill (MIT), a listing as a set of pictures each with one job;
 // AlephAITech/moyuxl-ecom-image-prompt, the idea only; helloianneo/ian-xhs-carousel (MIT), ythx-101/huatu-skill (MIT) and
 // social-media-skills/instagram-carousel-skill (MIT), the carousel cut from a script; trunghaiy/appshot (MIT) and
-// zaferayan/store-screenshots-panorama-skill (MIT), the store sizes. The code is our own.
+// zaferayan/store-screenshots-panorama-skill (MIT), the store sizes; quentin-pla/phone-mockup-studio (MIT by GitHub's label), the idea of a
+// screenshot shown in a phone for an ad, from its one-line description only: its code was not read. The code is our own.
 import './oops.js';
 import { writeNew } from './ads.mjs'; // plain-English errors
 import fs from 'node:fs';
@@ -92,6 +95,48 @@ function store(o) {
   console.log(`Sizes read ${READ}: confirm on the store's own page before upload.`); if (bad) process.exit(2);
 }
 
+// ---------- a screenshot or screen recording in a drawn phone ----------
+// Where the screen and the phone body sit on a W x H picture for a sw x sh screenshot. The screen keeps the screenshot's own shape.
+export function phoneLayout(sw, sh, W, H, share = 0.78) {
+  const even = n => 2 * Math.round(n / 2), k = Math.min(share * H / sh, 0.8 * W / sw), w = even(sw * k), h = even(sh * k);
+  const bezel = Math.max(4, even(w * 0.035)), r = even(w * 0.115), x = even((W - w) / 2), y = even((H - h) / 2);
+  return { w, h, x, y, r, bezel, scale: k, body: { x: x - bezel, y: y - bezel, w: w + 2 * bezel, h: h + 2 * bezel, r: r + bezel }, island: { w: even(w * 0.3), h: even(w * 0.085), x: x + even((w - even(w * 0.3)) / 2), y: y + even(w * 0.03) } };
+}
+// how see-through each pixel of a w x h box with round corners of radius r is (ffmpeg geq), soft at the edge
+const roundBox = (w, h, r) => `255*clip(${r}+0.5-hypot(max(max(${r}-X\\,X-${w - 1 - r})\\,0)\\,max(max(${r}-Y\\,Y-${h - 1 - r})\\,0))\\,0\\,1)`;
+const hex = (s, name) => { if (!/^#?[0-9a-f]{6}$/i.test(String(s))) throw Error(`${name} is a colour like #101014`); return '0x' + String(s).replace('#', '') };
+function phone(o) {
+  const f = o._[1]; if (!f) throw Error('node scripts/adsets.mjs phone <screenshot or screen recording> [--out phone.png] [--size 1080x1920] [--bg #101014] [--body #0b0b0d] [--island no]');
+  if (!fs.existsSync(f)) throw Error(`${f} was not found`);
+  const m = String(o.size && o.size !== true ? o.size : '1080x1920').match(/^(\d{3,4})x(\d{3,4})$/); if (!m || +m[1] % 2 || +m[2] % 2) throw Error('--size is the picture as WIDTHxHEIGHT in even numbers, such as 1080x1920 or 1080x1350');
+  const W = +m[1], H = +m[2], bg = hex(o.bg && o.bg !== true ? o.bg : '#101014', '--bg'), body = hex(o.body && o.body !== true ? o.body : '#0b0b0d', '--body');
+  const video = /\.(mp4|mov|m4v|webm|mkv)$/i.test(f), pr = probe(f), dur = pr.dur;
+  // a phone marks a clip it stored on its side with a turn of 90 degrees; ffmpeg plays it upright, so the upright size is the real one
+  const turn = video ? Math.abs(Number((spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream_side_data=rotation', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout || '').trim().split(/[\s,]+/)[0]) || 0) % 180 === 90 : false, sw = turn ? pr.h : pr.w, sh = turn ? pr.w : pr.h;
+  if (!(sh > sw)) throw Error(`${path.basename(f)} is ${sw}x${sh}, wider than it is tall: a phone screen is upright. A web page or a desktop app goes on a tilted plane instead (guides/ads.md, "App and software ads")`);
+  if (sh / sw > 2.5) throw Error(`${path.basename(f)} is ${sw}x${sh}, a long scrolling capture, not one phone screen: crop it to one screen (about 9:19.5) first`);
+  const L = phoneLayout(sw, sh, W, H);
+  if (L.scale > 1.5) throw Error(`${path.basename(f)} is ${sw}x${sh} and would be blown up ${L.scale.toFixed(1)} times to ${L.w}x${L.h}: its text would go soft. Capture it larger (a phone's own screenshot is 1080 px wide or more), or give a smaller --size`);
+  const out = path.resolve(o.out && o.out !== true ? o.out : path.join(path.dirname(f), path.basename(f).replace(/\.[^.]+$/, '') + '-phone' + (video ? '.mp4' : '.png')));
+  if (video !== /\.(mp4|mov|m4v)$/i.test(out)) throw Error(video ? 'A screen recording gives a film: --out ends in .mp4' : 'A screenshot gives a picture: --out ends in .png or .jpg');
+  if (fs.existsSync(out)) throw Error(`${out} is already there and is kept: give another --out, or move it to an Old folder first`);
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'adsets phone ')), B = L.body, I = L.island, rim = Math.max(2, Math.round(L.w / 300));
+  const ff = a => { const q = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.error) throw Error('ffmpeg was not found: install it (guides/tools/ffmpeg.md) and run this again'); if (q.status) throw Error(`ffmpeg could not make the phone picture: ${String(q.stderr).trim().split('\n').pop()}`) };
+  const keep = "r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'", isl = String(o.island) !== 'no';
+  const rate = video ? (spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout || '').trim().replace(/[^0-9/]/g, '') || '30' : '';
+  try {
+    // the parts that never change are drawn once: the body with a lighter rim, the round mask of the screen, the camera island
+    ff(['-f', 'lavfi', '-i', `color=c=0x3a3a40:s=${B.w}x${B.h}`, '-f', 'lavfi', '-i', `color=c=${body}:s=${B.w - 2 * rim}x${B.h - 2 * rim}`, '-filter_complex', `[0:v]format=rgba,geq=${keep}:a='${roundBox(B.w, B.h, B.r)}'[a];[1:v]format=rgba,geq=${keep}:a='${roundBox(B.w - 2 * rim, B.h - 2 * rim, B.r - rim)}'[b];[a][b]overlay=${rim}:${rim}`, '-frames:v', '1', path.join(T, 'body.png')]);
+    ff(['-f', 'lavfi', '-i', `color=c=black:s=${L.w}x${L.h}`, '-vf', `format=gray,geq=lum='${roundBox(L.w, L.h, L.r)}'`, '-frames:v', '1', path.join(T, 'mask.png')]);
+    ff(['-f', 'lavfi', '-i', `color=c=black:s=${I.w}x${I.h}`, '-vf', `format=rgba,geq=${keep}:a='${roundBox(I.w, I.h, I.h / 2 - 1)}'`, '-frames:v', '1', path.join(T, 'island.png')]);
+    const loop = video ? ['-loop', '1'] : [];
+    const g = `[0:v]scale=${L.w}:${L.h}:flags=lanczos,format=rgba[s];[1:v]format=gray[m];[s][m]alphamerge=shortest=1[scr];[4:v][2:v]overlay=${B.x}:${B.y}[a];[a][scr]overlay=${L.x}:${L.y}:shortest=1[b]` + (isl ? `;[b][3:v]overlay=${I.x}:${I.y}[v]` : ';[b]null[v]');
+    ff(['-i', f, ...loop, '-i', path.join(T, 'mask.png'), ...loop, '-i', path.join(T, 'body.png'), ...loop, '-i', path.join(T, 'island.png'), '-f', 'lavfi', '-i', `color=c=${bg}:s=${W}x${H}${video ? ':r=' + rate : ''}`, '-filter_complex', g, '-map', '[v]',
+      ...(video ? ['-map', '0:a?', '-c:a', 'copy', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-t', String(dur)] : ['-frames:v', '1']), out]);
+  } finally { fs.rmSync(T, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
+  console.log(`wrote ${out}: ${video ? `a ${dur.toFixed(2)} s film` : 'a picture'}, ${W}x${H}, the screen ${L.w}x${L.h} at ${L.x},${L.y} (${L.scale.toFixed(2)} times the ${sw}x${sh} ${video ? 'recording' : 'screenshot'})${isl ? ', camera island drawn (--island no leaves it out)' : ''}.\nOnly a real capture of the real app goes in the phone, never a generated screen, and no real customer's name or numbers on it. Words and the logo go on in the edit.`);
+}
+
 // ---------- self-test ----------
 function test() {
   let bad = 0; const T = (t, f) => { let ok = false; try { ok = !!f() } catch { } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
@@ -116,6 +161,28 @@ function test() {
   let e = ''; try { cards('one\ntwo') } catch (x) { e = x.message } T('carousel: too short a script is refused', () => /at least 3 lines/.test(e));
   T('store: an App Store 6.9" screenshot and a Play feature graphic are placed', () => storeFit(1320, 2868, 'pic').some(s => /6\.9/.test(s)) && storeFit(1024, 500, 'pic').some(s => /feature graphic/.test(s)));
   T('store: a 40 s preview or a 3:1 picture fits nothing', () => !storeFit(886, 1920, 'video', 40).length && !storeFit(3000, 1000, 'pic').length);
+  // phone: a real screenshot set in a drawn phone (idea: quentin-pla/phone-mockup-studio, MIT). A red screen with a green square in the middle, so a stretch, a square corner or a wrong backdrop shows.
+  ff('-f', 'lavfi', '-i', 'color=c=red:s=1290x2796', '-vf', 'drawbox=x=345:y=1098:w=600:h=600:c=0x00ff00:t=fill', '-frames:v', '1', 'shot.png');
+  ff('-f', 'lavfi', '-i', 'color=c=red:s=590x1280:r=25:d=1', '-vf', 'drawbox=x=195:y=540:w=200:h=200:c=0x00ff00:t=fill', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', 'rec.mp4');
+  ff('-f', 'lavfi', '-i', 'color=c=red:s=1920x1080', '-frames:v', '1', 'wide.png'); ff('-f', 'lavfi', '-i', 'color=c=red:s=390x844', '-frames:v', '1', 'little.png');
+  const L = phoneLayout(1290, 2796, 1080, 1920);
+  T('phone: the screen keeps the screenshot\'s own shape (within a pixel), sits inside the frame, and every size is even', () => Math.abs(L.w / L.h - 1290 / 2796) < 1 / L.h + 1e-3 && L.body.x >= 0 && L.body.y >= 0 && L.body.x + L.body.w <= 1080 && L.body.y + L.body.h <= 1920 && [L.w, L.h, L.x, L.y].every(n => n % 2 === 0));
+  const px = (f, W, H) => { const q = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { cwd: D, maxBuffer: 1 << 26 }); const b = q.stdout; return (x, y) => [b[(y * W + x) * 3], b[(y * W + x) * 3 + 1], b[(y * W + x) * 3 + 2]] };
+  const near = (c, r, g, b, t = 40) => Math.abs(c[0] - r) < t && Math.abs(c[1] - g) < t && Math.abs(c[2] - b) < t;
+  const look = (f, l) => { const p = px(f, 1080, 1920), cx = l.x + (l.w >> 1), cy = l.y + (l.h >> 1); let x0 = cx, x1 = cx, y0 = cy, y1 = cy; while (near(p(x0 - 1, cy), 0, 255, 0, 90)) x0--; while (near(p(x1 + 1, cy), 0, 255, 0, 90)) x1++; while (near(p(cx, y0 - 1), 0, 255, 0, 90)) y0--; while (near(p(cx, y1 + 1), 0, 255, 0, 90)) y1++; return { p, gw: x1 - x0 + 1, gh: y1 - y0 + 1 } };
+  phone({ _: ['phone', path.join(D, 'shot.png')], out: path.join(D, 'phone.png'), bg: '#204060' });
+  const k = look(path.join(D, 'phone.png'), L);
+  T('phone: the backdrop is the colour asked for and the middle of the screen shows the screenshot', () => near(k.p(4, 4), 0x20, 0x40, 0x60) && near(k.p(L.x + (L.w >> 1), L.y + (L.h >> 1)), 0, 255, 0, 90));
+  T('phone: the screenshot is not stretched: its square is still square (planted fault: a screen forced to another shape)', () => k.gw > 100 && Math.abs(k.gw - k.gh) <= 3);
+  T('phone: the screen has round corners: its very corner shows the phone body, not the screenshot (planted fault: no mask)', () => !near(k.p(L.x + 1, L.y + 1), 255, 0, 0, 90) && near(k.p(L.x + (L.r >> 1) + 4, L.y + L.r + 4), 255, 0, 0, 90));
+  phone({ _: ['phone', path.join(D, 'rec.mp4')], out: path.join(D, 'phone.mp4'), size: '720x1280' }); const pv = probe(path.join(D, 'phone.mp4'));
+  T('phone: a screen recording gives a film of the same length at the size asked for', () => pv.w === 720 && pv.h === 1280 && Math.abs(pv.dur - 1) < 0.1);
+  ff('-f', 'lavfi', '-i', 'color=c=red:s=1280x590:r=25:d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', 'side.mp4'); ff('-display_rotation', '90', '-i', 'side.mp4', '-c', 'copy', 'turned.mp4');
+  let te = ''; try { phone({ _: ['phone', path.join(D, 'turned.mp4')], out: path.join(D, 'turned-phone.mp4'), size: '720x1280' }) } catch (x) { te = x.message }
+  T('phone: a recording stored on its side but played upright (a phone\'s own turn mark) is taken as upright', () => !te && probe(path.join(D, 'turned-phone.mp4')).h === 1280);
+  let pe = ''; try { phone({ _: ['phone', path.join(D, 'wide.png')], out: path.join(D, 'w.png') }) } catch (x) { pe = x.message } T('phone: a wide picture is refused: it is not a phone screen', () => /wider than it is tall/.test(pe) && !fs.existsSync(path.join(D, 'w.png')));
+  pe = ''; try { phone({ _: ['phone', path.join(D, 'little.png')], out: path.join(D, 's.png') }) } catch (x) { pe = x.message } T('phone: a small screenshot that would be blown up is refused with both sizes', () => /390x844[\s\S]*blown up/.test(pe) && !fs.existsSync(path.join(D, 's.png')));
+  pe = ''; try { phone({ _: ['phone', path.join(D, 'shot.png')], out: path.join(D, 'phone.png') }) } catch (x) { pe = x.message } T('phone: a file that is already there is kept', () => /already there/.test(pe));
   fs.rmSync(D, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   console.log(bad ? `adsets self-test: ${bad} failed` : 'adsets self-test: ok'); process.exit(bad ? 1 : 0);
 }
@@ -124,9 +191,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const a = process.argv.slice(2), o = { _: [] };
   for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; else o._.push(a[i]);
   const main = o2 => { const f = o2._[1]; if (!f) throw Error('node scripts/adsets.mjs main <picture> [--shop amazon]'); const shop = String(o2.shop || 'amazon').toLowerCase(), r = mainCheck(f, shop); console.log(r.bad.length ? `REFUSED ${path.basename(f)} for ${SHOPS[shop].name}:\n  ${r.bad.join('\n  ')}` : `${path.basename(f)} passes ${SHOPS[shop].name}'s main-picture rule (${r.w}x${r.h}, product ${Math.round(r.fill * 100)}% of the frame). A person still checks it is the real product.`); if (r.bad.length) process.exit(2) };
-  const C = { listing, main, carousel, store, test }[o._[0]], KNOWN = { listing: ['shop', 'out'], main: ['shop'], carousel: ['out', 'brand'], store: [], test: [] }[o._[0]] || [];
+  const C = { listing, main, carousel, store, phone, test }[o._[0]], KNOWN = { listing: ['shop', 'out'], main: ['shop'], carousel: ['out', 'brand'], store: [], phone: ['out', 'size', 'bg', 'body', 'island'], test: [] }[o._[0]] || [];
   const extra = Object.keys(o).filter(k => k !== '_' && !KNOWN.includes(k));
-  if (!C) { console.error('node scripts/adsets.mjs listing "<product>" --shop amazon | main <picture> | carousel <script.txt> | store <files...> | test'); process.exit(1) }
+  if (!C) { console.error('node scripts/adsets.mjs listing "<product>" --shop amazon | main <picture> | carousel <script.txt> | store <files...> | phone <screenshot or recording> | test'); process.exit(1) }
   if (extra.length) { console.error(`adsets.mjs ${o._[0]} does not take --${extra.join(', --')}`); process.exit(1) }
   C(o);
 }

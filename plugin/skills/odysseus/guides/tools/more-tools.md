@@ -51,16 +51,16 @@ Most need paid keys for the models behind them. State the price first (`spend.mj
 | openfilm/openfilm | MIT | A coding assistant used as a video maker, with editors to change the result |
 | matt-j-penny/free-b-roll | none | Ideas for finding free stock clips and cutting them under a voice |
 | matt-j-penny/motion-graphics | none | Ideas for choosing a motion graphics tool |
-| nateherkai/herk-edit-kit | Other | Talking-head edits cut from the transcript |
+| nateherkai/herk-edit-kit | MIT | Talking-head edits cut from the transcript; `tighten.mjs` is the built-in way |
 
 ## Blender
 
 | Project | Licence | Use it when |
 |---|---|---|
-| anomalyco/baku | Other | Blender driven without its window, from JavaScript; compare with `bkit.mjs` |
+| anomalyco/baku | GPL-3.0-or-later | Blender driven without its window, from JavaScript, as a separate program only; compare with `bkit.mjs` |
 | EL4CTEO/rust-blender-mcp | Apache-2.0 | A faster Blender connector is needed; the speed claim is the project's own |
 | remi-kailli/blender-procedural-animation-skill | Other | Ideas for directing and reviewing short Blender films |
-| EatTheFuture/camera_shakify | Other | Natural handheld camera shake |
+| EatTheFuture/camera_shakify | GPL-3.0 (its shake recordings CC0) | Natural handheld camera shake inside Blender; the built-in way is `clipfix.mjs shake` |
 | a-One-Fan/Blender-Motion-Trail-Update | GPL-3.0 | Motion paths edited by eye |
 | Arminando/GameRig | GPL-2.0 | Rigs for characters going into a game |
 | pKrime/Expy-Kit | none | Moving animation between different rigs |
@@ -69,7 +69,7 @@ Most need paid keys for the models behind them. State the price first (`spend.mj
 | Poly-Haven/imgvwr | MIT | Looking at HDR skies |
 | cnr-isti-vclab/PyMeshLab | GPL-3.0 | Cleaning and reducing heavy meshes |
 | pyvista/pymeshfix | GPL-3.0 | Closing holes in a mesh |
-| wrong-nebula/hullyeah | Other | Lighter meshes, levels of detail and collision shapes |
+| wrong-nebula/hullyeah | Other | Lighter meshes, levels of detail and collision shapes; for one simple collision shape the built-in way is `glb.mjs collide` |
 | TiElixir/blender-anything | MIT | A place filmed on a phone rebuilt in Blender at real size |
 | Prithvi-Web/cinematic-city-blender | MIT | A city flight built in code; read it for how it stays detailed |
 | maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns |
@@ -109,7 +109,7 @@ A film page needs one motion library at most. `guides/three-quality.md` and `gui
 | jonobr1/two.js | MIT | The same 2D drawing as SVG, canvas or WebGL |
 | konvajs/konva | Other | An interactive canvas or design editor |
 | lume/lume | MIT | 3D scenes written as HTML tags |
-| mattdesl/gifenc | MIT | Making a GIF in the browser |
+| mattdesl/gifenc | MIT | Making a GIF in the browser; the built-in way is `clipfix.mjs gif` |
 | pmndrs/react-postprocessing | MIT | Glow, grain and depth of field in React scenes |
 | pmndrs/react-three-rapier | MIT | Real-time physics in React scenes; for a filmed break see `guides/physics.md` |
 | LottieFiles/motion-design-skill | MIT | Timing and easing rules for interface motion |
@@ -133,7 +133,7 @@ A film page needs one motion library at most. `guides/three-quality.md` and `gui
 | flohoeller/affectui | MIT | Screens that show AI agents at work |
 | 21st-dev/magic-mcp | ISC | React parts found or made from the editor |
 | GLips/Figma-Context-MCP | MIT | Building from a Figma file |
-| quentin-pla/phone-mockup-studio | MIT | An app screenshot on a 3D phone, for ads |
+| quentin-pla/phone-mockup-studio | MIT | An app screenshot on a 3D phone that turns, for ads; the built-in way for a flat phone is `adsets.mjs phone` |
 | DavidHDev/react-bits | Other | Animated React parts; read its terms before selling them on |
 | Motionsites-AI/claude-skill | Other | Cinematic landing pages |
 | DanteboIz420/immersive-section-skill | Other | One scroll-driven 3D section from a picture |

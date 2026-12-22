@@ -142,6 +142,8 @@ The camera moves for a reason: someone moves, we discover something, or the feel
 
 Handheld should look held, not shaken: small sway, breathing, the operator reacting a beat late. Choose one rig for the video's main shots; switch rigs only when the story changes (calm tripod, then handheld when things go wrong).
 
+For a render or a locked-off clip that needs this, `node scripts/clipfix.mjs shake clip.mp4 --kind breath|handheld|walk` lays the movement over the finished picture, and `clipfix.mjs shake --track 120 --fps 30` prints the same track as numbers for a three.js or Blender camera (add it on top of the final camera pose, as "One camera writer" below says). The same `--seed` gives the same movement, so a retake matches. A Blender add-on with recorded camera shakes: EatTheFuture/camera_shakify (code GPL-3.0, its shake recordings CC0; the maker installs it, nothing of it is in Odysseus).
+
 ## Focus, shutter and speed
 
 - **Deep focus** (`deep-focus`) lets the viewer choose where to look; use it for staging in depth and for comedy.

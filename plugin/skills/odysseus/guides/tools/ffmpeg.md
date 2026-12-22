@@ -39,6 +39,8 @@ Phone and camcorder clips often need one repair before they are cut. `scripts/cl
 | A face or number plate to hide | `clipfix.mjs blur clip.mp4 --box x,y,w,h --from 2 --to 5` (pixels of the picture; a still from frames.mjs shows where) |
 | Too heavy to scrub while cutting | `clipfix.mjs proxy clip.mov --height 540`, then relink the cut to the original |
 | Played backwards | `clipfix.mjs reverse clip.mp4` (under a minute: it holds every frame in memory) |
+| A GIF of it | `clipfix.mjs gif clip.mp4 --width 960 --fps 20` (its own palette, never wider than the source; 10, 20, 25 or 50 fps only). Pixel art: `gif clip.mp4 --pixel --times 3` |
+| Too locked-off, wants a held camera | `clipfix.mjs shake clip.mp4 --kind handheld` (`breath` for a tripod with a person behind it, `walk` for following on foot; zoomed just enough that no edge shows) |
 
 Run a repair before the cut, and check the result on a still before going on. A blur box stays where it is put: for a subject that moves across the frame, split the span into short pieces or track it in an editor. Idea from kajisho5/ffmpeg-skill (MIT, our own code).
 
