@@ -11,3 +11,4 @@ scrollcraft/
 __pycache__/
 *.pyc
 /.toon-test/
+/.work/

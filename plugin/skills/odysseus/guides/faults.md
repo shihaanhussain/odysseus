@@ -53,9 +53,9 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | Leader lines, strings or cables that do not touch what they join | a hook or constraint at both ends, checked at several frames |
 | Parts that pass through each other (an exploded view, a probe in foam, a latch) | bkit objects_overlap at the midpoint frame; the shot's Check line |
 | Contact that slips (a rolling wheel, a belt, a follower on a cam) | motion driven from the geometry, never by eye |
-| A planted foot that slips on screen while the camera moves | `rigcheck.mjs feet` (under 2 px from the rig contacts) |
-| A camera path with an isolated jerk or rotation spike | `rigcheck.mjs camera` before render (under 5 % isolated jerk, under 0.1 deg isolated rotation) |
-| A stretched head that still matches two widths | `rigcheck.mjs head` (width against height, never two widths) |
+| A planted foot that slips on the ground while the camera moves (it can sit still on screen and still slide) | `rigcheck.mjs feet` (under 2 px against its two ground spots, from the rig contacts) |
+| A camera path with an isolated jerk or rotation spike | `rigcheck.mjs camera` before render (no frame off the line of its four neighbours by 5 % of the biggest step, or by 0.1 deg of aim or roll; a planned shake is named with why) |
+| A stretched head that still matches two widths | `rigcheck.mjs head` (width against height inside a target band, never two widths) |
 | A character swap whose feet land on new spots | `rigcheck.mjs swap` (same contacts, under 2 px) |
 | A wrong-handed helix, wrong base pairs, or a mechanism that could not work | subject expert (research) |
 | Rain that vanishes because it is lit from the front | gaffer on the test still: rain needs back or side light (`guides/blender.md`, Weather and atmosphere shots) |

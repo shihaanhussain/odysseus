@@ -61,7 +61,7 @@ Never open on an establishing shot, an empty set or a slow push. Check it on the
 7. The real explanation, with one everyday analogy (blowing on soup, a car on a hairpin turn).
 8. The last line is a short physical image that closes the loop, often a callback to the hook. No call to action.
 
-**Optional eight-beat comedy** (when that shape is chosen): a crazy act that is secretly smart; "You see," and the stakes; a doubter's joke; a rival who looks smarter; escalation; the disaster on screen; "Wait, what?" and the real mechanism with an everyday object; a callback. `node scripts/rigcheck.mjs story story.md` looks for those beats. The continuous-flight skeleton above stays the default for this style.
+**Optional eight-beat comedy** (when that shape is chosen): a crazy act that is secretly smart; "You see," and the stakes; a doubter's joke; a rival who looks smarter; escalation; the disaster on screen; "Wait, what?" and the real mechanism with an everyday object; a callback. `node scripts/rigcheck.mjs story story.md` checks eight numbered beats in order, "wait, what?" on beat 7 and a callback word in beat 8; it does not judge the beats. The continuous-flight skeleton above stays the default for this style.
 
 **The voice that carries it:**
 - 145 to 246 words, at about 3.7 words a second, with almost no pauses (0.45 s at most). The rhythm comes from short sentences, not silence.
