@@ -200,7 +200,7 @@ Give `export.mjs` the `.srt` (or whisper JSON) with `--subs`, and it makes capti
 
 ### Special masters
 
-Beyond the web exports, `masters.mjs` makes four special copies of a finished film. Each one keeps every frame and is checked after it is made.
+Beyond the web exports, `masters.mjs` makes special copies of a finished film. Each one keeps every frame and is checked after it is made. The 360 tag, dome, 5.1, spatial and restored copies, and the check every version must pass: guides/production.md, "Every version against its spec".
 
 - **VR (side-by-side 3D):** `node scripts/masters.mjs vr film.mp4 --depth depth.mp4`. Each eye gets its own picture, shifted by a depth clip (white near, black far) from any depth model, for example a depth template in ComfyUI. Watch it in a headset before posting; too much depth strains the eyes (`--strength`).
 - **A flat shot from 360 footage:** `node scripts/masters.mjs 360 pano.mp4 --view 90,0,80 --size 1080x1920` points a virtual camera inside a 360 clip (yaw, pitch, width in degrees). One 360 take gives many framed shots, including vertical ones.

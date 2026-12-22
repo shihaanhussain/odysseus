@@ -257,6 +257,14 @@ Only the first two lines show before "more". Chapters help people and search.
 6. Post when your viewers are online (your analytics show the hours).
 7. Stay for the first hour: answer comments.
 
+### Going live
+
+A live show is rehearsed before it is live. `node scripts/live.mjs sheet <project>` writes the running order (`live.md`): each thing the viewer sees with its time, its source, a backup file and who runs it, then five questions (who watches the chat, what happens if the stream drops, is the music cleared for live, the second internet line, who presses start and stop).
+
+`node scripts/live.mjs rehearse <project>` then sends every file and every backup at true speed to a receiver on the same computer (127.0.0.1 only, never the internet) and measures what arrived: pictures lost, a frozen picture, key frames, bitrate, sound that cracks or is silent, and a computer that cannot keep up. The publish stage of a project with a `live.md` stays shut until the rehearsal passes, and opens again only after a new one when the running order or a file changes.
+
+It holds no stream key and never goes live: the maker presses start. Cameras, screens and the real internet line are rehearsed by hand, with a private test stream from the streaming app the day before.
+
 ### Testing
 
 - YouTube can test up to three titles and thumbnails against each other. Test one change at a time.

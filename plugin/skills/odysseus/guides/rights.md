@@ -62,6 +62,14 @@ From safest to riskiest:
 - **Cloned voices and faces:** only your own, or a person's who agreed in writing to that use. Never a real person's voice or face made to say what they did not say, even as a joke, unless it is plain parody that no one could take as real, and the platform labels allow it.
 - **Real people in AI pictures:** do not make a real, living person appear to do or say something they did not.
 
+### A documentary: the consent log and the archive log
+
+A documentary carries two more promises: what each person agreed to, and what each old picture really shows. `node scripts/rights.mjs --documentary <project>` writes `documentary.md` with both, and `rights.mjs --check` reads it by itself when the film is a documentary (the brief says so, or `project.mjs pick kind documentary`; any other kind says it is not one).
+
+- **Consent log:** who, the day they signed, what they agreed to (this film, festivals, online, other languages), where the paper is, and whether they were shown their part. Refused: a consent taken back, a release file that is not there, a yes to nothing in particular, a promise to show them that was not kept, and a person on one sheet and not the other.
+- **Archive log:** what each clip shows, where and when, from which archive, licensed until when, real or made, and its time in the film. Refused: no year (write "date unknown" if it is), a licence that ran out, footage missing from the log, and a reconstruction, illustration or AI scene with no label on screen.
+- The check reads the sheets, not the pictures: whether a clip really shows 1931 is for the archive's own record and your eyes.
+
 ## Brands, logos and characters
 
 - A logo or product that happens to be in a real scene is usually fine. A brand used to sell your video (in the thumbnail, the title, as if they sponsored you) is not.
