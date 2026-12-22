@@ -46,7 +46,7 @@ An effect looks fake when one of these does not match the plate (the shot it goe
 2. **Light direction.** The added thing is lit from the same side, as hard or as soft, as the plate. This is the first thing the eye catches.
 3. **Shadows and contact.** Everything that touches the ground has a dark contact shadow where it meets it, and a cast shadow the same direction and softness as the others.
 4. **Colour and levels.** Its blacks are as black as the plate's blacks, its brightest point no brighter than the plate's, its colour cast the same. Use `grade.mjs --match`.
-5. **Focus and depth.** As sharp or as soft as things at the same distance. Far things are hazier and lower in contrast (atmosphere).
+5. **Focus and depth.** As sharp or as soft as things at the same distance. Far things are hazier and lower in contrast (atmosphere). A finished picture gets real lens blur, or a focus pull from one thing to another, with `node scripts/focus.mjs blur|pull` (a grey depth picture, or a cut-out of the subject).
 6. **Motion and blur.** It moves with the camera (tracked, never floating), and it has the same motion blur as the plate at the same speed.
 7. **Grain and noise.** Clean computer pixels on a grainy shot stand out at once. Add matching grain over the effect, or over the whole frame.
 8. **Edges.** No bright or dark halo, no green fringe from a key, no razor edge on hair. Soften the edge a pixel and let the background light wrap around it.
@@ -183,3 +183,5 @@ A diagram in a film is one idea the eye takes in at a glance, then built up as t
 - In a drawn or inked world, draw the diagram in the world's own materials (chalk on the slate, ink on the map) and use the SVG as the plan for where things sit.
 
 Built from: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) (MIT), its editorial diagram rules: one focal node, flat marks, a check before render.
+
+A flat diagram or chart that exists only as a picture, rebuilt as editable shapes: [paper-figure-to-figma](https://github.com/sidiangongyuan/paper-figure-to-figma) (MIT, free; needs the maker's own Figma account). For a diagram of ours, start from the spec instead: `diagram.mjs excalidraw` writes the editable file.

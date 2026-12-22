@@ -262,6 +262,18 @@ Only the first two lines show before "more". Chapters help people and search.
 - YouTube can test up to three titles and thumbnails against each other. Test one change at a time.
 - On other platforms, keep a log: what you changed, and what happened to views and watch time.
 
+### Know which post sent them
+
+`node scripts/publish.mjs --links https://their-site.com/page --name "molasses flood"` writes one tagged link per platform and place (the description, the pinned comment, the bio), and `stats.mjs ga4` shows which one brought people. It makes none where a link cannot be clicked. A short address with its own click count: [shrtnr](https://github.com/oddbit/shrtnr) (Apache-2.0) on the maker's own free Cloudflare account.
+
+### A podcast feed
+
+`node scripts/feed.mjs new <folder>` and `feed.mjs make <folder>` write the feed every podcast app reads, from `show.json`, the cover and the MP3s. It refuses art that is not a 1400 to 3000 pixel square, a shouting or whispering episode, a missing date (the maker gives each one) and chapters that do not add up. The maker uploads the folder to any host and gives the apps the feed's address once.
+
+### A page, a book
+
+One long piece as a page that tells its story while the reader scrolls: [Papermorph](https://github.com/DozenTwelve/Papermorph) (MIT, free); the facts sheet and the Shorts stay ours. A whole illustrated book, cover to back, from one topic: [book_skill](https://github.com/chesley-veko/book_skill) (MIT, free; it uses the Typst layout program, and the picture model you give it may cost). Pages with panels are already here: `panels.mjs`.
+
 ## Promote
 
 The full guide is `guides/promote.md`. In short:
@@ -282,6 +294,14 @@ The full guide is `guides/measure.md`. In short:
 | Average percentage viewed, Shorts and reels | over 70 percent is strong | Cut the slow part where the line drops |
 | Average view duration, long | over 40 percent of the length is good | Fix the drop at the first big dip |
 | Shares and saves | any is a signal | Give more value, fewer words |
+
+### When reach drops, or the account is restricted
+
+1. **Is it the platform or the video?** Compare the last ten posts with the ten before, same kind only. One weak post is a weak post. All of them down on the same day, with almost nothing from people who do not follow, is a sign of a limit.
+2. **Look where the app says so,** before guessing: Instagram, Account Status in the settings; TikTok, Account check and the notice on the post; YouTube Studio, the Restrictions column and the channel's violations page; Facebook, Page or Profile status. The apps move these screens: search the settings for "status" or "violations". No notice means no proof of a "shadowban": say that.
+3. **Stop adding to it:** no new posts of the kind that was flagged, no reposts of the removed one, no bought followers or engagement groups, no second account to get round it.
+4. **Appeal once, in the app, by the maker:** which post, which rule they named, one sentence of fact on why it does not break it (or that it did, and what was changed), and the proof (own footage, licence, the AI label that was on it). No anger, no legal threats, no made-up reasons. The same appeal sent again and again does not help.
+5. **While waiting:** post the safest thing the account does well, keep the files, and write in the project what was flagged so the next brief avoids it. Odysseus drafts the appeal; the maker sends it. Anyone selling an unban is a scam.
 
 ## Levels
 

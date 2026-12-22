@@ -5,11 +5,16 @@
 //   node scripts/brain.mjs recall [words]                  read this first on every job: memory, approved lessons, taste
 //   node scripts/brain.mjs note <type> "text" [--about <slug|pick>] [--source x]
 //        types: loved, rejected (both vote on taste), lesson-seen, fact, decision, gap (a style the user wanted and the library lacks)
+//        --quote "their exact words" keeps what was really said beside the note. A decision or a fact with the same --about (voice,
+//        look, narrator) replaces the last one: recall gives the newest, and says what it was before. A note or lesson that names a
+//        script is marked "check first" once that script has changed
 //   node scripts/brain.mjs study <video file or link> [--from s --to s] [--title "..."] [--threshold 0.3] [--out <folder>]
 //        downloads a link with its thumbnail and stats, cuts at every shot, transcribes every word with its time, measures pace,
 //        loudness and palette, and writes study.md: the numbers, the script back, shot by shot, and the breakdown to fill
 //   node scripts/brain.mjs analyze <video file or link>    the same as study: every frame, edit, sound hit and word
 //   node scripts/brain.mjs reverse <study id> [--connected "names"]   roadmap.md: what is needed, how to make it exactly, how to make it yours
+//   node scripts/brain.mjs find "<words>" [--top 8]      which reference said or showed it: every studied video's words and shot notes, with the
+//        second to jump to. By words and their endings, not by meaning. Idea from deequoique/stashseek (AGPL-3.0, idea only)
 //   node scripts/brain.mjs spec <study id>                 the measured numbers
 //   node scripts/brain.mjs compare <study id> <your video> the same measures on your video, side by side; exit 2 if any misses
 //   node scripts/brain.mjs adopt <study id> <channel folder>   lock the format for every future video of that channel
@@ -48,21 +53,24 @@ if (cmd === 'status' || !cmd) {
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
 } else if (cmd === 'recall') {
-  const q = a.slice(1).join(' '), mem = B.recall(d, q), L0 = B.lessons(d), hit = q ? B.rank(L0, q, l => l.text, 99) : [], L = [...hit, ...L0.filter(l => !hit.includes(l))], T = B.taste(d);
+  const q = a.slice(1).join(' '), mem = B.current(d, B.recall(d, q)), check = (k, id) => { const s = B.staleScripts(d, k, id); return s.length ? ` [check first: ${s.join(', ')} changed since]` : '' }, L0 = B.lessons(d), hit = q ? B.rank(L0, q, l => l.text, 99) : [], L = [...hit, ...L0.filter(l => !hit.includes(l))], T = B.taste(d);
   say('# What the brain knows' + (q ? ' about: ' + q : ''));
-  if (L.length) say('\nApproved lessons (follow them):', ...L.slice(0, 15).map(l => '  - ' + l.text));
+  if (L.length) say('\nApproved lessons (follow them):', ...L.slice(0, 15).map(l => '  - ' + l.text + check('lesson', l.id)));
   if (T.length) say('\nTaste (decays over 30 days):', '  loved: ' + (T.filter(t => t.score > 0).slice(0, 8).map(t => t.key).join(', ') || 'nothing yet'), '  rejected: ' + (T.filter(t => t.score < 0).slice(-8).map(t => t.key).join(', ') || 'nothing yet'));
-  if (mem.length) say('\nMemory:', ...mem.map(m => `  ${when(m.at)} ${m.type}${m.about ? ' [' + m.about + ']' : ''}: ${m.text}`));
+  if (mem.length) say('\nMemory:', ...mem.map(m => `  ${when(m.at)} ${m.type}${m.about ? ' [' + m.about + ']' : ''}: ${m.text}${/^said: /.test(m.source || '') ? ` (${m.source})` : ''}${m.before?.length ? ` (before: ${m.before.slice(0, 2).map(x => `"${x.text.slice(0, 80)}" on ${when(x.at)}`).join('; ')}${m.unsettled ? '; changed often in two days: ask before relying on it' : ''})` : ''}${check('memory', m.id)}`));
   const st = d.prepare('SELECT id, title, matches, borrow FROM studies ORDER BY at DESC LIMIT 5').all();
   if (st.length) say('\nRecent studies:', ...st.map(s => `  #${s.id} ${s.title}${s.matches ? ' -> ' + s.matches : ''}${s.borrow ? '; borrow: ' + s.borrow : ''}`));
   if (!L.length && !T.length && !mem.length) say('Empty so far. It fills as you work: note loves and rejections, study references, approve lessons.');
 } else if (cmd === 'note') {
-  const about = opt('--about'), source = opt('--source'), type = a[1], text = a.slice(2).join(' ');
+  const about = opt('--about'), quote = opt('--quote'), source = opt('--source') || (quote ? `said: "${quote}"` : null), type = a[1], text = a.slice(2).join(' ');
   if (!type || !text) fail('Use: brain.mjs note <type> "text" [--about slug]');
   say('Remembered #' + B.remember(d, type, text, { about, source }));
 } else if (cmd === 'study' || cmd === 'analyze') {
   const v = a[1]; if (!v || !(/^https?:\/\//.test(v) || fs.existsSync(v))) fail('Give a video file or a link.');
   study(v);
+} else if (cmd === 'find') {
+  const top = +(opt('--top') || 8), q = a.slice(1).join(' '); if (!q) fail('Use: brain.mjs find "<words>"'); const R = findIn(d, B, q, top);
+  say(R.length ? R.map(r => `#${r.id} ${r.title}, ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')} ${r.kind}: ${r.text.slice(0, 160)}${r.source ? '\n    ' + (/^https?:.*(youtube|youtu\.be)/.test(r.source) ? r.source + (r.source.includes('?') ? '&' : '?') + 't=' + Math.floor(r.t) : r.source) : ''}`).join('\n') : 'Nothing in the studied videos uses those words. Study more references (brain.mjs study), or try the word they would have said.');
 } else if (cmd === 'spec') {
   const s = d.prepare('SELECT * FROM studies WHERE id = ?').get(+a[1]); if (!s) fail('No study #' + a[1]);
   console.log(JSON.stringify(JSON.parse(s.notes || '{}'), null, 2));
@@ -193,6 +201,11 @@ if (cmd === 'status' || !cmd) {
   for (const s of B.brainStyles(d, 'active')) console.log(JSON.stringify({ slug: s.slug, like: s.like, ...s.fields, why: s.why }));
 } else fail('Unknown command. See the top of scripts/brain.mjs.');
 
+function findIn(d, B, q, top = 8) {
+  const docs = []; for (const s of d.prepare('SELECT id, title, source, folder FROM studies').all()) { const f = path.join(s.folder || '', 'study.md'), md = s.folder && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '', i = md.indexOf('## The script back'); if (i >= 0) for (const m of md.slice(i).split(/\n## /)[0].matchAll(/^- ([\d.]+) s: (.+)$/gm)) docs.push({ ...s, t: +m[1], kind: 'said', text: m[2] });
+    for (const h of d.prepare("SELECT start, note FROM shots WHERE study = ? AND COALESCE(note, '') <> ''").all(s.id)) docs.push({ ...s, t: +h.start || 0, kind: 'shown', text: h.note }) }
+  return B.rank(docs, q, x => x.text, top);
+}
 function fail(m) { console.error(m); process.exit(1) }
 function ff(args) { return spawnSync('ffmpeg', ['-hide_banner', ...args], { encoding: 'buffer', maxBuffer: 1 << 28 }) }
 
@@ -384,6 +397,12 @@ async function selfTest() {
   B.remember(d, 'fact', 'render jitter came from a camera clamp in blender'); B.remember(d, 'fact', 'the cutout fringe showed on the render');
   ok(B.recall(d, 'rendering jitter')[0].text.startsWith('render jitter'), 'recall ranks the rare word first and meets rendering with render');
   const T = B.taste(d); ok(T[0].key === 'tintype' && T.at(-1).key === 'snow-globe' && T.at(-1).score <= -1.9, 'taste ranks');
+  // the newest decision about a thing is the answer, the older ones are history; exact words kept; a script that changed marks its note
+  const n1 = B.remember(d, 'decision', 'Narrator is the calm voice', { about: 'narrator' }); d.prepare('UPDATE memory SET at = at - 5000 WHERE id = ?').run(n1); B.remember(d, 'decision', 'Narrator is the storyteller', { about: 'Narrator', source: 'said: "no, the storyteller"' });
+  const cur = B.current(d, B.recall(d, 'calm narrator')).filter(m => m.type === 'decision'); ok(cur.length === 1 && /storyteller/.test(cur[0].text) && /calm/.test(cur[0].before[0].text) && !cur[0].unsettled, 'the old decision is asked for and the newest is given: ' + JSON.stringify(cur));
+  const sid = B.remember(d, 'fact', 'mix.mjs keeps music 18 under the voice'); ok(!B.staleScripts(d, 'memory', sid).length, 'a fresh note is not stale'); d.prepare("UPDATE stamps SET sha = 'old' WHERE id = ? AND kind = 'memory'").run(sid); ok(B.staleScripts(d, 'memory', sid)[0] === 'mix.mjs', 'planted fault: the script changed since the note');
+  { const fo = path.join(tmp, 'st'); fs.mkdirSync(fo, { recursive: true }); fs.writeFileSync(path.join(fo, 'study.md'), '# x\n\n## The script back, with times\n\n- 3.5 s: The tank was leaking for months.\n- 75.0 s: Nobody rang the bell.\n\n## Shot by shot\n\n- 9.0 s: leaking table row\n');
+    const id = Number(d.prepare('INSERT INTO studies(title, source, folder, at) VALUES (?,?,?,?)').run('Tank film', 'https://youtube.com/watch?v=a', fo, 1).lastInsertRowid); d.prepare('INSERT INTO shots(study, n, start, end, note) VALUES (?,?,?,?,?)').run(id, 1, 12, 14, 'hands turn a brass bell'); const F1 = findIn(d, B, 'tank leaks'), F2 = findIn(d, B, 'bell'); ok(F1.length === 1 && F1[0].t === 3.5 && F2.length === 2 && F2.some(x => x.kind === 'shown' && x.t === 12), 'a word is found in a studied video, with its second: ' + JSON.stringify([F1, F2])); d.prepare('DELETE FROM shots').run(); d.prepare('DELETE FROM studies').run(); }
   B.vote(d, 'old-pick', true, Date.now() - 60 * 86400000); ok(B.taste(d).find(t => t.key === 'old-pick').yes < 0.3, 'taste decays');
   B.propose(d, 'Keep the subject inside the globe.', 'test'); B.propose(d, 'Keep the subject inside the globe.', 'test');
   ok(B.lessons(d, 'proposed').length === 1 && B.lessons(d).length === 0, 'lessons wait for approval, no duplicates');

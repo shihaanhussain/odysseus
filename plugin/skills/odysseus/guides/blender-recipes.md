@@ -7,8 +7,12 @@ Shots and numbers also checked against two PDFs: The Blender Shot Book (51 promp
 Read with `guides/blender.md`, which holds the method, house rules, fixes and budgets. This page holds the build for each named shot: what it shows, length, the key still, build steps, light, the move with frame beats at 30 fps, checks and pitfalls. Swap in the maker's subject and words. Every logo, masthead, seal, note, card frame and name is invented. Finish values are bloom then vignette, compositor amounts from 0 to 1 (for example 0.25 / 0.25). Haze is the density of a thin volume round the set (bkit world_fog_volume, or a cube). A key still names what a renderer can build; never write "cinematic", "epic" or "premium" in it.
 
 <!-- contents -->
-**Contents:** Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Mood passes · Story-Short formats
+**Contents:** A tutorial into a recipe · Objects · Archive and history · Case files · Maps and data · Brand and type · Three-second widgets · Worlds and metaphors · Figures and story beats · Small story shots · Mood passes · Story-Short formats
 <!-- /contents -->
+
+## A tutorial into a recipe
+
+A Blender tutorial the maker likes becomes a recipe here, not a video to watch again: `node scripts/brain.mjs study` gives every word with its time and `node scripts/lab.mjs` the measured shots. Write each step as the tool, its numbers and why; build it as one script with those numbers at the top; run `bpycheck.mjs` on it, because tutorials name old versions; render the frame the tutorial ends on and hold it beside theirs. Keep the script and the still with the shot it serves. The steps are ours to use; the tutor's files, text and voice are not.
 
 ## Objects
 

@@ -33,6 +33,8 @@ Make the subtitle file for every video, even when you burn captions in. `caption
 2. **Correct every name, number and technical word** against the script. Automatic captions get them wrong, and a wrong name in big letters is the first thing commenters point out.
 3. **Keep the speaker's words,** but cut "um" and false starts. Never change the meaning.
 
+**Do not trust the words blindly.** `node scripts/transcript.mjs trust film.mp4.transcript.json` names words written down over silence ("thanks for watching" with nobody speaking is the classic one), a line stuck in a loop, and the words the listener was least sure of, with their times: listen to those first. It refuses a transcript with more than a tenth of its words heard in silence.
+
 ## Choosing a caption style
 
 | Style | Use it for | Never for |

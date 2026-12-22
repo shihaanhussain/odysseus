@@ -423,6 +423,7 @@ node scripts/blockout.mjs shot01.blockout.json --out make/shot01
 From scenario-labs/skills (MIT).
 
 - Run headless as `blender -b --factory-startup --python-exit-code 1 -P build.py`. Without the exit-code flag, a script that fails still exits 0 and the failure looks like a pass.
+- **Read a script against this Blender before running it:** `node scripts/bpycheck.mjs api` once (it asks the installed Blender for its own list; no render), then `node scripts/bpycheck.mjs build.py` names every operator, setting, node, modifier or engine this version does not have, with the line and the nearest real one.
 - `matrix_world` is stale after a move until `view_layer.update()` runs.
 - A voxel remesh looks faceted until it is smooth-shaded.
 - An Emission node's strength defaults to 0 in scripts. Set it.

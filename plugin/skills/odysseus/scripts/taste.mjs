@@ -6,6 +6,10 @@
 //   node scripts/taste.mjs brief script.txt [--against draft.txt] [--out taste/brief.md]
 //       the brief for a fresh critic (a subagent with nothing else loaded, another model, or a person who has not seen it).
 //       --against: a blind A/B with an earlier draft or a script you admire; the order is shuffled and kept in taste/key.json
+//        --both yes: also brief-swapped.md, the same two scripts the other way round, for a second fresh critic. Readers favour one side
+//        of a pair whatever is in it, so a quality counts as won only when the new draft wins it in both orders.
+//        Idea from lechmazur/writing and lechmazur/debate (no licence: idea only, written fresh)
+//   node scripts/taste.mjs test
 //   node scripts/taste.mjs check script.txt [--answers taste/answers.md]
 //       refuses: no review, a review older than the script, a quality under 3, an average under 3.5, a score with no quote
 //       or a quote not in the script, a viewer who stops in the first fifth, a REWRITE verdict; in A/B mode, a new draft
@@ -16,7 +20,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const [cmd, file, ...rest] = process.argv.slice(2), opt = k => { const i = rest.indexOf('--' + k); return i < 0 ? null : rest[i + 1]; };
-const usage = () => { console.log('node scripts/taste.mjs brief script.txt [--against draft.txt] [--out taste/brief.md] | check script.txt [--answers taste/answers.md]'); process.exit(1); };
+if (cmd === 'test') { await selfTest(); process.exit(0); }
+const usage = () => { console.log('node scripts/taste.mjs brief script.txt [--against draft.txt [--both yes]] [--out taste/brief.md] | check script.txt [--answers taste/answers.md]'); process.exit(1); };
 if (!cmd || !file || !fs.existsSync(file)) usage();
 
 // what is said: HEAR lines, or every non-empty line of a plain script; SHOT/AT notes dropped
@@ -45,9 +50,13 @@ if (cmd === 'brief') {
     const newIsA = Math.random() < 0.5, A = newIsA ? mine : spokenLines(against), B = newIsA ? spokenLines(against) : mine;
     const n2 = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), sameOpen = A.length > 1 && B.length > 1 && n2(A.slice(0, 2).join(' ')) === n2(B.slice(0, 2).join(' ')); // a rewrite that keeps the opening: the hook is a tie, not a vote
     fs.writeFileSync(path.join(path.dirname(out), 'key.json'), JSON.stringify({ A: newIsA ? 'new' : 'other', B: newIsA ? 'other' : 'new', sameOpen, script: path.resolve(file), other: path.resolve(against) }, null, 1) + '\n');
-    L.push('Two scripts, A and B, for the same kind of video. Read both once at speaking pace (about 2.5 words a second).', '', '## Script A', '', '```', numbered(A), '```', '', '## Script B', '', '```', numbered(B), '```', '',
+    const head = [...L], ab = (A, B, answers) => ['Two scripts, A and B, for the same kind of video. Read both once at speaking pace (about 2.5 words a second).', '', '## Script A', '', '```', numbered(A), '```', '', '## Script B', '', '```', numbered(B), '```', '',
       '## For each quality, name the better script and quote the line that decided it', ...Q.map(([k, q]) => k === 'HOOK' && sameOpen ? '- HOOK: tie (both open with the same lines; write "HOOK: tie")' : `- ${k}: A or B | "the deciding line, copied exactly" | why, in one line. (${q})`),
-      '- VERDICT: A or B, the one you would post, and why in one line', '', `Write the answers to ${path.join(path.dirname(out), 'answers.md')}, one line per item, starting with its word (HOOK:, SPECIFIC:, ...).`);
+      '- VERDICT: A or B, the one you would post, and why in one line', '', `Write the answers to ${path.join(path.dirname(out), answers)}, one line per item, starting with its word (HOOK:, SPECIFIC:, ...).`];
+    L.push(...ab(A, B, 'answers.md'));
+    const sw = out.replace(/(\.\w+)?$/, '-swapped$1'), kf = path.join(path.dirname(out), 'key.json');
+    for (const f of [sw, path.join(path.dirname(out), 'answers-swapped.md')]) fs.rmSync(f, { force: true }); // an older second review is not about these drafts
+    if (opt('both') && opt('both') !== 'no') { fs.writeFileSync(sw, [...head, ...ab(B, A, 'answers-swapped.md')].join('\n') + '\n'); fs.writeFileSync(kf, JSON.stringify({ ...JSON.parse(fs.readFileSync(kf, 'utf8')), both: true }, null, 1) + '\n'); console.log(`Wrote ${sw} too: the same two the other way round, for a second fresh critic (never the same one).`); }
   } else {
     fs.rmSync(path.join(path.dirname(out), 'key.json'), { force: true }); // a plain review is not an A/B
     L.push('Read the script once at speaking pace (about 2.5 words a second).', '', '## The script', '', '```', numbered(mine), '```', '',
@@ -70,15 +79,21 @@ if (cmd === 'check') {
   const ab = fs.existsSync(kf) && fs.statSync(kf).mtimeMs >= fs.statSync(af).mtimeMs - 600000 ? JSON.parse(fs.readFileSync(kf, 'utf8')) : null;
   const inText = (q, f) => norm(spokenLines(f).join(' ')).includes(norm(q));
   if (ab) {
-    const newL = ab.A === 'new' ? 'A' : 'B', wins = [];
+    const vote = (get, key, label) => { const newL = key.A === 'new' ? 'A' : 'B', wins = [];
     for (const [k] of Q) {
       if (k === 'HOOK' && ab.sameOpen) continue; // same opening: nothing to choose
       const v = get(k), pick = (v.match(/^\s*([AB])\b/i) || [])[1], q = quoteOf(v);
-      if (!pick) { P.push(`${k}: no A or B named`); continue; }
-      if (!q) P.push(`${k}: no line quoted for the choice`);
-      else if (!inText(q, ab[pick.toUpperCase()] === 'new' ? file : ab.other)) P.push(`${k}: the quoted line is not in script ${pick.toUpperCase()} ("${q.slice(0, 60)}"): the critic did not read closely`);
+      if (!pick) { P.push(`${label}${k}: no A or B named`); continue; }
+      if (!q) P.push(`${label}${k}: no line quoted for the choice`);
+      else if (!inText(q, key[pick.toUpperCase()] === 'new' ? file : ab.other)) P.push(`${label}${k}: the quoted line is not in script ${pick.toUpperCase()} ("${q.slice(0, 60)}"): the critic did not read closely`);
       if (pick.toUpperCase() === newL) wins.push(k);
-    }
+    } return wins; };
+    let wins = vote(get, ab, '');
+    if (ab.both) { const f2 = af.replace(/(\.\w+)?$/, '-swapped$1');
+      if (!fs.existsSync(f2)) P.push(`the second critic, who reads them the other way round, has not answered: ${f2} is missing`);
+      else { if (fs.statSync(f2).mtimeMs < fs.statSync(file).mtimeMs - 1000) P.push('the script changed after the second critic read it');
+        const b = fs.readFileSync(f2, 'utf8'), two = vote(k => ((b.match(new RegExp('^\\s*[-*]?\\s*' + k + ':[ \\t]*(.*)$', 'mi')) || [])[1] || '').trim(), { A: ab.B, B: ab.A }, 'second critic, ');
+        const split = [...new Set([...wins, ...two])].filter(k => !(wins.includes(k) && two.includes(k))); wins = wins.filter(k => two.includes(k)); if (split.length) console.log(`Changed with the order, so not counted as won: ${split.join(', ')}.`); } }
     const voted = ab.sameOpen ? Q.length - 1 : Q.length, need = ab.sameOpen ? 3 : 4;
     if (!ab.sameOpen && !wins.includes('HOOK')) P.push('the other script has the better hook: the new draft loses the first line');
     if (wins.length < need) P.push(`the new draft wins only ${wins.length} of ${voted} qualities (${wins.join(', ') || 'none'}): at least ${need}${ab.sameOpen ? ' (the hook is a tie: same opening)' : ''}`);
@@ -108,3 +123,21 @@ if (cmd === 'check') {
   process.exit(P.length ? 2 : 0);
 }
 usage();
+
+async function selfTest() {
+  const os = await import('node:os'), { spawnSync } = await import('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-taste-')); let bad = 0;
+  const T = (ok, n, out) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '\n' + String(out).slice(-600))); }, run = (...a) => { const r = spawnSync(process.execPath, [process.argv[1], ...a], { encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
+  const N = path.join(d, 'script.txt'), O = path.join(d, 'old.txt'), t = path.join(d, 'taste'); fs.writeFileSync(N, 'A tank of syrup killed 21 people.\nIt moved faster than a horse.\nThe street still smells sweet.\n'); fs.writeFileSync(O, 'Boston has a strange history.\nMany things happened there.\nThis was one of them.\n');
+  const K = ['HOOK', 'SPECIFIC', 'SURPRISE', 'VOICE', 'EARNED', 'TIGHT'], MINE = 'It moved faster than a horse.', OLD = 'Many things happened there.';
+  const ans = (f, newSide, pickOf) => fs.writeFileSync(path.join(t, f), K.map(k => { const p = pickOf(k); return k + ': ' + p + ' | "' + (p === newSide ? MINE : OLD) + '" | why ' + f; }).join('\n') + '\nVERDICT: ' + newSide + ' it moves\n');
+  let r = run('brief', N, '--against', O, '--both', 'yes'), key = JSON.parse(fs.readFileSync(path.join(t, 'key.json'), 'utf8')), side = key.A === 'new' ? 'A' : 'B', other = side === 'A' ? 'B' : 'A';
+  const b1 = fs.readFileSync(path.join(t, 'brief.md'), 'utf8'), b2 = fs.existsSync(path.join(t, 'brief-swapped.md')) ? fs.readFileSync(path.join(t, 'brief-swapped.md'), 'utf8') : '', first = b => b.indexOf('A tank of syrup') < b.indexOf('Boston has a strange');
+  T(r.code === 0 && b2 && first(b1) !== first(b2) && /answers-swapped\.md/.test(b2) && !/other way round/.test(b2), 'two briefs, the same scripts the other way round', b2);
+  if (b2) {
+    ans('answers.md', side, () => side); r = run('check', N); T(r.code === 2 && /has not answered/.test(r.out), 'planted fault: one critic is not enough when both were asked', r.out);
+    ans('answers-swapped.md', other, () => other); r = run('check', N); T(r.code === 0 && /wins 6 of 6/.test(r.out), 'a draft that wins in both orders passes', r.out);
+    ans('answers.md', side, () => 'A'); ans('answers-swapped.md', other, () => 'A'); r = run('check', N); T(r.code === 2 && /Changed with the order[^\n]*HOOK/.test(r.out) && /wins only 0 of 6/.test(r.out), 'planted fault: a critic who always picks the first one wins nothing', r.out);
+  }
+  r = run('brief', N, '--against', O); key = JSON.parse(fs.readFileSync(path.join(t, 'key.json'), 'utf8')); side = key.A === 'new' ? 'A' : 'B'; ans('answers.md', side, () => side); r = run('check', N); T(!key.both && r.code === 0, 'without --both one critic decides, as before', r.out);
+  fs.rmSync(d, { recursive: true, force: true }); if (bad) { console.log('taste self-test: ' + bad + ' failed'); process.exit(1); } console.log('taste self-test: ok');
+}

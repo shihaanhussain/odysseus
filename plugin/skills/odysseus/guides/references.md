@@ -40,6 +40,8 @@ node scripts/refs.mjs list <project> --for look
 
 Files are copied into `refs/<stage>/`, links are listed; the note says what the maker loves about it, which matters more than the file. Each agent's brief lists the references for its stage.
 
+**Which one was it in?** `node scripts/brain.mjs find "ringing the bell"` searches the words and shot notes of every video studied so far and gives the video and the second to jump to. It matches words, not meaning. A wall of pictures, clips and notes the maker and the agent both see change live: [pmx-canvas](https://github.com/pskoett/pmx-canvas) (MIT, free, runs on the maker's computer). Motion pieces to learn from, each with its maker named and often its prompt: [awesome-ai-motion](https://github.com/guanmo-ai/awesome-ai-motion) (free to browse; no clear licence, so study, never copy).
+
 ## Match a picture
 
 ```sh

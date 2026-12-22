@@ -76,3 +76,7 @@ A skill, plugin, hook or MCP server runs with the maker's files and keys. Before
 When a tool must be run to be judged, run it where it cannot reach the maker's files or keys. All free; none is tried here yet, and each is the maker's own install and choice: coop (Trail of Bits, Apache-2.0), skilllite (MIT), claude-code-docker-container (MIT, network allowlist), tupper (MIT, macOS only). VirusTotal MCP (Apache-2.0, free key with daily limits) checks a downloaded file's hash; it sends that hash to VirusTotal, so ask first. GrantGuard (MIT) audits an allow list for risky entries.
 
 Built from: [NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache-2.0), static checks for agent skills before install; [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT), checking what a skill, hook or server can touch. The never-use list comes from the 2026-12-10 review of the GitHub Ranking Top 100 Claude repos.
+
+### A package an AI told you to install
+
+AI tools invent package names, and other people register them. Before any `npm install` or `pip install` that a chat, a guide or a comment suggested: `node scripts/vet.mjs package <name>` (add `--pip yes` for Python). It refuses a name one slip away from a known one, a name nobody registered, and a package less than 30 days old, and says when it runs a script at install. Only the name is sent.

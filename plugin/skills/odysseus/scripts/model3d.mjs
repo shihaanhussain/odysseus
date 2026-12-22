@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readGlb } from './glb.mjs';
+import { readGlb, check as propCheck } from './glb.mjs';
 import { threePath, needThree } from './three-path.mjs';
 import { inlineLocal, diskLinks, stem } from './kit.mjs';
 
@@ -211,6 +211,7 @@ export function check(dir) {
     T('the model has faces, within budget', g.tris > 0 && g.tris <= 300000, g.tris ? `${g.tris} triangles: over 300,000 is too heavy for a page or a game; simplify it (Blender: Decimate)` : 'no triangles: the file is empty');
     T('real size: between 1 cm and 60 m tall, standing on the floor', g.size[1] >= 0.01 && g.size[1] <= 60 && Math.abs(g.min[1]) < 1e-3 * Math.max(1, g.size[1]), `${g.size[1].toFixed(3)} m tall, lowest point at ${g.min[1].toFixed(3)} m: scale it to metres (glb.mjs info --height) and stand it on y = 0`);
     if (meta.size) T('the file is the size the recipe built', meta.size.every((v, i) => Math.abs(v - g.size[i]) <= 0.005 * Math.max(1, v) + 1e-4), `made ${meta.size.join(' x ')} m, the file says ${g.size.map(v => v.toFixed(3)).join(' x ')} m`);
+    if (!meta.from) { const hang = propCheck(g).bad.filter(x => /in the air|far away/.test(x)); T('every piece touches another (nothing hangs in the air)', !hang.length, hang.join('; ')) }
     rows.push([true, `note: ${g.open ? g.open + ' open edges (fine to look at; close them before 3D printing)' : 'closed: no open edges'}`, '']);
   }
   const html = fs.existsSync(f('viewer.html')) ? fs.readFileSync(f('viewer.html'), 'utf8') : '';

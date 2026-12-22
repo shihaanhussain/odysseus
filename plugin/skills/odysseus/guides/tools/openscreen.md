@@ -13,6 +13,10 @@
 3. **Record, then zoom with intent:** keep zooms on the one thing the voice names; delete the automatic ones that wander.
 4. **Export at the film's shape** (9:16 for Shorts) and lay it into the edit, or post it as it is.
 
+## Screen, camera and voice as separate files
+
+So the edit can cut between them: one ffmpeg command records them on one clock, and they start together. Windows: `ffmpeg -f gdigrab -framerate 30 -i desktop -f dshow -i video="<camera>":audio="<microphone>" -map 0:v -c:v libx264 -preset ultrafast -crf 18 screen.mkv -map 1:v -c:v libx264 -preset ultrafast -crf 18 camera.mkv -map 1:a voice.wav` (`ffmpeg -list_devices true -f dshow -i dummy` names the devices; `-i title="<window>"` records one window). macOS uses `avfoundation`, Linux `x11grab` and `v4l2`. Stop with q. Clap once at the start, so the peaks can be lined up in the edit if one drifts. It records whatever is on the screen: ask first.
+
 ## Phones and terminals
 
 - **An Android phone or emulator:** scrcpy (free, Apache-2.0) mirrors the phone to the computer and records it clean with `scrcpy --record app.mp4` (no notification bar tricks needed: turn on Do Not Disturb first). The Android emulator from Android Studio records with `adb shell screenrecord /sdcard/demo.mp4`. An agent can drive the app with `adb shell input tap x y` and `input text`, so the demo is the same every take. The idea of agent-driven phone footage is from simutil (MIT).

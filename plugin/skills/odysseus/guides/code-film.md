@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -152,6 +152,25 @@ From escapement (Leonxlnx, MIT; a 36 s short made by Claude Code driving Blender
 - **Write the hand-off at every cut before the agents start.** When different agents build neighbouring shots, write what the frame looks like on both sides of each cut first ("six spokes, clockwise, 95% of the frame height, the last 12 frames full of dust"), and give it to both agents. Checking a match cut after the render costs a render.
 - **Handles and cues relative to the shot.** Render 6 extra frames on each side of every shot so the cut can move, and store each sound cue as seconds from its shot's start, so the sound follows any retrim.
 - **Exposure on every still.** Beside the mid-grey check (`bkit.mjs`), refuse a still with large clipped whites, lifted blacks, a flat contrast range or saturation far from the look's.
+
+## Things that fall, bounce and stack
+
+Coins into a jar, dominoes, a tower knocked over, letters dropping into a heap: hand-timed falls look weightless. `node scripts/bodies.mjs demo` writes a small world to edit (circles and boxes, a floor, ramps, a start speed, "at" to let go later, "repeat" for a pour), and `bodies.mjs bake world.json` works the moves out once and writes `tracks.json` (every body on every frame), `cues.json` (what hit what, when and how hard, for the sound) and a film page to look at. The same world always bakes to the same moves, so every render agrees. It refuses a body that leaves the picture by accident, starts inside another, or is still moving at the cut. In your own page draw your art at the baked `[x, y, angle]`. For 3D, Blender's own physics (`guides/blender.md`).
+
+- **"metre" sets the size.** 200 pixels to a metre makes a 100-pixel box half a metre tall. Falls look slow when the thing is meant to be small and the number is too low: raise it.
+- **Cut on the hit, not after it.** The loudest cue is the beat; put the word or the cut there.
+
+## A story in text messages
+
+`node scripts/textstory.mjs new <folder>` writes a chat as plain lines (THEM, ME, typing dots, a reply typed and deleted, Read, a buzz); `textstory.mjs make chat.txt` turns it into a film page with a sound cue per message, timed so each bubble can be read. It refuses a slow start, a bubble too long to be a text, one side talking six times in a row, and any real-looking number, email or link. The phone is our own plain one: no real app's name, colours or sounds.
+
+- **The dots are the suspense.** The longest wait goes before the line that turns the story, and nowhere else.
+- **What is deleted says more than what is sent.** One deleted reply per story.
+- **Open on their message,** in the middle of things; the contact's name does the introduction.
+
+## Other ways to deliver a code film
+
+A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free; its own page format, so the film is written for it from the start). MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
 
 ## Kinetic type that moves
 

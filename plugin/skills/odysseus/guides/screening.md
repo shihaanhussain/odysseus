@@ -30,6 +30,8 @@ node scripts/screen.mjs --read screening.md --script script.txt --promise "why b
 
 Online: share an unlisted link with people who will watch while you are on a call, or ask them to note the second they would have swiped. Platforms' own private test tools (YouTube's test and compare for thumbnails, Instagram's trial reels shown to non-followers) test packaging and the first seconds on real strangers; use them as well, not instead.
 
+**Notes on the words, before there is a film.** `node scripts/notes.mjs <project> page script.txt` makes one page to send to a client or a friend: they click a line, write what should change, cut it or keep it, and press "Copy my notes". Put what they send back in a file, and `notes.mjs <project> import notes.txt --by client` turns it into open notes, each tied to its line even after the script moved. The page works offline and sends nothing.
+
 ## Reading it
 
 `screen.mjs --read` does the counting:

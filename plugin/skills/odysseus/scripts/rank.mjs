@@ -59,7 +59,7 @@ const FIT = {
   explain: { 'explainer-curve': 95, 'modern-arc': 88, 'myth-fact': 84, 'but-therefore': 86, mystery: 78, countdown: 72, essay: 70, simple: 70 },
   story: { 'modern-arc': 86, 'three-act': 88, 'story-circle': 90, mystery: 86, kishotenketsu: 76, 'heros-journey': 78, 'but-therefore': 82, simple: 66 },
   teach: { tutorial: 95, 'before-after': 84, countdown: 78, 'myth-fact': 76, 'explainer-curve': 74, simple: 72 },
-  sell: { pas: 95, 'before-after': 90, 'verdict-first': 70, sparkline: 76, 'story-circle': 74, simple: 66 },
+  sell: { pas: 95, vsl: 62, 'before-after': 90, 'verdict-first': 70, sparkline: 76, 'story-circle': 74, simple: 66 },
   entertain: { escalation: 94, 'modern-arc': 86, countdown: 74, 'three-act': 72, 'but-therefore': 76, simple: 68 },
   review: { 'verdict-first': 95, countdown: 82, 'myth-fact': 74, 'before-after': 72, simple: 66 },
   news: { 'explainer-curve': 88, 'modern-arc': 86, 'myth-fact': 76, essay: 74, simple: 70 },

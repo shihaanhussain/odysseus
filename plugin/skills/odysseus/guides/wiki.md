@@ -36,6 +36,12 @@ When: writing or checking a script line, or filling the fact sheet.
 
 BM25 ranking over every passage in the wiki. Prints the best passages, each with its source and location (page, verse, chapter, URL heading), then a ready row for `facts.md`: the passage's best sentence as the claim, the source, a second source only when a different one also answers, the kind (primary for books and papers, secondary for web pages) and the locations. It answers only from the wiki: with no good passage it says so and exits 2. Check the row says what the script needs before pasting it.
 
+## Read one page cheaply
+
+`node scripts/wiki.mjs read <url | page.html> "how fast was the wave" [--top 3] [--follow 3]`
+
+Prints only the passages that answer, from the article itself: menus, side boxes, cookie bars and link lists are left out. On a saved guide page of 7,832 tokens it printed 174. Without a question it prints the article. `--follow 3` also tries the three links on the page that fit the question best, so a site is not read whole. Nothing is stored; `add` keeps a page. `sources.mjs` reads the same way: a number that stands only beside the article is named, not taken as support.
+
 ## Gather sources
 
 When: a new topic and an empty wiki.

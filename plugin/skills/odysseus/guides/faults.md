@@ -146,7 +146,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A line of the script never said in the delivered file, or words missed | `transcript.mjs` (whisper.cpp, free and local) |
 | A face that drifts from the reference across the clips | `face.mjs` (insightface, free and local); the dailies sheet |
 | An extra hand, a melted or fused hand, merged fingertips | `hands.mjs` (mediapipe, free and local); the dailies sheet |
-| A typo or made-up lettering on screen, text cut by the frame edge, a thumbnail unreadable at phone size | `ocr.mjs` (RapidOCR, free and local) |
+| A typo or made-up lettering on screen, text cut by the frame edge, a thumbnail unreadable at phone size | `ocr.mjs` (RapidOCR, free and local; on Windows with no Python, the reader Windows already has) |
 | A picture that contradicts its line, or a cut that landed late | `match.mjs` (OpenCLIP, free and local); the frame sheet beside the script |
 | A source that does not say what the claim says | `sources.mjs` (opens the page, looks for the numbers and names) |
 | The voice buried under the music | `voiceclear.mjs` (ebur128 on the stems) |

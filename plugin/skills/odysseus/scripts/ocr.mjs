@@ -5,7 +5,10 @@
 //   node scripts/ocr.mjs film.mp4|thumb.jpg|folder --project <folder> [--py <python>] [--fps 1] [--small 0.25] [--out file.json]
 //       the project's words: script.txt, say.md, title.txt, description.txt, brief.md and out/*.txt; add more with --words a.txt,b.txt
 //       exit 2 on an unknown word of 4 letters or more, a word box within 1.5% of the frame edge, or a still whose words vanish at --small scale;
-//       exit 1 when the model is not installed: it prints the install command and stops. Never install without the maker's yes.
+//       exit 1 when there is nothing to read with: it prints the install command and stops. Never install without the maker's yes.
+//   No Python? On Windows 10 and 11 the reader that comes with Windows is used by itself (ocr-win.js): nothing to install, and a word it
+//       reads two ways is left alone. ODYSSEUS_OCR=python turns that off. RapidOCR, when it is there, still goes first.
+//   node scripts/ocr.mjs test
 //   node scripts/ocr.mjs film.mp4.ocr.json ...   the same checks on a reading already saved (after fixing the words files), no model needed
 //   --overlap: also refuse (exit 2) a line that read clean until another label moved onto it (sample at --fps 8 or more). Colliding
 //       lines come back garbled, joined or not at all, never as two overlapping boxes, so that is what it looks for; tight line
@@ -15,14 +18,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { winReader, readFolder, misread } from './ocr-win.js';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+if (pos[0] === 'test' && !fs.existsSync('test')) { await selfTest(); process.exit(0); }
 const [target] = pos; if (!target || !fs.existsSync(target)) { console.log('node scripts/ocr.mjs film.mp4|thumb.jpg|folder --project <folder> [--py python] [--fps 1] [--small 0.25] [--overlap]'); process.exit(1); }
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
 const saved = /\.json$/i.test(target) ? JSON.parse(fs.readFileSync(target, 'utf8')).clips : null; // a reading made earlier
 const probe = saved ? { status: 0, stdout: 'ok' } : spawnSync(py, ['-c', 'import rapidocr_onnxruntime, cv2; print("ok")'], { encoding: 'utf8' });
-if (probe.error || probe.status || !/ok/.test(probe.stdout)) { console.error(`The OCR model is not installed for ${py}. Free and local (about 60 MB): ${py} -m pip install rapidocr-onnxruntime opencv-python-headless\nAsk the maker before installing; until then the words on screen are the eye check (the frame sheet, caption by caption).`); process.exit(1); }
+const windows = !saved && (probe.error || probe.status || !/ok/.test(probe.stdout)) && !(o.py && o.py !== true) && winReader(); // no Python: the reader Windows already has
+if (!windows && (probe.error || probe.status || !/ok/.test(probe.stdout))) { console.error(`The OCR model is not installed for ${py}. Free and local (about 60 MB): ${py} -m pip install rapidocr-onnxruntime opencv-python-headless\nAsk the maker before installing; until then the words on screen are the eye check (the frame sheet, caption by caption).`); process.exit(1); }
 // the project's own words: anything on screen should be one of them
 const proj = o.project && o.project !== true ? String(o.project) : null;
 const wordFiles = [...(proj ? ['script.txt', 'say.md', 'title.txt', 'description.txt', 'brief.md', 'board/shots.md'].map(f => path.join(proj, f)) : []), ...(proj && fs.existsSync(path.join(proj, 'out')) ? fs.readdirSync(path.join(proj, 'out')).filter(f => f.endsWith('.txt')).map(f => path.join(proj, 'out', f)) : []), ...(o.words && o.words !== true ? String(o.words).split(',') : [])].filter(fs.existsSync);
@@ -68,15 +74,15 @@ for (const clip of clips) {
   if (saved) fps = saved[clip].fps || 1;
   else if (still) spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, path.join(tmp, 'f0001.jpg')]);
   else spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, '-vf', `fps=${fps}`, '-q:v', '2', path.join(tmp, 'f%04d.jpg')]);
-  const r = saved ? null : spawnSync(py, ['-c', HELPER, tmp, still ? String(small) : '0'], { encoding: 'utf8', timeout: 1800000 });
+  let r = null, seen = null; if (windows) try { seen = readFolder(tmp, still ? small : 0); } catch (e) { r = { stderr: String(e.message || e) }; } else if (!saved) r = spawnSync(py, ['-c', HELPER, tmp, still ? String(small) : '0'], { encoding: 'utf8', timeout: 1800000 });
   fs.rmSync(tmp, { recursive: true, force: true });
-  let res; if (saved) res = saved[clip].frames_; else try { res = JSON.parse(r.stdout.trim().split('\n').pop() || 'null'); } catch { res = null; }
+  let res; if (saved) res = saved[clip].frames_; else if (windows) res = seen; else try { res = JSON.parse(r.stdout.trim().split('\n').pop() || 'null'); } catch { res = null; }
   if (!res) { console.error(`The OCR did not run on ${path.basename(clip)}: ${(r.stderr || '').trim().slice(-300)}`); process.exit(1); }
   const t = x => still ? path.basename(clip) : ((+x.frame.slice(1, 5) - 1) / fps).toFixed(1) + ' s';
   const unknown = [], edge = [], problems = [];
   for (const f of res) for (const w of f.words) {
     if (w.conf < 0.6) continue; // a smudge the model is unsure of is not a word
-    for (const k of tokens(w.text)) if (k.length >= 4 && !split(k)) unknown.push(`${k} at ${t(f)}`);
+    for (const k of tokens(w.text)) if (k.length >= 4 && !split(k) && !(windows && (split(k.replace(/['-]+$/, '')) || misread(k, w, res, split)))) unknown.push(`${k} at ${t(f)}`);
     const [x0, y0, x1, y1] = w.box; if (x0 < 0.015 || y0 < 0.015 || x1 > 0.985 || y1 > 0.985) edge.push(`"${w.text}" at ${t(f)}`);
   }
   const uniq = a => [...new Set(a)];
@@ -93,3 +99,33 @@ const out = o.out && o.out !== true ? String(o.out) : saved ? target : (clips.le
 fs.writeFileSync(out, JSON.stringify({ words: wordFiles, clips: all, ran: new Date().toISOString() }, null, 1));
 console.log(`Words on screen: ${clips.length} file${clips.length > 1 ? 's' : ''}, ${bad ? bad + ' problem' + (bad > 1 ? 's' : '') : 'every word known, whole and readable'}. Written: ${out}`);
 process.exit(bad ? 2 : 0);
+
+// ---- self-test: the agreement rule on made readings; on Windows also a real picture, read with nothing installed
+async function selfTest() {
+  const { agree, misread } = await import('./ocr-win.js'); let bad = 0; const T = (c, m) => { if (!c) { bad++; console.error('FAIL ocr: ' + m); } };
+  const w = (text, x0, y0, x1, y1) => ({ text, box: [x0, y0, x1, y1] });
+  const a = agree([w("don't go downl", 0.1, 0.8, 0.4, 0.83), w('Galloping Gertie', 0.2, 0.2, 0.8, 0.25)], [w("don't go down", 0.1, 0.8, 0.39, 0.83), w('Galloping Gertie', 0.2, 0.2, 0.8, 0.25)]);
+  T(a[1].conf === 0.9, 'a line both readings agree on is trusted'); T(a[0].conf < 0.6, 'planted fault: a line read two ways (a cursor taken for a letter) is a smudge, never a typo');
+  T(agree([w('BRIDGE', 0.1, 0.1, 0.3, 0.2)], [w('BRIDGE', 0.6, 0.7, 0.8, 0.8)])[0].conf < 0.6, 'the same word somewhere else is not agreement');
+  T(agree([w('one two', 0, 0, 0.4, 0.1)], [])[0].conf < 0.6, 'a line only one reading saw is a smudge');
+  const f = (t, x = 0.1) => ({ words: [{ text: t, conf: 0.9, box: [x, 0.1, x + 0.3, 0.2] }] }), K = k => ['finest', 'motors', 'bridge', 'watch', 'twist', 'fell', 'the', 'in'].includes(k), m = (word, ...film) => misread(word, film[0].words[0], film, K);
+  T(m('mtors', f('FINEST MTORS'), f('FINEST MOTORS')), 'one letter lost in some frames, right in the others, is the reader, not a typo');
+  T(m('mtors', f('FNEST MTORS'), f('FINEST M0TORS'), f('Finest motors.')), 'two slips on one line, right two frames on, with the line still there between them');
+  T(!m('brigde', f('brigde'), f('brigde')), 'planted fault: a typo that is there in every frame stays a typo'); T(!m('mtors', f('FINEST MTORS'), f('FINEST MOTORS', 0.6)), 'the right word somewhere else excuses nothing');
+  T(!m('brigde', f('The brigde fell in 1940'), f('Watch the bridge twist')), 'planted fault: the next caption stands in the same place and spells the word right; the typo in this one is still a typo');
+  T(!m('brigde', f('The brigde fell in 1940'), f('The bridge fell in 1941')), 'planted fault: a line with another number is another line');
+  T(!m('brigde', f('The brigde fell'), f('Watch it twist'), f('The bridge fell')), 'planted fault: the same line shown again later, spelled right, does not excuse the first time');
+  T(!m('brigde', f('brigde'), f('bridge')), 'planted fault: captions of one word have no rest of the line to agree, so nothing is excused');
+  const { ffmpegHas } = await import('./drawtext.mjs');
+  if (winReader() && !ffmpegHas('drawtext')) console.log('ocr self-test: this ffmpeg cannot draw text, so the real reading was not tried');
+  else if (winReader()) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-ocr-test-')), font = 'C\\:/Windows/Fonts/arial.ttf', put = (t, y, s) => `drawtext=fontfile='${font}':text='${t}':x=80:y=${y}:fontsize=${s}:fontcolor=white`;
+    try {
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x203040:s=1080x600', '-vf', [put('The brigde fell in 1940', 120, 72), put('watch it twist', 320, 60)].join(','), '-frames:v', '1', path.join(tmp, 'f0001.jpg')], { encoding: 'utf8' });
+      if (r.status === 0) { const got = readFolder(tmp, 0.25)[0], line = got.words.find(x => /1940/.test(x.text));
+        T(line && /brigde/.test(line.text) && line.conf > 0.6, 'planted fault: a typo on a real picture is read as it is written: ' + JSON.stringify(got.words)); T(line && line.box[0] > 0.05 && line.box[0] < 0.1 && line.box[1] > 0.15 && line.box[1] < 0.3, 'the box is where the words are: ' + JSON.stringify(line && line.box)); T(Array.isArray(got.small), 'a small copy is read too'); }
+      else console.log('ocr self-test: ffmpeg drew no test picture, so the real reading was not tried');
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  console.log(bad ? `ocr self-test: ${bad} FAILED` : 'ocr self-test: ok' + (winReader() ? ' (with a real reading by Windows)' : ' (rules only: no Windows reader here)')); process.exit(bad ? 1 : 0);
+}

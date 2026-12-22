@@ -2,6 +2,9 @@
 // Vetting before trust: a skill, plugin, hook or MCP server is checked before Odysseus recommends or installs it.
 //   node scripts/vet.mjs <folder>              a static scan of a downloaded skill, plugin or server (read only; nothing is run)
 //   node scripts/vet.mjs <owner/name or link>  the never-use list: repos that are unsafe or break their own rules, with the reason
+//   node scripts/vet.mjs package <name> [--pip yes]   before npm install or pip install: is the package real, or a made-up or look-alike name?
+//        An AI invents package names, and others register them. Checked here: one letter off a known name; asked of the registry (only the
+//        name is sent): does it exist, how old is it, who can publish it, does it run a script when installed. Idea from SlopSquatShield (Apache-2.0)
 //   node scripts/vet.mjs --list                the never-use list
 // Exit 2 when it must not be used (a never-use repo, or a high-risk finding); exit 0 with what was found otherwise. guides/permissions.md, "Vetting a tool".
 // Built from: NVIDIA/SkillSpector (Apache-2.0, static checks for agent skills), affaan-m/ECC (MIT, checking what a skill, hook or server can touch).
@@ -48,10 +51,31 @@ export function scan(dir) {
   return { files: files.length, found };
 }
 
+// ---- one package: the names makers of video really install, and the names one slip away from them
+const KNOWN = { npm: 'three remotion @remotion/cli @napi-rs/canvas sharp gsap hyperframes animejs playwright puppeteer puppeteer-core express react react-dom vite typescript lottie-web p5 pixi.js d3 matter-js planck tone wavesurfer.js fluent-ffmpeg ffmpeg-static tesseract.js postprocessing lodash axios chalk commander zod openai @anthropic-ai/sdk @modelcontextprotocol/sdk skills'.split(' '), pip: 'numpy opencv-python opencv-python-headless pillow torch torchvision torchaudio transformers diffusers openai-whisper whisperx faster-whisper moviepy manim manimpost rembg rapidocr-onnxruntime scipy pandas requests yt-dlp demucs librosa soundfile pydub kokoro comfyui huggingface-hub onnxruntime mediapipe scenedetect fake-bpy-module crawl4ai montreal-forced-aligner'.split(' ') };
+const slips = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t } } return d[b.length] };
+export async function vetPackage(name, { pip = false, get } = {}) {
+  const bad = [], look = [], n = String(name).trim().toLowerCase().replace(/(?<=.)@[\w.^~<>=*-]+$|[=<>!~]=.*$/, ''), K = KNOWN[pip ? 'pip' : 'npm'], flat = s => s.replace(/[-_.@/]/g, ''); if (!(pip ? /^[a-z0-9][a-z0-9._-]*$/ : /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/).test(n)) return { name: n, bad: [`"${name}" is not a package name`], look };
+  if (!K.includes(n)) { const near = K.find(k => flat(k) === flat(n) || (k.length > 4 && slips(k, n) === 1) || (k.length > 5 && slips(k, n) === 2 && (k.length > 8 || [...k].sort().join() === [...n].sort().join()))); if (near) bad.push(`one slip away from "${near}": did you mean that one?`) }
+  get ||= async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'odysseus-vet/1.0' } }); return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(Error('HTTP ' + r.status)) };
+  let j; try { j = await get(pip ? `https://pypi.org/pypi/${n}/json` : `https://registry.npmjs.org/${n.replace('/', '%2f')}`) } catch (e) { look.push(`the registry could not be asked (${String(e.message || e).slice(0, 60)}): look the name up by hand before installing`); return { name: n, bad, look } }
+  if (!j) { bad.push('no such package: the name is made up. Whoever registers it later decides what it does'); return { name: n, bad, look } }
+  const times = pip ? Object.values(j.releases || {}).flat().map(f => f.upload_time_iso_8601).filter(Boolean).sort() : [j.time?.created, j.time?.modified].filter(Boolean), days = times[0] ? Math.round((Date.now() - Date.parse(times[0])) / 864e5) : null, latest = pip ? j.info : j.versions?.[j['dist-tags']?.latest] || {}, home = pip ? Object.values(j.info?.project_urls || {}).join(' ') + (j.info?.home_page || '') : JSON.stringify(latest.repository || j.repository || '');
+  if (days !== null && days < 30) bad.push(`first published ${days} days ago: too new to trust on a name alone`); if (!/github|gitlab|codeberg/i.test(home)) look.push('it names no source code to read'); if (!pip) for (const s of ['preinstall', 'install', 'postinstall']) if (latest.scripts?.[s]) look.push(`it runs a script when installed (${s}: ${String(latest.scripts[s]).slice(0, 60)}); npm install --ignore-scripts holds it back`);
+  return { name: n, bad, look, days, licence: String(pip ? j.info?.license || j.info?.license_expression || 'not given' : latest.license || 'not given').slice(0, 40), about: String(pip ? j.info?.summary : j.description || '').slice(0, 120) };
+}
+async function selfTest() {
+  let bad = 0; const T = (ok, n, got) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '\n     ' + JSON.stringify(got))) }, old = { time: { created: '2014-01-01T00:00:00Z' }, 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': { license: 'MIT', repository: { url: 'https://github.com/a/b' } } } }, is = j => ({ get: async () => j });
+  let r = await vetPackage('sharp@0.33', is(old)); T(!r.bad.length && !r.look.length && r.name === 'sharp', 'a known package passes', r); r = await vetPackage('remotoin', is(old)); T(/did you mean/.test(r.bad[0]) && /"remotion"/.test(r.bad[0]), 'planted fault: a look-alike name', r); r = await vetPackage('ffmpeg-easy-captions-pro', is(null)); T(/made up/.test(r.bad[0]), 'planted fault: a name nobody registered', r);
+  r = await vetPackage('motion-kit-new', is({ time: { created: new Date(Date.now() - 3 * 864e5).toISOString() }, 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': { scripts: { postinstall: 'node steal.js' } } } })); T(/3 days ago/.test(r.bad[0]) && r.look.length === 2, 'planted fault: three days old, no source, a script at install', r); r = await vetPackage('whisperx', { pip: true, get: async () => { throw Error('offline') } }); T(!r.bad.length && /by hand/.test(r.look[0]), 'offline: it says so and does not guess', r); T(/not a package name/.test((await vetPackage('rm -rf /', is(old))).bad[0]), 'a command is not a package name', 0);
+  if (bad) { console.log(`vet self-test: ${bad} failed`); process.exit(1) } console.log('vet self-test: ok');
+}
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const a = process.argv[2];
     if (!a) throw Error('node scripts/vet.mjs <skill folder | owner/name | link> (or --list)');
+    if (a === 'test') { await selfTest(); process.exit(0) }
+    if (a === 'package') { const rest = process.argv.slice(3), pip = rest.includes('--pip'), N = rest.filter((x, i) => !x.startsWith('--') && rest[i - 1] !== '--pip'); if (!N.length) throw Error('node scripts/vet.mjs package <name> [--pip yes]'); let no = 0; for (const n of N) { const r = await vetPackage(n, { pip }); no += r.bad.length; console.log(`${r.bad.length ? 'DO NOT INSTALL' : r.look.length ? 'look' : 'ok'}  ${r.name}${r.days ? `, ${Math.round(r.days / 365 * 10) / 10} years old, ${r.licence}: ${r.about}` : ''}`); for (const x of [...r.bad, ...r.look]) console.log('    ' + x) } process.exit(no ? 2 : 0) }
     if (a === '--list') { const n = never(); console.log(`${n.length} repos Odysseus never uses:\n` + n.map(r => `  ${r.repo}: ${r.why}`).join('\n')); process.exit(0) }
     const nv = neverUse(a); if (nv) { console.error(`NEVER USE ${nv.repo}: ${nv.why}`); process.exit(2) }
     if (!fs.existsSync(a) || !fs.statSync(a).isDirectory()) {

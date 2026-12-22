@@ -119,12 +119,16 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
   fs.copyFileSync(sf, path.join(kp, 'script.approved.txt')); const t1 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t1) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the approved script unchanged passes');
   fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace('35 miles an hour', 'great speed')); const t2 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t2) && /1 number or name gone/.test(t2) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, a number cut from the approved script is refused by the watchdog');
   fs.writeFileSync(path.join(kp, 'script.removed.txt'), '35\n'); const t3 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t3) ? 'ok  ' : (bad++, 'FAIL'), 'kept: the same cut named in script.removed.txt passes');
+  console.log(/humanize\.mjs compare[^\n]*\): pass/.test(t3) ? 'ok  ' : (bad++, 'FAIL'), 'compare: a cut named in script.removed.txt is not asked for a second time in changes.md');
+  fs.renameSync(path.join(kp, 'script.removed.txt'), path.join(kp, 'changes.md')); fs.writeFileSync(path.join(kp, 'changes.md'), 'The wave line lost its 35 miles an hour on purpose: the picture shows it.\n'); const t3b = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t3b) && /humanize\.mjs compare[^\n]*\): pass/.test(t3b) ? 'ok  ' : (bad++, 'FAIL'), 'kept and compare: a cut named in changes.md satisfies both');
+  fs.renameSync(path.join(kp, 'changes.md'), path.join(kp, 'script.removed.txt')); fs.writeFileSync(path.join(kp, 'script.removed.txt'), '35\n');
   // a new fact is not a cut: the watchdog lets it through (facts.mjs --script, in the script stage's own check, asks for its source), and a cut next to it is still refused
   fs.writeFileSync(sf, fs.readFileSync(sf, 'utf8').replace(/\n*$/, '\nHEAR: They rebuilt the wave with 4 scale models.\n')); const t4 = sheet(); console.log(/humanize\.mjs kept\): pass/.test(t4) ? 'ok  ' : (bad++, 'FAIL'), 'kept: a number added after approval goes through the watchdog (a new fact is not a cut)');
   fs.rmSync(path.join(kp, 'script.removed.txt')); const t5 = sheet(); console.log(/humanize\.mjs kept\): FAIL/.test(t5) && /1 number or name gone/.test(t5) && !/\d+ new\. Put each back/.test(t5) ? 'ok  ' : (bad++, 'FAIL'), 'kept: planted fault, the cut is still refused when a new number sits next to it, and the message keeps cuts and new facts apart');
   // the normal road: script is not a maker stop, so the copy is saved where the maker says yes to the script, at stop 1 (the light gate)
   const k2 = path.join(root, 'kept road'); fs.cpSync(path.join(skill, 'examples', 'project-molasses'), k2, { recursive: true }); const ap2 = path.join(k2, 'script.approved.txt');
-  const g = spawnSync(process.execPath, [S('agents.mjs'), 'gate', 'light', k2, '--approve', '--force', '--because', 'harness: the maker said yes at stop 1'], { cwd: root, encoding: 'utf8', timeout: 300000 });
+  say('Yes, the light plan is right, go on.');
+  const g = spawnSync(process.execPath, [S('agents.mjs'), 'gate', 'light', k2, '--approve', '--force', '--because', 'harness: the light review is not run here', '--maker-said', 'Yes, the light plan is right, go on.'], { cwd: root, encoding: 'utf8', timeout: 300000 });
   console.log(g.status === 0 && fs.existsSync(ap2) && fs.readFileSync(ap2, 'utf8') === fs.readFileSync(path.join(k2, 'script.txt'), 'utf8') ? 'ok  ' : (bad++, 'FAIL'), 'kept: the maker\'s yes at stop 1 (the light gate) saves script.approved.txt, with no gate script --approve', g.status === 0 ? '' : (g.stdout + g.stderr).slice(-400));
 }
 { // the taste check: a blind critic's scores, each with a quoted line that must really be in the script
@@ -2422,6 +2426,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   // with ffmpeg only: a real clip with a moving box
   const ff = process.env.ODYSSEUS_FFMPEG || 'ffmpeg';
   run('clipfix: self-test', /ok/, S('clipfix.mjs'), 'test');
+  for (const t of ['tune', 'previs', 'focus', 'texture', 'glb', 'bpycheck', 'ocr']) run(`${t}: self-test`, /self-test: ok/, S(t + '.mjs'), 'test');
   if (!spawnSync(ff, ['-version']).error) { // clipfix on a 2 s letterboxed clip with sound
     const CF = S('clipfix.mjs'), src = path.join(root, 'lb.mp4');
     spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=25:d=2', '-f', 'lavfi', '-i', 'sine=f=440:d=2', '-vf', 'pad=320:240:0:30:black', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);

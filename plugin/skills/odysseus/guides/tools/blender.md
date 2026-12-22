@@ -70,6 +70,7 @@ A prop or set piece from a picture or a line of text, made on the maker's own gr
 
 - **Make it:** a ComfyUI 3D template (`node scripts/local.mjs run --template to3d --image prop.png`) saves the .glb it makes with the other outputs. A multi-view template gives the back of the prop too.
 - **Check it before it goes in a set:** `node scripts/glb.mjs info prop.glb --height 0.9` reads the file itself: meshes, triangles, size, open edges (holes that break shadows and prints) and the scale that makes it its real height from the prop card. Over 100,000 triangles is heavy for a prop. Decimating a textured model breaks its UVs and texture, so generate it again at a lower triangle target when the tool allows it, and decimate only untextured or vertex-coloured props (budgets by how often a thing is drawn: `guides/game.md`).
+- **Whole and joined:** `node scripts/glb.mjs check prop.glb --height 0.9` refuses pieces that hang in the air, a piece lost far away, a prop that does not stand on its floor (`--floor no` for a rider or a lamp), a size more than 10 % off its card, and too many triangles. The watchdog runs it on every GLB in `make/` and `props/`.
 - **Bring it in at real size:** `node scripts/glb.mjs blender prop.glb --height 0.9 > import.py` writes a Blender script that imports it at that height, standing on the floor.
 - **Texturing a set from its cameras** and **a described body move** for retargeting are ideas the guides note but do not build here (their code is GPL or unlicensed).
 
@@ -83,6 +84,14 @@ Built from: [MrForExample/ComfyUI-3D-Pack](https://github.com/MrForExample/Comfy
 - **Textures from a picture are fine; AI skies and backdrops are not.** A built world stays built (`lookgate.mjs plan`).
 - **Never resend a paid job** that timed out: fetch it again by its id, or you pay twice.
 
+## A surface from a photo
+
+`node scripts/texture.mjs make wall.jpg --out materials/wall --metres 1.2` turns a flat-on photo of wood, rust, plaster, cloth or ground into a material: the photo's light taken out, no seam, bumps and roughness worked out, and `material.py` to run in Blender (colour, contrast, bump, roughness and size stay knobs) or `material.js` for three.js. Look at `tiled.jpg` and `lit.jpg`. Not for metal or glass: a photo holds their reflections, not their surface.
+
 ## Styles it makes best
 
 `callout-hero-object`, `x-ray-anatomy-3d`, `exploded-view`, `product-turntable`, `low-poly`, `claymorphism`, `2d-in-3d-grease-pencil-blender`, `handcrafted-miniature-world-tilt-shift-diorama`, and every style in 3D and miniature > Blender shots.
+
+## A hand-built node setup as a script
+
+NodeToPython (github.com/BrendanParmer/NodeToPython, GPL-3.0) is a Blender add-on that writes a node tree the maker built by hand (a material, geometry nodes, a compositor chain) out as a Python script, so the same setup can be rebuilt by code on the next film. It is an add-on the maker installs in their own Blender; none of its code is in Odysseus. Read the script it writes before reusing it.

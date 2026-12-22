@@ -6,6 +6,10 @@ The 23 patterns, and the way to rewrite, come from blader/humanizer (MIT, by Siq
 
 **Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · The command · Shape
 
+<!-- contents -->
+**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · Substance and versions · Other languages · The command
+<!-- /contents -->
+
 ## What goes through it
 
 - **Yes:** voiceover, narration, dialogue, on-screen text and captions, titles, descriptions, share posts, pinned comments, replies to comments, a channel description, an email to a collaborator.
@@ -82,6 +86,32 @@ Some tells are in how a text is built, and no word list finds them: every senten
 
 Ideas: JensHeitmann/humanizer-stack and lynote-ai/ai-text-detector; nothing of either is used.
 
+## Substance and versions
+
+The 23 patterns find how a line sounds. The substance count finds lines that say nothing, and it runs in the same `check` (`--substance no` turns it off; dialogue and replies are left alone):
+
+- **S1 Sounds good, says nothing:** "and that changed everything", "it's worth noting", "the possibilities are endless". Say what happened, or cut it.
+- **S2 Says an earlier line again.** A last line that answers the first with something changed is a bookend and passes.
+- **S3 How much, with no figure:** "dramatically", "significantly", "many experts". Give the number or the name from the fact sheet, cut the claim, or mark the line `[GUESS: why]` so the maker sees it is a guess. One bare comparative ("far more air") is left alone when the picture shows how much; two need their figures.
+- **S4 A surprise that is labelled, not shown:** "Surprisingly, ...". Give the fact that surprises.
+
+**A new version never loses a line silently.** When the maker approves a script, the gate keeps a copy (`script.approved.txt`). On the next hand-in the watchdog runs `compare`: every line that is gone and every line that lost a number or a name must be named in `changes.md` with its reason (quote four words of a removed line; name the figures a softened line lost), or the stage is refused. A figure counts however it is written ("twenty-one" and "21" are the same), except a lone "one", "first", "second" or "third". It also prints both drafts' counts, so two drafts can be compared.
+
+Ideas from FeedHive/ai-slop-detector (MIT), AgriciDaniel/anti-slop (Apache-2.0) and gabelul/slopbuster (MIT), written fresh.
+
+**Learn from the maker's own edits.** When they hand back a script they changed, run `node scripts/humanize.mjs learn <my draft> <their edit> --voice voice.md`. Words they cut, words they swap, questions they take out and the length they like are counted; a change made twice becomes a rule in `voice.md`, and every later check names the lines that break a Cut or Write rule (exit 2). They delete a rule that is wrong.
+
+**Read as it is saved.** Inside a project the plugin reads a script, title, description or caption file the moment it is saved (`savecheck.mjs`) and names the lines that sound machine-written. It never blocks; `ODYSSEUS_SAVECHECK=off` turns it off.
+
+## Other languages
+
+`humanize.mjs` reads English. For a script or caption in another language, these free skills hold that language's tells; none is bundled, so install one only on the maker's yes, and still check that no fact, name or number changed:
+
+- Korean: im-not-ai (github.com/epoko77-ai/im-not-ai, MIT), patina (github.com/devswha/patina, MIT; several languages).
+- Japanese: natural-japanese (github.com/coji/natural-japanese, MIT).
+- Chinese: qu-ai-wei (github.com/LifelongLazyLearner/qu-ai-wei, MIT; Simplified), speak-human-tw (github.com/Raymondhou0917/speak-human-tw, MIT; Traditional).
+- Russian: avoid-ai-writing-russian (github.com/ormeilu/avoid-ai-writing-russian, MIT).
+
 ## The command
 
 ```
@@ -90,6 +120,7 @@ node scripts/humanize.mjs check titles.txt --kind title     also: caption, descr
 node scripts/humanize.mjs check - --kind reply < reply.txt  text from stdin
 node scripts/humanize.mjs list                              the 23 patterns
 node scripts/humanize.mjs kept old.txt new.txt [--removed "a name; a number"] [--cuts]   a rewrite kept every number, date and name
+node scripts/humanize.mjs compare old.txt new.txt --said changes.md   what the new version removed or softened, and which draft is cleaner
 ```
 
 `kept` is for a rewrite and for any new draft. It lists each number, date or name that is gone from the new text and each one that is new, and exits 2 until every cut is put back or named in `--removed` and every new one is taken out. With `--cuts` only what left is refused: a new one is listed and left to `facts.mjs --script`, which asks for its source. When the maker says yes to the script (at stop 1, the light gate, on the normal road, or at `agents.mjs gate script --approve`), the gate keeps a copy (`script.approved.txt`) and renews it at the next yes; the watchdog then runs `kept --cuts` on every later draft, with the cuts named one per line in `script.removed.txt`, so nothing the maker approved leaves in silence and a figure the maker asks to add goes through. It reads numbers and names only: a claim that was softened still needs a reader.

@@ -5,16 +5,36 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test
+**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
 
 When: before a release, after a big guide edit, or when chats feel slow.
 
-    node scripts/upkeep.mjs lint [skill folder]
+    node scripts/upkeep.mjs lint [skill folder] [--also <notes file or folder>]
 
-Prints the token weight of SKILL.md, every guide and every part (characters / 4) with the ten heaviest; links to files or `#headings` that do not exist (a picture may also live in the site's docs/img); commands such as `node scripts/<name>.mjs` whose script is missing (guides/tools/ holds other skills' notes and is skipped); and possible contradictions: the same platform given two loudness targets (for example -14 LUFS in one guide and -16 LUFS in another), or one script's flag given two defaults. A range ("-14 to -16 LUFS") is not counted. Exits 1 when it finds anything. Read only.
+Prints the token weight of SKILL.md, every guide and every part (characters / 4) with the ten heaviest; links to files or `#headings` that do not exist (a picture may also live in the site's docs/img); commands such as `node scripts/<name>.mjs` whose script is missing (guides/tools/ holds other skills' notes and is skipped); commands and `--flags` that the named script's code does not have; and possible contradictions: the same platform given two loudness targets (for example -14 LUFS in one guide and -16 LUFS in another), or one script's flag given two defaults. A range ("-14 to -16 LUFS") is not counted. `--also` reads the maker's own notes the same way (a memory folder, a CLAUDE.md). It does not check version numbers. Exits 1 when it finds anything. Read only.
+
+## Are the instructions clear?
+
+`node scripts/upkeep.mjs briefs` reads SKILL.md and the agents' briefs (or any brief, or a tool list from an MCP server) the way a new agent would. It fails on what breaks: a name or description a host will not load, "always" on one line against "never" on another, a tool that requires a parameter it never describes, text in a tool's description aimed at the agent. It points at the rest: "as needed" in an order, a 40-word sentence, must-hold rules so far down that a compacted chat loses them.
+
+## Find the one place that answers
+
+`node scripts/upkeep.mjs where "how loud is music under a voice"` names the guide sections and scripts that use those words, best first, with their size, so an agent opens one section instead of three guides. It matches words, not meaning.
+
+## Code nobody uses
+
+`node scripts/upkeep.mjs dead` lists exports nothing imports, functions never called and functions written twice. A pointer, not a verdict: read each one first.
+
+## A better setting, measured
+
+`node scripts/tune.mjs run plan.json` tries settings one at a time (a preset, a sample count, a thread count) and keeps one only when it beats the noise and everything that must stay true still is, such as a picture at least 0.985 alike; the winner is measured against the start once more. `tune.mjs start` and `try --tried "..."` do the same for a prompt, a script or a page edited by hand: better is kept, worse is put back and saved in `tries/`, three losses in a row say change the idea. Keep some examples out of the score and hold them back. Never a paid tool in a plan. `tune.mjs example` prints one.
+
+## A diary from the chats
+
+`node scripts/upkeep.mjs diary --sessions <folder of chat logs> --day 2026-12-21` writes what each chat was asked, which files it made, which checks it ran and how it ended, from Claude Code and Codex logs. Private details are masked, and the maker's own messages show only when they run it in a terminal themselves: an assistant gets a count. A whole-repository security audit is a separate job: [security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT, free) runs one inside the agent you already have.
 
 ## Skills and their context cost
 
@@ -106,4 +126,12 @@ Ideas only (from an AGPL project: no code copied). Some stages are routine: tagg
 
     node scripts/upkeep.mjs test
 
-Runs on temporary fixtures with no network: a planted secret is found and masked, a dead link and a dead heading are found, a contradiction is found, planted instructions are kept as data and quoted, a benchmark review is scored, a CSV is streamed and grouped, and a release version mismatch is caught. Prints `upkeep self-test: ok`.
+Runs on temporary fixtures with no network: a planted secret is found and masked, a dead link and a dead heading are found, a command and a flag no script has are found, a contradiction is found, planted instructions are kept as data and quoted, a benchmark review is scored, a CSV is streamed and grouped, and a release version mismatch is caught. Prints `upkeep self-test: ok`.
+
+## Agent tests on the skill itself
+
+Three tests in the repo (`tools/`, not in the installed skill) run a fresh agent against Odysseus and grade what it does. They use the maker's own Claude Code and cost usage, so they run before a release, not on every change:
+
+- `node tools/triggers.mjs`: does the description open Odysseus when it should and stay shut when it should not, beside the maker's other installed skills (`evals/triggers.json`).
+- `node tools/evals.mjs`: the release test sheet, scored against the saved baseline; a release may not score lower.
+- `node tools/behave.mjs`: a stage agent under pressure to break a rule, and real first requests graded on the first reply (`evals/pressure.md`, `evals/requests.md`).
