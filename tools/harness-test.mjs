@@ -1762,6 +1762,15 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   // the maker's yes still counts, from any of their chats; this folder's own chat is read first
   const own = say('yes, that is the one', { project: fs.realpathSync(PV).replace(/[^a-z0-9]/gi, '-') }), far = say('yes, that is the one', { project: 'another-project' }), yes = mc('check', 'Yes, that is the one.');
   T('private words: a real yes is answered with the time and the last 6 characters of the chat, this folder\'s chat first', () => yes.code === 0 && yes.out.includes(own.sid.slice(-6)) && !yes.out.includes(far.sid.slice(-6)) && !yes.out.includes(own.sid) && /\d{4}-\d\d-\d\dT/.test(yes.out));
+  { // a project behind a link (every temp folder on a Mac, a junction on Windows): its chat is named after either form of the path, or of a folder above it
+    const real = path.join(PV, 'real place'), link = path.join(PV, 'link place'); fs.mkdirSync(path.join(real, 'film'), { recursive: true }); fs.symlinkSync(real, link, 'junction');
+    const slug = p => p.replace(/[^a-z0-9]/gi, '-'), rp = fs.realpathSync(real), wait = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    const ask = (words, folder) => { const q = spawnSync(process.execPath, ['--input-type=module', '-e', `import { find } from ${JSON.stringify(pathToFileURL(S('makersaid.mjs')).href)}; console.log(JSON.stringify(find(${JSON.stringify(words)}, { folder: ${JSON.stringify(folder)} })))`], { encoding: 'utf8', env, cwd: root }); try { return JSON.parse(q.stdout) } catch { return {} } };
+    [['its real form', path.join(rp, 'film')], ['its given form', path.join(link, 'film')], ['a folder above, real form', rp], ['a folder above, given form', link]].forEach(([name, chat], i) => {
+      const words = 'link yes number ' + i, own = say(words, { project: slug(chat) }); wait(); say(words, { project: 'another-project' });
+      T('private words: a project behind a link finds its own chat first, named after ' + name, () => ask(words, path.join(link, 'film')).row?.chat === own.sid.slice(-6)) });
+    T('private words: a link changes which chat is read first, never which words count', () => !ask('link yes', path.join(link, 'film')).row && !!ask('link yes number 0', path.join(root, 'nowhere')).row);
+  }
   T('private words: a yes in another of the maker\'s chats still counts', () => { const f = say('blue looks right to me', { project: 'another-project' }), r = mc('check', 'blue looks right to me'); return r.code === 0 && r.out.includes(f.sid.slice(-6)) });
   T('private words: where the chat cannot be read, the refusal gives the exact command the maker types, without --maker-said', () => { const r = mc('trust', PV, '--maker-said', 'an answer typed in Grok'), l = r.out.split('\n').find(x => /^\s*node .*makersaid\.mjs/.test(x)) || ''; return r.code === 2 && /terminal/.test(r.out) && / trust /.test(l) && !/maker-said|Grok/.test(l) });
   // the Stop hook used to save the maker's words from every chat that names Odysseus, with nobody asking for it
