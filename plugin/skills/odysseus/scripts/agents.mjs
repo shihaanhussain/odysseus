@@ -33,7 +33,7 @@ import { briefLines as askBrief, gate as askGate, gateText as askText } from './
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
 // pick gets the heavy/light default of agents.mjs write (--heavy, --light)
-import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, handoff, handin } from './studio.mjs';
+import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, handoff, handin } from './studio.mjs';
 async function studio(s, k, brief = false, role = k) {
   let release = () => {};
   try {
@@ -42,6 +42,8 @@ async function studio(s, k, brief = false, role = k) {
     release = acquire(path.join(s.folder, 'studio'));
     checkCoverage(studioRows, cards);
     const plan = production(s, k);
+    // colour, mix and master, in that order, each measured and locked before Athena is asked (the finish gate; never skipped for a short piece)
+    if (!brief && k === 'finish') finishing(s.folder,k);
     // Athena is asked at the gate and by every later stage; the finisher's own brief is never held up by her
     if (brief !== 'blind' && !(brief && role==='finish') && ['finish','package','deliver','publish'].includes(k)) taste(s.folder,k);
     if (brief) {

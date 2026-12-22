@@ -49,11 +49,15 @@ function save(d, L, stage, detail) {
 // "like that Veritasium video", "like Kurzgesagt videos", "like MrBeast's last video", "same style as the Johnny Harris video on maps",
 // "copy the pacing of that Fern short", "like the videos from Fern", "see my reference videos", "Reference: the Vox video on borders"
 const NOUN = '(?:videos?|reels?|shorts?|clips?|films?|ads?|trailers?|channels?)', THEIRS = '(?:this|that|these|those|my|his|her|their|our)', HOW_OF = '(?:style|look|pace|pacing|feel|vibe|format|tone|editing)';
-const LEAD = '(?:like|as in|same as|similar to|same\\s+' + HOW_OF + '\\s+as|match(?:es|ing)?|copy(?:ing)?(?!\\s+for\\b)|based on|in the style of|inspired by|' + HOW_OF + '\\s+of)';
-const REF = new RegExp('\\b(?:reference\\s+' + NOUN + '|' + LEAD + '\\s+' + THEIRS + '\\b[^.;\\n]{0,60}?\\b' + NOUN + ')\\b', 'i');
+// "I'd like a ...", "people who like ...": there "like" is a verb and leads to no reference (only "like that/those ..." still points at one)
+const VERB = "(?<!\\b(?:[a-z]+['’]d|would|do|don['’]t|who|they|we|you|to|people|viewers|fans|kids|children|teens)\\s+(?:(?:also|just|all|still|[a-z]+ly)\\s+)?)";
+const GAP = "(?:(?!\\bwho\\s+(?:(?:also|just|all|still|[a-z]+ly)\\s+)?(?:watch|want|love|like|need|enjoy|scroll))[^.;\\n]){0,60}?"; // "like Sam who watches short videos" is a viewer, not a video
+const NOBODY = /\b(?:YouTube|TikTok|Instagram|Facebook|Snapchat|LinkedIn|Shorts?|Reels?|AI|TV)\b/gi; // a platform or a kind of video names nobody
+const LEAD = '(?:' + VERB + 'like|like(?=\\s+(?:that|those)\\b)|as in|same as|similar to|same\\s+' + HOW_OF + '\\s+as|match(?:es|ing)?|copy(?:ing)?(?!\\s+for\\b)|based on|in the style of|inspired by|' + HOW_OF + '\\s+of)';
+const REF = new RegExp('\\b(?:reference\\s+' + NOUN + '|' + LEAD + '\\s+' + THEIRS + '\\b' + GAP + '\\b' + NOUN + ')\\b', 'i');
 const REF_LINE = /\breferences?(?:\*\*)?\s*:(?:\*\*)?\s*[a-z]/i; // a line that starts its own "Reference:" and says something
-const REF_NAMED = new RegExp('\\b' + LEAD + '\\s+([^.;\\n]{0,60}?)\\b' + NOUN + '\\b(?:\\s+(?:from|by)\\s+([^.;\\n]{0,30}))?', 'gi');
-const named = l => [...l.matchAll(REF_NAMED)].some(m => /\b(?!I\b|I')[A-Z]/.test(m[1] + ' ' + (m[2] || ''))); // a name (a capital) before the noun, or after "from"/"by"
+const REF_NAMED = new RegExp('\\b' + LEAD + '\\s+(' + GAP + ')\\b' + NOUN + '\\b(?:\\s+(?:from|by)\\s+([^.;\\n]{0,30}))?', 'gi');
+const named = l => [...l.matchAll(REF_NAMED)].some(m => /\b(?!I\b|I')[A-Z]/.test((m[1] + ' ' + (m[2] || '')).replace(NOBODY, ''))); // a name (a capital) before the noun, or after "from"/"by"
 const titleCase = l => !/\b[a-z]{4,}/.test(l); // Every Word Capital: a capital there names nobody
 export const namesRef = (l, title) => REF.test(l) || REF_LINE.test(l) || (!(title && titleCase(l)) && named(l));
 const NO_REF = /\b(?:no|not|none|without|never)\b[^.;\n]{0,30}\breference|\breferences?[^.;\n]{0,20}\b(?:none|not needed|nothing|nil|n\/a)(?![\w-])/i;
@@ -276,13 +280,18 @@ async function test() {
   const asks = l => { fs.writeFileSync(path.join(w, 'brief.md'), wb.replace('**The vision:** ', '**The vision:** ' + l)); return needs({ folder: w, project: wp, stage: { files: [] } }, 'purpose').filter(x => x.id === 'reference-video').length; };
   assert.equal(asks(''), 0, 'the bare template');
   for (const l of ['like Kurzgesagt videos', 'like MrBeast\'s last video', 'similar to this video I saw on TikTok', 'Reference: the Vox video on borders', 'same style as the Johnny Harris video on maps',
-    'like the videos from Fern', 'copy the pacing of that Fern short', 'see my reference videos', 'like that Veritasium video', 'I have a reference clip', 'like those reels', 'in the style of Vox\'s explainer videos', 'References: two Fern shorts'])
+    'like the videos from Fern', 'copy the pacing of that Fern short', 'see my reference videos', 'like that Veritasium video', 'I have a reference clip', 'like those reels', 'in the style of Vox\'s explainer videos', 'References: two Fern shorts',
+    // "like" as a verb or a platform beside a real reference does not hide it
+    'I\'d like a YouTube Short like that Veritasium video', 'I would like it to feel like Kurzgesagt videos', 'we like that Veritasium video', 'like a YouTube video from Fern', 'I\'d like to copy the pacing of that Fern short', 'people who like Formula 1 videos, in the style of Vox\'s films'])
     assert.equal(asks(l), 1, 'no ask for: ' + l);
-  for (const l of ['no reference video, start from the library', 'Reference: none', 'for people who like short videos about cooking', 'a calm film, like a slow morning', 'the ad copy for the spring sale ad', 'https://youtu.be/abc is my reference video'])
+  for (const l of ['no reference video, start from the library', 'Reference: none', 'for people who like short videos about cooking', 'a calm film, like a slow morning', 'the ad copy for the spring sale ad', 'https://youtu.be/abc is my reference video',
+    // "like" as a verb, a platform name and a viewer someone describes name no reference
+    'I\'d like a YouTube Short about how tides work', 'I\u2019d really like a TikTok video about tides', 'We would like an Instagram reel for our bakery', 'people who would like a YouTube video about tides', 'people who like Formula 1 videos', 'They like Marvel films and gaming',
+    'make it feel more like a real YouTube Short, faster cuts', 'I would like the TikTok video to be shorter', 'I\'d like this video to be shorter', 'people like Sam who watch short videos on the bus', 'someone like Sam who watches short videos on the bus', 'home cooks like my dad who want a quick video', 'it must not look like an AI video'])
     assert.equal(asks(l), 0, 'asked for: ' + l);
   const tl = (title, l = '') => { fs.writeFileSync(path.join(w, 'brief.md'), wb.replace('**The vision:** ', '**The vision:** ' + l)); return needs({ folder: w, project: { ...wp, title }, stage: { files: [] } }, 'purpose').filter(x => x.id === 'reference-video').length; };
   assert.equal(tl('Like Kurzgesagt videos but for tides'), 1); assert.equal(tl('Why Cats Like Short Videos'), 0); assert.equal(tl('Tides', 'the look of what I filmed, one short'), 0);
-  ok('reference wordings: plurals, possessives, names, "similar to", "same style as", "pacing of", "Reference:" all ask; "no reference video" stays quiet');
+  ok('reference wordings: plurals, possessives, names, "similar to", "same style as", "pacing of", "Reference:" all ask; "no reference video", "I\'d like a YouTube Short", "people who like Formula 1 videos" stay quiet');
   assert.deepEqual(numbers('12,000 views, 6.1%, 1.2 million and 3k'), [12000, 6.1, 1200000, 3000]);
   fs.rmSync(temp, { recursive: true, force: true });
   console.log(`Ask, never guess: ${n} checks passed.`);

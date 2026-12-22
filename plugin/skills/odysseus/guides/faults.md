@@ -91,7 +91,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A hit two frames off the frame of contact | `cues.mjs` window; sync and timing (watchdog) |
 | The model's own audio kept | re-recording mixer; sound designer |
 | Music that fights the voice, a loop that ignores the picture | composer and music editor |
-| A voice too quiet on a phone, a peak that clips | `mix.mjs --check`; re-recording mixer |
+| A voice too quiet on a phone, a peak that clips | `mix.mjs --check`; re-recording mixer (Thelxiepeia) and mastering engineer (Molpe) at `agents.mjs gate finish` |
 | A reader, not a narrator: one pace for every line | `direct.mjs check` (refuses one pace over five lines); voice director |
 | A name said wrong | `say.mjs`; dialogue editor |
 | No room tone under a shot (a hole) | re-recording mixer |
@@ -147,7 +147,7 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A source that does not say what the claim says | `sources.mjs` (opens the page, looks for the numbers and names) |
 | The voice buried under the music | `voiceclear.mjs` (ebur128 on the stems) |
 | A caption that leads or lags its word | `captime.mjs` (whisper word times against the .ass or .srt) |
-| A clip graded differently from the hero | `colourmatch.mjs` (signalstats against the hero clip) |
+| A clip graded differently from the hero | `colourmatch.mjs` (signalstats against the hero clip); Chloris at `agents.mjs gate finish` |
 | A pop-in or a vanish away from any tool (a camera's world) | `physics.mjs` (optical flow; melting is pointed at, not refused) |
 | Too clean, too sharp, too saturated for a phone shot (a camera's world) | `real.mjs` (noise, edge energy, saturation; `--fix` adds grain and sway) |
 | Gloss words in a motion prompt (crisp, vibrant, pristine) | `make.mjs --lint` |

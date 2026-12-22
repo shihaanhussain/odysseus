@@ -371,6 +371,8 @@ From stickman-video-director (MIT).
 
 ## 5. The mix and loudness
 
+**One pass, with its stems and a receipt.** `node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav sound/mix.wav --for shorts --stems sound/stems` also writes each layer as it sits in the mix (`dialogue.wav`, `music.wav`, `effects.wav`, `room.wav`: cleaned, at its level, the music already dipped, before the one final levelling) and `mix.json`, which names every input, every level and the mix by its hash. The finish gate reads that receipt: Thelxiepeia (the re-recording mixer) is measured on those stems, the music at least 16 LU under the voice wherever the voice speaks, and Molpe (the mastering engineer) on each platform's master (guides/departments.md, "Colour, mix and master"). `mix.mjs --check` does not judge the loudness range of a piece under 10 s: a range is read over 3 s windows and says 0 to 1 LU on a short piece whatever the mix does.
+
 ### Levels
 
 | What | Where it sits |

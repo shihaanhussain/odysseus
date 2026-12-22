@@ -7,7 +7,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-import { checkCoverage, agentFolder, checkOriginal, rows, handoff } from './studio.mjs';
+import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing } from './studio.mjs';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
 process.env.ODYSSEUS_BRAIN = path.join(temp, 'memory');
@@ -36,6 +36,137 @@ const sha256 = file => createHash('sha256').update(fs.readFileSync(file)).digest
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const sealed = file => { const { digest, ...data } = json(file); assert.equal(createHash('sha256').update(JSON.stringify(data)).digest('hex'), digest, file); return data; };
 
+// ---- what a normal project brings to the finish gate: shots graded to a hero, every sound layer mixed in one pass with its stems
+// and receipt, and one master per platform. Made with the skill's own tools (grade.mjs, mix.mjs --stems, export.mjs).
+const lav = (src, ...to) => ff('-f', 'lavfi', '-i', src, ...to);
+const SCENE = 'testsrc2=size=270x480:rate=30', OFF = SCENE + ',colorbalance=rs=0.3:bs=-0.3:rm=0.3:bm=-0.3,eq=brightness=0.08';
+const SPEECH = '(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t)+0.1*sin(2*PI*1200*t))';
+const TONE = { voice: 'aevalsrc=' + SPEECH + '*lt(mod(t\\,0.4)\\,0.28)*(1-0.85*between(t\\,5\\,10)):s=48000', // syllables, with a quiet aside in the middle
+  flat: 'aevalsrc=' + SPEECH + ':s=48000', // one unbroken level: the lifeless mix
+  music: 'aevalsrc=(0.25*sin(2*PI*110*t)+0.2*sin(2*PI*165*t)+0.15*sin(2*PI*330*t))*(0.6+0.4*sin(2*PI*t/7)):s=48000',
+  sfx: 'aevalsrc=0.6*sin(2*PI*1800*t)*lt(mod(t\\,0.6)\\,0.05):s=48000', room: 'anoisesrc=color=pink:amplitude=0.02:sample_rate=48000' };
+const stems = (dir, seconds = 11, from = 0) => { fs.mkdirSync(path.join(dir, 'sound'), { recursive: true });
+  for (const [k, src] of Object.entries(TONE)) lav(src, '-ss', String(from), '-t', String(seconds), path.join(dir, 'sound', k + '.wav')); };
+const mixdown = (dir, o = {}) => run('mix', ['--voice', path.join(dir, 'sound', (o.voice || 'voice') + '.wav'), '--music', path.join(dir, 'sound/music.wav'), '--sfx', path.join(dir, 'sound/sfx.wav'),
+  ...(o.noRoom ? [] : ['--ambience', path.join(dir, 'sound/room.wav')]), path.join(dir, 'sound/mix.wav'), '--for', 'shorts', '--stems', path.join(dir, 'sound/stems'), ...(o.more || [])]);
+const shot = (dir, name, src = SCENE) => { fs.mkdirSync(path.join(dir, 'make'), { recursive: true }); lav(src, '-t', '2', '-pix_fmt', 'yuv420p', path.join(dir, 'make', name)); return path.join(dir, 'make', name); };
+// the cut with the locked mix on it, then one master per platform
+const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut = path.join(dir, 'edit', name + '.mp4'); fs.mkdirSync(path.dirname(cut), { recursive: true });
+  ff('-f', 'lavfi', '-i', picture, '-i', path.join(dir, 'sound/mix.wav'), '-t', String(seconds), '-ac', '2', '-pix_fmt', 'yuv420p', cut);
+  run('export', [cut, path.join(dir, 'out'), '--for', 'shorts']); return path.join(dir, 'out', 'shorts.mp4'); };
+
+// ---- Chloris (colour), Thelxiepeia (mix), Molpe (master): three agents, three locked outputs, in order, at the normal finish gate.
+// Planted: no hero named, one shot off-grade, a grade signed by hand, a missing layer, music over the voice, a flat lifeless mix,
+// a mix changed after its receipt, a clipped master, a master for no named platform. Then a 4 second piece: none of the three is skipped.
+{
+  const t = make('Finishing crew'), tj = json(path.join(t, 'project.json')), T = f => path.join(t, f);
+  const set = change => fs.writeFileSync(T('project.json'), JSON.stringify({ ...tj, athena: { off: 'bench: the finishing crew alone' }, ...change }));
+  // the gate's own function, called as the gate calls it: most planted faults are tried here; the real gate (a new process, the
+  // whole of agents.mjs gate finish) is run where the order of the agents and the run log are what is proven
+  const crew = (dir = t) => { const lines = [], log = console.log; console.log = (...x) => lines.push(x.join(' '));
+    try { finishing(dir, 'finish'); } catch (e) { lines.push(e.message); } finally { console.log = log; } return lines.join('\n') + '\n'; };
+  const gate = (dir = t) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), 'gate', 'finish', dir], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.stdout + r.stderr; };
+  const lockOf = (k, dir = t) => path.join(dir, 'studio', k + '.json');
+  set({});
+  stems(t);
+  // the clipped master waits in out/ from the start: it is the last fault reached, because the crew works in order
+  fs.mkdirSync(T('out'), { recursive: true });
+  ff('-f', 'lavfi', '-i', SCENE, '-i', T('sound/voice.wav'), '-af', 'volume=30dB,aformat=sample_fmts=s16', '-t', '11', '-pix_fmt', 'yuv420p', T('out/shorts.mp4'));
+  // Chloris: two shots, one of them off-grade, and nobody named the hero
+  const one = shot(t, 'shot-1.mp4'), ungraded = T('shot-2-ungraded.mp4');
+  fs.copyFileSync(shot(t, 'shot-2.mp4', OFF), ungraded);
+  let said = crew();
+  assert.match(said, /Chloris needs the hero shot named, and will not pick one: none of shot-1\.mp4, shot-2\.mp4 is named/);
+  set({ hero: 'make/shot-1.mp4' });
+  said = gate();
+  assert.match(said, /Chloris: not one film yet\.\nREFUSED shot-2\.mp4: [\d.]+ levels from the hero[^\n]*\nGrade each to the hero and hand in again: node scripts\/grade\.mjs/, said);
+  assert.doesNotMatch(said, /Thelxiepeia|Molpe|Athena/); // in order: nobody after her is asked
+  assert.ok(!fs.existsSync(lockOf('grade')), 'an off-grade shot was locked');
+  run('grade', [ungraded, T('make/shot-2.mp4'), '--match', one]); // her own tool brings the shot to the hero
+  said = crew();
+  assert.match(said, /Chloris: 1 shot measured against the hero make\/shot-1\.mp4 \(colourmatch\.mjs\), farthest [\d.]+ levels of 12 allowed\. Locked studio\/grade\.json/, said);
+  const grade = sealed(lockOf('grade'));
+  assert.deepEqual(grade.hero, { file: 'make/shot-1.mp4', sha256: sha256(one) });
+  assert.deepEqual(grade.clips.map(x => [x.file, x.sha256]), [['make/shot-2.mp4', sha256(T('make/shot-2.mp4'))]]);
+  assert.ok(grade.clips[0].dist <= 12, 'the graded shot measured ' + grade.clips[0].dist + ' levels from the hero');
+  // no one signs their own work: a grade written by hand is refused
+  { const kept = fs.readFileSync(lockOf('grade'), 'utf8');
+    fs.writeFileSync(lockOf('grade'), JSON.stringify({ hero: 'make/shot-1.mp4', clips: [], by: 'Chloris, signed by me' }));
+    assert.match(crew(), /Chloris output changed outside the workflow/);
+    fs.writeFileSync(lockOf('grade'), kept); }
+  // Thelxiepeia: no mix, a layer left out, the music over the voice, a flat mix, a mix changed after its receipt
+  assert.match(said, /Thelxiepeia needs the mix and its receipt, and will not guess what went into it: sound\/stems\/mix\.json is missing/);
+  mixdown(t, { noRoom: true });
+  assert.match(crew(), /Thelxiepeia: the mix has no room tone \(--ambience\) to hear\. Every layer is mixed, however short the piece/);
+  set({ hero: 'make/shot-1.mp4', thelxiepeia: { without: { room: 'a voice in a booth, on purpose' } } }); // the maker's own word for a layer the film has none of
+  said = crew();
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav measured[^\n]*layers heard: dialogue, music, effects\. Gaps: no room, the maker says: a voice in a booth, on purpose\./, said);
+  assert.deepEqual(sealed(lockOf('mix')).layers, ['dialogue', 'music', 'effects']);
+  set({ hero: 'make/shot-1.mp4' });
+  mixdown(t, { more: ['--music-gain', '6', '--duck', '0'] });
+  said = crew();
+  assert.match(said, /Thelxiepeia: the music is over the voice\.\nREFUSED 0:00: the voice is only -?[\d.]+ LU above the music[^\n]*it needs 16/, said);
+  assert.doesNotMatch(said, /Molpe/);
+  mixdown(t, { voice: 'flat' });
+  said = crew();
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav does not pass \(mix\.mjs --check, for shorts\)\.\n- Range [\d.]+ LU: flat and tiring/, said);
+  mixdown(t);
+  { const good = fs.readFileSync(T('sound/mix.wav'));
+    fs.appendFileSync(T('sound/mix.wav'), 'patched by hand');
+    assert.match(crew(), /Thelxiepeia: sound\/mix\.wav is not the mix its receipt names: it was changed or replaced after mix\.mjs wrote it/);
+    fs.writeFileSync(T('sound/mix.wav'), good); }
+  // the good mix is locked on Chloris's lock, and only then is the master heard: Molpe meets the clipped one
+  said = crew();
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav measured \(voiceclear\.mjs on the stems as mixed, mix\.mjs --check for shorts\): the voice leads the music by [\d.]+ LU at its lowest \(16 needed\), range [\d.]+ LU \(3 needed\)/, said);
+  const mixed = sealed(lockOf('mix'));
+  assert.equal(mixed.grade, json(lockOf('grade')).digest);
+  assert.deepEqual(mixed.mix, { file: 'sound/mix.wav', sha256: sha256(T('sound/mix.wav')) });
+  assert.deepEqual(mixed.layers, ['dialogue', 'music', 'effects', 'room']);
+  assert.ok(mixed.lead >= 16 && mixed.range >= 3, 'lead ' + mixed.lead + ' LU, range ' + mixed.range + ' LU');
+  assert.match(said, /Molpe: out\/shorts\.mp4 is not a shorts master yet \(soundcheck\.mjs --for shorts\)\.\n[^]*- samples at full scale: \d+, target 0/, said);
+  assert.match(said, /- true peak dBTP: -?[\d.]+, target <= -1/, said);
+  assert.ok(!fs.existsSync(lockOf('master')), 'a clipped master was locked');
+  // Molpe: the master made from the locked mix; a second file nobody named a platform for is asked about, never given a guessed target
+  const out = master(t);
+  fs.copyFileSync(out, T('out/film.mp4'));
+  // (Chloris is switched off by the maker for this one run: logged, the others still work, and taking the line out brings her back)
+  set({ hero: 'make/shot-1.mp4', chloris: { off: 'graded by the client' } });
+  said = crew();
+  assert.match(said, /Chloris is switched off for this project by the maker \(graded by the client\)\. Take "chloris" out of project\.json[^]*Thelxiepeia: sound\/mix\.wav measured[^]*Molpe cannot tell which platform out\/film\.mp4 is mastered for, and will not guess a loudness target/, said);
+  assert.match(fs.readFileSync(T('studio/run.log'), 'utf8'), /Chloris finish studio\/grade\.json \S+ "off by the maker: graded by the client"/);
+  set({ hero: 'make/shot-1.mp4', molpe: { masters: { 'film.mp4': 'youtube' } } });
+  said = gate();
+  assert.match(said, /Chloris: 1 shot measured against the hero/, said);
+  assert.match(said, /Molpe: out\/film\.mp4 for youtube: -1[345](\.\d+)? LUFS, true peak -[\d.]+ dBTP, 0 samples at full scale, [\d.]+ sound hits per 10 s; out\/shorts\.mp4 for shorts: [^\n]*Locked studio\/master\.json on Thelxiepeia.s lock/, said);
+  const done = sealed(lockOf('master'));
+  assert.equal(done.mix, json(lockOf('mix')).digest);
+  assert.deepEqual(done.masters.map(m => [m.file, m.platform, m.sha256]), [['out/film.mp4', 'youtube', sha256(out)], ['out/shorts.mp4', 'shorts', sha256(out)]]);
+  for (const m of done.masters) assert.ok(Math.abs(m.lufs + 14) <= 1 && m.peak <= -1 && m.clipped === 0 && m.hits >= 4, JSON.stringify(m));
+  // the run log names the three, in order, on this gate, each with its locked output
+  const lines = fs.readFileSync(T('studio/run.log'), 'utf8').trim().split('\n').filter(l => / finish studio\/(grade|mix|master|taste)\.json /.test(l)).slice(-4);
+  assert.deepEqual(lines.map(l => l.split(' ').slice(1, 4).join(' ')), ['Chloris finish studio/grade.json', 'Thelxiepeia finish studio/mix.json', 'Molpe finish studio/master.json', 'Athena finish studio/taste.json']);
+  // ---- a 4 second piece rendered straight to out/: all three still work, and each says what it could not measure
+  const u = make('Four second sting'), uj = json(path.join(u, 'project.json')), U = f => path.join(u, f);
+  const setU = change => fs.writeFileSync(U('project.json'), JSON.stringify({ ...uj, athena: { off: 'bench: the finishing crew alone' }, ...change }));
+  setU({});
+  stems(u, 4, 4); mixdown(u); master(u, SCENE, 4);
+  said = crew(u);
+  assert.match(said, /Chloris: no separate shots in make\/, so no match to a hero shot was measured\. Read instead: the cuts inside out\/shorts\.mp4 \(grade\.mjs --check\)/, said);
+  assert.equal(sealed(lockOf('grade', u)).matched, false);
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav measured[^\n]*Gaps: the range was not judged, the piece is too short for one\./, said);
+  assert.equal(sealed(lockOf('mix', u)).range, null);
+  assert.match(said, /Molpe: out\/shorts\.mp4 for shorts: /, said);
+  assert.equal(sealed(lockOf('master', u)).mix, json(lockOf('mix', u)).digest);
+  // one shot is its own hero; a film silent on purpose has no mix and no loudness, said by both
+  shot(u, 'only.mp4');
+  setU({ silent: true });
+  said = crew(u);
+  assert.match(said, /Chloris: one shot, make\/only\.mp4: it is the hero[^]*Thelxiepeia: this film is silent on purpose[^]*Molpe: this film is silent on purpose/, said);
+  assert.deepEqual([sealed(lockOf('mix', u)).silent, sealed(lockOf('master', u)).silent], [true, true]);
+  for (const k of ['chloris', 'thelxiepeia', 'molpe']) console.log('PASS + FAULT ' + k);
+}
+if (process.argv.includes('--crew-only')) process.exit(0);
+
 // ---- every agent has a card, a test and a row; one without is refused
 const c = make('Crew cover'), cards = agentFolder(c);
 checkCoverage(rows, cards);
@@ -45,7 +176,7 @@ for (const [key, r] of Object.entries(rows)) if (r.original) {
   assert.throws(() => checkOriginal(key, 'name: style-' + key + '\n1. agents.mjs brief ' + key + '\n2. placeholder'), /missing/);
   assert.throws(() => checkOriginal(key, text.replaceAll('agents.mjs brief', 'missing')), /missing/);
 }
-for (const key of ['ghost', 'agamemnon', 'athena', 'megamind']) {
+for (const key of ['ghost', 'agamemnon', 'athena', 'megamind', 'chloris', 'thelxiepeia', 'molpe']) {
   const copy = { ...rows };
   delete copy[key];
   assert.throws(() => checkCoverage(copy, cards), /row/);
@@ -131,12 +262,10 @@ const yes1 = () => run('agents', ['gate', 'finish', d, '--approve', '--force', '
 const gate = (status = 0, env) => run('agents', ['gate', 'finish', d], status, env);
 assert.match(gate(2), /Athena needs a delivered movie/);
 const deliver = (brief, version) => {
-  const x = Number(brief.match(/Opening marker left margin (\d+) px/)?.[1] ?? -80), raw = path.join(d, 'make', 'bench-' + version + '.mp4');
-  fs.mkdirSync(path.dirname(raw), { recursive: true });
-  ff('-f', 'lavfi', '-i', 'color=black:s=1080x1920:r=30,drawbox=x=' + x + ':y=240:w=200:h=200:c=white:t=fill',
-    '-f', 'lavfi', '-i', 'aevalsrc=0.05*sin(2*PI*220*t)+0.5*sin(2*PI*880*t)*lt(mod(t\\,0.5)\\,0.06):s=48000', '-t', '2', '-ac', '2', raw);
-  run('export', [raw, path.join(d, 'out'), '--for', 'shorts']);
-  const spec = run('delivercheck', [movie, '--size', '1080x1920', '--fps', '30', '--seconds', '2', '--lufs', '-14']);
+  // the cut (in edit/, never among the shots in make/) carries the mixed sound; export.mjs makes the platform's master from it
+  const x = Number(brief.match(/Opening marker left margin (\d+) px/)?.[1] ?? -80);
+  master(d, 'color=black:s=1080x1920:r=30,drawbox=x=' + x + ':y=240:w=200:h=200:c=white:t=fill', 11, 'bench-' + version);
+  const spec = run('delivercheck', [movie, '--size', '1080x1920', '--fps', '30', '--seconds', '11', '--lufs', '-14']);
   assert.match(spec, /DELIVERY PASS/);
   assert.match(run('qc', [movie, '--project', d]), /RESULT: PASS/);
   assert.equal(JSON.parse(run('project', ['stage', 'finish', d])).stage.state, 'done');
@@ -145,6 +274,10 @@ const deliver = (brief, version) => {
 };
 const near = (got, want) => assert.ok(Math.abs(got - want) <= want * 0.03, got + ' is not about ' + want);
 const first = agents('brief', 'purpose', d);
+// the normal road before the finish gate: a hero shot and a second shot graded to it, every sound layer mixed in one pass
+fs.copyFileSync(shot(d, 'shot-2.mp4', OFF), path.join(d, 'shot-2-ungraded.mp4'));
+run('grade', [path.join(d, 'shot-2-ungraded.mp4'), path.join(d, 'make', 'shot-2.mp4'), '--match', shot(d, 'hero.mp4')]);
+stems(d); mixdown(d);
 const before = deliver(first, 1);
 near(before, 24000);
 // Athena at the normal finish gate: no engine, no review, then a review of this exact file
@@ -157,6 +290,10 @@ assert.ok(!json(path.join(d, 'project.json')).approved?.finish, 'Athena approved
 const handed = yes1();
 assert.doesNotMatch(handed, /Athena (needs|has not)/);
 assert.match(handed, /Athena reviewed picture and audio[^]*finish approved/);
+// the three reach a normal project by themselves, in order, before Athena: the gate's own words and the run log
+assert.match(handed, /Chloris: 1 shot measured against the hero make\/hero\.mp4[^]*Thelxiepeia: sound\/mix\.wav measured[^]*Molpe: out\/shorts\.mp4 for shorts[^]*Athena reviewed picture and audio/);
+assert.match(log(), /Chloris finish studio\/grade\.json \S+ "1 shots against make\/hero\.mp4[^\n]*\n[^\n]* Thelxiepeia finish studio\/mix\.json \S+ "sound\/mix\.wav: lead [^\n]*\n[^\n]* Molpe finish studio\/master\.json \S+ "out\/shorts\.mp4 shorts [^\n]*\n[^\n]* Athena finish studio\/taste\.json/);
+assert.deepEqual(sealed(path.join(d, 'studio/master.json')).masters.map(m => [m.file, m.sha256]), [['out/shorts.mp4', sha256(movie)]]);
 assert.match(log(), /Athena finish studio\/taste\.json \S+ "Athena reviewed picture and audio on 1 copies/);
 const tasted = sealed(path.join(d, 'studio/taste.json'));
 assert.deepEqual(tasted.reviews, [{ file: 'shorts.mp4', hash: sha256(movie), sound: 'heard' }]);
@@ -218,11 +355,12 @@ assert.match(run('agents', ['go', d], 2), /Mentes/);
 pj.caps.credits = 10;
 write('project.json', pj);
 for (const proof of [run('agents', ['tree', 'finish', d], 2), read('studio/production.jsonl')]) {
-  for (const name of ['Mentes', 'Agamemnon', 'Megamind', 'Athena', before + ' to ' + after]) assert.ok(proof.includes(name), name);
+  for (const name of ['Mentes', 'Agamemnon', 'Megamind', 'Athena', 'Chloris', 'Thelxiepeia', 'Molpe', before + ' to ' + after]) assert.ok(proof.includes(name), name);
 }
 
 // ---- Athena and sound: a film silent on purpose is not blocked; a missing or empty track is, unless the maker says so; her off switch
-const q = make('Quiet film'), quiet = path.join(q, 'out', 'film.mp4'), qj = json(path.join(q, 'project.json'));
+const apart = { off: 'bench: this block is about Athena alone' }; // the finishing crew has its own block above; here its three off switches are used and logged
+const q = make('Quiet film'), quiet = path.join(q, 'out', 'film.mp4'), qj = { ...json(path.join(q, 'project.json')), chloris: apart, thelxiepeia: apart, molpe: apart };
 const set = change => fs.writeFileSync(path.join(q, 'project.json'), JSON.stringify({ ...qj, ...change }));
 const yes = (status = 0) => run('agents', ['gate', 'finish', q, '--approve', '--force', '--because', 'bench'], status);
 fs.mkdirSync(path.dirname(quiet), { recursive: true });
@@ -230,6 +368,8 @@ ff('-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=5', '-t', '1', quiet); // pict
 assert.match(yes(2), /Athena needs sound to judge: film\.mp4 has no sound track.*"silent": true/s);
 set({ silent: true });
 assert.match(yes(), /silent on purpose.*finish approved/s);
+for (const [name, file] of [['Chloris', 'grade'], ['Thelxiepeia', 'mix'], ['Molpe', 'master']])
+  assert.match(fs.readFileSync(path.join(q, 'studio/run.log'), 'utf8'), new RegExp(name + ' finish studio/' + file + '\\.json \\S+ "off by the maker: bench: this block is about Athena alone"'));
 assert.match(fs.readFileSync(path.join(q, 'studio/run.log'), 'utf8'), /Athena finish studio\/taste\.json \S+ "silent on purpose: not sent to the engine/);
 ff('-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=5', '-f', 'lavfi', '-i', 'anullsrc', '-t', '1', quiet); // a track with nothing in it
 set({});

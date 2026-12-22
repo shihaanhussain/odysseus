@@ -2127,6 +2127,23 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   if (unresolved.length) bad++; console.log((unresolved.length ? 'FAIL' : 'ok  ') + ' every start check compares real paths' + (unresolved.length ? ': ' + unresolved.join(', ') : ''));
   if (made) fs.rmSync(linked, { recursive: false, force: true });
 }
+{ // mix.mjs: the stems as mixed with their receipt (what the finish gate reads), and no "flat" verdict on a piece too short for a range
+  const md = path.join(root, 'mix stems'), m = f => path.join(md, f), mk = (src, f, secs) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-t', String(secs), m(f)]);
+  fs.mkdirSync(md, { recursive: true }); const crypto = createRequire(import.meta.url)('crypto');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch (e) { console.log(String(e.message)) } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  mk('aevalsrc=(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t))*lt(mod(t\\,0.4)\\,0.28)*(1-0.85*between(t\\,5\\,10)):s=48000', 'voice.wav', 11); mk('aevalsrc=0.3*sin(2*PI*110*t):s=48000', 'music.wav', 11); mk('aevalsrc=0.3*sin(2*PI*220*t):s=48000', 'flat.wav', 11);
+  run('mix: --stems writes each layer as mixed and a receipt', /Stems as mixed and the receipt: .*dialogue\.wav, music\.wav, mix\.json/, S('mix.mjs'), '--voice', m('voice.wav'), '--music', m('music.wav'), m('mix.wav'), '--for', 'shorts', '--stems', m('stems'));
+  T('mix: the receipt names the inputs, the levels and the mix by its hash', () => { const r = JSON.parse(fs.readFileSync(m('stems/mix.json'), 'utf8')), sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    const ok = r.by === 'mix.mjs' && r.for === 'shorts' && r.levels['music-gain'] === -16 && r.mix.sha256 === sha(m('mix.wav')) && r.inputs.voice.sha256 === sha(m('voice.wav')) && r.stems.dialogue.sha256 === sha(m('stems/dialogue.wav')) && r.stems.music.sha256 === sha(m('stems/music.wav')) && !r.stems.room;
+    if (!ok) console.log('the receipt read: ' + JSON.stringify(r)); return ok; });
+  refuse('mix: --stems with no folder is refused', /Give the folder for the stems/, S('mix.mjs'), '--voice', m('voice.wav'), m('x.wav'), '--stems');
+  run('mix: the voice stays 16 LU over the music on the stems as mixed', /lowest lead [\d.]+ LU \(needs 16\), the voice stays on top/, S('voiceclear.mjs'), '--voice', m('stems/dialogue.wav'), '--music', m('stems/music.wav'), '--lead', '16', '--out', m('vc.json'));
+  run('mix: a mix with a living range passes its check', /range ([3-9]|1\d)\.\d LU\nNo problems found/, S('mix.mjs'), '--check', m('mix.wav'), '--for', 'shorts');
+  run('mix: one unbroken level is mixed', /wrote/, S('mix.mjs'), '--voice', m('flat.wav'), '--music', m('music.wav'), m('flatmix.wav'), '--for', 'shorts');
+  refuse('mix: a flat mix of 11 s is refused', /Range [0-2]\.\d LU: flat and tiring/, S('mix.mjs'), '--check', m('flatmix.wav'), '--for', 'shorts');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', m('mix.wav'), '-t', '4', m('short.wav')]);
+  run('mix: a 4 s piece is not called flat, its range is said to be unjudged', /Range not judged: 4\.0 s of sound is too short for a loudness range/, S('mix.mjs'), '--check', m('short.wav'), '--for', 'shorts');
+}
 { // foley: free interface sounds made in code (eakbulut/foley, MIT), one cue or a whole effects track as WAV for mix.mjs --sfx
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const F = S('foley.mjs'), V = path.join(skill, 'vendor', 'foley'), fd = path.join(root, 'foley'); fs.mkdirSync(fd, { recursive: true });
