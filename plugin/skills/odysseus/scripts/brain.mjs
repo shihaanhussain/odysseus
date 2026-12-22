@@ -43,7 +43,7 @@ if (cmd === 'status' || !cmd) {
   say('Brain: ' + B.DB_FILE, `${n('memory')} memories, ${n('studies')} studies, ${B.lessons(d).length} approved lessons, ${B.brainStyles(d, 'active').length} brain styles in the library.`,
     wait ? `YOUR OK NEEDED on ${wait} item(s) below. Nothing changes until you say yes; no means it is dropped.` : 'Nothing is waiting for your OK.');
   if (a.includes('--waiting') || wait) {
-    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: "${l.text}" Reply yes to follow it from now on, or no to drop it.
+    for (const l of B.lessons(d, 'proposed')) say(`  New lesson ${l.id}: ${B.shown(l)} Reply yes to follow it from now on, or no to drop it.
     (For the agent, not the maker: yes = node scripts/brain.mjs approve lesson ${l.id}; no = node scripts/brain.mjs reject lesson ${l.id})`);
     for (const s of B.brainStyles(d, 'proposed')) say(`  style ${s.slug} (like ${s.like || 'itself'}): ${s.fields.look || ''}${s.why ? '  WHY: ' + s.why : ''}`);
   }
@@ -157,7 +157,8 @@ if (cmd === 'status' || !cmd) {
 } else if (cmd === 'lesson') {
   const source = opt('--source'); B.propose(d, a.slice(1).join(' ').replace(/^LEARNING:\s*/i, ''), source); say('Saved as a new lesson. It is not used until you say yes: node scripts/brain.mjs status');
 } else if (cmd === 'approve' || cmd === 'reject') {
-  const st = cmd === 'approve' ? (a[1] === 'style' ? 'active' : 'approved') : 'rejected';
+  const st = cmd === 'approve' ? (a[1] === 'style' ? 'active' : 'approved') : 'rejected', row = a[1] === 'style' ? null : d.prepare('SELECT * FROM lessons WHERE id = ?').get(+a[2] || 0);
+  if (cmd === 'approve' && row && B.fromChat(row) && !B.atTerminal()) fail('Lesson ' + row.id + ' is a line from the maker\'s own chat, so an assistant neither reads nor approves it. The maker runs node scripts/brain.mjs status in a terminal, reads it, and approves it there');
   const r = a[1] === 'style' ? d.prepare('UPDATE styles SET status = ? WHERE slug = ?').run(st, a[2]) : d.prepare('UPDATE lessons SET status = ? WHERE id = ?').run(st, +a[2]);
   if (!r.changes) fail('Nothing called ' + a[2]);
   B.log(d, cmd, a[1] + ' ' + a[2], st);

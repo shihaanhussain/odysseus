@@ -28,7 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { needYes } from './makersaid.mjs';
+import { needYes, terminalHelp } from './makersaid.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -269,11 +269,11 @@ if (cmd === 'done' || cmd === 'undo') {
   if (cmd === 'done' && o.because === true) { console.error('Say why, in words: --because "the maker checked the sources by hand"'); process.exit(1); }
   p.because = p.because || {}; if (cmd === 'done' && o.because) { // the reason a hand mark passes a failing check: the maker's own logged yes to it (F8), counted with the overrides
     const now = states(d, k).find(s => s.k === k), asked = (p.askedBecause || {})[k]; // F8: the yes is said after the maker was shown what fails and why
-    if (!o['maker-said'] || o['maker-said'] === true || !asked || asked.because !== String(o.because)) {
+    if (!asked || asked.because !== String(o.because) || ((!o['maker-said'] || o['maker-said'] === true) && !process.stdin.isTTY)) { // at a terminal the maker types the yes (needYes asks)
       p.askedBecause = { ...(p.askedBecause || {}), [k]: { ms: Date.now(), because: String(o.because) } }; delete p.done[k]; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
-      console.error(`Show the maker this: ${k} ${now && now.state !== 'done' ? `fails (${now.note})` : 'is marked by hand'}, and it would pass by hand because "${o.because}". On their yes, run the same command with --maker-said "<their whole answer>".`); process.exit(2);
+      console.error(`Show the maker this: ${k} ${now && now.state !== 'done' ? `fails (${now.note})` : 'is marked by hand'}, and it would pass by hand because "${o.because}". On their yes, run the same command with --maker-said "<their whole answer>".\n${terminalHelp()}`); process.exit(2);
     }
-    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: asked.ms }); delete p.askedBecause[k];
+    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: asked.ms, folder: d }); delete p.askedBecause[k];
     p.because[k] = String(o.because); p.overrides = [...(p.overrides || []), { date: p.done[k], stage: k, by: 'project.mjs done --because', because: String(o.because), said: yes.said }];
     fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${p.done[k]} ${k} (project.mjs done --because): ${o.because}; the maker said "${yes.said}"\n`);
   } else delete p.because[k];

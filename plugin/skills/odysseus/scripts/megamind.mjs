@@ -42,7 +42,7 @@ function find(q) {
   const al = d.prepare('SELECT id FROM aliases WHERE alias = ?').get(q); if (al) return al.id;
   const m = q.match(/^([a-z]+):(.+)$/); if (m && B.getNode(d, B.idOf(d, m[1], m[2]))) return B.idOf(d, m[1], m[2]);
   for (const k of ['fault', 'fix', 'project', 'style', 'tool', 'check', 'stage', 'lesson', 'taste']) { const id = B.idOf(d, k, q); if (B.getNode(d, id)) return id; }
-  return (B.rank(d.prepare('SELECT * FROM nodes').all(), q, n => n.label + ' ' + n.key, 1)[0] || {}).id || null;
+  return (B.rank(d.prepare('SELECT * FROM ' + B.SEEN).all(), q, n => n.label + ' ' + n.key, 1)[0] || {}).id || null;
 }
 const must = q => find(q) || fail(`No node matches "${q}". See megamind.mjs status or graph.`);
 const label = id => (B.getNode(d, id) || {}).label || id;
@@ -123,9 +123,9 @@ if (cmd === 'status' || !cmd) {
   say('Written: ' + f);
 } else if (cmd === 'report') {
   B.ladder(d);
-  const deg = d.prepare("SELECT n.id, n.kind, n.label, (SELECT COUNT(*) FROM edges WHERE src = n.id OR dst = n.id) g FROM nodes n").all(), D = new Map(deg.map(x => [x.id, x.g]));
+  const deg = d.prepare("SELECT n.id, n.kind, n.label, (SELECT COUNT(*) FROM edges WHERE src = n.id OR dst = n.id) g FROM " + B.SEEN + " n").all(), D = new Map(deg.map(x => [x.id, x.g]));
   const hub = Math.max(3, ...deg.map(x => x.g).sort((a, b) => b - a).slice(0, 10).slice(-1)), projOf = id => d.prepare("SELECT src FROM edges WHERE dst = ? AND src LIKE 'project:%' UNION SELECT dst FROM edges WHERE src = ? AND dst LIKE 'project:%'").all(id, id).map(r => r.src);
-  const sur = d.prepare('SELECT e.*, a.kind ak, b.kind bk FROM edges e JOIN nodes a ON a.id = e.src JOIN nodes b ON b.id = e.dst').all().filter(e => e.ak !== 'project' && e.bk !== 'project' && e.ak !== 'stage' && e.bk !== 'stage').map(e => {
+  const sur = d.prepare('SELECT e.*, a.kind ak, b.kind bk FROM edges e JOIN ' + B.SEEN + ' a ON a.id = e.src JOIN ' + B.SEEN + ' b ON b.id = e.dst').all().filter(e => e.ak !== 'project' && e.bk !== 'project' && e.ak !== 'stage' && e.bk !== 'stage').map(e => {
     const pa = projOf(e.src), pb = projOf(e.dst); return { e, s: ({ unsure: 3, inferred: 2, seen: 1 })[e.how] + (e.ak !== e.bk ? 2 : 0) + (pa.length && pb.length && !pa.some(x => pb.includes(x)) ? 1 : 0) + (Math.min(D.get(e.src), D.get(e.dst)) <= 2 && Math.max(D.get(e.src), D.get(e.dst)) >= hub ? 1 : 0) }; }).sort((a, b) => b.s - a.s).slice(0, 8);
   const out = d.prepare("SELECT * FROM nodes WHERE kind IN ('style','tool','check')").all().map(n => ({ n, f: Object.values(JSON.parse(n.data || '{}').films || {}) })).filter(x => x.f.length).map(x => ({ ...x, avg: x.f.reduce((a, b) => a + b, 0) / x.f.length })).sort((a, b) => b.avg - a.avg);
   const nofix = d.prepare("SELECT * FROM nodes n WHERE kind = 'fault' AND NOT EXISTS (SELECT 1 FROM edges WHERE src = n.id AND rel = 'fixed_by') ORDER BY n DESC LIMIT 10").all();
@@ -135,17 +135,17 @@ if (cmd === 'status' || !cmd) {
     '## Faults with no fix yet', ...(nofix.length ? nofix.map(f => `- ${f.label} (seen ${f.n}x)`) : ['- none']));
 } else if (cmd === 'graph') {
   const f = path.resolve(rest[0] || B.dir('megamind.html'));
-  const N = d.prepare('SELECT id, kind, label, n FROM nodes').all().map(n => [n.id, n.kind, n.label, n.n]), E = d.prepare('SELECT src, dst, rel, how FROM edges WHERE superseded_by IS NULL').all().map(e => [e.src, e.dst, e.rel, e.how]);
+  const N = d.prepare('SELECT id, kind, label, n FROM ' + B.SEEN).all().map(n => [n.id, n.kind, n.label, n.n]), has = new Set(N.map(n => n[0])), E = d.prepare('SELECT src, dst, rel, how FROM edges WHERE superseded_by IS NULL').all().filter(e => has.has(e.src) && has.has(e.dst)).map(e => [e.src, e.dst, e.rel, e.how]);
   fs.writeFileSync(f, fs.readFileSync(path.join(here, 'megamind.html'), 'utf8').replace('__DATA__', () => JSON.stringify({ nodes: N, edges: E }).replace(/</g, '\\u003c')));
   say(`Written: ${f} (${N.length} nodes, ${E.length} links; open it in a browser, nothing is fetched)`);
 } else if (cmd === 'export') {
   // --canvas [file]: the graph as a JSON Canvas for Obsidian, one column per kind (most-seen first), links with their relation
   if (!o.canvas) fail('megamind.mjs export --canvas [file.canvas]');
   const f = path.resolve(typeof o.canvas === 'string' ? o.canvas : rest[0] || B.dir('megamind.canvas')), { canvas } = await import('./canvas.js');
-  const rows = d.prepare('SELECT id, kind, label, n FROM nodes ORDER BY kind, n DESC').all(), kinds = [...new Set(rows.map(r => r.kind))], row = {};
+  const rows = d.prepare('SELECT id, kind, label, n FROM ' + B.SEEN + ' ORDER BY kind, n DESC').all(), has = new Set(rows.map(r => r.id)), kinds = [...new Set(rows.map(r => r.kind))], row = {};
   const COL = { fault: '1', fix: '4', lesson: '6', taste: '5', style: '3', tool: '2' };
   const nodes = rows.map(r => { const c = kinds.indexOf(r.kind), y = (row[c] = (row[c] ?? -1) + 1); return { id: String(r.id), text: `**${r.kind}**${r.n > 1 ? ` (seen ${r.n} times)` : ''}\n\n${r.label}`, x: c * 340, y: y * 150, w: 300, h: 130, color: COL[r.kind] } });
-  const edges = d.prepare('SELECT src, dst, rel FROM edges WHERE superseded_by IS NULL').all().map(e => ({ from: String(e.src), to: String(e.dst), label: e.rel }));
+  const edges = d.prepare('SELECT src, dst, rel FROM edges WHERE superseded_by IS NULL').all().filter(e => has.has(e.src) && has.has(e.dst)).map(e => ({ from: String(e.src), to: String(e.dst), label: e.rel }));
   fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, canvas(nodes, edges));
   say(`Written: ${f} (${nodes.length} nodes, ${edges.length} links). Open it in Obsidian, or any JSON Canvas viewer.`);
 } else fail('Unknown command. See the top of scripts/megamind.mjs.');

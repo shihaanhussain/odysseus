@@ -71,7 +71,7 @@ if (cmd === 'plan') {
   console.log(`Look test: ${path.relative(d, sheet)} (the still beside ${refs.length} reference frame${refs.length > 1 ? 's' : ''}). Show it to the maker: same medium, same marks, same light? Their yes: node scripts/lookgate.mjs approve ${d} --maker-said "<their words>"`);
 } else if (cmd === 'approve') {
   const s = still(); if (!s || !fs.existsSync(sheet)) fail('No test still beside the references yet: node scripts/lookgate.mjs test <project> <still> --beside <reference frames> first.');
-  const ms = args.indexOf('--maker-said'), yes = needYes(ms < 0 ? null : args[ms + 1], `The look test (${path.relative(d, sheet)}) needs the maker's yes.`, { since: fs.statSync(sheet).mtimeMs - 1000 });
+  const ms = args.indexOf('--maker-said'), yes = needYes(ms < 0 ? null : args[ms + 1], `The look test (${path.relative(d, sheet)}) needs the maker's yes.`, { since: fs.statSync(sheet).mtimeMs - 1000, folder: d });
   fs.writeFileSync(meta, JSON.stringify({ still: path.basename(s), sha: sha(s), sheet: sha(sheet), approved: new Date().toISOString(), makerSaid: yes }, null, 2));
   console.log(`Look gate: the maker approved ${path.relative(d, s)} ("${yes.said}",${new Date().toISOString().slice(0, 16).replace('T', ' ')}). The batch may start; a changed still needs a new yes.`);
 } else if (cmd === 'check') {
