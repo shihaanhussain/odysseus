@@ -54,7 +54,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Measure | Line | Runs it |
 |---|---|---|
 | Loudness and peaks | -14 LUFS integrated, true peak at or under -1.0 dBTP for YouTube and Reels (the line mix.mjs enforces; -1.5 only as spare headroom before a re-encode); -12 LUFS is the louder line some Shorts channels use | `mix.mjs --check` |
-| Music under the voice | 4 dB under is too loud, 25 dB under is inaudible; 12 LU clear is the floor | `voiceclear.mjs` |
+| Music under the voice | 4 dB under is too loud, 25 dB under is inaudible; 16 LU clear while anyone speaks is the floor (the owner, 21 Dec 2026) | `voiceclear.mjs --words words.json`; `mixplan.mjs` lays it 19 under, measures it with that check and lowers it until every line is 17 clear. Soft parts of a track are brought up until the pauses sit 25 dB or less under the words (`soundcheck.mjs` allows 12 to 26); what cannot be filled stops before the render |
 | Silence | No stretch over 0.6 s inside a line; room tone under every shot | `mix.mjs --check` |
 | Overlapping effects | Two hits within 80 ms of each other read as one smear | `cues.mjs --music-led` (at a cut); eye elsewhere |
 | A hit on a music beat | Lands at 0 ms on hard hits; an entrance may lead the beat by 40 to 190 ms | `cues.mjs` |
@@ -69,7 +69,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Measure | Line | Runs it |
 |---|---|---|
 | Caption length | 1 to 4 words a page on a vertical reel, never ending on a function word; one size for the whole film; no commas, periods or quotes | eye (caption designer); `captime.mjs` for timing |
-| Caption timing | Within 120 ms of its word on a story reel; 0.3 s is the refusal line | `captime.mjs` |
+| Caption timing | Within 120 ms of its word on a story reel; 0.3 s is the refusal line | `captime.mjs`; the times come from `wordtimes.mjs`, never from letter counts |
 | Safe zone on 1080 by 1920 | Everything that must be read inside x 60 to 960, y 160 to 1420; under the stricter app overlays, x 71 to 1027, y 347 to 1426, and below y 868 only x 71 to 886 | `qc.mjs` safe area; `qc.mjs --strict-safe` (every caption and title box the OCR reads; the watchdog runs it on finish) |
 | Safe zone on 1920 by 1080 | Keep text off the bottom 12% unless it is the caption rail; the one caption rail sits in the bottom 80 px centre span and nothing else parks there | `qc.mjs` |
 | A word over a face | Never; captions move, faces do not | eye; `face.mjs` boxes when they exist |

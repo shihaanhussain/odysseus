@@ -193,6 +193,8 @@ From scenario-labs/skills (MIT).
 
 ### Mixing music under a voice
 
+**A narrated film, in one command.** `node scripts/mixplan.mjs build <folder> --voice <take>` reads the shot plan and the timed words and writes `sound/mix.wav`: the voice untouched, a music bed that changes at the script's paragraphs (made in code and free, or `--music a.mp3,b.mp3`), room tone from the first frame to the last, and a sound on each cut. The music sits 19 LU under the voice and goes lower under a line said quietly, so it is never closer than 16. Sounds bound by `sounddesign.mjs` land on their times; a planned sound with no file stops the mix and is named. An approved screenplay's cues, rooms and silences become `sound/spots.json` on the take's own times. A bare voice on purpose: `"voiceOnly": "<the maker's words>"` in project.json.
+
 - About **15 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
 - Fade in over half a second, never a hard start unless it is a hit.
 - End the music on the end of a phrase, not in the middle of a bar.

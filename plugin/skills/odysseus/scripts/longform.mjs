@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Long form, light: one command from a script to a YouTube video of the asked length, 16:9 unless the maker says otherwise.
 //   node scripts/longform.mjs plan --minutes 5 [--voice computer]   before anything: how many words to write and how long the making takes
-//   node scripts/longform.mjs <folder> --minutes 5 --style <slug> --voice computer|--vo voice.mp3 [--shape 16:9] [--still a.png,b.png]
+//   node scripts/longform.mjs <folder> --minutes 5 --style <slug> --voice computer|--vo voice.mp3 [--shape 16:9] [--still a.png,b.png] [--music a.mp3,b.mp3]
 //   node scripts/longform.mjs test
 // Steps: the voice is made (or the maker's file read, kept at 48 kHz) and measured against the asked length. One whole take, never
-// stretched: when the film it makes is within 10 % of the ask it is used as it is; outside that it stops before anything else is made
+// stretched (the pictures, the captions and the sound follow it: shotplan.mjs, assemble.mjs, mixplan.mjs; the first run stops with the list
+// of pictures to make, one per shot, and the second run with them in stills/ makes the film): when the film it makes is within 10 % of the ask it is used as it is; outside that it stops before anything else is made
 // and says how many words to cut or add, from the take's own measured pace, for one whole new take (audit of 15 Dec, G3: the old
 // 0.87 to 1.15 speed change warbled). Then light.mjs builds the film from that voice (its own steps and its frame-by-frame audit),
 // with a progress line every five minutes; the sound is levelled once there (levelonce.mjs). Then the delivered file is measured (plays to the end, length within 10 % of the ask, size, loudness) and its build record
@@ -58,7 +59,7 @@ export function plan(minutes, voice = 'computer') {
   const len = minutes < 1 ? `${Math.round(minutes * 60)}-second` : `${+minutes.toFixed(1)}-minute`;
   const steps = Object.entries(PACE).map(([k, m]) => [k, m * minutes]), all = steps.reduce((a, [, m]) => a + m, 0);
   const time = q.status === 0 && /^About/.test(q.stdout) ? q.stdout.trim() : `About ${Math.round(all)} minutes on this computer for a ${len} video (${steps.map(([k, m]) => `${k} ${Math.max(1, Math.round(m))} min`).join(', ')}), from measured runs.`;
-  return { words, minutes: all, line: `A ${len} video needs a script of about ${words} words. ${time}` };
+  return { words, minutes: all, line: `A ${len} video needs a script of about ${words} words. ${time} It needs about ${Math.ceil(minutes * 10)} pictures, one for each thing said; the list comes with the voice.` };
 }
 // the voice against the asked length: keep it as it is, or stop with a word count. Never a change of speed: a stretched voice warbles
 // (guides/watchdog.md), and the delivery check takes 10 % either way, so a stretch inside that bought nothing.
@@ -100,7 +101,7 @@ async function make(dir, a) {
   if (F.do === 'stop') { console.log(`STOPPED before the film: ${F.say}.`); process.exitCode = 2; return }
   fs.copyFileSync(raw, fitted); // the same take, untouched: the file keeps its old name for the build record and "finish"
   // 2. the film from that voice: light.mjs, with a progress line every minute while it works
-  s = Date.now(); const args = [path.join(HERE, 'light.mjs'), dir, '--style', a.style, '--vo', fitted, '--shape', shape, '--script', script, ...(a.still ? ['--still', a.still] : []), ...(a.title ? ['--title', a.title] : []), ...(a.credit ? ['--credit', a.credit] : []), ...(a['stale-facts'] && a['stale-facts'] !== true ? ['--stale-facts', a['stale-facts']] : []), ...factsSeen];
+  s = Date.now(); const args = [path.join(HERE, 'light.mjs'), dir, '--style', a.style, '--vo', fitted, '--shape', shape, '--script', script, ...['still', 'music', 'captions', 'look-test'].flatMap(k => a[k] && a[k] !== true ? ['--' + k, a[k]] : []), ...(a.title ? ['--title', a.title] : []), ...(a.credit ? ['--credit', a.credit] : []), ...(a['stale-facts'] && a['stale-facts'] !== true ? ['--stale-facts', a['stale-facts']] : []), ...factsSeen];
   const left = () => { const l = Math.round(P.minutes - (Date.now() - t0) / 60000); return l >= 1 ? `about ${l} min left` : 'taking longer than planned, still going' }, step = () => fs.existsSync(path.join(dir, 'video.mp4')) ? 'checking it frame by frame' : fs.existsSync(path.join(dir, 'captions.mp4')) ? 'putting the voice under it' : fs.existsSync(path.join(dir, 'picture.mp4')) && dur(path.join(dir, 'picture.mp4')) > 0 ? 'adding the captions' : 'drawing the picture';
   console.log(`Making the film (${mins(P.minutes - (Date.now() - t0) / 60000)} left).`);
   const ch = spawn(node, args, { stdio: ['ignore', 'pipe', 'pipe'] }); let log = '';
@@ -108,11 +109,12 @@ async function make(dir, a) {
   const tick = setInterval(() => console.log(`Still working: ${step()}, ${Math.round((Date.now() - t0) / 60000)} min in, ${left()}.`), 300000);
   const code = await new Promise(r => ch.on('close', r)); clearInterval(tick); lap('film', s);
   fs.writeFileSync(path.join(dir, 'light.log'), log);
+  if (code && /STOPPED before the film:/.test(log)) { console.log(log.slice(log.indexOf('STOPPED before the film:')).trim()); process.exitCode = 2; return }
   if (code) { console.log(log.trim().split('\n').slice(-6).join('\n')); console.log(`STOPPED: the film step did not finish (its last lines are above; all of it in ${path.join(dir, 'light.log')}).`); process.exitCode = 2; return }
   // 3. the sound finished to the picture, the delivered file measured, its build record written, the times kept
   s = Date.now(); const out = path.join(dir, 'video.mp4'), fs0 = finishSound(out); const got = dur(out), lenOk = Math.abs(got - want) / want <= FIT.ok;
   const dc = spawnSync(node, [path.join(HERE, 'delivercheck.mjs'), out, '--seconds', got.toFixed(3), '--lufs', '-14'], { encoding: 'utf8' });
-  const pv = spawnSync(node, [path.join(HERE, 'provenance.mjs'), 'record', out, '--from', [script, fitted, path.join(dir, 'film.html'), path.join(dir, 'words.srt')].join(','), '--by', 'longform.mjs'], { encoding: 'utf8' });
+  const pv = spawnSync(node, [path.join(HERE, 'provenance.mjs'), 'record', out, '--from', [script, fitted, path.join(dir, 'film.html'), path.join(dir, 'words.srt'), path.join(dir, 'shots.json'), path.join(dir, 'mix.json')].join(','), '--by', 'longform.mjs'], { encoding: 'utf8' });
   // one frame rate for the whole project: the first cut made records it (master.json), and every later cut is held to it
   const mj = path.join(base, 'master.json'), M = fs.existsSync(mj) ? JSON.parse(fs.readFileSync(mj, 'utf8')) : {};
   const rate = M.fps || Math.round((([x, y]) => x / (y || 1))(String(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout.trim() || '0').split('/').map(Number)));
@@ -125,7 +127,7 @@ async function make(dir, a) {
   const why = [!lenOk && `${(got / 60).toFixed(2)} minutes is more than 10 % from the asked ${a.minutes}`, dc.status && 'the delivery check: ' + (dc.stdout.split('\n').filter(l => /^[A-Z]+ /.test(l) && !/^SOUND/.test(l)).join('; ') || 'failed'), pv.status && 'the build record could not be written', ho.status && 'the hand-over check: ' + (ho.why || 'failed'), mc.status && 'the master check: ' + ((mc.stdout || '').split('\n').filter(l => /^- /.test(l)).map(l => l.slice(2)).join('; ') || 'failed')].filter(Boolean);
   console.log(`${short ? 'Short' : 'Long form'} ${path.basename(path.resolve(base))}: ${(got / 60).toFixed(2)} min (asked ${a.minutes}), ${shape}, made in ${Math.round(times.total)} min (planned ${Math.round(P.minutes)}). Delivery check ${dc.status ? 'FAIL' : 'PASS'}, build record ${pv.status ? 'FAILED' : 'written'}, hand-over ${ho.status ? 'FAIL' : 'PASS'}, master ${mc.status ? 'FAIL' : 'PASS'}.\n  ${path.resolve(out)}\n  checks: ${path.join(dir, 'checks.txt')}`);
   if (why.length) { console.log(`REFUSED, not to be sent: ${why.join('; ')}.`); process.exitCode = 2; return }
-  console.log(`For the maker: your video is ready, ${Math.floor(got / 60)} min ${Math.round(got % 60)} s, ${short ? 'upright for phones' : 'wide for YouTube'}, made in ${Math.round(times.total)} minutes. It was checked before showing you: it plays clean to the end, the length matches what you asked, the sound level suits YouTube and nothing flashes. Free: nothing was paid for or uploaded.${a.still ? "" : " The pictures show the style's own example, not your subject yet; say if you want a picture of your subject for each part and I will make them."} Nothing was posted; you post it.`);
+  console.log(`For the maker: your video is ready, ${Math.floor(got / 60)} min ${Math.round(got % 60)} s, ${short ? 'upright for phones' : 'wide for YouTube'}, made in ${Math.round(times.total)} minutes. It was checked before showing you: it plays clean to the end, the length matches what you asked, the sound level suits YouTube and nothing flashes. Free: nothing was paid for or uploaded.${a['look-test'] ? " The pictures show the style's own example, not your subject: it is a look test, as you asked." : ' Every shot shows its own line, the captions sit on the words, and there is music and room sound under the voice.'} Nothing was posted; you post it.`);
 }
 
 function selfTest() {
@@ -167,7 +169,7 @@ function selfTest() {
       fs.writeFileSync(path.join(od, 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Checked | Label |\n|---|---|---|---|---|---|\n| The film runs 150 minutes | https://www.loc.gov/x | Smith, Film Year, 2026 | topical | ' + `${c.getFullYear()}-${p2(c.getMonth() + 1)}-${p2(c.getDate())} ${p2(c.getHours())}:${p2(c.getMinutes())}` + ' | leak |\n');
       ff('-f', 'lavfi', '-i', 'sine=f=220:d=58:r=48000', t58); fs.utimesSync(t58, made, made);
       // a picture that is not there ends the film step in seconds, after the voice: enough to see how far it got
-      const ro = spawnSync(node, [fileURLToPath(import.meta.url), od, '--minutes', '1', '--style', 'warli', '--vo', t58, '--still', path.join(d, 'no such picture.png')], { encoding: 'utf8' }), oo = ro.stdout + ro.stderr;
+      const ro = spawnSync(node, [fileURLToPath(import.meta.url), od, '--minutes', '1', '--style', 'warli', '--vo', t58, '--still', path.join(d, 'no such picture.png')], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_WHISPER: '', HYPERFRAMES_WHISPER_PATH: '' } }), oo = ro.stdout + ro.stderr;
       ok(!/NOT FRESH|STOPPED before the voice/.test(oo) && fs.existsSync(path.join(od, 'vo.wav')), 'a take made 5 h after the fact check goes on to the film 48 h later, checked once against the take\'s own time: ' + (oo.match(/STOPPED before the voice[^\n]*\n[^\n]*/) || [oo.trim().split('\n').slice(-2).join(' / ')])[0]);
       const lt = spawnSync(node, [path.join(HERE, 'light.mjs'), od, '--style', 'warli', '--vo', path.join(od, 'voice-fitted.wav'), '--shape', '16:9', '--still', path.join(d, 'no such picture.png')], { encoding: 'utf8' });
       ok(lt.status === 2 && /STOPPED before the voice: NOT FRESH/.test(lt.stderr), 'light.mjs run by hand on that copy, with no word from longform, still checks and stops: exit ' + lt.status); }

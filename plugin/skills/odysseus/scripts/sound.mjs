@@ -1,8 +1,9 @@
-// node sound.mjs film.html sound.wav : makes the effects and a quiet bed from film.sounds = [{t, type, gain, pitch}] and film.music
+// node sound.mjs film.html|plan.json sound.wav : makes the effects and a quiet bed from film.sounds = [{t, type, gain, pitch}] and film.music
 import './oops.js'; // plain-English errors
 import fs from 'fs'; import { open, args, fileUrl } from './browser.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._; if (!page || !out) { console.error('node sound.mjs film.html sound.wav'); process.exit(1) }
-const b = await open(fileUrl(page), 640, 360); const film = await b.run('({seconds:film.seconds,sounds:film.sounds||[],music:film.music||null})'); await b.close();
+let film; if (/\.json$/i.test(page)) film = { sounds: [], music: null, ...JSON.parse(fs.readFileSync(page, 'utf8')) }; // { seconds, sounds, music }: mixplan.mjs makes its stems this way, no page needed
+else { const b = await open(fileUrl(page), 640, 360); film = await b.run('({seconds:film.seconds,sounds:film.sounds||[],music:film.music||null})'); await b.close() }
 const R = 48000, N = Math.ceil(film.seconds * R), L = new Float32Array(N), Q = new Float32Array(N);
 let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 1073741823.5 - 1, TAU = Math.PI * 2;
 const add = (t, dur, f, g = 1, pan = 0) => { const i0 = Math.round(t * R), n = Math.round(dur * R); for (let i = 0; i < n; i++) { const j = i0 + i; if (j < 0 || j >= N) continue; const x = f(i / R, i / n) * g; L[j] += x * (1 - Math.max(0, pan)); Q[j] += x * (1 + Math.min(0, pan)) } };
@@ -21,6 +22,7 @@ const FX = {
   boing: (e, p) => add(e.t, .5, t => Math.sin(TAU * 170 * p * t + 5 * Math.sin(TAU * 13 * t)) * Math.exp(-t * 7), .35 * e.gain, e.pan),
   blip: (e, p) => add(e.t, .09, t => Math.sign(sin(660 * p, t)) * (1 - t / .09), .14 * e.gain, e.pan),
   wind: e => { const f = lp(.015), g = lp(.0002), d = e.dur || film.seconds; add(e.t, d, (t, u) => f(rnd()) * (1 + 6 * Math.abs(g(rnd()))) * Math.min(1, t, d - t), 1.6 * e.gain) },
+  pad: (e, p) => { for (const [i, hz] of (e.hz || [220, 262, 330]).entries()) for (const det of [-.4, .4]) add(e.t, e.dur, t => (sin(hz * p + det, t) + .35 * sin(hz * p * 2 + det, t) * Math.exp(-t * .3) + .5 * sin(hz * p / 2, t)) * (.85 + .15 * sin(.13 + i * .05, t)) * Math.min(1, t / 1.6, (e.dur - t) / 1.6), .07 * e.gain, det > 0 ? .3 : -.3) }, // held chord, slow in and out
   hum: (e, p) => { const d = e.dur || film.seconds; add(e.t, d, t => (sin(55 * p, t) + .5 * sin(110 * p, t) + .2 * sin(165 * p, t)) * Math.min(1, t, d - t), .12 * e.gain) },
 };
 for (const e of film.sounds) { if (!FX[e.type]) throw Error('no sound called ' + e.type + '. Use: ' + Object.keys(FX).join(' ')); FX[e.type]({ gain: 1, pan: 0, ...e }, e.pitch || 1) }

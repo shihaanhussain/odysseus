@@ -52,6 +52,11 @@ run('demand: rising, steady and falling readers, the busiest day, ASKED/NICHE/QU
 run('channelkit: brand mark fanned out to every platform size, checked', /channelkit self-test: ok/, S('channelkit.mjs'), 'test');
 run('upkeep: lint, leaks masked, injection set flagged, planted-fault bench, release dry run', /upkeep self-test: ok/, S('upkeep.mjs'), 'test');
 run('longform: words and time said first, the voice kept whole or stopped with a word count and never stretched, 48 kHz, levelled once, stale topical facts stop the voice', /longform self-test: ok/, S('longform.mjs'), 'test');
+run('wordtimes: a late recogniser set right from the pauses, misheard words held between their neighbours, only spoken words', /wordtimes self-test: ok/, S('wordtimes.mjs'), 'test');
+run('shotplan: shots on the words, a picture per shot by name, a film with no stills refused, the approved screenplay is the plan', /shotplan self-test: ok/, S('shotplan.mjs'), 'test');
+run('assemble: exact frames at every cut, no hole, no stretched clip', /assemble self-test: ok/, S('assemble.mjs'), 'test');
+run('mixplan: a voice alone refused by the project\'s own stages, bed, room and cues mixed once, the voice 16 LU clear', /mixplan self-test: ok/, S('mixplan.mjs'), 'test');
+run('captime: nine minutes of captions within 0.3 s pass; the old letter-count captions of the same film are refused', /captime self-test: ok/, S('captime.mjs'), 'test');
 run('levelonce: the gain found by measuring, one encode on target and under the true peak, a levelled file left alone', /levelonce self-test: ok/, S('levelonce.mjs'), 'test');
 run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
 run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');

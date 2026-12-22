@@ -2,6 +2,7 @@
 // Writes a film.html you can render at once. Every style works.
 // no --still  : the style's own sample picture, built on screen the way that style is made (a look test)
 // --still     : your pictures, one per shot, made with the style's image prompt
+// --shots f   : shots.json with a picture per shot, cut on the words of the voice (shotplan.mjs, assemble.mjs)
 // --draw yes  : no pictures at all, a rough scene drawn in code for you to redraw
 import './oops.js'; // plain-English errors
 import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { look, pictureStyle } from './looks.mjs';
@@ -25,10 +26,10 @@ const STYLE = ${JSON.stringify(st, null, 1)};
 window.film = engine(document.getElementById('c'), STYLE, S => scenes.${scene}(S));
 </script>`);
 } else {
-  use('picture.js'); let list = (a.still || '').split(',').filter(Boolean), src = [];
+  use('picture.js'); const timed = a.shots ? JSON.parse(fs.readFileSync(a.shots, 'utf8')).shots : null; let list = timed ? timed.map(s => s.file) : (a.still || '').split(',').filter(Boolean), src = [];
   if (!list.length) { const own = here('../../../../docs/img/' + slug + '.jpg'), to = path.join(dir, 'style.jpg'); if (fs.existsSync(own)) fs.copyFileSync(own, to); else { const r = await fetch('https://raw.githubusercontent.com/shihaanhussain/odysseus/main/docs/img/' + slug + '.jpg').catch(() => ({})); if (!r.ok) { console.error((r.status ? 'This style has no sample picture.' : 'The sample picture needs the internet, which is blocked here.') + ' Make one with its prompt and pass --still, or use --draw yes.'); process.exit(1) } fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())) } src = ['style.jpg'] }
   else need(...list), src = list.map((f, i) => { const n = 'shot' + (i + 1) + path.extname(f); fs.copyFileSync(f, path.join(dir, n)); return n });
-  const ST = pictureStyle(l, src, T);
+  const ST = pictureStyle(l, src, T, timed);
   fs.writeFileSync(path.join(dir, 'film.html'), `${head}
 <script src="picture.js"></script>
 <script>
@@ -37,5 +38,5 @@ ${notes}
 window.film = picture(document.getElementById('c'), ${JSON.stringify(ST, null, 1)});
 </script>`);
 }
-console.log(`wrote ${path.join(dir, 'film.html')} | ${a.draw ? 'a rough start drawn in code | material: ' + l.material : (a.still ? 'your pictures' : 'the style sample') + ' | build: ' + l.build}`);
+console.log(`wrote ${path.join(dir, 'film.html')} | ${a.draw ? 'a rough start drawn in code | material: ' + l.material : (a.still || a.shots ? 'your pictures' : 'the style sample') + ' | build: ' + l.build}`);
 console.log(`next: render.mjs film.html picture.mp4 --fps ${l.fps} --hold ${l.boil ? 1 : l.hold}, then sound.mjs, then finish.mjs --style ${slug} --keepmotion yes`);

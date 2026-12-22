@@ -149,8 +149,11 @@ Every frame flag must be named in the watchdog's notes with why it is meant (lig
 | A typo or made-up lettering on screen, text cut by the frame edge, a thumbnail unreadable at phone size | `ocr.mjs` (RapidOCR, free and local) |
 | A picture that contradicts its line, or a cut that landed late | `match.mjs` (OpenCLIP, free and local); the frame sheet beside the script |
 | A source that does not say what the claim says | `sources.mjs` (opens the page, looks for the numbers and names) |
+| A long film made of one picture, or pictures that have nothing to do with the words over them | `shotplan.mjs check`: a picture per shot, named after its words; `longform.mjs` and `light.mjs` stop without them |
+| A film that is a voice and nothing else (a pale film) | `mixplan.mjs check <film>`: over 2 % of a film of a minute or more falls away to nothing between the words. The project's sound and finish stages run it |
+| A hand-written assembler: a stretched film, a hole at a join, a cut off its frame | `assemble.mjs` is the only one: exact frames, no clip slowed |
 | The voice buried under the music | `voiceclear.mjs` (ebur128 on the stems) |
-| A caption that leads or lags its word | `captime.mjs` (whisper word times against the .ass or .srt) |
+| A caption that leads or lags its word | `captime.mjs` (the words heard in the film, set against its pauses, against the .ass or .srt) |
 | A clip graded differently from the hero | `colourmatch.mjs` (signalstats against the hero clip) |
 | A pop-in or a vanish away from any tool (a camera's world) | `physics.mjs` (optical flow; melting is pointed at, not refused) |
 | Too clean, too sharp, too saturated for a phone shot (a camera's world) | `real.mjs` (noise, edge energy, saturation; `--fix` adds grain and sway) |

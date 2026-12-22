@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
-const norm = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]/g, '');
+export const norm = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 const lev = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, k) => k); for (let x = 1; x <= a.length; x++) { let p = d[0]; d[0] = x; for (let y = 1; y <= b.length; y++) { const t = d[y]; d[y] = Math.min(d[y] + 1, d[y - 1] + 1, p + (a[x - 1] === b[y - 1] ? 0 : 1)); p = t } } return d[b.length] };
 const same = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && lev(a, b) <= 1);
 const toS = t => { const m = String(t).match(/(\d+):(\d\d):(\d\d)[.,](\d+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] + +('0.' + m[4]) : 0 };
@@ -23,6 +23,7 @@ export function heardWords(J) { return (J.transcription || []).flatMap(x => { co
 // the lyric words aligned to the heard words in order (longest common run, near spellings count), then the unheard ones spread between neighbours
 export function align(lines, H) {
   const L = lines.flatMap((l, li) => l.split(/\s+/).filter(w => norm(w)).map(w => ({ word: w, w: norm(w), line: li })));
+  { const V = new Set(L.map(x => x.w)), J = []; for (const h of H) { const p = J.at(-1); if (p && V.has(p.w + h.w) && !(V.has(p.w) && V.has(h.w))) J[J.length - 1] = { ...p, w: p.w + h.w, e: h.e }; else J.push(h) } H = J } // "sign-in" heard as "sign" and "in" is one word
   const n = L.length, m = H.length, T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = same(L[i].w, H[j].w) ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
   for (let i = 0, j = 0; i < n && j < m;) { if (same(L[i].w, H[j].w)) { L[i].s = H[j].s; L[i].e = H[j].e; L[i].heard = true; i++; j++ } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++ }
