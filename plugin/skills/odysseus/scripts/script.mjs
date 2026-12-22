@@ -140,9 +140,11 @@ const storyFails = [], story = m => { storyFails.push(m); warn(m); }; // the sto
 const secs = opt('seconds') ? +opt('seconds') : 0, need = words.length / pace;
 ok(`${words.length} words, ${sentences.length} sentences, about ${Math.round(need)} seconds at ${pace} words a second`);
 if (secs) { const d = need - secs; if (Math.abs(d) > secs * 0.1) warn(`${d > 0 ? 'Too long' : 'Short'} for ${secs} seconds by about ${Math.abs(Math.round(d))} seconds (${Math.abs(Math.round(d * pace))} words). ${d > 0 ? 'Cut.' : 'Leave gaps for pictures, or add a beat.'}`); else ok(`Fits ${secs} seconds.`); }
+const beforeHook = out.length;
 const first = sentences[0] || '';
 if (first.split(/\s+/).length > 14) warn(`First sentence has ${first.split(/\s+/).length} words. Keep the hook under 14.`);
 if (/^(hi|hey|hello|welcome|so,? today|in this video|today (i|we))/i.test(first)) warn('The video opens with a greeting or "in this video". Open with the topic and the lean.');
+const hookFailed = out.slice(beforeHook).some(line => line.startsWith('!'));
 const topic = opt('topic');
 if (typeof topic === 'string') {
   const half = first.split(/\s+/).slice(0, Math.max(6, Math.ceil(first.split(/\s+/).length / 2))).join(' ');
@@ -213,14 +215,24 @@ else {
 }
 // Open and close loops (guides/script.md, "Open and close loops"): every [OPEN: x] is closed later by a [CLOSE: x], and every
 // close but the last line's reopens something on the same or the next line, or the chain breaks and the viewer leaves there.
-const loops = [...raw.matchAll(/\[(OPEN|CLOSE):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), line: raw.slice(0, m.index).split('\n').length }));
+const loops = [...raw.matchAll(/\[(OPEN|CLOSE):\s*([^\]]+)\]/gi)].map(m => ({ at: m.index, kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), line: raw.slice(0, m.index).split('\n').length }));
+let loopResult;
 if (loops.length) {
   const opens = loops.filter(l => l.kind === 'OPEN'), closes = loops.filter(l => l.kind === 'CLOSE'), lastLine = Math.max(...loops.map(l => l.line));
-  const hanging = opens.filter(o => !closes.some(c => c.key === o.key && c.line >= o.line)), early = closes.filter(c => !opens.some(o => o.key === c.key && o.line <= c.line));
-  const breaks = closes.filter(c => c.line < lastLine && !opens.some(o => o.line >= c.line && o.line <= c.line + 1));
+  const hanging = [], early = [];
+  for (const marker of loops) {
+    if (marker.kind === 'OPEN') hanging.push(marker);
+    else {
+      const index = hanging.findIndex(o => o.key === marker.key);
+      if (index < 0) early.push(marker);
+      else hanging.splice(index, 1);
+    }
+  }
+  const breaks = closes.filter(c => c.line < lastLine && !opens.some(o => o.at > c.at && o.line <= c.line + 1));
   if (hanging.length) story(`Opened but never closed: ${hanging.map(o => o.key).join(', ')}. Answer each question you open, or the viewer feels cheated.`);
   if (early.length) story(`Closed but never opened: ${early.map(c => c.key).join(', ')}. Open the question first.`);
   if (breaks.length) story(`The loop chain breaks after: ${breaks.map(c => c.key).join(', ')}. The answer must open the next "wait, what?" on the same or the next line.`);
+  loopResult = { opened:opens.length, closed:closes.length, passed:!hanging.length && !early.length && !breaks.length };
   if (!hanging.length && !early.length && !breaks.length) ok(`${opens.length} loop${opens.length === 1 ? '' : 's'}, each answered, each answer opening the next.`);
 }
 // No info-dumps: characters never tell each other what both already know
@@ -271,6 +283,10 @@ if (writer) {
     if (r.test === 'plants') { out.push('  ' + writer.name + ': set-ups and payoffs are checked above for every script (Chekhov\'s gun).'); continue; }
     const m = T[r.test](); (m ? warn : ok)(m ? writer.name + ': ' + m : writer.name + ' passes: ' + r.rule);
   }
+}
+if (has('studio-json')) {
+  console.log(JSON.stringify({ hook:first ? !hookFailed : undefined, loops:loopResult, structure:words.length ? !storyFails.length : undefined }));
+  process.exit(0);
 }
 console.log(out.join('\n'));
 const todo = out.filter(l => l.startsWith('!')).length;
