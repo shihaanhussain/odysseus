@@ -19,17 +19,37 @@ const SAYS = [/^(no|nope|not that|wrong)\b[,.!:\s]/i, /\b(don'?t|do not|never|al
   /\b(slower|faster|louder|quieter|darker|brighter|bigger|smaller|shorter|longer)\b/i, /\bfrom now on\b/i, /\bi (love|loved|hate|hated|like|liked|don'?t like|prefer)\b/i, /\b(approved?|that's it|perfect, keep)\b/i, /\binstead\b/i, /\bmust (look|be|sound|stay)\b/i];
 const ODY = /odysseus/i; // every Odysseus chat runs the skill's own scripts by their path, which names it; "project.json" alone is any Node repo
 const clean = s => s.replace(/<(system-reminder|command-[\w-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, '').replace(/\s+/g, ' ').trim();
-export function said(jsonl) {
-  const out = [];
+// the chat's log: ~/.claude/projects/<folder>/<session id>.jsonl (CLAUDE_CONFIG_DIR moves it). Read by tokens.mjs and spend.mjs too.
+export function logFile(id) {
+  if (!id) return '';
+  const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
+  if (!fs.existsSync(base)) return '';
+  for (const d of fs.readdirSync(base)) { const f = path.join(base, d, id + '.jsonl'); if (fs.existsSync(f)) return f; }
+  return '';
+}
+// every message the maker typed (or picked in a question box), with what the assistant had shown them since their last one:
+// [{ text, at, id, picked, shown }]. A helper's instructions, a summary of the chat, tool output and notices are also logged as
+// "user", but an assistant or the program wrote them: never the maker's words.
+export function turns(jsonl) {
+  const out = [], boxes = new Set(); let shown = '';
   for (const line of jsonl.split('\n')) {
     let e; try { e = JSON.parse(line) } catch { continue }
-    if (e.type !== 'user' || e.isMeta || e.toolUseResult) continue;
-    const c = e.message?.content, text = clean(typeof c === 'string' ? c : Array.isArray(c) ? c.filter(p => p.type === 'text').map(p => p.text).join(' ') : '');
-    if (!text || text.length > 400 || text.length < 6) continue;
-    if (SAYS.some(r => r.test(text))) out.push(text);
+    if (!e || e.isSidechain) continue;
+    const c = e.message?.content, parts = Array.isArray(c) ? c : [];
+    if (e.type === 'assistant') {
+      for (const p of typeof c === 'string' ? [{ type: 'text', text: c }] : parts) if (p.type === 'text') shown += '\n' + p.text; else if (p.type === 'tool_use' && p.name === 'AskUserQuestion') { boxes.add(p.id); shown += '\n' + JSON.stringify(p.input).replace(/\\[nt]/g, ' ') }
+      continue;
+    }
+    if (e.type !== 'user' || e.isMeta || e.isCompactSummary || (e.origin?.kind && e.origin.kind !== 'human')) continue;
+    const picked = parts.some(p => p.type === 'tool_result' && boxes.has(p.tool_use_id)) && e.toolUseResult?.answers;
+    if (e.toolUseResult && !picked) continue;
+    const text = picked ? Object.values(e.toolUseResult.answers).flat().join(', ') : clean(typeof c === 'string' ? c : parts.filter(p => p.type === 'text').map(p => p.text).join(' '));
+    if (!text || /^(<|\[Request interrupted)/.test(text)) continue;
+    out.push({ text, at: e.timestamp || '', id: e.uuid || '', picked: !!picked, shown }); shown = '';
   }
-  return [...new Set(out)];
+  return out;
 }
+export const said = jsonl => [...new Set(turns(jsonl).filter(t => !t.picked && t.text.length >= 6 && t.text.length <= 400 && SAYS.some(r => r.test(t.text))).map(t => t.text))];
 async function propose(list, source) {
   const B = await import('./brain-store.js'), d = await B.open(); let n = 0;
   for (const t of list) { const text = `The maker said: "${t}"`.replace(/\s+/g, ' ').trim(); if (!d.prepare('SELECT 1 FROM lessons WHERE text = ?').get(text)) { B.propose(d, text, source); n++ } }

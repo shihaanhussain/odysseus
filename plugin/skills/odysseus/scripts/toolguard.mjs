@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // The guard: run by the plugin's PreToolUse hook (plugin/hooks/hooks.json) before every tool call, so Odysseus's rules hold even when
 // the agent forgets them. When a rule would be broken it has Claude Code ask the maker, with the reason. It blocks on its own in
-// one case only: a paid call inside an Odysseus project that has no valid Greenlight (greenlight.mjs: the maker's logged yes on this
-// exact script) and no pilot the maker allowed. That is denied, with the way to get the yes.
+// two cases only, each with the way forward:
+//   - a paid call inside an Odysseus project that has no valid Greenlight (greenlight.mjs: the maker's logged yes on this exact
+//     script) and no pilot the maker allowed, or no free try, price and maker's yes on record for its shot, or a tool stopped after
+//     two rejected results (spend.mjs, "free first"). A tool the maker said is unlimited is logged and never blocked
+//   - an assistant writing the maker's own answers: their answer file, their chat log, the commands only they may type
 //   - posting or publishing anywhere: Odysseus never posts; the maker does
 //   - a paid generation with no `spend.mjs <project> --check` passed in the last 10 minutes, in this chat, for this project: the
 //     price is said before every spend (a check made in another chat, or for a project this chat is not working in, does not count)
@@ -17,6 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { state as greenlight, projectOf, pilotOf } from './greenlight.mjs';
+import { freeFirst, anyOpen, freeRoute, unlimitedTool, logUse, SAID } from './spend.mjs'; // the one rule for paid work
 
 export const STAMP = () => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json');
 const FRESH = 10 * 60 * 1000;
@@ -45,39 +49,55 @@ const FREE = { test: n => n.toLowerCase().split(/[^a-z0-9]+/).some(w => FREE_WOR
 // paid services reached from the shell, and the marks of a call that sends work to one (reading a list or a balance is free)
 const PAID_HOSTS = /\b(api\.elevenlabs\.io|api\.fish\.audio|api\.freepik\.com|api(\.dev)?\.runwayml\.com|api\.klingai\.com|api\.lumalabs\.ai|api\.replicate\.com|(queue\.)?fal\.run|api\.stability\.ai|api\.heygen\.com|api\.minimax\.io|api\.openai\.com\/v1\/(images|audio|videos))/i;
 const SENDS = /(-X\s*(POST|PUT)\b|--request\s+(POST|PUT)\b|\s-d\b|--data\b|--data-\w+|--json\b|\s-F\b|--form\b|-Method\s+(Post|Put)\b|-Body\b|-InFile\b|\.post\(|method\s*[:=]\s*['"](POST|PUT)|requests\.(post|put))/i;
+const LOCAL = /^[\w-]*(blender|comfy|unreal|godot|krita|gimp|remotion|excalidraw|roblox|ffmpeg)[\w-]*__(?!.*(hyper3d|rodin|meshy|tripo|hunyuan|fal|replicate))/i;
 // a paid call: denied inside a project with no valid Greenlight and no allowed pilot; else asked about unless its price was just checked
-function paid(input, now, what) {
+function paid(input, now, what, name) {
   let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
   const sid = String(input?.session_id || process.env.CLAUDE_CODE_SESSION_ID || ''), fresh = !!s && now - s.at < FRESH, mine = fresh && !(s.session && sid && s.session !== sid);
   const same = (a, b) => !!a && !!b && path.resolve(a) === path.resolve(b), proj = (input?.cwd ? projectOf(input.cwd) : '') || (mine && s.project) || '';
+  const un = unlimitedTool(name); if (un) { try { logUse(proj, un.name, name.trim().slice(0, 80)) } catch {} return null; } // unlimited, in the maker's own words: logged, never blocked
   if (proj) {
+    if (mine && s.unlimited && same(s.project, proj) && unlimitedTool(s.tool)) return null;
     const g = greenlight(proj); let pilot = false;
     // a pilot's price check lets through what fits under the pilot's cap: once the spend is logged and the cap is used, the same check opens nothing more
     let over = '';
     if (!g.ok && mine && s.pilot && same(s.project, proj)) try { const pl = pilotOf(JSON.parse(fs.readFileSync(path.join(proj, 'project.json'), 'utf8')), s.pilot); pilot = !!pl && (pl.spent || 0) + (+s.amount || 0) <= pl.cap; if (pl && !pilot) over = ` The pilot "${pl.mode}" has spent ${pl.spent || 0} of its ${pl.cap} ${pl.unit}: a pilot is one small test, the rest waits for the Greenlight.`; } catch {}
     if (!g.ok && !pilot) return { deny: true, why: `${what} would spend money or credits in ${path.basename(proj)}. ${g.why}${over}` };
+    // free first: the shot the last price check named, judged again now (a result logged or rejected since counts); with none, any shot that holds a yes
+    const log = String(input?.transcript_path || ''), c = s && s.tool && same(s.project, proj) ? freeFirst(proj, s, log) : { ok: anyOpen(proj, log), why: `Nothing is on record for it: no free try, no price, no yes. Free first: ${freeRoute(name)}. Then node scripts/spend.mjs ${proj} --check <amount> --tool "<tool>" --shot "<shot>" says what is still missing. If this tool costs the maker nothing, they say so once, and node scripts/spend.mjs --own "<tool>" --unlimited records it.` };
+    // a program on this computer (Blender, ComfyUI) is the free route itself: only the older rules hold for it, and the maker is asked as before
+    if (!c.ok && !LOCAL.test(name)) return { deny: true, why: `${what} would spend money or credits in ${path.basename(proj)}. ${c.why}` };
   }
-  if (!fresh) return { why: `${what} may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  if (!fresh) return { why: `${what} may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
   // a check counts only in the chat that ran it, and only for work under the project it named (a chat working elsewhere asks again)
-  if (!mine) return { why: `${what} may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  if (!mine) return { why: `${what} may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
   const inside = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
-  if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return { why: `${what} may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> before the call (guides/money.md).` };
+  if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return { why: `${what} may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
   return null;
 }
+// the maker's own answers are theirs to give: an assistant does not write their answer file or their chat log, run the commands
+// only they may type, or point spend.mjs at another chat
+const OWN = new RegExp(SAID.replace('.', '\\.') + '|\\.claude[\\\\/]+projects[\\\\/][^\\s"\']*\\.jsonl', 'i'), WRITES = /\b(tee|cp|mv|rm|truncate|dd|ln)\b|\bsed\s+-i|-Content\b|Out-File|(write|append)\w*\(|(Copy|Move|Remove|New)-Item/i;
+const owned = (text, input) => OWN.test(text) || (!!input?.transcript_path && text.includes(String(input.transcript_path)));
+const into = raw => (raw.match(/>\s*("[^"]*"|'[^']*'|[^\s;&|>]+)/g) || []).join(' '); // where a command's output is sent
+const mineOnly = { deny: true, why: `This would write the maker's own answer for them. Only the maker says yes: show them the question (node scripts/spend.mjs <project> --question "<shot>") and wait for what they type in this chat, or in a terminal window of their own.` };
 // the rule a tool call would break: null, or { why, deny } (deny: blocked outright; else the maker is asked)
 export function rule(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};
+  if (/^(Write|Edit|MultiEdit)$/.test(tool)) return owned(String(t.file_path || ''), input) ? mineOnly : null;
   if (/^(Bash|PowerShell)$/.test(tool)) {
     // quoted text (a commit message, an echo) is words, not a command
     const raw = String(t.command || ''), cmd = raw.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
     for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return { why: `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).` };
-    if (PAID_HOSTS.test(raw) && SENDS.test(raw)) return paid(input, now, 'This command sends work to a paid service, so it');
+    if (owned(into(raw), input) || (owned(raw, input) && WRITES.test(raw))) return mineOnly;
+    if (/\bspend\.mjs\b[^|;&]*\s--(answer|free-first)\b/.test(raw) || (/\bspend\.mjs\b/.test(raw) && /\bCLAUDE(CODE|_CODE_SESSION_ID|_CONFIG_DIR)\s*=|(-u|unset|env:)\s*CLAUDE/.test(raw))) return mineOnly;
+    if (PAID_HOSTS.test(raw) && SENDS.test(raw)) return paid(input, now, 'This command sends work to a paid service, so it', raw.match(PAID_HOSTS)[0]);
     return null;
   }
   if (!tool.startsWith('mcp__')) return null;
   const name = tool.split('__').slice(2).join('__') || tool;
   if (POSTING.test(name)) return { why: 'Odysseus never posts, publishes or replies for the maker: the maker does. Ask the maker first.' };
-  if (PAID.test(name) && !FREE.test(name) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) return paid(input, now, 'This tool');
+  if (PAID.test(name) && !FREE.test(name) && t.quoteOnly !== true && t.quote_only !== true && t.dry_run !== true) return paid(input, now, 'This tool', `${tool.slice(5)} ${t.model || ''}`);
   return null;
 }
 export const judge = (input, now) => rule(input, now)?.why ?? null; // the sentence alone, as before

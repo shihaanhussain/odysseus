@@ -366,7 +366,7 @@ else if (cmd === 'plan') {
   const P = readJSON(rest[0]), R = check(P, null); if (R.errors.length) say(R, '');
   const p = promptText(P, { model: str('model') || 'omni', subject: str('subject') || 'the speaker', supers: str('supers') ? readJSON(str('supers')) : [] });
   if (str('out')) { fs.writeFileSync(str('out'), p.text + '\n'); console.log('Wrote ' + str('out')); } else console.log(p.text);
-  console.log(`\nFOR: ${p.tool}; upload the take itself, paste the prompt. PRICE FIRST: the tool's own price for ${P.duration} s, then node scripts/spend.mjs <project> --check <price>; nothing is generated without the maker's yes. After: multicam.mjs measure.`);
+  console.log(`\nFOR: ${p.tool}; upload the take itself, paste the prompt. PRICE FIRST: the tool's own price for ${P.duration} s, then node scripts/spend.mjs <project> --check <price> --tool "<tool>" --shot "<shot>"; nothing is generated without the maker's yes. After: multicam.mjs measure.`);
 } else if (cmd === 'measure') {
   const [res, pf] = rest, P = readJSON(pf), m = measure(res, P, { source: str('source'), out: str('out'), threshold: +str('threshold') || 0.06 });
   console.log('CUTS, planned against measured:\n' + m.rows.join('\n')); save(pf.replace(/\.json$/i, '') + '.measured.json', P);

@@ -1,9 +1,9 @@
 {
-  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command, and denies a paid call inside a project that has no Greenlight (the maker's logged yes on the script); ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
+  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command, and denies a paid call inside a project that has no Greenlight (the maker's logged yes on the script), no failed free try or no yes of the maker's own for that shot; a tool stops after two rejected results, one the maker calls unlimited is logged and never blocked, and no assistant writes the maker's answers; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__.*",
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|mcp__.*",
         "hooks": [
           {
             "type": "command",

@@ -3,6 +3,7 @@
 // matched to how the maker wants to work (paid AI, online tools, open source on their machine, or a mix).
 //   node scripts/advise.mjs [project] [--pipeline blender|code|ai|talk] [--make open|online|paid|mix] [--connected "fish audio, higgsfield"]
 //   node scripts/advise.mjs --problem "fringes keep showing in the audit"     the tool that fixes a problem that keeps coming back
+//   node scripts/advise.mjs --free-for "Kling 720p shot 3"                     the free route to try before that paid tool (spend.mjs names it)
 //   node scripts/advise.mjs test
 // It only suggests. Nothing is installed without the maker's yes, and only from the official link it gives.
 import './oops.js'; // plain-English errors
@@ -10,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { makerTools } from './spend.mjs'; // the tools the maker already pays for
 
 // [id, name, kind, pipelines, commands that prove it is installed, what it fixes, what it gains, official link, problems it answers, test on one shot first]
 // kind: open = free, runs on the machine (open source unless its name says otherwise); online = a website or connector, free tier; paid = credits or a subscription
@@ -124,6 +126,16 @@ export function advise({ pipeline = 'all', make = 'mix', problem = '', has = fou
   return [fits.filter(here), fits.filter(t => !here(t)).sort((a, b) => score(b) - score(a)), inside];
 }
 
+// the free way to try before a paid tool, from the one list of free and paid ways (ways.mjs JOBS): the job whose paid column names the
+// tool, or whose own words are in the shot's; '' when nothing fits
+const KINDS = [[/upscal|enlarge/i, 'upscaling'], [/cut.?out|background/i, 'cutouts'], [/video|clip|footage|animat|lip.?sync|talking|motion/i, 'moving footage'], [/speech|tts|voice|narrat/i, 'voice'], [/sound|sfx|foley/i, 'sound effects'], [/music|song|score/i, 'music'], [/thumb|cover/i, 'thumbnail'], [/3d|mesh|prop\b|model3d/i, 'props'], [/image|picture|still|photo|poster/i, 'pictures']];
+export function freeFor(ask, jobs) {
+  const w = (ask.toLowerCase().match(/[a-z]{3,}/g) || []), kind = (KINDS.find(k => k[0].test(ask)) || [])[1];
+  const score = j => (kind && j[0].startsWith(kind) ? 5 : 0) + w.filter(x => x !== 'video' && x !== 'image' && new RegExp('\\b' + x, 'i').test(j[2])).length * 3;
+  const top = jobs.filter(j => !/^none/.test(j[2])).map(j => [score(j), j]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0];
+  return top ? `${top[1][0]}: ${top[1][1]}` : '';
+}
+
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const str = k => (o[k] && o[k] !== true ? String(o[k]) : '');
@@ -142,15 +154,18 @@ if (pos[0] === 'test') {
     const [h, m, inside] = advise({ pipeline: 'code', make: 'mix', problem: p, has: none });
     ok(inside[0] && inside[0][0] === id && h.some(t => t[0] === id) && !m.some(t => t[0] === id), `"${p}": ${id} is bundled, here, and named first`);
   }
+  { const { JOBS } = await import('./ways.mjs'), f = a => freeFor(a, JOBS); ok(/^moving footage: stills moved/.test(f('Kling 720p shot 3')) && /^voice: your own/.test(f('ElevenLabs voice')) && /^pictures/.test(f('magnific images_generate')) && /^moving footage/.test(f('magnific video_generate')) && f('zzz') === '', 'every kind of paid tool is answered with a free route first'); }
   for (const d of Object.values(BUNDLED)) ok(['LICENSE', 'SOURCE.md'].every(f => fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'vendor', d, f))), `vendor/${d} has its licence and SOURCE.md`);
   console.log('advise self-test: ok'); process.exit(0);
 }
+
+if (str('free-for')) { const { JOBS } = await import('./ways.mjs'); console.log(freeFor(str('free-for'), JOBS) || 'Blender, or the scene drawn in code (node scripts/ways.mjs lists the free ways)'); process.exit(0); }
 
 let make = str('make'), pipeline = str('pipeline') || 'all';
 if (pos[0] && fs.existsSync(path.join(pos[0], 'project.json'))) { const p = JSON.parse(fs.readFileSync(path.join(pos[0], 'project.json'), 'utf8')); make = make || p.make || ''; pipeline = str('pipeline') || p.pipeline || pipeline; }
 const word = (make.toLowerCase().match(/open|online|paid|mix/) || [])[0] || (/ai/i.test(make) ? 'paid' : '');
 if (!word) console.log('How the maker wants to work is not known yet. Ask in the intake (paid AI, online tools, open source on their machine, or a mix); showing everything for now.\n');
-const [here, missing, inside] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: str('connected') });
+const [here, missing, inside] = advise({ pipeline, make: word || 'mix', problem: str('problem'), connected: [str('connected'), ...makerTools().map(t => t.name)].join(', ') });
 const kindName = { open: 'free, runs on this computer', online: 'online, free tier', paid: 'paid' };
 if (str('problem')) { // code-made scenes that answer the request (guides/scenes.md), from the kit catalogue
   let scenes = []; try { scenes = (await import('./kit.mjs')).rank(str('problem')).slice(0, 3) } catch {}
@@ -158,6 +173,7 @@ if (str('problem')) { // code-made scenes that answer the request (guides/scenes
 }
 if (inside.length) console.log(`Inside Odysseus for this, nothing to install:\n${inside.map(t => `  ${t[1]}: read vendor/${BUNDLED[t[0]]}/${t[0] === 'mgstyles' ? 'README.md and prompts/' : 'SKILL.md'} and follow it in place\n    gain: ${t[6]}`).join('\n')}\n`);
 console.log(`Here already: ${here.map(t => t[1]).join(', ') || 'none of the listed tools'}.`);
+if (makerTools().length) console.log(`The maker already pays for: ${makerTools().map(t => t.name + (t.unlimited ? ' (unlimited: never blocked, each use logged)' : ' (each paid call still needs its free try, price and yes)')).join(', ')}.`);
 if (!missing.length) { console.log('Nothing missing for this kind of film.'); process.exit(0); }
 console.log(`\nMissing, most help first${str('problem') ? ` for "${str('problem')}"` : ''}:`);
 missing.slice(0, 6).forEach((t, i) => console.log(`${i + 1}. ${t[1]} (${kindName[t[2]]})\n   fixes: ${t[5]}\n   gain: ${t[6]}\n   get it: ${t[7]}${!t[4].length && t[2] === 'open' ? '\n   (this check cannot see whether it is installed: ask the maker)' : ''}${t[9] ? '\n   test it on one shot before using it in a real video' : ''}`));

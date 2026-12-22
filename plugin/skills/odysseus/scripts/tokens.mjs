@@ -19,6 +19,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { logFile } from './harvest.mjs'; // where this chat's log is
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -27,14 +28,6 @@ const pj = d => path.join(d, 'project.json'), load = d => JSON.parse(fs.readFile
 const k = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
-// the chat's log: ~/.claude/projects/<folder>/<session id>.jsonl (CLAUDE_CONFIG_DIR moves it)
-function logFile(id) {
-  if (!id) return '';
-  const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
-  if (!fs.existsSync(base)) return '';
-  for (const d of fs.readdirSync(base)) { const f = path.join(base, d, id + '.jsonl'); if (fs.existsSync(f)) return f; }
-  return '';
-}
 const ZERO = () => ({ fresh: 0, reread: 0, out: 0, turns: 0 }), KEYS = ['fresh', 'reread', 'out', 'turns'];
 const plus = (a, b) => { for (const x of KEYS) a[x] = (a[x] || 0) + (b[x] || 0); for (const [m, u] of Object.entries(b.models || {})) { a.models = a.models || {}; plus(a.models[m] ||= ZERO(), u); } return a; };
 // A log is read line by line in pieces, never whole: a long chat's log is bigger than the longest string Node can hold, and the
