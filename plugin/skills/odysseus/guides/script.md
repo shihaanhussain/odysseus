@@ -153,6 +153,7 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 | Ranked list, best last (countdown) | First video | Top fives, tools, places |
 | Myth, then fact (myth-fact) | First video | Busting a belief |
 | Tutorial (tutorial) | First video | How to make or fix something |
+| Sales video (vsl) | Getting good | One offer sold in 2 to 12 minutes |
 | Verdict first (verdict-first) | First video | Reviews, comparisons |
 | Day or journey (journey) | First video | Vlogs, travel, routes |
 | Modern story arc, in loops (modern-arc) | Getting good | Shorts that must hold every second; long videos, a loop per section |

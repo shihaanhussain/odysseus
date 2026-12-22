@@ -187,6 +187,10 @@ Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; eac
 5. **Nothing new enters.** Only action, expression, framing and camera change. If the story needs a threat, show it off screen: a shadow, a sound, a reflection, a look.
 6. **Make one grid** (3x3, or 4x3 for 12) with every frame labelled in the margin, never over the subject. Shallow depth of field in close-ups, deep in wides, one grade across all panels. Rebuild any weak panel alone from its text with `panels.mjs paste`.
 
+### A whole scene in grey boxes (free, seconds)
+
+One set, the same people, every shot's camera: `node scripts/previs.mjs example > scene.json`, edit it, then `node scripts/previs.mjs draw scene.json --out previs`. It draws each shot's first and last frame, a sheet, and a camera file per shot that `blockout.mjs` renders as a move in Blender. The board takes the pictures (`board.mjs script.txt board --pics previs`). It refuses a camera that jumps the line between two people, a cut too alike to read as a cut, somebody who is suddenly elsewhere, and a shot whose own subject is hidden; a crossing or a time jump on purpose says why (`"cross"`, `"because"`). Keep the file as `board/scene.json` and the watchdog checks it at the board stage.
+
 ### Grey-box key frames before any polish
 
 - Screenshot 3 to 5 key frames of the plain blocked-out film. For each, ask: what is the one thing to look at, does it read from three metres away, and does it say the line? One hero plus at most three moving things per frame.

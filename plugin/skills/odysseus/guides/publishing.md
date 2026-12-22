@@ -295,6 +295,14 @@ The full guide is `guides/measure.md`. In short:
 | Average view duration, long | over 40 percent of the length is good | Fix the drop at the first big dip |
 | Shares and saves | any is a signal | Give more value, fewer words |
 
+### When reach drops, or the account is restricted
+
+1. **Is it the platform or the video?** Compare the last ten posts with the ten before, same kind only. One weak post is a weak post. All of them down on the same day, with almost nothing from people who do not follow, is a sign of a limit.
+2. **Look where the app says so,** before guessing: Instagram, Account Status in the settings; TikTok, Account check and the notice on the post; YouTube Studio, the Restrictions column and the channel's violations page; Facebook, Page or Profile status. The apps move these screens: search the settings for "status" or "violations". No notice means no proof of a "shadowban": say that.
+3. **Stop adding to it:** no new posts of the kind that was flagged, no reposts of the removed one, no bought followers or engagement groups, no second account to get round it.
+4. **Appeal once, in the app, by the maker:** which post, which rule they named, one sentence of fact on why it does not break it (or that it did, and what was changed), and the proof (own footage, licence, the AI label that was on it). No anger, no legal threats, no made-up reasons. The same appeal sent again and again does not help.
+5. **While waiting:** post the safest thing the account does well, keep the files, and write in the project what was flagged so the next brief avoids it. Odysseus drafts the appeal; the maker sends it. Anyone selling an unban is a scam.
+
 ## Levels
 
 - **First video:** one picture, one feeling, three words; a title under 60 characters; three hashtags; the test sheet checked.

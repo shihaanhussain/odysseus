@@ -5,7 +5,7 @@
 Three rules come first. **Nothing posts, pays, logs in or changes an ad account**: the maker does those, after a yes given at the moment. **Brand pulls and competitor research read public pages only**, the ones the maker named or Meta's public Ad Library, never behind a sign-in. **A real person's face or voice goes in only with their written yes** on file.
 
 <!-- contents -->
-**Contents:** Pull the client's brand · One ad per car from a stock list · Variants that change one thing · Competitors' live ads · Reference to recipe · The buyer first · Ad copy that sells · Pick the winner · One look across every shot · A real face or voice, or a swapped product · Paid ads: read, plan, never run · Scheduling and other platforms · Shop listings · Carousels · App and software ads · Getting found · Testing Odysseus itself · Fewer tokens and safer tools · Also found · Built from
+**Contents:** Pull the client's brand · One ad per car from a stock list · Variants that change one thing · Competitors' live ads · Reference to recipe · The buyer first · Ad copy that sells · A sales video that is watched to the end · Pick the winner · One look across every shot · A real face or voice, or a swapped product · Paid ads: read, plan, never run · Scheduling and other platforms · Shop listings · Carousels · App and software ads · Getting found · Testing Odysseus itself · Fewer tokens and safer tools · Also found · Built from
 <!-- /contents -->
 
 ## Pull the client's brand
@@ -56,6 +56,10 @@ A cold audience is rarely past problem; people who visited the site or the lot a
 - **Check the idea against what has been done:** name the three best-known ads with the same idea. If it is one of them, change the angle.
 
 Every line goes through `humanize.mjs check`.
+
+## A sales video that is watched to the end
+
+A video of 2 to 12 minutes on a sales page (a VSL): `node scripts/script.mjs --method vsl --seconds 240` gives the beats and words. The rules that decide it: the first line says who it is for and who should leave; one new idea, shown once; real proof with a number, a name and a date, and leave to show it; the price said out loud; the strongest doubt said fairly; one step to take. In the edit: words on screen for every number and for the offer, a picture change at each beat, no music under the price, captions on because pages autoplay muted, and a first frame that reads as a still. Cut the first 30 seconds as its own ad. A guarantee, a deadline or a result that is not real is a false claim: leave it out.
 
 ## Pick the winner
 

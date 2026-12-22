@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
+**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
@@ -27,6 +27,10 @@ Prints the token weight of SKILL.md, every guide and every part (characters / 4)
 ## Code nobody uses
 
 `node scripts/upkeep.mjs dead` lists exports nothing imports, functions never called and functions written twice. A pointer, not a verdict: read each one first.
+
+## A better setting, measured
+
+`node scripts/tune.mjs run plan.json` tries settings one at a time (a preset, a sample count, a thread count) and keeps one only when it beats the noise and everything that must stay true still is, such as a picture at least 0.985 alike; the winner is measured against the start once more. `tune.mjs start` and `try --tried "..."` do the same for a prompt, a script or a page edited by hand: better is kept, worse is put back and saved in `tries/`, three losses in a row say change the idea. Keep some examples out of the score and hold them back. Never a paid tool in a plan. `tune.mjs example` prints one.
 
 ## A diary from the chats
 

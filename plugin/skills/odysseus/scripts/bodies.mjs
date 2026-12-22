@@ -117,7 +117,7 @@ window.film = { seconds: T.seconds, ready: Promise.resolve(), draw }; draw(0);
 </script>
 `;
 export const DEMO = { size: [1080, 1920], seconds: 6, fps: 30, gravity: 9.81, metre: 200, floor: 1700, walls: true, bodies: [
-  { id: 'ramp', shape: 'box', w: 360, h: 30, x: 130, y: 1300, angle: 18, static: true }, { id: 'ball', shape: 'circle', r: 60, x: 70, y: 800, vx: 420, bounce: .2, density: 4, at: .3 },
+  { id: 'ramp', shape: 'box', w: 360, h: 30, x: 130, y: 1300, angle: 18, static: true }, { id: 'ball', shape: 'circle', r: 60, x: 70, y: 800, vx: 130, bounce: .1, density: 8, at: .3 },
   ...[0, 1, 2, 3, 4].map(i => ({ id: 'box' + (i + 1), shape: 'box', w: 100, h: 100, x: 470, y: 1650 - i * 100, word: 'TOWER'[4 - i] }))] };
 
 function selfTest() {
@@ -135,7 +135,7 @@ function selfTest() {
   T(ramp(.6) < 6 && ramp(.1) > 150, 'a box holds on a rough ramp and slides on a smooth one', [ramp(.6), ramp(.1)]);
   // the demo: the ball rolls down and knocks the tower
   r = bake(DEMO); const moved = [1, 2, 3, 4, 5].filter(i => Math.hypot(r.frames['box' + i].at(-1)[0] - 470, r.frames['box' + i].at(-1)[1] - (1650 - (i - 1) * 100)) > 40);
-  T(r.hits.some(h => /ball/.test(h.a + h.b) && /box/.test(h.a + h.b)) && moved.length >= 2 && !r.faults.length, 'the demo ball rolls down the ramp and knocks the tower over', [moved, r.faults, r.hits.slice(0, 5)]);
+  T(r.hits.some(h => /ball/.test(h.a + h.b) && /box/.test(h.a + h.b)) && r.hits.some(h => /ball/.test(h.a + h.b) && /ramp/.test(h.a + h.b)) && r.frames.ramp && moved.length >= 2 && !r.faults.length, 'the demo ball rolls down the ramp and knocks the tower over', [moved, r.faults, r.hits.slice(0, 5)]);
   const deep = r.bodies.filter(b => !b.static).flatMap((a, i, L) => L.slice(i + 1).map(b => { const at = q => ({ ...q, x: r.frames[q.id].at(-1)[0], y: r.frames[q.id].at(-1)[1], a: r.frames[q.id].at(-1)[2] }), c = collide(at(a), at(b)); return c ? Math.max(...c.pts.map(p => p[2])) : 0 })); T(Math.max(0, ...deep) < 6, 'nothing ends inside another thing', deep);
   T(JSON.stringify(bake(DEMO)) === JSON.stringify(r), 'the same world bakes to the same moves', 0);
   const cues = cuesOf(r); T(cues.length && cues.every((c, i) => c.loud <= 1 && (!i || c.t - cues[i - 1].t >= .06)), 'sound cues come one at a time, loudest 1', cues.slice(0, 4));

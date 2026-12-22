@@ -2,7 +2,7 @@
 // The token learner: how many tokens each stage of a video used, and where the maker's tokens go across videos.
 // Read from the chat's own log (Claude Code and Codex each keep one per chat), so the numbers are measured, not guessed.
 //   node scripts/tokens.mjs read <log.jsonl>   any one log, either host: tokens, replies, commands run and how many failed, files written
-//        (Codex logs: ~/.codex/sessions; CODEX_HOME moves it. Reading both hosts: idea from letta-ai/trajectory, MIT, written fresh)
+//        (Codex logs: ~/.codex/sessions; CODEX_HOME moves it. Reading both hosts: idea from letta-ai/trajectory, Apache-2.0, written fresh)
 //   node scripts/tokens.mjs log <project> --stage <stage> [--tokens <n>]   add the tokens used since the last log to that stage
 //        (agents.mjs gate does this by itself on every hand-in; --tokens when the host has no log: the number from /cost or /usage)
 //   node scripts/tokens.mjs mark <project>               a stage starts here (agents.mjs brief does this by itself)

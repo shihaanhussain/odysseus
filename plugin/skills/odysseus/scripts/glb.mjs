@@ -3,9 +3,14 @@
 // guides/tools/blender.md, "Local image-to-3D props".
 //   node scripts/glb.mjs info prop.glb [--height 0.9]     meshes, triangles, size, open edges (holes) and the scale to real size
 //   node scripts/glb.mjs blender prop.glb --height 0.9    a Blender Python script that imports it at real size, standing on the floor
+//   node scripts/glb.mjs check prop.glb [--height 0.9] [--width 0.5] [--depth 0.5] [--tris 100000] [--floor no]
+//        would it pass on a set: parts hanging in the air (touching nothing), pieces lost far away, not standing on its floor, too heavy, and its real size within 10 % of the prop card. Exit 2 with what and where (--floor no: a rider, a lamp), so a prop made in code or by
+//        an agent is measured, not only looked at. Idea from gaoypeng/3dcodebench (Apache-2.0), written fresh.
+//   node scripts/glb.mjs test
 // --height is the prop's real height in metres, from its prop card. glTF is Y-up, 1 unit = 1 metre.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +49,7 @@ export function readGlb(file) {
     for (let i = 0; i + 2 < idx.length; i += 3) { tris++; const c = [key(idx[i]), key(idx[i + 1]), key(idx[i + 2])]; for (const [x, y] of [[c[0], c[1]], [c[1], c[2]], [c[2], c[0]]]) { const e = x < y ? x + '|' + y : y + '|' + x; edges.set(e, (edges.get(e) || 0) + 1) } }
     for (const n of edges.values()) if (n !== 2) open++;
   }
-  return { meshes: meshes.length, tris, min: mn, max: mx, size: mx.map((v, k) => v - mn[k]), open, materials: (json.materials || []).length, textures: (json.images || []).length };
+  return { islands: () => islands(uses.flatMap(([mi, W]) => (meshes[mi]?.primitives || []).filter(p => (p.mode ?? 4) === 4).map(p => ({ pos: read(p.attributes.POSITION), idx: p.indices !== undefined ? read(p.indices) : null, W })))), meshes: meshes.length, tris, min: mn, max: mx, size: mx.map((v, k) => v - mn[k]), open, materials: (json.materials || []).length, textures: (json.images || []).length };
 }
 
 function info(o) {
@@ -63,10 +68,46 @@ function blender(o) {
   console.log(`import bpy\nbefore = set(bpy.data.objects)\nbpy.ops.import_scene.gltf(filepath=${JSON.stringify(file)})\nnew = [ob for ob in bpy.data.objects if ob not in before]\nfor ob in new:\n    if ob.parent is None:\n        ob.scale = (ob.scale[0] * ${s}, ob.scale[1] * ${s}, ob.scale[2] * ${s})\nbpy.context.view_layer.update()\nlow = min((ob.matrix_world @ v.co).z for ob in new if ob.type == 'MESH' for v in ob.data.vertices)\nfor ob in new:\n    if ob.parent is None:\n        ob.location.z -= low\nprint('imported ${path.basename(f)} at ${o.height} m tall, standing on the floor')`);
 }
 
+// the pieces of a model: triangles that share a corner are one piece, each with its box
+function islands(prims) {
+  const id = new Map(), P = [], up = [], root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, T = [];
+  for (const { pos, idx, W } of prims) { const n = pos.length / 3, num = new Array(n); for (let k = 0; k < n; k++) { const [x, y, z] = [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]], v = [0, 1, 2].map(d => W[d] * x + W[4 + d] * y + W[8 + d] * z + W[12 + d]), key = v.map(c => Math.round(c * 1e4)).join(); let i = id.get(key); if (i === undefined) { i = P.push(v) - 1; up.push(i); id.set(key, i) } num[k] = i }
+    const I = idx || num.map((_, i) => i); for (let i = 0; i + 2 < I.length; i += 3) { const [a, b, c] = [num[I[i]], num[I[i + 1]], num[I[i + 2]]]; T.push([a, b, c]); up[root(b)] = root(a); up[root(c)] = root(a) } }
+  const by = new Map(); for (const [a, b, c] of T) { const r = root(a); if (!by.has(r)) by.set(r, { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9], tris: 0 }); const g = by.get(r); g.tris++; for (const i of [a, b, c]) for (let d = 0; d < 3; d++) { g.min[d] = Math.min(g.min[d], P[i][d]); g.max[d] = Math.max(g.max[d], P[i][d]) } }
+  return [...by.values()];
+}
+// would it pass on a set: { bad: [what], notes: [what], parts }
+export function check(g, o = {}) {
+  const bad = [], notes = [], I = g.islands(), size = Math.max(...g.size), gap = size * 0.012, mm = v => v >= 1 ? v.toFixed(2) + ' ' : v.toFixed(3) + ' '; if (!I.length) return { bad: ['there is nothing in it: no triangles'], notes, parts: 0 };
+  // two pieces touch when their boxes meet within about 1 % of the prop
+  const apart = (a, b) => Math.hypot(...[0, 1, 2].map(d => Math.max(0, a.min[d] - b.max[d], b.min[d] - a.max[d]))), low = g.min[1], held = new Set(I.filter(p => p.min[1] - low <= gap)); let grew = held.size > 0, left = I.filter(p => !held.has(p)); if (I.length <= 4000) while (grew && left.length) { grew = false; for (const p of left) for (const h of held) if (apart(p, h) <= gap) { held.add(p); grew = true; break } left = left.filter(p => !held.has(p)) } else left = [];
+  const big = I.slice().sort((a, b) => b.tris - a.tris)[0], at = p => `at ${p.min.map((v, d) => ((v + p.max[d]) / 2).toFixed(2)).join(', ')}`;
+  const lost = I.filter(p => p !== big && I.length > 2 && I.filter(q => q !== p).every(q => apart(p, q) > 1.5 * Math.max(...q.max.map((v, d) => v - q.min[d]), 0.05))); for (const p of lost.slice(0, 4)) bad.push(`a piece of ${p.tris} triangles lies far away from the rest, ${at(p)}: delete it, or join it on`);
+  const air = left.filter(p => !lost.includes(p)); if (air.length) { const d = Math.min(...air.flatMap(p => [...held].map(h => apart(p, h)))); bad.push(`${air.length} of ${I.length} pieces ${air.length > 1 ? 'hang' : 'hangs'} in the air (${air.slice(0, 3).map(at).join('; ')}): the nearest gap is ${mm(d)}m. Pieces must touch, or go slightly into each other`) }
+  if (o.floor !== 'no' && Math.abs(low) > Math.max(0.002, g.size[1] * 0.02)) bad.push(`not on the floor: its lowest point is at ${mm(low)}m, so it floats or sinks where it is put`);
+  for (const [k, d, up, down] of [['height', 1, 'taller', 'shorter'], ['width', 0, 'wider', 'narrower'], ['depth', 2, 'deeper', 'shallower']]) if (o[k] !== undefined) { const want = Number(o[k]); if (!(want > 0)) throw Error(`--${k} is its real size in metres`); if (Math.abs(g.size[d] - want) / want > 0.1) bad.push(`${g.size[d] > want ? up : down} than its card: ${mm(g.size[d])}m, the real one is ${want} m`) }
+  const most = Number(o.tris || 100000); if (g.tris > most) bad.push(`${g.tris} triangles, ${most} at most: decimate it (guides/game.md, "Budgets")`); if (Math.min(...g.size) < size * 0.002) notes.push('it is flat: fine for a poster or a leaf, not for a thing seen from the side'); if (g.open) notes.push(`${g.open} open edges: holes, fine when nobody sees inside`); return { bad, notes, parts: I.length };
+}
+// a GLB from boxes, for the self-test: [x, y, z, w, h, d] each its own mesh
+function boxes(list) { const pos = [], idx = []; for (const [x, y, z, w, h, d] of list) { const b = pos.length / 3; for (const a of [0, 1]) for (const c of [0, 1]) for (const e of [0, 1]) pos.push(x + (a - 0.5) * w, y + c * h, z + (e - 0.5) * d); for (const f of [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]) idx.push(...f.map(i => i + b)) }
+  const P = Buffer.from(new Float32Array(pos).buffer), I = Buffer.from(new Uint32Array(idx).buffer), bin = Buffer.concat([P, I]), j = { asset: { version: '2.0' }, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }], buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteLength: P.length }, { buffer: 0, byteOffset: P.length, byteLength: I.length }], accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3' }, { bufferView: 1, componentType: 5125, count: idx.length, type: 'SCALAR' }] };
+  let t = JSON.stringify(j); t += ' '.repeat((4 - t.length % 4) % 4); const h = (n, k) => { const b = Buffer.alloc(8); b.writeUInt32LE(n, 0); b.write(k, 4, 'latin1'); return b }, all = [h(t.length, 'JSON'), Buffer.from(t), h(bin.length, 'BIN\0'), bin], head = Buffer.alloc(12); head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + all.reduce((n, b) => n + b.length, 0), 8); return Buffer.concat([head, ...all]) }
+function selfTest() {
+  let bad = 0; const T = (c, m) => { if (!c) { bad++; console.error('FAIL glb: ' + m) } }, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-glb-')), go = (list, o = {}) => { const f = path.join(tmp, 'x.glb'); fs.writeFileSync(f, boxes(list)); return check(readGlb(f), o) };
+  try {
+    const stool = [[0, 0.4, 0, 0.4, 0.05, 0.4], [-0.15, 0, -0.15, 0.04, 0.4, 0.04], [0.15, 0, -0.15, 0.04, 0.4, 0.04], [0.15, 0, 0.15, 0.04, 0.4, 0.04], [-0.15, 0, 0.15, 0.04, 0.4, 0.04]], s = go(stool, { height: 0.45 }); T(!s.bad.length && s.parts === 5, 'a stool whose legs touch the seat passes: ' + JSON.stringify(s));
+    T(/hangs? in the air/.test(go([...stool, [0, 0.7, 0, 0.1, 0.1, 0.1]]).bad.join()), 'planted fault: a piece hanging over the seat'); T(/hangs? in the air/.test(go(stool.map((b, i) => i ? [b[0], b[1], b[2], b[3], 0.33, b[5]] : b)).bad.join()), 'planted fault: legs that stop 7 cm short of the seat');
+    T(/far away/.test(go([...stool, [6, 0, 0, 0.1, 0.1, 0.1]]).bad.join()), 'planted fault: a piece lost 6 m away'); T(/taller|shorter|high/.test(go(stool, { height: 0.9 }).bad.join()), 'planted fault: half the size of its card'); T(/not on the floor/.test(go(stool.map(b => [b[0], b[1] + 0.3, ...b.slice(2)])).bad.join()), 'planted fault: the whole prop floats');
+    T(/triangles/.test(go(stool, { tris: 40 }).bad.join()), 'planted fault: over its budget');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+  console.log(bad ? `glb self-test: ${bad} FAILED` : 'glb self-test: ok'); process.exit(bad ? 1 : 0);
+}
+
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const o = opts(process.argv.slice(2)), c = o._[0];
-    if (c === 'info') info(o); else if (c === 'blender') blender(o);
-    else throw Error('Use info or blender (node scripts/glb.mjs info prop.glb)');
+    if (c === 'test') selfTest(); else if (c === 'check') { const f = o._[1]; if (!f || !fs.existsSync(f)) throw Error('node scripts/glb.mjs check prop.glb [--height 0.9]'); const b = check(readGlb(f), o); for (const x of b.notes) console.log('note ' + x); for (const x of b.bad) console.log('REFUSED ' + x); console.log(b.bad.length ? `${b.bad.length} to fix in ${path.basename(f)}` : `ok ${path.basename(f)}: ${b.parts} part${b.parts === 1 ? '' : 's'}, all joined, standing on the floor`); process.exitCode = b.bad.length ? 2 : 0 }
+    else if (c === 'info') info(o); else if (c === 'blender') blender(o);
+    else throw Error('Use info, check or blender (node scripts/glb.mjs info prop.glb)');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }

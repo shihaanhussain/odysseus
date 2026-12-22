@@ -228,6 +228,7 @@ Review every take, never just the first. After the 4 fps sheet, crop close-ups w
 - **Wrong from the first frame:** fix the start still, not the motion prompt.
 - **Good start, bad end:** trim; most clips have two good seconds.
 - **One bad moment:** cut away to a reaction or detail and back.
+- **One bad second, or one bad patch, in a clip that is otherwise right:** pay for that second again, not for the clip. `node scripts/clipfix.mjs span clip.mp4 --from 2.1 --to 3.4 [--box x,y,w,h]` cuts the piece out with the good frame on each side of it: those are the start and end pictures for the new take. `node scripts/clipfix.mjs mend clip-patch new-take.mp4` fits its length, size and colour, puts it in that place, keeps every other frame and the sound, and refuses a join that jumps. Draw a box with good picture all round the fault. (Idea from fixslop; written fresh.)
 - **Small flaws:** mask and patch in the edit, or cover with a caption only if the caption belongs there.
 - **Still wrong after three tries:** change the shot (a wider size, a different angle, a still with a camera move).
 

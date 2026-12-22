@@ -45,6 +45,7 @@ if (has('director') && !has('method')) {
 export function pickTechniques(idea, secs = 60) {
   const t = ' ' + String(idea).toLowerCase() + ' ', has = re => re.test(t), short = secs <= 90, long = secs >= 300;
   const SHAPES = [ // first match wins: the most specific kinds first
+    [/\b(vsl|sales (video|letter|page)|webinar)\b/, 'vsl', 'a sales video: the problem lived, one new idea, proof, the price out loud'],
     [/\b(ad|advert|offer|sale|discount|buy|product launch|sign ?up)\b/, 'pas', 'an advert: the pain, made worse, then the offer'],
     [/\b(crime|murder|killer|missing|disappear\w*|unsolved|heist|case)\b/, 'mystery', 'a mystery: an odd fact, clues, a false answer, the real one'],
     [/\b(myth|actually|truth about|wrong about|misconception|lie)\b/, 'myth-fact', 'a belief to bust: the myth, then the fact'],
