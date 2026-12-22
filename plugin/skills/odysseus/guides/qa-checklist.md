@@ -64,7 +64,7 @@ Run this list shot by shot, on top of the number checks in `guides/audit.md`. Ev
 - [ ] No awkward pause: no air, breath and music dip together ("Monsters didn't slow him down. … Three words did" had 0.46 s of air plus a breath). No silence over 0.3 s, and no music dip in a gap.
 - [ ] The music intensity matches the beat (the whirlpool-or-monster choice needs intense music).
 - [ ] Every big beat has its sound under the voice: Zeus's thunder before the arrow, roars, splashes, crunch.
-- [ ] Every name is said right, checked by ear. A wrong one is re-voiced and spliced, and the voice length is unchanged.
+- [ ] Every name is said right, checked by ear. A wrong one means one whole new take, never a patched line.
 - [ ] Loudness about -14 LUFS, true peak about -1 dBFS.
 - [ ] Every cue name resolves to a real file (`sounddesign.mjs bind`, then `check`): no cue left on "no match", no silent default, no one stamp standing in for many cues; `sounddesign.mjs verify` hears every bound hit on its time.
 

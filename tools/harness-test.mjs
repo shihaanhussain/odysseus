@@ -51,7 +51,11 @@ run('see: rolling captions merged, frame budget, pinned seconds, near-identical 
 run('demand: rising, steady and falling readers, the busiest day, ASKED/NICHE/QUIET from search completions', /demand self-test: ok/, S('demand.mjs'), 'test');
 run('channelkit: brand mark fanned out to every platform size, checked', /channelkit self-test: ok/, S('channelkit.mjs'), 'test');
 run('upkeep: lint, leaks masked, injection set flagged, planted-fault bench, release dry run', /upkeep self-test: ok/, S('upkeep.mjs'), 'test');
-run('longform: words and time said first, the voice fitted to the asked minutes or stopped with a word count', /longform self-test: ok/, S('longform.mjs'), 'test');
+run('longform: words and time said first, the voice kept whole or stopped with a word count and never stretched, 48 kHz, levelled once, stale topical facts stop the voice', /longform self-test: ok/, S('longform.mjs'), 'test');
+run('levelonce: the gain found by measuring, one encode on target and under the true peak, a levelled file left alone', /levelonce self-test: ok/, S('levelonce.mjs'), 'test');
+run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
+run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
+run('contract: every brief carries the channel rules, a broken contract refuses the brief, the Greenlight copies it', /contract self-test: ok/, S('contract.mjs'), 'test');
 run('master: one rate, sound as long as the picture, no stream-copy joins, flash cuts, stutter, cadence judder, dead stretches by cut', /master self-test: ok/, S('master.mjs'), 'test');
 run('scrub: location and device tags removed, AI labels kept, C2PA files refused', /scrub self-test: ok/, S('scrub.mjs'), 'test');
 run('framecite: cited times checked against the video and pulled as frames', /framecite self-test: ok/, S('framecite.mjs'), 'test');
@@ -1325,6 +1329,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   T('team: the project remembers the team, so the gate waits for every sheet', () => { const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); return (p.team?.sound || []).includes('voice') && (p.team.sound || []).includes('song') });
   const b1 = ag('chat-b', 'brief', 'voice', d), b2 = ag('chat-c', 'brief', 'voice', d), b3 = ag('chat-c', 'brief', 'song', d);
   T('team: each department is locked by the chat that took it, other departments stay free', () => b1.code === 0 && b2.code === 2 && /another chat/i.test(b2.out) && b3.code === 0);
+  T('voice director\'s brief carries the owner\'s rule of 21 Dec: one whole take, the maker picks the tool, topical facts fresh', () => /one whole take per cut, never made line by line, spliced or stretched/.test(b1.out) && /The maker picks the voice tool/.test(b1.out) && /facts\.mjs --fresh/.test(b1.out));
   { // the department lock holds against a second agent of the same chat and a host with no chat id; its own key reopens it
     const key = (b1.out.match(/department: (\w+)/) || [])[1];
     const same = ag('chat-b', 'brief', 'voice', d), own = ag('chat-b', 'brief', 'voice', d, '--key', key || 'x'), wrong = ag('chat-b', 'brief', 'voice', d, '--key', 'nope');

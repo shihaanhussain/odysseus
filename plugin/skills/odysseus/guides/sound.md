@@ -52,10 +52,10 @@ The order matters. `mix.mjs` does a gentle version of steps 1 to 4:
 Allowed, if you say so where the platform asks, and if the words are yours. Make it sound human:
 
 - Write for speaking: short sentences, contractions, a question now and then.
-- Generate line by line, not the whole script at once, and choose the best take of each.
+- Generate the whole script as one take, in one voice with one setting. Never line by line: each line then has its own pace and pitch, and the joins are heard.
 - Add pauses where a person would breathe or think. Speed up lists, slow down the reveal.
 - **Names first.** Before voicing, list every name and how it is said (`node scripts/say.mjs <project>`), and give the voice the spoken spelling (Circe becomes "Sir-see") while the captions keep the real one. Listen to every name once the voice is made.
-- **One wrong word: re-voice that line only,** with the same voice and model, and splice it into its old slot, each piece padded and trimmed to its exact length (ffmpeg `apad,atrim`). Check the whole voice is still exactly as long, so nothing after it drifts out of sync.
+- **One wrong word: fix the script and make one whole new take,** with the same voice and settings, after saying its price. A re-voiced line is never cut into the old take: the join is heard, and the film is timed to the take. Find wrong words before the voice (`say.mjs`, and `facts.mjs --fresh` for anything topical), not after.
 - Never use a real person's voice without their written yes.
 - An AI voice reading stock pictures with no point of view is what platforms now refuse to pay for ("inauthentic content" on YouTube since July 2025). The voice is a tool; the thinking must be yours.
 
@@ -79,7 +79,7 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 
 The voice is the clock. Every picture, cut and sound is timed to it, never the other way round.
 
-- **One take, one voice.** The whole narration is one voice from one tool with the same settings. A fixed line is re-voiced in that voice and spliced in (see "An AI voice").
+- **One take, one voice.** The whole narration is one voice from one tool with the same settings. A fixed line means one whole new take (see "An AI voice"), never a patch.
 - **Never bend speech to fit a shot.** No slowing, speeding, padding or re-recording a line because a shot is too long or too short. The pictures move to the voice: hold a frame, cut the shot or re-time the clip (`fit.mjs`, which refuses the voice file).
 - **Air at the ends.** About 0.15 s before the first word and 0.35 s after the last.
 - **The voice tool's style box stays empty** unless the line needs acting. When it does, set stability around 30 to 40 % for a tense line and 65 to 75 % for a steady explaining one, and test one short line before voicing the script.
@@ -288,7 +288,7 @@ Generate an effect only when none of these has it, and price it first (a single 
 
 From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
 
-- **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
+- **Voice polish before the mix:** never a change of speed (a slow read is re-voiced, whole), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
 - **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 15 to 20 dB under the voice.
 - **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
 
@@ -439,6 +439,6 @@ To compare two mixes, match their loudness first, play them one after the other 
 
 **First video.** Phone close to your mouth in a soft room, ten seconds of room tone, one song from the platform library, `mix.mjs` to mix and check. Listen on a phone.
 
-**Getting good.** A real microphone (a clip-on or a small USB one), takes chosen line by line, music changed per section and cut on beats with `beats.mjs`, layered impacts, room tone under every gap, J and L cuts in dialogue.
+**Getting good.** A real microphone (a clip-on or a small USB one), one whole read done again until it is right, music changed per section and cut on beats with `beats.mjs`, layered impacts, room tone under every gap, J and L cuts in dialogue.
 
 **Pro.** Recorded foley, ambience per place, a full voice chain by ear, music written or edited to the cut, stems kept apart (voice, music, effects) so you can make versions for other languages and platforms, and a loudness check of every export.

@@ -16,6 +16,8 @@
 //   node scripts/project.mjs pick <what> <value> [folder] [--yes]   remember a choice: look, director, hook, thumb, music, voice, title, method, study (any word);
 //        changing a choice already made is a suggestion until the maker says yes (--yes), and the watchdog holds it till then
 //   node scripts/project.mjs stage <stage> [folder]   one stage as JSON (used by agents.mjs)
+//   node scripts/project.mjs pin [folder] [--to 3.122.0 --because "..."] [--off --because "..."]   the Odysseus version this project is made with
+//        (set when the project is made). A copy older than the pin refuses every stage command; down or off only with the reason in words (skillpin.mjs)
 //   node scripts/project.mjs files [folder]           every stage's files in this video's folder
 //   node scripts/project.mjs learn [--in <folder of videos>]   the second brain: what your own numbers say about your picks
 // Stage names: purpose idea research plan (finance) rights (crew) script board look (locations) camera (schedule) light make edit sound finish screen package (deliver) publish promote measure money archive; in brackets: off until road --add
@@ -25,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { refusal as pinRefusal, setPin, skillVersion } from './skillpin.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -181,6 +184,12 @@ const QUESTIONS = [
   { key: 'make', q: 'How should it be made, and what can it spend?', options: ['Free, open source on my computer', 'Online tools, free tiers', 'Paid AI, credits I have', 'A real budget, best tools', 'You decide'], unsure: `${SITE}/plan-guide/`, flag: '--make open|online|paid|mix --budget' },
   { key: 'level', q: 'Your first video, and will it earn money?', options: ['First video, no money yet', 'First video, it must earn', 'I post often, it earns', 'Pro or client work'], unsure: `${SITE}/money-guide/`, flag: '--level first|good|pro --earns' },
 ];
+// ---- the version pin: a copy older than the project's pin does no stage work on it (skillpin.mjs). status still reads, refusal on top
+{ const at = { next: 0, status: 0, stage: 1, done: 1, undo: 1, pick: 2, road: 0, log: 0 }[cmd || 'status'];
+  if (at !== undefined) { let d = path.resolve(rest[at] || '.'); for (let i = 0; i < 4 && !fs.existsSync(path.join(d, 'project.json')); i++) d = path.dirname(d);
+    const no = fs.existsSync(path.join(d, 'project.json')) ? pinRefusal(d) : '';
+    if (no && (!cmd || cmd === 'status')) console.log(no + '\n'); else if (no) { console.error(no); process.exit(2); } } }
+if (cmd === 'pin') { const d = find(rest[0]); try { console.log(setPin(d, { to: o.to, off: o.off, because: o.because })); } catch (e) { console.error(e.message); process.exit(1); } process.exit(0); }
 if (cmd === 'questions' || cmd === 'ask') {
   if (o.json) { console.log(JSON.stringify({ ask: 'all at once, before making anything', questions: QUESTIONS, browse: { styles: SITE + '/', guides: SITE + '/lifecycle-guide/', code: GH, example: GH + '/tree/main/plugin/skills/odysseus/examples' } }, null, 1)); process.exit(0); }
   console.log(`Ask these before making anything, in one go. Offer the options, always allow "you decide", and give the link to anyone who is not sure.\n`);
@@ -200,7 +209,7 @@ if (cmd === 'new') {
   const d = path.resolve(o.in && o.in !== true ? o.in : '.', `${date}-${slug}`);
   if (fs.existsSync(d) && fs.readdirSync(d).length) { console.error(`${d} already exists and is not empty.`); process.exit(1); }
   for (const sub of ['board', 'assets', 'make', 'edit', 'sound', 'out']) fs.mkdirSync(path.join(d, sub), { recursive: true });
-  const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: post || '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), done: {}, results: [] };
+  const p = { title, for: plat, shape: long ? '16:9' : (plat === 'square' ? '1:1' : '9:16'), seconds: +(o.seconds || (long ? 600 : 60)), post: post || '', level: String(o.level || 'first'), created: new Date().toISOString().slice(0, 10), ...(skillVersion() ? { pin: { skill: skillVersion(), on: new Date().toISOString().slice(0, 16).replace('T', ' ') } } : {}), done: {}, results: [] };
   fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   run('brief.mjs', ['--brief', path.join(d, 'brief.md')]);
   // the intake answers (project.mjs questions) go straight into the brief, so stage 0 is never asked twice
@@ -357,4 +366,4 @@ if (cmd === 'status' || cmd === 'next' || !cmd) {
   process.exit(0);
 }
 
-console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, road, status, next, done, undo, log, pick, files, learn, stage`); process.exit(1);
+console.error(`Unknown command "${cmd}". Commands: questions (or ask), new, road, status, next, done, undo, log, pick, pin, files, learn, stage`); process.exit(1);

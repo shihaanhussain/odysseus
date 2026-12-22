@@ -125,7 +125,7 @@ From cinecode (sarpstar, MIT), ideas in our words.
 
 From cinematic-skill (Moh4696, MIT), ideas in our words.
 
-- **Record a section in one take, then split it.** One voice call per line gives each line its own pace and pitch; one call per section keeps the delivery even. Split the take at the pauses (`ffmpeg -af silencedetect`), choosing the cuts in script order by each line's share of the letters, and flag any line spoken more than 35% faster or slower than the median.
+- **Record the whole narration in one take, then find the lines in it.** One voice call per line gives each line its own pace and pitch; one call for the whole cut keeps the delivery even. Find the lines at the pauses (`ffmpeg -af silencedetect`), choosing the cuts in script order by each line's share of the letters, and flag any line spoken more than 35% faster or slower than the median.
 - **Lint the narration before it is voiced:** story time never runs backwards after the cold open (unless the script marks a flashback); numbers are written as words ("nineteen oh three", not 1903); a phrase typed on screen is not also read out word for word; no line over 22 words.
 - **Hits keyed to words, not seconds.** Every on-screen hit points at the spoken word it lands on (its time read from the word timings), so a new voice moves every hit with it.
 - **Workers from memory.** A browser render worker needs about 0.6 GB at 720p and 2 GB at 4K, encoder included: run as many as the free memory allows, at most one per two cores. At 2000 px wide and above, x264 with `-rc-lookahead 10 -threads 2` keeps each worker's memory down.

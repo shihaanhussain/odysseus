@@ -115,7 +115,7 @@ node scripts/qc.mjs film.mp4 --project <folder>                         # flashi
 From huashu-design (MIT); from OpenMotion (Apache-2.0)
 
 ## 4. Words and sound
-- Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.
+- Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, spell it the way it sounds in the spoken copy (Circe -> "Sir-see") and make one whole new take with the same voice and settings, after saying its price. A re-voiced line is never cut into the old take. Captions keep the real spelling.
 - Every big story beat has its sound (a god's thunder, a door, a splash), under the voice, never over it. Flashes stay under 3 a second.
 - Names heard, not trusted: `node scripts/transcript.mjs film.mp4 script.txt` reads `say.md` and fails (`NAME "x" not heard`, exit 2) when a name the script uses is not heard near its place, by spelling or by its sound.
 - Captions against the script: `node scripts/captions.mjs --check out.ass --script script.txt` fails (`CAPTION "x" shown as "y"`, exit 2) on any name or number missing or misspelt; other word differences are warnings.

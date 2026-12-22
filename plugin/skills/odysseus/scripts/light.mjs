@@ -11,9 +11,10 @@
 // (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
 // The pictures: --still uses yours (one per shot); without it the style's own sample picture is built on screen.
 import './oops.js';
-import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { fileURLToPath, pathToFileURL } from 'url';
+import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { createHash } from 'crypto'; import { fileURLToPath, pathToFileURL } from 'url';
 import { args, sizes } from './browser.mjs'; import { look } from './looks.mjs'; import { say } from './ways.mjs'; import { BRAIN } from './brain-store.js';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
+import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
 import { spawnArgs, spawnArgsSync } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 const a = args(process.argv.slice(2)), here = f => fileURLToPath(new URL(f, import.meta.url));
 const KDIR = path.join(BRAIN, 'kokoro'), node = process.execPath;
@@ -47,7 +48,13 @@ const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').trim(), shap
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
 
-// 1. the voice
+// 1. the voice. Topical facts (facts.md beside the script) are checked again in the 24 hours before it: facts.mjs --fresh
+// One check a run: longform.mjs checks first and names the sheet it checked (--facts-checked, that sheet's sha1); this very sheet is not checked twice.
+// Any other sheet is checked here, against the time the maker's own take was made (--vo-made), not the time of the copy longform hands over.
+{ const fm = path.join(dir, 'facts.md'), made = [a['vo-made'], a.vo].find(f => f && f !== true && fs.existsSync(f));
+  if (fs.existsSync(fm) && (a.vo || (a.voice && a.voice !== 'none')) && a['facts-checked'] !== createHash('sha1').update(fs.readFileSync(fm)).digest('hex')) { const fr = spawnSync(node, [here('facts.mjs'), '--fresh', fm, ...(made ? ['--voice', made] : [])], { encoding: 'utf8' });
+  if (fr.status === 2 && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`);
+  else if (fr.status === 2) { console.error(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exit(2) } } }
 const want = a.voice || 'ask';
 if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every video, and never pick for them:
   their own voice tool (Fish Audio, ElevenLabs): voice script.txt there, quote the credits first, then --vo voice.mp3
@@ -56,7 +63,7 @@ if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every 
   --voice none       no voice, captions only`); process.exit(2) }
 if (a.vo) {
   if (!fs.existsSync(a.vo)) { console.error('No voice file at ' + a.vo); process.exit(1) }
-  run('ffmpeg', ['-y', '-v', 'error', '-i', a.vo, '-ac', '1', '-ar', '24000', vo], 1); used = 'your voice file (' + path.basename(a.vo) + ')';
+  run('ffmpeg', ['-y', '-v', 'error', '-i', a.vo, '-ac', '1', '-ar', '48000', vo], 1); /* 48 kHz kept: 24 kHz cut everything above 12 kHz off a paid voice */ used = 'your voice file (' + path.basename(a.vo) + ')';
 } else if (want !== 'none') {
   const K = want === 'computer' ? null : await kokoro();
   if (K) {
@@ -96,7 +103,7 @@ else if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), p
 else { console.error(`REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). Nothing is shipped without the captions it promised. The timed words are in ${path.join(dir, 'words.srt')}; to make it with no captions on purpose, run again with --captions none.`); process.exit(2); }
 const out = path.join(dir, 'video.mp4');
 if (used === 'none') fs.copyFileSync(capped, out);
-else run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-t', String(T), out]);
+else { const pad = `apad=whole_dur=${T}`; run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', pad + ',' + levelFilter(vo, { pre: pad }).af, '-t', String(T), out]); } // as long as the picture and at -14, in one pass
 // 5. the package: a title, a description with a removable credit line, and a thumbnail from a real frame
 const CREDIT = 'Made with Odysseus, free: https://github.com/shihaanhussain/odysseus';
 const cut = (x, n) => x.length <= n ? x : x.slice(0, x.lastIndexOf(' ', n)).replace(/[,;:]$/, '') + '...';

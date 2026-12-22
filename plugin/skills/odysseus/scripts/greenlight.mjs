@@ -23,6 +23,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { forGreenlight as contractCopy } from './contract.mjs'; // the channel's rules the yes was given under
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pjf = d => path.join(d, 'project.json'), glf = d => path.join(d, 'greenlight.json');
@@ -81,9 +82,10 @@ if (isMain) {
     if (hasTest) { const r = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', d], { encoding: 'utf8' }); if (r.status) stop(`Not signed: the look gate refuses the test still.\n${(r.stdout + r.stderr).trim()}`); look = 'the look gate passes on the test still'; }
     const still = hasTest ? fs.readdirSync(path.join(d, 'look')).find(f => /^test-still\./.test(f)) : '';
     const g = { words: w, ...(str('when') ? { when: str('when') } : {}), signed: new Date().toISOString().slice(0, 16).replace('T', ' '), locked, sha256: h, lookSlug: (p.picks || {}).look || p.look || '', look, ...(still ? { testStill: still, testStillSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(d, 'look', still))).digest('hex') } : {}), caps: p.caps || {} };
+    try { const c = contractCopy(d); if (c) g.contract = c; } catch (e) { stop('Not signed: ' + e.message + '. The Greenlight names the channel rules it was given under; fix the file or ask the maker.'); }
     const old = readJ(glf(d)); if (old) g.earlier = [...(old.earlier || []), { signed: old.signed, sha256: old.sha256, words: old.words }]; // an earlier yes is kept, never dropped
     fs.writeFileSync(glf(d), JSON.stringify(g, null, 2) + '\n');
-    console.log(`Greenlight signed on ${locked} (${h.slice(0, 12)}): "${w}". Look: ${look}.${Object.keys(g.caps).length ? '' : ' No cap is set yet: spend.mjs <project> --cap <n> before the first paid call.'}\nThe price is still said and a yes waited for before every spend (spend.mjs --check). One changed word of ${locked} ends this Greenlight.`);
+    console.log(`Greenlight signed on ${locked} (${h.slice(0, 12)}): "${w}". Look: ${look}.${g.contract ? ` Under the channel contract version ${g.contract.version} (${g.contract.rules.length} rule${g.contract.rules.length > 1 ? 's' : ''}, copied in).` : ''}${Object.keys(g.caps).length ? '' : ' No cap is set yet: spend.mjs <project> --cap <n> before the first paid call.'}\nThe price is still said and a yes waited for before every spend (spend.mjs --check). One changed word of ${locked} ends this Greenlight.`);
     process.exit(0);
   }
   if (cmd === 'check') { const s = state(need()); console.log(s.why); process.exit(s.ok ? 0 : 2); }
