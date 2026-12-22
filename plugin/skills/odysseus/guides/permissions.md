@@ -72,3 +72,7 @@ A skill, plugin, hook or MCP server runs with the maker's files and keys. Before
 3. **What it cannot see.** A static scan misses what a program fetches later. Install from the official repo, pin a version, and watch the first run.
 
 Built from: [NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache-2.0), static checks for agent skills before install; [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT), checking what a skill, hook or server can touch. The never-use list comes from the 2026-12-10 review of the GitHub Ranking Top 100 Claude repos.
+
+### A package an AI told you to install
+
+AI tools invent package names, and other people register them. Before any `npm install` or `pip install` that a chat, a guide or a comment suggested: `node scripts/vet.mjs package <name>` (add `--pip yes` for Python). It refuses a name one slip away from a known one, a name nobody registered, and a package less than 30 days old, and says when it runs a script at install. Only the name is sent.

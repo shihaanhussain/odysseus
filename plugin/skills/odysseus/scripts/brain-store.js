@@ -11,6 +11,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 
 export const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 export const DB_FILE = path.join(BRAIN, 'brain.sqlite');
@@ -41,6 +43,7 @@ export async function open() {
     CREATE TABLE IF NOT EXISTS aliases(alias TEXT PRIMARY KEY, id TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tray(id INTEGER PRIMARY KEY, project TEXT, stage TEXT, op TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
     CREATE TABLE IF NOT EXISTS ratings(id INTEGER PRIMARY KEY, node TEXT NOT NULL, rating TEXT NOT NULL, correction TEXT, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS stamps(kind TEXT NOT NULL, id INTEGER NOT NULL, script TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY(kind, id, script));
     CREATE TABLE IF NOT EXISTS mega_meta(k TEXT PRIMARY KEY, v TEXT);`);
   backup();
   return db;
@@ -62,7 +65,21 @@ export const exists = () => fs.existsSync(DB_FILE);
 export function remember(d, type, text, { about = null, source = null } = {}) {
   const r = d.prepare('INSERT INTO memory(type, about, text, source, at) VALUES (?,?,?,?,?)').run(type, about, text, source, Date.now());
   if (about && (type === 'loved' || type === 'rejected')) vote(d, about, type === 'loved');
+  stamp(d, 'memory', Number(r.lastInsertRowid), text);
   return Number(r.lastInsertRowid);
+}
+// a note that names a script remembers how that script was; when the script changes later, recall says to check the note first
+// (idea from ClickHouse/loom, Apache-2.0, written fresh)
+const HERE = path.dirname(fileURLToPath(import.meta.url)), shaOf = s => { try { return crypto.createHash('sha1').update(fs.readFileSync(path.join(HERE, s), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 16) } catch { return '' } };
+const scriptsIn = t => [...new Set((String(t).match(/\b[\w-]+\.m?js\b/g) || []))];
+export function stamp(d, kind, id, text) { try { for (const s of scriptsIn(text)) { const h = shaOf(s); if (h) d.prepare('INSERT OR REPLACE INTO stamps(kind, id, script, sha) VALUES (?,?,?,?)').run(kind, id, s, h) } } catch { } }
+export function staleScripts(d, kind, id) { return d.prepare('SELECT script, sha FROM stamps WHERE kind = ? AND id = ?').all(kind, id).filter(r => shaOf(r.script) !== r.sha).map(r => r.script) }
+// a decision or a fact with the same --about replaces the one before it: only the newest is the answer, the older ones stay as history
+// (ideas from TOMC and QuoteMem, MIT, written fresh)
+const ONE = new Set(['decision', 'fact']);
+export function current(d, rows) {
+  const out = [], seen = new Set(); for (const m of rows) { if (!m.about || !ONE.has(m.type)) { out.push(m); continue } const k = m.type + '|' + m.about.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+    const all = d.prepare('SELECT * FROM memory WHERE type = ? AND lower(about) = ? ORDER BY at DESC, id DESC').all(m.type, m.about.toLowerCase()); out.push({ ...all[0], before: all.slice(1), unsettled: all.filter(x => all[0].at - x.at < 2 * DAY).length > 2 }) } return out;
 }
 const STOP = new Set('the and for with that this from into about what when your have has was are but not you its our'.split(' '));
 const terms = q => [...new Set((q.toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(w => w.length > 2 && !STOP.has(w)))].slice(0, 12);
@@ -96,6 +113,7 @@ export function taste(d, now = Date.now()) {
 // ---- lessons: proposed by the Archivist, approved by the maker
 export function propose(d, text, source) {
   d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
+  { const row = d.prepare('SELECT id FROM lessons WHERE text = ?').get(text.trim().replace(/\s+/g, ' ')); if (row) stamp(d, 'lesson', row.id, text) }
   // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
   try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
     if (L && best) link(d, L, 'learned_from', best.id, { how: 'unsure', score: 0.3, source: 'brain-store.js propose' }); } catch { }

@@ -109,6 +109,8 @@ function review(k, dir) {
       ran.push(`department sheet: ${blank ? blank + ' duties blank' : weak.length ? weak.length + ' duties without evidence' : 'every duty answered with evidence'}`);
       if (blank) bad.push(`departments/${k}.md: ${blank} duties with no Done line (what was done, or "not needed: why")`);
       if (weak.length) bad.push(`departments/${k}.md: ${weak.length} Done line${weak.length > 1 ? 's' : ''} with no evidence (${weak[0].slice(0, 60)}): name the file, the number or the timecode that shows it was done, or write "not needed: <why>"`); } }
+  // what really ran, from the chat's own log against every written "it passes" (evidence.mjs; advice, never a refusal; ODYSSEUS_EVIDENCE=off)
+  { const ev = run('evidence.mjs', [d, '--quiet', 'yes']); L.push((ev.stdout.match(/^Evidence:.*$/m) || [''])[0].replace(/ Kept in.*$/, ev.status === 2 ? ' Read them: node scripts/evidence.mjs ' + d : '')); }
   // the whole tree: every role's tasks closed, each review after the work under it, and every craft this stage hosts (agents.mjs tree)
   { const t = run('agents.mjs', ['tree', k, d]); if (t.status === 2) { bad.push('the tree is not closed (agents.mjs tree ' + k + '): ' + ((t.stdout.match(/^Not closed:.*$/m) || [''])[0]).slice(0, 160)); ran.push('tree: open'); } else if (t.status === 0) ran.push('tree: closed (' + ((t.stdout.match(/closed: (.*).$/m) || [, k])[1]) + ')'); }
   // the delivered file says what the script says: the transcript diff (transcript.mjs) on a finish, package or publish, when whisper.cpp is here

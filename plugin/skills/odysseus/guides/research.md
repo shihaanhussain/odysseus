@@ -38,6 +38,10 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 - **Two pages with the same text are one source.** `sources.mjs` compares the pages behind a claim: when most of the long sentences match word for word on two sites, it counts them once, and refuses a number, date or name left with one source (exit 2). A smaller overlap is printed as "check". `--copies no` turns it off.
 - **When sources disagree,** say so in the video, or choose the better source and say why ("the official count was 21; some accounts say more").
 
+**Try to prove it wrong first.** `node scripts/sources.mjs counter facts.md` writes, for every claim, the searches that look for the opposite; someone who did not write the script fills in what speaks against it and where. `--check yes` refuses a blank row and a claim that was ruled out but still stands in the fact sheet. Do it for any claim in the hook, the title or the thumbnail.
+
+**Pages and papers that will not open.** A page that fills in only inside a browser is opened, hidden, in the Chrome or Edge already on the computer. `--papers yes` also names the free legal copy of a paper when one exists.
+
 ## Reading a study
 
 - **Read the study, not the headline about it.** Headlines turn "linked to" into "causes".

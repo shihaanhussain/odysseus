@@ -10,6 +10,10 @@
 //        a new version against the last: which draft has fewer tells and less filler, every line that is gone and every line that
 //        lost a number or a name. With --said, exit 2 while one of those is not named in changes.md (quote four words of a removed
 //        line; name the figures a softened line lost): nothing the maker approved disappears silently.
+//   node scripts/humanize.mjs learn <my draft.txt> <your edit.txt> [--voice voice.md]
+//        what the maker's own hand changed: words they always cut, words they swap, shorter or longer sentences, questions taken out.
+//        Every pair is kept beside voice.md (edits.jsonl); a change seen twice becomes a rule. --voice writes the rules into voice.md
+//        under "Learned from your edits"; every later check names the lines that break a Cut or Write rule there (exit 2). Idea from TimSimpsonJr/copydesk (MIT), written fresh.
 // check also counts substance (--substance no turns it off): a line that only sounds good (S1), a line that says an earlier line
 // again (S2), "how much" with no figure (S3: give the number, cut it, or mark the line [GUESS: why]) and a surprise that is
 // labelled, not shown (S4) each need a rewrite, exit 2. Dialogue and replies are left alone. Ideas from FeedHive/ai-slop-detector
@@ -23,7 +27,9 @@
 // rehook (guides/script.md, step 1): there it corrects what the viewer was just led to believe.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const words = a => new RegExp('\\b(' + a.join('|') + ')\\b', 'i');
@@ -113,9 +119,25 @@ export function units(text, kind) {
 const sentencesOf = s => s.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
 const lc = s => s.toLowerCase().replace(/[’]/g, "'").replace(/(\*\*?|__?)([^*_]+)\1/g, '$2'); // *emphasis* marks read as plain words
 
+// voice.md holds two things: how the maker writes (the sample, whose habits are not tells) and, under this heading, what they took out of
+// our drafts. The second is a list of rules to keep: read as a sample it would allow the very words they cut.
+const LEARNED = '## Learned from your edits', learnedAt = t => { const i = t.indexOf(LEARNED); if (i < 0) return [t, '']; const n = t.slice(i + LEARNED.length).search(/\n## /), j = n < 0 ? t.length : i + LEARNED.length + n; return [t.slice(0, i) + t.slice(j), t.slice(i, j)]; };
+const ownWriting = t => learnedAt(t)[0], tokens = s => lc(s).match(/[a-z0-9']+/g) || [];
+// small grammar words come and go in any edit; as a rule they would refuse every script
+const SMALL = new Set("the a an and or but of to in on at by for from with as it its is was are were be been has have had do does did that this these those there he she they we you i his her their our your my him them us not no".split(' ')), small = w => w.every(x => SMALL.has(x));
+const wanted = (x, y) => y === undefined ? !small(x) : x.length > 0 && (!small(x) || (x.length > 1 && /'/.test(y.join(' ')))); // "it's" for "it is" is a habit, "a" for "the" is not
+export function learnedRules(voice) {
+  return learnedAt(voice || '')[1].split(/\r?\n/).map(l => { const c = /^\s*[-*]?\s*Cut ["“]([^"”]+)["”]/i.exec(l), s = /^\s*[-*]?\s*Write ["“]([^"”]+)["”], not ["“]([^"”]+)["”]/i.exec(l); return c ? { x: tokens(c[1]) } : s ? { x: tokens(s[2]), y: tokens(s[1]) } : null; }).filter(r => r && r.x.length && wanted(r.x, r.y));
+}
+// the lines that break a learned rule; the wanted wording may hold the unwanted one ("very big tank", not "tank")
+export function learnedBreaks(text, voice, kind = 'prose') {
+  const R = learnedRules(voice), at = (w, x, i) => i >= 0 && x.every((t, k) => w[i + k] === t);
+  return R.length ? units(text, kind).flatMap(u => { const w = tokens(u.text); return R.filter(({ x, y }) => w.some((_, i) => at(w, x, i) && !(y && y.some((_, k) => at(y, x, k) && at(w, y, i - k))))).map(({ x, y }) => ({ line: u.line, quote: x.join(' '), fix: y ? `You write "${y.join(' ')}", not "${x.join(' ')}"` : `You cut "${x.join(' ')}"` })); }) : [];
+}
+
 // every tell in a text: [{n, name, weak, line, quote, fix, note}]
 export function tells(text, o = {}) {
-  const kind = o.kind || 'prose', U = units(text, kind), found = [], sample = o.sample || '';
+  const kind = o.kind || 'prose', U = units(text, kind), found = [], sample = ownWriting(o.sample || '');
   const P = Object.fromEntries(PATTERNS.map(p => [p[0], p]));
   const applies = (n, k) => { const w = P[n][3]; return w === 'all' || (w === 'written' && !SPOKEN.has(k)); };
   const hit = (n, u, quote, note) => found.push({ n, name: P[n][1], weak: P[n][2], line: u.line, kind: u.kind, quote: String(quote).trim().slice(0, 110), fix: P[n][5], beatId: u.beatId, ...(note ? { note } : {}) });
@@ -190,7 +212,7 @@ const LABEL = /^(surprisingly|interestingly|remarkably|incredibly|amazingly|shoc
 const STOP = new Set('that this with from they them were been have into when what there their then than over about would could which while where after before because every still only just also'.split(' '));
 const content = x => [...new Set(lc(x).replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w)))];
 export function substance(text, o = {}) {
-  const kind = o.kind || 'prose', sample = lc(o.sample || ''), raw = text.split(/\r?\n/), hits = [];
+  const kind = o.kind || 'prose', sample = lc(ownWriting(o.sample || '')), raw = text.split(/\r?\n/), hits = [];
   if (INFORMAL.has(kind)) return { sentences: 0, solid: 0, hits, act: [] };
   const S = units(text, kind).filter(u => u.kind !== 'dialogue').flatMap(u => sentencesOf(u.text).map(x => ({ u, x, guess: /\[GUESS\b[^\]]*\]/i.test(raw[u.line - 1] || '') })));
   const hit = (s, name, z, quote, fix) => hits.push({ s, name, line: z.u.line, quote: quote.slice(0, 90), fix });
@@ -286,6 +308,22 @@ export function unsaid(c, said) {
 }
 
 // the humanizer's verdict: which tells need a rewrite
+// what a hand edit changed: sentences paired by the words they share, then word by word
+export function editsOf(oldText, newText, kind = 'script') {
+  const S = t => units(t, kind).flatMap(u => sentencesOf(u.text || '')), A = S(oldText), B = S(newText), W = s => lc(s).match(/[a-z0-9']+/g) || [], used = new Set(), cut = {}, swap = {}; let pairs = 0, gone = 0, q = 0;
+  for (const a of A) { const wa = W(a); let best = -1, top = .45; B.forEach((b, i) => { if (used.has(i)) return; const wb = W(b), s = 2 * wa.filter(w => wb.includes(w)).length / (wa.length + wb.length || 1); if (s > top) { top = s; best = i } }); if (best < 0) { gone++; if (/\?\s*$/.test(a)) q++; continue } used.add(best); const wb = W(B[best]); if (wa.join(' ') === wb.join(' ')) continue; pairs++;
+    const n = wa.length, m = wb.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = wa[i] === wb[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    for (let i = 0, j = 0; i < n || j < m;) { if (i < n && j < m && wa[i] === wb[j]) { i++; j++; continue } const out = [], put = []; while ((i < n || j < m) && !(i < n && j < m && wa[i] === wb[j])) { if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) out.push(wa[i++]); else put.push(wb[j++]) } if (out.length && out.length <= 4) { const k = out.join(' '); if (put.length === 0) cut[k] = (cut[k] || 0) + 1; else if (put.length <= 4) swap[k + '|' + put.join(' ')] = (swap[k + '|' + put.join(' ')] || 0) + 1 } } }
+  const len = X => X.length ? X.reduce((s, x) => s + W(x).length, 0) / X.length : 0; let h = 5381; for (const c of oldText + '|' + newText) h = (h * 33 ^ c.charCodeAt(0)) >>> 0;
+  return { id: h.toString(36), at: new Date().toISOString().slice(0, 10), pairs, gone, added: B.length - used.size, questions: q, cut, swap, before: +len(A).toFixed(1), after: +len(B).toFixed(1) };
+}
+export function rulesOf(rows) {
+  const sum = k => { const n = {}; for (const r of rows) for (const [w, c] of Object.entries(r[k] || {})) n[w] = (n[w] || 0) + c; return Object.entries(n).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]) }, R = [], live = rows.filter(r => r.pairs || r.gone || r.added);
+  for (const [w, c] of sum('cut').slice(0, 12)) if (wanted(tokens(w))) R.push(`Cut "${w}": you took it out ${c} times.`); for (const [k, c] of sum('swap').slice(0, 12)) { const [x, y] = k.split('|'); if (wanted(tokens(x), tokens(y))) R.push(`Write "${y}", not "${x}": you changed it ${c} times.`) }
+  const q = live.reduce((s, r) => s + r.questions, 0); if (q >= 2) R.push(`No question to the viewer unless it is the hook: you took out ${q}.`);
+  if (live.length >= 2) { const b = live.reduce((s, r) => s + r.before, 0) / live.length, a = live.reduce((s, r) => s + r.after, 0) / live.length; if (Math.abs(a - b) >= 2 && live.every(r => Math.sign(r.after - r.before) === Math.sign(a - b))) R.push(`${a < b ? 'Shorter' : 'Longer'} sentences: about ${Math.round(a)} words; my drafts ran at ${Math.round(b)}.`) }
+  return R;
+}
 export function verdict(list, kind) {
   const real = list.filter(t => !t.note);
   if (INFORMAL.has(kind)) {
@@ -377,7 +415,8 @@ if (main) {
     const sample = vf && fs.existsSync(vf) ? fs.readFileSync(vf, 'utf8') : '';
     const list = tells(text, { kind, sample }), v = verdict(list, kind);
     const sub = String(o.substance || 'yes') === 'no' ? null : substance(text, { kind, sample });
-    if (o.json) { console.log(JSON.stringify({ kind, rewrite: v.rewrite || !!(sub && sub.act.length), tells: list, substance: sub }, null, 1)); if (v.rewrite || (sub && sub.act.length)) process.exit(2); process.exit(0); }
+    const own = learnedBreaks(text, sample, kind), again = v.rewrite || !!(sub && sub.act.length) || own.length > 0;
+    if (o.json) { console.log(JSON.stringify({ kind, rewrite: again, tells: list, substance: sub, learned: own }, null, 1)); process.exit(again ? 2 : 0); }
     const acting = new Set(v.act);
     for (const t of list) console.log(`${acting.has(t) ? '!' : ' '} line ${t.line}  ${t.n}. ${t.name}${t.weak ? ' (weak alone)' : ''}: "${t.quote}"\n      ${t.note || t.fix}`);
     const n = list.filter(t => !t.note).length;
@@ -389,7 +428,9 @@ if (main) {
       const by = k => sub.act.filter(h => h.s === k).length, left = sub.hits.length - sub.act.length, parts = [[by('S1'), 'only sound good'], [by('S2'), 'repeat an earlier line'], [by('S3'), 'say how much with no figure'], [by('S4'), 'label a surprise']].filter(p => p[0]).map(p => p[0] + ' ' + p[1]);
       console.log(`Substance: ${sub.sentences} sentence${sub.sentences === 1 ? '' : 's'}, ${sub.solid} with a number or a name${parts.length ? '; ' + parts.join(', ') + '. REWRITE: each of those goes, or gets its fact (--substance no skips this count)' : ', no filler'}${left ? `; ${left} bare comparative left alone` : ''}.`);
     }
-    if (v.rewrite || (sub && sub.act.length)) process.exit(2);
+    for (const h of own) console.log(`! line ${h.line}  Learned from your edits: ${h.fix}.`);
+    if (own.length) console.log(`Your own rules: ${own.length} broken. REWRITE: each of those goes, or delete a wrong rule in ${vf}.`);
+    if (again) process.exit(2);
   } else if (cmd === 'compare') {
     const [a, b] = o._;
     if (!a || !b) throw new Error('Which two files? node scripts/humanize.mjs compare script.approved.txt script.txt [--said changes.md]');
@@ -401,8 +442,31 @@ if (main) {
     console.log(`Old: ${c.old.tells} tell${c.old.tells === 1 ? '' : 's'} to rewrite, ${c.old.filler} filler, ${c.old.solid} of ${c.old.sentences} sentences with a number or a name. New: ${c.now.tells}, ${c.now.filler}, ${c.now.solid} of ${c.now.sentences}.`);
     console.log(`Compare: ${c.removed.length} line${c.removed.length === 1 ? '' : 's'} removed, ${c.softened.length} softened since the last version` + (said === null ? '. Name each to the maker before they approve the new one.' : open.length ? `; ${open.length} not named in ${o.said}: ${open.map(r => `${r.what} "${r.text.slice(0, 50)}"`).join('; ')}. Write each there with its reason (quote four words of a removed line; name the figures a softened line lost)` : `, all named in ${o.said}.`));
     if (open.length) process.exit(2);
+  } else if (cmd === 'learn') {
+    const [a, b] = o._; if (!a || !b) throw new Error('Which two files? node scripts/humanize.mjs learn draft.txt edited.txt [--voice voice.md]'); for (const f of [a, b]) if (!fs.existsSync(f)) throw new Error(`${f} does not exist.`);
+    const vf = typeof o.voice === 'string' ? o.voice : '', log = path.join(path.dirname(vf || b), 'edits.jsonl'), kind = typeof o.kind === 'string' ? o.kind : guessKind(b), row = editsOf(fs.readFileSync(a, 'utf8'), fs.readFileSync(b, 'utf8'), kind), had = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+    const all = had.some(h => h.id === row.id) ? had : [...had, row]; if (all !== had) fs.appendFileSync(log, JSON.stringify(row) + '\n'); const R = rulesOf(all);
+    console.log(`${row.pairs} sentences changed, ${row.gone} taken out, ${row.added} written new. ${all.length} edit${all.length === 1 ? '' : 's'} kept in ${log}.`); for (const r of R) console.log('  - ' + r); if (!R.length) console.log('No habit yet: a change counts as a rule once the maker makes it twice.');
+    if (vf && R.length) { const t = fs.existsSync(vf) ? fs.readFileSync(vf, 'utf8') : '# Voice\n', i = t.indexOf(LEARNED), rest = i < 0 ? '' : (t.slice(i + LEARNED.length).match(/\n## [\s\S]*$/) || [''])[0]; fs.writeFileSync(vf, (i < 0 ? t.trimEnd() + '\n\n' : t.slice(0, i)) + LEARNED + '\n\n' + R.map(r => '- ' + r).join('\n') + '\n' + rest); console.log(`Wrote ${R.length} rule${R.length === 1 ? '' : 's'} into ${vf}. The maker reads them; a wrong one is deleted there.`); }
   } else if (cmd === 'test') {
     const fail = [];
+    { const d1 = 'The tank was very big and it was really heavy. Did you know that it leaked? People utilized buckets every day. It was a truly historic event for the city.', e1 = 'The tank was big and it was heavy. People used buckets every day. It was a historic event for the city.', d2 = 'The wave was very fast. Can you imagine the noise? Crews utilized pumps for weeks. The smell was really strong.', e2 = 'The wave was fast. Crews used pumps for weeks. The smell was strong.';
+      const R = rulesOf([editsOf(d1, e1, 'script'), editsOf(d2, e2, 'script')]).join('\n'); if (!/Cut "very"/.test(R) || !/Cut "really"/.test(R) || !/"used", not "utilized"/.test(R) || !/question/i.test(R) || /truly|tank|wave/.test(R)) fail.push('learn: habits seen twice become rules, once does not: ' + R);
+      if (rulesOf([editsOf(d1, d1, 'script'), editsOf(d2, d2, 'script')]).length) fail.push('learn: no edit, no rule'); }
+    { // what learn wrote is a rule to keep, never a sample to copy: the real commands, in a folder of their own
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-learn-')), me = fileURLToPath(import.meta.url), p = n => path.join(d, n), w = (n, t) => { fs.writeFileSync(p(n), t); return p(n); }, run = (...a) => { const r = spawnSync(process.execPath, [me, ...a], { encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
+      try {
+        const line = 'The tank held syrup and that changed everything.', s = w('script.txt', line + '\n'), v = p('voice.md'); let r = run('check', s); if (r.code !== 2 || !/S1/.test(r.out)) fail.push('learn: the filler line is not refused before anything is learned: ' + r.out);
+        for (const [i, a] of [line, 'The wave hit the street and that changed everything.'].entries()) run('learn', w(`a${i}.txt`, a), w(`b${i}.txt`, a.replace(' and that changed everything', '')), '--voice', v, '--kind', 'script');
+        if (!/Cut "and that changed everything"/.test(fs.readFileSync(v, 'utf8'))) fail.push('learn: the cut phrase did not become a rule');
+        r = run('check', s); if (r.code !== 2 || !/S1/.test(r.out) || !/you cut "and that changed everything"/i.test(r.out)) fail.push('planted fault: a phrase the maker cuts passes because voice.md names it: ' + r.out);
+        w('voice.md', '# Voice\n\nWe say it plain.\n\n## Learned from your edits\n\n- Cut "very": you took it out 2 times.\n- Write "used", not "utilized": you changed it 2 times.\n- Write "very big tank", not "tank": you changed it 2 times.\n\n## Openings\n\nDramatically is a word I like.\n');
+        r = run('check', w('script.txt', 'The wave was very fast.\nCrews utilized pumps in 1919.\nEvery street stank.\n')); if (r.code !== 2 || !/line 1 .*you cut "very"/i.test(r.out) || !/line 2 .*you write "used", not "utilized"/i.test(r.out) || /line 3/.test(r.out)) fail.push('planted fault: lines that break a learned Cut or Write rule are not named: ' + r.out);
+        r = run('check', w('script.txt', 'The wave was fast.\nCrews used pumps in 1919.\nThe very big tank fell dramatically.\n')); if (/not "tank"|S3/.test(r.out)) fail.push('learn: the wanted wording, or a word from the maker\'s own sample, is refused: ' + r.out);
+        r = run('check', w('script.txt', 'The wave was fast.\nCrews used pumps in 1919.\n')); if (r.code !== 0) fail.push('learn: a script that keeps the rules is refused: ' + r.out);
+        const small = rulesOf([{ pairs: 2, before: 5, after: 5, questions: 0, cut: { he: 2, 'and so': 2 }, swap: { 'the|a': 2, 'it is|it\'s': 2 } }]).join('\n'); if (/"he"|not "the"/.test(small) || !/not "it is"/.test(small)) fail.push('learn: a small grammar word became a rule that would refuse every script: ' + small);
+      } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    }
     for (const [kind, text, want] of TESTS) {
       const list = tells(text, { kind }), v = verdict(list, kind);
       if (want === 0 ? v.rewrite : !list.some(t => t.n === want && !t.note) || !v.rewrite) fail.push(`${want ? 'missed ' + want : 'flagged clean text'} (${kind}): ${text.slice(0, 70)}  -> ${list.map(t => t.n + (t.note ? 'n' : '')).join(',') || 'nothing'}`);

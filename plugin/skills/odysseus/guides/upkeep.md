@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
+**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · Cheap stages on a cheaper model · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
@@ -15,6 +15,22 @@ When: before a release, after a big guide edit, or when chats feel slow.
     node scripts/upkeep.mjs lint [skill folder] [--also <notes file or folder>]
 
 Prints the token weight of SKILL.md, every guide and every part (characters / 4) with the ten heaviest; links to files or `#headings` that do not exist (a picture may also live in the site's docs/img); commands such as `node scripts/<name>.mjs` whose script is missing (guides/tools/ holds other skills' notes and is skipped); commands and `--flags` that the named script's code does not have; and possible contradictions: the same platform given two loudness targets (for example -14 LUFS in one guide and -16 LUFS in another), or one script's flag given two defaults. A range ("-14 to -16 LUFS") is not counted. `--also` reads the maker's own notes the same way (a memory folder, a CLAUDE.md). It does not check version numbers. Exits 1 when it finds anything. Read only.
+
+## Are the instructions clear?
+
+`node scripts/upkeep.mjs briefs` reads SKILL.md and the agents' briefs (or any brief, or a tool list from an MCP server) the way a new agent would. It fails on what breaks: a name or description a host will not load, "always" on one line against "never" on another, a tool that requires a parameter it never describes, text in a tool's description aimed at the agent. It points at the rest: "as needed" in an order, a 40-word sentence, must-hold rules so far down that a compacted chat loses them.
+
+## Find the one place that answers
+
+`node scripts/upkeep.mjs where "how loud is music under a voice"` names the guide sections and scripts that use those words, best first, with their size, so an agent opens one section instead of three guides. It matches words, not meaning.
+
+## Code nobody uses
+
+`node scripts/upkeep.mjs dead` lists exports nothing imports, functions never called and functions written twice. A pointer, not a verdict: read each one first.
+
+## A diary from the chats
+
+`node scripts/upkeep.mjs diary --sessions <folder of chat logs> --day 2026-12-21` writes what each chat was asked, which files it made, which checks it ran and how it ended, from Claude Code and Codex logs. Private details are masked. A whole-repository security audit is a separate job: [security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT, free) runs one inside the agent you already have.
 
 ## Skills and their context cost
 

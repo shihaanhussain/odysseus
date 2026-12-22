@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 // A niche teardown, from the videos blowing up to the maker's own scripts. See guides/idea.md, "Niche teardown".
+//   node scripts/niche.mjs fetch "<phrase>; <phrase>" [--channels @a,@b] [--days 30] [--per 25] [--out videos.csv]
+//       makes that CSV from YouTube's own free Data API: the top videos per phrase, the last 50 of each named channel, and for every
+//       channel found its real middle views over its last 10 videos (the video itself left out), so rank says DATA, not GUESS.
+//       Needs YOUTUBE_API_KEY (free; the maker makes it: guides/stats.md); prints the units it used of the 10,000 free a day
+//       (a phrase 100, a channel about 3). Only the phrases and channel names are sent. Read only.
+//       Ideas from youtube-scout, youtube-niche-finder and mcp-youtube (MIT), written fresh.
 //   node scripts/niche.mjs rank videos.csv [--mine 5000] [--keep 10] [--out outliers.txt]
 //       CSV: title,channel,views,published[,channel_median][,channel_subs][,likes,comments,length,link]
 //       channel_median = the channel's middle views over its last 10 videos (from vidIQ, a stats tool or the channel page);
@@ -24,7 +30,29 @@ const parse = line => { const out = []; let cur = '', q = false; for (const ch o
 const STOP = new Set('a an and are as at be but by can could did do does for from get had has have how i if in into is it its just me my of on or so than that the their them then there they this to was we what when where which who why will with would you your yes no not im ive dont does do anyone please video videos thanks thank'.split(' '));
 const keyWords = s => (s.toLowerCase().match(/[a-z0-9']+/g) || []).filter(w => w.length > 2 && !STOP.has(w));
 
-if (cmd === 'rank') {
+if (cmd === 'fetch') {
+  const phrases = pos.join(' ').split(';').map(s => s.trim()).filter(Boolean), names = String(opt('channels', '')).split(',').map(s => s.trim()).filter(Boolean), key = process.env.YOUTUBE_API_KEY, fixture = process.env.ODYSSEUS_NICHE_FIXTURE ? JSON.parse(fs.readFileSync(process.env.ODYSSEUS_NICHE_FIXTURE, 'utf8')) : null;
+  if (!phrases.length && !names.length) { console.error('Use: niche.mjs fetch "<phrase>; <phrase>" [--channels @a,@b] [--days 30] [--out videos.csv]'); process.exit(1); }
+  if (!key && !fixture) { console.error('No YOUTUBE_API_KEY. It is free: the maker makes one in the Google Cloud console (enable "YouTube Data API v3", create an API key) and sets it in their own shell; never paste it in a chat. Without it: a CSV by hand, from vidIQ or the channel pages.'); process.exit(1); }
+  const days = +opt('days', 30), per = Math.min(50, +opt('per', 25)), out = opt('out', 'videos.csv'), chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [], notes = []; let units = 0;
+  const { fixtureFetch, isoDur } = await import('./stats.mjs'), go = fixture ? fixtureFetch(fixture) : fetch;
+  const get = async (what, cost, q) => { units += cost; const r = await go('https://www.googleapis.com/youtube/v3/' + what + '?' + new URLSearchParams({ ...q, key: key || 'x' }), { signal: AbortSignal.timeout(30000) }), j = await r.json().catch(() => ({})); if (!r.ok) { const e = Error(String(j.error?.message || 'HTTP ' + r.status).replace(/<[^>]+>/g, '').split(key || '\0').join('***')); e.status = r.status; throw e; } return j; };
+  const after = new Date(Date.now() - days * 864e5).toISOString(), ids = new Set(), chans = new Map(), vids = new Map();
+  try {
+    for (const p of phrases) { const j = await get('search', 100, { part: 'snippet', type: 'video', order: 'viewCount', maxResults: per, publishedAfter: after, q: p }), got = (j.items || []).map(i => i.id?.videoId).filter(Boolean); got.forEach(i => ids.add(i)); if (!got.length) notes.push(`"${p}": nothing in the last ${days} days`); }
+    const chan = async q => { const j = await get('channels', 1, { part: 'snippet,statistics,contentDetails', maxResults: 50, ...q }); for (const c of j.items || []) chans.set(c.id, { name: c.snippet?.title || c.id, subs: c.statistics?.hiddenSubscriberCount ? '' : +(c.statistics?.subscriberCount || 0), list: c.contentDetails?.relatedPlaylists?.uploads }); return j.items || []; };
+    const read = async list => { for (const c of chunk(list.filter(i => !vids.has(i)), 50)) for (const v of (await get('videos', 1, { part: 'snippet,statistics,contentDetails', id: c.join(',') })).items || []) vids.set(v.id, { id: v.id, ch: v.snippet.channelId, title: v.snippet.title, at: v.snippet.publishedAt, views: v.statistics?.viewCount === undefined ? null : +v.statistics.viewCount, likes: v.statistics?.likeCount ?? '', comments: v.statistics?.commentCount ?? '', secs: isoDur(v.contentDetails?.duration) }); };
+    const named = []; for (const n of names) { const c = await chan(/^UC[\w-]{20,}$/.test(n) ? { id: n } : { forHandle: '@' + n.replace(/^@|^https?:\/\/(www\.)?youtube\.com\/@?/g, '') }); if (c[0]) named.push(c[0].id); else notes.push(`no channel ${n}`); }
+    await read([...ids]); for (const c of chunk([...new Set([...vids.values()].map(v => v.ch))].filter(c => !chans.has(c)), 50)) await chan({ id: c.join(',') });
+    for (const [id, c] of chans) { if (!c.list) continue; try { c.last = ((await get('playlistItems', 1, { part: 'contentDetails', maxResults: named.includes(id) ? 50 : 11, playlistId: c.list })).items || []).map(i => i.contentDetails.videoId); } catch (e) { if (e.status === 403) throw e; notes.push(`${c.name}: its uploads could not be read`); c.last = []; } }
+    await read([...new Set([...chans.values()].flatMap(c => c.last || []))]); for (const n of named) for (const i of chans.get(n).last || []) ids.add(i);
+  } catch (e) { console.error(`YouTube stopped it: ${e.message}${e.status === 403 ? ' (the day\'s free units are used up, or the key may not use this API; they come back at midnight Pacific time)' : ''}. ${units} units used${vids.size ? '; what was read is saved' : ''}.`); if (!vids.size) process.exit(1); process.exitCode = 1; }
+  const q = s => '"' + String(s).replace(/"/g, "'").replace(/\s+/g, ' ') + '"', rows = [...ids].map(i => vids.get(i)).filter(v => v && v.views !== null).map(v => { const c = chans.get(v.ch) || { name: v.ch, subs: '' }, others = (c.last || []).filter(i => i !== v.id).map(i => vids.get(i)).filter(x => x && x.views !== null).slice(0, 10).map(x => x.views); return [q(v.title), q(c.name), v.views, v.at.slice(0, 10), others.length >= 3 ? Math.round(med(others)) : '', c.subs, v.likes, v.comments, v.secs, 'https://www.youtube.com/watch?v=' + v.id].join(','); });
+  if (rows.length || vids.size) fs.writeFileSync(out, 'title,channel,views,published,channel_median,channel_subs,likes,comments,length,link\n' + rows.join('\n') + '\n');
+  for (const n of notes) console.log('note  ' + n);
+  console.log(`${rows.length} videos from ${chans.size} channels, ${rows.filter(r => /,\d+,\d*,\d*,\d*,\d*,https/.test(r)).length} with a real channel median, ${units.toLocaleString('en')} of the 10,000 free units a day used. Wrote ${out}. Next: node scripts/niche.mjs rank ${out} --mine <your subscribers> --out outliers.txt`);
+} else if (cmd === 'test') { await selfTest();
+} else if (cmd === 'rank') {
   const [f] = pos; need(f);
   const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(l => l.trim());
   const head = parse(lines[0]).map(h => h.toLowerCase()), col = re => head.findIndex(h => re.test(h));
@@ -136,5 +164,21 @@ WHY IT WORKED: (two sentences, from this data only)
   console.log('Then end the plan with WHY THIS COULD FAIL: each risk in one line, with its fix.');
   process.exit(bad ? 2 : 0);
 } else {
-  console.log('node scripts/niche.mjs rank videos.csv | teardown <folder> | patterns <folder> | gaps comments.txt [--answered titles.txt] | audit claims.md');
+  console.log('node scripts/niche.mjs fetch "<phrases>" [--channels @a,@b] | rank videos.csv | teardown <folder> | patterns <folder> | gaps comments.txt [--answered titles.txt] | audit claims.md');
+}
+
+async function selfTest() {
+  const os = await import('node:os'), { spawnSync } = await import('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-niche-')); let bad = 0;
+  const T = (ok, n, out) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '\n' + String(out).slice(-900))); };
+  const vid = (id, ch, views, title = id) => ({ id, snippet: { channelId: ch, title, publishedAt: '2026-12-01T00:00:00Z' }, statistics: { viewCount: String(views), likeCount: '5' }, contentDetails: { duration: 'PT1M5S' } });
+  const small = Array.from({ length: 10 }, (_, i) => vid('s' + i, 'UCsmall', 1000 + i * 10)), giant = Array.from({ length: 10 }, (_, i) => vid('g' + i, 'UCgiant', 900000)), hit = vid('hit', 'UCsmall', 90000, 'Why the "tank", burst'), big = vid('big', 'UCgiant', 1000000, 'Huge channel, usual day');
+  const chan = (id, t, subs) => ({ id, snippet: { title: t }, statistics: { subscriberCount: String(subs) }, contentDetails: { relatedPlaylists: { uploads: 'UU' + t } } });
+  const fx = { '/search': { items: [{ id: { videoId: 'hit' } }, { id: { videoId: 'big' } }] }, '/channels': { items: [chan('UCsmall', 'Small', 4000), chan('UCgiant', 'Giant', 9e6)] }, 'playlistId=UUSmall': { items: ['hit', ...small.map(v => v.id)].map(videoId => ({ contentDetails: { videoId } })) }, 'playlistId=UUGiant': { items: giant.map(v => ({ contentDetails: { videoId: v.id } })) }, '/videos': { items: [hit, big, ...small, ...giant] } };
+  const run = (fix, ...a) => { const f = path.join(d, 'fx.json'); fs.writeFileSync(f, JSON.stringify(fix)); const r = spawnSync(process.execPath, [process.argv[1], ...a], { encoding: 'utf8', cwd: d, env: { ...process.env, ODYSSEUS_NICHE_FIXTURE: fix ? f : '', YOUTUBE_API_KEY: '' } }); return { code: r.status, out: r.stdout + r.stderr }; };
+  let r = run(fx, 'fetch', 'molasses flood', '--out', 'v.csv'); const csv = fs.existsSync(path.join(d, 'v.csv')) ? fs.readFileSync(path.join(d, 'v.csv'), 'utf8') : '';
+  T(r.code === 0 && /Small",90000,2026-12-01,1045,4000,5,,65,https/.test(csv), 'a CSV with each channel\'s real middle views, the video itself left out', r.out + csv);
+  r = run(fx, 'rank', 'v.csv', '--mine', '5000'); T(/1\. 86\.1x \(DATA\)[^\n]*Small/.test(r.out) && !/\d\. [\d.]+x[^\n]*Giant/.test(r.out), 'rank reads it: the small channel\'s hit is an outlier, the giant\'s usual day is not', r.out);
+  r = run({ '/search': { status: 403, body: { error: { message: 'The request cannot be completed because you have exceeded your quota.' } } } }, 'fetch', 'x', '--out', 'none.csv'); T(r.code === 1 && /free units are used up/.test(r.out) && !fs.existsSync(path.join(d, 'none.csv')), 'planted fault: a used-up quota is said, and no empty CSV is written', r.out);
+  r = run(null, 'fetch', 'x'); T(r.code === 1 && /No YOUTUBE_API_KEY/.test(r.out) && /never paste it in a chat/.test(r.out), 'no key: how to get one', r.out);
+  fs.rmSync(d, { recursive: true, force: true }); if (bad) { console.log('niche self-test: ' + bad + ' failed'); process.exit(1); } console.log('niche self-test: ok');
 }

@@ -247,6 +247,8 @@ node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast
 
 Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
 
+**Work the move out before you prompt it.** `node scripts/physics.mjs plan fall --height 3 --thing person` (or throw, jump, swing, slide) gives how long it really takes, where the thing is on each frame, the frame it lands on for the sound, and one line for the prompt. A 3 m fall is 0.78 seconds; a clip that takes 2 reads as floating however good the picture is.
+
 ## Several references: one job each
 
 From scenario-labs/skills (MIT). When a model takes more than one picture, give every picture one job and say what not to take from it.

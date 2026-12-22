@@ -262,6 +262,18 @@ Only the first two lines show before "more". Chapters help people and search.
 - YouTube can test up to three titles and thumbnails against each other. Test one change at a time.
 - On other platforms, keep a log: what you changed, and what happened to views and watch time.
 
+### Know which post sent them
+
+`node scripts/publish.mjs --links https://their-site.com/page --name "molasses flood"` writes one tagged link per platform and place (the description, the pinned comment, the bio), and `stats.mjs ga4` shows which one brought people. It makes none where a link cannot be clicked. A short address with its own click count: [shrtnr](https://github.com/oddbit/shrtnr) (Apache-2.0) on the maker's own free Cloudflare account.
+
+### A podcast feed
+
+`node scripts/feed.mjs new <folder>` and `feed.mjs make <folder>` write the feed every podcast app reads, from `show.json`, the cover and the MP3s. It refuses art that is not a 1400 to 3000 pixel square, a shouting or whispering episode, a missing date (the maker gives each one) and chapters that do not add up. The maker uploads the folder to any host and gives the apps the feed's address once.
+
+### A page, a book
+
+One long piece as a page that tells its story while the reader scrolls: [Papermorph](https://github.com/DozenTwelve/Papermorph) (MIT, free); the facts sheet and the Shorts stay ours. A whole illustrated book, cover to back, from one topic: [book_skill](https://github.com/chesley-veko/book_skill) (MIT, free; it uses the Typst layout program, and the picture model you give it may cost). Pages with panels are already here: `panels.mjs`.
+
 ## Promote
 
 The full guide is `guides/promote.md`. In short:

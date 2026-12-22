@@ -93,6 +93,10 @@ The 23 patterns find how a line sounds. The substance count finds lines that say
 
 Ideas from FeedHive/ai-slop-detector (MIT), AgriciDaniel/anti-slop (Apache-2.0) and gabelul/slopbuster (MIT), written fresh.
 
+**Learn from the maker's own edits.** When they hand back a script they changed, run `node scripts/humanize.mjs learn <my draft> <their edit> --voice voice.md`. Words they cut, words they swap, questions they take out and the length they like are counted; a change made twice becomes a rule in `voice.md`, and every later check names the lines that break a Cut or Write rule (exit 2). They delete a rule that is wrong.
+
+**Read as it is saved.** Inside a project the plugin reads a script, title, description or caption file the moment it is saved (`savecheck.mjs`) and names the lines that sound machine-written. It never blocks; `ODYSSEUS_SAVECHECK=off` turns it off.
+
 ## Other languages
 
 `humanize.mjs` reads English. For a script or caption in another language, these free skills hold that language's tells; none is bundled, so install one only on the maker's yes, and still check that no fact, name or number changed:

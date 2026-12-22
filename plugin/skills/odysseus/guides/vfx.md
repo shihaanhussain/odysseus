@@ -180,3 +180,5 @@ A diagram in a film is one idea the eye takes in at a glance, then built up as t
 - In a drawn or inked world, draw the diagram in the world's own materials (chalk on the slate, ink on the map) and use the SVG as the plan for where things sit.
 
 Built from: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) (MIT), its editorial diagram rules: one focal node, flat marks, a check before render.
+
+A flat diagram or chart that exists only as a picture, rebuilt as editable shapes: [paper-figure-to-figma](https://github.com/sidiangongyuan/paper-figure-to-figma) (MIT, free; needs the maker's own Figma account). For a diagram of ours, start from the spec instead: `diagram.mjs excalidraw` writes the editable file.

@@ -44,6 +44,12 @@ What to feed it, and what to expect:
 - A flow, tree or cycle diagram from a small spec, built up node by node on the words: `scripts/diagram.mjs reveal` (`guides/vfx.md`, "Diagrams"). Draw it with Rough.js lines for the whiteboard look (`guides/tools/rough.md`).
 - A data story from a spreadsheet: `node scripts/datastory.mjs data.csv --claims claims.txt` finds what the numbers say, draws one flat chart per finding, and checks every number in the script against the data; a wrong number stops it. A claim it marks "can't check" (one comparing two number columns, say) is checked by hand before it goes in the script.
 
+## One file that plays by itself (SVG)
+
+For a README, a website or a slide where a video is too heavy: `node scripts/svgplay.mjs draw strokes.json --out play.svg` turns a drawing (from `drawon.mjs plan`, or any SVG) into one small file that draws itself, with no script in it. `svgplay.mjs move picture.svg moves.json` sends several things in one sketch along lines you drew, each with its own time, turning as it goes. `svgplay.mjs film play.svg` makes the same moves an mp4, and `svgplay.mjs check` refuses a script, anything loaded from outside and a file over 500 KB. Someone who asked for less motion still sees it play: put the still picture beside it, or use `--loop no`.
+
+Chinese, Japanese and Korean characters written in the true stroke order need stroke data: [animCJK](https://github.com/parsimonhi/animCJK) has it. Its licence is not a simple one: read it, per script, before a paid film uses the shapes.
+
 ## The maker picks
 
 When there are a few drawn options (hook frames, character sheets, thumbnails), `node scripts/pick.mjs options/ --question "Which hook frame?"` opens a small local page where the maker picks one (or several with `--many`) and comments on each. Their answer is saved as `answer.json` and the next step reads it, so nothing is lost in a chat message.
