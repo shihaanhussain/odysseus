@@ -48,6 +48,10 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | Motion blur | 8 sub-frames, 180° shutter; it costs about 2.2 to 2.5 times the render time, so A/B the fastest 5 s first | eye |
 | Build order inside a beat | The ground first (0 to 0.3 s), the main shape by about 1.6 s, the highlight on its spoken word (1.6 to 2.4 s) with its sound, then a hold of 0.8 to 1.2 s. Nothing is on screen before the voice names it. From explainer-video (MIT) | `match.mjs`; eye |
 | Camera breath in a code film | A slow push of about 5% across a shot; a punch of 4 to 5% over about 0.3 s on a cut that matters; a shake of about 3 px for 0.15 s on an impact; drift under 10 px. Never the same push on every shot. From explainer-video (MIT) | eye; `motioncheck.mjs` for the drift |
+| Planted foot slip | Under 2 px on screen against the two ground spots the heel and toe first touched, while the camera moves; from the rig contacts | `rigcheck.mjs feet` |
+| Camera path before render | No frame off the line of its four neighbours: position under 5 % of the shot's biggest one-frame step, aim and roll under 0.1 deg. A position spike that turns the aim point by under 0.01 deg is not counted | `rigcheck.mjs camera` |
+| Head shape | Width against height inside the band taken from the character sheet, never two widths | `rigcheck.mjs head` |
+| Character swap | Same frames and sides; heel and toe within 2 px of the first character | `rigcheck.mjs swap` |
 
 ## Sound
 
