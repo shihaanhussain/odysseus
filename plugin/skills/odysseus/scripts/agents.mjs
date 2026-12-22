@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import * as G from './guard.mjs';
 import { sentBack, stepIn, sheet, report } from './oversee.mjs';
 import { reading } from './load.mjs';
+import { briefLines as askBrief, gate as askGate, gateText as askText } from './ask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
@@ -61,6 +62,11 @@ const [cmd, ...rest] = pos;
 // every command printed runs from wherever the chat is: the full path (quoted when it has a space), never a cd first (SKILL.md, "Few allow? prompts")
 const rel = p => { let r = path.relative(process.cwd(), p) || '.'; if (r.startsWith('..') || path.isAbsolute(r)) r = path.resolve(p); r = r.split(path.sep).join('/'); return /\s/.test(r) ? `"${r}"` : r; }; // forward slashes: node takes them everywhere, and an "always allow" rule only matches them
 const S = n => `node ${rel(path.join(here, n))}`;
+// Ask, never guess (ask.mjs): every brief lists what the stage needs and nobody gave; the gate waits for it and refuses a value nobody gave
+const asking = (s, k) => { try { return askBrief(s, k, S); } catch (e) { console.error(e.message); process.exit(2); } };
+const askStop = (s, k, dir) => { let r; try { r = askGate(s, k); } catch (e) { console.error(e.message); process.exit(2); }
+  if (r.off) console.log(`Ask, never guess is switched off for this project by the maker (${r.off}).`);
+  else if (r.faults.length) { console.log(askText(k, r.faults, dir || s.folder, S)); process.exit(2); } };
 // every OK and redo also goes into the brain, so the next video starts knowing it; a missing or old brain never blocks a gate
 async function mind(type, text, why) {
   try {
@@ -392,6 +398,7 @@ if (cmd === 'brief' && CRAFT[rest[0]]) {
     ...DEPT[k].flatMap(r => [`- ${r.role}: ${r.duty} (catches: ${r.catches})`, ...tasksOf(r).map(t => '    - ' + t)]), '',
     '## The loop', `1. ${S('agents.mjs')} department ${k} ${rel(s.folder)} writes the sheet.`, '2. Each task: do it, then its Done line gets the evidence (a file, a number, a timecode) or "not needed: why".', '3. The review task of each role closes last; it is the report to you, the head. A review closed over an open task is refused.', `4. ${S('agents.mjs')} tree ${k} ${rel(s.folder)} must exit 0. The ${host} stage cannot pass until it does.`];
   if (k === 'vfx') { const { partsFor } = await import('./shots.js'), P = partsFor(rd(s.folder, 'script.txt'), 'vfx'); if (P.length) L.push('', '## Signature shots in the camera plan: your part', ...P, `Full recipe: ${S('camera.mjs')} --shot <name>.`); }
+  L.push(...asking(s, host));
   console.log(L.join('\n')); process.exit(0);
 }
 if (cmd === 'department') {
@@ -432,6 +439,7 @@ if (cmd === 'brief') {
   if (DEPT[k]) L.push('', '## Your department (guides/departments.md): you are every one of these', ...DEPT[k].map(r => `- ${r.role}: ${r.duty} (catches: ${r.catches})${r.greats ? `; borrow a method: ${S('crew.mjs')} --${r.greats} list` : ''}`), `Make the sheet (${S('agents.mjs')} department ${k} ${s.folder}) and fill every Done line with what was done, or "not needed: why". The watchdog refuses a blank.`);
   { const R = (() => { try { return JSON.parse(fs.readFileSync(path.join(s.folder, 'refs', 'refs.json'), 'utf8')); } catch { return []; } })().filter(r => r.stage === k || (k === 'make' && r.stage === 'look'));
     L.push('', '## The maker\'s references (guides/references.md)', ...(R.length ? [...R.map(r => '- ' + r.ref + (r.note ? ': ' + r.note : '')), 'Match them: list what each shows (refs.mjs match for a picture), work from that, and compare your result side by side before handing in.'] : ['None yet. In your one message of questions, ask for ' + (REF_ASK[k] || 'anything they love for this stage') + ' (as many as they like; save each with ' + S('refs.mjs') + ' add ' + s.folder + ' <file or link> --for ' + k + ' --note "what they love"). With none, go on from the library and the brain.'])); }
+  L.push(...asking(s, k));
   { // Megamind: what went wrong before at this stage and with this style or voice, with its fix and the check that catches it (guides/megamind.md)
     let M = ['- Nothing yet: Megamind starts small and grows with every check, watchdog note and maker OK.'];
     try { const B = await import('./brain-store.js'); if (B.exists() && B.sqliteOk()) M = B.megaBrief(await B.open(), { stage: k, project: path.basename(s.folder), style: s.picks.look || s.picks.style, tool: s.picks.voice, words: [k, s.brief['The idea in one sentence'] || p.title].join(' ') }); } catch (e) { M = ['- (Megamind not read: ' + e.message + ')']; }
@@ -466,6 +474,7 @@ if (cmd === 'brief') {
 if (cmd === 'gate') {
   const k = rest[0], [, name, , out, ok] = agentOf(k), s = stage(k, rest[1]), d = s.folder;
   if (o.approve || !o.redo) await studio(s, k);
+  if (!o.redo) askStop(s, k, rest[1]); // the stage waits for what is missing, --force included: the way back is the maker's own "ask": {"off": "why"} in project.json, logged at every use
   for (const n of [k, 'watchdog-' + k]) G.release(d, n, { force: true }); // a hand-in, a yes or a no ends the work on that stage: its lease is given back
   save(d, p => { for (const c of CRAFTS) if (c[2] === k && p.deptWork) delete p.deptWork[c[0]]; }); // and its departments are free again
   if (o.approve) {

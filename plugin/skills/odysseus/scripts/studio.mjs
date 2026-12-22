@@ -49,9 +49,11 @@ export const rows = {
     'Judge taste on the delivered film itself, picture and sound, never on the script or the paperwork, against the best work of its kind. Your engine does the judging (athena.mjs and guides/athena.md): call it, never copy it. Run node scripts/agents.mjs review <folder>: it asks the engine (athena.mjs film <folder>) whether this exact export was watched and heard, and refuses when it was not, when the export changed after the review, or when it has no sound and project.json does not say "silent": true. Your review is separate from the Watchdog\u2019s. Quote both sides of any contradiction with its timecode, put first the note that would change the decision, and state the strongest point against your own verdict. You advise; you never approve for the maker. The maker switches you off for one project with "athena": {"off": "why"} in project.json, and back on by taking that line out.',
     'agents.mjs gate finish passes Athena once the engine says it reviewed picture and audio of that file, and a film silent on purpose is not blocked', 'No engine, no review, a changed movie, or a missing or silent sound track with no "silent": true each stop the gate')
 };
+// Every agent, every stage (owner, 20 Dec: "Blind spots: ask, never guess"). The check is scripts/ask.mjs, run by every brief and gate.
+const ASK = 'Ask, never guess: when you lack something you need (dashboard numbers, a reference, a fact, a file, a picture), stop, name exactly what is missing and why, and ask the maker for a screenshot, a file or a link, or for a yes to look in the browser, all of a stage\u2019s questions in one message. Never open the browser without that yes. A value nobody gave is written MISSING: <what>, never filled in; a stated default is for taste only. Your brief lists what is missing and your gate waits for it (scripts/ask.mjs; numbers nobody gave are refused).';
 export function card(k) {
   const r = rows[k];
-  return ['## Rule card for ' + r.name, r.card, 'Called by agents.mjs go, brief or gate. ' + r.call,
+  return ['## Rule card for ' + r.name, r.card, ASK, 'Called by agents.mjs go, brief or gate. ' + r.call,
     'Read ' + r.inputs + '. Lock ' + r.output + '.', r.handoff + '.',
     'Proof: ' + r.pass + '. Fault: ' + r.fault + '. Run node scripts/' + r.test + '. See studio/run.log for ' + r.name + '.'].join('\n\n');
 }
@@ -120,22 +122,24 @@ export function checkCoverage(map = rows, folder = agentFolder()) {
   }
 }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-function lock(d, k, value, stage, detail = '', output = rows[k].output) {
+function lock(d, k, value, stage, detail = '', output = rows[k].output) { return seal(d, rows[k].name, value, stage, detail, output, k); }
+// One sealed file and its line in the run log, under the name of who wrote it (an agent's row, or a shared check such as ask.mjs).
+export function seal(d, name, value, stage, detail, output, k = name.toLowerCase()) {
   const file = path.join(d, output);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
     const { digest, ...old } = JSON.parse(fs.readFileSync(file));
-    if (digest !== sha(JSON.stringify(old))) throw Error(rows[k].name + ' output changed outside the workflow: ' + file);
+    if (digest !== sha(JSON.stringify(old))) throw Error(name + ' output changed outside the workflow: ' + file);
   }
   const digest = sha(JSON.stringify(value));
   const temp = file + '.' + process.pid;
   fs.writeFileSync(temp, JSON.stringify({ ...value, digest }, null, 2));
   fs.renameSync(temp, file);
-  record(d,k,stage,digest,detail,output);
+  record(d,k,name,stage,digest,detail,output);
   return digest;
 }
-function record(d,k,stage,digest,detail,output) {
-  const at=new Date().toISOString(), {name}=rows[k];
+function record(d,k,name,stage,digest,detail,output) {
+  const at=new Date().toISOString();
   fs.mkdirSync(path.join(d,'studio'),{recursive:true});
   fs.appendFileSync(path.join(d,'studio/production.jsonl'),JSON.stringify({at,k,name,stage,output,digest,detail})+'\n');
   fs.appendFileSync(path.join(d,'studio/run.log'),[at,name,stage,output,digest,JSON.stringify(detail)].join(' ')+'\n');
