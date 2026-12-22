@@ -10,7 +10,8 @@
 //   node scripts/tokens.mjs learn [--in <folder of videos>]   across videos: the usual cost per stage, the heavy stages, and how to cut them
 //   node scripts/tokens.mjs tips <project>                 one line for a new video: what the last ones cost and what to do about it
 //   node scripts/tokens.mjs waste <chat log .jsonl | project>   where one chat wasted tokens and time, worst first: the cache lost to an idle
-//        gap, an unchanged file read again, the same call repeated, failed calls, heavy tool output, each subagent's share, the cache hit rate
+//        gap, an unchanged file read again, the same call repeated, failed calls, heavy tool output, each subagent's share, the cache hit rate; and
+//        what was loaded before the first word and how much each tool put into the chat. Every hand-in says the one or two that stand out ("Where it went")
 //   node scripts/tokens.mjs trace <chat log .jsonl> [--out trace.md]   every tool call on one plain line (time, agent, tool, target, ok or FAILED),
 //        the files each agent wrote, and a fingerprint of the whole list (a changed or dropped line changes it)
 //   node scripts/tokens.mjs cap <project> <n | off>       the maker's token limit for this video; every hand-in says when it is passed
@@ -96,10 +97,10 @@ export function usage(file, fromLine = 0, piece) {
 const chars = c => typeof c === 'string' ? c.length : Array.isArray(c) ? c.reduce((n, x) => n + (typeof x?.text === 'string' ? x.text.length : 0), 0) : 0;
 // what a call was about, on one line: keys masked, and the maker's own words quoted in an approval (--maker-said) left out. The maker's messages themselves are never read here
 const target = (name, i = {}) => maskAll(String(i.file_path || i.path || i.command || i.pattern || i.url || i.query || i.description || i.prompt || '').replace(/(--maker-said[=\s]+)("(?:\\.|[^"\\])*"?|'[^']*'?|\S+)/g, '$1"..."').replace(/\s+/g, ' ')).slice(0, 80);
-function read(file) {
+function read(file, from = 0) {
   const replies = [], calls = [], byId = new Map(), seen = new Set(); let compact = false, n = 0;
-  n = eachLine(file, l => {
-    if (l.includes('"isCompactSummary":true')) compact = true;
+  n = eachLine(file, (l, i) => {
+    if (i < from) return; if (l.includes('"isCompactSummary":true')) compact = true;
     const as = l.includes('"type":"assistant"'), us = l.includes('"tool_result"');
     if (!as && !us) return;
     let j; try { j = JSON.parse(l); } catch { return; }
@@ -115,8 +116,8 @@ const subagentLogs = file => { const d = path.join(file.replace(/\.jsonl$/i, '')
 const HEAVY = 5000, WRITES = /^(Edit|Write|MultiEdit|NotebookEdit)$/;
 
 // where one chat wasted tokens, worst first. Every number is counted from the log's own lines; tokens of a tool result are its characters / 4.
-export function waste(file) {
-  const { replies, calls, lines } = read(file), findings = [], ttl = replies.some(r => r.hour) ? 60 : 5;
+export function waste(file, from = 0) { // from: only the lines after this one (a stage of a longer chat)
+  const { replies, calls, lines } = read(file, from), findings = [], ttl = replies.some(r => r.hour) ? 60 : 5;
   const inp = replies.reduce((n, r) => n + r.inp, 0), rd = replies.reduce((n, r) => n + r.read, 0), wr = replies.reduce((n, r) => n + r.write, 0), out = replies.reduce((n, r) => n + r.out, 0);
   // the cache lost: a reply that could reuse under half of the conversation before it, with no compaction in between
   let idle = { n: 0, tokens: 0, longest: 0 }, other = { n: 0, tokens: 0 };
@@ -135,7 +136,14 @@ export function waste(file) {
   const heavy = calls.filter(c => c.chars / 4 > HEAVY).sort((a, b) => b.chars - a.chars); if (heavy.length) findings.push({ kind: 'heavy', n: heavy.length, tokens: heavy.reduce((n, c) => n + Math.round(c.chars / 4), 0), what: `${heavy.length} tool result${heavy.length > 1 ? 's' : ''} over ${k(HEAVY)} tokens (largest: ${heavy[0].name} ${heavy[0].what}, ${k(Math.round(heavy[0].chars / 4))}); each is sent again with every later reply`, fix: 'send long output to a file and read its end; ask scripts for their summary' });
   findings.sort((a, b) => b.tokens - a.tokens);
   const ts = replies.map(r => r.ts).filter(Boolean), subagents = subagentLogs(file).map(f => { const u = usage(f); return { name: path.basename(f, '.jsonl'), fresh: u.fresh, turns: u.turns }; }).sort((a, b) => b.fresh - a.fresh);
-  return { lines, replies: replies.length, calls: calls.length, input: inp, read: rd, written: wr, out, hit: inp + rd + wr ? Math.round(100 * rd / (inp + rd + wr)) : 0, ttl, minutes: ts.length > 1 ? Math.round((ts[ts.length - 1] - ts[0]) / 60000) : 0, subagents, findings };
+  // what the chat was made of: loaded before the first word, and what each tool put into it (a result's tokens are its characters / 4)
+  const first = replies[0], start = first && !from ? first.inp + first.read + first.write : 0, by = {}; for (const c of calls) if (c.done) { const t = by[/^mcp__/.test(c.name) ? c.name.split('__').slice(0, 2).join('__') : c.name] ||= { tokens: 0, results: 0 }; t.tokens += Math.ceil(c.chars / 4); t.results++; }
+  return { start, tools: Object.entries(by).map(([name, t]) => ({ name, ...t })).sort((a, b) => b.tokens - a.tokens), lines, replies: replies.length, calls: calls.length, input: inp, read: rd, written: wr, out, hit: inp + rd + wr ? Math.round(100 * rd / (inp + rd + wr)) : 0, ttl, minutes: ts.length > 1 ? Math.round((ts[ts.length - 1] - ts[0]) / 60000) : 0, subagents, findings };
+}
+// one line for a hand-in: the one or two things that stood out in this stage, nothing when it was tidy
+export function whereLine(W, project = '.') {
+  const out = W.findings.filter(x => x.tokens >= 5000 || (x.kind === 'reread' && (x.n >= 2 || x.tokens >= 2000)) || (x.kind === 'repeat' && x.tokens >= 2000)).slice(0, 2);
+  return out.length ? `Where it went: ${out.map(x => `about ${k(x.tokens)} tokens, ${x.what}`).join('; ')}. Details: node scripts/tokens.mjs waste ${project}` : '';
 }
 // every tool call of the main chat and of each subagent on one plain line, the files each wrote, and a fingerprint of the list
 export function trace(file) {
@@ -238,7 +246,7 @@ if (cmd === 'log') {
   const p = load(d); if (!p.tokensMark || p.tokensMark.session !== id) { console.log(`No start mark in this chat, so nothing is counted (the chat may hold other work). Stages started with agents.mjs brief are counted by themselves.`); said(); process.exit(0); }
   const m = p.tokensMark.line;
   const t = usage(f, m), s = add(d, stage, t, { session: id, line: t.lines - 1 });
-  console.log(`${stage}: ${k(t.fresh)} new tokens and ${k(t.reread)} re-read over ${t.turns} replies${t.secs ? ` in ${Math.round(t.secs / 60)} min` : ''} (this stage so far: ${k(s.fresh)} new).`); const oc = overCap(load(d)); if (oc) console.log(oc); if (fs.statSync(f).size < 3e8) try { keep([f]); } catch {} // this chat's totals outlive its log
+  try { const w = whereLine(waste(f, m), rest[0] || '.'); if (w) console.log(w); } catch {} // what stood out in this stage, said by itself at every hand-in
   process.exit(0);
 }
 
@@ -313,6 +321,8 @@ if (cmd === 'waste' || cmd === 'trace') {
   const W = waste(f), wasted = W.findings.reduce((n, x) => n + x.tokens, 0), fresh = W.input + W.written + W.out;
   console.log(`Read all ${W.lines} lines of ${path.basename(f)}: ${W.replies} replies and ${W.calls} tool calls of the main chat over ${W.minutes} min${W.subagents.length ? `, and ${W.subagents.length} subagent log${W.subagents.length > 1 ? 's' : ''}` : ''}.`);
   console.log(`${k(fresh)} new tokens (${k(W.input)} input + ${k(W.written)} written to the cache + ${k(W.out)} output); ${k(W.read)} re-read from the cache. Cache hit rate ${W.hit}% (${k(W.read)} of ${k(W.input + W.read + W.written)} sent; the cache lives ${W.ttl} min).`);
+  if (W.start) console.log(`Before the first word: ${k(W.start)} tokens (the system text, the tool lists and every installed skill's description${W.start >= 40000 ? '; node scripts/upkeep.mjs skills lists the heavy ones never used' : ''}).`);
+  { const all = W.tools.reduce((n, t) => n + t.tokens, 0); if (all) console.log(`The tools put about ${k(all)} tokens into the chat: ${W.tools.slice(0, 6).map(t => `${t.name} ${k(t.tokens)} (${Math.round(100 * t.tokens / all)}%, ${t.results} result${t.results > 1 ? 's' : ''})`).join(', ')}.`); }
   if (W.subagents.length) console.log(`Subagents: ${k(W.subagents.reduce((n, s) => n + s.fresh, 0))} new tokens in ${W.subagents.length}; the heaviest: ${W.subagents.slice(0, 3).map(s => `${s.name} ${k(s.fresh)} over ${s.turns} replies`).join(', ')}.`);
   if (!W.findings.length) { console.log('Nothing stands out: no lost cache, repeated read, repeated call, failed call or heavy result.'); process.exit(0); }
   console.log(`\nWhere it went wrong, worst first (about ${k(wasted)} tokens, ${fresh ? Math.round(100 * wasted / fresh) : 0}% of the new ones; a result's tokens are its characters / 4):`);
@@ -409,6 +419,21 @@ if (MAIN && (o.test || cmd === 'test')) {
     fs.writeFileSync(pv, [JSON.stringify({ type: 'user', timestamp: at(0), message: { role: 'user', content: 'the door code is ' + words } }), ...[1, 2, 3].flatMap(i => [A('p' + i, i, U(0, 100), [['v' + i, 'Bash', { command: c }]]), R(i, 'v' + i, 'refused', true)])].join('\n') + '\n');
     const all = ['trace', 'waste', 'price', 'read'].map(x => spawnSync(process.execPath, [fileURLToPath(import.meta.url), x, pv], { encoding: 'utf8' })).map(q => q.stdout + q.stderr), wr = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'trace', pv, '--out', pf], { encoding: 'utf8' });
     ok('private words: trace, waste, price and read print none of the maker\'s message, nor the words quoted after --maker-said', all.every(t => t.length > 40 && !/walrus/.test(t)) && /--maker-said "\.\.\."/.test(all[0]) && wr.status === 0 && !/walrus/.test(fs.readFileSync(pf, 'utf8')));
+  }
+  { // what filled the chat, and the line a hand-in says by itself (the cases came with the other theme's own report, now one with this one)
+    const g = path.join(tmp, 'where.jsonl'), doc = 'y'.repeat(2000), u = (r, w) => ({ input_tokens: 5, cache_read_input_tokens: r, cache_creation_input_tokens: w, output_tokens: 20 }), res = (m, id, t) => R(m, id, [{ type: 'text', text: t }]);
+    fs.writeFileSync(g, [A('w1', 0, u(0, 30000), [['a1', 'Read', { file_path: 'guides/a.md' }]]), res(0, 'a1', doc), A('w2', 1, u(30000, 600), [['a2', 'Read', { file_path: 'guides/a.md' }]]), res(1, 'a2', doc),
+      A('w3', 2, u(30600, 600), [['a3', 'Bash', { command: 'ffprobe -show_frames film.mp4' }]]), res(2, 'a3', big), A('w3', 2, u(30600, 600), [['a4', 'Edit', { file_path: 'guides/b.md' }]]), res(2, 'a4', 'ok'),
+      A('w4', 3, u(31200, 10000), [['a5', 'Read', { file_path: 'guides/a.md' }], ['a6', 'Read', { file_path: 'guides/b.md' }]]), res(3, 'a5', doc), res(3, 'a6', doc),
+      A('w5', 30, u(0, 52000), [['a7', 'Edit', { file_path: 'guides/a.md' }]]), res(30, 'a7', 'ok'), A('w6', 31, u(52000, 300), [['a8', 'Read', { file_path: 'guides/a.md' }]]), res(31, 'a8', doc), 'not json', JSON.stringify({ type: 'cost-state', totalCostUSD: 1.25 })].join('\n'));
+    const V = waste(g), f2 = k => V.findings.find(x => x.kind === k);
+    ok('waste: what was loaded before the first word, and the tool that filled the chat', V.start === 30005 && V.tools[0].name === 'Bash' && V.tools[0].tokens === 10000 && /ffprobe/.test(f2('heavy').what) && V.replies === 6);
+    ok('waste: a file read three times unchanged; the read after its edit is a new read', f2('reread')?.n === 2 && f2('reread').tokens === 1000 && /a\.md/.test(f2('reread').what)); ok('waste: the pause past the cache', f2('idle')?.n === 1 && /27 min/.test(f2('idle').what));
+    ok('where it went: one line at a hand-in, only what stands out, and it names this report', /^Where it went: .*idle.*tokens\.mjs waste/.test(whereLine(V)) && whereLine(waste(clean)) === '');
+    ok('where it went: only this stage of a longer chat', !waste(g, 14).findings.some(x => x.kind === 'heavy') && waste(g, 14).start === 0);
+    const hp = path.join(tmp, 'handin'), hc = path.join(tmp, 'hc', 'projects', 'x'); fs.mkdirSync(hp); fs.mkdirSync(hc, { recursive: true }); fs.copyFileSync(g, path.join(hc, 'sess.jsonl')); fs.writeFileSync(pj(hp), JSON.stringify({ title: 'h', tokensMark: { session: 'sess', line: 0 } }));
+    const hq = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'log', hp, '--stage', 'make'], { encoding: 'utf8', env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(tmp, 'hc'), CLAUDE_CODE_SESSION_ID: 'sess', CODEX_THREAD_ID: '', ODYSSEUS_BRAIN: path.join(tmp, 'hb') } }); ok('where it went: said by itself when a stage is logged', hq.status === 0 && /^Where it went: /m.test(hq.stdout));
+    const H = await import('./hud.mjs'), w = m => H.cacheWord(H.cache(g, Date.parse(at(m)))); ok('status line: the cache clock while it is warm, cold after, silent with no log', w(33) === 'cache 3 min left' && /^cache gone/.test(w(45)) && H.cacheWord(H.cache(path.join(tmp, 'none.jsonl'))) === '');
   }
   { // a compacted chat starts its cache again: that is not a lost cache
     const cp = path.join(tmp, 'compact.jsonl'); fs.writeFileSync(cp, [A('z1', 0, U(0, 60000)), A('z2', 1, U(60000, 100)), JSON.stringify({ type: 'user', isCompactSummary: true, message: { content: 'summary' } }), A('z3', 2, U(0, 9000))].join('\n')); ok('waste: a compacted chat is not a lost cache', waste(cp).findings.length === 0);

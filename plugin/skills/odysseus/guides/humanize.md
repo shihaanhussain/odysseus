@@ -121,6 +121,7 @@ node scripts/humanize.mjs check - --kind reply < reply.txt  text from stdin
 node scripts/humanize.mjs list                              the 23 patterns
 node scripts/humanize.mjs kept old.txt new.txt [--removed "a name; a number"] [--cuts]   a rewrite kept every number, date and name
 node scripts/humanize.mjs compare old.txt new.txt --said changes.md   what the new version removed or softened, and which draft is cleaner
+ODYSSEUS_PLAIN=on                                           opt in: the plugin's Stop hook checks the agent's own last reply and sends it back once (off by default)
 ```
 
 `kept` is for a rewrite and for any new draft. It lists each number, date or name that is gone from the new text and each one that is new, and exits 2 until every cut is put back or named in `--removed` and every new one is taken out. With `--cuts` only what left is refused: a new one is listed and left to `facts.mjs --script`, which asks for its source. When the maker says yes to the script (at stop 1, the light gate, on the normal road, or at `agents.mjs gate script --approve`), the gate keeps a copy (`script.approved.txt`) and renews it at the next yes; the watchdog then runs `kept --cuts` on every later draft, with the cuts named one per line in `script.removed.txt`, so nothing the maker approved leaves in silence and a figure the maker asks to add goes through. It reads numbers and names only: a claim that was softened still needs a reader.

@@ -7,6 +7,7 @@ node scripts/ideas.mjs --angles "octopus intelligence"   # 16 ways into one topi
 node scripts/ideas.mjs --series "castles"                # repeatable formats for a topic or channel
 node scripts/ideas.mjs --outliers videos.csv             # videos that beat their channel's usual views, and what they share
 node scripts/ideas.mjs --formats videos.csv              # channels whose format works every time, judged by the worst video
+node scripts/ideas.mjs --spread "topic" --n 12 --kind hooks   # a step that pulls answers from the unlikely end, not twelve near-twins; then --spread-check list.txt (exit 2 on near-twins)
 node scripts/ideas.mjs --score ideas.txt --for shorts    # rank your list: clear, gap, specific, stakes, plus your own scores
 ```
 

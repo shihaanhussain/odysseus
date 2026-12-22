@@ -176,7 +176,7 @@ From scenario-labs/skills (MIT).
 - **Default lengths when the brief gives none:** an opening 10 s, a cutscene 12 s, a special-move clip 6 s.
 - **Check the model's limits before writing the shot.** MiniMax H3: 4 to 15 s; at most 9 reference pictures, 3 videos, 3 sound clips and 12 files in all, each video or sound clip 2 to 15 s. MiniMax Hailuo 2.3 through its API: 6 or 10 s at 768P, 6 s at 1080P, and no seed (a seed is accepted and ignored, so a retake is never the same). Local video models want both sides in multiples of 32 (864 × 480 at 24 fps is a common default).
 - **Tie each reference picture to a time:** "picture 1 is the frame at 0.00 s; picture 2 is the frame at 4.50 s", so the model treats them as keyframes, not loose mood.
-- **Cloud models cost per clip.** Quote first with `spend.mjs --check` and log with `--add`; free routes (a code or Blender camera, `guides/camera.md`) come first.
+- **Cloud models cost per clip.** Quote first with `spend.mjs --check` and log with `--add`; afterwards `spend.mjs --audit <chat log .jsonl>` lists every paid call that had no price check before it (exit 2); free routes (a code or Blender camera, `guides/camera.md`) come first.
 
 From GameFactory-3A (Apache-2.0), in our own words.
 

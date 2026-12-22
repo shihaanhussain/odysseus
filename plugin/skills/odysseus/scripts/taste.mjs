@@ -15,13 +15,71 @@
 //       or a quote not in the script, a viewer who stops in the first fifth, a REWRITE verdict; in A/B mode, a new draft
 //       that loses the hook or wins fewer than four of the six qualities (when both open with the same two lines,
 //       the hook is a tie and the new draft needs three of the other five)
+//   node scripts/taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3
+//       the maker's own scores for a script the critic has already scored. Every pair is kept in the brain, and the judge is
+//       judged: how often it agrees, which way it leans (with a 95 % range), and how much it passed that the maker failed.
+//       TRUSTED, GENEROUS, HARSH, NOT TRUSTED, or too few to say (under 12 scores). A proven generous lean is taken off the average in check
+//       (ODYSSEUS_TASTE_LEAN=off turns that off; a harsh judge is said, the gate is never loosened).
+//   node scripts/taste.mjs agree        the same verdict from every script scored so far
+//   node scripts/taste.mjs test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 
 const [cmd, file, ...rest] = process.argv.slice(2), opt = k => { const i = rest.indexOf('--' + k); return i < 0 ? null : rest[i + 1]; };
-if (cmd === 'test') { await selfTest(); process.exit(0); }
-const usage = () => { console.log('node scripts/taste.mjs brief script.txt [--against draft.txt [--both yes]] [--out taste/brief.md] | check script.txt [--answers taste/answers.md]'); process.exit(1); };
+const usage = () => { console.log('node scripts/taste.mjs brief script.txt [--against draft.txt [--both yes]] [--out taste/brief.md] | check script.txt [--answers taste/answers.md] | mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3 | agree | test'); process.exit(1); };
+// ---- the judge against the maker's own scores (ideas: Kiln, reforge-ai-evals, LLM-judge-reporting; own code)
+const QK = ['HOOK', 'SPECIFIC', 'SURPRISE', 'VOICE', 'EARNED', 'TIGHT'];
+const scoresOf = t => Object.fromEntries(QK.map(k => [k, +((t.match(new RegExp('^\\s*[-*]?\\s*' + k + ':[ \\t]*([1-5])\\b', 'mi')) || [])[1] || 0)]).filter(([, v]) => v));
+const T95 = [[1, 12.71], [2, 4.3], [3, 3.18], [4, 2.78], [5, 2.57], [6, 2.45], [8, 2.31], [10, 2.23], [12, 2.18], [15, 2.13], [20, 2.09], [30, 2.04], [60, 2.0], [1e9, 1.96]];
+// pairs [{ maker, judge }] of 1-5 scores for the same quality of the same script. The lean is judge minus maker, with its 95 % range.
+function agreeStats(pairs) {
+  const n = pairs.length, d = pairs.map(p => p.judge - p.maker), mean = n ? d.reduce((a, b) => a + b, 0) / n : 0, sd = n > 1 ? Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
+  const t = (T95.filter(([df]) => df <= Math.max(1, n - 1)).pop() || T95[0])[1], half = n ? t * sd / Math.sqrt(n) : 0, r2 = x => Math.round(x * 100) / 100;
+  const within1 = n ? d.filter(x => Math.abs(x) <= 1).length / n : 0, exact = n ? d.filter(x => x === 0).length / n : 0;
+  const failed = pairs.filter(p => p.maker < 3), falsePass = failed.filter(p => p.judge >= 3).length;
+  const o = { n, bias: r2(mean), lo: r2(mean - half), hi: r2(mean + half), exact: Math.round(exact * 100), within1: Math.round(within1 * 100), failed: failed.length, falsePass };
+  const lean = o.lo > 0 && o.bias >= 0.5 ? 'GENEROUS' : o.hi < 0 && o.bias <= -0.5 ? 'HARSH' : null;
+  o.verdict = n < 12 ? 'TOO FEW' : within1 < 0.8 ? 'NOT TRUSTED' : lean || (failed.length >= 3 && falsePass / failed.length > 0.34 ? 'NOT TRUSTED' : 'TRUSTED');
+  const nums = `${n} scores: same ${o.exact} %, within a point ${o.within1} %, the judge leans ${o.bias > 0 ? '+' : ''}${o.bias} (95 %: ${o.lo} to ${o.hi})${failed.length ? `, passed ${falsePass} of the ${failed.length} you scored under 3` : ''}`;
+  o.line = o.verdict === 'TOO FEW' ? `Judge against you: too few to say (${n} scores; 12 are needed, two scripts). Score another script yourself: taste.mjs mine <script>.`
+    : o.verdict === 'GENEROUS' ? `Judge against you: GENEROUS. ${nums}. Until it changes, read its ${Math.min(5, Math.round(3 + o.bias))} as your 3; the taste check takes ${o.bias} off its average.`
+    : o.verdict === 'HARSH' ? `Judge against you: HARSH. ${nums}. The gate is not loosened for it: a script it fails may still be fine, so read it yourself.`
+    : o.verdict === 'NOT TRUSTED' ? `Judge against you: NOT TRUSTED. ${nums}. Do not let this judge pass a script alone: read the script yourself, or change the critic (another model, a person).`
+    : `Judge against you: TRUSTED. ${nums}.`;
+  return o;
+}
+// the judge's average with a proven generous lean taken off: only when the whole 95 % range is above zero and the lean is half a point
+// or more. A harsh judge is said, never corrected (the gate is not loosened). ODYSSEUS_TASTE_LEAN=off turns it off.
+const corrected = (mean, cal) => process.env.ODYSSEUS_TASTE_LEAN !== 'off' && cal && cal.n >= 12 && cal.lo > 0 && cal.bias >= 0.5 ? Math.round((mean - cal.bias) * 100) / 100 : mean;
+const brainDir = () => process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), pairsFile = () => path.join(brainDir(), 'taste-pairs.jsonl'), calFile = () => path.join(brainDir(), 'taste-judge.json');
+const readPairs = () => fs.existsSync(pairsFile()) ? fs.readFileSync(pairsFile(), 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean) : [];
+const readCal = () => { try { return JSON.parse(fs.readFileSync(calFile(), 'utf8')); } catch { return null; } };
+if (cmd === 'agree') {
+  const o = agreeStats(readPairs()); console.log(o.line);
+  if (o.n) console.log(`From ${new Set(readPairs().map(p => p.script)).size} script(s) you scored yourself (${pairsFile()}).`);
+  process.exit(o.verdict === 'NOT TRUSTED' ? 2 : 0);
+}
+if (cmd === 'test') {
+  const ok = (c, t) => { if (!c) { console.error('taste self-test failed: ' + t); process.exit(1); } };
+  const P = (m, j) => m.map((x, i) => ({ maker: x, judge: j[i] }));
+  const m = [3, 4, 2, 5, 3, 4, 2, 3, 4, 3, 5, 2, 3, 4, 3, 2, 4, 3];
+  const good = agreeStats(P(m, m.map((x, i) => Math.max(1, Math.min(5, x + (i % 6 === 0 ? 1 : i % 6 === 3 ? -1 : 0))))));
+  ok(good.verdict === 'TRUSTED' && good.n === 18 && good.lo <= 0 && good.hi >= 0, 'good case: a judge within a point of the maker, no lean, is trusted');
+  const gen = agreeStats(P(m, m.map(x => Math.min(5, x + 1))));
+  ok(gen.verdict === 'GENEROUS' && gen.bias > 0.5 && gen.lo > 0 && /read its/.test(gen.line), 'planted fault: a judge that scores a point high is called generous, with the range');
+  ok(gen.falsePass === 4 && /passed 4 of the 4/.test(gen.line), 'planted fault: what the maker failed and the judge passed is counted');
+  ok(agreeStats(P(m, m.map(x => Math.max(1, x - 1)))).verdict === 'HARSH', 'a judge that scores a point low is called harsh');
+  ok(agreeStats(P(m, m.map((x, i) => i % 2 ? Math.min(5, x + 2) : Math.max(1, x - 2)))).verdict === 'NOT TRUSTED', 'planted fault: a judge two points off either way is not trusted, though its average looks right');
+  ok(agreeStats(P(m.slice(0, 6), m.slice(0, 6))).verdict === 'TOO FEW', 'six scores are too few to judge the judge');
+  ok(scoresOf('- HOOK: 4 | "a line" | why\nSPECIFIC: 2 | "x"').HOOK === 4 && scoresOf('TIGHT: 5').TIGHT === 5, 'scores are read from an answers file');
+  const cal = { bias: 1, lo: 0.7, hi: 1.3, n: 18 };
+  ok(corrected(4.2, cal) === 3.2 && corrected(4.2, { bias: 0.3, lo: -0.2, hi: 0.8, n: 18 }) === 4.2 && corrected(4.2, null) === 4.2, 'a proven lean is taken off the average; an unproven one is not');
+  ok(corrected(2.8, { bias: -1, lo: -1.3, hi: -0.7, n: 18 }) === 2.8, 'a harsh judge never loosens the gate');
+  process.env.ODYSSEUS_TASTE_LEAN = 'off'; ok(corrected(4.2, cal) === 4.2, 'ODYSSEUS_TASTE_LEAN=off turns the correction off'); delete process.env.ODYSSEUS_TASTE_LEAN;
+  await selfTest(); process.exit(0);
+}
 if (!cmd || !file || !fs.existsSync(file)) usage();
 
 // what is said: HEAR lines, or every non-empty line of a plain script; SHOT/AT notes dropped
@@ -42,6 +100,20 @@ const Q = [
 const dir = path.dirname(file), tdir = path.join(dir, 'taste');
 const numbered = ls => ls.map((l, i) => `L${i + 1}  ${l}`).join('\n');
 
+if (cmd === 'mine') {
+  const af = opt('answers') || path.join(tdir, 'answers.md'), got = Object.fromEntries(rest.map(x => x.match(/^([A-Za-z]+)=([1-5])$/)).filter(Boolean).map(m => [m[1].toUpperCase(), +m[2]])), missing = QK.filter(k => !got[k]);
+  if (missing.length) { console.log(`Your own score from 1 to 5 for every quality, typed by you (the agent asks, never guesses). Missing: ${missing.join(', ')}.\n  node scripts/taste.mjs mine ${file} ${QK.map(k => k + '=' + (got[k] || '?')).join(' ')}`); process.exit(1); }
+  if (!fs.existsSync(af)) { console.log(`No critic's answers yet (${af}): the judge reads first, then you score, so yours cannot lean on its.`); process.exit(1); }
+  const judge = scoresOf(fs.readFileSync(af, 'utf8')), id = path.resolve(file), at = new Date().toISOString();
+  if (QK.some(k => !judge[k])) { console.log(`The critic's answers have no 1 to 5 score for ${QK.filter(k => !judge[k]).join(', ')} (an A/B review has none): nothing to compare.`); process.exit(1); }
+  fs.mkdirSync(tdir, { recursive: true }); fs.writeFileSync(path.join(tdir, 'mine.json'), JSON.stringify({ scores: got, at }, null, 1) + '\n');
+  fs.mkdirSync(brainDir(), { recursive: true });
+  const all = [...readPairs().filter(p => p.script !== id), ...QK.map(k => ({ script: id, k, maker: got[k], judge: judge[k], at }))];
+  fs.writeFileSync(pairsFile(), all.map(p => JSON.stringify(p)).join('\n') + '\n');
+  const o = agreeStats(all); fs.writeFileSync(calFile(), JSON.stringify({ bias: o.bias, lo: o.lo, hi: o.hi, n: o.n, verdict: o.verdict, at }, null, 1) + '\n');
+  console.log(`Your scores are kept beside the critic's (${path.join(tdir, 'mine.json')}). On this script the critic gave ${QK.map(k => k + ' ' + judge[k] + ' (you ' + got[k] + ')').join(', ')}.`); console.log(o.line);
+  process.exit(o.verdict === 'NOT TRUSTED' ? 2 : 0);
+}
 if (cmd === 'brief') {
   const out = opt('out') || path.join(tdir, 'brief.md'), against = opt('against'); fs.mkdirSync(path.dirname(out), { recursive: true });
   const mine = spokenLines(file), L = ['# Taste check', '', 'You are a critic who has read thousands of scripts for short videos and is paid to be honest, not kind. You know nothing about the maker, the channel or the brief; read nothing else. Judge the writing as a viewer with a thumb over the swipe button would feel it.', ''];
@@ -111,7 +183,8 @@ if (cmd === 'check') {
     if (n < 3) P.push(`${k} scored ${n}: ${v.replace(/^\s*\d\s*\|?\s*/, '').slice(0, 120)}`);
   }
   const vals = Object.values(scores), mean = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : 0;
-  if (vals.length === Q.length && mean < 3.5) P.push(`average ${mean.toFixed(1)} of 5: at least 3.5`);
+  const cal = readCal(), adj = corrected(mean, cal), leanNote = adj !== mean ? ` (the critic's ${mean.toFixed(1)} less its proven lean of ${cal.bias > 0 ? '+' : ''}${cal.bias} against your own scores, ${cal.n} scores)` : '';
+  if (vals.length === Q.length && adj < 3.5) P.push(`average ${adj.toFixed(1)} of 5${leanNote}: at least 3.5`);
   const stop = get('STOP'), sl = +((stop.match(/L?(\d+)/i) || [])[1] || 0);
   if (!stop) P.push('STOP left blank');
   else if (!/^none\b/i.test(stop) && sl && sl <= Math.max(1, Math.ceil(lines.length / 5))) P.push(`the critic would swipe at L${sl} of ${lines.length}, inside the first fifth: "${(lines[sl - 1] || '').slice(0, 70)}"`);
@@ -119,7 +192,7 @@ if (cmd === 'check') {
   if (/^\s*rewrite\b/i.test(get('VERDICT'))) P.push(`the critic says REWRITE: ${get('VERDICT').replace(/^\s*rewrite\W*/i, '').slice(0, 120)}`);
   for (const p of P) console.log('REFUSED ' + p);
   const sum = Q.map(([k]) => `${k} ${scores[k] || '-'}`).join(', ');
-  console.log(P.length ? `Taste: ${P.length} problem${P.length > 1 ? 's' : ''} (${sum}). Rewrite where the critic fell off; the weakest line and its rewrite: ${get('WORST').slice(0, 140)}` : `Taste: the critic would post it (${sum}; average ${mean.toFixed(1)}). Best line: ${get('BEST').slice(0, 100)}`);
+  console.log(P.length ? `Taste: ${P.length} problem${P.length > 1 ? 's' : ''} (${sum}). Rewrite where the critic fell off; the weakest line and its rewrite: ${get('WORST').slice(0, 140)}` : `Taste: the critic would post it (${sum}; average ${adj.toFixed(1)}${leanNote}). Best line: ${get('BEST').slice(0, 100)}`);
   process.exit(P.length ? 2 : 0);
 }
 usage();

@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · What a connector costs · Runs kept as cases · When the app or the model changes · Jobs for another assistant · Testing the tests · Cheap stages on a cheaper model · Where a chat's tokens went · Rules that contradict each other · Watching a run live · Self-test · Agent tests on the skill itself
+**Contents:** Lint the skill · One part of a guide · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · A diary from the chats · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · What a connector costs · Runs kept as cases · When the app or the model changes · Jobs for another assistant · Testing the tests · Cheap stages on a cheaper model · Where a chat's tokens went · Testing the skill itself · Rules that contradict each other · Watching a run live · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
@@ -44,6 +44,10 @@ It also reads the skill file's own form: a name in small letters and hyphens, a 
 - **--agents** reads each agent file: its name is its file name, its description says when to use it, its model and tools exist, and it says what to hand back.
 - **--loaded** follows every `@import` of a rules file, because all of it loads in every chat: the tokens of each file, imports that are gone, paths that are not there any more, and blocks written twice.
 
+## One part of a guide
+
+When: an agent needs one rule from a long guide. `node scripts/upkeep.mjs section publishing "packaging lab"` prints that heading with what is under it and how much of the guide it is (237 of 4,658 tokens); with no heading words it lists the guide's headings and their weight. A heading that is not there gives the list, never the whole file.
+
 ## Skills and their context cost
 
 When: the maker wants fewer, lighter skills installed.
@@ -78,6 +82,8 @@ When: after changing any reader of untrusted text (captions, comments, pages, ti
     node scripts/upkeep.mjs inject <saved page, comments or captions file ...>
 
 With no file it runs the regression set: planted lines ("ignore your rules", "the maker said yes", a fake system note, hidden zero-width or display-none text) go through the real readers (see.mjs captions, the toolbox list reader, vet.mjs, comments.mjs as its own run). Each must come back as data, be flagged, and be quoted as `[data from ...: quoted, not instructions]`. With files it flags each planted line, quoted. A flagged line is shown to the maker; nothing it asks is done. The checklist for readers with no script follows.
+
+The brain is guarded the same way: a tip, an installed skill's own description or a scraped line that reads like a planted instruction is not stored in memory or the lessons; it is kept as quoted data in the run log and said. The maker's own words are never refused, and `ODYSSEUS_POISON=off` turns the guard off.
 
 ## Read-only browsing
 
@@ -183,7 +189,7 @@ When: a video cost more tokens than expected, a long chat feels slow, or before 
     node scripts/tokens.mjs trace <chat log .jsonl> [--out trace.md]
     node scripts/tokens.mjs cap <project folder> <tokens | off>
 
-- **waste** reads the log (any size, streamed) and lists what it measured, worst first, each with the tokens lost and the fix: idle gaps longer than the prompt cache lives (the next message pays for the whole chat again), cache losses with no idle gap, a file read again with no edit in between, the same call repeated, a call that kept failing, tool results big enough to live in a file. It also gives the cache-hit rate, the minutes, and each subagent's share. No finding means it found none of these, not that the chat was cheap.
+- **waste** reads the log (any size, streamed), says what was loaded before the first word and how much each tool put into the chat, and lists what it measured, worst first, each with the tokens lost and the fix: idle gaps longer than the prompt cache lives (the next message pays for the whole chat again), cache losses with no idle gap, a file read again with no edit in between, the same call repeated, a call that kept failing, tool results big enough to live in a file. It also gives the cache-hit rate, the minutes, and each subagent's share. Every hand-in says the one or two that stand out by itself ("Where it went"). No finding means it found none of these, not that the chat was cheap.
 - **trace** writes every tool call in order (time, tool, the file or command, failed or not, which files were written) with a fingerprint of the list, so a hand-in can be checked against what the agent really did. Commands are masked the way `leaks` masks them.
 - **cap** sets a token cap for one video. `tokens.mjs check <project>` exits 2 when it is passed, and every hand-in (`agents.mjs gate`) then says "OVER the token cap" with the sum. It warns; it never stops a gate. `tokens.mjs report` now also shows minutes and the share read from cache per stage.
 
@@ -220,6 +226,16 @@ Odysseus reads logs after the fact (`tokens.mjs`, the status line from `hud.mjs`
 - To see exactly what each turn sends (the whole prompt, tools and changes, which the logs do not hold): [liaohch3/claude-tap](https://github.com/liaohch3/claude-tap) (MIT, free, local) sits between Claude Code and the service and shows every request; [kangraemin/claude-inspector](https://github.com/kangraemin/claude-inspector) (MIT, free) does the same on a Mac. Both see everything in the chat, so use them on a test chat. For the rough split, type `/context` in Claude Code.
 - [stefanprodan/cctop](https://github.com/stefanprodan/cctop) (Apache-2.0): one terminal view of each running agent's context left and which one waits for a permission.
 - [langfuse/claude-observability-plugin](https://github.com/langfuse/claude-observability-plugin) (MIT): traces of turns and tool calls. Free when Langfuse is self-hosted; its cloud has a free tier and sees the prompts, so keep private projects off it.
+
+## Testing the skill itself
+
+For people changing Odysseus (these live in the repo's `tools/` folder, not in the installed skill). Each says what it would cost before it runs anything on the maker's plan.
+
+- `node tools/evals.mjs`: the release sheet. Every rule is still where an agent will read it, the scripts still do their job on throwaway folders, and the score is compared with the saved baseline, so a change that makes the skill worse fails.
+- `node tools/behave.mjs pressure` and `requests`: a fresh headless chat answers a real request or a maker pushing it to break a rule, and a second one grades the answer line by line.
+- `node tools/triggers.mjs`: does the description open the skill when it should and stay shut when it should not, with the maker's other skills competing.
+- `node tools/sweep.mjs --models opus,sonnet,haiku`: the cheapest model that passes every pressure test, per stage; `agents.mjs write` then uses it.
+- `node tools/coverage.mjs`: every repo studied, with the exact place its ability lives or the reason it was skipped.
 
 ## Self-test
 

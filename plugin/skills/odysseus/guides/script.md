@@ -572,6 +572,8 @@ For a rewrite, judge the new draft against the old one blind: `taste.mjs brief s
 
 Readers favour one side of a pair whatever is in it. `--both yes` writes a second brief with the two scripts swapped, for a second fresh critic, and a quality counts as won only when the new draft wins it both ways round. Use it when the choice matters: the pilot, a paid ad, a script that was close the first time.
 
+Is the critic any good? After it has scored a script, the maker scores the same six themselves: `taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3`. From 12 scores on it says how often the critic agrees, which way it leans with a 95 % range, and how much it passed that the maker failed: TRUSTED, GENEROUS, HARSH or NOT TRUSTED (`taste.mjs agree` repeats it). A proven generous lean is taken off the average in the check (`ODYSSEUS_TASTE_LEAN=off` turns that off); a harsh critic is said, the gate is never loosened.
+
 ### Check it against a writer
 
 Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:

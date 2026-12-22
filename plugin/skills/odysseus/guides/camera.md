@@ -6,6 +6,8 @@ Where the camera stands, how close it is, which lens it wears and whether it mov
 node scripts/camera.mjs --pick tension          # a camera recipe for a feeling or a job (size, angle, lens, move, rig, why)
 node scripts/camera.mjs --pick list             # every feeling and job it knows
 node scripts/camera.mjs --say "MCU, low, slow push in, 35mm"   # shorthand turned into a plain sentence for a video model
+node scripts/camera.mjs --route "door @ 15,90 | nose @ 38,62 | tails @ 85,10" --seconds 10   # a one-take flight as a numbered map (reference picture) plus the timed prompt
+node scripts/camera.mjs --layout "hero @ 10,30,80,40 | title @ 5,74,90,10" --shape 9:16     # where things sit in the frame, checked against the app's covered areas, as a guide picture plus prompt
 node scripts/camera.mjs --check script.txt      # camera grammar of a board script: jump cuts, fighting moves, too much motion
 node scripts/camera.mjs --card                  # a camera card to fill in for each scene
 node scripts/camera.mjs --shot list             # signature shots (dolly zoom, bullet time, whip pan...): the full recipe with --shot <name>

@@ -22,6 +22,9 @@ Chats are told apart by `--holder`, then `ODYSSEUS_HOLDER`, then the chat's sess
 node scripts/guard.mjs lease list <project>
 node scripts/guard.mjs lease take <project> <name> [--ttl 2h] [--holder <id>]
 node scripts/guard.mjs lease release <project> <name> [--force]   # --force only when the holder is surely gone
+node scripts/guard.mjs split <project> make --items "shot01,shot02,..." --lanes 3 [--needs "shot05:shot04"]   # one stage shared out: a lease and a folder per lane
+node scripts/guard.mjs lanes <project> make     # who holds each lane, what is handed in, what is left
+node scripts/guard.mjs join <project> make      # refuses while a lane is held, a thing is missing or a file would be written over; then copies, deletes nothing
 ```
 
 `--force` on a brief takes a live lease over; it is logged like any takeover. Use it only when the other chat is closed.

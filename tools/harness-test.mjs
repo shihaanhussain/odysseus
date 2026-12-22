@@ -1533,6 +1533,11 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   // the replay: past commands, how many would have asked
   fs.writeFileSync(path.join(G, 'past.txt'), 'git status\nrm -rf node_modules\nnpm test\ngit reset --hard HEAD~1\nls\n');
   run('guard: replay counts what it would have asked about', /5 commands: 2 would ask/, S('toolguard.mjs'), '--replay', path.join(G, 'past.txt'));
+  // installs and key files: asked about, by a command or the Read tool; an example file and a project's own npm install pass
+  run('guard: installs, look-alike names and key-file reads ask; example files and ordinary runs pass (self-test)', /toolguard self-test: ok/, S('toolguard.mjs'), 'test');
+  T('guard: the Read tool on a .env asks, on an ordinary file stays quiet', () => asks(hook({ tool_name: 'Read', tool_input: { file_path: path.join(G, '.env') } }), /holds keys/) && quiet(hook({ tool_name: 'Read', tool_input: { file_path: path.join(G, 'brief.md') } })));
+  T('guard: pip install asks, naming the package', () => asks(hook({ tool_name: 'Bash', tool_input: { command: 'pip install whisperx' } }), /installs software \(whisperx\)/));
+  T('guard: the hook is wired to the Read tool too', () => { const h = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (h.hooks.PreToolUse || []).some(e => /\bRead\b/.test(e.matcher || '') && /Bash/.test(e.matcher || '')) });
   // the plugin ships the hook
   T('guard: the plugin\'s hooks.json runs toolguard.mjs before tools', () => { const h = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (h.hooks.PreToolUse || []).some(e => e.hooks.some(x => /guard\.mjs/.test(x.command))) });
 }
@@ -1810,6 +1815,10 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   run('vet: a tidy skill passes', /no danger found/i, S('vet.mjs'), ok1);
   refuse('vet: a repo on the never-use list is refused by name, with its reason', /never use[\s\S]*account/i, S('vet.mjs'), 'decolua/9router');
   refuse('vet: a never-use repo given as a link is refused too', /never use/i, S('vet.mjs'), 'https://github.com/guillaumemeyer/watermarks-remover');
+  run('vet: hidden characters, config risks, shell from input, keys masked, file cap (self-test)', /vet self-test: ok/, S('vet.mjs'), 'test');
+  run('toolbox: every scanned skill is vetted once and a risky one carries CHECK FIRST (self-test)', /toolbox self-test: ok/, S('toolbox.mjs'), 'test');
+  run('tokens: why finds repeat reads, the biggest result and cold-cache pauses; hud shows the cache (self-test)', /tokens\.mjs: all checks pass/, S('tokens.mjs'), '--test');
+  run('footage: best frames skip blurred and shaken seconds (self-test)', /footage self-test: ok/, S('footage.mjs'), 'test');
   run('toolbox: a tip pointing at a never-use repo says so', /never use/i, S('toolbox.mjs'), 'tip', 'https://github.com/Wei-Shaw/sub2api');
   { let n = []; try { n = JSON.parse(fs.readFileSync(S('never.json'), 'utf8')).repos } catch {} const ok = n.length >= 9 && n.every(r => r.repo && r.why && r.why.length > 15); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ` vet: the never-use list holds every deal breaker with its reason (${n.length})`); }
 }
@@ -3972,6 +3981,16 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
   q = read([w('bronzearrivesNDS', 0.4)]); T('ocr: joined junk is still refused', () => q.code === 2 && /bronzearrivesnds/.test(q.t));
 }
 run('ads: brand off a public page, sign-ins refused, stock-list ads, one-change variants, public Ad Library, two-order bracket, consent gate', /ads self-test: ok/, S('ads.mjs'), 'test');
+run('score keep: a fix is kept only when a number moved, a changed threshold is refused, three tries with no gain stop', /score self-test: ok/, S('score.mjs'), 'test');
+run('taste agree: the critic against the maker, a proven generous lean tightens the gate, a harsh one never loosens it', /taste self-test: ok/, S('taste.mjs'), 'test');
+run('notes page: marks on the frame are cleaned, drawn on the picture and kept with the note', /notes self-test: ok/, S('notes.mjs'), 'test');
+run('coldread panel: five viewers, shuffled order, a split vote, a missing viewer and copied answers refused, a misleading option cannot win', /coldread self-test: ok/, S('coldread.mjs'), 'test');
+run('brain: memory, lessons, and a planted instruction from outside is not stored while the maker\'s words are', /brain self-test: ok/, S('brain.mjs'), 'test');
+run('spend: caps, price memory, and the next steps after a failed paid step', /spend self-test: ok/, S('spend.mjs'), 'test');
+run('art: a photo as triangles and as dots; a dark photo is drawn light on dark', /art self-test: ok/, S('art.mjs'), 'test');
+run('finish: the worn tape look runs a one-wire signal, keeps the size, the frames and the sound', /finish self-test: ok/, S('finish.mjs'), 'test');
+run('ideas: a spread of answers from the unlikely end, near-twins and likely-only lists refused', /ideas self-test: ok/, S('ideas.mjs'), 'test');
+run('thumb: the font sheet, and a QR code a real decoder reads back, with a picture in it', /thumb self-test: ok/, S('thumb.mjs'), 'test');
 run('adspend: cut, tired, keep from an export, a real winner or not, a dry-run plan, no network in the code', /adspend self-test: ok/, S('adspend.mjs'), 'test');
 run('adsets: main picture on white checked, listing set, carousel cards, app-store slots, a screenshot in a drawn phone', /adsets self-test: ok/, S('adsets.mjs'), 'test');
 if (!spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-version']).error) { // job 62, round 2 (idea: quentin-pla/phone-mockup-studio): a real capture set in a drawn phone, by the command a maker types
