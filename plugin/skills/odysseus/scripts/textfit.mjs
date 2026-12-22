@@ -31,18 +31,23 @@ const lum=c=>{const v=c.map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055
 const all=document.createElement('style');all.textContent='*{pointer-events:auto!important}';
 const odd=s=>s.filter!=='none'||s.mixBlendMode!=='normal'||(s.backdropFilter||'none')!=='none'||s.backgroundClip==='text';
 const fake=p=>['::before','::after'].some(k=>{const s=getComputedStyle(p,k);return s.content!=='none'&&s.content!=='normal'&&(s.backgroundImage!=='none'||(rgb(s.backgroundColor)||[0,0,0,1])[3]>0)});
-const fade=p=>{let o=1;for(;p&&p!==document.documentElement;p=p.parentElement)o*=+getComputedStyle(p).opacity;return o};
+const fade=(p,e)=>{let o=1;for(;p&&p!==document.documentElement&&!(e&&p.contains(e));p=p.parentElement)o*=+getComputedStyle(p).opacity;return o};
 const paint=(p,e)=>{const s=getComputedStyle(p);if(/^(CANVAS|IMG|VIDEO|PICTURE|OBJECT|EMBED|IFRAME)$/i.test(p.tagName)||s.backgroundImage!=='none'||odd(s)||fake(p))return null;
-if(p instanceof SVGElement){if(!p.contains(e))return null;if(p.tagName.toLowerCase()!=='svg')return[0,0,0,0]}const c=rgb(s.backgroundColor);return c?[c[0],c[1],c[2],c[3]*fade(p)]:null};
+if(p instanceof SVGElement){if(!p.contains(e))return null;if(p.tagName.toLowerCase()!=='svg')return[0,0,0,0,0]}const c=rgb(s.backgroundColor);return c?[c[0],c[1],c[2],c[3]*fade(p),c[3]*fade(p,e)]:null};
 // the page's own colour (CSS: the root's background, or the body's when the root has none, is painted over the whole page whatever size that element is)
 const page=()=>{const R=document.documentElement,B=document.body,r=getComputedStyle(R),none=s=>s.backgroundImage==='none'&&!(rgb(s.backgroundColor)||[0,0,0,1])[3],src=!none(r)||!B?R:B,s=getComputedStyle(src);
 if(s.backgroundImage!=='none'||odd(r)||fake(R)||(B&&(odd(getComputedStyle(B))||fake(B))))return{src,col:null};const c=rgb(s.backgroundColor);return{src,col:c?c.slice(0,3).map(v=>v*c[3]+255*(1-c[3])):null}};
 const behind=(e,b)=>{const x=b.left+b.width/2,y=b.top+b.height/2;if(x<0||y<0||x>=W||y>=H)return null;const all=document.elementsFromPoint(x,y),own=p=>p===e||e.contains(p),at=all.findIndex(own);if(at<0)return null;
 for(const p of all.slice(0,at)){const c=paint(p,e);if(!c||c[3]>0)return null}
-const pg=page();let col=[0,0,0],left=1;for(const p of all.slice(at)){if(own(p)||p===document.documentElement||p===pg.src)continue;const c=paint(p,e);if(!c)return null;const a=c[3]*left;col=col.map((v,i)=>v+c[i]*a);left*=1-c[3];if(left<.01)break}
-if(left<.01)return col;return pg.col?col.map((v,i)=>v+pg.col[i]*left):null};
+// the element's own background counts; a child counts only when it is painted behind the words (it comes after them in the list)
+const pg=page(),mine=paint(e,e),lay=[];let past=false,open=1;
+for(const p of all.slice(at)){if(p===e)past=true;else if(e.contains(p)&&!past)continue;if(p===document.documentElement||p===pg.src)continue;
+const c=paint(p,e);if(!c||(p!==e&&e.contains(p)&&c[3]>0&&(!mine||mine[3]>0)))return null;lay.push(c);open*=1-c[3];if(open<.01)break}
+// k 3: as seen on screen; k 4: as it lies under the words inside their own faded group (a chip and its words fade together)
+const mix=k=>{let col=[0,0,0],left=1;for(const c of lay){const a=c[k]*left;col=col.map((v,i)=>v+c[i]*a);left*=1-c[k];if(left<.01)return col}return pg.col?col.map((v,i)=>v+pg.col[i]*left):null};
+const seen=mix(3),under=mix(4);return seen&&under?{seen,under}:null};
 const ratio=(e,b,o)=>{const s=getComputedStyle(e),svg=e instanceof SVGElement,f=rgb(svg?s.fill:s.webkitTextFillColor||s.color);if(!f||f[3]<.5||odd(s)||fake(e)||s.textShadow!=='none'||parseFloat(s.webkitTextStrokeWidth)>0||(svg&&s.stroke!=='none'))return null;
-const bg=behind(e,b);if(!bg)return null;const a=f[3]*o,fg=bg.map((v,i)=>v*(1-a)+f[i]*a),l1=lum(fg),l2=lum(bg);return Math.round((Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)*100)/100};
+const g=behind(e,b);if(!g)return null;const bg=g.seen,a=f[3]*o,fg=bg.map((v,i)=>Math.min(255,Math.max(0,v+(f[i]-g.under[i])*a))),l1=lum(fg),l2=lum(bg);return Math.round((Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)*100)/100};
 document.head.appendChild(all);
 for(const e of document.querySelectorAll('body *')){if(/^(SCRIPT|STYLE|NOSCRIPT|TITLE|CANVAS)$/i.test(e.tagName)||(skip&&e.closest(skip)))continue;
 const own=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());if(!own.length)continue;const text=own.map(n=>n.textContent.trim()).join(' ').replace(/\\s+/g,' ');
@@ -115,6 +120,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       { const r = await night('html,body{height:100%}body{margin:0;background:rgba(0,0,0,.5)}'); ok(!r.bad.length && !r.unmeasured, 'a half see-through body colour is laid over white once, not twice: ' + JSON.stringify(r.bad)); }
       { const r = await night('body{margin:0;background:#000 linear-gradient(#000,#fff)}'); ok(!r.bad.length && r.unmeasured === 2, 'a gradient on the page is not measured, never guessed: ' + JSON.stringify(r.bad) + ' not measured ' + r.unmeasured); }
       { const r = await night('html{background:#fff}body{margin:0;background:#000}'); ok(/^White on the page 1\.0 to 1/.test(lows(r)) && r.bad.length === 1, 'a 0 px body under a white html paints nothing: white words are refused there: ' + JSON.stringify(r.bad)); }
+      // words on their own background: a label, chip, button or lower third that carries its colour itself, on a light page and on a dark one
+      { const r = await night('html,body{height:100%}body{margin:0;background:#fff}', '<div style="left:20px;top:5px;background:#111;color:#fff">Dark chip</div><button style="position:absolute;left:20px;top:60px;font-size:30px;background:#2563eb;color:#fff">Blue button</button><p style="position:absolute;left:20px;top:95px;font-size:30px"><span style="background:#111;color:#fff">Inline chip</span></p><div style="left:20px;top:180px;background:#111;color:#fff;opacity:.6">Faded chip</div><div style="left:20px;top:240px;color:#fff">Card inside<i style="position:absolute;inset:0;background:#111;z-index:-1"></i></div><div style="left:20px;top:300px;color:#111">Marked <mark style="background:#111;color:#fff">word in it</mark> end</div><div style="left:330px;top:5px;background:#111;color:#fff;background-image:linear-gradient(#111,#222)">Gradient chip</div><div style="left:330px;top:80px;height:0;background:#111;color:#fff">Flat box</div>');
+        ok(r.texts === 9 && r.unmeasured === 2 && !r.bad.length, 'white words on their own dark chip, button, inline chip, faded chip or inner card pass on a white page, a gradient chip and a chip whose box is 0 px tall are not measured: ' + JSON.stringify(r)); }
+      { const r = await night('html,body{height:100%}body{margin:0;background:#000}', '<div style="left:20px;top:20px;background:#ff0;color:#fff">White on yellow</div><div style="left:20px;top:120px;background:#ff0;color:#111">Black on yellow</div>');
+        ok(r.bad.length === 1 && /^White on yellow 1\.0 to 1/.test(lows(r)) && !r.unmeasured, 'white words on their own yellow chip over a black page are refused, black ones pass: ' + JSON.stringify(r)); }
       fs.rmSync(d, { recursive: true, force: true });
     }
     if (!process.exitCode) console.log('ok'); process.exit();

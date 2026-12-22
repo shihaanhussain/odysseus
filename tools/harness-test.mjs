@@ -269,6 +269,10 @@ run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12'
   fs.writeFileSync(path.join(root, 'murk.html'), fs.readFileSync(path.join(root, 'night.html'), 'utf8').replace('color:#fff', 'color:#333'));
   run('render: white words on a dark body with only absolutely placed children pass', /Text contrast \(textfit\.mjs\): 1 text read, 0 low, 0 not measured[\s\S]*wrote night\.mp4/, S('render.mjs'), 'night.html', 'night.mp4', '--fps', '6', '--shape', '640x360');
   refuse('render: dark grey words on that dark body stop the film', /low contrast: "White on black body" \(1\.[0-9] to 1/, S('render.mjs'), 'murk.html', 'murk.mp4', '--fps', '6', '--shape', '640x360');
+  const chip = (f, page, own, words) => fs.writeFileSync(path.join(root, f), `<!doctype html><body style="margin:0;background:${page}"><div style="position:absolute;left:20px;top:20px;font:40px sans-serif;background:${own};color:#fff;padding:10px 20px">${words}</div><script>window.film={seconds:1,ready:Promise.resolve(),draw(){}}</script>`);
+  chip('chip.html', '#fff', '#111', 'Label with own dark chip'); chip('glare.html', '#000', '#ff0', 'White on own yellow');
+  run('render: white words on their own dark chip over a white page pass', /Text contrast \(textfit\.mjs\): 1 text read, 0 low, 0 not measured[\s\S]*wrote chip\.mp4/, S('render.mjs'), 'chip.html', 'chip.mp4', '--fps', '6', '--shape', '640x360');
+  refuse('render: white words on their own yellow chip over a black page stop the film', /low contrast: "White on own yellow" \(1\.0 to 1/, S('render.mjs'), 'glare.html', 'glare.mp4', '--fps', '6', '--shape', '640x360');
   refuse('render: a --contrast that is not "off" is refused', /--contrast takes only "off"/, S('render.mjs'), 'dark.html', 'dark2.mp4', '--contrast', 'maybe');
 }
 { // real motion blur: a white block moving 50 px a frame; frame 6 sharp, then smeared by half a frame (180) and a whole frame (360)
