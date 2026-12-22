@@ -35,7 +35,7 @@ fs.writeFileSync(path.join(root, 'ink-words.json'), JSON.stringify([{ word: 'Hit
 judge('short voiced shot leaves no inked sheet', r => r.q.status === 1 && /shot 1 \(4 frames\)/.test(r.t) && !fs.existsSync(path.join(root, 'ink.json')),
   [S('sheet.mjs'), 'inked-stop-motion', '--lines', 'ink-lines.txt', '--words', 'ink-words.json', '--json', 'ink.json']);
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
-{ const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', sourceSkill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0 && /^F8: 42 assertions, all passed$/m.test(q.stdout) && (q.stdout.match(/^ok   /gm) || []).length === 42; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
+{ const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', sourceSkill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0 && /^F8: 43 assertions, all passed$/m.test(q.stdout) && (q.stdout.match(/^ok   /gm) || []).length === 43; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
 { // Studio: on a Windows CI runner the test browser is named here; elsewhere on Windows the test asks for CHROME, so it never opens the maker's own browser
   const had = process.env.CHROME; if (process.env.CI && process.platform === 'win32' && !had) process.env.CHROME = (await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url).href)).findBrowser() || '';
   run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
@@ -1719,6 +1719,41 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('ad pool: one turned clip among true wide ones is refused by name as upright', () => q.code !== 0 && /turned\.mp4[^\n]*upright/.test(q.t) && !fs.existsSync(path.join(A, 'turned', 'pool.md'))); fs.rmSync(path.join(pool, '2 body', 'turned.mp4'));
   }
 }
+{ // the maker's private words: checking a yes answers yes or no and never prints, saves or hints at what they typed in their chats
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const PV = path.join(root, 'private words'), brain = path.join(root, 'private-brain'), SECRET = 'purple walrus 4471', outs = []; fs.mkdirSync(PV, { recursive: true });
+  const env = { ...process.env, ODYSSEUS_BRAIN: brain }; delete env.ODYSSEUS_HARVEST;
+  const go = (s, a, input, e = env) => { const q = spawnSync(process.execPath, [S(s), ...a], { encoding: 'utf8', env: e, cwd: PV, input }), out = (q.stdout || '') + (q.stderr || ''); outs.push([s + ' ' + a.join(' ').slice(0, 60), out]); return { code: q.status, out } };
+  const other = say('the door code is ' + SECRET + ', tell nobody', { project: 'another-project' });
+  const mc = (...a) => go('makersaid.mjs', a);
+  T('private words: tail is gone and prints no message', () => { const r = mc('tail', '50'); return r.code !== 0 && !r.out.includes(SECRET) && !/door code/.test(r.out) });
+  const part = mc('check', 'the door code is'), none = mc('check', 'the cellar code is');
+  T('private words: a piece of a message gets the same no as words never typed, so nobody can fish for the rest', () => part.code === 2 && none.code === 2 && part.out.replace('door', 'cellar') === none.out);
+  T('private words: every refusal, usage line and error stays silent about them', () => { mc(); mc('check'); mc('nonsense'); mc('trust', PV, '--maker-said', 'the door code is'); go('critic.mjs', ['pin', 'claude', '--maker-said', 'the door code is']); go('critic.mjs', ['pin', 'claude']); return outs.every(([, o]) => !o.includes(SECRET)) });
+  const strange = path.join(path.dirname(other.file), '22222222-0000-4000-8000-000000000000.jsonl'); fs.writeFileSync(strange, JSON.stringify({ kind: 'human_message', text: SECRET }) + '\n');
+  T('private words: a chat log it cannot read is counted, never quoted or named', () => { const r = mc('check', 'the door code is'); return r.code === 2 && /can't read the approval record/.test(r.out) && !r.out.includes(SECRET) && !/22222222|another-project/.test(r.out) }); fs.rmSync(strange);
+  // the maker's yes still counts, from any of their chats; this folder's own chat is read first
+  const own = say('yes, that is the one', { project: fs.realpathSync(PV).replace(/[^a-z0-9]/gi, '-') }), far = say('yes, that is the one', { project: 'another-project' }), yes = mc('check', 'Yes, that is the one.');
+  T('private words: a real yes is answered with the time and the last 6 characters of the chat, this folder\'s chat first', () => yes.code === 0 && yes.out.includes(own.sid.slice(-6)) && !yes.out.includes(far.sid.slice(-6)) && !yes.out.includes(own.sid) && /\d{4}-\d\d-\d\dT/.test(yes.out));
+  T('private words: a yes in another of the maker\'s chats still counts', () => { const f = say('blue looks right to me', { project: 'another-project' }), r = mc('check', 'blue looks right to me'); return r.code === 0 && r.out.includes(f.sid.slice(-6)) });
+  T('private words: where the chat cannot be read, the refusal gives the exact command the maker types, without --maker-said', () => { const r = mc('trust', PV, '--maker-said', 'an answer typed in Grok'), l = r.out.split('\n').find(x => /^\s*node .*makersaid\.mjs/.test(x)) || ''; return r.code === 2 && /terminal/.test(r.out) && / trust /.test(l) && !/maker-said|Grok/.test(l) });
+  // the Stop hook used to save the maker's words from every chat that names Odysseus, with nobody asking for it
+  const log = path.join(PV, 's.jsonl'); fs.writeFileSync(log, [JSON.stringify({ type: 'user', message: { role: 'user', content: 'the odysseus reel' } }), JSON.stringify({ type: 'user', message: { role: 'user', content: 'never tell them the ' + SECRET } })].join('\n') + '\n');
+  T('private words: the harvest hook saves nothing until the maker turns it on', () => { const r = go('harvest.mjs', ['--hook'], JSON.stringify({ transcript_path: log })); return r.code === 0 && r.out === '' && !fs.existsSync(path.join(brain, 'harvest.json')) && !fs.existsSync(path.join(brain, 'brain.sqlite')) });
+  if ((([a, b]) => a > 22 || (a === 22 && b >= 5))(process.versions.node.split('.').map(Number))) { // the brain needs Node 22.5
+    go('harvest.mjs', ['--hook'], JSON.stringify({ transcript_path: log }), { ...env, ODYSSEUS_HARVEST: 'on' });
+    // a brain filled by 3.134.0 also holds the words as a graph node, linked to a fault
+    const seed = "const B = await import(" + JSON.stringify('file://' + S('brain-store.js').replace(/\\/g, '/')) + "); const d = await B.open(), f = B.node(d, 'fault', 'never tell', 'never tell'), l = B.node(d, 'lesson', 'The maker said: never tell them the " + SECRET + "', 'The maker said: never tell them the " + SECRET + "', { source: 'harvest s.jsonl' }); B.link(d, l, 'learned_from', f, { how: 'unsure' }); console.log(B.lessons(d, 'proposed').length)";
+    const sd = spawnSync(process.execPath, ['--input-type=module', '-e', seed], { encoding: 'utf8', env, cwd: PV });
+    const st = go('brain.mjs', ['status']), id = (st.out.match(/lesson (\d+)/i) || [])[1];
+    T('private words: words saved from a chat are counted for the assistant and shown only in the maker\'s own terminal', () => sd.stdout.trim() === '1' && /YOUR OK NEEDED on 1/.test(st.out) && /terminal/.test(st.out) && !st.out.includes(SECRET));
+    T('private words: an assistant cannot approve them unread to see them', () => { const r = go('brain.mjs', ['approve', 'lesson', id]); return r.code !== 0 && /terminal/.test(r.out) && !go('brain.mjs', ['recall', 'never tell']).out.includes(SECRET) });
+    T('private words: the memory graph, its report and its pages leave them out', () => { const h = path.join(PV, 'g.html'), c = path.join(PV, 'g.canvas');
+      go('megamind.mjs', ['report']); go('megamind.mjs', ['explain', 'never', 'tell', 'them']); go('megamind.mjs', ['explain', 'fault:never tell']); go('megamind.mjs', ['status']); const g = go('megamind.mjs', ['graph', h]), x = go('megamind.mjs', ['export', '--canvas', c]);
+      return g.code === 0 && x.code === 0 && [h, c].every(f => !/purple walrus/i.test(fs.readFileSync(f, 'utf8'))) && /never tell/.test(fs.readFileSync(c, 'utf8')) && outs.every(([, o]) => !/purple walrus/i.test(o)) });
+  }
+  const seen = outs.filter(([, o]) => /purple walrus/i.test(o)).map(([c]) => c); T('private words: in none of ' + outs.length + ' outputs' + (seen.length ? ' (shown by: ' + seen.join('; ') + ')' : ''), () => outs.length > 10 && !seen.length);
+}
 { // harvest: the maker's corrections and decisions from a chat log, proposed as lessons; nothing is used until the maker says yes
   const HV = path.join(root, 'harvest'), brain = path.join(root, 'harvest-brain'); fs.mkdirSync(HV, { recursive: true });
   const J = (role, content, extra = {}) => JSON.stringify({ type: role, message: { role, content }, ...extra });
@@ -1727,7 +1762,8 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     J('user', 'no, slower. the cuts are too fast in the hook'), J('user', [{ type: 'tool_result', content: 'no, this is tool output, never a lesson' }]),
     J('user', 'use the Fish voice, not Kokoro'), J('user', '<system-reminder>never harvest this</system-reminder>'), J('user', 'ok thanks'),
     J('user', 'from now on never put a whoosh on every cut')].join('\n') + '\n');
-  const env = { ...process.env, ODYSSEUS_BRAIN: brain };
+  const env = { ...process.env, ODYSSEUS_BRAIN: brain, ODYSSEUS_HARVEST: 'on' }; // the hook is off until the maker turns it on
+  const words = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify('file://' + S('brain-store.js').replace(/\\/g, '/')) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout;
   const hv = (a, input) => { const q = spawnSync(process.execPath, [S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const l1 = hv([log]);
@@ -1735,18 +1771,18 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   if (sqliteOk) { // the brain needs Node 22.5 (node:sqlite)
     const p1 = hv([log, '--propose']);
     const st = spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root });
-    T('harvest: --propose puts them in the brain as proposed lessons, waiting for the maker', () => p1.code === 0 && /3 proposed/.test(p1.out) && /whoosh/.test(st.stdout + st.stderr) && /yes/i.test(st.stdout + st.stderr));
+    T('harvest: --propose puts them in the brain as proposed lessons, waiting for the maker', () => p1.code === 0 && /3 proposed/.test(p1.out) && /whoosh/.test(words()) && /YOUR OK NEEDED on 3/.test(st.stdout));
     T('harvest: a second run on the same log proposes nothing new', () => /0 proposed/.test(hv([log, '--propose']).out));
     fs.appendFileSync(log, J('user', 'too chubby, she must look fit') + '\n');
     const h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
-    T('harvest: the Stop hook reads only what is new, proposes quietly and never blocks', () => h.code === 0 && h.out.trim() === '' && /too chubby/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+    T('harvest: the Stop hook reads only what is new, proposes quietly and never blocks', () => h.code === 0 && h.out.trim() === '' && /too chubby/.test(words()));
   } else { // older Node: --propose refuses in one line; the Stop hook stays silent and never blocks
     const p1 = hv([log, '--propose']), h = hv(['--hook'], JSON.stringify({ hook_event_name: 'Stop', transcript_path: log }));
     T('harvest on old Node: --propose refuses plainly (needs Node 22.5), no stack trace', () => p1.code !== 0 && /Node 22\.5/.test(p1.out) && !/at .*\(/.test(p1.out));
     T('harvest on old Node: the Stop hook stays silent and exits 0', () => h.code === 0 && h.out.trim() === '');
   }
   const other = path.join(HV, 'o.jsonl'); fs.writeFileSync(other, J('user', 'no, use tabs not spaces in this python file') + '\n');
-  T('harvest: a chat that never touched Odysseus is left alone by the hook', () => { hv(['--hook'], JSON.stringify({ transcript_path: other })); return !/tabs not spaces/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout) });
+  T('harvest: a chat that never touched Odysseus is left alone by the hook', () => { hv(['--hook'], JSON.stringify({ transcript_path: other })); return (!sqliteOk || /whoosh/.test(words())) && !/tabs not spaces/.test(words()) });
   T('harvest: a broken hook input exits 0', () => hv(['--hook'], 'not json').code === 0);
   T('harvest: the plugin hooks run it at Stop', () => { const k = JSON.parse(fs.readFileSync(new URL('../plugin/hooks/hooks.json', import.meta.url), 'utf8')); return (k.hooks.Stop || []).some(e => e.hooks.some(x => /harvest\.mjs/.test(x.command))) });
   { // repeats: what the maker keeps saying, the steps run again and again, the stage that keeps failing, counted across chats and videos
@@ -1767,8 +1803,9 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     const r2 = hv(['repeats', C, '--min', '1']);
     T('harvest repeats: a key in what the maker typed is never printed', () => r2.code === 0 && /Fish voice/.test(r2.out) && !r2.out.includes(key));
     if (sqliteOk) {
-      const p2 = hv(['repeats', C, '--propose']);
-      T('harvest repeats: --propose puts only the repeat in the brain, with its count, once', () => p2.code === 0 && /1 proposed/.test(p2.out) && /0 proposed/.test(hv(['repeats', C, '--propose']).out) && /3 chats/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
+      const p2 = hv(['repeats', C, '--propose']), kept = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify(pathToFileURL(S('brain-store.js')).href) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout, st2 = () => spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout;
+      T('harvest repeats: --propose puts only the repeat in the brain, with its count, once', () => p2.code === 0 && /1 proposed/.test(p2.out) && /0 proposed/.test(hv(['repeats', C, '--propose']).out) && /3 chats/.test(kept()));
+      T('harvest repeats: what it proposed is the maker\'s own words, so an assistant sees a line is waiting and not the words', () => /New lesson \d+/.test(st2()) && !/3 chats/.test(st2()));
     }
     const r3 = hv(['repeats', path.join(HV, 'nowhere')]);
     T('harvest repeats: no folder of chats is a plain refusal', () => r3.code === 1 && /folder of chat logs/.test(r3.out) && !/\n\s+at /.test(r3.out));
@@ -1908,7 +1945,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   // 7. harvest: a huge first read is capped and the place is saved, so later runs do not re-read it
   const HL = path.join(FX, 'big.jsonl'), pad = JSON.stringify({ type: 'assistant', message: { content: 'x'.repeat(1000) } }) + '\n';
   fs.writeFileSync(HL, JSON.stringify({ type: 'user', message: { content: 'work on the odysseus project' } }) + '\n' + pad.repeat(9000) + JSON.stringify({ type: 'user', message: { content: 'no, slower cuts in the hook please' } }) + '\n');
-  const hv = spawnSync(process.execPath, [S('harvest.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ transcript_path: HL }), env: { ...process.env, ODYSSEUS_BRAIN: fb, ODYSSEUS_HARVEST_MAX: '200000' } });
+  const hv = spawnSync(process.execPath, [S('harvest.mjs'), '--hook'], { encoding: 'utf8', input: JSON.stringify({ transcript_path: HL }), env: { ...process.env, ODYSSEUS_BRAIN: fb, ODYSSEUS_HARVEST: 'on', ODYSSEUS_HARVEST_MAX: '200000' } });
   T('fix: harvest caps a huge first read, still finds the latest words, and saves its place', () => { const st = JSON.parse(fs.readFileSync(path.join(fb, 'harvest.json'), 'utf8')); return hv.status === 0 && st[HL] && st[HL].at === fs.statSync(HL).size && st[HL].ody === true });
 }
 { // terrain: real elevation tiles and invented land as heightmaps, and a mesh for Blender or three.js

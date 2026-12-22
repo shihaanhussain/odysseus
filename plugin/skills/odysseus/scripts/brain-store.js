@@ -94,8 +94,16 @@ export function taste(d, now = Date.now()) {
 }
 
 // ---- lessons: proposed by the Archivist, approved by the maker
+// a line harvest.mjs took from the maker's chat is theirs alone until they say yes to it: an assistant gets a count, the words show only
+// in a terminal the maker types in, and it stays out of the graph (SEEN: the nodes without the ones 3.134.0 and older put there)
+const FROM_CHAT = /^harvest /, HIDDEN = '(a line from the maker\'s own chat: its words show only when they run node scripts/brain.mjs status in a terminal)';
+export const fromChat = l => FROM_CHAT.test(l.source || '') && l.status !== 'approved';
+export const atTerminal = () => !!(process.stdin.isTTY && process.stdout.isTTY);
+export const shown = l => fromChat(l) && !atTerminal() ? HIDDEN : `"${l.text}"`;
+export const SEEN = "(SELECT * FROM nodes WHERE COALESCE(json_extract(data, '$.source'), '') NOT LIKE 'harvest %')";
 export function propose(d, text, source) {
   d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
+  if (FROM_CHAT.test(source || '')) return;
   // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
   try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
     if (L && best) link(d, L, 'learned_from', best.id, { how: 'unsure', score: 0.3, source: 'brain-store.js propose' }); } catch { }
@@ -162,7 +170,7 @@ export function keyOf(kind, s) {
   return k.replace(/\s+/g, ' ').trim().slice(0, 120);
 }
 export function idOf(d, kind, key) { const id = kind + ':' + keyOf(kind, key); return d.prepare('SELECT id FROM aliases WHERE alias = ?').get(id)?.id || id; }
-export function getNode(d, id) { const r = id && d.prepare('SELECT * FROM nodes WHERE id = ?').get(id); return r ? { ...r, data: JSON.parse(r.data || '{}') } : null; }
+export function getNode(d, id) { const r = id && d.prepare('SELECT * FROM nodes WHERE id = ?').get(id); if (!r) return null; const data = JSON.parse(r.data || '{}'); return { ...r, data, label: FROM_CHAT.test(data.source || '') ? HIDDEN : r.label }; }
 export function setData(d, id, patch) { const n = getNode(d, id); if (n) d.prepare('UPDATE nodes SET data = ? WHERE id = ?').run(JSON.stringify({ ...n.data, ...patch }), id); }
 // node: upsert, a repeat bumps n and last (a fault seen three times outweighs one seen once); ensure: the same without the bump
 export function node(d, kind, key, label, data = {}, at = Date.now()) {

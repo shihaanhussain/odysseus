@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Harvest: what the maker said outside the gates ("no, slower", "use the Fish voice, not Kokoro", "never a whoosh on every
-// cut") read from a chat log and proposed as lessons. Nothing is used until the maker says yes (brain.mjs status, approve).
+// cut") read from a chat log and proposed as lessons. Nothing is used until the maker says yes (brain.mjs status, approve), and until
+// then only they can read the lines, in a terminal: an assistant sees a count (brain-store.js shown).
 //   node scripts/harvest.mjs <session.jsonl> [--propose]   list the corrections and decisions; --propose adds them as proposed lessons
 //   node scripts/harvest.mjs repeats <folder of chat logs> [--min 2] [--projects <folder of videos>] [--propose]
 //        across the chats the maker names: what was said again in --min chats or more (worded differently counts), the same
@@ -8,7 +9,7 @@
 //        video. Counts only; keys and personal details are masked; --propose adds each repeated saying as one proposed lesson.
 //   node scripts/harvest.mjs --hook                        the plugin's Stop hook: reads {transcript_path} from stdin, only the part
 //        that is new since the last run, only in a chat that worked on Odysseus; proposes quietly, prints nothing, never blocks.
-//        ODYSSEUS_HARVEST=off turns it off.
+//        Off unless the maker sets ODYSSEUS_HARVEST=on: it saves their own words, so they ask for it first.
 // Pattern pick-out only: no model, no tokens, nothing leaves the machine. Chat logs: ~/.claude/projects/<folder>/<session>.jsonl.
 // Built from: thedotmack/claude-mem (Apache-2.0, a hook that turns a session into memory) and zhayujie/CowAgent (MIT, the
 // maker's corrections harvested from a finished job into proposed lessons). Repeats, ideas only: globalmpc/nomore (MIT) and
@@ -92,7 +93,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   if (a[0] === '--hook') {
     // never stops the chat: any fault is swallowed and the exit is 0
     try {
-      if (String(process.env.ODYSSEUS_HARVEST || '').toLowerCase() !== 'off') {
+      if (String(process.env.ODYSSEUS_HARVEST || '').toLowerCase() === 'on') {
         const inp = JSON.parse(fs.readFileSync(0, 'utf8')), f = inp.transcript_path;
         if (f && fs.existsSync(f)) {
           const sf = path.join(BRAIN, 'harvest.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(sf, 'utf8')) } catch {}
@@ -132,6 +133,6 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const f = a.find(x => !x.startsWith('--')); if (!f || !fs.existsSync(f)) throw Error('node scripts/harvest.mjs <session.jsonl> [--propose]  |  --hook');
     const list = said(fs.readFileSync(f, 'utf8'));
     console.log(list.length ? `${list.length} correction(s) or decision(s):\n${list.map(t => '  - ' + t).join('\n')}` : 'Nothing that reads as a correction or a decision.');
-    if (a.includes('--propose')) { const n = await propose(list, 'harvest ' + path.basename(f)); console.log(`${n} proposed as new lessons (the rest were already in the brain). The maker approves or drops each: node scripts/brain.mjs status`) }
+    if (a.includes('--propose')) { const n = await propose(list, 'harvest ' + path.basename(f)); console.log(`${n} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
   } catch (e) { console.error(String(e?.message || e).replace(/\.$/, '')); process.exit(1) }
 }

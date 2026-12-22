@@ -9,10 +9,11 @@
 //   - the transcript format is the host's, not a public contract: a file written after it was shown that no longer reads as one
 //     (no sessionId on any line, turns with no uuid, or typed user turns with no turnOrigin) fails closed, and the maker is asked again
 //   - the host has answered it (a later line names it as its parent), so a line appended on its own does not count
+//   - the maker's chats are private: the claimed words are compared in here and the answer is yes or no, with the time and the last 6
+//     characters of the chat's id. No message, or piece of one, is ever printed, saved or hinted at, whoever runs this
 // What this does not stop: a process running as the same user that writes a forged line into the host's transcript. That is
 // tampering with the host's records, not a command any script here offers; only another account or a service could close it.
 //   node scripts/makersaid.mjs check "<their whole message>" [--since <ms>]   is it there? exit 2 when not
-//   node scripts/makersaid.mjs tail [n]           the last n messages the maker typed (default 5), to quote from
 //   node scripts/makersaid.mjs trust <folder> --maker-said "<words>"   another host transcript folder (a CLAUDE_CONFIG_DIR install)
 // Hosts without these transcripts: the maker runs the command at a terminal, where it asks them to type their yes.
 import fs from 'node:fs';
@@ -21,26 +22,26 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-export const HOME = os.userInfo().homedir; // the account's home, not an environment variable
+const HOME = os.userInfo().homedir; // the account's home, not an environment variable
 export const PINNED = path.join(HOME, '.odysseus'); // F8 records live here whatever ODYSSEUS_BRAIN says
 const TRUST = path.join(PINNED, 'trusted-transcripts.json');
 export const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
-export function roots() {
+function roots() {
   const r = [path.join(HOME, '.claude', 'projects')];
   try { for (const x of JSON.parse(fs.readFileSync(TRUST, 'utf8'))) r.push(path.resolve(String(x))); } catch {}
   return [...new Set(r)].filter(x => fs.existsSync(x));
 }
-export const CODEX = path.join(HOME, '.codex', 'sessions');
+const CODEX = path.join(HOME, '.codex', 'sessions');
 
-export const norm = s => String(s || '').toLowerCase().replace(/[“”"'‘’`]/g, '').replace(/\s+/g, ' ').trim().replace(/^[\s.,!?;:]+|[\s.,!?;:]+$/g, '');
+const norm = s => String(s || '').toLowerCase().replace(/[“”"'‘’`]/g, '').replace(/\s+/g, ' ').trim().replace(/^[\s.,!?;:]+|[\s.,!?;:]+$/g, '');
 const TAGGED = /<([a-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>|<artifact-content-authored-by-others\/>\s*[^\n]*|<[a-z][\w-]*\b[^>]*\/>/gi; // a notice's own sentence goes with it
 // the words the maker typed in a turn: its text blocks, without anything the host wrapped in tags (reminders, pasted text, notices)
-export const typed = c => (typeof c === 'string' ? c : Array.isArray(c) ? c.filter(b => b && b.type === 'text').map(b => b.text).join('\n') : '').replace(TAGGED, ' ').trim();
+const typed = c => (typeof c === 'string' ? c : Array.isArray(c) ? c.filter(b => b && b.type === 'text').map(b => b.text).join('\n') : '').replace(TAGGED, ' ').trim();
 const words = q => q.split(' ').filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 
 // a file's lines from the end, so only what was written after `since` is read (a session's transcript can be hundreds of MB)
-export function* backLines(file) {
+function* backLines(file) {
   const fd = fs.openSync(file, 'r'); let pos = fs.fstatSync(fd).size, rest = Buffer.alloc(0), partial = false; const B = 1 << 20;
   try {
     if (pos) { const e = Buffer.alloc(1); fs.readSync(fd, e, 0, 1, pos - 1); partial = e[0] !== 10; } // a line the host is still writing is not read yet
@@ -57,10 +58,11 @@ export function* backLines(file) {
 const kids = (d, f) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(f).map(e => path.join(d, e.name)); } catch { return []; } };
 const stamp = l => Date.parse((l.match(/"timestamp":"([^"]+)"/) || [])[1] || '') || 0;
 
-// every message the maker typed after `since`, newest first, each answered by the host; out.unread lists files that no longer read
-export function said({ since = 0 } = {}) {
-  const out = []; out.unread = [];
-  for (const root of roots()) for (const dir of kids(root, e => e.isDirectory())) for (const f of kids(dir, e => e.isFile() && e.name.endsWith('.jsonl'))) {
+// every message the maker typed after `since`, newest first, each answered by the host; out.unread counts files that no longer read.
+// Private: never exported, never printed. `pick` chooses which chat folders are opened
+function said({ since = 0, pick = () => true } = {}) {
+  const out = []; out.unread = 0;
+  for (const root of roots()) for (const dir of kids(root, e => e.isDirectory()).filter(pick)) for (const f of kids(dir, e => e.isFile() && e.name.endsWith('.jsonl'))) {
     let st; try { st = fs.statSync(f); } catch { continue; } if (st.mtimeMs < since) continue;
     const sid = path.basename(f, '.jsonl'), answered = new Set(); let lines = 0, sids = 0, turns = 0, known = 0, users = 0, origin = 0;
     try {
@@ -71,41 +73,54 @@ export function said({ since = 0 } = {}) {
           let r; try { r = JSON.parse(l); } catch { r = null; }
           if (r && r.type === 'user' && r.turnOrigin === 'human' && !r.isMeta && !r.isSidechain && r.sessionId === sid && answered.has(r.uuid)) {
             const text = typed(r.message && r.message.content);
-            if (text && !/^this session is being continued from a previous conversation/i.test(text)) out.push({ at: r.timestamp, ms: t, text, session: sid, file: f });
+            if (text && !/^this session is being continued from a previous conversation/i.test(text)) out.push({ at: r.timestamp, ms: t, text, chat: sid.slice(-6) });
           }
         }
         const p = (l.match(/^\{"parentUuid":"([^"]+)"/) || [])[1]; if (p) answered.add(p);
       }
-    } catch { out.unread.push(f); continue; }
-    if (lines && (!sids || (turns && !known) || (users && !origin))) out.unread.push(f); // the host changed its format: nothing in it can be read as a yes
+    } catch { out.unread++; continue; }
+    if (lines && (!sids || (turns && !known) || (users && !origin))) out.unread++; // the host changed its format: nothing in it can be read as a yes
   }
   return out.sort((a, b) => b.ms - a.ms);
 }
 
-// is the quote a whole message the maker typed after `since`?
-export function find(quote, { since = 0 } = {}) {
+// the host names a chat's folder after the folder it was opened in: this one, or one it sits in
+function ownChats(folder) {
+  const names = new Set(); for (let x = path.resolve(folder); ; x = path.dirname(x)) { names.add(x.replace(/[^a-z0-9]/gi, '-').toLowerCase()); if (path.dirname(x) === x) break; }
+  return dir => names.has(path.basename(dir).toLowerCase());
+}
+// is the quote a whole message the maker typed after `since`? This folder's own chats are read first, the others only when it is not there.
+// A no never says how close it was: "part of a message" would let anyone fish for the rest
+export function find(quote, { since = 0, folder = process.cwd() } = {}) {
   const q = norm(quote);
   if (!words(q)) return { why: 'the quote is empty: quote the maker\'s whole message, as they typed it' };
-  if (!roots().length) return { why: 'this host keeps no transcript Odysseus can read. Ask the maker to run this command themselves in a terminal, where it asks them to type their yes' };
-  const all = said({ since }), hit = all.find(r => norm(r.text) === q);
-  if (hit) return { row: hit };
-  const part = all.find(r => norm(r.text).includes(q));
-  if (!part && all.unread.length) return { why: `can't read the approval record (the host's transcript format changed: ${all.unread.length} file(s) written since then no longer read as one). Ask the maker again, here or by running this command themselves in a terminal, where it asks them to type their yes` };
-  return { why: part ? `"${quote}" is only part of what the maker typed ("${part.text.slice(0, 120)}"): quote their whole message` : `"${quote}" is not a message the maker typed after this was shown to them (other chats, tools and summaries do not count): show it to them and quote their answer` };
+  if (!roots().length) return { why: 'this assistant keeps no chat record Odysseus can read' };
+  const own = ownChats(folder); let unread = 0;
+  for (const pick of [own, d => !own(d)]) { const all = said({ since, pick }), hit = all.find(r => norm(r.text) === q); if (hit) return { row: { at: hit.at, chat: hit.chat } }; unread += all.unread; }
+  if (unread) return { why: `can't read the approval record (the host's transcript format changed: ${unread} file(s) written since then no longer read as one). Ask the maker again` };
+  return { why: `"${quote}" is not a message the maker typed after this was shown to them (a piece of a longer message, and text from other assistants, tools and summaries, do not count): show it to them and quote their whole answer` };
+}
+
+// this same command without --maker-said, for the maker to type themselves where the chat cannot be read (another assistant, or Claude run
+// by a program). Quoted for PowerShell and bash (PowerShell also reads curly quotes as quotes): nothing in it can run as a command
+const quoted = s => /^[\w./:=,@+-]+$/.test(s) ? s : /[$`"!%\r\n\u2018-\u201f]/.test(s) ? "'" + s.replace(/['"\u2018-\u201f]/g, '\u02bc') + "'" : '"' + s + '"';
+export function terminalHelp() {
+  const a = process.argv.slice(2), i = a.indexOf('--maker-said'); if (i >= 0) a.splice(i, a[i + 1] === undefined || a[i + 1].startsWith('--') ? 1 : 2);
+  return `If this is not a normal Claude Code chat (another assistant, or Claude started by a program), their yes cannot be read here, and an assistant's word never counts. The maker opens a terminal, types this, and then their yes when it asks:\n  cd ${quoted(process.cwd())}\n  node ${[path.resolve(process.argv[1]), ...a].map(quoted).join(' ')}`;
 }
 
 // the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none.
-export function needYes(quote, what, { since = 0 } = {}) {
+export function needYes(quote, what, { since = 0, folder } = {}) {
   if ((!quote || quote === true) && process.stdin.isTTY) {
     process.stdout.write(`${what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
     const t = b.slice(0, n).toString('utf8').trim(); if (!t) { console.error('Stopped: no yes.'); process.exit(2); }
-    return { said: t, at: new Date().toISOString(), via: 'terminal', message: t.slice(0, 300) };
+    return { said: t, at: new Date().toISOString(), via: 'terminal' };
   }
-  if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.`); process.exit(2); }
-  const r = find(quote, { since });
-  if (!r.row) { console.error(`Refused: ${r.why}.`); process.exit(2); }
-  return { said: String(quote), at: r.row.at, session: r.row.session, message: r.row.text.slice(0, 300) };
+  if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
+  const r = find(quote, { since, folder });
+  if (!r.row) { console.error(`Refused: ${r.why}.\n${terminalHelp()}`); process.exit(2); }
+  return { said: String(quote), at: r.row.at, chat: r.row.chat };
 }
 
 const strings = (v, out = []) => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') for (const x of Object.values(v)) strings(x, out); return out; };
@@ -128,14 +143,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const [cmd, ...a] = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a[i + 1]; };
   if (cmd === 'check') {
     const r = find(a[0], { since: +opt('--since') || 0 });
-    if (r.row) { console.log(`The maker typed it at ${r.row.at}: "${r.row.text.slice(0, 200)}"`); process.exit(0); }
-    console.error(r.why); process.exit(2);
-  }
-  if (cmd === 'tail') {
-    const rows = said({ since: Date.now() - 7 * 864e5 }).slice(0, +a[0] || 5).reverse();
-    for (const r of rows) console.log(`${r.at}  ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`);
-    if (!rows.length) console.log('Nothing the maker typed in the last 7 days is in a host transcript here.');
-    process.exit(0);
+    if (r.row) { console.log(`Yes: the maker typed it at ${r.row.at} (chat ...${r.row.chat}).`); process.exit(0); }
+    console.error(`No: ${r.why}.`); process.exit(2);
   }
   if (cmd === 'trust') {
     const dir = a[0] && path.resolve(a[0]); if (!dir || !fs.existsSync(dir)) { console.error('node scripts/makersaid.mjs trust <folder of host transcripts> --maker-said "<words>"'); process.exit(1); }
@@ -144,5 +153,5 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     fs.mkdirSync(PINNED, { recursive: true }); fs.writeFileSync(TRUST, JSON.stringify([...new Set([...t, dir])], null, 2) + '\n');
     console.log(`Trusted: ${dir}`); process.exit(0);
   }
-  console.log('node scripts/makersaid.mjs check "<their whole message>" [--since <ms>] | tail [n] | trust <folder> --maker-said "<words>"'); process.exit(1);
+  console.log('node scripts/makersaid.mjs check "<their whole message>" [--since <ms>] | trust <folder> --maker-said "<words>"'); process.exit(1);
 }
