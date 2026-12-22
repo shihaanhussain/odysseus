@@ -10,3 +10,5 @@ scrollcraft/
 # Python's own cache, made when bundled Python runs
 __pycache__/
 *.pyc
+/.toon-test/
+/.work/

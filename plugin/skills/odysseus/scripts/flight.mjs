@@ -1,4 +1,5 @@
 // node scripts/flight.mjs film.mp4 [--json out.json] [--fps 30]
+// node scripts/flight.mjs test
 // The "something moves every frame" gate for continuous-flight cartoon Shorts (guides/flight.md).
 // Measures, frame by frame: how much of the picture moves on its own (after taking the camera's own move out),
 // dead frames where nothing moves, the longest dead stretch, how often the composition changes, and hard cuts.
@@ -8,8 +9,33 @@
 // Exit 1 when a target fails. Needs ffmpeg.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
+if (argv[0] === 'test') {
+  // three small clips made here: a frozen picture, the same picture panned like a gliding camera, and a box that pops in, slides and pops out once a second
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flight-')), me = fileURLToPath(import.meta.url), bad = [];
+  const still = "nullsrc=size=720x1280:rate=30,trim=end_frame=1,geq=lum='128+50*sin(X/23)+45*sin(Y/17)+40*sin((X+2*Y)/31)+35*sin((3*X-Y)/41)':cb=128:cr=128,loop=loop=89:size=1:start=0,setpts=N/30/TB"; // one picture of soft waves: texture in every direction, no repeat a block could lock onto
+  const make = (name, args) => { const out = path.join(tmp, name); const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args, '-t', '3', '-pix_fmt', 'yuv420p', out], { encoding: 'utf8' }); if (r.status !== 0) { console.error('flight self-test: ffmpeg could not make ' + name + '\n' + r.stderr); process.exit(1); } return out; };
+  const run = clip => { const j = clip + '.json', r = spawnSync(process.execPath, [me, clip, '--json', j], { encoding: 'utf8' }); return { code: r.status, out: r.stdout, ...(fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {}) }; };
+  const ok = (c, t) => { if (!c) bad.push(t); };
+  const a = run(make('still.mp4', ['-f', 'lavfi', '-i', still + ',scale=360:640']));
+  ok(a.code === 1 && a.results && a.results['dead frames %'] > 90, 'a frozen picture misses the dead-frame target and exits 1');
+  ok(a.advice && a.advice['camera moving %'] < 5 && a.advice['actions starting per s'] === 0, 'a frozen picture has no camera move and no action starting');
+  const b = run(make('pan.mp4', ['-f', 'lavfi', '-i', still + ",crop=360:640:x='4*n':y=0"]));
+  ok(b.results && b.results['anything moving %'] > 90 && b.results['dead frames %'] < 5, 'a panned picture counts as moving on every frame');
+  ok(b.advice && b.advice['camera moving %'] > 90, 'a panned picture reads as a moving camera');
+  ok(/camera moving %/.test(b.out) && /actions starting per s/.test(b.out), 'both advice lines are printed');
+  const c = run(make('box.mp4', ['-f', 'lavfi', '-i', still + ',scale=360:640', '-f', 'lavfi', '-i', 'color=c=white:size=120x120:rate=30', '-filter_complex', "[0][1]overlay=x='20+12*mod(n,30)':y=200:enable='lt(mod(n,30),10)'"]));
+  ok(c.advice && c.advice['actions starting per s'] >= 1.3 && c.advice['actions starting per s'] <= 2, 'a box that pops in, slides and pops out once a second counts its 5 pops in 3 s, not every frame of the slide (got ' + (c.advice && c.advice['actions starting per s']) + ')');
+  ok(c.advice && c.advice['camera moving %'] < 20, 'a box moving over a fixed picture is not a camera move');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  if (bad.length) { console.log('flight self-test: FAILED\n' + bad.join('\n')); process.exit(1); }
+  console.log('flight self-test: ok (frozen picture, panned picture, a box popping in and out)'); process.exit(0);
+}
 const file = argv.find(a => !a.startsWith('--') && !/^\d/.test(a));
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
 if (!file || !fs.existsSync(file)) { console.error('Usage: node scripts/flight.mjs film.mp4 [--json out.json]'); process.exit(2); }
@@ -40,7 +66,10 @@ function match(a, b, bx, by) {
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) tex += Math.abs(a[(by + y) * W + bx + x] - mean);
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     let s = 0;
-    for (let y = 0; y < B && s < best; y++) { const ra = (by + y) * W + bx, rb = (by + y + dy) * W + bx + dx; for (let x = 0; x < B; x++) s += Math.abs(a[ra + x] - b[rb + x]); }
+    const still = dx === 0 && dy === 0; // the unmoved block is always summed whole: it says whether the block changed at all
+    // stop a shift only once it is worse than the best. (Stopping at "as bad" left a later shift unsummed at 0 whenever an earlier one matched
+    // exactly, so a clean pan read as no move at all.)
+    for (let y = 0; y < B && (s <= best || still); y++) { const ra = (by + y) * W + bx, rb = (by + y + dy) * W + bx + dx; for (let x = 0; x < B; x++) s += Math.abs(a[ra + x] - b[rb + x]); }
     if (dx === 0 && dy === 0) zero = s;
     if (s < best || (s === best && dx * dx + dy * dy < bdx * bdx + bdy * bdy)) { best = s; bdx = dx; bdy = dy; }
   }
@@ -113,7 +142,14 @@ const res = [
   ['new composition every s', dur / Math.max(ev.length, 1), '<=', 2.2],
   ['hard cuts', ev.filter(e => e === 'cut').length, '<=', 2],
 ];
+// an action starting: the share of the picture moving on its own rises 1.2 points or more above its mean over the six frames before,
+// counted at most once in 6 frames. A thing popping in or out counts, as it does to the eye. (The study counts one-frame jumps of its optical flow; block matching is too coarse for that.)
+let starts = 0, lastStart = -99;
+for (let i = 1; i < N; i++) { const a = Math.max(0, i - 6); let m = 0; for (let k = a; k < i; k++) m += rows[k].local; m /= i - a;
+  if (rows[i].local - m > 0.012 && i - lastStart > 6) { starts++; lastStart = i; } }
 const advisory = [
+  ['camera moving %', pct(rows.map(r => r.cam > 0.08)), '>=', 83],
+  ['actions starting per s', starts / Math.max(dur, 1e-6), '>=', 1.2],
   ['camera rolling %', pct(rows.map(r => Math.abs(r.rot) > 0.03)), '>=', 25],
   ['pulling back %', pct(rows.map(r => r.scale < 0.9992)), '>=', 14],
 ];
@@ -126,5 +162,5 @@ for (const [name, val, op, t] of res) {
 }
 for (const [name, val, op, t] of advisory) console.log(`${val >= t ? 'ok  ' : 'low '}  ${name.padEnd(30)} ${val.toFixed(2).padStart(7)}   (advice ${op} ${t})`);
 console.log(fails ? `\n${fails} target(s) missed. Add story actions, people reacting, background life (weather, flames, crowds) and foreground objects the camera glides past, and change the composition more often. Moving the camera more is not the fix.` : '\nAll targets met.');
-if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ file, seconds: dur, results: Object.fromEntries(res.map(r => [r[0], +r[1].toFixed(3)])), fails }, null, 1));
+if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ file, seconds: dur, results: Object.fromEntries(res.map(r => [r[0], +r[1].toFixed(3)])), advice: Object.fromEntries(advisory.map(r => [r[0], +r[1].toFixed(3)])), fails }, null, 1));
 process.exit(fails ? 1 : 0);

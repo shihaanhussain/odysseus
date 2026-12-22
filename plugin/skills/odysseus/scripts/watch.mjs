@@ -4,6 +4,7 @@
 //       runs the command; if nothing new appears in <folder> for --idle minutes, it closes the job (and everything it started)
 //       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files.
 //       It never starts on an edit list that fails framegate.mjs edl (--edl edit.json, or the project's edit/edit.json).
+//       While it runs it says the seconds a frame and, with --done, the time left: after the second new frame, then every five minutes.
 //       It never starts with less than --min-free GB free on that drive. A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
 //       Off unless asked: with ODYSSEUS_PING set to the maker's own address (an ntfy.sh topic, or any webhook that takes a POST)
 //       or --ping <address>, one short line goes there when the job ends (finished, gave up or refused), so a long render can run while they are away.
@@ -30,16 +31,25 @@ function scan(d, depth = 3) { let last = 0, n = 0; if (!fs.existsSync(d)) return
 
 // free space on the drive the job writes to, in GB (the nearest folder that exists)
 export const freeGB = d => { d = path.resolve(d); while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize / 1073741824; } catch { return Infinity; } };
-export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, log = console.log }) {
+// how fast the frames come and how long the rest will take: only frames made on this try count as speed (n0 were there when it started)
+export function pace(n0, n, ms, done) {
+  if (!(n > n0) || !(ms > 0)) return null;
+  const perFrame = ms / (n - n0) / 1000, leftMs = done ? Math.max(0, done - n) * perFrame * 1000 : 0;
+  const each = perFrame >= 90 ? (perFrame / 60).toFixed(1) + ' min' : perFrame.toFixed(1) + ' s', mins = leftMs / 60000;
+  return { perFrame, leftMs, line: done ? `${n} of ${done} frames, ${each} a frame${leftMs ? `, about ${mins >= 90 ? (mins / 60).toFixed(1) + ' hours' : Math.max(1, Math.round(mins)) + ' min'} left` : ''}.` : `${n} files, ${each} each.` };
+}
+export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, progressMs = 300000, log = console.log }) {
   for (let t = 1; t <= tries; t++) {
     const gb = freeGB(out); // a full drive fails a render halfway and can stall the whole machine: stop before it starts
     if (gb < minFree) { log(`Not started: only ${gb.toFixed(1)} GB free where it writes (${path.resolve(out)}); it needs ${minFree} GB. Free space first: move finished videos to another drive, or let archive.mjs list the heavy files to back up or delete, then run it again.`); return 2; }
     const started = Date.now(), child = command.length === 1 && /\s/.test(command[0]) ? spawn(command[0], [], { stdio: 'inherit', detached: !WIN, shell: true }) : spawnArgs(command[0], command.slice(1), { stdio: 'inherit', detached: !WIN }); // portable-ok: one element is a whole command line the maker wrote
     saveJobs([...jobs().filter(j => j.pid !== child.pid), { pid: child.pid, cmd: command.join(' ').slice(0, 200), out: path.resolve(out), started: new Date(started).toISOString() }]);
     const r = await new Promise(res => {
-      let seen = Math.max(started, scan(out).last);
+      const first = scan(out); let seen = Math.max(started, first.last), told = 0, toldN = first.n;
       const tick = setInterval(() => { const s = scan(out); if (s.last > seen) seen = s.last;
-        try { fs.writeFileSync(path.join(path.dirname(jobsPath()), 'progress.json'), JSON.stringify({ out: path.resolve(out), files: s.n, done: done || null, try: t, at: Date.now() })) } catch { } // hud.mjs shows it
+        const p = pace(first.n, s.n, Date.now() - started, done); // seconds a frame and time left: said after the second new frame, then every five minutes
+        if (p && s.n > toldN && s.n - first.n >= 2 && Date.now() - told >= progressMs) { log(p.line); told = Date.now(); toldN = s.n; }
+        try { fs.writeFileSync(path.join(path.dirname(jobsPath()), 'progress.json'), JSON.stringify({ out: path.resolve(out), files: s.n, done: done || null, try: t, at: Date.now(), secondsPerFrame: p ? +p.perFrame.toFixed(2) : null, leftMs: p && done ? Math.round(p.leftMs) : null })) } catch { } // hud.mjs shows it
         if (done && s.n >= done) { clearInterval(tick); killTree(child.pid); res('done'); }
         else if (Date.now() - seen > idleMs) { clearInterval(tick); killTree(child.pid); res('stalled'); } }, pollMs);
       child.on('exit', code => { clearInterval(tick); res(code === 0 ? 'done' : 'failed ' + code); });
@@ -84,6 +94,15 @@ if (pos[0] === 'test') {
   // a job that reaches the frame count is finished even if it would keep running
   const d2 = fs.mkdtempSync(path.join(tmp, 'b')), r2 = await watch([process.execPath, '-e', hang, d2], d2, { idleMs: 5000, tries: 1, done: 3, pollMs: 100, log: quiet });
   ok(r2 === 0, 'reaching --done finishes it');
+  // seconds a frame and time left, from the frames made on this try only
+  { const p = pace(0, 30, 60000, 120); ok(p && p.perFrame === 2 && p.leftMs === 180000 && /30 of 120/.test(p.line) && /2\.0 s a frame/.test(p.line) && /about 3 min left/.test(p.line), 'pace: 30 of 120 frames in a minute is 2.0 s a frame and about 3 min left'); }
+  { const p = pace(100, 130, 60000, 120); ok(p && p.leftMs === 0 && !/left/.test(p.line), 'pace: frames already there from an earlier try do not count as speed, and nothing is left past the count'); }
+  ok(pace(10, 10, 60000, 120) === null, 'pace: no new frame yet, no guess');
+  { const p = pace(0, 30, 60000, 0); ok(p && /30 files/.test(p.line) && !/left/.test(p.line), 'pace: with no --done count it gives the speed and never a time left'); }
+  { const p = pace(0, 10, 3600000, 400); ok(p && /6\.0 min a frame/.test(p.line) && /about 39\.0 hours left/.test(p.line), 'pace: slow frames are said in minutes, a long wait in hours'); }
+  { const slow = `const fs=require('fs');let i=0;setInterval(()=>{fs.writeFileSync(process.argv[1]+'/f'+(i++)+'.png','x')},120);`, d3 = fs.mkdtempSync(path.join(tmp, 'c')), said = [];
+    const r = await watch([process.execPath, '-e', slow, d3], d3, { idleMs: 5000, tries: 1, done: 8, pollMs: 100, progressMs: 0, log: l => said.push(l) });
+    ok(r === 0 && said.some(l => /of 8/.test(l) && /s a frame/.test(l) && /left/.test(l)), 'a watched render says its seconds a frame and time left while it runs (heard: ' + said.join(' | ') + ')'); }
   const r3 = await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, log: quiet }); ok(r3 === 0, 'a job that ends well is finished');
   ok(await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, minFree: 1e9, log: quiet }) === 2, 'a full drive stops the job before it starts');
   ok(Array.isArray(running()), 'the tidy-up list reads');

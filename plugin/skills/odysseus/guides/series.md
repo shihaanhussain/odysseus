@@ -21,7 +21,7 @@ Read with `guides/kits.md` (the series bible) and `guides/script.md` (set-up and
 ## The sound of each character
 
 - Main characters get a short sound that is theirs (a motif): 0.3 to 1.5 s, one instrument or object that fits them (a bow string for an archer, a low drone and laugh for the villain, a small bell for the gentle one, a wind rush for the fast one).
-- It plays on their first appearance in each episode and on their biggest moment, quietly under the voice (the bed rule still applies: 12 to 26 dB under the words). Never on every shot: twice or three times an episode is enough to teach it.
+- It plays on their first appearance in each episode and on their biggest moment, quietly under the voice (the bed rule still applies: 16 to 26 dB under the words). Never on every shot: twice or three times an episode is enough to teach it.
 - The motif list lives in the series bible (`sound/motifs.md`): character, sound, file, level. Every episode uses the same files.
 - Each episode also gets the full sound design (`guides/sound.md`, Sound design): footsteps on every walk, a whoosh before every fast move, a hit with three layers on every impact, air under every shot.
 

@@ -5,6 +5,7 @@
 //   SEE: picture   HEAR: words   TEXT: on screen   SOUND: effects   SHOT: MS, low, push in   CUT: how it leaves
 // Lines with no field are words (HEAR). Pictures: <pics>/shot01.png or .jpg (default <folder>/pics).
 import './oops.js'; // plain-English errors
+import { boardShots } from './board-script.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -22,36 +23,7 @@ fs.mkdirSync(dir, { recursive: true });
 const pics = path.resolve(o.pics || path.join(dir, 'pics'));
 
 // ---- read the script into shots
-const KEYS = ['SEE', 'HEAR', 'TEXT', 'SOUND', 'SHOT', 'CUT'];
-const shots = [];
-let cur = null;
-const start = () => (cur = { see: '', hear: '', text: '', sound: '', shot: '', cut: '', beat: '', t: null }, shots.push(cur), cur);
-const time = s => { const m = s.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/); return m ? +m[1] * 60 + +m[2] : null; };
-for (let line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
-  line = line.trim();
-  if (!line || line.startsWith('#')) continue;
-  let lead = line.match(/^\[([^\]]+)\]\s*/);
-  if (lead || (cur && cur.see && /^SEE:/i.test(line)) || !cur) start();
-  while ((lead = line.match(/^\[([^\]]+)\]\s*/))) {
-    const v = lead[1].trim(), t = time(v);
-    if (t !== null) cur.t = t; else cur.beat = cur.beat ? cur.beat + ', ' + v : v;
-    line = line.slice(lead[0].length);
-  }
-  const re = new RegExp(`\\b(${KEYS.join('|')}):`, 'gi');
-  const marks = [...line.matchAll(re)];
-  const plain = marks.length ? line.slice(0, marks[0].index).trim() : line;
-  if (plain) cur.hear += (cur.hear ? ' ' : '') + plain;
-  marks.forEach((m, i) => {
-    const k = m[1].toLowerCase(), v = line.slice(m.index + m[0].length, i + 1 < marks.length ? marks[i + 1].index : undefined).trim().replace(/^["“]|["”]$/g, '');
-    cur[k] += (cur[k] ? ' ' : '') + v;
-  });
-}
-// a script with words only: one shot per sentence
-if (shots.length === 1 && !shots[0].see) {
-  const s = shots[0].hear.split(/(?<=[.!?])\s+/).filter(Boolean);
-  shots.length = 0;
-  for (const h of s) shots.push({ see: '', hear: h, text: '', sound: '', shot: '', cut: '', beat: '', t: null });
-}
+const shots = boardShots(fs.readFileSync(src, 'utf8'));
 if (!shots.length) { console.error('No shots found. Write SEE: and HEAR: lines, one block per shot.'); process.exit(1); }
 
 // ---- times

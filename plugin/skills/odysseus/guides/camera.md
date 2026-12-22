@@ -12,7 +12,7 @@ node scripts/camera.mjs --shot list             # signature shots (dolly zoom, b
 ```
 
 <!-- contents -->
-**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Signature shots · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
+**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Hardest-shot camera brief · Signature shots · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
 <!-- /contents -->
 
 ## No fly-throughs of repeated objects
@@ -233,6 +233,10 @@ From GameFactory-3A (Apache-2.0) and 3dviz-pro-max (MIT).
 - Route lines on maps keep a constant width at every zoom. When unsure, move less.
 
 From huashu-design (MIT)
+
+## Hardest-shot camera brief
+
+Before the rest of a coded or rigged film, write the hardest shot (fast, long, or many cues on words): where the camera starts, what it follows, where it is on each key word (with the word time), the end frame, and one visible test. Then render that shot alone. `node scripts/rigcheck.mjs brief brief.json` refuses a brief that misses any of those. On the planned path, `rigcheck.mjs camera path.json` refuses an isolated jerk or rotation spike before the full render (`guides/rig.md`).
 
 ## Signature shots
 

@@ -225,7 +225,7 @@ Each kind of video has its own edit: read `guides/editing.md` and print yours wi
 - **Voice and dialogue:** record close to the mouth in a soft room. Remove breaths only where they distract.
 - **Music:** your own track, licensed music or a score made for this film. Find its beats with `node scripts/beats.mjs` and cut on them.
 - **Sound effects:** a sound for what we see, not for every cut.
-- **Mix:** voice on top. Music under the voice by about 15 to 20 dB. Aim for about -14 LUFS for most online platforms.
+- **Mix:** voice on top. Music under the voice by 16 to 20 dB. Aim for about -14 LUFS for most online platforms.
 - **No slop:** the same synth bed from start to end. Let the music change when the story turns.
 
 Read `guides/sound.md`. Mix and check with `node scripts/mix.mjs`.

@@ -3,7 +3,7 @@
 //   node scripts/soundcheck.mjs film.mp4 [--voice | --no-voice] [--words film.mp4.transcript.json] [--for youtube|reels|tiktok|podcast]
 //                                       [--json out.json] [--silent-ok]
 //   With a voice (default when a transcript with words is found): the music and effects are BLENDED under it. Measured in the gaps
-//     between words (where only the bed plays) against the words themselves: the bed sits 12 to 26 dB under the voice. Closer and it
+//     between words (where only the bed plays) against the words themselves: the bed sits 16 to 26 dB under the voice. Closer and it
 //     fights the words; further and it has dropped out.
 //   Without a voice (--no-voice): the music and effects LEAD. The bed must carry the master loudness itself, and never sag more
 //     than 10 LU below it for over 2 s.
@@ -79,7 +79,7 @@ if (voiced) {
     for (let i = 1; i < words.length; i++) { const g0 = words[i - 1][1] + 0.06, g1 = words[i][0] - 0.06; if (g1 - g0 >= 0.1) { const l = lv(g0, g1); if (l.length) inGap.push(Math.min(...l)); } }
     const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
     if (inGap.length < 3) add('bed under the voice dB', true, null, 'too few gaps between words to measure (the bed is never alone)');
-    else { const d = med(inWord) - med(inGap); add('bed under the voice dB', d >= 12 && d <= 26, +d.toFixed(1), '12 to 26 (blended: heard, never fighting the words)'); }
+    else { const d = med(inWord) - med(inGap); add('bed under the voice dB', d >= 16 && d <= 26, +d.toFixed(1), '16 to 26 (blended: heard, never fighting the words)'); }
   }
 } else {
   let sag = 0, worst = 0; for (const [, v] of mom) { if (v < I - 10) { sag += 0.1; worst = Math.max(worst, sag); } else sag = 0; }
@@ -88,6 +88,6 @@ if (voiced) {
 console.log(`${file}: ${dur.toFixed(1)} s, ${voiced ? 'with a voice: the bed is blended under it' : 'no voice: the bed leads'}. Loudness range ${LRA} LU.`);
 let fails = 0;
 for (const r of res) { if (!r.ok) fails++; console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name.padEnd(30)} ${String(r.val ?? '-').padStart(7)}   (target ${r.want})`); }
-if (fails) console.log('\nFix: master with mix.mjs (loudness and peaks), lay room tone or air under every shot, add the small sounds the picture shows (footsteps, cloth, doors, set-downs) and an accent on each move; with a voice, keep the bed 12 to 26 dB down.');
+if (fails) console.log('\nFix: master with mix.mjs (loudness and peaks), lay room tone or air under every shot, add the small sounds the picture shows (footsteps, cloth, doors, set-downs) and an accent on each move; with a voice, keep the bed 16 to 26 dB down.');
 if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify({ file, voiced, I, TP, LRA, hits: hits.map(h => +h.toFixed(2)), results: res }, null, 1));
 process.exit(fails ? 2 : 0);

@@ -26,7 +26,7 @@ Lists every installed skill (the toolbox scan: the skills folders and plugin cac
 
 ## Leaks: secrets and personal data
 
-When: before sharing a project folder, a hand-off or a log, and now and then on the brain.
+When: before sharing a project folder, a hand-off, a log or a setup (`.mcp.json`, settings, `.env`), and now and then on the brain. A key under an env-style name (`ELEVENLABS_API_KEY`), in a bearer header or passed as an argument (`--api-key`) is found; a placeholder such as `${NAME}` is not counted.
 
     node scripts/upkeep.mjs leaks [project folder ...] [--brain <dir>] [--sessions <dir>]
 

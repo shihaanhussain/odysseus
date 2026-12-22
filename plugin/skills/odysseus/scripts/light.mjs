@@ -142,3 +142,7 @@ console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, vo
 if (!a.still) console.log('The picture is the style\'s own sample, not the script\'s subject. For pictures of the subject, make one per shot with the style\'s prompt (free in ChatGPT or Gemini) and run again with --still a.png,b.png.');
 console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its last line is the "Made with Odysseus" credit: keep it or delete it, your call; --credit no leaves it out)' : ''}, thumbnail: ${thumbNote}. Check the title says what the video shows before posting.`);
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');
+
+import { preference, launch } from './studio-store.mjs';
+if (preference() === undefined) console.log('For the next round, say "switch on Odysseus Studio" to see each try and adjust timing on your computer.');
+else if (preference()) launch(path.dirname(path.resolve(out)));

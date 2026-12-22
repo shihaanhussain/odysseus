@@ -6,9 +6,11 @@
 //        The voice: ODYSSEUS_VOICE_CMD, a JSON list with {text} or {textfile}, {out} and, if the model takes them, {lang} {voice} {ref}
 //        {seconds} {seed} (any local voice model); without it, the computer's own voice for that language, if one is installed.
 //   node scripts/dub.mjs pick <folder> 4=2 9=1           use take 2 for line 4 and take 1 for line 9
-//   node scripts/dub.mjs join film.mp4 words.es.srt --clips folder (--bed bed.wav | --split yes | --over yes) [--keep yes] [--out film.es.mp4]
+//   node scripts/dub.mjs join film.mp4 words.es.srt --clips folder (--bed bed.wav | --split yes | --over yes) [--positions original-dialogue.wav] [--keep yes] [--under 16] [--out film.es.mp4]
 //        --bed: the film's music and effects without the voice (best: the mix you already have); --split: lift the voice out with Demucs;
 //        --over: the original stays quietly underneath, news style. --keep: the original sound stays as a second track.
+//        While a line is spoken the music is measured against the voice and lowered until it sits --under LU below it (16, the
+//        maker's rule; a mix already there is left as it is; --under 0 switches the check off).
 //   node scripts/dub.mjs cover film.mp4 (--box x,y,w,h | --ocr film.mp4.ocr.json [--band 0.55,0.95]) [--how blur|fill] [--colour 101010] [--out film.clean.mp4]
 //        hides captions burned into the film, so the new language's can go on (captions.mjs). Box in shares of the frame, 0 to 1.
 //   node scripts/dub.mjs batch jobs.csv                  film,srt,bed,voices,out on each row: every video and language in one go
@@ -21,7 +23,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const KNOWN = { voice: 'out voices only takes from lang', pick: '', join: 'clips bed split over keep out lang', cover: 'box ocr band how colour out', batch: '', test: '' };
+const KNOWN = { voice: 'out voices only takes from lang', pick: '', join: 'clips bed split over keep out lang positions under', cover: 'box ocr band how colour out', batch: '', test: '' };
 function opts(list, cmd) {
   const o = { _: [] }, ok = (KNOWN[cmd] ?? '').split(' ');
   for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } if (!ok.includes(k.slice(2))) throw Error(`dub.mjs ${cmd} has no ${k}`); const v = list[++i]; if (v === undefined || v.startsWith('--')) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v }
@@ -129,6 +131,46 @@ function pick(o) {
   fs.writeFileSync(path.join(dir, 'takes.json'), JSON.stringify(book, null, 1)); return 0;
 }
 
+// Match the channel energy ratio of the isolated original speech, never the music.
+function positions(file, cues, filmEnd) {
+  if (probe(need(file, '--positions'), 'stream=channels', '-select_streams', 'a:0') !== '2')
+    throw Error('--positions needs a stereo dialogue track aligned with the film');
+  return cues.map(({ start, end }, i) => {
+    const seconds = Math.min(end, filmEnd) - start;
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-ss', String(start), '-i', file, '-t', String(seconds), '-map', '0:a:0', '-ar', '16000', '-f', 's16le', '-'], { maxBuffer: 1 << 26 });
+    if (r.status !== 0 || r.stdout.length < Math.ceil(seconds * 16000 - 1e-6) * 4) throw Error('Need stereo dialogue through the end of line ' + (i + 1));
+    let l = 0, rgt = 0;
+    for (let j = 0; j < r.stdout.length; j += 4) {
+      l += r.stdout.readInt16LE(j) ** 2;
+      rgt += r.stdout.readInt16LE(j + 2) ** 2;
+    }
+    if ((l + rgt) / (r.stdout.length / 4) < 100) throw Error('No clear dialogue for line ' + (i + 1) + ': check the stereo track and times');
+    return [l, rgt].map(x => Math.sqrt(x / (l + rgt)).toFixed(6));
+  });
+}
+
+// How loud a sound is while someone speaks: the exact samples of those moments, read from raw sound (32-bit float, stereo, 48000 a second) and
+// weighed here by the loudness standard (ITU-R BS.1770: two filters, 400 ms windows, the quiet ones left out). No ffmpeg filter picks the
+// moments: aselect keeps or drops whole blocks, their length depends on how the threads ran, and in some 8.0 builds it keeps everything.
+const RATE = 48000, FRAME = 8, LEAD = RATE / 5; // LEAD: 0.2 s read before each moment, so the filters have settled when it starts
+const K1 = [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585], K2 = [1, -2, 1, -1.99004745483398, 0.99007225036621];
+export function loudAt(file, spans) {
+  const fd = fs.openSync(file, 'r'), total = Math.floor(fs.fstatSync(fd).size / FRAME), step = RATE / 10, sums = []; let sum = 0, n = 0; // sums: the energy of each 100 ms, the moments one after another
+  try {
+    for (const [from, to] of spans) {
+      const a = Math.max(0, Math.round(from * RATE)), b = Math.min(total, Math.round(to * RATE)), lead = Math.min(a, LEAD); if (b <= a) continue;
+      const buf = Buffer.alloc((b - a + lead) * FRAME); fs.readSync(fd, buf, 0, buf.length, (a - lead) * FRAME); const x = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4), z = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let i = 0; i < x.length / 2; i++) { let e = 0;
+        for (let c = 0; c < 2; c++) { const s = z[c], v = x[i * 2 + c], p = K1[0] * v + s[0]; s[0] = K1[1] * v - K1[3] * p + s[1]; s[1] = K1[2] * v - K1[4] * p; const q = K2[0] * p + s[2]; s[2] = K2[1] * p - K2[3] * q + s[3]; s[3] = K2[2] * p - K2[4] * q; e += q * q }
+        if (i < lead) continue; sum += e; if (++n === step) { sums.push(sum / step); sum = n = 0 } }
+    }
+  } finally { fs.closeSync(fd) }
+  if (sums.length < 4) return null; // under 0.4 s in all: too little to weigh
+  const L = e => e > 0 ? -0.691 + 10 * Math.log10(e) : -Infinity, mean = w => w.reduce((s, e) => s + e, 0) / w.length, win = sums.slice(3).map((_, i) => mean(sums.slice(i, i + 4))), on = win.filter(e => L(e) > -70); if (!on.length) return -Infinity;
+  const floor = L(mean(on)) - 10; return L(mean(on.filter(e => L(e) > floor)));
+}
+const RAW = ['-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_f32le', '-f', 'f32le'];
+
 function join(o) {
   const film = need(o._[0], 'The film'), srt = need(o._[1], 'The translated subtitles'), lang = (o.lang || langOf(srt)).toLowerCase(), cues = parse(fs.readFileSync(srt, 'utf8')), dir = need(o.clips, '--clips'), D = dur(film);
   const ways = [o.bed !== undefined, o.split !== undefined && yes(o.split), o.over !== undefined && yes(o.over)].filter(Boolean).length;
@@ -139,6 +181,19 @@ function join(o) {
   // a clip made for other words must not slip in after the subtitles changed
   const book = readTakes(dir), stale = cues.flatMap((c, i) => book.lines[i + 1] && book.lines[i + 1].text !== c.text ? [i + 1] : []); if (stale.length) throw Error(`The words changed after line ${stale.join(', ')} was voiced: run dub.mjs voice again (only those lines are made)`);
   const late = cues.flatMap((c, i) => c.start >= D ? [i + 1] : []); if (late.length) throw Error(`Line ${late[0]} starts at ${cues[late[0] - 1].start.toFixed(1)} s, after the film ends (${D.toFixed(1)} s): these subtitles are for another cut`);
+  const vo = out.replace(/\.\w+$/, '.voice.wav'), report = out.replace(/\.\w+$/, '.dub.md'), keepBed = out.replace(/\.\w+$/, '.bed.wav');
+  // Existing files can have several names, including hard links.
+  const identity = file => {
+    const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
+    return stat ? stat.dev + ':' + stat.ino : path.resolve(file);
+  };
+  const used = new Set([film, srt, o.positions, o.bed, path.join(dir, 'takes.json'), ...clips].filter(Boolean).map(identity));
+  for (const file of [out, vo, report, ...(o.split && yes(o.split) ? [keepBed] : [])]) {
+    const key = identity(file);
+    if (used.has(key)) throw Error('Give each dub output its own name: ' + file + ' conflicts with another file');
+    used.add(key);
+  }
+  const pans = o.positions ? positions(o.positions, cues, D) : null;
   const secs = clips.map(dur), fits = fit(cues, secs, D), long = fits.flatMap((f, i) => f.over ? [tooLong(cues[i], i, f)] : []); if (long.length) { console.log('Too long to fit, even 15% faster. Shorten the words and voice them again:\n' + long.map(x => '  ' + x).join('\n')); return 2 }
   const lev = clips.map(level), mute = lev.flatMap((l, i) => l.max < -45 ? [i + 1] : []); if (mute.length) throw Error(`Line ${mute.join(', ')} is silent: voice it again`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-dub-'));
@@ -146,28 +201,41 @@ function join(o) {
     const hasSound = !!probe(film, 'stream=index', '-select_streams', 'a'), orig = path.join(tmp, 'original.wav'); if (hasSound) ff(['-i', film, '-map', '0:a:0', '-ar', '48000', '-ac', '2', orig], 'The film\'s sound');
     let bed = o.bed && need(o.bed, '--bed');
     if (!o.bed && !hasSound) throw Error(`${film} has no sound: give the music and effects with --bed`);
-    if (o.split && yes(o.split)) { const r = spawnSync(process.execPath, [here('music.mjs'), 'stems', orig, '--out', path.join(tmp, 'stems')], { encoding: 'utf8' }); bed = path.join(tmp, 'stems', 'no_vocals.wav'); if (r.status || !fs.existsSync(bed)) throw Error((r.stderr || r.stdout).trim().split('\n').pop() || 'The voice could not be lifted out'); const keepBed = out.replace(/\.\w+$/, '.bed.wav'); fs.copyFileSync(bed, keepBed); bed = keepBed }
+    if (o.split && yes(o.split)) { const r = spawnSync(process.execPath, [here('music.mjs'), 'stems', orig, '--out', path.join(tmp, 'stems')], { encoding: 'utf8' }); bed = path.join(tmp, 'stems', 'no_vocals.wav'); if (r.status || !fs.existsSync(bed)) throw Error((r.stderr || r.stdout).trim().split('\n').pop() || 'The voice could not be lifted out'); fs.copyFileSync(bed, keepBed); bed = keepBed }
     if (o.over && yes(o.over)) bed = orig;
     if (Math.abs(dur(bed) - D) > 0.5) throw Error(`The bed is ${dur(bed).toFixed(1)} s and the film ${D.toFixed(1)} s: they must be the same cut`);
     // the voice track: every line at one level, on its own time. In batches, so a long film does not open hundreds of files at once
     const mid = [...lev.map(l => l.mean)].sort((a, b) => a - b)[lev.length >> 1], parts = [];
     for (let b = 0; b < clips.length; b += 40) {
-      const set = clips.slice(b, b + 40), p = path.join(tmp, `v${b}.wav`), chain = set.map((_, j) => { const i = b + j, g = Math.max(-9, Math.min(9, mid - lev[i].mean)), k = fits[i].speed; return `[${j}:a]aresample=48000,aformat=channel_layouts=mono${k > 1.001 ? `,atempo=${k.toFixed(4)}` : ''},volume=${g.toFixed(1)}dB,alimiter=limit=0.9:level=disabled,adelay=${Math.round(cues[i].start * 1000)}:all=1[a${j}]` });
+      const set = clips.slice(b, b + 40), p = path.join(tmp, `v${b}.wav`), chain = set.map((_, j) => { const i = b + j, g = Math.max(-9, Math.min(9, mid - lev[i].mean)), k = fits[i].speed; return `[${j}:a]aresample=48000,aformat=channel_layouts=mono${k > 1.001 ? `,atempo=${k.toFixed(4)}` : ''},volume=${g.toFixed(1)}dB,alimiter=limit=0.9:level=disabled${pans ? `,pan=stereo|c0=${pans[i][0]}*c0|c1=${pans[i][1]}*c0` : ''},adelay=${Math.round(cues[i].start * 1000)}:all=1[a${j}]` });
       ff([...set.flatMap(f => ['-i', f]), '-filter_complex', chain.join(';') + ';' + set.map((_, j) => `[a${j}]`).join('') + `amix=inputs=${set.length}:normalize=0,apad=whole_dur=${D.toFixed(3)},atrim=0:${D.toFixed(3)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', p], 'The voice track'); parts.push(p);
     }
-    const vo = out.replace(/\.\w+$/, '.voice.wav'); ff([...parts.flatMap(f => ['-i', f]), '-filter_complex', parts.map((_, i) => `[${i}:a]`).join('') + `amix=inputs=${parts.length}:normalize=0,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000[o]`, '-map', '[o]', '-c:a', 'pcm_s16le', vo], 'The voice track');
+    ff([...parts.flatMap(f => ['-i', f]), '-filter_complex', parts.map((_, i) => `[${i}:a]`).join('') + `amix=inputs=${parts.length}:normalize=0,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000[o]`, '-map', '[o]', '-c:a', 'pcm_s16le', vo], 'The voice track');
     // under it the bed at its own level, dipping while someone speaks; the whole at the loudness the platforms play at
     const want = -14, over = bed === orig, mix = path.join(tmp, 'mix.wav');
     const bedLine = over ? 'volume=-17dB' : 'anull', duck = over ? 'threshold=0.02:ratio=12:attack=60:release=700' : 'threshold=0.03:ratio=3:attack=40:release=450';
-    ff(['-i', bed, '-i', vo, '-filter_complex', `[1:a]aformat=channel_layouts=stereo,asplit=2[v][key];[0:a]aresample=48000,aformat=channel_layouts=stereo,${bedLine}[b];[b][key]sidechaincompress=${duck}[low];[low][v]amix=inputs=2:normalize=0,apad=whole_dur=${D.toFixed(3)},atrim=0:${D.toFixed(3)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', mix], 'The mix');
+    // the maker's rule (21 Dec): while someone speaks, the music sits 16 LU or more under the voice. Measured on the ducked bed, then
+    // the bed alone is lowered by what is missing; the duck is keyed by the voice, so the bed drops by exactly that much
+    const need16 = o.under === undefined ? 16 : Number(o.under); if (!(need16 >= 0 && need16 <= 40)) throw Error('--under is how many LU the music sits below the voice (16; 0 switches the check off)');
+    const said = cues.map(c => [c.start, Math.min(c.end ?? D, D)]).filter(([a, b]) => b - a > 0.05), some = said.filter((_, i) => i % Math.ceil(said.length / 150) === 0);
+    const under = extra => `[1:a]aformat=channel_layouts=stereo,asplit=2[v][key];[0:a]aresample=48000,aformat=channel_layouts=stereo,${bedLine}${extra ? `,volume=-${extra.toFixed(1)}dB` : ''}[b];[b][key]sidechaincompress=${duck}[low]`;
+    let gap = null, lower = 0;
+    if (need16 && some.length) {
+      const hv = path.join(tmp, 'heard-voice.f32'), hb = path.join(tmp, 'heard-bed.f32');
+      ff(['-i', bed, '-i', vo, '-filter_complex', `${under(0)}`, '-map', '[v]', ...RAW, hv, '-map', '[low]', ...RAW, hb], 'The voice and the music apart');
+      const lv = loudAt(hv, some), lb = loudAt(hb, some); for (const f of [hv, hb]) fs.rmSync(f); // raw sound is large
+      if (lv !== null && lv > -60) { if (lb === null || lb < -69.5) gap = Infinity; else { gap = lv - lb; if (gap < need16) lower = need16 - gap + 0.5 } } // a silent bed is under any voice
+    }
+    ff(['-i', bed, '-i', vo, '-filter_complex', `${under(lower)};[low][v]amix=inputs=2:normalize=0,apad=whole_dur=${D.toFixed(3)},atrim=0:${D.toFixed(3)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', mix], 'The mix');
+    const musicLine = !need16 ? 'Music against the voice: not checked (--under 0).' : gap === null ? 'Music against the voice: not measured (too little speech to measure).' : gap === Infinity ? 'Music: silent while the voice speaks.' : `Music: ${(gap + lower).toFixed(1)} LU under the voice while it speaks (the rule is ${need16} LU or more)${lower ? `; it was ${gap.toFixed(1)}, so the music was lowered ${lower.toFixed(1)} dB` : ''}.`;
     const gain = want - lufs(mix), keep = hasSound && o.keep !== undefined && yes(o.keep);
     ff(['-i', film, '-i', mix, '-filter_complex', `[1:a]volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=disabled,aresample=48000[a]`, '-map', '0:v:0', '-map', '[a]', ...(keep ? ['-map', '0:a:0'] : []), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-metadata:s:a:0', `language=${ISO3[lang.slice(0, 2)] || 'und'}`, '-disposition:a:0', 'default', ...(keep ? ['-disposition:a:1', '0'] : []), '-t', D.toFixed(3), '-movflags', '+faststart', out], 'The dubbed film');
     // what came out, measured, not assumed
     const d2 = dur(out), l2 = lufs(out), bad = []; if (Math.abs(d2 - D) > 0.15) bad.push(`it is ${d2.toFixed(2)} s, the film ${D.toFixed(2)} s`); if (Math.abs(l2 - want) > 2) bad.push(`its loudness is ${l2} LUFS, not ${want.toFixed(1)}`);
     const quick = fits.filter(f => f.speed > 1.001).length;
-    fs.writeFileSync(out.replace(/\.\w+$/, '.dub.md'), [`# Dub: ${path.basename(out)}`, '', `Language: ${lang || 'not given'}. Voice: ${book.engine || 'clips made elsewhere'}. Under it: ${over ? 'the original, quiet (voice-over)' : o.bed ? path.basename(o.bed) : 'the original with its voice lifted out (Demucs); listen for leftovers of the old voice'}.`, `Length ${d2.toFixed(2)} s (film ${D.toFixed(2)}), ${l2} LUFS${keep ? ', the original sound kept as track 2' : ''}.`, '', '- [ ] A native speaker listened to it once, start to end', '- [ ] Words on screen still in the old language: cover and redo them (dub.mjs cover, captions.mjs), or leave them on purpose', '- [ ] AI voice labelled where the platform asks (rights.mjs --disclose)', '', '| Line | Starts | Room | Said in | Speed |', '|---|---|---|---|---|', ...cues.map((c, i) => `| ${i + 1} | ${c.start.toFixed(2)} | ${fits[i].room.toFixed(2)} | ${secs[i].toFixed(2)} | ${fits[i].speed.toFixed(2)} |`), ''].join('\n'));
+    fs.writeFileSync(report, [`# Dub: ${path.basename(out)}`, '', `Language: ${lang || 'not given'}. Voice: ${book.engine || 'clips made elsewhere'}. Under it: ${over ? 'the original, quiet (voice-over)' : o.bed ? path.basename(o.bed) : 'the original with its voice lifted out (Demucs); listen for leftovers of the old voice'}.`, `Length ${d2.toFixed(2)} s (film ${D.toFixed(2)}), ${l2} LUFS${keep ? ', the original sound kept as track 2' : ''}.`, musicLine, '', '- [ ] A native speaker listened to it once, start to end', '- [ ] Words on screen still in the old language: cover and redo them (dub.mjs cover, captions.mjs), or leave them on purpose', '- [ ] AI voice labelled where the platform asks (rights.mjs --disclose)', '', ...(pans ? ['Stereo positions from ' + path.basename(o.positions) + ' (left/right gains by line): ' + pans.map(p => p.join('/')).join(', '), ''] : []), '| Line | Starts | Room | Said in | Speed |', '|---|---|---|---|---|', ...cues.map((c, i) => `| ${i + 1} | ${c.start.toFixed(2)} | ${fits[i].room.toFixed(2)} | ${secs[i].toFixed(2)} | ${fits[i].speed.toFixed(2)} |`), ''].join('\n'));
     if (bad.length) { console.log(`The dub came out wrong: ${bad.join('; ')}`); return 2 }
-    console.log(`Wrote ${out}: ${cues.length} lines, ${quick} sped up (15% at most), ${d2.toFixed(1)} s, ${l2} LUFS${keep ? ', original sound as track 2' : ''}.\nThe voice alone, for re-drawing a mouth to it: ${vo}\nTo do before posting: ${out.replace(/\.\w+$/, '.dub.md')}`); return 0;
+    console.log(`Wrote ${out}: ${cues.length} lines, ${quick} sped up (15% at most), ${d2.toFixed(1)} s, ${l2} LUFS${keep ? ', original sound as track 2' : ''}.${lower ? ` The music was ${gap.toFixed(1)} LU under the voice and was lowered ${lower.toFixed(1)} dB to sit ${need16} LU under it.` : ''}\nThe voice alone, for re-drawing a mouth to it: ${vo}\nTo do before posting: ${report}`); return 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 }
 
@@ -212,6 +280,13 @@ function test() {
   let f = fit(c, [2.5, 1], 6); ok(f[0].speed === 1 && !f[0].over, 'a line may use the pause after it'); f = fit(c, [3.2, 1], 6); ok(f[0].speed > 1 && f[0].speed <= FAST && !f[0].over, 'a little long is sped up'); ok(fit(c, [4, 1], 6)[0].over > FAST, 'far too long is refused'); ok(fit(c, [1, 1.9], 6)[1].speed === 1, 'the last line may run to the film\'s end');
   ok([...lines('1,3-4', 5)].join() === '0,2,3' && throws(() => lines('9', 5), /no line 9/) && throws(() => lines('a', 5), /not a line/), 'line lists');
   const a = captionArea({ fps: 2, frames_: [{ words: [] }, { words: [] }, { words: [{ conf: 0.9, box: [0.2, 0.8, 0.8, 0.85] }] }, { words: [{ conf: 0.9, box: [0.2, 0.1, 0.8, 0.15] }] }] }, [0.55, 0.95]); ok(a.times.length === 1 && a.times[0].join() === '0.5,1.5' && a.box[1] > 0.7 && a.box[1] + a.box[3] < 0.9, 'caption area and its times; words outside the band left alone'); ok(captionArea({ fps: 1, frames_: [{ words: [] }] }, [0, 1]) === null, 'no captions, no area');
+  // loudness while a line is spoken, from the samples: a 997 Hz tone at -23 dB in both ears is -23 LUFS by the standard; what plays outside the line changes nothing
+  { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-dub-test-')), p = path.join(d, 't.f32'), amp = db => 10 ** (db / 20), wave = g => { const x = new Float32Array(8 * RATE * 2); for (let i = 0; i < x.length / 2; i++) x[i * 2] = x[i * 2 + 1] = g(i / RATE) * Math.sin(2 * Math.PI * 997 * i / RATE); fs.writeFileSync(p, Buffer.from(x.buffer)) }, line = [[1, 2], [4, 5]];
+    try {
+      wave(() => amp(-23)); const flat = loudAt(p, line); ok(Math.abs(flat + 23) < 0.1, `the standard's own tone is -23 LUFS (${flat.toFixed(2)})`);
+      wave(t => (t >= 0.8 && t < 2) || (t >= 3.8 && t < 5) ? amp(-23) : 1); const loudOutside = loudAt(p, line); ok(Math.abs(loudOutside - flat) < 0.05, `planted fault: music that is loud again right after the line is not counted (${loudOutside.toFixed(2)})`);
+      ok(loudAt(p, [[1, 1.3]]) === null, 'too little speech is said, not guessed'); wave(() => 0); ok(loudAt(p, line) === -Infinity, 'silence is silence');
+    } finally { fs.rmSync(d, { recursive: true, force: true }) } }
   console.log('dub self-test: ok'); return 0;
 }
 

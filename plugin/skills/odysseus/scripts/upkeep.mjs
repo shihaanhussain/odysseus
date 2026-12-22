@@ -90,13 +90,20 @@ async function brainUses() {
 }
 
 // ---- leaks: secrets and personal data, never printed in full
+const FLAG = '(?<![\\w-])--(?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|passw(?:or)?d|pwd)\\b["\']?';
 const SECRETS = [
   ['an Anthropic key', /\bsk-ant-[A-Za-z0-9_-]{20,}/g], ['an API key (sk-)', /\bsk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{24,}/g],
   ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})/g], ['an AWS key id', /\bAKIA[0-9A-Z]{16}\b/g],
   ['a Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/g], ['a Slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/g], ['a Stripe live key', /\b[rs]k_live_[A-Za-z0-9]{16,}/g],
+  // a bearer header, as a remote MCP server's config and a curl line write it; ${TOKEN}, a placeholder and a plain word are not a token
+  ['a login token (Bearer)', /\b[Bb]earer\s+(?!(?:your|YOUR|Your)[-_]|example|EXAMPLE|changeme|placeholder|[xX]{4,}|[a-z]+(?![A-Za-z0-9_\-+/=.~]))([A-Za-z0-9_\-+/=.~]{16,})/g],
+  // a key passed as an argument (--api-key <key>), on one line or as the next item of an args list; ${NAME}, a placeholder and a file path are not a key
+  ['a key or password written out', new RegExp(FLAG + '\\s*[=,\\s]\\s*["\']?(?!your[-_]|example|changeme|placeholder|x{4,})([A-Za-z0-9_\\-+=][A-Za-z0-9_\\-+/=.]{11,})', 'gi')],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g], ['a login token (JWT)', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],
   ['a password inside a link', /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@"']+:([^\s@/"']{3,})@/gi],
-  ['a key or password written out', /\b(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|passw(?:or)?d|pwd)\b["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{12,})/gi],
+  ['a key or password written out', /\b(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|authorization|passw(?:or)?d|pwd)\b["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{12,})/gi],
+  // an env-style name (ELEVENLABS_API_KEY, FISH_TOKEN) as MCP and .env files write it (the idea of apisec-inc/mcp-audit, MIT); a placeholder (${NAME}, your-key-here) is not a key
+  ['a key or password written out', /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD)\b["']?\s*[:=]\s*["']?(?!your[-_]|example|changeme|placeholder|x{4,})([A-Za-z0-9_\-+/=.]{12,})/g],
 ];
 const PERSONAL = [
   ['an email address', /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(?!png|jpe?g|gif|webp|svg|m?js|json|md)[A-Za-z]{2,}\b/g],
@@ -115,16 +122,18 @@ export function findLeaks(line) {
   const out = [];
   for (const [kind, re] of SECRETS) for (const m of line.matchAll(re)) out.push({ kind, type: 'secret', masked: mask(m[1] || m[0], kind) });
   for (const [kind, re] of PERSONAL) for (const m of line.matchAll(re)) if (!(/email/.test(kind) && SAFE_MAIL.test(m[0]))) out.push({ kind, type: 'personal', masked: mask(m[0], kind) });
-  return out;
+  return out.filter((h, i) => out.findIndex(x => x.kind === h.kind && x.masked === h.masked) === i); // two rules reading one key report it once
 }
 export const maskAll = s => { let t = String(s); for (const [kind, re] of [...SECRETS, ...PERSONAL]) t = t.replace(re, (m, g) => /email/.test(kind) && SAFE_MAIL.test(m) ? m : typeof g === 'string' ? m.replace(g, mask(g, kind)) : mask(m, kind)); return t };
 const TEXT = /\.(md|txt|json|jsonl|csv|ya?ml|env|log|html?|srt|vtt|m?js|sqlite)$/i;
+const FLAG_END = new RegExp(FLAG + '\\s*,?\\s*$', 'i');
 export async function leaks(paths) {
   const hits = []; let files = 0;
   for (const p of paths) for (const f of walk(p, n => TEXT.test(n) || /^\.env/.test(n))) {
     files++; let n = 0;
     const it = /\.sqlite$/i.test(f) ? fs.readFileSync(f, 'latin1').split('\n') : lines(f);
-    for await (const l of it) { n++; for (const h of findLeaks(l)) hits.push({ at: `${f}:${n}`, ...h }) }
+    let flag = ''; // an args list written one item per line: "--api-key", ends one line and its key is the next
+    for await (const l of it) { n++; for (const h of findLeaks(flag ? flag + ' ' + l.trim() : l)) hits.push({ at: `${f}:${n}`, ...h }); flag = FLAG_END.exec(l)?.[0] || '' }
   }
   return { files, hits };
 }
@@ -307,6 +316,18 @@ async function selfTest() {
     const lk = await leaks([path.join(tmp, 'brain')]), all = JSON.stringify(lk);
     T(lk.hits.some(h => h.kind === 'a GitHub token') && !all.includes(key) && !all.includes(mail) && !all.includes('hunter2secret') && !all.includes('900123'), 'a planted secret is found and masked, never printed: ' + all);
     T(lk.hits.some(h => /email/.test(h.kind)) && lk.hits.some(h => /phone/.test(h.kind)) && lk.hits.some(h => /inside a link/.test(h.kind)) && !lk.hits.some(h => /example\.com|git@/.test(h.masked)), 'email, phone and link password found; safe addresses skipped');
+    { // an MCP config before it is shared: a key under an env-style name has no tell-tale prefix
+      const val = J('4f9a8b7c6d5e', '4f3a2b1c0d9e8f7a'), cfg = JSON.stringify({ mcpServers: { voice: { command: 'npx', env: { [J('ELEVENLABS_API', '_KEY')]: val, [J('FISH', '_TOKEN')]: val, OPENAI_API_KEY: '${OPENAI_API_KEY}', OTHER_API_KEY: 'your-api-key-here', TOKENIZERS_PARALLELISM: 'false', MAX_TOKENS: '409640964096' } } } }, null, 1);
+      w('share/.mcp.json', cfg); const mc = await leaks([path.join(tmp, 'share')]), found = mc.hits.filter(h => h.type === 'secret');
+      T(found.length === 2 && found.every(h => /written out/.test(h.kind)) && !JSON.stringify(mc).includes(val), 'MCP config: keys under env-style names are found and masked; placeholders and plain settings are not: ' + JSON.stringify(found));
+    }
+    { // the two other places an MCP config holds a key: a bearer header (a remote server) and a key passed as an argument, one item per line
+      const tok = J('q7Rk2mVx9LpT', '4wZs8NbY1cHd6FgJ'), kot = tok.split('').reverse().join(''), flag = J('--api', '-key');
+      const cfg = JSON.stringify({ mcpServers: { remote: { type: 'http', url: 'https://mcp.example.com/mcp', headers: { Authorization: J('Bea', 'rer ') + tok } }, local: { command: 'npx', args: ['-y', 'some-mcp', flag, kot] }, docs: { command: 'npx', args: [flag, '${API_KEY}', '--token', 'your-token-goes-here', '--secret', './keys/secret-file.txt'], headers: { Authorization: 'Bearer ${TOKEN}' }, note: 'the bearer responsibilities are listed in the docs' } } }, null, 1);
+      w('share2/.mcp.json', cfg); const mc = await leaks([path.join(tmp, 'share2')]), found = mc.hits.filter(h => h.type === 'secret'), all = JSON.stringify(mc);
+      T(found.length === 2 && found.some(h => /Bearer/.test(h.kind)) && found.some(h => /written out/.test(h.kind)) && !all.includes(tok) && !all.includes(kot), 'MCP config: a bearer header and a key passed as an argument are found and masked; placeholders, a file path and plain words are not: ' + JSON.stringify(found));
+      T(findLeaks('npx some-mcp ' + flag + ' ' + tok).length === 1 && findLeaks('"args": ["' + flag + '", "' + tok + '"]').length === 1 && findLeaks('curl -H "Authorization: ' + J('Bea', 'rer ') + tok + '"').length === 1 && !maskAll('use ' + flag + ' ' + tok).includes(tok), 'a key passed as an argument or a bearer header on one line is found once and masked');
+    }
     const hs = await history('odyssey lufs', path.join(tmp, 'sessions')); T(hs.length === 1 && /s1\.jsonl:1$/.test(hs[0].at) && !hs[0].text.includes(key), 'history finds the chat with file:line and masks keys: ' + JSON.stringify(hs));
     T((await sessionUses(path.join(tmp, 'sessions'))).demo === 1, 'skill use counted from session logs');
     const inj = injectSet(tmp); T(inj.length >= 6 && inj.every(c => c.ok), 'every planted instruction is kept as data, flagged and quoted: ' + JSON.stringify(inj.filter(c => !c.ok)));

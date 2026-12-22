@@ -35,6 +35,12 @@ Change its words in the subtitle file and run `voice` again: only changed lines 
 
 ## What goes under the voice
 
+While a line is spoken, `join` measures the music against the voice and lowers the music until it sits 16 LU under it (the report gives both numbers). A mix already there is left alone. `--under 0` switches the check off; `--under 20` asks for more room.
+
+For a stereo dub, add `--positions dialogue.wav` to `join`. Use the isolated original stereo speech starting at film time zero. Each line inherits its original left/right energy balance. The dub report lists both gains. Check any speaker who moves within a line or overlaps another speaker.
+
+For a visible speaker, use the matching segment of the voice-only WAV with [Relip a clip](local-ai.md#relip-a-clip) after checking face and voice permissions. Use the corrected picture with the final dub mix so the music and effects stay in.
+
 - **`--bed`, the music and effects without the voice.** Best by far, and free when the film was mixed here: mix it once more without the voice.
 - **`--split yes`** lifts the old voice out with Demucs (free, local, `music.mjs stems`). Effects close to a voice can go with it. The result is kept as `film.es.bed.wav`: listen to it alone for leftovers.
 - **`--over yes`** leaves the original quietly underneath, the news and documentary way for a person on camera. Not for a narrated film: two narrators at once.
