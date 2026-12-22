@@ -7,6 +7,10 @@
 //   node scripts/ideas.mjs --series "castles"                  repeatable series formats for a topic or channel
 //   node scripts/ideas.mjs --outliers videos.csv [--times 3]   videos that beat their channel's usual views, and what they share
 //   node scripts/ideas.mjs --formats videos.csv [--floor 50000] [--max 30]   which channels run a format that works every time (judged by the worst video)
+//   node scripts/ideas.mjs --spread "octopus intelligence" [--n 12] [--kind ideas|hooks|titles]   the asking step that stops every list coming back as the same few:
+//       each candidate with how likely a typical answer is, most of them from the unlikely end
+//   node scripts/ideas.mjs --spread-check list.txt [--max 0.35]   is the list really spread? near-twins, one opening used over and over, likely answers only; exit 2 names the lines to replace
+//   node scripts/ideas.mjs test
 //       CSV columns: title,views[,channel]  (export from YouTube Studio, vidIQ, NexLev or a spreadsheet)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -99,6 +103,13 @@ const ANGLES = [
   ['The future', 'Where it is going, and what will be gone', 'What {t} will look like in 50 years', 'curious'],
   ['The one detail', 'One small detail that explains the whole thing', 'The tiny detail that explains {t}', 'curious'],
 ];
+if (argv[0] === 'test') { selfTest(); process.exit(0) }
+if (o.spread) { console.log(spreadStep(String(o.spread).trim(), +o.n || 12, o.kind || 'ideas')); process.exit(0) }
+if (o['spread-check']) {
+  if (o['spread-check'] === true || !fs.existsSync(o['spread-check'])) { console.error('No file ' + o['spread-check'] + '. Give the list, one candidate per line (a likelihood in front is read: "0.05 | the idea").'); process.exit(1) }
+  const r = spreadCheck(fs.readFileSync(o['spread-check'], 'utf8'), +o.max || 0.35); console.log(r.text); process.exit(r.ok ? 0 : 2);
+}
+
 if (o.angles) {
   const t = String(o.angles).trim();
   console.log(`Angles on "${t}". Pick the one only you can make; then sharpen the title with a number, a name or a place.\n`);
@@ -181,3 +192,60 @@ node scripts/ideas.mjs --angles "topic"
 node scripts/ideas.mjs --series "topic"
 node scripts/ideas.mjs --outliers videos.csv [--times 3]
 node scripts/ideas.mjs --formats videos.csv [--floor 50000]`);
+
+// ---- spread: asking for many answers with their likelihood, and taking most from the unlikely end, is what stops a model giving the same few
+// every time (the "verbalized sampling" finding, CHATS-lab; the method is theirs, the words and the check are ours).
+function spreadStep(topic, n, kind) {
+  const what = ['ideas', 'hooks', 'titles'].includes(kind) ? kind : 'ideas';
+  return [
+    'Ask for the ' + what + ' this way (a subagent, or yourself), word for word:',
+    '',
+    '  Give ' + n + ' ' + what + ' for: ' + topic,
+    '  Before each one write how likely a typical answer to this request would be that exact ' + what.replace(/s$/, '') + ', from 0 to 1.',
+    '  At least ' + Math.ceil(n * 0.7) + ' of the ' + n + ' must be under 0.10: answers you would rarely give. No two may share a subject, an angle or an opening.',
+    '  One per line, as:  0.04 | the ' + what.replace(/s$/, ''),
+    '  Do not explain, rank or group them.',
+    '',
+    'Save the answer as list.txt, then: node scripts/ideas.mjs --spread-check list.txt',
+    'A list that fails is asked for again with the named lines replaced, never topped up with more of the same. Then rank what is left: node scripts/ideas.mjs --score list.txt',
+    'The likelihoods are the model\'s own guess: they sort the list, they prove nothing about what a viewer will click.',
+  ].join('\n');
+}
+function spreadCheck(text, max = 0.35) {
+  const STOP = new Set('a an the of to in on for and or but is are was were be it its this that with from by as at your you we they than then so not no how why what who when where which will would can could do does did has have had i my our their his her them'.split(' '));
+  const rows = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => { const m = /^\s*(?:[-*]\s*)?(0?\.\d+|[01](?:\.0+)?)\s*\|\s*(.+)$/.exec(l); return { p: m ? +m[1] : null, t: (m ? m[2] : l.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '')).trim() } });
+  if (rows.length < 5) return { ok: false, sameness: 1, text: 'REFUSED ' + rows.length + ' candidate' + (rows.length === 1 ? '' : 's') + ': a spread needs at least 5 to judge. Ask again with node scripts/ideas.mjs --spread "<topic>".' };
+  const stem = x => x.toLowerCase().replace(/(?:'s|es|s|ed|ing|ly)$/, ''), key = r => new Set(words(r.t).map(stem).filter(x => x.length > 1 && !STOP.has(x)));
+  const K = rows.map(key), pair = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.max(1, Math.min(a.size, b.size)) };
+  const twins = []; let sum = 0, cnt = 0;
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) { const v = pair(K[i], K[j]); sum += v; cnt++; if (v >= 0.6) twins.push([i + 1, j + 1]) }
+  const sameness = sum / cnt, open = {}; rows.forEach((r, i) => { const k = words(r.t).slice(0, 2).join(' ').toLowerCase(); (open[k] = open[k] || []).push(i + 1) });
+  const worst = Object.entries(open).sort((a, b) => b[1].length - a[1].length)[0], rated = rows.filter(r => r.p !== null), rare = rated.filter(r => r.p <= 0.1).length, out = [];
+  if (twins.length) out.push('near-twins (the same idea in other words): ' + twins.slice(0, 8).map(t => 'lines ' + t[0] + ' and ' + t[1]).join(', ') + (twins.length > 8 ? ' and ' + (twins.length - 8) + ' more pairs' : '') + '. Keep one of each pair.');
+  if (worst[1].length > Math.max(2, rows.length * 0.3)) out.push(worst[1].length + ' of ' + rows.length + ' open the same way ("' + worst[0] + ' ..."): lines ' + worst[1].join(', ') + '. Ask for other openings.');
+  if (sameness > max) out.push('the list shares too many words overall: sameness ' + sameness.toFixed(2) + ', limit ' + max + ' (0 is all different, 1 is all the same).');
+  if (rated.length >= rows.length / 2 && rare < rated.length / 2) out.push('likely answers only: ' + rare + ' of ' + rated.length + ' rated lines are under 0.10. Ask again for the unlikely end.');
+  const ok = !out.length;
+  return { ok, sameness, twins, text: (ok ? 'SPREAD ' : 'REFUSED ') + rows.length + ' candidates, sameness ' + sameness.toFixed(2) + (rated.length ? ', ' + rare + ' of ' + rated.length + ' from the unlikely end' : ', no likelihoods given') + (ok ? '. Next: node scripts/ideas.mjs --score <list>' : '\n- ' + out.join('\n- ')) };
+}
+
+// ---- self-test
+function selfTest() {
+  const ok = (c, m) => { if (!c) { console.error('ideas self-test failed: ' + m); process.exit(1) } };
+  const step = spreadStep('octopus intelligence', 12, 'hooks');
+  ok(/octopus intelligence/.test(step) && /12 hooks/.test(step) && /0\.10/.test(step) && /--spread-check/.test(step), 'the asking step names the topic, the count, the likelihood limit and the check that follows');
+  ok(/titles/.test(spreadStep('x', 5, 'titles')) && /ideas/.test(spreadStep('x', 5, 'nonsense')), 'an unknown kind falls back to ideas');
+  const same = ['Why octopuses are smarter than you think', 'Why octopuses are much smarter than you think', 'Why the octopus is smarter than you think', 'Why octopuses are smarter than we thought', 'Why octopuses are so smart', 'Why octopuses are smarter than dogs', 'Why an octopus is smarter than you', 'Why octopuses are secretly smart'].join('\n');
+  const c = spreadCheck(same);
+  ok(!c.ok && /near-twins/.test(c.text) && /open the same way/.test(c.text), 'planted fault: eight versions of one idea are refused, with the twins and the shared opening named');
+  const wide = ['0.04 | An octopus tastes with its arms, so what does a handshake feel like', '0.08 | The aquarium that lost a war with one octopus', '0.02 | Nine brains and no boss: who decides where the arm goes', '0.3 | Why octopuses are smart', '0.06 | A crab dinner, a jar lid and 90 seconds', '0.05 | The colour-blind animal that paints itself', '0.07 | It dies after its eggs hatch. Scientists switched that off', '0.03 | What a sleeping octopus dreams in colour'].join('\n');
+  const w = spreadCheck(wide);
+  ok(w.ok && /8 candidates/.test(w.text), 'a list that really is spread passes untouched: ' + w.text.slice(0, 200));
+  ok(spreadCheck(wide).sameness < spreadCheck(same).sameness, 'the sameness number is lower for the spread list (' + spreadCheck(wide).sameness.toFixed(2) + ' against ' + spreadCheck(same).sameness.toFixed(2) + ')');
+  const likely = wide.split('\n').map(l => l.replace(/^[\d.]+/, '0.6')).join('\n');
+  ok(!spreadCheck(likely).ok && /likely answers/.test(spreadCheck(likely).text), 'a list of only likely answers is refused: the unlikely end is where the new ones are');
+  const twin = spreadCheck(wide + '\n0.05 | The aquarium that lost its war with a single octopus');
+  ok(!twin.ok && /lines 2 and 9/.test(twin.text), 'one pair of twins in a good list is named by its line numbers');
+  ok(!spreadCheck('one\ntwo').ok && /at least 5/.test(spreadCheck('one\ntwo').text), 'a list too short to judge says so');
+  console.log('ideas self-test: ok');
+}

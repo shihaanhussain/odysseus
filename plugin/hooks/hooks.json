@@ -1,5 +1,5 @@
 {
-  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call, a destructive command, an install or reading a file that holds keys; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
+  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call, a destructive command, an install or reading a file that holds keys; ODYSSEUS_GUARD=off. Harvest (end of each reply): the maker's corrections become proposed lessons, used only after the maker's yes; ODYSSEUS_HARVEST=off. Plain words (end of each reply, only when ODYSSEUS_PLAIN=on): a reply that reads as AI-written goes back once for a rewrite. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
   "hooks": {
     "PreToolUse": [
       {
@@ -19,6 +19,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/harvest.mjs\" --hook",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/humanize.mjs\" --hook",
             "timeout": 10
           }
         ]

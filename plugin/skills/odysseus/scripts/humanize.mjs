@@ -7,6 +7,9 @@
 //   node scripts/humanize.mjs check - --kind title < titles.txt      text from stdin
 //   node scripts/humanize.mjs list         the 23 patterns
 //   node scripts/humanize.mjs test         self-check: each "before" example caught, each "after" passes
+//   node scripts/humanize.mjs --hook       the plugin's Stop hook, OFF unless ODYSSEUS_PLAIN=on: the agent's own last reply is checked as a reply
+//        (informal: chatbot residue, or two different tells); a reply that fails goes back ONCE with the lines and the fixes, never twice
+//        in a row. Code blocks are not read. Costs one rewrite when it fires, nothing when it does not. Any fault inside it lets the reply through.
 // --kind is guessed from the file name when left out (script.txt is a script, .srt and .vtt are captions).
 // --voice: the maker's own writing (voice.md, or any sample); a habit their sample has, such as dashes, is not a tell.
 // Verdict, as the humanizer rules it: patterns 1 to 5 need a rewrite on one sighting; a pattern marked weak counts only
@@ -184,6 +187,28 @@ export function verdict(list, kind) {
   return { rewrite: act.length + dAct.length > 0, act: [...act, ...dAct] };
 }
 
+// the reply gate: the agent's own last reply, read from the chat log, judged as a reply. null lets it through.
+// (A Stop hook that returns a reply once for a rewrite: the idea in minorun365/claude-code-japanese-guard, Apache-2.0, and Vistyy/nopus, MIT. No code taken.)
+export function replyGate(input, env = process.env) {
+  try {
+    if (String(env.ODYSSEUS_PLAIN || '').toLowerCase() !== 'on' || !input || input.stop_hook_active) return null;
+    const f = input.transcript_path; if (!f || !fs.existsSync(f)) return null;
+    const size = fs.statSync(f).size, from = Math.max(0, size - 400000), buf = Buffer.alloc(size - from), fd = fs.openSync(f, 'r'); try { fs.readSync(fd, buf, 0, buf.length, from) } finally { fs.closeSync(fd) }
+    let reply = [];
+    for (const line of buf.toString('utf8').split('\n')) {
+      if (!line.includes('"assistant"') && !line.includes('"user"')) continue; let j; try { j = JSON.parse(line) } catch { continue }
+      if (j.type === 'user') reply = []; else if (j.type === 'assistant' && Array.isArray(j.message?.content)) for (const b of j.message.content) if (b.type === 'text' && b.text) reply.push(b.text);
+    }
+    const text = reply.join('\n').replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`\n]*`/g, '').replace(/^\s*\|.*\|\s*$/gm, '').trim();
+    if (text.length < 40) return null;
+    // a chat reply is laid out with headings and bold labels, and writes ranges as 12–1: those are layout, judged only in a deliverable
+    const list = tells(text, { kind: 'reply' }).filter(t => t.n !== 19 && t.n !== 20 && !(t.n === 8 && !/(^|\D)\s*[—–]\s*|\s*[—–]\s*(\D|$)/.test(String(t.quote).replace(/\d\s*[—–]\s*\d/g, '0'))));
+    const v = verdict(list, 'reply'); if (!v.rewrite) return null;
+    const rows = v.act.slice(0, 6).map(t => '- ' + t.name + ': "' + String(t.quote).slice(0, 90) + '". ' + t.fix);
+    return { decision: 'block', reason: 'Odysseus plain-words check (the maker switched it on with ODYSSEUS_PLAIN=on; ODYSSEUS_PLAIN=off turns it off): your last reply reads as AI-written in ' + v.act.length + ' place' + (v.act.length === 1 ? '' : 's') + '.\n' + rows.join('\n') + '\nSay the same thing again in plain words, once: same facts, names and numbers, nothing added. Do not mention this check.' };
+  } catch { return null }
+}
+
 const TESTS = [
   // [kind, text, pattern it must find (0 = must pass clean)]
   ['prose', "It's not just about the beat; it's part of the aggression. It's not merely a song, it's a statement.", 1],
@@ -229,6 +254,10 @@ const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path
 if (main) {
   const [cmd, ...rest] = process.argv.slice(2), o = { _: [] };
   for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) o[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i]; else o._.push(rest[i]);
+  if (cmd === '--hook') { // never stops the chat by accident: any fault is swallowed, the exit is 0
+    try { const g = replyGate(JSON.parse(fs.readFileSync(0, 'utf8'))); if (g) process.stdout.write(JSON.stringify(g)) } catch { }
+    process.exit(0);
+  }
   if (cmd === 'list') {
     for (const p of PATTERNS) console.log(`${String(p[0]).padStart(2)}. ${p[1]}${p[2] ? ' (weak alone)' : ''}${p[3] === 'written' ? ' [written text only]' : ''}\n    ${p[5]}`);
     console.log('\nFrom blader/humanizer (MIT): scripts/humanizer/SOURCE.md. How to rewrite: guides/humanize.md.');
@@ -254,6 +283,20 @@ if (main) {
     for (const [kind, text, want] of TESTS) {
       const list = tells(text, { kind }), v = verdict(list, kind);
       if (want === 0 ? v.rewrite : !list.some(t => t.n === want && !t.note) || !v.rewrite) fail.push(`${want ? 'missed ' + want : 'flagged clean text'} (${kind}): ${text.slice(0, 70)}  -> ${list.map(t => t.n + (t.note ? 'n' : '')).join(',') || 'nothing'}`);
+    }
+    { // the reply gate (--hook)
+      const os = await import('node:os'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-')), on = { ODYSSEUS_PLAIN: 'on' }; let k = 0;
+      const log = (...turns) => { const p = path.join(dir, 'log' + (++k) + '.jsonl'); fs.writeFileSync(p, turns.map(([who, text]) => JSON.stringify({ type: who, message: { content: who === 'user' ? text : [{ type: 'text', text }] } })).join('\n') + '\n'); return p };
+      const slop = 'Great question! The render is not just a file, it is a journey. I hope this helps!', plain = 'The render finished: film.mp4, 42 seconds, 1080 by 1920. Two shots still stutter at 0:12 and 0:31.';
+      const g = replyGate({ transcript_path: log(['user', 'how did it go'], ['assistant', slop]) }, on);
+      if (!g || g.decision !== 'block' || !/Chatbot|residue|Not X but Y/i.test(g.reason) || !/ODYSSEUS_PLAIN/.test(g.reason)) fail.push('reply gate: a reply full of tells is sent back once, with the tells and the off switch named: ' + JSON.stringify(g));
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', slop]) }, {})) fail.push('reply gate: it is off unless ODYSSEUS_PLAIN=on');
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', slop]), stop_hook_active: true }, on)) fail.push('reply gate, planted fault: a reply already sent back once is never sent back again (no loop)');
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', plain]) }, on)) fail.push('reply gate: a plain reply passes untouched');
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', slop], ['user', 'ok and now?'], ['assistant', plain]) }, on)) fail.push('reply gate: an older reply is not judged again, only the last one');
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', plain + '\n```\n' + slop + '\n```\n']) }, on)) fail.push('reply gate: text inside a code block is not judged');
+      if (replyGate({ transcript_path: log(['user', 'x'], ['assistant', '## Done\n**Render:** film.mp4 is ready. **Posts:** go out around 12–1 PM and 7–9 PM. **Check:** two shots stutter at 0:12–0:14.']) }, on)) fail.push('reply gate: bold labels, a heading and a dash inside a range of numbers are how a chat reply is laid out, not tells');
+      if (replyGate({ transcript_path: path.join(dir, 'gone.jsonl') }, on) || replyGate({}, on) || replyGate(null, on)) fail.push('reply gate: a missing log lets the reply through');
     }
     if (fail.length) { console.log('humanize self-test: FAIL\n- ' + fail.join('\n- ')); process.exit(1); }
     console.log(`humanize self-test: ok (${TESTS.length} examples: every tell caught, every clean line passed, hook contrast allowed, dialogue read as informal)`);

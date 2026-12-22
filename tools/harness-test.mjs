@@ -3050,6 +3050,10 @@ run('notes page: marks on the frame are cleaned, drawn on the picture and kept w
 run('coldread panel: five viewers, shuffled order, a split vote, a missing viewer and copied answers refused, a misleading option cannot win', /coldread self-test: ok/, S('coldread.mjs'), 'test');
 run('brain: memory, lessons, and a planted instruction from outside is not stored while the maker\'s words are', /brain self-test: ok/, S('brain.mjs'), 'test');
 run('spend: caps, price memory, and the next steps after a failed paid step', /spend self-test: ok/, S('spend.mjs'), 'test');
+run('art: a photo as triangles and as dots; a dark photo is drawn light on dark', /art self-test: ok/, S('art.mjs'), 'test');
+run('finish: the worn tape look runs a one-wire signal, keeps the size, the frames and the sound', /finish self-test: ok/, S('finish.mjs'), 'test');
+run('ideas: a spread of answers from the unlikely end, near-twins and likely-only lists refused', /ideas self-test: ok/, S('ideas.mjs'), 'test');
+run('thumb: the font sheet, and a QR code a real decoder reads back, with a picture in it', /thumb self-test: ok/, S('thumb.mjs'), 'test');
 run('adspend: cut, tired, keep from an export, a real winner or not, a dry-run plan, no network in the code', /adspend self-test: ok/, S('adspend.mjs'), 'test');
 run('adsets: main picture on white checked, listing set, carousel cards, app-store slots', /adsets self-test: ok/, S('adsets.mjs'), 'test');
 run('routing: "make ads for every car in my dealer inventory" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'make ads for every car in my dealer inventory');

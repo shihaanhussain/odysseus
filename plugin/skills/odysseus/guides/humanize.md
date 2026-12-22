@@ -83,6 +83,7 @@ node scripts/humanize.mjs check script.txt                  the voiceover and di
 node scripts/humanize.mjs check titles.txt --kind title     also: caption, description, post, reply, dialogue, prose
 node scripts/humanize.mjs check - --kind reply < reply.txt  text from stdin
 node scripts/humanize.mjs list                              the 23 patterns
+ODYSSEUS_PLAIN=on                                           opt in: the plugin's Stop hook checks the agent's own last reply and sends it back once (off by default)
 ```
 
 It runs inside `script.mjs --check`, `promote.mjs --check` and the watchdog's script review, and the script stage's gate needs it clean. It finds forms, not meaning: it cannot tell a contrast the viewer really believes from one nobody claimed outside a labelled beat, so a flagged line the maker wants to keep is kept, with a `[Snapback]` or `[Headfake]` label that says why.

@@ -4,6 +4,8 @@ Visual effects are anything added to the picture after it was shot or drawn: a s
 
 ```sh
 node scripts/finish.mjs film.mp4 out.mp4 --finish grain        # a finish over the whole film: grain, film, print, vhs, crt, glow, pixel...
+node scripts/finish.mjs film.mp4 out.mp4 --finish tape --wear 0.8 --crt yes   # a worn home tape, made by running the picture through a one-wire TV signal (slow: about 9 frames a second at 1080x1920)
+node scripts/art.mjs triangles photo.jpg --points 2500 --out art.svg          # a photo as flat triangles (stipple: as dots); SVG and PNG, for a title card, a cover or a transition plate
 node scripts/grade.mjs --check comp.mp4                         # the effect shot must match the shots around it
 node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```

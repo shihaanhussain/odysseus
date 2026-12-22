@@ -6,6 +6,8 @@ The tools:
 
 ```sh
 node scripts/thumb.mjs --pic frame.jpg --text "Most people|rinse rice|*WRONG*" --look yellow-box out
+node scripts/thumb.mjs --fonts out --text "MACH 3.2" --match "black|bold|condensed"   # the hook words in every heavy font on this computer, on one sheet
+node scripts/thumb.mjs --qr "https://your.link" out --pic logo.png   # a QR code for an end card or a poster, read back before it is handed over
 node scripts/publish.mjs --plan --for youtube,shorts,reels,tiktok,facebook
 node scripts/publish.mjs --check package.txt
 ```
