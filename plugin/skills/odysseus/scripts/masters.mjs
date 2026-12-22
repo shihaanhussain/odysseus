@@ -18,7 +18,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
 import { fileURLToPath } from 'node:url';
-import { hash, loud, pqLight } from './specs.mjs'; // what the copies are checked with afterwards
+import { checkFile, hash, loud, pqLight } from './specs.mjs'; // what the copies are checked with afterwards
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[i + 1]; if (v === undefined || v.startsWith('--')) o[k.slice(2)] = true; else { o[k.slice(2)] = v; i++ } } return o };
 const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.error) throw Error('ffmpeg is needed and was not found'); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
@@ -58,11 +58,14 @@ function hdr(o) {
   const film = o._[1]; need(film, 'Film'); const p = probe(film), out = o.out || film.replace(/(\.\w+)$/, '.hdr.mp4'), from = o.from || 'sdr';
   const toPQ = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=2020:t=smpte2084:m=2020_ncl:r=tv,format=yuv420p10le';
   const to = from === 'pq' ? 'format=yuv420p10le' : from === 'hlg' ? 'setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc:range=tv,' + toPQ : 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,' + toPQ;
-  const g = pqLight(film, to), cll = Math.max(1, g.cll), top = cll > 4000 ? 10000 : cll > 1000 ? 4000 : 1000;
-  ff('-i', film, '-vf', to, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx265', '-crf', '16', '-tag:v', 'hvc1', '-x265-params', `hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(${top}0000,1):max-cll=${cll},${Math.max(1, g.fall)}:log-level=error`,
-    '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-c:a', 'copy', out);
+  // the encoder overshoots beside sharp lines, so the light is measured in a finished draft; the tags change no pixel, so the same encode
+  // with those numbers is the master, and that one is measured again before it is called made
+  const make = (g, file) => ff('-i', film, '-vf', to, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx265', '-crf', '16', '-tag:v', 'hvc1', '-x265-params', `hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(${g.cll > 4605 ? 10000 : g.cll > 1155 ? 4000 : 1000}0000,1):max-cll=${Math.max(1, g.cll)},${Math.max(1, g.fall)}:log-level=error`,
+    '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-c:a', 'copy', file);
+  const draft = own(film, out).replace(/(\.\w+)?$/, `.draft-${process.pid}$1`); let g; try { make({ cll: 1000, fall: 400 }, draft); g = pqLight(draft) } finally { fs.rmSync(draft, { force: true }) }
+  make(g, out); const fit = checkFile('hdr', out).bad; if (fit.length) { fs.rmSync(out, { force: true }); throw Error(`the HDR master was not kept, it does not fit its own spec: ${fit.join('; ')}`) }
   const q = probe(out); if (q.frames !== p.frames) throw Error(`The HDR master has ${q.frames} frames where the film has ${p.frames}`);
-  console.log(`HDR10 master: ${q.w}x${q.h}, ${q.frames} frames, HEVC 10-bit, BT.2020, PQ, brightest pixel ${cll} nits (measured and tagged): ${path.resolve(out)}${from === 'sdr' ? '\nFrom an SDR film the master looks the same as the film, not brighter. Real HDR needs a source with more range: linear EXR or ACES renders (the aces command keeps them) or camera log.' : ''}`);
+  console.log(`HDR10 master: ${q.w}x${q.h}, ${q.frames} frames, HEVC 10-bit, BT.2020, PQ, brightest pixel ${g.cll} nits (measured in the finished file and tagged): ${path.resolve(out)}${from === 'sdr' ? '\nFrom an SDR film the master looks the same as the film, not brighter. Real HDR needs a source with more range: linear EXR or ACES renders (the aces command keeps them) or camera log.' : ''}`);
   if (o.sdr && o.sdr !== true) {
     ff('-i', out, '-vf', 'setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc:range=tv,zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=709,tonemap=hable:desat=0,zscale=t=709:m=709:r=tv,format=yuv420p', '-map', '0:v', '-map', '0:a?', '-c:v', 'libx264', '-crf', '16', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', o.sdr);
     const a = brightness(film), b = brightness(o.sdr), off = a ? Math.abs(b - a) / a : 0;

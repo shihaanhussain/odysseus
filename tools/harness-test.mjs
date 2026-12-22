@@ -1371,6 +1371,7 @@ window.sig=()=>{const d=x.getImageData(0,0,320,180).data;let h=0,l=0;for(let i=0
     const st = k => JSON.parse(spawnSync(process.execPath, [S('project.mjs'), 'stage', k, DV], { encoding: 'utf8' }).stdout).stage, dv = spawnSync(process.execPath, [S('shoot.mjs'), '--check', 'deliver', DV], { encoding: 'utf8' }), a = st('deliver').state, b = st('rights').state, ok = dv.status === 2 && /5\.1 is six/.test(dv.stdout) && a !== 'done' && b !== 'done'; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' deliver and rights stages: a stereo mix listed as 5.1 and a documentary with no logs are both stopped by themselves' + (ok ? '' : ': ' + dv.status + a + b + dv.stdout.slice(0, 200)));
   }
   { // the level command on real files: the example passes; the same level with a 0.6 m door is refused by name
+    const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
     const LD = path.join(root, 'level check'); fs.mkdirSync(LD, { recursive: true });
     const lv = (...x) => spawnSync(process.execPath, [S('play.mjs'), 'level', ...x], { encoding: 'utf8', cwd: root }), ex = lv('example'), good = path.join(LD, 'level.json'), narrow = path.join(LD, 'narrow.json');
     fs.writeFileSync(good, ex.stdout); let g = { status: 1, stdout: '' }, b = g;

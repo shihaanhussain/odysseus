@@ -53,7 +53,7 @@ A file named "HDR", "360" or "5.1" that is not one passes every ordinary check a
 
 | Version | Make it | What the check measures |
 |---|---|---|
-| HDR10 | `masters.mjs hdr` | 10 bits, BT.2020, PQ, the tags there, and the film's real brightest pixel against its tag |
+| HDR10 | `masters.mjs hdr` | 10 bits, BT.2020, PQ, the tags there, and the film's real brightest pixel against its tag. The master is encoded twice: the tag is what was measured in the finished file |
 | 360 film | `masters.mjs 360tag` (the tag players need) | 2:1, 3840 wide or more, tagged, the left and right edges meet, the poles are one point |
 | Dome | `masters.mjs dome film.360.mp4` | square, 2048 or more, one circle, black outside it |
 | 5.1 | `masters.mjs surround --voice --music --sfx --ambience` | six channels in order, none dead, only bass in the LFE, no clipping when a TV folds it to stereo, the talking in the centre |
