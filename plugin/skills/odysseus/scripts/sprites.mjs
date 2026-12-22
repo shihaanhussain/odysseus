@@ -21,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { ffmpegWrites } from './drawtext.mjs'; // optional parts of ffmpeg, asked before use (Homebrew's cannot write WebP)
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.error) throw Error('ffmpeg is needed and was not found'); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()); return r };
@@ -118,6 +119,12 @@ function poses(o) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
 // A character clip as a sticker: the background keyed out, square, looping forever, inside the size its app takes.
+// The picture kinds an ffmpeg may be built without. Asked before anything is made, so the maker hears what is missing and what works now
+const WRITER = { webp: ['libwebp', 'WebP', 'libwebp'], webm: ['libvpx-vp9', 'see-through VP9 video', 'libvpx'] };
+function canWrite(ext, instead, enc = WRITER[ext]?.[0]) {
+  if (!enc || ffmpegWrites(enc)) return;
+  throw Error(`This ffmpeg cannot write ${WRITER[ext][1]} (it was built without ${WRITER[ext][2]}). Nothing was written. What works now: ${instead}. Or install an ffmpeg that has it (on a Mac: brew install ffmpeg-full) and run this again`);
+}
 // An animated WebP read from its own chunks: ffmpeg and ffprobe before version 8 write one but cannot read it back (they answer 0 frames).
 const webpInfo = b => { let flags = 0, loop = -1, ms = 0, frames = 0; for (let p = 12; p + 8 <= b.length;) { const id = b.toString('latin1', p, p + 4), len = b.readUInt32LE(p + 4); if (id === 'VP8X') flags = b[p + 8]; if (id === 'ANIM') loop = b.readUInt16LE(p + 12); if (id === 'ANMF') { frames++; ms += b.readUIntLE(p + 20, 3) } p += 8 + len + (len & 1) } return { flags, loop, ms, frames } };
 const STICKER = { webp: { kb: 500, secs: 10, of: 'an animated WebP sticker (WhatsApp takes 512 px and 500 KB)' }, webm: { kb: 256, secs: 3, of: 'a video sticker (Telegram takes VP9, 512 px, 3 s and 256 KB)' }, png: { kb: 0, secs: 10, of: 'an APNG (web pages and apps that take it)' } };
@@ -138,6 +145,7 @@ function clipSticker(o) {
   if (clear > 0.98) throw Error('Nothing is left after the key: --key is the colour of the character, not of the backdrop');
   const raw = Array.from({ length: n - 1 }, (_, i) => gap(m(i), m(i + 1))), steps = [...raw].sort((a, b) => a - b), step = steps[steps.length >> 1], big = steps.at(-1), cutAt = big > Math.max(6 * step, 0.03) ? (raw.indexOf(big) + 1) / fps : null, seam = gap(m(0), m(n - 1)), jump = seam > Math.max(4 * step, 0.02);
   const vf = `${key},scale=${S}:${S}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${S}:${S}:(ow-iw)/2:(oh-ih)/2:color=black@0`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-sticker-')), tmp = path.join(dir, 'sticker.' + ext);
+  canWrite(ext, ext === 'webp' ? 'the same command with --out name.png (a moving picture with its see-through background) or name.webm' : 'the same command with --out name.png (a moving picture with its see-through background)', ext === 'webp' ? 'libwebp_anim' : undefined);
   try {
     const tries = ext === 'webp' ? [80, 60, 40, 25].map(q => [q, ['-c:v', 'libwebp_anim', '-loop', '0', '-q:v', String(q)]]) : ext === 'webm' ? [30, 38, 46, 54].map(q => [q, ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', String(q), '-b:v', '0', '-auto-alt-ref', '0']]) : [[0, ['-f', 'apng', '-plays', '0']]];
     let used = null, bytes = 0;
@@ -232,6 +240,8 @@ function appSticker(o) {
   const sharp = (w, h) => o.pixel ? o.pixel === 'yes' : Math.max(w, h) <= 128; // pixel-art sized art is enlarged many times: smoothing blurs it and makes a moving sticker many times heavier
   const fit = (w, h) => 'premultiply=inplace=1,scale=' + app.box + ':' + app.box + ':force_original_aspect_ratio=decrease:flags=' + (sharp(w, h) ? 'neighbor' : 'lanczos') + ',pad=' + app.box + ':' + app.box + ':(ow-iw)/2:(oh-ih)/2:color=0x00000000,unpremultiply=inplace=1'; // scaled with colour weighted by its alpha, so the removed backdrop never bleeds into the edge
   const isMoving = fs.statSync(src).isDirectory() || !!o.size || /\.(mp4|mov|mkv|webm|gif|avi)$/i.test(src);
+  if (isMoving) canWrite(app.move[0], app.move[0] === 'webp' ? 'the same command with --for telegram (a see-through .webm) or --for discord (a moving .png), then turn that into a moving WebP with any sticker maker' : 'the same command with --for discord (a moving .png)', app.move[0] === 'webp' ? 'libwebp_anim' : undefined);
+  else canWrite(app.still[0], 'the same command with --for telegram, which writes the same ' + app.box + ' px see-through pictures as .png, then turn each into .webp (cwebp sticker01.png -o sticker01.webp)');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-sticker-')), made = [];
   const needClear = (a, what) => { if (!a.clear && o.opaque !== 'yes') throw Error(what + ' has no see-through pixels, so it would post as a square: remove the backdrop with --key <its colour> (or rembg first), or say --opaque yes if a square is meant. Nothing was written') };
   try {

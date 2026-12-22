@@ -19,7 +19,7 @@ const formats = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'im
   flac:'audio/flac', ogg:'audio/ogg', aac:'audio/aac', srt:'text/plain', vtt:'text/plain', ass:'text/plain', html:'text/html' };
 const hash = x => createHash('sha256').update(x).digest('hex');
 export function inside(root, name) {
-  const file = fs.realpathSync(path.resolve(root, name)), rel = path.relative(root, file);
+  const file = fs.realpathSync(path.resolve(root, name)), rel = path.relative(fs.realpathSync(root), file); // the real folder on both sides: a Mac's own /tmp and /var are links
   if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel) || !fs.statSync(file).isFile()) throw Error('File outside project.');
   return file;
 }

@@ -11,6 +11,14 @@ export const ffmpegHas = name => {
   if (list === undefined) list = String(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '');
   return new RegExp(`\\b${name}\\b`).test(list);
 };
+// The same question for encoders: Homebrew's ffmpeg is also built without libwebp, so it cannot write a WebP picture
+let encoders;
+const MAC_CANNOT_WRITE = ['libwebp', 'libwebp_anim'];
+export const ffmpegWrites = name => {
+  if (process.env.ODYSSEUS_FFMPEG_AS === 'mac' && MAC_CANNOT_WRITE.includes(name)) return false;
+  if (encoders === undefined) encoders = String(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '');
+  return new RegExp('^\\s*[A-Z.]{6}\\s+' + name + '\\s', 'm').test(encoders);
+};
 // Review sheets label their frames with drawtext; without it label() gives nothing, so the sheet is still made, only unlabelled.
 let told = false;
 export const hasDrawtext = () => {
