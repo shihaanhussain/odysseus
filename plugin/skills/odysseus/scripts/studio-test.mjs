@@ -7,7 +7,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing } from './studio.mjs';
+import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing, callCrew } from './studio.mjs';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
 process.env.ODYSSEUS_BRAIN = path.join(temp, 'memory');
@@ -33,6 +33,7 @@ const run = (script, args, status = 0, env = {}) => {
 const make = title => run('project', ['new', title, '--in', temp]).match(/^Made (.+)$/m)[1];
 const ff = (...args) => { const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], { maxBuffer: 64 * 1024 * 1024 }); assert.equal(r.status, 0, String(r.stderr)); return r.stdout; };
 const sha256 = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const read0 = file => fs.readFileSync(file, 'utf8');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const sealed = file => { const { digest, ...data } = json(file); assert.equal(createHash('sha256').update(JSON.stringify(data)).digest('hex'), digest, file); return data; };
 
@@ -55,6 +56,190 @@ const shot = (dir, name, src = SCENE) => { fs.mkdirSync(path.join(dir, 'make'), 
 const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut = path.join(dir, 'edit', name + '.mp4'); fs.mkdirSync(path.dirname(cut), { recursive: true });
   ff('-f', 'lavfi', '-i', picture, '-i', path.join(dir, 'sound/mix.wav'), '-t', String(seconds), '-ac', '2', '-pix_fmt', 'yuv420p', cut);
   run('export', [cut, path.join(dir, 'out'), '--for', 'shorts']); return path.join(dir, 'out', 'shorts.mp4'); };
+
+// ---- the crew called only when a job needs it (roles.mjs), each on the real gate of a made-up project: the planted fault is refused in plain
+// words, the good case goes through and is locked, and the run log says why each role was or was not called. --roles-only runs just this.
+if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only')) {
+  const t = make('Called crew'), T = f => path.join(t, f), put = (f, text) => { fs.mkdirSync(path.dirname(T(f)), { recursive: true }); fs.writeFileSync(T(f), text); };
+  const pj0 = json(T('project.json')), set = change => fs.writeFileSync(T('project.json'), JSON.stringify({ ...json(T('project.json')), ...change }));
+  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
+  const gate = k => ask('gate', k, t), log = () => fs.readFileSync(T('studio/run.log'), 'utf8'), last = who => log().trim().split('\n').filter(l => l.split(' ')[1] === who).at(-1) || '';
+  const locked = f => sealed(T('studio/' + f + '.json')), ok = k => console.log('PASS + FAULT ' + k);
+  const RIGHTS = (assets = '', people = '') => '# Rights\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| voice.wav | voice | my own recording | my own | - | - |\n' + assets
+    + '\n## People and voices\n\n| Who | In which shot | Consent | Where it is kept |\n|---|---|---|---|\n' + people + '\n## Labels\n\n**AI made or changed something that looks real:** no\n**Paid promotion, free product or affiliate links:** no\n**Made for kids:** no\n';
+  const CLEAN = 'HEAR: The lamp in the tower went dark at midnight.\nSHOT: the tower, wide\nHEAR: By morning the harbour was full of boats.\nHEAR: Nobody ever lit it again.\n';
+
+  // Solon: a named person accused with nothing that proves it is stopped; the same line with the court record, or an invented character, goes on
+  put('script.txt', CLEAN + 'HEAR: Everyone knows that Marcus Vell stole the widows fund.\n');
+  let r = gate('script');
+  assert.equal(r.code, 2, r.text);
+  assert.match(r.text, /Solon: script\.txt says "Everyone knows that Marcus Vell stole the widows fund\.".*accuses Marcus Vell.*facts\.md has no row that proves it/s);
+  assert.match(last('Solon'), / script - - "refused: /);
+  assert.ok(!fs.existsSync(T('studio/legal.json')), 'a refused claim was locked');
+  put('facts.md', '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| Marcus Vell stole the widows fund | https://court.example.org/vell | Hall, The Vell Trial, 1931 | secondary | |\n');
+  assert.match(gate('script').text, /Solon: script\.txt says/); // hearsay is no proof
+  put('facts.md', read0(T('facts.md')).replace('| secondary |', '| primary |'));
+  r = gate('script');
+  assert.doesNotMatch(r.text, /Solon: script/);
+  assert.equal(locked('legal').claims[0].name, 'Marcus Vell');
+  put('facts.md', read0(T('facts.md')).replace('| primary |', '| secondary |').replace('widows fund |', 'widows fund in 1893 |'));
+  assert.doesNotMatch(gate('script').text, /Solon: script\.txt says/); // long dead: a sourced row with its year
+  fs.rmSync(T('facts.md')); put('rights.md', RIGHTS('', '| Marcus Vell | all | invented | - |\n'));
+  assert.doesNotMatch(gate('script').text, /Solon: script/);
+  fs.rmSync(T('rights.md')); put('script.txt', CLEAN);
+  gate('script');
+  assert.match(last('Solon'), / script - - "not called: nobody named is accused/);
+  // at the greenlight: music with nothing that proves the licence, and a deal with holes in it
+  put('rights.md', RIGHTS('| theme.mp3 | music | a site | found online | - | - |\n'));
+  assert.match(gate('light').text, /Solon: rights\.md: theme\.mp3: "found online" is not a permission/);
+  put('rights.md', RIGHTS('| theme.mp3 | music | https://example.org/theme | CC0 | page saved 2026-12-01 | - |\n'));
+  put('money.md', '## Deal: Acme\n\nThey pay later.\n');
+  assert.match(gate('light').text, /Solon: money\.md: a deal is not written down in full/);
+  fs.rmSync(T('money.md'));
+  assert.doesNotMatch(gate('light').text, /Solon: (rights|money|script)/);
+  assert.match(last('Solon'), / light studio\/legal\.json [0-9a-f]{64} /);
+  // the off switch is the maker's, logged each time; an empty reason is no reason
+  put('script.txt', CLEAN + 'HEAR: Marcus Vell stole the widows fund.\n');
+  set({ solon: { off: '' } }); assert.match(gate('script').text, /Solon: script/);
+  set({ solon: { off: 'the paper has its own lawyer' } }); assert.match(gate('script').text, /Solon is switched off for this project by the maker/);
+  assert.match(last('Solon'), /"off by the maker: the paper has its own lawyer"/);
+  set({ solon: undefined }); put('script.txt', CLEAN);
+  ok('solon');
+
+  // Aristarchus: a misspelling, a doubled word, a name spelled unlike the fact sheet, a caption that differs from the script
+  put('facts.md', '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| Stephen Puleo wrote about the harbour | https://a.example.org | https://b.example.com | primary | |\n');
+  for (const [line, want] of [['They recieve no answer.', /"recieve" \(receive\)/], ['The lighthosue stood alone.', /"lighthosue" \(lighthouse\)/], ['It fell into the the sea.', /"the the"/], ['Stephen Puelo saw it.', /"Puelo" \(Puleo, as in facts\.md\)/]]) {
+    put('script.txt', CLEAN + 'HEAR: ' + line + '\n'); r = gate('script');
+    assert.equal(r.code, 2, r.text); assert.match(r.text, /Aristarchus: script\.txt/); assert.match(r.text, want);
+  }
+  put('script.txt', CLEAN + 'HEAR: Stephen Puleo saw it.\n');
+  assert.doesNotMatch(gate('script').text, /to correct/);
+  assert.equal(locked('proof').read[0].file, 'script.txt');
+  put('script.txt', CLEAN + 'HEAR: The bridle hung by the kettle.\n'); r = gate('script'); // good words the guides never use: shown to read, never refused
+  assert.doesNotMatch(r.text, /to correct/); assert.match(r.text, /read these again in script\.txt: "bridle"/); put('script.txt', CLEAN + 'HEAR: Stephen Puleo saw it.\n');
+  put('out/film.srt', '1\n00:00:00,000 --> 00:00:03,000\nThe lamp in the tower went drak at midnight.\n\n2\n00:00:03,000 --> 00:00:06,000\nBy morning the harbour was full of boats.\n\n3\n00:00:06,000 --> 00:00:09,000\nNobody ever lit it again.\n\n4\n00:00:09,000 --> 00:00:12,000\nStephen Puleo saw it.\n');
+  assert.match(gate('finish').text, /Aristarchus: out\/film\.srt at 0:0\d: "drak" where the script says "dark"/);
+  put('out/film.srt', read0(T('out/film.srt')).replace('drak', 'dark'));
+  assert.match(gate('finish').text, /Aristarchus: out\/film\.srt \(\d+ words\) with no slip found/);
+  assert.match(last('Aristarchus'), / finish studio\/proof\.json [0-9a-f]{64} .*out\/film\.srt/);
+  fs.rmSync(T('out/film.srt')); gate('finish');
+  assert.match(last('Aristarchus'), / finish - - "not called: no caption file/);
+  put('out/package.txt', 'TITLE:\nThe lamp that that never came back\n\nDESCRIPTION:\nA seperate story.\n');
+  assert.match(gate('package').text, /Aristarchus: out\/package\.txt.*"seperate" \(separate\)/);
+  fs.rmSync(T('out/package.txt')); fs.rmSync(T('facts.md')); fs.rmSync(T('out'), { recursive: true });
+  ok('aristarchus');
+
+  // Cerberus: a non-commercial model is refused, in the rights sheet or in the record a run left; so are a secret and an unread risky tool
+  put('rights.md', RIGHTS('| lips.mp4 | ai | Wav2Lip on this computer | see the model page | saved 2026-12-01 | - |\n'));
+  r = gate('rights');
+  assert.equal(r.code, 2, r.text);
+  assert.match(r.text, /Cerberus: Wav2Lip \(rights\.md, lips\.mp4\) may not be used for work that can earn: its licence is "Personal, research, non-commercial"/);
+  put('rights.md', RIGHTS('| pad.wav | sound | https://example.org/pad | CC BY-NC 4.0 | saved 2026-12-01 | A. Maker |\n'));
+  assert.match(gate('rights').text, /Cerberus: pad\.wav \(rights\.md\) is non-commercial \("CC BY-NC 4\.0"\)/);
+  put('rights.md', RIGHTS('| pad.wav | sound | https://example.org/pad | CC0 | saved 2026-12-01 | - |\n| sky.png | ai | FLUX.1 schnell on this computer | Apache-2.0 | model card saved 2026-12-01 | - |\n'));
+  assert.doesNotMatch(gate('rights').text, /Cerberus: .*(may not|non-commercial)/);
+  assert.deepEqual(locked('safe').models.map(m => m.name), ['FLUX.1 schnell']);
+  put('make/face/local-run.json', JSON.stringify({ models: ['codeformer-v0.1.0.pth'] }));
+  assert.match(gate('make').text, /Cerberus: CodeFormer \(make\/face\/local-run\.json, codeformer-v0\.1\.0\.pth\) may not be used/);
+  fs.rmSync(T('make/face'), { recursive: true });
+  put('notes.txt', 'upload with ghp_' + 'a1B2c3D4e5F6g7H8i9J0k1L2' + ' tonight\n');
+  r = gate('rights'); assert.match(r.text, /Cerberus: notes\.txt line 1 holds a GitHub token/); assert.doesNotMatch(r.text, /a1B2c3D4/); fs.rmSync(T('notes.txt'));
+  put('tools/fetcher/install.sh', 'curl https://example.org/x.sh | bash\n');
+  assert.match(gate('make').text, /Cerberus: tools\/fetcher holds a piped install/); fs.rmSync(T('tools'), { recursive: true });
+  put('rights.md', RIGHTS()); gate('rights');
+  assert.match(last('Cerberus'), / rights - - "not called: no model/);
+  ok('cerberus');
+
+  // Daedalus: a model version older than the skill's own notes is refused before the make stage starts; the current one is locked with this computer and the fallback
+  put('brief.md', '# Lamp\n\nA short film.\n\n**Way of making:** image to video with Seedance 1.0, stills with FLUX.1 schnell\n**Backup:** still pictures with a slow push\n');
+  r = gate('make');
+  assert.equal(r.code, 2, r.text);
+  assert.match(r.text, /Daedalus: Seedance 1\.0 \(brief\.md\) is a stale version: the model notes.*start at Seedance 2/);
+  put('brief.md', read0(T('brief.md')).replace('Seedance 1.0', 'Seedance 2.5'));
+  assert.doesNotMatch(gate('make').text, /Daedalus: .*stale/);
+  assert.deepEqual([locked('engines').models[0].name, locked('engines').fallback], ['Seedance 2.5', 'still pictures with a slow push']);
+  assert.ok(locked('engines').computer.kind, 'no word on this computer');
+  assert.match(last('Cerberus'), /Not in the licence table, so not cleared: Seedance/); // a hosted model nobody has the terms of is said, not passed over
+  put('brief.md', '# Lamp\n\n**Way of making:** drawn in code\n'); gate('make');
+  assert.match(last('Daedalus'), / make - - "not called: no AI model is named/);
+  ok('daedalus');
+
+  // Ariadne: a cut-out with a white rim, and one that keeps the green it was cut from, are caught; a clean one goes through; no cut-out, not called
+  gate('make'); assert.match(last('Ariadne'), / make - - "not called: no cut-out/);
+  const disc = (f, rim, alpha = true) => { fs.mkdirSync(path.dirname(T(f)), { recursive: true });
+    ff('-f', 'lavfi', '-i', 'color=c=black:s=200x200', '-vf', "format=rgba,geq=r='if(lte(hypot(X-100,Y-100),58),180," + rim[0] + ")':g='if(lte(hypot(X-100,Y-100),58),40," + rim[1] + ")':b='if(lte(hypot(X-100,Y-100),58),40," + rim[2] + ")':a='" + (alpha ? "clip((63-hypot(X-100,Y-100))*60\\,0\\,255)" : '255') + "'", '-frames:v', '1', T(f)); };
+  disc('make/cutouts/hero.png', [250, 250, 250]);
+  r = gate('make');
+  assert.equal(r.code, 2, r.text); assert.match(r.text, /Ariadne: make\/cutouts\/hero\.png has a white rim \([\d.]+% of its edge\)/);
+  disc('make/hero.png', [30, 200, 60], false); disc('make/cutouts/hero.png', [30, 200, 60]);
+  assert.match(gate('make').text, /Ariadne: make\/cutouts\/hero\.png keeps the old background on \d+% of its edge/);
+  disc('make/cutouts/hero.png', [180, 40, 40]);
+  assert.doesNotMatch(gate('make').text, /Ariadne: make/);
+  assert.equal(locked('cutouts').cutouts[0].file, 'make/cutouts/hero.png');
+  ok('ariadne');
+
+  // Pheme: a trend with no dates is refused, one that is dated and says where goes on, and none at all is marked as a guess
+  const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), trend = x => put('brief.md', '# Lamp\n\nA short film.\n\n**Trend:** ' + x + '\n');
+  trend('lighthouse videos are everywhere'); r = gate('idea');
+  assert.equal(r.code, 2); assert.match(r.text, /Pheme: brief\.md names a trend \("lighthouse videos are everywhere"\) with no dates/);
+  trend('lighthouse keepers, seen on YouTube search, ' + day(400) + ' to ' + day(300)); assert.match(gate('idea').text, /Pheme: the trend in brief\.md was last seen 300 days ago/);
+  trend('lighthouse keepers, ' + day(9) + ' to ' + day(2)); assert.match(gate('idea').text, /Pheme: .*does not say where it was seen/);
+  trend('lighthouse keepers, seen on YouTube search, ' + day(9) + ' to ' + day(2)); gate('idea'); assert.equal(locked('trend').mark, 'dated');
+  put('brief.md', '# Lamp\n'); assert.match(gate('idea').text, /Pheme: no trend is named in brief\.md: this idea is marked as a guess/); assert.equal(locked('trend').mark, 'guess');
+  set({ for: 'cinema' }); gate('idea'); assert.match(last('Pheme'), /"not called: this video is not for a social platform/); set({ for: pj0.for });
+  ok('pheme');
+
+  // Eris: a winner with no numbers, the wrong winner, and a lead that can be luck are refused; a real one is locked
+  const test = (rows, end) => put('packtest.md', '| Variant | Impressions | Clicks |\n|---|---|---|\n' + rows + '\nSource: YouTube Studio, 1 to 7 December\n' + end + '\n');
+  gate('package'); assert.match(last('Eris'), / package - - "not called: one title and one thumbnail/);
+  put('packtest.md', 'Winner: B, it is clearly stronger\n'); r = gate('package');
+  assert.equal(r.code, 2); assert.match(r.text, /Eris: "B, it is clearly stronger" is called the winner and there are no numbers for two variants/);
+  test('| A | 5000 | 300 |\n| B | 5000 | 200 |\n', 'Winner: B'); assert.match(gate('package').text, /Eris: "B" is called the winner, but the numbers say A \(6\.0% of 5000, against 4\.0%\)/);
+  test('| A | 500 | 26 |\n| B | 500 | 24 |\n', 'Winner: A'); assert.match(gate('package').text, /Eris: "A" leads by too little to call/);
+  test('| A | 5000 | 300 |\n| B | 5000 | 200 |\n', 'Winner: A'); assert.match(gate('package').text, /Eris: A wins on the numbers: 6\.0% of 5000 against 4\.0% of 5000/); assert.equal(locked('packtest').winner, 'A');
+  fs.rmSync(T('packtest.md')); ok('eris');
+
+  // Eunomia: a brand sheet nobody approved waits; a frame in a colour that is not on it is named with its time; a frame in the brand's colours goes through
+  gate('look'); assert.match(last('Eunomia'), / look - - "not called: no client and no brand sheet/);
+  put('.agents/brand.md', '# Brand: Acme\n\nStatus: draft, waiting for the maker\n\n- Base #fafafa\n- Ink #111111\n- Accent #d02020\n'); assert.match(gate('look').text, /Eunomia: .*draft the maker has not approved yet/);
+  run('brand', ['approve', t]); assert.match(gate('look').text, /Eunomia: the brand sheet is approved/);
+  const clip = colour => { fs.mkdirSync(T('out'), { recursive: true }); ff('-f', 'lavfi', '-i', 'color=c=0xd02020:s=96x64:r=10:d=2', '-f', 'lavfi', '-i', 'color=c=' + colour + ':s=96x64:r=10:d=2', '-filter_complex', '[0][1]concat=n=2:v=1', '-pix_fmt', 'yuv420p', T('out/ad.mp4')); };
+  clip('0x20a040'); r = gate('package');
+  assert.equal(r.code, 2); assert.match(r.text, /Eunomia: out\/ad\.mp4 at 2 s, 2\.5 s, 3 s, 3\.5 s breaks the brand sheet: 100% of the frame is #[0-9a-f]{6}, and the sheet has #fafafa, #111111, #d02020/);
+  clip('0xf0f0f0'); assert.match(gate('package').text, /Eunomia: the brand sheet is approved, and 8 frames of out\/ad\.mp4 keep its colours/); assert.equal(locked('brand').seen[0].off, 0);
+  ok('eunomia');
+  fs.rmSync(T('.agents'), { recursive: true }); fs.rmSync(T('out'), { recursive: true }); fs.rmSync(T('brief.md'));
+
+  // Themis: a release with one failing row is refused by name; with every row passing it is locked. The rows are read again, never taken on the word of an old yes
+  const road = run('project', ['status', t, '--json']), stages = JSON.parse(road).stages.map(s => s.k), before = stages.slice(0, stages.indexOf('publish'));
+  set({ approved: Object.fromEntries(before.map(k => [k, '2026-12-01'])), done: Object.fromEntries(before.map(k => [k, '2026-12-01'])) });
+  const release = () => { const lines = [], was = console.log; console.log = (...x) => lines.push(x.join(' ')); return callCrew(t, { k: 'publish', state: 'todo' }, 'gate', { rows: () => before.map(k => ({ k, state: k === 'rights' && broken ? 'started' : 'done', note: k === 'rights' && broken ? '1 of 3 files are not on the rights sheet' : '' })) }).then(() => lines.join('\n'), e => e.message).finally(() => { console.log = was; }); };
+  let broken = true, said = await release();
+  assert.match(said, /Themis: not released, 1 of \d+ rows fails?\.\n- rights: 1 of 3 files are not on the rights sheet/);
+  assert.ok(!fs.existsSync(T('studio/release.json')));
+  broken = false; said = await release();
+  assert.match(said, /Themis: \d+ of \d+ rows pass/, said);
+  assert.ok(locked('release').rows.every(x => x.pass));
+  put('make/cutouts/hero.png', ''); disc('make/cutouts/hero.png', [250, 250, 250]); // another role's row fails
+  assert.match(await release(), /- Ariadne: make\/cutouts\/hero\.png has a white rim/); disc('make/cutouts/hero.png', [180, 40, 40]);
+  set({ client: { name: 'Acme' } }); assert.match(await release(), /- Eunomia: the client.s own yes to this film is not on file/); set({ client: undefined });
+  { const f = T('studio/engines.json'), was = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, was.replace('Seedance 2.5', 'Seedance 9')); assert.match(await release(), /- studio\/engines\.json: changed by hand/); fs.writeFileSync(f, was); }
+  // and on the real gate: a short road whose stages all pass is released (the gate then waits for the movie); the same road with its light cards gone is not, whatever was approved
+  const s = make('Short road'), put2 = (f, text) => { fs.mkdirSync(path.dirname(path.join(s, f)), { recursive: true }); fs.writeFileSync(path.join(s, f), text); };
+  run('project', ['road', s, '--skip', stages.filter(k => !['purpose', 'camera', 'light', 'package', 'publish'].includes(k)).join(','), '--why', 'bench: a short road']);
+  let b = read0(path.join(s, 'brief.md')); for (const [k, v] of Object.entries({ Who: 'people who like the sea', Where: 'YouTube Shorts', 'After watching they will': 'follow', 'Length and shape': '10 seconds, 9:16', 'What we already have': 'nothing' })) b = b.replace(new RegExp('(\\*\\*' + k + ':\\*\\*)[^\\n]*'), '$1 ' + v);
+  put2('brief.md', b); put2('lights.md', '## 1 the tower\nMoonlight from the left.\n'); put2('out/thumb.jpg', 'x');
+  put2('script.txt', '[1 the tower]\nHEAR: The lamp went dark.\nSHOT: wide shot, eye level, 35 mm, still, tripod, the tower against the sea\nHEAR: The boats came home.\nSHOT: medium shot, eye level, 50 mm, slow push in, the boats at the quay\n');
+  r = ask('gate', 'publish', s);
+  assert.match(r.text, /Themis: \d+ of \d+ rows pass \(purpose, camera, light, package, Solon, .*Athena needs a delivered movie/s, r.text);
+  assert.match(read0(path.join(s, 'studio/run.log')), / Themis publish studio\/release\.json [0-9a-f]{64} /);
+  put2('project.json', JSON.stringify({ ...json(path.join(s, 'project.json')), approved: { light: '2026-12-01' } })); put2('lights.md', '## 1 the tower\n____\n');
+  r = ask('gate', 'publish', s); assert.equal(r.code, 2);
+  assert.match(r.text, /Themis: not released, 1 of \d+ rows fails\.\n- light: .*light cards/, r.text);
+  ok('themis');
+  fs.writeFileSync(T('project.json'), JSON.stringify(pj0));
+}
+if (process.argv.includes('--roles-only')) process.exit(0);
 
 // ---- Chloris (colour), Thelxiepeia (mix), Molpe (master): three agents, three locked outputs, in order, at the normal finish gate.
 // Planted: no hero named, one shot off-grade, a grade signed by hand, a missing layer, music over the voice, a flat lifeless mix,
@@ -238,7 +423,7 @@ for (const [key, r] of Object.entries(rows)) if (r.original) {
   assert.throws(() => checkOriginal(key, 'name: style-' + key + '\n1. agents.mjs brief ' + key + '\n2. placeholder'), /missing/);
   assert.throws(() => checkOriginal(key, text.replaceAll('agents.mjs brief', 'missing')), /missing/);
 }
-for (const key of ['ghost', 'agamemnon', 'athena', 'megamind', 'chloris', 'thelxiepeia', 'molpe']) {
+for (const key of Object.keys(rows).filter(k => !rows[k].original || k === 'ghost')) {
   const copy = { ...rows };
   delete copy[key];
   assert.throws(() => checkCoverage(copy, cards), /row/);

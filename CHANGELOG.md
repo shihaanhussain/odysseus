@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Nine more of the crew, called only when a job needs them** (scripts/roles.mjs, guides/departments.md): Solon (legal), Cerberus (licences and secrets), Daedalus (model versions), Ariadne (cut-outs), Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand) and Themis (release). agents.mjs calls them at its gates, studio/run.log says why each was or was not called, and each has the maker's own off switch. cutout.mjs check measures a cut-out made anywhere, with ffmpeg only.
+
 ## 3.131.0
 
 - **Inked stop motion** adds a hand-inked courier, a two-pose [motion sample](docs/films/inked-stop-motion.mp4) and a guide to swapping drawings while the camera and effects glide.

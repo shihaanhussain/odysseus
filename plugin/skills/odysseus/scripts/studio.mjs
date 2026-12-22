@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { carries } from './levelonce.mjs';
+import { roleRows, callRoles } from './roles.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The folder beside "skills" is ours only inside the plugin itself (its manifest sits there too). A skill installed alone lives under
@@ -17,7 +18,7 @@ export function agentFolder(project) {
   if (path.basename(path.resolve(here, '../..')) === 'skills' && fs.existsSync(shipped)
     && ['.claude-plugin', '.codex-plugin'].some(m => fs.existsSync(path.join(root, m, 'plugin.json')))) return shipped;
   const made = createHash('sha256');
-  for (const f of ['studio.mjs', 'agents.mjs', 'departments.json', 'models.json']) if (fs.existsSync(path.join(here, f))) made.update(fs.readFileSync(path.join(here, f)));
+  for (const f of ['studio.mjs', 'roles.mjs', 'agents.mjs', 'departments.json', 'models.json']) if (fs.existsSync(path.join(here, f))) made.update(fs.readFileSync(path.join(here, f)));
   const dir = project ? path.join(project, 'studio/agents', made.digest('hex').slice(0, 12)) : fs.mkdtempSync(path.join(os.tmpdir(), 'crew-cards-'));
   if (!project || !fs.existsSync(dir)) {
     // Publish a complete directory at once. A simultaneous brief may win.
@@ -58,7 +59,9 @@ export const rows = {
     'agents.mjs gate finish locks studio/mix.json: the voice at least 16 LU over the music on the stems as mixed, every layer heard, range 3 LU or more, or under 3 with the bed rising in the pauses and the effects standing out (said as not measured under 10 s), resting on the grade lock', 'Music over the voice, a flat mix (under 3 LU with no pause, no bed heard in the pauses or no effect standing out), a missing layer, a mix with no receipt or changed after it, and a film called silent that has sound are each refused'),
   molpe: row('Molpe', 'Every video with sound at the finish gate, one master per platform, short or long, after Thelxiepeia', 'out/ movies, each named for its platform, and studio/mix.json', 'studio/master.json', 'Thelxiepeia to Molpe to Athena and the owner',
     'Mastering engineer: one master per platform, made from Thelxiepeia\u2019s locked mix and levelled once (export.mjs and finish.mjs leave a levelled mix alone), never from stems levelled one by one: node scripts/export.mjs film.mp4 out --for shorts,youtube names each master after its platform. Your kit: loudness within 1 LU of the platform\u2019s target (-14 LUFS for YouTube, Shorts, Reels and TikTok, -16 podcasts, -23 broadcast); true peak at or under -1 dBTP; no sample at full scale; no digital silence; sound hits at least 4 in every 10 s; then listen three ways: phone speaker, earbuds, headphones; judge against the masters (crew.mjs --sound list). A master whose platform nobody named is asked about, never given a guessed target. You never sign your own master: agents.mjs gate finish measures every file (soundcheck.mjs --for <platform>) compares its sound with the locked mix step by step, and locks studio/master.json on top of Thelxiepeia\u2019s lock; Athena hears it after you and the maker approves. Say what was measured: the bed under the voice is not measured on the master, Thelxiepeia measured it on the stems. The maker switches you off for one project with "molpe": {"off": "why"} in project.json, and back on by taking that line out.',
-    'agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock', 'A clipped master, one off its platform\u2019s loudness, one that carries another sound than the locked mix, and one whose platform nobody named are each refused')
+    'agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock', 'A clipped master, one off its platform\u2019s loudness, one that carries another sound than the locked mix, and one whose platform nobody named are each refused'),
+  // the crew called only when a job needs it, each with its own check (roles.mjs)
+  ...roleRows
 };
 // Every agent, every stage (owner, 20 Dec: "Blind spots: ask, never guess"). The check is scripts/ask.mjs, run by every brief and gate.
 const ASK = 'Ask, never guess: when you lack something you need (dashboard numbers, a reference, a fact, a file, a picture), stop, name exactly what is missing and why, and ask the maker for a screenshot, a file or a link, or for a yes to look in the browser, all of a stage\u2019s questions in one message. Never open the browser without that yes. A value nobody gave is written MISSING: <what>, never filled in; a stated default is for taste only. Your brief lists what is missing and your gate waits for it (scripts/ask.mjs; numbers nobody gave are refused).';
@@ -188,6 +191,16 @@ export function production(s, stage) {
   lock(d,'agamemnon',plan,stage,JSON.stringify({schedule,spent,tokens,over}));
   if (over.length) throw Error('Mentes must resolve overspending with the owner: '+over.join(', '));
   return plan;
+}
+// The crew called only when the job needs it (roles.mjs): at a gate, and before the make stage starts. Every call and every reason not to
+// call goes into the run log under the role's own name; a refusal is logged and stops the gate.
+export async function callCrew(d, stage, when, given = {}) {
+  const p = JSON.parse(fs.readFileSync(path.join(d,'project.json'),'utf8')), k = stage.k;
+  const note = (who, detail) => record(d,who,rows[who].name,k,'-',detail,'-');
+  const rowsOf = () => { const r = tool('project.mjs',['status',d,'--json']); if (r.status !== 0) throw Error('Themis cannot read the stages (project.mjs status): '+said(r).at(-1));
+    const all = JSON.parse(r.stdout).stages; return [...all.slice(0,Math.max(0,all.findIndex(s => s.k === k))), ...(stage.state === 'started' ? [{ k, state:'started', note:stage.note }] : [])]; };
+  await callRoles(d,p,k,when,{ lock:(who,value,detail) => lock(d,who,value,k,detail), idle:(who,why) => note(who,'not called: '+why), refuse:(who,why) => note(who,'refused: '+why),
+    off:who => offBy(d,p,who,k) && p[who].off.trim(), hash:file => fileHash(path.join(d,file)), rows:rowsOf, ...given });
 }
 export async function memory(d, stage, note) {
   const B = await import('./brain-store.js');

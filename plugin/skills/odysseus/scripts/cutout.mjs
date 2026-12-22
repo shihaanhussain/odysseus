@@ -5,6 +5,7 @@
 //        writes <name>.png with a clear background and <name>.check.jpg (the cut-out on dark and on light, for the eye)
 //        person: birefnet-portrait (hair), drawn: isnet-anime (ink and cel), thing: birefnet-general (the default)
 //        exit 2 when an edge keeps over 25% of the old background; --matting softens and cleans hair and fur edges
+//   node scripts/cutout.mjs check <cut-out.png> --from <the picture it was cut from>   measures a cut-out made anywhere (ffmpeg only, no Python)
 //   node scripts/cutout.mjs test
 // Needs Python with rembg (--py, else $ODYSSEUS_PY, else python3); it never installs it and says what to install. rembg downloads
 // its model on first use (about 170 MB for BiRefNet). Whole clips need video matting instead: guides/clean.md.
@@ -39,6 +40,19 @@ for f in files:
 print(json.dumps(res))
 `;
 
+// the same measure on a finished cut-out: the share of its edge that still has the old background's colour; null when it cannot be told
+export function halo(cut, from) {
+  const px = f => { const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f], { encoding: 'utf8' }), r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 2 ** 30 });
+    if (p.error || r.error) throw Error('It needs ffmpeg and ffprobe to measure an edge.'); return { size: p.stdout.trim(), b: r.stdout }; };
+  const a = px(cut), s = px(from); if (!a.b.length || a.size !== s.size) return null;
+  const w = Number(a.size.split(',')[0]) * 4; let open = 0; for (let i = 3; i < s.b.length; i += 4) if (s.b[i] < 13) open++;
+  if (open > s.b.length / 80) return null; // that picture is a cut-out too, not the original
+  const bg = [[], [], []], ring = []; for (let i = 0; i < a.b.length; i += 4) { const t = a.b[i + 3] / 255; if (t < 0.05) for (let c = 0; c < 3; c++) bg[c].push(s.b[i + c]); else if (t < 0.95 || [i - 4, i + 4, i - w, i + w].some(n => a.b[n + 3] < 13)) ring.push(i); }
+  if (bg[0].length < 100 || ring.length < 50) return null;
+  const mid = bg.map(x => x.sort((m, n) => m - n)[x.length >> 1]);
+  return ring.filter(i => Math.hypot(...mid.map((m, c) => a.b[i + c] - m)) < 40).length / ring.length;
+}
+
 export function cutout(inputs, { out, kind = 'thing', matting = false, py = process.env.ODYSSEUS_PY || 'python3' } = {}) {
   const has = spawnSync(py, ['-I', '-c', 'import importlib.util as u; print(bool(u.find_spec("rembg")))'], { encoding: 'utf8' });
   if (has.error || has.status) throw Error(`It needs Python (tried "${py}"). Set ODYSSEUS_PY, or pass --py.`);
@@ -63,6 +77,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       fs.rmSync(d, { recursive: true, force: true });
     }
     if (!process.exitCode) console.log('ok'); process.exit();
+  }
+  if (pos[0] === 'check') {
+    if (!pos[1] || !o.from) { console.error('node scripts/cutout.mjs check <cut-out.png> --from <the picture it was cut from>'); process.exit(1); }
+    const h = halo(pos[1], o.from); if (h === null) { console.error('Not measured: the two pictures differ in size, the first is no original, or the cut-out has no clear background.'); process.exit(1); }
+    console.log((h > 0.25 ? 'HALO' : 'ok  ') + ' ' + path.basename(pos[1]) + ': ' + Math.round(h * 100) + '% of the edge keeps the old background'); process.exit(h > 0.25 ? 2 : 0);
   }
   if (!pos[0]) { console.error('node scripts/cutout.mjs <picture|folder> [--out folder] [--kind person|drawn|thing] [--matting]'); process.exit(1); }
   const files = fs.statSync(pos[0]).isDirectory() ? fs.readdirSync(pos[0]).filter(f => PICS.test(f) && !/\.check\./.test(f)).map(f => path.join(pos[0], f)) : [pos[0]];
