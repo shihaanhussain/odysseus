@@ -1,10 +1,19 @@
 # Changelog
 
-## Unreleased
+## 3.135.0
 
-- **Odysseus Studio** gives the maker a local board, conversation, live stage chart, timeline and animation timing editor. Turn it on once in the intake. A pick never passes a maker stop. See `guides/studio.md`.
-- A lens the maker chose in Studio cannot drop out silently: the camera brief asks for it in the SHOT line with its reason, and `camera.mjs --check` stops until it is there or the maker takes it back with Undo. Every SHOT line gives the reason for its size, angle, lens and move.
-- Studio now fits pictures, linked tries, movable replies and references on one canvas. Rename a try, follow the four production phases, arrange a rough preview or practice timing on a sample jump.
+- **Odysseus Studio: see the film while it is made.** One page on your own computer with the pictures and tries on a board, the chat, the stages, a timeline and a timing editor. It is off until you say yes at the start of a project (`guides/studio.md`).
+  - **Pick a lens for a shot** and it cannot drop out silently: the camera brief asks for it with its reason, and `camera.mjs --check` stops until it is in the shot list or you undo it. Every shot now gives the reason for its size, angle, lens and move.
+  - **A pick never approves a stage.** Approving on the page also needs the same words typed in the chat, because a page cannot prove who typed them.
+- **Stickers, GIFs and pixel effects** (`sprites.mjs`): cut a sheet into a sticker pack at the size and weight of WhatsApp, Telegram or Discord, turn a clip into a looping see-through sticker, make a small GIF, make fire, hit and spell effects, and pull the clearest poses out of a clip.
+- **Ads from a pool of clips** (`ads.mjs pool`): every hook with every body and call, joined at one size, sideways phone clips included.
+- **What you keep having to say** (`harvest.mjs repeats`): corrections, steps and sent-back stages that come up again and again, read only from the folder you name.
+- **Keys left in a setup** (`upkeep.mjs leaks`): also found in MCP settings, login headers and command arguments, always masked.
+- **Music sits at least 16 LU under the voice, everywhere.** `voiceclear.mjs` and `soundcheck.mjs` asked for 12 before. The watchdog runs both by itself, and `dub.mjs join` lowers music that is too close. Dubs can also keep each voice where it was, left or right.
+- **Rig and camera checks before a long render** (`rigcheck.mjs`): a planted foot that slides, a jerk in the camera path, a stretched head, a character swap that lands on new spots, and a brief for the hardest shot.
+- **Painted 3D toon what-if Shorts** (`toon.mjs`): a test look that waits for your pick.
+- **From four style kits, ideas and numbers in our own words:** still pictures that move only where water, steam or lava flows (`living.mjs`), before-and-after pairs, the "If you…" chain story, more advice on continuous flight, and renders that say the seconds a frame and the time left.
+
 ## 3.134.0
 
 - **Games: stories with choices, a playtest that remembers, levels checked on their numbers.**

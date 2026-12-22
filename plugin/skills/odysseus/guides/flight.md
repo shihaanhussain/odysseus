@@ -3,7 +3,7 @@
 From a frame-by-frame study of 19 Ricks Clips Shorts (about 33,000 frames), shared as the free Ricks Clips style kit by @caesarscales (MIT). These are our own words; the numbers are theirs. The style: 2D characters acting in a detailed inked 3D world, filmed as one continuous camera flight and narrated.
 
 <!-- contents -->
-**Contents:** The targets (3 in 4 of the studied videos reach them) · Seven motion layers: stack at least four in every shot, always A or D, plus F and G · Camera · Faults the kit paid for once · Story and look · The first frame: the hook is already happening · Hook lines and the story skeleton · Sets that look expensive · Sound: blended under a voice, lifted without one
+**Contents:** The targets (3 in 4 of the studied videos reach them) · Seven motion layers: stack at least four in every shot, always A or D, plus F and G · Camera · Faults the kit paid for once · Story and look · The first frame: the hook is already happening · Hook lines and the story skeleton · Sets that look expensive · Sound: blended under a voice, lifted without one · Inked stop motion
 <!-- /contents -->
 
 ## The targets (3 in 4 of the studied videos reach them)
