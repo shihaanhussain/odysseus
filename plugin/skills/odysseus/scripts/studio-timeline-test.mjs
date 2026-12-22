@@ -57,9 +57,9 @@ export async function timelineTest() {
 
     // Planted fault: the voice in two pieces. Good piece: one whole take passes untouched.
     assert.deepEqual(t.warnings, []);
-    put('voice/line02.wav', tone());
+    for (const n of ['voice/line01.wav', 'voice/line02.wav']) put(n, tone());
     assert.match(mix().warnings.join('\n'), /voice is in 2 pieces.*one whole take/i);
-    fs.rmSync(path.join(root, 'voice/line02.wav'));
+    for (const n of ['voice/line01.wav', 'voice/line02.wav']) fs.rmSync(path.join(root, n));
     put('order.json', JSON.stringify({ audio: [{ file: 'voice/narration.wav', lane: 'Voice', start: 0 }, { file: 'voice/narration.wav', lane: 'Voice', start: 9 }] }));
     assert.match(mix().warnings.join('\n'), /voice is in 2 pieces/i, 'one file placed twice is still two pieces');
     put('order.json', order);
@@ -82,6 +82,29 @@ export async function timelineTest() {
     assert.match(shape(booth, [{ file: 'sound/voice.wav', start: 0 }, { file: 'sound/voice.mp3', start: 9 }]).join('\n'), /voice is in 2 pieces/i, 'two placed files are two pieces, same take or not');
     assert.match(shape(['voice/line01.wav', 'voice/line02.wav', 'voice/line03.wav', 'Old/line04.wav']).join('\n'), /voice is in 3 pieces/i);
     ok('copies of one take, Old/ and a take per cut are not pieces; placed pieces and line files are');
+
+    // Round 3, the frozen list: with nothing placed, only files in one folder that differ by a running number are pieces.
+    for (const [why, names] of [
+      ['chainmail, odyssey_120: the take, the tightened take, its 16k copy', ['voice.mp3', 'voice_tight.wav', 'voice_tight16k.wav']],
+      ['bridges-2min', ['vo.mp3', 'vo_tight.wav']],
+      ['doomsday', ['voice.mp3', 'voice_raw.mp3', 'old_voice_b4fix_1216.mp3']],
+      ['odyssey_d: old_* folders', ['voice.mp3', 'old_prebm/voice_a.mp3', 'old_prer2/voice_01.wav', 'old_prer2/voice_02.wav']],
+      ['doomsday_ending: _backup folder', ['voice.mp3', '_backup_2026-12-17/voice_01.wav', '_backup_2026-12-17/voice_02.wav']],
+      ['floating-shelves-reel', ['voiceover_uwu.mp3', 'voiceover_uwu_old.mp3']],
+      ['retakes', ['voice.mp3', 'voice-v2.mp3', 'voice-v3.mp3', 'voice_final.mp3', 'voice_take1.wav', 'voice_take2.wav']],
+      ['processed copies', ['voice_raw.wav', 'voice_clean.wav', 'voice_fit.wav', 'voice_slow.wav', 'voice_dry.wav', 'voice_tight1.wav', 'voice_tight2.wav']],
+      ['archive and backup folders', ['voice.mp3', 'archive/voice_01.mp3', 'archive/voice_02.mp3', 'Backups/voice_01.mp3', 'Backups/voice_02.mp3']],
+      ['sample rates, dates, download copies', ['voice16.wav', 'voice48.wav', 'voice_44100.wav', 'voice_2026-12-17.wav', 'voice_2026-12-18.wav', 'voice (1).wav', 'voice (2).wav']],
+      ['one take per numbered Short', ['voice/short1_antman.mp3', 'voice/short2_antman.mp3']],
+      ['one numbered file in each of two folders', ['a/voice_01.wav', 'b/voice_02.wav']],
+    ]) assert.deepEqual(shape(names), [], why);
+    for (const [n, names] of [
+      [2, ['voice_01.wav', 'voice_02.wav']], [2, ['vo-part1.mp3', 'vo-part2.mp3']], [2, ['voice-part-one.wav', 'voice-part-two.wav']],
+      [3, ['voice/line_16.wav', 'voice/line_24.wav', 'voice/line_32.wav']], [2, ['01_voice.wav', '02_voice.wav']],
+      [2, ['line01.wav', 'line01_tight.wav', 'line01_tight16k.wav', 'line02.wav', 'line02_tight.wav', 'line02-v2.wav', 'line03_old.wav'].map(x => 'voice/' + x)],
+      [3, ['voice.mp3', 'voice_tight.wav', 'voice/line1.wav', 'voice/line2.wav', 'voice/line3.wav']],
+    ]) assert.match(shape(names).join('\n'), new RegExp('voice is in ' + n + ' pieces'), names.join(', '));
+    ok('processed copies, retakes and old, backup or archive folders are not pieces; numbered line and part files are');
 
     // Drag to edit: a request for the agent, the edit file untouched, undo, bad values refused.
     const act = a => revise(root, a, files(), a.kind === 'cue' ? mix({}, read(inbox(root), empty()).cues) : undefined);

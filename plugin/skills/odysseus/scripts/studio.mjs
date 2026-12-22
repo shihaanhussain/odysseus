@@ -51,6 +51,30 @@ export function scan(root) {
   files.sort((a,b) => a.name.localeCompare(b.name, 'en', { numeric:true }));
   return { files, drafts, links, stamp: hash(JSON.stringify(stamp)) };
 }
+// The most voice files in one folder that differ only by a running number (line01/line02, part-one/part-two, voice_01/voice_02).
+// Processed copies, retakes, sample rates, dates and anything old, backed up or archived are never pieces.
+function numberedPieces(names) {
+  const groups=new Map(),words=['one','two','three','four','five','six','seven','eight','nine','ten'];
+  for(const name of names){
+    const full=name.toLowerCase(),dir=path.posix.dirname(full),numbers=[];
+    if(dir.split('/').some(p=>/^(old|backup|archive|_)/.test(p)))continue;
+    let base=path.posix.basename(full).replace(/\.[^.]+$/,'');
+    if(/^old(?![a-z])|[-_. ]old\d*$/.test(base))continue;
+    base=base.replace(/\(\d+\)/g,'').replace(/\d{4}[-_.]\d\d[-_.]\d\d|\d{4,}|\d+(\.\d+)?(khz|k|x)(?![a-z])|\d+\.\d+/g,'')
+      .replace(/(?<![a-z])(v|ver|version|take|retake|draft|alt|option)[-_. ]?\d+/g,'')
+      .replace(/(?<![a-z])(tight|raw|clean|fit|slow|dry|final)\d*(?![a-z])/g,'')
+      .replace(/(?<![a-z])(line|part)([-_. ]?)(one|two|three|four|five|six|seven|eight|nine|ten)(?![a-z])/g,(_,w,gap,n)=>w+gap+(words.indexOf(n)+1));
+    // A numbered Short or episode is its own cut with its own take: its number stays part of the name.
+    const key=base.replace(/(?<![a-z])(short|long|reel|cut|ep|episode)[-_. ]?\d+|\d+/g,(m,cut)=>cut?m:(numbers.push(+m),'#')).replace(/[-_. ]+/g,' ').trim();
+    if(!numbers.length)continue;
+    const id=dir+'/'+key;
+    if(!groups.has(id))groups.set(id,new Set());
+    groups.get(id).add(numbers.join());
+  }
+  // voice16 beside voice48 is one take at two sample rates; line_16 beside line_24 is two lines.
+  const rates=(id,set)=>!/(line|part) ?#/.test(id)&&[...set].every(n=>['8','11','16','22','24','32','44','48','96'].includes(n));
+  return Math.max(0,...[...groups].map(([id,set])=>rates(id,set)?0:set.size));
+}
 export function timeline(root, files, cards, tree, moves = {}) {
   let lanes = {};
   const stale = [];
@@ -78,15 +102,8 @@ export function timeline(root, files, cards, tree, moves = {}) {
   }
   lanes=Object.fromEntries(['Voice','Music','SFX','Ambience','Captions'].filter(k=>lanes[k]).map(k=>[k,lanes[k]]));
   // The owner's voice rule (21 Dec): one whole take, never line by line or spliced.
-  // Pieces are what the edit places on the Voice lane. With nothing placed, count the takes on disk: a copy of a take
-  // (other folder, format or sample rate), an old take in Old/ and a take for another cut (Short, long form) are not pieces.
-  const voice=lanes.Voice||[],placed=voice.filter(c=>c.placed),cuts={};
-  for(const c of placed.length?[]:voice){
-    if(/(^|\/)old\//i.test(c.name))continue;
-    const take=path.posix.basename(c.name).replace(/\.[^.]+$/,'').replace(/[-_. ]?(?:8|11|16|22|24|32|44|48|96)(?:k|khz|000|025|050|100)?$/i,'').toLowerCase();
-    (cuts[/short|long/.exec(take)?.[0]||'']||=new Set()).add(take);
-  }
-  const pieces=placed.length||Math.max(0,...Object.values(cuts).map(s=>s.size));
+  // Pieces are what the edit places on the Voice lane; with nothing placed, what the file names show.
+  const voice=lanes.Voice||[],pieces=voice.filter(c=>c.placed).length||numberedPieces(voice.map(c=>c.name));
   const warnings=pieces>1?['The voice is in '+pieces+' pieces. The rule is one whole take, never line by line or spliced. Ask for one voice file.']:[];
   let shots = Array.isArray(order.shots) ? order.shots.filter(s => s.b > s.a).map(s => ({ n:s.n, start:+s.a, seconds:s.b-s.a, label:s.id })) : [];
   let t = 0;
