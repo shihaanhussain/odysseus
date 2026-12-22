@@ -52,7 +52,7 @@ export function change(file, initial, fn) {
 export function studio(root) {
   const dir = path.join(root, 'studio');
   fs.mkdirSync(dir, { recursive: true });
-  if (fs.lstatSync(dir).isSymbolicLink() || path.relative(root, fs.realpathSync(dir)) !== 'studio') throw Error('Linked Studio folder refused.');
+  if (fs.lstatSync(dir).isSymbolicLink() || path.relative(fs.realpathSync(root), fs.realpathSync(dir)) !== 'studio') throw Error('Linked Studio folder refused.');
   return dir;
 }
 export const empty = () => ({ messages: [], history: [], cards: {}, notes: [], timing: null });

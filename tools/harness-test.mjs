@@ -5,7 +5,7 @@ const sourceSkill = fileURLToPath(new URL('../plugin/skills/odysseus', import.me
 fixtureSkill(sourceSkill, skill);
 process.env.ODYSSEUS_BRAIN = path.join(root, 'brain'); // a throwaway brain: the harness never writes to the maker's own
 let bad = 0;
-const { ffmpegHas } = await import(new URL('../plugin/skills/odysseus/scripts/drawtext.mjs', import.meta.url).href); // ODYSSEUS_FFMPEG_AS=mac: answer like Homebrew's ffmpeg
+const { ffmpegHas, ffmpegWrites } = await import(new URL('../plugin/skills/odysseus/scripts/drawtext.mjs', import.meta.url).href); // ODYSSEUS_FFMPEG_AS=mac: answer like Homebrew's ffmpeg
 if (process.env.ODYSSEUS_FFMPEG_AS === 'mac') console.log('Mac mode: ffmpeg answers as Homebrew\'s does (no drawtext, libass or zscale)');
 // No "known flakes" (LESSONS.md): a test that fails is run once more. Passing the second time is FLAKY, which still fails the
 // run unless tools/flaky.json lists it with a reason and an expiry (at most 7 days), so a red line is never left to be ignored.
@@ -19,6 +19,7 @@ const judge = (name, pass, a) => {
   const first = r; if (!first.late) r = once(a); // a timeout is not retried: a hang costs the limit once, not twice
   const listed = FLAKY.find(x => x.name === name && new Date(x.until) >= new Date());
   if (pass(r)) { if (!listed) bad++; return console.log(listed ? 'ok  ' : 'FLAKY', name, listed ? `(flaky, listed until ${listed.until}: ${listed.why})` : '(failed, then passed: fix it, or list it in tools/flaky.json with a reason and a date)\n' + first.t.slice(-600)); }
+  if (first !== r && first.t.trim() !== r.t.trim()) console.log('The first try said something else:\n' + first.t.slice(-600));
   bad++; console.log('FAIL', name, r.late ? `\nTIMEOUT: killed after ${r.secs} s (limit ${TMO / 1000} s; HARNESS_TIMEOUT raises it)` : '\n' + r.t.slice(-800));
 };
 const run = (name, want, ...a) => judge(name, r => r.q.status === 0 && want.test(r.t), a);
@@ -46,7 +47,14 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
   const press = ['--input-type=module', '-e', `import { answer } from ${JSON.stringify(pathToFileURL(S('studio.mjs')).href)}; answer(${JSON.stringify(d)}, { stage: 'purpose', id: 'round1', choice: 'approve', text: 'Yes, the Studio round is right.' }); console.log('studio approved')`];
   refuse('studio: Approve on the page alone approves nothing', /type the same words in the chat/, ...press);
   say('Yes, the Studio round is right.');
-  judge('studio: the same words typed in the chat approve the stage, and are kept', r => { const p = JSON.parse(fs.readFileSync(pj, 'utf8')); return r.q.status === 0 && /studio approved/.test(r.t) && !!p.approved?.purpose && p.makerWords?.purpose === 'Yes, the Studio round is right.' && !p.makerStop }, press); }
+  judge('studio: the same words typed in the chat approve the stage, and are kept', r => { const p = JSON.parse(fs.readFileSync(pj, 'utf8')); return r.q.status === 0 && /studio approved/.test(r.t) && !!p.approved?.purpose && p.makerWords?.purpose === 'Yes, the Studio round is right.' && !p.makerStop }, press);
+  // the same project opened through a linked folder above it (every temp folder on a Mac): the project's own files are not links; a link inside it still stops the yes
+  const under = path.join(root, 'studio real'), via = path.join(root, 'studio link'), film = path.join(under, 'film'), pj2 = path.join(film, 'project.json'); fs.mkdirSync(film, { recursive: true }); fs.symlinkSync(under, via, 'junction');
+  fs.writeFileSync(pj2, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round2', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
+  const pressVia = press.map(x => x.replace(JSON.stringify(d), JSON.stringify(path.join(via, 'film'))).replace('round1', 'round2').replace('the Studio round is right', 'the linked round is right'));
+  say('Yes, the linked round is right.'); fs.symlinkSync(root, path.join(film, 'away'), 'junction');
+  refuse('studio: a link inside the project still stops the yes', /remove linked files/, ...pressVia); fs.unlinkSync(path.join(film, 'away'));
+  judge('studio: a project under a linked folder takes the yes, and it is kept', r => { const p = JSON.parse(fs.readFileSync(pj2, 'utf8')); return r.q.status === 0 && /studio approved/.test(r.t) && !!p.approved?.purpose && fs.existsSync(path.join(film, 'studio', 'inbox.json')) }, pressVia); }
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');
@@ -1062,29 +1070,33 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
       return { box: W + ',' + H + ',' + an.length, px } };
     const grid = path.join(G, 'grid.png'), pack = path.join(G, 'pack');
     ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=128x128', '-vf', 'drawbox=16:16:32:32:0xcc2244:fill,drawbox=80:16:32:32:0x2244cc:fill,drawbox=16:80:32:32:0xeeee22:fill', '-frames:v', '1', grid); // three drawings on a green backdrop, the fourth cell empty
-    run('game look: a 2x2 sheet becomes a WhatsApp sticker pack, the empty cell left out', /3 stickers[^\n]*whatsapp[\s\S]*1 empty cell left out/i, P, 'sticker', grid, '--grid', '2x2', '--key', '#00ff00', '--for', 'whatsapp', '--out', pack);
-    { const files = fs.existsSync(pack) ? fs.readdirSync(pack).filter(x => /\.webp$/.test(x)).sort() : [], list = fs.existsSync(path.join(pack, 'pack.json')) ? JSON.parse(fs.readFileSync(path.join(pack, 'pack.json'), 'utf8')) : {};
-      const ok = files.length === 3 && list.stickers?.length === 3 && files.every(x => { const p = path.join(pack, x), px = rgba(p); return probe(p).startsWith('512,512') && kb(p) <= 100 && px.length === 512 * 512 * 4 && px[3] === 0 && px[(256 * 512 + 256) * 4 + 3] === 255 && !rim(px) });
-      checkFx('each sticker is 512x512, under 100 KB, see-through at the corner and solid in the middle', ok); }
-    refuse('game look: a sticker with its backdrop still on is refused, not shipped as a square', /see-through[\s\S]*--key/i, P, 'sticker', grid, '--grid', '2x2', '--for', 'whatsapp', '--out', path.join(G, 'square'));
+    // Homebrew's ffmpeg has no libwebp: there the tool says so and names the way that works, and that way (telegram, the same box as .png) is what is tested. Accepted only when the encoder is really absent
+    const webp = ffmpegWrites('libwebp'), webm = ffmpegWrites('libvpx-vp9'), still = webp ? ['whatsapp', 'webp', 100] : ['telegram', 'png', 512], stills = new RegExp('\\.' + still[1] + '$');
+    const without = (app, src, folder, ...x) => { refuse('game look: a moving or still ' + app + ' sticker with no encoder for it says what is missing and what works now', app === 'whatsapp' ? /cannot write WebP \(it was built without libwebp\)\. Nothing was written\. What works now: [^\n]*--for telegram/ : /cannot write see-through VP9 video[^\n]*What works now: [^\n]*--for discord/, P, 'sticker', src, ...x, '--for', app, '--out', folder); checkFx('and nothing was written for ' + app, !fs.existsSync(folder) || !fs.readdirSync(folder).length) };
+    if (!webp) { console.log('NOT RUN: WebP stickers (this ffmpeg has no libwebp)'); without('whatsapp', grid, path.join(G, 'no webp'), '--grid', '2x2', '--key', '#00ff00') }
+    run('game look: a 2x2 sheet becomes a sticker pack, the empty cell left out (' + still[0] + ')', new RegExp('3 stickers[^\\n]*' + still[0] + '[\\s\\S]*1 empty cell left out', 'i'), P, 'sticker', grid, '--grid', '2x2', '--key', '#00ff00', '--for', still[0], '--out', pack);
+    { const files = fs.existsSync(pack) ? fs.readdirSync(pack).filter(x => stills.test(x)).sort() : [], list = fs.existsSync(path.join(pack, 'pack.json')) ? JSON.parse(fs.readFileSync(path.join(pack, 'pack.json'), 'utf8')) : {};
+      const ok = files.length === 3 && list.stickers?.length === 3 && files.every(x => { const p = path.join(pack, x), px = rgba(p); return probe(p).startsWith('512,512') && kb(p) <= still[2] && px.length === 512 * 512 * 4 && px[3] === 0 && px[(256 * 512 + 256) * 4 + 3] === 255 && !rim(px) });
+      checkFx('each sticker is 512x512, under ' + still[2] + ' KB, see-through at the corner and solid in the middle', ok); }
+    refuse('game look: a sticker with its backdrop still on is refused, not shipped as a square', /see-through[\s\S]*--key/i, P, 'sticker', grid, '--grid', '2x2', '--for', still[0], '--out', path.join(G, 'square'));
     checkFx('the refused pack left no sticker behind', !fs.existsSync(path.join(G, 'square')) || !fs.readdirSync(path.join(G, 'square')).length);
     refuse('game look: an app the sticker limits are not written for is named', /telegram, whatsapp or discord/, P, 'sticker', grid, '--grid', '2x2', '--key', '#00ff00', '--for', 'signal', '--out', path.join(G, 'x'));
     { // a sheet that is not square: the tool's own see-through padding must not count as a removed backdrop
       const wide = path.join(G, 'wide.png'), clip = path.join(G, 'wide.mp4'), wp = path.join(G, 'wide pack');
       ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=960x540', '-vf', 'drawbox=100:80:120:120:0xcc2244:fill,drawbox=420:80:120:120:0x2244cc:fill,drawbox=740:80:120:120:0xeeee22:fill,drawbox=100:350:120:120:0x8822cc:fill', '-frames:v', '1', wide); // 3x2 cells of 320x270, four drawings, two cells empty
       ff('-f', 'lavfi', '-i', 'color=c=0x00ff00:size=640x360:rate=12:duration=1', '-vf', 'drawbox=260:120:120:120:0xcc2244:fill', '-pix_fmt', 'yuv420p', clip);
-      refuse('game look: a wide sheet with its backdrop still on is refused too', /see-through[\s\S]*--key/i, P, 'sticker', wide, '--grid', '3x2', '--for', 'whatsapp', '--out', path.join(G, 'wide square'));
+      refuse('game look: a wide sheet with its backdrop still on is refused too', /see-through[\s\S]*--key/i, P, 'sticker', wide, '--grid', '3x2', '--for', still[0], '--out', path.join(G, 'wide square'));
       checkFx('the refused wide pack left no sticker behind', !fs.existsSync(path.join(G, 'wide square')) || !fs.readdirSync(path.join(G, 'wide square')).length);
-      refuse('game look: a wide clip with its backdrop still on is refused as a moving sticker', /see-through[\s\S]*--key/i, P, 'sticker', clip, '--for', 'telegram', '--out', path.join(G, 'wide clip'));
-      checkFx('the refused moving sticker is not on disk', !fs.existsSync(path.join(G, 'wide clip', 'sticker.webm')));
-      run('game look: the wide sheet with its backdrop removed becomes four stickers, two empty cells left out', /4 stickers[^\n]*whatsapp[\s\S]*2 empty cells left out/i, P, 'sticker', wide, '--grid', '3x2', '--key', '#00ff00', '--for', 'whatsapp', '--out', wp);
-      { const files = fs.existsSync(wp) ? fs.readdirSync(wp).filter(x => /\.webp$/.test(x)) : [];
+      refuse('game look: a wide clip with its backdrop still on is refused as a moving sticker', /see-through[\s\S]*--key/i, P, 'sticker', clip, '--for', webm ? 'telegram' : 'discord', '--out', path.join(G, 'wide clip'));
+      checkFx('the refused moving sticker is not on disk', !fs.existsSync(path.join(G, 'wide clip')) || !fs.readdirSync(path.join(G, 'wide clip')).length);
+      run('game look: the wide sheet with its backdrop removed becomes four stickers, two empty cells left out', new RegExp('4 stickers[^\\n]*' + still[0] + '[\\s\\S]*2 empty cells left out', 'i'), P, 'sticker', wide, '--grid', '3x2', '--key', '#00ff00', '--for', still[0], '--out', wp);
+      { const files = fs.existsSync(wp) ? fs.readdirSync(wp).filter(x => stills.test(x)) : [];
         checkFx('each wide sticker is 512x512, see-through at the corner, no green left', files.length === 4 && files.every(x => { const p = path.join(wp, x), px = rgba(p); return probe(p).startsWith('512,512') && px[3] === 0 && !rim(px) })); }
       run('game look: a wide picture meant as a square sticker passes with --opaque yes', /1 stickers? of 512x512/i, P, 'sticker', wide, '--opaque', 'yes', '--for', 'telegram', '--out', path.join(G, 'wide opaque'));
     }
     const strip = path.join(root, 'fire.png');
     if (fs.existsSync(strip)) for (const [app, ext, box, limit, pre] of [['whatsapp', 'webp', 512, 500, []], ['discord', 'png', 320, 512, []], ['telegram', 'webm', 512, 256, ['-c:v', 'libvpx-vp9']]]) {
-      const o = path.join(G, 'moving ' + app);
+      const o = path.join(G, 'moving ' + app); if ((ext === 'webp' && !webp) || (ext === 'webm' && !webm)) { without(app, strip, o, '--size', '32x32'); continue }
       run('game look: the fire strip becomes a moving ' + app + ' sticker', new RegExp('moving sticker[^\\n]*12 frames[^\\n]*' + app, 'i'), P, 'sticker', strip, '--size', '32x32', '--for', app, '--out', o); // the guide's own command: small pixel art stays sharp by itself
       const p = path.join(o, 'sticker.' + ext), there = fs.existsSync(p), mw = there && ext === 'webp' ? moveWebp(p) : null, px = mw ? mw.px : there ? rgba(p, pre) : Buffer.alloc(0), seen = mw ? mw.box : there ? probe(p) : 'no file';
       checkFx('the moving ' + app + ' sticker is ' + box + ' px, 12 frames, under ' + limit + ' KB and see-through (measured ' + seen + ', ' + (there ? kb(p).toFixed(1) : 0) + ' KB, ' + px.length / 4 + ' pixels, ' + px.reduce((n, v, i) => n + (i % 4 === 3 && v === 255), 0) + ' solid, corner ' + px[3] + ')', there && seen === box + ',' + box + ',12' && kb(p) <= limit && px.length === box * box * 4 && px[3] === 0 && px.some((v, i) => i % 4 === 3 && v === 255));
@@ -1116,22 +1128,29 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
   refuse('game look: repeated frames cannot fill a pose sheet', /distinct poses/, S('sprites.mjs'), 'poses', film, '--key', '00ff00', '--count', '3', '--out', path.join(G, 'bad.png'));
   { // a keyed clip as a sticker: see-through, square, looping forever, inside the size the chat apps take
     const st = path.join(G, 'wave.webp'), chunks = b => { const c = []; for (let p = 12; p + 8 <= b.length;) { const n = b.readUInt32LE(p + 4); c.push([b.toString('latin1', p, p + 4), b.subarray(p + 8, p + 8 + n)]); p += 8 + n + (n & 1) } return c };
+    const webp = ffmpegWrites('libwebp_anim'), webm = ffmpegWrites('libvpx-vp9'), lone = (what, re, f, clip, ...x) => { refuse('game look: a clip sticker as ' + what + ' with no encoder for it says what is missing and what works now', re, S('sprites.mjs'), 'sticker', clip, '--key', '00ff00', '--fps', '10', '--size', '64', ...x, '--out', f); checkFx('and no ' + what + ' was written', !fs.existsSync(f)) };
+    if (!webp) lone('WebP', /cannot write WebP \(it was built without libwebp\)\. Nothing was written\. What works now: [^\n]*--out name\.png/, st, film);
+    else {
     run('game look: a keyed clip becomes a looping see-through sticker', /sticker: 10 frames, 64x64/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', st);
     { const b = fs.existsSync(st) ? fs.readFileSync(st) : Buffer.alloc(0), c = b.length > 12 ? chunks(b) : [], x = c.find(k => k[0] === 'VP8X')?.[1], an = c.find(k => k[0] === 'ANIM')?.[1], j = fs.existsSync(path.join(G, 'wave.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'wave.json'), 'utf8')) : {};
       const ok = b.toString('latin1', 8, 12) === 'WEBP' && x && (x[0] & 0x02) && (x[0] & 0x10) && an && an.readUInt16LE(4) === 0 && c.filter(k => k[0] === 'ANMF').reduce((t, k) => t + k[1].readUIntLE(12, 3), 0) === 1000 && j.bytes === b.length && j.frames === 10 && j.loops === true && b.length < 500 * 1024;
       if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sticker file itself is animated, has alpha, loops forever and plays the whole second'); }
+    }
     refuse('game look: the wrong key leaves the background, so no sticker is written', /background is still there/, S('sprites.mjs'), 'sticker', film, '--key', '0000ff', '--fps', '10', '--size', '64', '--out', path.join(G, 'solid.webp'));
-    refuse('game look: a sticker over its size limit is refused with the size', /KB/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--max-kb', '0.1', '--out', path.join(G, 'heavy.webp'));
-    { const ok = !fs.existsSync(path.join(G, 'solid.webp')) && !fs.existsSync(path.join(G, 'heavy.webp')) && !fs.existsSync(path.join(G, 'heavy.json')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: a refused sticker leaves no file behind'); }
+    refuse('game look: a sticker over its size limit is refused with the size', /KB/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--max-kb', '0.1', '--out', path.join(G, webp ? 'heavy.webp' : 'heavy.png'));
+    { const ok = !fs.existsSync(path.join(G, 'solid.webp')) && !fs.existsSync(path.join(G, 'heavy.webp')) && !fs.existsSync(path.join(G, 'heavy.png')) && !fs.existsSync(path.join(G, 'heavy.json')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: a refused sticker leaves no file behind'); }
     const long = path.join(G, 'long.mkv'); ff('-f', 'lavfi', '-i', 'color=lime:s=64x48:r=10:d=4', '-vf', 'drawbox=x=8:y=8:w=16:h=16:c=red:t=fill,scroll=h=0.02', '-c:v', 'ffv1', long);
     refuse('game look: a video sticker over 3 s is refused with how to pick the moment', /3 s at most[\s\S]*--seconds/, S('sprites.mjs'), 'sticker', long, '--key', '00ff00', '--out', path.join(G, 'long.webm'));
+    if (!webm) lone('VP9 video', /cannot write see-through VP9 video[^\n]*What works now: [^\n]*--out name\.png/, path.join(G, 'long.webm'), long, '--from', '1', '--seconds', '2');
+    else {
     run('game look: a 2 s moment of smooth movement as a video sticker, with no warning', /sticker: 20 frames, 64x64, 2\.0 s(?![\s\S]*sudden jump)/, S('sprites.mjs'), 'sticker', long, '--key', '00ff00', '--from', '1', '--seconds', '2', '--fps', '10', '--size', '64', '--out', path.join(G, 'long.webm'));
     { const tag = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name:stream_tags=alpha_mode', '-of', 'csv=p=0', path.join(G, 'long.webm')], { encoding: 'utf8' }).stdout, ok = /vp9/.test(tag) && /\b1\b/.test(tag); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the video sticker is VP9 with its alpha kept'); }
+    }
     { const cut = path.join(G, 'cut.mkv'); ff('-f', 'lavfi', '-i', 'color=lime:s=64x48:r=10:d=1', '-vf', "drawbox=x=8:y=8:w=8:h=8:c=red:t=fill:enable=lt(n\\,5),drawbox=x=16:y=4:w=40:h=40:c=red:t=fill:enable=gte(n\\,5)", '-c:v', 'ffv1', cut);
       run('game look: a cut or zoom inside the moment is named with its time', /sudden jump at 0\.5 s/, S('sprites.mjs'), 'sticker', cut, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', path.join(G, 'cut.png')); }
     run('game look: the same clip as an APNG for a web page', /sticker: 10 frames, 64x64/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--fps', '10', '--size', '64', '--out', path.join(G, 'wave.png'));
     run('game look: the clip sticker takes its key with a # too', /sticker: 10 frames, 64x64/, S('sprites.mjs'), 'sticker', film, '--key', '#00ff00', '--fps', '10', '--size', '64', '--out', path.join(G, 'hash.png'));
-    run('game look: the same clip with --for goes to that app\'s pack folder', /moving sticker[^\n]*for telegram/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--for', 'telegram', '--out', path.join(G, 'app pack'));
+    run('game look: the same clip with --for goes to that app\'s pack folder', webm ? /moving sticker[^\n]*for telegram/ : /moving sticker[^\n]*for discord/, S('sprites.mjs'), 'sticker', film, '--key', '00ff00', '--for', webm ? 'telegram' : 'discord', '--out', path.join(G, 'app pack'));
     { const b = fs.existsSync(path.join(G, 'wave.png')) ? fs.readFileSync(path.join(G, 'wave.png')) : Buffer.alloc(0), i = b.indexOf('acTL', 0, 'latin1'), ok = i > 0 && b.readUInt32BE(i + 4) === 10 && b.readUInt32BE(i + 8) === 0; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the APNG holds ten frames and plays forever'); }
   }
   { const j = fs.existsSync(path.join(G, 'run.json')) ? JSON.parse(fs.readFileSync(path.join(G, 'run.json'), 'utf8')) : {}, ok = j.frames?.length === 8 && j.frames[5].x === 32 && j.frames[5].y === 24; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' game look: the sheet map gives each frame its place'); }

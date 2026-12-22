@@ -149,9 +149,27 @@ function positions(file, cues, filmEnd) {
   });
 }
 
-// Only the moments someone speaks. aselect keeps or drops whole blocks of sound, and how long a block is depends on how ffmpeg's threads
-// happened to run: a long one carries music from after the line, where it is loud again, and the measure is wrong. So 10 ms blocks first.
-const spoken = spans => `asetnsamples=n=480:p=0,aselect='${spans.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+')}',asetpts=N/SR/TB`;
+// How loud a sound is while someone speaks: the exact samples of those moments, read from raw sound (32-bit float, stereo, 48000 a second) and
+// weighed here by the loudness standard (ITU-R BS.1770: two filters, 400 ms windows, the quiet ones left out). No ffmpeg filter picks the
+// moments: aselect keeps or drops whole blocks, their length depends on how the threads ran, and in some 8.0 builds it keeps everything.
+const RATE = 48000, FRAME = 8, LEAD = RATE / 5; // LEAD: 0.2 s read before each moment, so the filters have settled when it starts
+const K1 = [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585], K2 = [1, -2, 1, -1.99004745483398, 0.99007225036621];
+export function loudAt(file, spans) {
+  const fd = fs.openSync(file, 'r'), total = Math.floor(fs.fstatSync(fd).size / FRAME), step = RATE / 10, sums = []; let sum = 0, n = 0; // sums: the energy of each 100 ms, the moments one after another
+  try {
+    for (const [from, to] of spans) {
+      const a = Math.max(0, Math.round(from * RATE)), b = Math.min(total, Math.round(to * RATE)), lead = Math.min(a, LEAD); if (b <= a) continue;
+      const buf = Buffer.alloc((b - a + lead) * FRAME); fs.readSync(fd, buf, 0, buf.length, (a - lead) * FRAME); const x = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4), z = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let i = 0; i < x.length / 2; i++) { let e = 0;
+        for (let c = 0; c < 2; c++) { const s = z[c], v = x[i * 2 + c], p = K1[0] * v + s[0]; s[0] = K1[1] * v - K1[3] * p + s[1]; s[1] = K1[2] * v - K1[4] * p; const q = K2[0] * p + s[2]; s[2] = K2[1] * p - K2[3] * q + s[3]; s[3] = K2[2] * p - K2[4] * q; e += q * q }
+        if (i < lead) continue; sum += e; if (++n === step) { sums.push(sum / step); sum = n = 0 } }
+    }
+  } finally { fs.closeSync(fd) }
+  if (sums.length < 4) return null; // under 0.4 s in all: too little to weigh
+  const L = e => e > 0 ? -0.691 + 10 * Math.log10(e) : -Infinity, mean = w => w.reduce((s, e) => s + e, 0) / w.length, win = sums.slice(3).map((_, i) => mean(sums.slice(i, i + 4))), on = win.filter(e => L(e) > -70); if (!on.length) return -Infinity;
+  const floor = L(mean(on)) - 10; return L(mean(on.filter(e => L(e) > floor)));
+}
+const RAW = ['-ar', String(RATE), '-ac', '2', '-c:a', 'pcm_f32le', '-f', 'f32le'];
 
 function join(o) {
   const film = need(o._[0], 'The film'), srt = need(o._[1], 'The translated subtitles'), lang = (o.lang || langOf(srt)).toLowerCase(), cues = parse(fs.readFileSync(srt, 'utf8')), dir = need(o.clips, '--clips'), D = dur(film);
@@ -200,13 +218,13 @@ function join(o) {
     // the bed alone is lowered by what is missing; the duck is keyed by the voice, so the bed drops by exactly that much
     const need16 = o.under === undefined ? 16 : Number(o.under); if (!(need16 >= 0 && need16 <= 40)) throw Error('--under is how many LU the music sits below the voice (16; 0 switches the check off)');
     const said = cues.map(c => [c.start, Math.min(c.end ?? D, D)]).filter(([a, b]) => b - a > 0.05), some = said.filter((_, i) => i % Math.ceil(said.length / 150) === 0);
-    const pick = spoken(some);
     const under = extra => `[1:a]aformat=channel_layouts=stereo,asplit=2[v][key];[0:a]aresample=48000,aformat=channel_layouts=stereo,${bedLine}${extra ? `,volume=-${extra.toFixed(1)}dB` : ''}[b];[b][key]sidechaincompress=${duck}[low]`;
     let gap = null, lower = 0;
     if (need16 && some.length) {
-      const hv = path.join(tmp, 'heard-voice.wav'), hb = path.join(tmp, 'heard-bed.wav');
-      ff(['-i', vo, '-af', pick, hv], 'The voice while it speaks'); ff(['-i', bed, '-i', vo, '-filter_complex', `${under(0)};[low]${pick}[o];[v]anullsink`, '-map', '[o]', hb], 'The music while the voice speaks');
-      const lv = lufs(hv), lb = lufs(hb); if (lv > -60 && lb > -69.5) { gap = lv - lb; if (gap < need16) lower = need16 - gap + 0.5 } else if (lv > -60) gap = Infinity; // a silent bed is under any voice
+      const hv = path.join(tmp, 'heard-voice.f32'), hb = path.join(tmp, 'heard-bed.f32');
+      ff(['-i', bed, '-i', vo, '-filter_complex', `${under(0)}`, '-map', '[v]', ...RAW, hv, '-map', '[low]', ...RAW, hb], 'The voice and the music apart');
+      const lv = loudAt(hv, some), lb = loudAt(hb, some); for (const f of [hv, hb]) fs.rmSync(f); // raw sound is large
+      if (lv !== null && lv > -60) { if (lb === null || lb < -69.5) gap = Infinity; else { gap = lv - lb; if (gap < need16) lower = need16 - gap + 0.5 } } // a silent bed is under any voice
     }
     ff(['-i', bed, '-i', vo, '-filter_complex', `${under(lower)};[low][v]amix=inputs=2:normalize=0,apad=whole_dur=${D.toFixed(3)},atrim=0:${D.toFixed(3)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', mix], 'The mix');
     const musicLine = !need16 ? 'Music against the voice: not checked (--under 0).' : gap === null ? 'Music against the voice: not measured (too little speech to measure).' : gap === Infinity ? 'Music: silent while the voice speaks.' : `Music: ${(gap + lower).toFixed(1)} LU under the voice while it speaks (the rule is ${need16} LU or more)${lower ? `; it was ${gap.toFixed(1)}, so the music was lowered ${lower.toFixed(1)} dB` : ''}.`;
@@ -262,9 +280,13 @@ function test() {
   let f = fit(c, [2.5, 1], 6); ok(f[0].speed === 1 && !f[0].over, 'a line may use the pause after it'); f = fit(c, [3.2, 1], 6); ok(f[0].speed > 1 && f[0].speed <= FAST && !f[0].over, 'a little long is sped up'); ok(fit(c, [4, 1], 6)[0].over > FAST, 'far too long is refused'); ok(fit(c, [1, 1.9], 6)[1].speed === 1, 'the last line may run to the film\'s end');
   ok([...lines('1,3-4', 5)].join() === '0,2,3' && throws(() => lines('9', 5), /no line 9/) && throws(() => lines('a', 5), /not a line/), 'line lists');
   const a = captionArea({ fps: 2, frames_: [{ words: [] }, { words: [] }, { words: [{ conf: 0.9, box: [0.2, 0.8, 0.8, 0.85] }] }, { words: [{ conf: 0.9, box: [0.2, 0.1, 0.8, 0.15] }] }] }, [0.55, 0.95]); ok(a.times.length === 1 && a.times[0].join() === '0.5,1.5' && a.box[1] > 0.7 && a.box[1] + a.box[3] < 0.9, 'caption area and its times; words outside the band left alone'); ok(captionArea({ fps: 1, frames_: [{ words: [] }] }, [0, 1]) === null, 'no captions, no area');
-  // the same sound in small and in very long blocks measures the same: quiet (-40 dB) while a line is spoken, loud everywhere else
-  const heard = n => Number((/mean_volume: (-?[\d.]+)/.exec(ff(['-f', 'lavfi', '-i', "aevalsrc='(0.01+0.7*(1-between(t,1,2)-between(t,4,5)))*sin(1257*t)':s=48000:d=8", '-af', `asetnsamples=n=${n}:p=0,${spoken([[1.05, 1.95], [4.05, 4.95]])},volumedetect`, '-f', 'null', '-'], 'The block test')) || [])[1] ?? -91), small = heard(256), big = heard(36000);
-  ok(small < -40 && Math.abs(small - big) < 0.5, `the music under a line is measured the same however ffmpeg cuts the sound into blocks (${small} and ${big} dB)`);
+  // loudness while a line is spoken, from the samples: a 997 Hz tone at -23 dB in both ears is -23 LUFS by the standard; what plays outside the line changes nothing
+  { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-dub-test-')), p = path.join(d, 't.f32'), amp = db => 10 ** (db / 20), wave = g => { const x = new Float32Array(8 * RATE * 2); for (let i = 0; i < x.length / 2; i++) x[i * 2] = x[i * 2 + 1] = g(i / RATE) * Math.sin(2 * Math.PI * 997 * i / RATE); fs.writeFileSync(p, Buffer.from(x.buffer)) }, line = [[1, 2], [4, 5]];
+    try {
+      wave(() => amp(-23)); const flat = loudAt(p, line); ok(Math.abs(flat + 23) < 0.1, `the standard's own tone is -23 LUFS (${flat.toFixed(2)})`);
+      wave(t => (t >= 0.8 && t < 2) || (t >= 3.8 && t < 5) ? amp(-23) : 1); const loudOutside = loudAt(p, line); ok(Math.abs(loudOutside - flat) < 0.05, `planted fault: music that is loud again right after the line is not counted (${loudOutside.toFixed(2)})`);
+      ok(loudAt(p, [[1, 1.3]]) === null, 'too little speech is said, not guessed'); wave(() => 0); ok(loudAt(p, line) === -Infinity, 'silence is silence');
+    } finally { fs.rmSync(d, { recursive: true, force: true }) } }
   console.log('dub self-test: ok'); return 0;
 }
 
