@@ -1641,7 +1641,7 @@ run('tokens: waste finds each planted fault and leaves a clean chat alone; trace
   const v = path.join(root, 'tokens-b'); fs.mkdirSync(v);
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const sh = (...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 120000, env: { ...process.env, CLAUDE_CODE_SESSION_ID: '' } }); return { status: q.status, t: (q.stdout || '') + (q.stderr || '') } };
-  sh(S('project.mjs'), 'new', 'cap film', '--post', '2027-03-01', '--said', 'the maker picked it', '--in', v);
+  sh(S('project.mjs'), 'new', 'cap film', '--post', '2027-03-01', '--said', 'the maker picked it', '--rights', 'copyright-free', '--in', v);
   const d = path.join(v, fs.readdirSync(v)[0]);
   { const bf = path.join(d, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' }; let t = fs.readFileSync(bf, 'utf8'); for (const [k, w] of Object.entries(F)) t = t.replace(new RegExp('\\*\\*' + k + ':\\*\\*[^\\n]*'), '**' + k + ':** ' + w); fs.writeFileSync(bf, t); }
   sh(S('agents.mjs'), 'brief', 'purpose', d); sh(S('agents.mjs'), 'department', 'purpose', d);
@@ -1798,10 +1798,10 @@ run('pageshots: a page walked step by step, a dead button stops it', /^ok/, S('p
 run('testworth: planted empty tests found, a break in an unchecked line gets through', /testworth self-test: ok/, fileURLToPath(new URL('./testworth.mjs', import.meta.url)), 'test');
 { const d = path.join(root, 'round2 film'), wd = path.join(d, 'watchdog'), T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) }, go = (...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 400000 }); return { s: q.status, t: (q.stdout || '') + (q.stderr || '') } };
   for (const x of ['edit', 'watchdog']) fs.mkdirSync(path.join(d, x), { recursive: true }); fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify({ title: 'round2 film', for: 'shorts', shape: '9:16', seconds: 4, done: {}, road: ['purpose', 'edit'] })); fs.writeFileSync(path.join(d, 'brief.md'), '# Brief\n');
-  const cut = vf => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=180x320:r=24:d=4', '-vf', vf, '-pix_fmt', 'yuv420p', path.join(d, 'edit', 'cut.mp4')]);
+  const cut = vf => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640:r=24:d=4', '-vf', vf, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', path.join(d, 'edit', 'cut.mp4')]); // the size and quality changed.mjs is measured on: at 180 px wide the encoder's own noise is as big as a real change, and builds differ
   if (!cut('null').error) {
     const a = go(S('watchdog.mjs'), 'review', 'edit', d); T('watchdog: the first review has nothing to compare with', () => !/changed since the last look/.test(a.t) && /frame audit/.test(a.t)); go(S('watchdog.mjs'), 'verdict', 'edit', d, '--back', 'the caption is wrong'); T('watchdog: a verdict keeps what that version looked like', () => fs.existsSync(path.join(wd, 'edit.seen')));
-    cut("drawbox=x=20:y=250:w=60:h=20:c=white:t=fill:enable='between(t,2,2.9)'"); const b = go(S('watchdog.mjs'), 'review', 'edit', d); T('watchdog: the next review names only the seconds that changed, on their own sheet', () => /changed since the last look \(changed\.mjs\): Changed since the version already looked at: 0:0(1\.8|2\.0) to 0:0(2\.\d|3\.\d)/.test(b.t) && fs.existsSync(path.join(wd, 'edit-changed.jpg')) && /The last look before delivery is the whole film/.test(b.t) && /frame audit/.test(b.t));
+    cut("drawbox=x=40:y=500:w=120:h=40:c=white:t=fill:enable='between(t,2,2.9)'"); const b = go(S('watchdog.mjs'), 'review', 'edit', d); T('watchdog: the next review names only the seconds that changed, on their own sheet', () => /changed since the last look \(changed\.mjs\): Changed since the version already looked at: 0:0(1\.8|2\.0) to 0:0(2\.\d|3\.\d)/.test(b.t) && fs.existsSync(path.join(wd, 'edit-changed.jpg')) && /The last look before delivery is the whole film/.test(b.t) && /frame audit/.test(b.t));
   }
 }
 // build-b:end round2
