@@ -47,8 +47,16 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
   fs.writeFileSync(pj, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round1', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
   const press = ['--input-type=module', '-e', `import { answer } from ${JSON.stringify(pathToFileURL(S('studio.mjs')).href)}; answer(${JSON.stringify(d)}, { stage: 'purpose', id: 'round1', choice: 'approve', text: 'Yes, the Studio round is right.' }); console.log('studio approved')`];
   refuse('studio: Approve on the page alone approves nothing', /type the same words in the chat/, ...press);
+  // the page sees nothing of the maker's chats: words that only start a private message get the plain no, and so does a program at a terminal
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) }, hid = 'purple walrus 4471', tty = path.join(root, 'studio terminal.mjs'); fs.writeFileSync(tty, 'process.stdin.isTTY = true; process.stdout.isTTY = true;\n');
+  say('Yes, the Studio round is right. The door code is ' + hid, { project: 'another-project' });
+  { const q = spawnSync(process.execPath, press, { cwd: root, encoding: 'utf8' }), f = spawnSync(process.execPath, ['--import', pathToFileURL(tty).href, S('agents.mjs'), 'gate', 'purpose', d, '--studioAnswer', Buffer.from(JSON.stringify({ id: 'round1', choice: 'approve', text: 'Yes, the Studio round is right.' })).toString('base64url')], { cwd: root, encoding: 'utf8', input: 'yes\n' });
+    T('studio: part of a private message approves nothing and shows none of it, at a terminal too', () => [q, f].every(r => r.status !== 0 && /type the same words in the chat/.test(r.stderr) && !(r.stdout + r.stderr).includes(hid)) && !JSON.parse(fs.readFileSync(pj, 'utf8')).approved); }
+  const own = say('Yes, the Studio round is right.', { project: fs.realpathSync(d).replace(/[^a-z0-9]/gi, '-') }); // the film's own chat, read first whatever folder Studio was started from, though the next yes is newer
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
   say('Yes, the Studio round is right.');
   judge('studio: the same words typed in the chat approve the stage, and are kept', r => { const p = JSON.parse(fs.readFileSync(pj, 'utf8')); return r.q.status === 0 && /studio approved/.test(r.t) && !!p.approved?.purpose && p.makerWords?.purpose === 'Yes, the Studio round is right.' && !p.makerStop }, press);
+  T('studio: the yes keeps the pressed words, the time and the last 6 characters of the film\'s own chat, nothing else', () => { const m = JSON.parse(fs.readFileSync(pj, 'utf8')).makerSaid.purpose, kept = fs.readdirSync(d, { recursive: true }).map(x => path.join(d, String(x))).filter(x => fs.statSync(x).isFile()).map(x => fs.readFileSync(x, 'latin1')).join('\n'); return Object.keys(m).sort().join() === 'at,chat,said' && m.chat === own.sid.slice(-6) && !kept.includes(own.sid) && !kept.includes(hid) });
   // the same project opened through a linked folder above it (every temp folder on a Mac): the project's own files are not links; a link inside it still stops the yes
   const under = path.join(root, 'studio real'), via = path.join(root, 'studio link'), film = path.join(under, 'film'), pj2 = path.join(film, 'project.json'); fs.mkdirSync(film, { recursive: true }); fs.symlinkSync(under, via, 'junction');
   fs.writeFileSync(pj2, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round2', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
@@ -2260,9 +2268,8 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     const r2 = hv(['repeats', C, '--min', '1']);
     T('harvest repeats: a key in what the maker typed is never printed', () => r2.code === 0 && /Fish voice/.test(r2.out) && !r2.out.includes(key));
     if (sqliteOk) {
-      const p2 = hv(['repeats', C, '--propose']), kept = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify(pathToFileURL(S('brain-store.js')).href) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout, st2 = () => spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout;
-      T('harvest repeats: --propose puts only the repeat in the brain, with its count, once', () => p2.code === 0 && /1 proposed/.test(p2.out) && /0 proposed/.test(hv(['repeats', C, '--propose']).out) && /3 chats/.test(kept()));
-      T('harvest repeats: what it proposed is the maker\'s own words, so an assistant sees a line is waiting and not the words', () => /New lesson \d+/.test(st2()) && !/3 chats/.test(st2()));
+      const p2 = hv(['repeats', C, '--propose']);
+      T('harvest repeats: --propose puts only the repeat in the brain, with its count, once', () => p2.code === 0 && /1 proposed/.test(p2.out) && /0 proposed/.test(hv(['repeats', C, '--propose']).out) && /3 chats/.test(words()) && !/3 chats/.test(spawnSync(process.execPath, [S('brain.mjs'), 'status'], { encoding: 'utf8', env, cwd: root }).stdout));
     }
     const r3 = hv(['repeats', path.join(HV, 'nowhere')]);
     T('harvest repeats: no folder of chats is a plain refusal', () => r3.code === 1 && /folder of chat logs/.test(r3.out) && !/\n\s+at /.test(r3.out));

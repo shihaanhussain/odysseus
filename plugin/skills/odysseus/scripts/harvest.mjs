@@ -125,7 +125,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       if (r.sayings.length) console.log(`\nSaid again and again (each a rule Odysseus should already hold):\n${r.sayings.map(g => `${n(g.chats)}"${g.text}"`).join('\n')}`);
       if (r.steps.length) console.log(`\nThe same scripts run in the same order (a candidate for one command; the maker decides):\n${r.steps.map(g => n(g.chats) + g.run).join('\n')}`);
       if (st?.stages.length) console.log(`\nStages sent back in video after video (fix the brief or the check, not one video):\n${st.stages.map(g => `  ${g.stage}: sent back in ${g.videos} of ${st.videos} videos (${g.times} times)${g.why ? `; most often "${g.why}"` : ''}`).join('\n')}`);
-      if (a.includes('--propose')) { const k = await propose(r.sayings.map(g => `in ${g.chats} chats: ${g.text}`), 'harvest repeats'); console.log(`\n${k} proposed as new lessons (the rest were already in the brain). The maker approves or drops each: node scripts/brain.mjs status`) }
+      if (a.includes('--propose')) { const k = await propose(r.sayings.map(g => `in ${g.chats} chats: ${g.text}`), 'harvest repeats'); console.log(`\n${k} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
     } catch (e) { console.error(String(e?.message || e).replace(/\.$/, '')); process.exit(1) }
     process.exit(0);
   }
