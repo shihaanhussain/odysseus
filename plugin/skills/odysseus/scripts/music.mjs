@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { choiceOf, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
+import { choiceOf, csv, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -76,8 +76,6 @@ function stems(o) {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`stems: ${found.map(p => path.basename(p).replace(/\.\w+$/, '')).sort((a, b) => a === 'vocals' ? -1 : b === 'vocals' ? 1 : a.localeCompare(b)).join(', ')}\n${path.resolve(out)} (the vocals for lyric timing: lyrics.mjs; the rest as a bed under a voice: mix.mjs)`);
 }
-// a small CSV reader: quoted cells with commas and doubled quotes
-const csv = t => t.split(/\r?\n/).filter(l => l.trim()).map(l => { const c = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++ } else if (ch === '"') q = false; else cur += ch } else if (ch === '"') q = true; else if (ch === ',') { c.push(cur.trim()); cur = '' } else cur += ch } c.push(cur.trim()); return c });
 function find(o) {
   const lib = o._[1]; if (!lib || !fs.existsSync(lib)) throw Error('node scripts/music.mjs find <library folder> [--project <folder>] [--bpm 120] [--seconds 30] [--money yes]');
   const sheet = path.join(lib, 'licences.csv'); if (!fs.existsSync(sheet)) throw Error(`${sheet} is missing: list every track as file,licence,source,commercial (yes or no). A track with no row is never used`);

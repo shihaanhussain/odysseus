@@ -28,7 +28,8 @@ Ask once, with the first questions: "Copyright free only, or do you choose to us
 node scripts/rights.mjs --choose copyrighted --project project-folder --words "I know the song is copyrighted, I take the risk"
 ```
 
-  It says the risk once, and the choice is listed at the next stop and in `project.mjs status`. An assistant never makes this choice: in a chat, the words must be in a message the maker wrote. If that cannot be checked, the maker runs the line in their own terminal. The way back is `--choose free`.
+  It says the risk once, and the choice is listed at the next stop and in `project.mjs status`. An assistant never makes this choice: in a chat, the words must be whole sentences the maker wrote, saying they know it is copyrighted and choose to use it. A question, a condition or a no is asked again. Where there is no chat log to check, the maker runs the line in their own terminal. The way back is `--choose free`, and a later "keep it copyright free" from the maker ends the choice by itself.
+- **Every item is looked at:** the folders, the mix, the sound cues, and footage the edit list cuts in from another folder. A row marked `rejected` or `not used` stops the film when the item is still in it.
 
 ## The rights sheet
 

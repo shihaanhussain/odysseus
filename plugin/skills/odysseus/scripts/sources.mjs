@@ -31,7 +31,11 @@ const lookDoi = async d => { if (FIX) { if (!(d in (FIX.dois || {}))) throw new 
 const lookTitle = async t => { if (FIX) return (FIX.search || {})[t] || []; const j = await cr('https://api.crossref.org/works?rows=3&query.bibliographic=' + encodeURIComponent(t)); return ((j && j.message.items) || []).map(i => ({ title: (i.title || [''])[0], year: ((i.issued || {})['date-parts'] || [[null]])[0][0], doi: i.DOI, score: i.score })); };
 const words = t => String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3);
 export const titleMatch = (want, got) => { const a = new Set(words(want)), b = words(got); return a.size ? b.filter(w => a.has(w)).length / a.size : 0; };
-const fetchText = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(timeout), headers: { 'user-agent': 'Mozilla/5.0 (odysseus sources check)' }, redirect: 'follow' }); if (!r.ok) throw new Error('HTTP ' + r.status); return norm(await r.text()); };
+const fetchText = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(timeout), headers: { 'user-agent': 'Mozilla/5.0 (odysseus sources check)' }, redirect: 'follow' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  // only a page of text can be searched: a PDF, a document or a picture is opened by a person, never called a page that does not say it
+  const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), b = Buffer.from(await r.arrayBuffer()); if (/^%PDF/.test(b.toString('latin1', 0, 8)) || type === 'application/pdf') throw new Error('a PDF, not a web page');
+  if ((type && !/^text\/|html|[/+]xml$|json/.test(type)) || b.subarray(0, 4096).includes(0)) throw new Error(`a ${type || 'file'}, not a web page`);
+  const t = norm(b.toString('utf8')); if (!/[\p{L}\d]{2}/u.test(t)) throw new Error('the page has no words until a browser runs it'); return t; };
 const results = []; let bad = 0, offline = 0;
 for (const row of rows) {
   const cells = row.slice(1), dois = doisIn(cells.join(' '));
@@ -50,6 +54,7 @@ for (const row of rows) {
       // every source is a page, every page opened, and a number of the claim is in none of them: the source does not say it
       const wrong = res.missing.filter(k => /^\d/.test(k)), whole = pages.length === urls.length && !dois.length && !cells.some(c => /,\s*[^,|]{3,},?\s*(1[5-9]|20)\d\d\b/.test(c) && !/https?:/.test(c));
       if (wrong.length && whole && res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": ${wrong.join(', ')} is not in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')} (${res.found.join(', ')} found)`); }
+      else if (res.missing.length && pages.length < urls.length) { offline++; res.note = `${res.missing.join(', ')} not in the pages that opened, and not every source could be read: check by hand. ` + res.note; console.log(`check "${claim.slice(0, 60)}": ${res.note.slice(0, 200)}`); }
       else if (res.missing.length && !res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": none of ${ks.join(', ')} appears in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')}`); } else if (res.missing.length) console.log(`check "${claim.slice(0, 60)}": ${res.missing.join(', ')} not found in the source (${res.found.join(', ')} found)`); }
   }
   results.push(res);

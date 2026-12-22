@@ -21,6 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { say } from './ways.mjs';
+import { record } from './provenance.mjs';
 import { OPEN_LICENCE } from './rights.mjs'; // the one list of open licences
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SFX = path.join(HERE, '..', 'vendor', 'sound-effects', 'sfx');
@@ -169,7 +170,7 @@ function pageData(dir, R, timing) {
 }
 
 // an original piano bed, written in code: a chord on every card, the key by mood, home at the end
-function score(file, starts, mood) {
+export function score(file, starts, mood, from) {
   const SR = 48000, END = starts[starts.length - 1], N = Math.round(SR * END), mus = new Float32Array(N), hz = n => 440 * 2 ** ((n - 69) / 12);
   const add = (t0, len, f) => { const a = Math.round(t0 * SR), b = Math.min(N, a + Math.round(len * SR)); for (let i = Math.max(0, a); i < b; i++) mus[i] += f((i - a) / SR) };
   const note = (t0, m, v, dec) => add(t0, dec * 2.4, t => { const e = Math.min(1, t / 0.008) * Math.exp(-t / dec * 1.5), f = hz(m); return v * e * (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(4 * Math.PI * f * t) * Math.exp(-t * 1.8)) });
@@ -178,7 +179,7 @@ function score(file, starts, mood) {
   K[0].forEach((m, j) => note(END - 4 + 0.12 * j, m, 0.05, 3.6));
   for (let i = 0; i < N; i++) { const left = END - 0.2 - i / SR; if (left < 2) mus[i] *= Math.max(0, left / 2) }
   const d = Buffer.alloc(44 + N * 2); d.write('RIFF', 0); d.writeUInt32LE(36 + N * 2, 4); d.write('WAVEfmt ', 8); d.writeUInt32LE(16, 16); d.writeUInt16LE(1, 20); d.writeUInt16LE(1, 22); d.writeUInt32LE(SR, 24); d.writeUInt32LE(SR * 2, 28); d.writeUInt16LE(2, 32); d.writeUInt16LE(16, 34); d.write('data', 36); d.writeUInt32LE(N * 2, 40);
-  for (let i = 0; i < N; i++) d.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(mus[i] * 32767))), 44 + i * 2); fs.writeFileSync(file, d);
+  for (let i = 0; i < N; i++) d.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(mus[i] * 32767))), 44 + i * 2); fs.writeFileSync(file, d); if (from) record(file, [from], 'cardreel.mjs'); // its build record: the reel's own music needs no licence row (rights.mjs)
 }
 const CUT_SOUND = { journal: ['tick/fs528561.ogg', 0.5], newspaper: ['transition/fs-702773-swipe-wav.ogg', 0.35], scrapbook: ['transition/fs-786514-swoosh-v2.ogg', 0.3], film: ['whoosh/fs393811.ogg', 0.4], letter: ['transition/fs-816262-broomstick-whoosh-3-quiet-okm1.ogg', 0.5], museum: ['whoosh/fs-683101-quick-woosh.ogg', 0.3], ledger: ['transition/fs-702773-swipe-wav.ogg', 0.3] };
 
@@ -218,8 +219,11 @@ function build(dir, o) {
   // the rules on the written lines first, so nothing is voiced that would be refused (a claim with no source, the wrong count)
   { const pre = check({ ...R, timing: undefined }, dir); if (pre.length) { console.log('Before the voice:\n- ' + pre.join('\n- ')); throw Error(`The reel breaks ${pre.length} of its rules (listed above); nothing was voiced or made`) } }
   fs.writeFileSync(path.join(dir, 'sound', 'script.txt'), R.cards.map(c => 'HEAR: ' + c.say).join('\n') + '\n');
-  { const f = spawnSync(process.execPath, [path.join(HERE, 'facts.mjs'), '--before-voice', path.join(dir, 'sound', 'script.txt'), '--facts', path.join(dir, 'facts.md')], { encoding: 'utf8' }); // the same facts gate as every other road to a voice
-    if (f.status) throw Error('STOPPED before the voice: ' + (f.stdout + f.stderr).trim()); console.log(f.stdout.trim()); }
+  // a reel with no facts.md of its own keeps its sources in reel.json ("sources"): the lines that state something become its fact sheet
+  let fm = path.join(dir, 'facts.md'); if (!fs.existsSync(fm)) { const cell = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim(), L = R.cards.filter(c => CLAIM.test(c.say || '') || /\b(?:first|only|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/i.test(c.say || '')).map(c => `| ${cell(c.say)} | ${cell(c.sources || R.sources || '')} | |`);
+    if (L.length && L.some(l => !/\|  \| \|$/.test(l))) { fm = path.join(dir, 'sound', 'card-facts.md'); fs.writeFileSync(fm, `Written by cardreel.mjs from reel.json. Change reel.json, not this.\n\n| Claim | Source | Kind |\n|---|---|---|\n${L.join('\n')}\n`); } }
+  { const f = spawnSync(process.execPath, [path.join(HERE, 'facts.mjs'), '--before-voice', path.join(dir, 'sound', 'script.txt'), '--facts', fm], { encoding: 'utf8' }); // the same facts gate as every other road to a voice
+    if (f.status) { console.log((f.stdout + f.stderr).trim() + `\nIn a card reel: the line is the card\'s "say" in ${path.join(dir, 'reel.json')}, and its link or book goes in "sources" there (or in facts.md, when the reel has one).`); throw Error('STOPPED before the voice: a line of the reel is not backed by its source (listed above); nothing was voiced or made'); } console.log(f.stdout.trim()); }
   if (o.voice && o.voice !== true) R.voice = o.voice; const comp = R.voice === 'computer';
   if (R.voice && !comp) throw Error(`--voice is "computer" (the free voice built into the computer), or leave it out and put the maker's own voice file in ${path.join(dir, 'sound')}`);
   let voice, W, tail = pts ? RULES.tail : 2.0;
@@ -242,7 +246,7 @@ function build(dir, o) {
     R.pictureTiming = T.starts; wr(path.join(dir, 'reel.json'), R) }
   // 3. sound: the voice on top, an original piano bed ducked under it, room tone, a CC0 sound on each cut and on the payoff
   const END = T.starts[T.starts.length - 1], SND = path.join(dir, 'sound'), A = 'aformat=sample_rates=48000:channel_layouts=mono';
-  score(path.join(SND, 'music.wav'), T.starts, R.mood);
+  score(path.join(SND, 'music.wav'), T.starts, R.mood, path.join(dir, 'reel.json'));
   const fx = [['impact/kenney-impact-impactsoft-heavy-000.ogg', 0, 0.45], ...T.starts.slice(1, -1).map(t => [CUT_SOUND[R.look][0], Math.max(0, t - 0.06), CUT_SOUND[R.look][1]])];
   const pi = R.cards.findIndex(c => c.payoff); if (pi >= 0) fx.push(['pop/kenney-interface-pluck-001.ogg', T.starts[pi] + 0.4, 0.4]);
   const ins = ['-i', voice, '-i', path.join(SND, 'music.wav'), '-stream_loop', '-1', '-i', path.join(SFX, 'ambience', 'fs-329533-room-tone-in-an-apartment-livi.ogg'), ...fx.flatMap(f => ['-i', path.join(SFX, f[0])])];

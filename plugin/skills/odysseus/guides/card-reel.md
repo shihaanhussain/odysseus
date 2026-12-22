@@ -41,7 +41,7 @@ A tips or list reel ("5 money mistakes", "3 reasons to learn Spanish", "card sty
 | One card a point | `--points 5` makes five cards; a reel with any other count is refused |
 | The asked length | `--seconds 20`; before the voice, the words at the voice's pace must fit (the check says how many words to cut or add); after it, the reel is within 10 % of the ask, measured |
 | A title on every card | `"title"`, the hook ("5 money mistakes keeping you broke"); it is also the cover |
-| A source for every fact | a line with a number, a percentage, a study, experts or "most people" needs `"sources"` (a link or a book), asked of the maker, or the line reworded as plain advice |
+| A source for every fact | a line with a number, a percentage, a study, experts or "most people" needs `"sources"` (a link or a book), asked of the maker, or the line reworded as plain advice. The build opens the link and looks for the number before the voice. A reel with a facts.md is held to that instead |
 | At least 2 s a card | enough to read it |
 | Photos are optional | a card with no photo shows its number large in the look's accent; a card with a photo follows the photo rules above |
 

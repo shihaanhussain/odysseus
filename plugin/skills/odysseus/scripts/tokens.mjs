@@ -19,7 +19,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { logFile } from './harvest.mjs'; // where this chat's log is
+import { eachLine, logFile } from './harvest.mjs'; // where this chat's log is
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -30,21 +30,7 @@ const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; re
 
 const ZERO = () => ({ fresh: 0, reread: 0, out: 0, turns: 0 }), KEYS = ['fresh', 'reread', 'out', 'turns'];
 const plus = (a, b) => { for (const x of KEYS) a[x] = (a[x] || 0) + (b[x] || 0); for (const [m, u] of Object.entries(b.models || {})) { a.models = a.models || {}; plus(a.models[m] ||= ZERO(), u); } return a; };
-// A log is read line by line in pieces, never whole: a long chat's log is bigger than the longest string Node can hold, and the
-// meter then read nothing at all (found on a real 600 MB chat log). fn(line, number) for every line from fromLine on; false stops.
-// Returns the number of lines, counted as text.split('\n') would.
-export function eachLine(file, fromLine, fn, piece = 1 << 22) {
-  const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(piece); let rest = Buffer.alloc(0), n = 0, r, go = true;
-  try {
-    while ((r = fs.readSync(fd, buf, 0, piece, null)) > 0) {
-      const chunk = rest.length ? Buffer.concat([rest, buf.subarray(0, r)]) : buf.subarray(0, r); let from = 0, i;
-      while ((i = chunk.indexOf(10, from)) >= 0) { if (go && n >= fromLine && fn(chunk.toString('utf8', from, i), n) === false) go = false; n++; from = i + 1; }
-      rest = Buffer.from(chunk.subarray(from));
-    }
-    if (go && n >= fromLine) fn(rest.toString('utf8'), n);
-  } finally { fs.closeSync(fd); }
-  return n + 1;
-}
+export { eachLine };
 export const lineCount = (file, piece) => eachLine(file, Infinity, () => {}, piece);
 // fresh = what was newly written or read this turn (input, cache writes, output); reread = the cached conversation sent again each turn
 export function usage(file, fromLine = 0, piece) {

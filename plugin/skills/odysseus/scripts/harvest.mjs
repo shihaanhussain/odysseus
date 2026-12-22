@@ -14,14 +14,39 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
+// what the maker said themselves, kept in the brain folder: tools they pay for, answers typed in their own terminal, the off switch.
+// The guard hook stops an assistant from writing this file.
+export const SAID = 'maker-said.json';
+const saidFile = () => path.join(BRAIN, SAID); export const readSaid = () => { try { return JSON.parse(fs.readFileSync(saidFile(), 'utf8')) || {} } catch { return {} } };
+export const writeSaid = s => { fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(saidFile(), JSON.stringify(s, null, 2) + '\n'); };
 // what a correction or a decision sounds like
 const SAYS = [/^(no|nope|not that|wrong)\b[,.!:\s]/i, /\b(don'?t|do not|never|always|stop|avoid)\b/i, /\buse\b[^.]{1,60}\b(not|instead of|rather than)\b/i, /\btoo (fast|slow|loud|quiet|long|short|dark|bright|big|small|busy|much|many|chubby|skinny|thin|generic|glossy|ai|stiff)\b/i,
   /\b(slower|faster|louder|quieter|darker|brighter|bigger|smaller|shorter|longer)\b/i, /\bfrom now on\b/i, /\bi (love|loved|hate|hated|like|liked|don'?t like|prefer)\b/i, /\b(approved?|that's it|perfect, keep)\b/i, /\binstead\b/i, /\bmust (look|be|sound|stay)\b/i];
 const ODY = /odysseus/i; // every Odysseus chat runs the skill's own scripts by their path, which names it; "project.json" alone is any Node repo
 const clean = s => s.replace(/<(system-reminder|command-[\w-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, '').replace(/\s+/g, ' ').trim();
+// A log is read line by line in pieces, never whole: a long chat's log is bigger than the longest string Node can hold, and the
+// meter then read nothing at all (found on a real 600 MB chat log). fn(line, number) for every line from fromLine on; false stops.
+// Returns the number of lines, counted as text.split('\n') would.
+export function eachLine(file, fromLine, fn, piece = 1 << 22) {
+  const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(piece); let rest = Buffer.alloc(0), n = 0, r, go = true;
+  try {
+    while ((r = fs.readSync(fd, buf, 0, piece, null)) > 0) {
+      const chunk = rest.length ? Buffer.concat([rest, buf.subarray(0, r)]) : buf.subarray(0, r); let from = 0, i;
+      while ((i = chunk.indexOf(10, from)) >= 0) { if (go && n >= fromLine && fn(chunk.toString('utf8', from, i), n) === false) go = false; n++; from = i + 1; }
+      rest = Buffer.from(chunk.subarray(from));
+    }
+    if (go && n >= fromLine) fn(rest.toString('utf8'), n);
+  } finally { fs.closeSync(fd); }
+  return n + 1;
+}
+export const CHAT_ID = /^[\w-]+$/;
+// the maker's free text, read one way by every gate that waits for their words (spend.mjs, rights.mjs): straight quotes, one space
+export const flat = t => String(t ?? '').replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'").replace(/\s+/g, ' ').trim();
+// a word that turns a sentence round, every "n't" too
+export const NEG = /(?<!\p{L})(?:no|nor|not|none|never|nobody|nothing|neither|cannot|cant|without|\p{L}+n't|dont|isnt|wont|nope|nah|nein|nicht|kein\p{L}*|non|pas|nada|нет|не|nahi|नहीं)(?!\p{L})/iu;
 // the chat's log: ~/.claude/projects/<folder>/<session id>.jsonl (CLAUDE_CONFIG_DIR moves it). Read by tokens.mjs and spend.mjs too.
 export function logFile(id) {
-  if (!id) return '';
+  if (!CHAT_ID.test(String(id || ''))) return ''; // an id, never a path: a log somewhere else is not the maker's chat
   const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
   if (!fs.existsSync(base)) return '';
   for (const d of fs.readdirSync(base)) { const f = path.join(base, d, id + '.jsonl'); if (fs.existsSync(f)) return f; }
@@ -30,24 +55,27 @@ export function logFile(id) {
 // every message the maker typed (or picked in a question box), with what the assistant had shown them since their last one:
 // [{ text, at, id, picked, shown }]. A helper's instructions, a summary of the chat, tool output and notices are also logged as
 // "user", but an assistant or the program wrote them: never the maker's words.
-export function turns(jsonl) {
+export function turns(jsonl) { const r = reader(); for (const l of jsonl.split('\n')) r.push(l); return r.out; }
+// the same, a line at a time: a long chat's log is bigger than the longest string Node can hold
+export const turnsIn = file => { const r = reader(); eachLine(file, 0, l => { r.push(l); }); return r.out; };
+function reader() {
   const out = [], boxes = new Set(); let shown = '';
-  for (const line of jsonl.split('\n')) {
-    let e; try { e = JSON.parse(line) } catch { continue }
-    if (!e || e.isSidechain) continue;
+  const push = line => {
+    let e; try { e = JSON.parse(line) } catch { return }
+    if (!e || e.isSidechain) return;
     const c = e.message?.content, parts = Array.isArray(c) ? c : [];
     if (e.type === 'assistant') {
       for (const p of typeof c === 'string' ? [{ type: 'text', text: c }] : parts) if (p.type === 'text') shown += '\n' + p.text; else if (p.type === 'tool_use' && p.name === 'AskUserQuestion') { boxes.add(p.id); shown += '\n' + JSON.stringify(p.input).replace(/\\[nt]/g, ' ') }
-      continue;
+      return;
     }
-    if (e.type !== 'user' || e.isMeta || e.isCompactSummary || e.isVisibleInTranscriptOnly || (e.origin?.kind && e.origin.kind !== 'human')) continue;
+    if (e.type !== 'user' || e.isMeta || e.isCompactSummary || e.isVisibleInTranscriptOnly || (e.origin?.kind && e.origin.kind !== 'human')) return;
     const picked = parts.some(p => p.type === 'tool_result' && boxes.has(p.tool_use_id)) && e.toolUseResult?.answers;
-    if (e.toolUseResult && !picked) continue;
+    if (e.toolUseResult && !picked) return;
     const text = picked ? Object.values(e.toolUseResult.answers).flat().join(', ') : clean(typeof c === 'string' ? c : parts.filter(p => p.type === 'text').map(p => p.text).join(' '));
-    if (!text || /^(<|\[Request interrupted)/.test(text)) continue;
+    if (!text || /^(<|\[Request interrupted)/.test(text)) return;
     out.push({ text, at: e.timestamp || '', id: e.uuid || '', picked: !!picked, shown }); shown = '';
-  }
-  return out;
+  };
+  return { out, push };
 }
 // only the maker's own words, one entry a message or picked answer
 export const typed = jsonl => turns(jsonl).map(t => t.text);

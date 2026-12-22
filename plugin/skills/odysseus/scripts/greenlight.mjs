@@ -8,7 +8,7 @@
 //   node scripts/greenlight.mjs check <project>          valid, or why not (exit 2)
 //   node scripts/greenlight.mjs pilot <project> --mode "<what could fail>" --cap <n> [--unit credits] --words "the maker's own words"
 //        the one exception: a small test before the Greenlight (a voice take, one test still). One pilot per failure mode, capped,
-//        logged in project.json. Spend against it with spend.mjs <project> --check <n> --pilot "<mode>", then log it with --add:
+//        logged in project.json. Spend against it with spend.mjs <project> --check <n> --tool "<tool>" --shot "<shot>" --pilot "<mode>", then log it with --add:
 //        a spend logged after a pilot's price check counts against that pilot's cap, with or without --pilot. A pilot is still a
 //        paid call: its shot needs the free try, the price and the yes too (spend.mjs, "Free first").
 //   node scripts/greenlight.mjs off <project> --words "the maker's own words"    the off switch: this project runs without the gate; logged

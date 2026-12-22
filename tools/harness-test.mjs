@@ -59,6 +59,8 @@ run('mixplan: a voice alone refused by the project\'s own stages, bed, room and 
 run('captime: nine minutes of captions within 0.3 s pass; the old letter-count captions of the same film are refused', /captime self-test: ok/, S('captime.mjs'), 'test');
 run('levelonce: the gain found by measuring, one encode on target and under the true peak, a levelled file left alone', /levelonce self-test: ok/, S('levelonce.mjs'), 'test');
 run('rights and facts: one rights choice per project read by every item, only the maker makes it; a claim with no source or a wrong number stops before the voice in every mode', /rights and facts: ok/, fileURLToPath(new URL('./rights-facts-test.mjs', import.meta.url)), S('.'));
+run('rights and facts, the second reader\'s claims: a refusal is no choice, a later no ends it, every item is looked at; a wrong year or small number stops, right ones pass', /rights and facts claims: ok/, fileURLToPath(new URL('./rights-facts-claims-test.mjs', import.meta.url)), S('.'));
+run('paid yes: a yes opens one tool for one shot, a later no or stop ends it, a doubtful yes is asked again', /paid yes: ok/, fileURLToPath(new URL('./paid-yes-test.mjs', import.meta.url)), S('.'));
 run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
 run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
 run('bench: the maker\'s loved and sent-back films scored blind on real timecodes; text-only, part-watched and self-judged scores refused', /bench self-test: ok/, S('bench.mjs'), 'test');

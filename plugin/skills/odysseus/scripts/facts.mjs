@@ -5,7 +5,7 @@
 //   node scripts/facts.mjs --script script.txt --facts facts.md         every number, year, name and quote in the script is on the fact sheet
 //   node scripts/facts.mjs --before-voice script.txt --facts facts.md [--voice sound/voice.wav] [--timeless]
 //        the one gate every road to a voice goes through, light mode too (light.mjs, longform.mjs, say.mjs --voice, greenlight.mjs sign):
-//        a number, year, quote or "biggest/first" claim with no source, a number that is not the one its claim has, a source page that does
+//        a number, year, quote, "biggest" or "was the first ... to" claim with no source, a number that is not the one its claim has, a source page that does
 //        not hold the number (sources.mjs), or a stale topical fact (--fresh) stops it, exit 2, with the script's own line. No fact sheet is
 //        needed for a script that claims nothing. --timeless leaves the 24 hours of topical facts to the day of the voice.
 //   node scripts/facts.mjs --cite facts.md                              on-screen source lines and a description source list
@@ -60,7 +60,17 @@ function readSheet(f, none) {
 // ---- a script against the sheet: every thing it says that the sheet does not back. [kind, what, line, stops the voice, why, whole line]
 const STOPWORDS = new Set('that this with from have were they their there then than when what which about into over only just more most some many each after before during while would could been being also very much such like your you its the and for was are but not had has his her him she out one all who how why did does can will people years year'.split(' '));
 const wordsOf = s => [...new Set(String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 3 && !/^\d/.test(w) && !STOPWORDS.has(w) && !NUMWORD.test(w)).map(w => w.replace(/(ies|es|ed|ing|s)$/, '')))];
-const COUNTED = /\b(top|step|part|chapter|episode|page|line|scene|tip|rule|lesson|number|day|week|level|round|take|in|next|last) (the )?(next )?\d+\b|\b\d+ (more )?(\w+ )?(tips|ways|reasons|things|steps|rules|facts|ideas|mistakes|lessons|signs|tricks|questions)\b|\b(tips|ways|reasons|things|steps|rules|facts|ideas|mistakes|lessons|signs|tricks|questions)\b/i;
+// the script's own counting, judged at the number itself and not by what stands near it: "step 12", "10 simple ways", "in 60 seconds". A year never is
+const LISTED = 'tips|ways|reasons|things|steps|rules|facts|ideas|mistakes|lessons|signs|tricks|questions|habits|myths|secrets';
+const BEFORE = new RegExp(`\\b(?:top|step|part|chapter|episode|page|line|scene|tip|rule|lesson|number|day|week|level|round|take|${LISTED})\\s+(?:the\\s+)?(?:next\\s+)?(?:[\\w]+\\s*(?:to|and|or|-|–)\\s*)?$`, 'i'), AFTER = new RegExp(`^(?:\\s*(?:to|or|and|-|–)\\s*\\d+)?\\s*(?:more\\s+)?(?:(?!(?:people|men|women|children|soldiers|workers|of|and)\\b)[\\w-]+\\s+)?(?:${LISTED})\\b`, 'i');
+const SPAN = /\b(?:in|next|last)\s+(?:the\s+)?(?:next\s+|last\s+|under\s+|about\s+|just\s+)?$/i, SAID = /\b(?:thanks|one in|never in) a (?:hundred|thousand|million|billion)\b|\ba (?:hundred|thousand|million|billion) (?:times|words|reasons|ways|miles|things|to one|per ?cent)\b/i;
+const counting = (line, at, end, claim = '') => { const v = line.slice(at, end), b = line.slice(0, at), a = line.slice(end), unit = a.match(/^[\s-]*(second|sec|minute|min)s?\b/i); return !/^(1[0-9]|20)\d\d$/.test(v) && (BEFORE.test(b) || AFTER.test(a) || (!!unit && SPAN.test(b) && !new RegExp('\\d\\s*' + unit[1], 'i').test(claim))); };
+// each number of a line with the two words after it, and whether two of them count the same thing (7 years against 4 years)
+const KINDS = [/^(second|minute|hour|day|week|month|year|decade|centur)/, /^(people|person|live|victim|dead)/, /^(metre|meter|feet|foot|inch|mile|kilomet|km|yard)/, /^(kg|kilo|ton|pound|gram|ounce)/, /^(percent|per|%)/];
+const after = s => (s.match(/^[\s-]*([\p{L}%]+)(?:\s+([\p{L}]+))?/u) || []).slice(1).filter(Boolean).map(w => w.toLowerCase()), counted = t => { const s = norm(t); return [...[...s.matchAll(/\d+(?:\.\d+)?/g)].map(m => ({ v: +m[0], w: after(s.slice(m.index + m[0].length)) })), ...wordNumbers(t).map(m => ({ v: m.v, w: after(t.slice(m.at + m.text.length)) }))]; };
+const alike = (A, B) => A.some(a => B.some(b => a.replace(/s$/, '') === b.replace(/s$/, '') || KINDS.some(k => k.test(a) && k.test(b))));
+// "was the first woman to", "is the only bridge that": not "the first thing", "the only way", or the video's own parts
+const FIRST = /(?<!\b(?:you|we|i) )\b(?:was|were|is|are|became|become)\s+(?:also\s+)?(?:the|its|their|his|her|one of the)\s+(?:very\s+)?(?:first|only)\s+(?!(?:thing|step|time|way|one|day|reason|rule|sign|question|part|place|of|tip|video|episode|chapter|lesson|scene|shot|film|story|clip|word|line|move|mistake|problem|option|choice|chance|hope|goal|job|morning|night|evening|week|month|year)s?\b)(?:[\w'-]+\s+){1,3}?(?:to|who|that|which|on|in|ever)\b/i;
 // a source that is one: a chatbot, "common knowledge" and "I read it somewhere" are none (the list above)
 const real = r => r.sources.filter(s => !WEAK[0][0].test(s) && !WEAK[WEAK.length - 1][0].test(s));
 function unbacked(script, rows) {
@@ -76,18 +86,23 @@ function unbacked(script, rows) {
   // the sheet's claim a line is about: the row that shares the most words with it, two at least
   const about = line => { const w = new Set(wordsOf(line)); return N.map(r => ({ r, n: [...w].filter(x => r.words.has(x)).length })).filter(x => x.n >= 2 || (x.n && x.n === r1(x.r))).sort((a, b) => b.n - a.n)[0]?.r || null; }, r1 = r => r.words.size;
   const says = r => r ? `the fact sheet says "${r.claim}"${r.good.length ? ` (${r.good[0]})` : ''}` : 'it is not on the fact sheet, so it has no source';
+  // a small number (2 to 10) is compared when the line is about a claim that counts the same thing; else it is listed, never called checked
+  const small = (v, said, line, at, end) => { const r = near(line), w = after(line.slice(end)), own = new Set(wordsOf(line)); if (v < 2 || counting(line, at, end, r?.claim)) return;
+    if (r && !r.nums.includes(v) && [...r.words].some(x => own.has(x) && !w.some(y => y.startsWith(x)))) { const C = counted(r.claim).filter(c => !(c.v > 1000 && c.v < 2100)), rival = w.length ? C.find(c => alike(c.w, w)) : C.length === 1 ? C[0] : null; if (rival && !counted(line).some(c => c.v === rival.v)) return add('number', said, line, true, says(r)); }
+    if (!onSheet.has(v)) add('small number', (said + ' ' + (w[0] || '')).trim(), line); };
   const lines = text.split('\n');
   const WORDNUM = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|half|dozen)\b/i;
   for (const line of lines) {
     for (const m of line.matchAll(/\$?\d[\d,]*(?:\.\d+)?\s?(?:%|percent|million|billion|thousand|km|kilometres|miles|metres|meters|feet|tons|tonnes|kg|years?|days?|hours?|minutes?|°)?/gi)) {
       const v = m[0].trim(), core = norm(v).match(/\d[\d.]*/)[0].replace(/\.$/, '');
-      if (core.length < 2 && !/%|million|billion/.test(v)) continue;
-      const counts = COUNTED.test(line.slice(Math.max(0, m.index - 22), m.index + v.length + 14)); // "10 ways", "step 12", "in 60 seconds": the script's own counting, no claim about the world
+      const end = m.index + m[0].match(/^\$?\d[\d,]*(?:\.\d+)?/)[0].replace(/,$/, '').length;
+      if (core.length < 2 && !/%|million|billion|thousand/.test(v)) { small(+core, core, line, m.index, end); continue; }
+      const counts = counting(line, m.index, end, near(line)?.claim);
       if (!onSheet.has(+core)) { const un = N.find(r => !r.good.length && r.nums.includes(+core)); add(/^(1[0-9]|20)\d\d$/.test(core) ? 'year' : 'number', v, line, !counts, un ? `"${un.claim}" is on the fact sheet with no source` : says(near(line))); }
       else { const r = elsewhere(line, +core); if (r) add('number', v, line, !counts, says(r)); }
     }
     const wn = line.match(WORDNUM); if (wn && !new RegExp('\\d\\s?' + wn[0], 'i').test(line) && !sheet.includes(wn[0].toLowerCase())) add('number in words', wn[0], line);
-    for (const w of wordNumbers(line)) if (w.v > 10 && !COUNTED.test(line.slice(Math.max(0, w.at - 22), w.at + w.text.length + 14))) { if (!onSheet.has(w.v)) { const un = N.find(r => !r.good.length && r.nums.includes(w.v)); add('number', w.text, line, true, un ? `"${un.claim}" is on the fact sheet with no source` : says(near(line))); } else { const r = elsewhere(line, w.v); if (r) add('number', w.text, line, true, says(r)); } }
+    for (const w of wordNumbers(line)) if (w.v <= 10) small(w.v, w.text, line, w.at, w.at + w.text.length); else if (!counting(line, w.at, w.at + w.text.length, near(line)?.claim) && !SAID.test(line) && (!w.bare || near(line)?.nums.length || N.some(r => r.nums.length && wordsOf(line).some(x => r.words.has(x))))) { if (!onSheet.has(w.v)) { const un = N.find(r => !r.good.length && r.nums.includes(w.v)); add('number', w.text, line, true, un ? `"${un.claim}" is on the fact sheet with no source` : says(near(line))); } else { const r = elsewhere(line, w.v); if (r) add('number', w.text, line, true, says(r)); } }
     for (const q of line.matchAll(/["“]([^"”]{12,})["”]/g)) if (!sheet.includes(q[1].toLowerCase().slice(0, 30))) add('quote', q[1].slice(0, 40), line, /\b(said|says|wrote|told|called|according)\b/i.test(line), 'a quote needs the place it was said or written');
     for (const r of N.filter(r => !r.good.length && r.words.size > 1)) { const w = new Set(wordsOf(line)), n = [...r.words].filter(x => w.has(x)).length; if (n >= 2 && n >= r.words.size * 0.5) add('claim', r.claim.slice(0, 40), line, true, `"${r.claim}" is on the fact sheet with no source`); }
     const clean = line.replace(/^\s*(HEAR|TEXT):\s*/i, '');
@@ -97,7 +112,10 @@ function unbacked(script, rows) {
       const v = m[0].trim().replace(/^(The|This|That|But|And|When|Then|In|On|At|By|For|So|If|A|An|From|To|Of)\s+/, ''); if (/^(The|This|That|But|And|When|Then|What|Why|How|Here|There|They|Their|It|In|On|At|By|For|So|If|We|You|He|She|His|Her|One|A|An|I)$/.test(v)) continue;
       if (!sheet.includes(v.toLowerCase())) add('name', v, line);
     }
-    for (const m of line.matchAll(/\b(first|only|never|always|everyone|nobody|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) if (!sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line, /^(biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)$/i.test(m[0]), 'a claim like this needs a source');
+    // "biggest", and "was the first ... to", are claims: the sheet's claim with that word has to be about the same thing as the line
+    for (const m of line.matchAll(/\b(first|only|never|always|everyone|nobody|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/gi)) {
+      const hard = /^(biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)$/i.test(m[0]) || (/^(first|only)$/i.test(m[0]) && FIRST.test(line)), k = lines.indexOf(line), w = new Set(wordsOf((k > 0 ? lines[k - 1] + ' ' : '') + line).filter(x => !wordsOf(m[0]).includes(x)));
+      if (hard ? !N.some(r => new RegExp('\\b' + m[0] + '\\b', 'i').test(r.claim + ' ' + r.note) && [...r.words].some(x => w.has(x))) : !sheet.includes(m[0].toLowerCase())) add('strong word', m[0], line, hard, 'a claim like this needs a source'); }
   }
   return miss;
 }
@@ -235,7 +253,7 @@ if (o.check) {
 if (o.script) {
   if (!fs.existsSync(o.script)) { console.error('No file ' + o.script); process.exit(1); }
   if (!o.facts) { console.error('Add --facts facts.md'); process.exit(1); }
-  const rows = readSheet(o.facts), miss = unbacked(fs.readFileSync(o.script, 'utf8'), rows);
+  const rows = readSheet(o.facts), miss = unbacked(fs.readFileSync(o.script, 'utf8'), rows).filter(m => m[0] !== 'small number'); // those are read out at the gate before the voice
   if (!miss.length) { console.log(`Every number, year, name, quote and strong claim in the script is on the fact sheet (${rows.length} claims).`); process.exit(0); }
   console.log(`${miss.length} things in the script are not on the fact sheet. Add each with its sources, or cut it:\n`);
   for (const [k, v, l, , why] of miss) console.log(`- ${k.padEnd(16)} ${v.padEnd(22)} in: ${l}${why ? '  (' + why + ')' : ''}`);
@@ -246,7 +264,7 @@ if (o.script) {
 if (o['before-voice']) {
   const sf = o['before-voice'], ff = o.facts && o.facts !== true ? o.facts : path.join(path.dirname(path.resolve(String(sf))), 'facts.md'), has = fs.existsSync(ff);
   if (sf === true || !fs.existsSync(sf)) { console.error('No script at ' + sf); process.exit(1); }
-  const script = fs.readFileSync(sf, 'utf8'), rows = readSheet(ff, true), M = unbacked(script, rows), stop = M.filter(m => m[3]), soft = M.filter(m => !m[3]);
+  const script = fs.readFileSync(sf, 'utf8'), rows = readSheet(ff, true), M = unbacked(script, rows), stop = M.filter(m => m[3]), soft = M.filter(m => !m[3] && m[0] !== 'small number'), little = [...new Set(M.filter(m => !m[3] && m[0] === 'small number').map(m => m[1]))];
   if (stop.length) {
     const by = new Map(); for (const [k, v, , , why, line] of stop) by.set(line, [...(by.get(line) || []), `${k} ${v}: ${why}`]);
     console.log(`NOT BACKED: ${by.size} line${by.size === 1 ? '' : 's'} of the script claim${by.size === 1 ? 's' : ''} what no source here says. No voice is made on ${by.size === 1 ? 'it' : 'them'}:\n` + [...by].map(([l, w]) => `- "${l}"\n    ${[...new Set(w)].slice(0, 3).join('\n    ')}`).join('\n')
@@ -267,10 +285,10 @@ if (o['before-voice']) {
         const quoted = used.map(x => { const v = valuesIn(x.claim), l = L.find(l => valuesIn(l).some(n => n > 10 && !(n > 1000 && n < 2100) && v.includes(n))) || L.find(l => valuesIn(l).some(n => n > 10 && v.includes(n))) || L.find(l => { const w = new Set(wordsOf(l)); return wordsOf(x.claim).filter(y => w.has(y)).length > 1; }); return l ? `- "${l}"\n    the script says it from the claim "${x.claim}"` : ''; }).filter(Boolean);
         if (quoted.length) { console.log(`THE SOURCE DOES NOT SAY IT: ${quoted.length} line${quoted.length === 1 ? '' : 's'} of the script. No voice is made on ${quoted.length === 1 ? 'it' : 'them'}:\n${quoted.join('\n')}\n${no.join('\n')}\nNext: open the source, put its real number in ${ff} and in the script, or give a source that has it.`); process.exit(2); }
         src = '; a claim the script does not use is not in its source (sources.mjs)';
-      } else src = r.status === 0 ? '; their web sources were opened and hold the numbers' : '; NOT OPENED: some web sources could not be reached (offline or blocked), so check those pages by hand';
+      } else src = r.status === 0 ? '; their web sources were opened and hold the numbers' : '; NOT OPENED: some web sources could not be reached or read as a page (offline, blocked, or a PDF), so check those by hand';
     }
   }
-  console.log(`Facts: ${stop.length ? '' : rows.length ? `every number and claim in the script is on the fact sheet with a source (${rows.length} claims${top.length && !o.timeless ? `, ${top.length} topical and fresh` : ''})${src}` : 'the script makes no claim that needs a source'}.${soft.length ? ` Read these once yourself: ${[...new Set(soft.map(m => m[1]))].slice(0, 8).join(', ')}.` : ''}`);
+  console.log(`Facts: ${stop.length ? '' : rows.length ? `every number ${little.length ? 'over 10 ' : ''}and claim in the script is on the fact sheet with a source (${rows.length} claims${top.length && !o.timeless ? `, ${top.length} topical and fresh` : ''})${src}` : 'the script makes no claim that needs a source'}.${little.length ? ` Small numbers, not checked against anything: ${little.slice(0, 8).join(', ')}.` : ''}${soft.length ? ` Read these once yourself: ${[...new Set(soft.map(m => m[1]))].slice(0, 8).join(', ')}.` : ''}`);
   process.exit(0);
 }
 
