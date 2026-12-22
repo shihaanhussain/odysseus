@@ -50,7 +50,7 @@ function filmWall(view){
  const mainStage={shots:'make',film:'publish'};
  const stepOf=on=>on.startsWith('line:')?'script':on.startsWith('shot:')?'shots':TRUNK.find(([k,,list])=>k===on||list.includes(on))?.[0];
  const openNotes=k=>data.notes.filter(n=>n.on&&stepOf(n.on)===k&&n.state!=='Done').length;
- const has={idea:!!nodes.idea?.text,script:!!words.length||!!nodes.script?.text,shots:made.length>0||shown.length>0,edit:edits.length>0||!!nodes.edit?.text,film:!!final};
+ const has={idea:!!nodes.idea?.text,script:!!words.length||!!nodes.script?.text,shots:shots.length?made.length===shots.length:shown.length>0,edit:edits.length>0||!!nodes.edit?.text,film:!!final};
  // Where the film is: a stop that waits for him, else the first of the things a film cannot do without.
  const here=TRUNK.find(([k,,list])=>[k,mainStage[k],...list].some(x=>x&&get(x)?.stop))?.[0]||(final?'film':['idea','script','shots','edit'].find(k=>!has[k])||'film');
  const wall=el('div'),sheet=el('div');wall.id='wall';wall.tabIndex=-1;wall.append(sheet);view.append(wall);

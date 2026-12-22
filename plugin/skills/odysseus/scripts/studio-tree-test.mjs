@@ -252,6 +252,16 @@ export async function treeTest() {
     assert.deepEqual(await edit(half), ['Not started yet.', 'Not started yet.']);
     ok('a finished film never says its edit is not started');
 
+    // The marker follows the work: it stays on Shots until every planned shot is made
+    const here = path.join(tmp, 'here'), marked = {}; put(here, { 'project.json': { title: 'Here', shape: '9:16' }, 'brief.md': '**The idea in one sentence:** A bus that takes him home.\n', 'script.txt': long });
+    for (const n of [0, 1, 44, 45]) {
+      put(here, Object.fromEntries(numbers(n).map(x => ['make/shot' + x + '_v01.png', PNG]))); live = await start(here); marked[n] = [];
+      for (const [w, h] of [[1440, 900], [390, 844]]) { await open(here, w, h); marked[n].push(await page.run('[...document.querySelectorAll(".node")].filter(e=>e.querySelector(".now")).map(e=>e.dataset.k).join()')) }
+      if (n) assert.match(await page.run('document.querySelector(".node[data-k=shots]").innerText'), new RegExp(n + ' of 45 made')); stop();
+    }
+    assert.deepEqual(marked, { 0: ['shots', 'shots'], 1: ['shots', 'shots'], 44: ['shots', 'shots'], 45: ['edit', 'edit'] });
+    ok('"You are here" stays on Shots with none, one or 44 of 45 shots made, and moves to the edit with all 45');
+
     live = await start(talk);
     // Typing survives a refresh, a change under his hands shows both sides, and keys reach every step
     await open(talk, 1440, 900, [{ name: 'prefers-reduced-motion', value: 'reduce' }]);
