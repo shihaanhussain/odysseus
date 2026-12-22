@@ -178,6 +178,7 @@ The character standing still is never frozen.
 - **Robots and machines:** joints move in their designed ranges, with a small settle at each stop instead of a soft overlap; heavy parts lag.
 - **Wings, tails, many limbs:** every extra part follows the body with overlap and keeps its length; wings beat with a slow down-stroke and a fast up-stroke (or the reverse for lift, but the same every beat).
 - The same eight walk phases hold for any two-legged body; only the proportions and the character change.
+- **Legs that walk by themselves** (a spider, a robot, uneven ground, no hand keys): each foot holds its spot on the ground while the body moves; when the body has gone further than one step length from it, that foot lifts and lands ahead of the body, and never while its diagonal partner is in the air. The body's height and tilt follow the average of the planted feet. Ideas from [Sopiro/Unity-Procedural-Animation](https://github.com/Sopiro/Unity-Procedural-Animation) (MIT), [CBerry22/Godot-4.0-Procedural-Animation](https://github.com/CBerry22/Godot-4.0-Procedural-Animation) (MIT) and WeaverDev/Bonehead (no licence, so the idea only).
 
 ## Sprite sheets
 

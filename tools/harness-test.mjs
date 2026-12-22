@@ -1006,6 +1006,26 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
   run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
   fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
   refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
+  { // job 62, round 2 (idea: wrong-nebula/hullyeah, collision shapes): the simple shape a game bumps into, from the model's own bounds
+    const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+    const boxv = (w, h, d) => [0, 0, 0, w, 0, 0, w, h, 0, 0, h, 0, 0, 0, d, w, 0, d, w, h, d, 0, h, d], boxi = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
+    fs.writeFileSync(path.join(D, 'crate.glb'), glb(boxv(2, 1, 1), boxi));
+    const pv = [], pi = [], N = 8; for (let k = 0; k < N; k++) { const a = k / N * 2 * Math.PI; pv.push(0.5 * Math.cos(a), 0, 0.5 * Math.sin(a), 0.5 * Math.cos(a), 2, 0.5 * Math.sin(a)) } pv.push(0, 0, 0, 0, 2, 0);
+    for (let k = 0; k < N; k++) { const n = (k + 1) % N; pi.push(2 * k, 2 * k + 1, 2 * n + 1, 2 * k, 2 * n + 1, 2 * n, 2 * N, 2 * k, 2 * n, 2 * N + 1, 2 * n + 1, 2 * k + 1) }
+    fs.writeFileSync(path.join(D, 'post.glb'), glb(pv, pi));
+    run('3d collide: a crate gets a box a little smaller than itself, with its centre, ready for three.js and Rapier', /box[\s\S]*centre 1\.000, 0\.500, 0\.500[\s\S]*half 0\.970 x 0\.485 x 0\.485[\s\S]*cuboid\(0\.97, 0\.485, 0\.485\)/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'));
+    run('3d collide: a tall round post gets an upright capsule, not a box', /capsule[\s\S]*capsule\(/, S('glb.mjs'), 'collide', path.join(D, 'post.glb'));
+    run('3d collide: --height sizes the shape to the prop card', /half 1\.940 x 0\.970 x 0\.970/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--height', '2');
+    run('3d collide: a model that fills little of its box is boxed with a warning to split it (planted fault: an empty corner blocked silently)', /outer box[\s\S]*fills 17% of its box[\s\S]*Split it/, S('glb.mjs'), 'collide', path.join(D, 'tetra.glb'));
+    { const f = (1 + Math.sqrt(5)) / 2, V = [[-1, f, 0], [1, f, 0], [-1, -f, 0], [1, -f, 0], [0, -1, f], [0, 1, f], [0, -1, -f], [0, 1, -f], [f, 0, -1], [f, 0, 1], [-f, 0, -1], [-f, 0, 1]], F = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+      fs.writeFileSync(path.join(D, 'ball.glb'), glb(V.flat(), F)); fs.writeFileSync(path.join(D, 'ball-holes.glb'), glb(V.flat(), F.slice(0, 48))); }
+    run('3d collide: a ball gets a ball', /ball\.glb: sphere[\s\S]*ColliderDesc\.ball\(/, S('glb.mjs'), 'collide', path.join(D, 'ball.glb'));
+    run('3d collide: a ball with holes in its surface still gets a ball, and says its fill was not measured (found on a real prop: planted fault, a ball boxed)', /ball-holes\.glb: sphere[\s\S]*open edges/, S('glb.mjs'), 'collide', path.join(D, 'ball-holes.glb'));
+    refuse('3d collide: a flat model is refused: nothing to bump into', /flat/, S('glb.mjs'), 'collide', path.join(D, 'tri.glb'));
+    refuse('3d collide: an unknown shape is refused with the shapes named', /auto, box, sphere or capsule/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--shape', 'cone');
+    run('3d collide: --out writes the shape as JSON a game can load', /wrote/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--out', path.join(D, 'crate.collide.json'));
+    T('3d collide: the JSON holds the shape, its centre and its half sizes', () => { const j = JSON.parse(fs.readFileSync(path.join(D, 'crate.collide.json'), 'utf8')); return j.shape === 'box' && j.half.length === 3 && Math.abs(j.half[0] - 0.97) < 1e-6 && j.centre[0] === 1 });
+  }
 }
 { // a score in notes: MIDI and WAV on built-in instruments, stems, a hit accented, the key read, a melody heard back
   const Q = path.join(root, 'compose'); fs.mkdirSync(Q, { recursive: true });
@@ -1448,6 +1468,18 @@ window.sig=()=>{const d=x.getImageData(0,0,320,180).data;let h=0,l=0;for(let i=0
     const ad = spawnSync(process.execPath, [S('advise.mjs'), '--pipeline', 'code', '--make', 'open', '--problem', 'set up claude code hooks for a new code project'], { encoding: 'utf8' });
     T('advise: a new code project is pointed at claude-code-setup first', () => /1\. claude-code-setup/.test(ad.stdout));
   }
+  run('branch: a story with choices is checked as a map (one planted fault each), built into a page and exported', /branch self-test: ok/, S('branch.mjs'), 'test');
+  run('play: the playtest names what got worse since the last one and checks a story map by itself', /play self-test: ok/, S('play.mjs'), 'test');
+  run('clips: a stream clip stacks the face camera over the game; a box outside the picture is refused', /clips self-test: (ok|skipped)/, S('clips.mjs'), 'test');
+  run('rights: a script line with a health claim, promised money, a danger to copy or a proof word is named with its line; a line kept with a reason passes', /rights self-test: ok/, S('rights.mjs'), 'test');
+  { // the level command on real files: the example passes; the same level with a 0.6 m door is refused by name
+    const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+    const LD = path.join(root, 'level check'); fs.mkdirSync(LD, { recursive: true });
+    const lv = (...x) => spawnSync(process.execPath, [S('play.mjs'), 'level', ...x], { encoding: 'utf8', cwd: root }), ex = lv('example'), good = path.join(LD, 'level.json'), narrow = path.join(LD, 'narrow.json');
+    fs.writeFileSync(good, ex.stdout); let g = { status: 1, stdout: '' }, b = g;
+    try { const j = JSON.parse(ex.stdout); j.doors[0].w = 0.6; fs.writeFileSync(narrow, JSON.stringify(j)); g = lv(good); b = lv(narrow) } catch {}
+    T('play: a level grey box is rule-checked on its numbers: the example passes, a 0.6 m door is refused by name (exit 2)', () => g.status === 0 && /^ok: 5 boxes, 1 door, 1 stair, no fault/.test(g.stdout) && b.status === 2 && /hall door is 0\.6 m wide/.test(b.stdout));
+  }
   const { findBrowser } = await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url));
   if (!findBrowser()) console.log('ok   play: skipped, no Chrome, Edge or Chromium on this machine');
   else {
@@ -1464,6 +1496,23 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     T('play: test marks each line built, broken or missing, and exits 2 while one is not built', () => q.status === 2 && /BUILT\s+Right arrow/.test(t) && /BROKEN\s+Space/.test(t) && /MISSING\s+Reaching the door/.test(t));
     T('play: the brief is ticked and each check leaves a screenshot', () => /- \[x\] Right arrow/.test(fs.readFileSync(path.join(PG, 'game', 'brief.md'), 'utf8')) && fs.readdirSync(path.join(PG, 'game', 'playtest')).filter(f => f.endsWith('.jpg')).length >= 2);
     const r = spawnSync(process.execPath, [S('play.mjs'), 'record', PG, '--keys', 'ArrowRight x30', '--out', path.join(PG, 'game', 'play.mp4')], { encoding: 'utf8', cwd: root, timeout: 240000 });
+    { // a branching story built by branch.mjs is played to every ending; the same page with one choice re-wired is caught and named as worse
+      const BG = path.join(root, 'story game'); fs.mkdirSync(path.join(BG, 'game'), { recursive: true });
+      fs.writeFileSync(path.join(BG, 'game', 'story.md'), '# The gate\n:: start\nRain. Someone knocks.\n* Open -> hall\n* Wait -> wait\n:: hall\nShe comes in.\nEND: Let in\n:: wait\nThe knocking stops.\nEND: Nobody came\n');
+      const bq = spawnSync(process.execPath, [S('branch.mjs'), 'build', BG], { encoding: 'utf8', cwd: root }), pt = () => { const q = spawnSync(process.execPath, [S('play.mjs'), 'test', BG], { encoding: 'utf8', cwd: root, timeout: 240000 }); return { s: q.status, t: q.stdout + q.stderr } };
+      const first = pt(); T('branch: the built story is played to every ending and its map checked by itself', () => bq.status === 0 && first.s === 0 && /BUILT\s+The ending "Let in"/.test(first.t) && /BUILT\s+The ending "Nobody came"/.test(first.t) && /BUILT\s+The story map has no fault \(branch\.mjs/.test(first.t));
+      const pg = path.join(BG, 'game', 'index.html'); fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace('"text":"Open","to":"hall"', '"text":"Open","to":"wait"'));
+      const second = pt(); T('play: a line built at the last playtest and broken now is named as worse, and the log keeps both playtests', () => second.s === 2 && /WORSE: this was built at the last playtest/.test(second.t) && /1 got worse since the last playtest/.test(second.t) && fs.readFileSync(path.join(BG, 'game', 'playtest-log.md'), 'utf8').trim().split('\n').length === 2);
+    }
+    { // version 2 of a story drops an ending the playtest had played: the rebuilt brief keeps it, the ticks and the maker's own line, so the playtest names the loss
+      const B2 = path.join(root, 'story game two'), G2 = path.join(B2, 'game'), V1 = '# The ferry\n:: dock\nThe horn sounds.\n* Board -> deck\n* Stay -> shore\n:: deck\nWind and salt.\n* Go below -> hold\n* Look up -> sky\n:: hold\nDark crates.\nEND: Found the cat\n:: sky\nClear night.\nEND: Saw the stars\n:: shore\nThe ferry leaves.\nEND: Left behind\n';
+      fs.mkdirSync(G2, { recursive: true }); fs.writeFileSync(path.join(G2, 'story.md'), V1);
+      const bld = () => spawnSync(process.execPath, [S('branch.mjs'), 'build', B2], { encoding: 'utf8', cwd: root }), pt = () => { const q = spawnSync(process.execPath, [S('play.mjs'), 'test', B2], { encoding: 'utf8', cwd: root, timeout: 240000 }); return { s: q.status, t: q.stdout + q.stderr } };
+      bld(); const one = pt(), mine = '- [ ] Boarding is one step | keys: 1 | expect: s.at === "deck" && s.steps === 1'; fs.appendFileSync(path.join(G2, 'brief.md'), mine + '\n');
+      fs.writeFileSync(path.join(G2, 'story.md'), V1.replace('* Look up -> sky\n', '').replace(':: sky\nClear night.\nEND: Saw the stars\n', ''));
+      const b2 = bld(), two = pt(), br = fs.readFileSync(path.join(G2, 'brief.md'), 'utf8');
+      T('branch: a rebuilt story that lost a played ending is named worse by the playtest, and the maker\'s own brief line is kept and played', () => one.s === 0 && /6\/6 built/.test(one.t) && b2.status === 0 && /Saw the stars/.test(b2.stdout) && two.s === 2 && /BROKEN\s+The ending "Saw the stars"/.test(two.t) && /1 got worse since the last playtest: The ending "Saw the stars" can be reached/.test(two.t) && /BUILT\s+Boarding is one step/.test(two.t) && /- \[x\] The ending "Found the cat"/.test(br) && /worse: The ending "Saw the stars"/.test(fs.readFileSync(path.join(G2, 'playtest-log.md'), 'utf8')));
+    }
     T('play: record captures real play as a video for the trailer', () => r.status === 0 && fs.existsSync(path.join(PG, 'game', 'play.mp4')) && fs.statSync(path.join(PG, 'game', 'play.mp4')).size > 1000);
   }
 }
@@ -2025,6 +2074,27 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     run('clipfix: a proxy is never larger than the source', /wrote .*proxy, 320x240/, CF, 'proxy', src);
     refuse('clipfix: a box off the picture is refused', /runs off the 320x240 picture/, CF, 'blur', src, '--box', '300,200,60,60');
     refuse('clipfix: never writes over the source', /never writes over the original/, CF, 'steady', src, '--out', src);
+    // gif and shake (job 62: mattdesl/gifenc and EatTheFuture/camera_shakify, ideas only): a flat grey card with a dark box, so a black edge or a still frame shows
+    const card = path.join(root, 'card.mp4'), ffp = process.env.ODYSSEUS_FFPROBE || 'ffprobe';
+    spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xC8C8C8:s=320x240:r=25:d=2', '-vf', 'drawbox=x=130:y=90:w=60:h=60:color=0x202020:t=fill', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', card]);
+    const gifOut = path.join(root, 'card.gif'), shOut = path.join(root, 'card-shake.mp4');
+    run('clipfix: gif writes a real GIF at the asked width and a frame rate a GIF can hold', /wrote .*card\.gif: gif, 160x120, 20 fps, 2\.00 s/, CF, 'gif', card, '--width', '160', '--out', gifOut);
+    T('clipfix: the GIF file starts with the GIF89a signature and ffprobe reads 40 frames of it', () => fs.readFileSync(gifOut).subarray(0, 6).toString('latin1') === 'GIF89a' && (spawnSync(ffp, ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', gifOut], { encoding: 'utf8' }).stdout || '').trim() === '40');
+    refuse('clipfix: a GIF at 30 fps is refused, with the rates a GIF holds evenly named (planted fault)', /hundredths of a second[\s\S]*10, 20, 25 or 50/, CF, 'gif', card, '--fps', '30');
+    run('clipfix: a GIF is never made wider than its source', /gif, 320x240/, CF, 'gif', card, '--width', '960', '--out', path.join(root, 'wide.gif'));
+    run('clipfix: a pixel-art GIF is scaled by a whole number with hard edges', /gif, 640x480, 20 fps[\s\S]*pixel art/, CF, 'gif', card, '--pixel', '--times', '2', '--out', path.join(root, 'px.gif'));
+    refuse('clipfix: pixel art is never resized to a fixed width', /--pixel[\s\S]*--times/, CF, 'gif', card, '--pixel', '--width', '960');
+    run('clipfix: shake keeps the size and length and says how far it moves', /wrote .*shake \(handheld, seed 1\), 320x240, 2\.00 s[\s\S]*moves up to \d+(\.\d+)? px/, CF, 'shake', card, '--out', shOut);
+    const fmd5 = f => (spawnSync(ff, ['-v', 'error', '-i', f, '-map', '0:v', '-f', 'framemd5', '-'], { encoding: 'utf8' }).stdout || '').split('\n').filter(l => l && l[0] !== '#').map(l => l.split(',').pop().trim());
+    T('clipfix: the shaken clip really moves (a still card gives the same frame again and again, the shaken one does not)', () => new Set(fmd5(card).slice(5, 45)).size === 1 && new Set(fmd5(shOut).slice(5, 45)).size > 20);
+    T('clipfix: no black edge comes into the shaken picture (the darkest pixel of the outer 3 px stays grey)', () => { const q = spawnSync(ff, ['-v', 'error', '-i', shOut, '-vf', "format=gray,split=4[a][b][c][d];[a]crop=iw:3:0:0[a1];[b]crop=iw:3:0:ih-3[b1];[c]crop=3:ih:0:0,transpose,scale=320:3[c1];[d]crop=3:ih:iw-3:0,transpose,scale=320:3[d1];[a1][b1][c1][d1]vstack=4,signalstats,metadata=print:key=lavfi.signalstats.YMIN:file=-", '-f', 'null', '-'], { encoding: 'utf8' }); const v = [...(q.stdout || '').matchAll(/YMIN=(\d+)/g)].map(m => +m[1]); return v.length >= 40 && Math.min(...v) > 120 });
+    run('clipfix: the same seed gives the same track, as numbers a code film can read', /"fps": 25[\s\S]*"x":/, CF, 'shake', '--track', '50', '--fps', '25', '--kind', 'walk');
+    refuse('clipfix: an unknown kind of shake is refused with the kinds named', /breath, handheld or walk/, CF, 'shake', card, '--kind', 'earthquake');
+    run('clipfix: a little shake (--amount 0.3) writes a clip, inside shake\'s own range, not denoise\'s', /wrote .*shake \(handheld, seed 1\), 320x240, 2\.00 s/, CF, 'shake', card, '--kind', 'handheld', '--amount', '0.3', '--out', path.join(root, 'card-shake-little.mp4'));
+    refuse('clipfix: shake --amount 4 is refused with shake\'s own range named (planted fault)', /--amount is a number from 0\.1 to 3/, CF, 'shake', card, '--amount', '4', '--out', path.join(root, 'card-shake-big.mp4'));
+    refuse('clipfix: denoise keeps its own range for --amount', /--amount is a number from 0\.5 to 20/, CF, 'denoise', card, '--amount', '0.3', '--out', path.join(root, 'card-dn.mp4'));
+    for (const [q, id] of [['export this clip as a gif', 'gif'], ['turn the loop into a GIF for the README', 'gif'], ['add a little handheld shake to the render', 'shake'], ['the camera feels too locked off, make it handheld', 'shake']]) run(`routing: "${q}" names ${id}`, new RegExp(`\\[${id}\\]`), S('ways.mjs'), '--ask', q);
+    for (const q of ['a gift box unboxing ad', 'shaky footage from my phone', 'a milkshake ad', 'the camera is steady on a tripod']) run(`routing: "${q}" does not reach shake or gif`, /^(?![\s\S]*\[(shake|gif)\])/, S('ways.mjs'), '--ask', q);
   }
   run('lossless: self-test', /ok/, S('lossless.mjs'), 'test');
   if (!spawnSync(ff, ['-version']).error) { // lossless trim and join: a 6 s clip with a keyframe every 2 s
@@ -2128,6 +2198,16 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   }
   run('advisor: bundled skills count as here and are named first for their problem', /advise self-test: ok/, S('advise.mjs'), 'test');
   run('advisor: a vibe-coded page is sent to the bundled unslop, nothing to install', /Inside Odysseus for this, nothing to install:\s+unslop[^\n]*read vendor\/unslop\/SKILL\.md/, S('advise.mjs'), '--pipeline', 'code', '--make', 'mix', '--problem', 'my landing page looks vibe coded');
+  { // job 62: the tools makers sent (guides/tools/more-tools.md) are named for a problem, with their licence and the warning that none is tested
+    const Tf = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+    const mt = path.join(root, 'more-tools.md'); fs.writeFileSync(mt, '# More tools\n\n## 3D\n\n| Project | Licence | Use it when |\n|---|---|---|\n| facebookresearch/map-anything | Apache-2.0 | A real place rebuilt in 3D from photos, at true size |\n| tin2tin/Pallaidium | GPL-3.0 | AI models inside Blender\'s video editor |\n| kmesh-net/kmesh | Apache-2.0 | Never for media: it is server networking |\n| pKrime/Expy-Kit | none | Moving animation between different rigs |\n');
+    const AD = (...a) => spawnSync(process.execPath, [S('advise.mjs'), '--pipeline', 'blender', '--make', 'open', ...a], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_MORE_TOOLS: mt } }).stdout || '';
+    const a1 = AD('--problem', 'rebuild a real place in 3D from my photos');
+    Tf('advise: a tool a maker sent is named for its problem, with its licence and "not tested"', () => /Sent in by makers[^\n]*not bundled or tested[\s\S]*facebookresearch\/map-anything \(Apache-2\.0\)[^\n]*real place/.test(a1) && /toolbox\.mjs vet/.test(a1));
+    Tf('advise: a line that says "Never for media" is never offered (planted fault)', () => !/kmesh/.test(AD('--problem', 'server networking for media')));
+    Tf('advise: a GPL tool is offered as a separate program, a tool with no licence for ideas only', () => /Pallaidium \(GPL-3\.0\)[^\n]*separate program/.test(AD('--problem', 'AI models inside the Blender video editor')) && /Expy-Kit \(none\)[^\n]*ideas only/i.test(AD('--problem', 'moving animation between different rigs')));
+    Tf('advise: a problem none of the sent tools answers adds no such section, and a missing guide is not an error', () => !/Sent in by makers/.test(AD('--problem', 'fringes keep showing in the audit')) && !/Sent in by makers/.test(spawnSync(process.execPath, [S('advise.mjs'), '--problem', 'rebuild a real place in 3D from my photos'], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_MORE_TOOLS: path.join(root, 'no-such.md') } }).stdout));
+  }
 }
 { // shopcheck: a product photo checked against a marketplace's main-image rules (white background, fill, size, shape)
   const { pathToFileURL } = await import('url');
@@ -3125,7 +3205,17 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
 }
 run('ads: brand off a public page, sign-ins refused, stock-list ads, one-change variants, public Ad Library, two-order bracket, consent gate', /ads self-test: ok/, S('ads.mjs'), 'test');
 run('adspend: cut, tired, keep from an export, a real winner or not, a dry-run plan, no network in the code', /adspend self-test: ok/, S('adspend.mjs'), 'test');
-run('adsets: main picture on white checked, listing set, carousel cards, app-store slots', /adsets self-test: ok/, S('adsets.mjs'), 'test');
+run('adsets: main picture on white checked, listing set, carousel cards, app-store slots, a screenshot in a drawn phone', /adsets self-test: ok/, S('adsets.mjs'), 'test');
+if (!spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-version']).error) { // job 62, round 2 (idea: quentin-pla/phone-mockup-studio): a real capture set in a drawn phone, by the command a maker types
+  const fz = process.env.ODYSSEUS_FFMPEG || 'ffmpeg', shot = path.join(root, 'app shot.png'), wide = path.join(root, 'app wide.png'), ph = path.join(root, 'app phone.png');
+  spawnSync(fz, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2060c0:s=1080x2340', '-frames:v', '1', shot]); spawnSync(fz, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2060c0:s=1920x1080', '-frames:v', '1', wide]);
+  run('adsets phone: a phone screenshot gives a 1080x1350 feed picture and says where the screen sits', /wrote .*app phone\.png: a picture, 1080x1350, the screen \d+x\d+ at \d+,\d+/, S('adsets.mjs'), 'phone', shot, '--size', '1080x1350', '--out', ph);
+  refuse('adsets phone: a wide capture is refused and sent to the tilted plane (planted fault)', /wider than it is tall[\s\S]*App and software ads/, S('adsets.mjs'), 'phone', wide, '--out', path.join(root, 'app wide phone.png'));
+  refuse('adsets phone: the picture already made is kept, never written over', /already there and is kept/, S('adsets.mjs'), 'phone', shot, '--out', ph);
+  refuse('adsets phone: an option it does not have is refused by name', /does not take --tilt/, S('adsets.mjs'), 'phone', shot, '--tilt', '20');
+  for (const q of ['put my app screenshot in a phone for the ad', 'a phone mockup of the app']) run(`routing: "${q}" names phone`, /\[phone\]/, S('ways.mjs'), '--ask', q);
+  for (const q of ['a phone case ad', 'film it on a phone', 'a screen recording I took on my phone']) run(`routing: "${q}" does not reach phone`, /^(?![\s\S]*\[phone\])/, S('ways.mjs'), '--ask', q);
+}
 run('routing: "make ads for every car in my dealer inventory" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'make ads for every car in my dealer inventory');
 run('routing: "who is the buyer avatar for this ad" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'who is the buyer avatar for this ad and what awareness stage');
 for (const q of ["what are my competitor's ads", 'audit my Facebook ads', 'which ad won, A or B']) run(`routing: "${q}" reaches clientads`, /\[clientads\]/, S('ways.mjs'), '--ask', q);

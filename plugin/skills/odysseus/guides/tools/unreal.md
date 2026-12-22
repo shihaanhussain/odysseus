@@ -29,6 +29,30 @@
 
 Shaders compiling on the first render (wait for them, or the frames show grey); textures still streaming in (warm-up frames, or turn texture streaming off for the render); a looping idle on every background person in step; MetaHuman hair at a distance (use the lower hair LOD carefully); marketplace assets with a licence that excludes the maker's use.
 
+## Live link: other ways for the agent to drive the editor
+
+Epic's own Unreal MCP plug-in (above) is the first pick. These add what it lacks. A live link runs code inside the editor, so the guards for every app server hold (`guides/tools/editors.md`, "Adobe apps and Final Cut"): the maker's yes before installing, one server at a time, the project backed up first.
+
+| Pick | Licence | What it adds |
+|---|---|---|
+| [tumourlove/monolith](https://github.com/tumourlove/monolith) | MIT | Sequencer, Niagara and materials |
+| [db-lyon/ue-mcp](https://github.com/db-lyon/ue-mcp) | MIT | Levels, materials, lights and renders |
+| [softdaddy-o/soft-ue-cli](https://github.com/softdaddy-o/soft-ue-cli) | MIT | A running editor from plain commands: spawn actors, Sequencer, screenshots |
+| [ueboxai/uebox](https://github.com/ueboxai/uebox) | Apache-2.0 | Builds a level or a Sequencer shot and checks it |
+| [Codeturion/unreal-api-mcp](https://github.com/Codeturion/unreal-api-mcp) | MIT | Looks up the exact Unreal API, so Claude does not write calls from memory |
+| [TypeDreamMoon/DreamFX](https://github.com/TypeDreamMoon/DreamFX) | MIT | Niagara particle effects written as text |
+
+Others that do the same job: [kevinpbuckley/VibeUE](https://github.com/kevinpbuckley/VibeUE), [Italink/UnrealClientProtocol](https://github.com/Italink/UnrealClientProtocol), [ibrews/ue5-mcp](https://github.com/ibrews/ue5-mcp) (all MIT), [IvanMurzak/Unreal-MCP](https://github.com/IvanMurzak/Unreal-MCP) (Apache-2.0), [aadeshrao123/Unreal-MCP](https://github.com/aadeshrao123/Unreal-MCP) (MPL-2.0) and [Natfii/ue5-mcp-bridge](https://github.com/Natfii/ue5-mcp-bridge) (MIT with a credit line it requires). Licences read on GitHub on 2026-12-21; none of these has been run here yet, so try one on a copy of the project first.
+
+## Add-ons for big shots
+
+- **Crowds:** [LukasFratzl/TurboSequence](https://github.com/LukasFratzl/TurboSequence) (MIT), thousands of animated people in one stadium, army or city shot; [DigiLogicLabs/dll-mass-units](https://github.com/DigiLogicLabs/dll-mass-units) (Apache-2.0), crowd simulation for battles. Break the loop: no two neighbours in step (Pitfalls).
+- **One scene in Blender and Unreal at once:** [RoboticHuman/OpenUSDConnect](https://github.com/RoboticHuman/OpenUSDConnect) (Apache-2.0) keeps them in sync through USD.
+- **A real room as a set:** [amirmushichge/unreal-home-wizard](https://github.com/amirmushichge/unreal-home-wizard) (Apache-2.0) turns photos of a room into a walkable set; the photo rules are in `guides/capture.md`, "Photos into a model".
+- **A real place:** land from elevation data comes in through `guides/capture.md`, "Real land from elevation data".
+
+Licences read on GitHub on 2026-12-21; none of these has been run here yet, so try one on a copy of the project first.
+
 ## Styles it makes best
 
 `cinematic-photorealism`, `photoreal-reconstruction`, `game-engine-scenes`, `machinima-real-time-engine`, `racing-sim-photoreal`, `clean-painterly-game-cinematic`. Any `cinema` or near-real recipe whose key still shows real places and people.

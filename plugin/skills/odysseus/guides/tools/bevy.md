@@ -4,7 +4,7 @@
 
 **Licence and install.** Free and open source (MIT or Apache 2.0). Needs the Rust toolchain from https://rustup.rs, then `cargo new film && cargo add bevy`. The first build takes minutes and a few GB.
 
-**How Claude drives it.** Claude writes the Rust; `cargo run --release` runs it. Pin the Bevy version in `Cargo.toml` and read that version's examples before writing code from memory, since the API moves.
+**How Claude drives it.** Claude writes the Rust; `cargo run --release` runs it. Pin the Bevy version in `Cargo.toml` and read that version's examples before writing code from memory, since the API moves. To let Claude inspect and drive the running program: [dark-incorporated/bevy_fairy](https://github.com/dark-incorporated/bevy_fairy) (Apache-2.0; licence read 2026-12-21, not run here).
 
 ## Method
 
