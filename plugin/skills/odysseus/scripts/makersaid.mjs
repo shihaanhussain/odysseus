@@ -84,9 +84,10 @@ function said({ since = 0, pick = () => true } = {}) {
   return out.sort((a, b) => b.ms - a.ms);
 }
 
-// the host names a chat's folder after the folder it was opened in: this one, or one it sits in
+// the host names a chat's folder after the folder it was opened in: this one, or one it sits in, by the name typed or by the real one behind a link
 function ownChats(folder) {
-  const names = new Set(); for (let x = path.resolve(folder); ; x = path.dirname(x)) { names.add(x.replace(/[^a-z0-9]/gi, '-').toLowerCase()); if (path.dirname(x) === x) break; }
+  const names = new Set(), here = path.resolve(folder); let real = here; try { real = fs.realpathSync(here); } catch {}
+  for (const from of [here, real]) for (let x = from; ; x = path.dirname(x)) { names.add(x.replace(/[^a-z0-9]/gi, '-').toLowerCase()); if (path.dirname(x) === x) break; }
   return dir => names.has(path.basename(dir).toLowerCase());
 }
 // is the quote a whole message the maker typed after `since`? This folder's own chats are read first, the others only when it is not there.
