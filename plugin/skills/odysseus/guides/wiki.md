@@ -26,6 +26,8 @@ When: the maker keeps papers in Zotero and wants to quote them with page numbers
 
 `node scripts/wiki.mjs import refs.bib [--pdfs]` or `node scripts/wiki.mjs import zotero.json`
 
+To let an agent search the Zotero library live instead of exporting, the maker can add [54yyyu/zotero-mcp](https://github.com/54yyyu/zotero-mcp) (MIT, free, local; not tried here; vet it first).
+
 Export from Zotero as BibTeX (Better BibTeX keeps the attached PDF paths) or CSL JSON. Each reference becomes an entry with author, title, year, DOI and its abstract. With `--pdfs`, attached PDFs found on this computer are read page by page, so `ask` can quote them with page numbers. Nothing is sent anywhere.
 
 ## Ask a question

@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Keep the hand edits · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -91,6 +91,27 @@ Moves made for pages: `camera.mjs --shot list`, group interface (page-skim, deck
 **Can it be read?** `node scripts/textfit.mjs film.html --ignore ".caption"` steps through the film and refuses words that leave before they can be read, run off the frame or are cut by their own box. It also refuses words under 3 to 1 against the flat colour behind them (4.5 to 1 under 24 px), and `--size 9:16,16:9` checks every shape in one run. `render.mjs` runs the contrast part by itself before a film is drawn and names it in its output (`--contrast off` for a watermark meant to be faint). Words over a picture or with an outline are counted as not measured: look at those.
 
 From video-shotcraft (Apache-2.0) and motionforge (MIT), in our own words.
+
+### Using the page on camera
+
+A product film shows it working, not only its front page. Write what a person would do, one step a line, and `pageshots.mjs walk` does it, checks it and photographs each state:
+
+    node scripts/pageshots.mjs walk http://localhost:3000 --steps steps.txt --out walk
+
+    type #search "lantern"
+    click "Search"
+    expect "3 results"
+    scroll 600
+    shot results
+
+Each click, word or key must change something on the page, and each `expect` must come true within 5 seconds, or it stops with the step's number and a picture of the page as it was: a film never shows a dead button. `walk.json` holds the point of each click, for the camera to move to. A button covered by something else is refused, because a person could not press it.
+
+## Keep the hand edits
+
+When the maker changes a colour or a line in `film.html` and the film is then made again, the change must survive. `film.mjs` and `scene.mjs` write through `scripts/handkeep.mjs`: edits made by hand since the last version are merged into the new one. When both changed the same line, nothing is written over; both sides are quoted for the maker to choose, and the new version waits beside it as `film.new.html`. For a file an agent writes itself:
+
+    node scripts/handkeep.mjs write film.html --from film.draft.html
+    node scripts/handkeep.mjs show film.html
 
 ## Tested
 

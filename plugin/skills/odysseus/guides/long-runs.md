@@ -57,3 +57,13 @@ Every `agents.mjs go` rewrites `<project>/card.md`, and every loop run, report, 
 **A safe moment to compact.** Right after a maker stop is approved, the stage, its gate and the next command are in the files, so the chat can be compacted or a fresh one started with nothing lost: `recap.mjs` puts the card back by itself when the chat starts again. In the middle of a stage is the wrong moment: what was tried and refused lives only in the chat. Idea from compact-adviser (kunchenguid, MIT).
 
 `wake.mjs` prints each project's card before its next step, and the card of any loop that waits on the agent or the maker. `agents.mjs brief` prints the card above the task. `guard.mjs card <folder> [--loop <name>]` shows one. A fresh chat reads the card and goes on; it does not need the old chat.
+
+## Points to go back to
+
+Every hand-in and every "send it back" keeps the project as it was: its text, plans and boards whole, its pictures, sounds and clips by fingerprint (`scripts/snap.mjs`, in `.snaps/`).
+
+    node scripts/snap.mjs list <project>
+    node scripts/snap.mjs diff <project> 3
+    node scripts/snap.mjs branch <project> 3 <new folder>
+
+**diff** says what is new, changed and gone since that point, and for the script which lines were taken out and put in: read it out with any new version, so nothing the maker approved disappears without a word. **branch** opens the project as it was at that point in a new folder, to try another way from there; the project itself is never rolled back. A clip that is no longer there is named. `ODYSSEUS_SNAPS=off` turns it off.

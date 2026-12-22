@@ -1,9 +1,9 @@
 {
-  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call or a destructive command; ODYSSEUS_GUARD=off. Save check (after a script, title, description or caption file of a project is saved): names the lines that sound machine-written, never blocks; ODYSSEUS_SAVECHECK=off. Harvest (end of each reply): off unless ODYSSEUS_HARVEST=on; then the maker's corrections become proposed lessons, used only after the maker's yes. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off.",
+  "description": "Odysseus's hooks. Guard (before tools): asks the maker before posting, an unpriced paid call, a destructive command, a delete or move outside the project, or a key or private detail leaving; ODYSSEUS_GUARD=off. Save check (after a script, title, description or caption file of a project is saved): names the lines that sound machine-written, never blocks; ODYSSEUS_SAVECHECK=off. Harvest (end of each reply): off unless ODYSSEUS_HARVEST=on; then the maker's corrections become proposed lessons, used only after the maker's yes. Recap (when a chat starts, and again after it is compacted): inside a project folder, the stage and the next command; ODYSSEUS_RECAP=off. Write gate (after a file is written): the quick check of a project file runs by itself and its refusal goes back to the agent; ODYSSEUS_WRITEGATE=off. Quick (when a message is sent): \"ody status\", \"ody next\" and a few more are answered on this computer without the model; ODYSSEUS_QUICK=off.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__.*",
+        "matcher": "Bash|PowerShell|WebSearch|WebFetch|mcp__.*",
         "hooks": [
           {
             "type": "command",
@@ -21,6 +21,11 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/savecheck.mjs\" --hook",
             "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/writegate.mjs\" --hook",
+            "timeout": 30
           }
         ]
       }
@@ -43,6 +48,17 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs\" --hook",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/quick.mjs\" --hook",
+            "timeout": 15
           }
         ]
       }

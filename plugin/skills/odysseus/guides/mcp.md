@@ -19,6 +19,7 @@ It is small on purpose. Six tools, each a script you already have, started for y
 | wake | `wake.mjs` on a folder: brain, projects, channels, doctor and the update check, as a first reply does | Reads only |
 | project_status | `project.mjs status`, or `project.mjs next` with next set | Reads only |
 | agents_go | `agents.mjs go` on a project: every checked stage moves on, stops at the maker's gates | Changes files in the project folder |
+| brain_recall | `brain.mjs recall`: the approved lessons, taste and memories about some words, the same brain in every app on this computer | Reads only |
 | brain_note | `brain.mjs note`: one loved, rejected, lesson-seen, fact, decision or gap note | Changes the brain database |
 | check_film | `review.mjs`, `frames.mjs` and `qc.mjs` on one film | Writes the contact sheet beside the film, nothing else |
 
@@ -61,11 +62,11 @@ Paths in a tool's arguments (a project folder, a film) are read from the folder 
 
 ## Check it
 
-`node tools/mcp-test.mjs` from the repository starts the server, says hello the MCP way, checks that the six tools are listed with a reads-only-or-changes sentence each, and runs one search. It prints `MCP server: all good` or the line that failed. When step 1 has not been done it says it skipped and passes, since the server is optional.
+`node tools/mcp-test.mjs` from the repository starts the server, says hello the MCP way, checks that the seven tools are listed with a reads-only-or-changes sentence each, and runs one search. It prints `MCP server: all good` or the line that failed. When step 1 has not been done it says it skipped and passes, since the server is optional.
 
 ## What it is not
 
-It is not the skill. The rules, the stages, the stops and the craft live in `SKILL.md` and the guides, and a model that only sees these six tools knows none of them. For making a film, give the host the skill; use the server for the quick jobs it names, or alongside the skill where a host prefers tools to commands.
+It is not the skill. The rules, the stages, the stops and the craft live in `SKILL.md` and the guides, and a model that only sees these seven tools knows none of them. For making a film, give the host the skill; use the server for the quick jobs it names, or alongside the skill where a host prefers tools to commands.
 
 ## Long sessions: keeping the chat small
 

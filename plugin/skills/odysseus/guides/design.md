@@ -73,6 +73,15 @@ A page brief is a spec, not a mood. The superdesign-prompts library writes each 
 
 A brief with all six can be built by any model or person and checked line by line. Their library holds about 140 such specs under CC0. They are not part of the style library here: those styles are pictures and films, each with its own sample picture and film plan, and some of the specs carry reference code from other sites. Read one there for an example of the format when that helps; write the project's own spec from design.md.
 
+## Ornament borders
+
+For a chapter card, a title, a map or a quote in an old or storybook world, grown in code as clean vector shapes, with no picture model:
+
+    node scripts/ornament.mjs vine --out border.svg --size 1080x1920 --ink "#1d2b22" --leaf "#3d6b4a" --accent "#b8452f"
+    node scripts/ornament.mjs key --film card --seconds 3 --paper "#f3ead7"
+
+Four kinds: `vine` (stems, curls, leaves and flowers), `laurel`, `key` (the Greek key) and `wave` (the running wave). Take the three colours from the film's palette. The same `--seed` gives the same border, so every card of a series matches; change it for a new chapter. The script prints the free box for the words: keep the title inside it. `--film` writes a page that grows the border from the bottom up in the seconds you give. One border on one card is an event; one on every shot is wallpaper.
+
 ## The check before anyone sees it
 
 - `design.mjs check` passes.

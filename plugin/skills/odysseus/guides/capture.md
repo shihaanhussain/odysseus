@@ -79,6 +79,10 @@ Match the light to the hour with `guides/lighting.md` ("The hour is the sun's he
 
 `node scripts/prompter.mjs script.txt` writes `prompter.html`: the lines big near the top of the screen so the eyes stay near the lens, a speed you set, space to pause, a mirror for a glass prompter, and R to record a take of the current line with the camera and microphone. Each take is saved per line (`line-03-take-2.webm`) and the kept ones are marked, so the edit matches takes to lines (`guides/shooting.md`).
 
+## Recording the screen with OBS
+
+OBS Studio (GPL-2.0, free) records the screen, a game or a camera. An agent can set its scenes and start or stop a recording through [xDarkzx/OBS_MCP](https://github.com/xDarkzx/OBS_MCP) (Apache-2.0, free), an MCP server the maker adds himself after `node scripts/vet.mjs` on it. Not tried here. It never streams or posts without the maker.
+
 ## Check the camera path first
 
 `node scripts/blockout.mjs check shot01.blockout.json` reads the planned camera move and finds, frame by frame, a camera inside a table or a wall, a subject that leaves the frame, an orbit that is not centred on the subject, a stand-in that blocks the subject for a third of the shot, and a lens that passes too close to a surface, each with a plain fix. Run it before the blockout render and before any video model is prompted with the move (`guides/ai-video.md`, "Camera reference").

@@ -5,16 +5,19 @@
 // --draw yes  : no pictures at all, a rough scene drawn in code for you to redraw
 import './oops.js'; // plain-English errors
 import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { look, pictureStyle } from './looks.mjs';
+import { put, say } from './handkeep.mjs';
 const a = args(process.argv.slice(2)), slug = a._[0], l = slug && look(slug);
 if (!l) { console.error('node film.mjs <style> [folder] [--still a.png,b.png] [--seconds 9] [--draw yes]\nFind a style first: node find.mjs "words"'); process.exit(1) }
 const dir = a._[1] || slug, here = f => new URL(f, import.meta.url), T = +(a.seconds || 9), P = l.plan; fs.mkdirSync(dir, { recursive: true });
-const use = f => fs.copyFileSync(here(f), path.join(dir, f)), head = `<!doctype html><meta charset="utf-8"><title>${l.name.replace(/[<&]/g, '')}</title><body style="margin:0;background:#000;overflow:hidden"><canvas id="c"></canvas>`, notes = `// ${l.name} | ${l.fps} fps, each drawing held ${l.hold}
+// written through handkeep.mjs: what the maker changed by hand in an earlier version stays, and a clash is said instead of overwritten
+const keep = (f, t) => { const r = put(path.join(dir, f), t); if (!['new', 'same', 'written'].includes(r.how) || r.old) console.log(say(path.join(dir, f), r)); if (r.how === 'clash' || r.how === 'aside') process.exitCode = 2 };
+const use = f => keep(f, fs.readFileSync(here(f), 'utf8')), head = `<!doctype html><meta charset="utf-8"><title>${l.name.replace(/[<&]/g, '')}</title><body style="margin:0;background:#000;overflow:hidden"><canvas id="c"></canvas>`, notes = `// ${l.name} | ${l.fps} fps, each drawing held ${l.hold}
 // The move that belongs to this style: ${P.move}
 // Must be visible: ${P.own}. Never: ${P.avoid}`;
 const music = { ...l.music, to: T - .6 };
 if (a.draw) {
   ['engine.js', 'scenes.js'].forEach(use); const scene = a.scene || l.scene, st = { name: l.name, slug, subject: a.subject || 'A new story', palette: l.palette, engine: l.engine, seed: l.seed, seconds: T, camera: l.camera, fit: l.fit, reveal: l.reveal, sounds: [{ t: 0, type: l.bed, gain: .35 }], music };
-  fs.writeFileSync(path.join(dir, 'film.html'), `${head}
+  keep('film.html', `${head}
 <script src="engine.js"></script><script src="scenes.js"></script>
 <script>
 ${notes}
@@ -29,7 +32,7 @@ window.film = engine(document.getElementById('c'), STYLE, S => scenes.${scene}(S
   if (!list.length) { const own = here('../../../../docs/img/' + slug + '.jpg'), to = path.join(dir, 'style.jpg'); if (fs.existsSync(own)) fs.copyFileSync(own, to); else { const r = await fetch('https://raw.githubusercontent.com/shihaanhussain/odysseus/main/docs/img/' + slug + '.jpg').catch(() => ({})); if (!r.ok) { console.error((r.status ? 'This style has no sample picture.' : 'The sample picture needs the internet, which is blocked here.') + ' Make one with its prompt and pass --still, or use --draw yes.'); process.exit(1) } fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())) } src = ['style.jpg'] }
   else need(...list), src = list.map((f, i) => { const n = 'shot' + (i + 1) + path.extname(f); fs.copyFileSync(f, path.join(dir, n)); return n });
   const ST = pictureStyle(l, src, T);
-  fs.writeFileSync(path.join(dir, 'film.html'), `${head}
+  keep('film.html', `${head}
 <script src="picture.js"></script>
 <script>
 ${notes}

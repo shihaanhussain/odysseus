@@ -18,7 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLog, logFile } from './tokens.mjs';
-import { maskAll } from './upkeep.mjs';
+import { maskAll } from './keyfind.js';
 
 const CALL = /\bnode\s+(?:"[^"\n]{0,200}?|'[^'\n]{0,200}?|[^\s"';|&]{0,200}?)([\w-]{1,40}\.mjs)["']?([^\n;|&]{0,300})/g, OKWORD = /\b(pass(?:es|ed)?|ok|clean|green|exit(?:ed|s)?\s*(?:code\s*)?0|verified|succeeds?|succeeded|no (?:faults?|problems?|errors?))\b/i, NOWORD = /\b(fail(?:s|ed|ing)?|refus\w+|not run|never ran|did not|didn't|could not|untried|would|should|will|must|if|until|once|when|then|via|run|needs?)\b/i;
 const last = s => String(s || '').trim().split('\n').map(l => l.trim()).filter(Boolean).at(-1) || '';

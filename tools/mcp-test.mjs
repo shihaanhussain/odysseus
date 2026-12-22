@@ -9,7 +9,7 @@ if (!fs.existsSync(path.join(root, 'plugin/mcp/node_modules/@modelcontextprotoco
   console.log('skipped: the MCP server is optional and its SDK is not installed (npm install in plugin/mcp to test it)');
   process.exit(0);
 }
-const WANT = ['find_style', 'wake', 'project_status', 'agents_go', 'brain_note', 'check_film'];
+const WANT = ['find_style', 'wake', 'project_status', 'agents_go', 'brain_recall', 'brain_note', 'check_film'];
 const p = spawn(process.execPath, [server], { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
 let buf = '', err = '', bad = 0;
 const replies = new Map(), waiting = new Map();

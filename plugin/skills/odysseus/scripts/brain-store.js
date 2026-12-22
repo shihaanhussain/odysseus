@@ -148,6 +148,41 @@ export function learnResult(d, { title, channel, at, score, picks, result }) {
   }
   return verdict;
 }
+// ---- tidy: what the brain holds that no longer agrees with itself. Read only: the maker decides what goes.
+// items: [{ id, kind, text, at }]. A pair contradicts when both are about the same things and one forbids what the other asks for;
+// gives two values when the same unit carries two numbers; repeats when the words are nearly the same. Old: not added or approved in `days`.
+// Ideas only, our own code: yantrikos/yantrikdb (Apache-2.0, contradictions between stored memories), mycelium-hq/ai-brain-starter (MIT, rules that age).
+const TIDY_STOP = new Set('the and for with this that from into each are was its has have you your when then than them they their will can all any one two per only also must should always use keep make put add set run get let who what which there here very just more most some such'.split(' '));
+const TIDY_NEG = new Set("never no not don't dont avoid without stop drop instead refuse refuses refused reject rejects rejected ban bans banned forbid forbids".split(' '));
+const UNIT = { seconds: 's', second: 's', secs: 's', sec: 's', minutes: 'min', minute: 'min', words: 'word', frames: 'frame', credits: 'credit' };
+function tidyRead(text) {
+  const words = new Set(), negated = new Set(), values = {}; let left = 0;
+  for (const clause of String(text).toLowerCase().split(/[.;!?]+(?:\s|$)/)) { left = 0; for (const t of clause.match(/[a-z][a-z']*|-?\d+(?:\.\d+)?/g) || []) {
+    if (TIDY_NEG.has(t)) { left = 99; continue } // a "never" or "not" holds to the end of its sentence
+    if (!/^[a-z]/.test(t) || t.length < 3 || TIDY_STOP.has(t)) continue;
+    const w = t.length > 3 ? t.replace(/s$/, '') : t; words.add(w); if (left > 0) negated.add(w)
+  } }
+  for (const m of String(text).matchAll(/(-?\d+(?:\.\d+)?)\s*(lufs|lu|db|fps|px|%|seconds?|secs?|s|ms|minutes?|min|words?|frames?|credits?)(?![a-z])/gi)) { const u = UNIT[m[2].toLowerCase()] || m[2].toLowerCase(); (values[u] ||= []).push({ n: +m[1], said: m[0].trim() }) }
+  return { words, negated, values };
+}
+// what tidy reads: approved lessons, and the decisions and facts written by hand (a script's own log lines are not the maker's rules)
+export const tidyItems = d => [...lessons(d).map(l => ({ id: l.id, kind: 'lesson', text: l.text, at: l.at })), ...d.prepare("SELECT id, type, text, source, at FROM memory WHERE type IN ('decision','fact')").all().filter(m => !/^(toolbox|agents\.mjs|watchdog|build:|compare|reverse)/i.test(m.source || '')).map(m => ({ id: 'm' + m.id, kind: m.type, text: m.text, at: m.at }))];
+// "Remove white rims" wants what "No white rims" wants: a line that opens by taking something away forbids it
+const AWAY = /^\s*((always|never|do not|don't)\s+)?(remove|avoid|cut out|take out|drop|strip|erase|get rid of|clean off)\b/i;
+export function tidy(items, { now = Date.now(), days = 180 } = {}) {
+  const R = items.slice(0, 2000).map(x => ({ ...x, ...tidyRead(x.text) })), out = { read: R.length, contradictions: [], values: [], duplicates: [], stale: R.filter(x => now - x.at > days * 86400000).map(({ id, kind, text, at }) => ({ id, kind, text, at })) };
+  const slim = ({ id, kind, text, at }) => ({ id, kind, text, at });
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const a = R[i], b = R[j], shared = [...a.words].filter(w => b.words.has(w)); if (shared.length < 2) continue;
+    const small = Math.min(a.words.size, b.words.size), union = new Set([...a.words, ...b.words]).size, turn = AWAY.test(a.text) !== AWAY.test(b.text), opp = shared.filter(w => (a.negated.has(w) !== b.negated.has(w)) !== turn);
+    if (opp.length / shared.length >= 0.5 && shared.length / small >= 0.6) { out.contradictions.push({ a: slim(a), b: slim(b), why: `one forbids what the other asks for (${opp.slice(0, 3).join(', ')})` }); continue }
+    const two = Object.keys(a.values).filter(u => b.values[u] && a.values[u].length === 1 && b.values[u].length === 1 && a.values[u][0].n !== b.values[u][0].n);
+    if (two.length && shared.length / small >= 0.5) { out.values.push({ a: slim(a), b: slim(b), why: `${a.values[two[0]][0].said} in one, ${b.values[two[0]][0].said} in the other` }); continue }
+    if (shared.length / union >= 0.8) out.duplicates.push({ a: slim(a), b: slim(b), why: 'nearly the same words' });
+  }
+  return out;
+}
+
 export const sqliteOk = () => +process.versions.node.split('.')[0] > 22 || (+process.versions.node.split('.')[0] === 22 && +process.versions.node.split('.')[1] >= 5);
 
 export function log(d, kind, input, outcome) { d.prepare('INSERT INTO runs(kind, input, outcome, at) VALUES (?,?,?,?)').run(kind, input || null, outcome || null, Date.now()) }
