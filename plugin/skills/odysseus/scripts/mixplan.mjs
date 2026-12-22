@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { lufs, levelFilter } from './levelonce.mjs';
 import { screenplayOf } from './shotplan.mjs';
+import { csvLicence } from './rights.mjs';
 
 export const UNDER = { music: 19, least: 16, spare: 1, room: 27, hit: 9, cut: 14 }; // LU or dB under the voice
 const BED = { least: 12, most: 26, aim: 25 }; // dB the pauses sit under the words: soundcheck.mjs refuses outside 12 to 26, and the film's own encode may move it a little
@@ -151,7 +152,7 @@ export async function build(dir, voice, { style, music = [], look } = {}) {
     E.sort((a, b) => a.t - b.t); log.added = added; log.effects = E.map(e => ({ t: +e.t.toFixed(2), what: e.what, why: e.why }));
     const out = path.join(sd, 'mix.wav'), old = read(path.join(dir, 'mix.json')); if (fs.existsSync(out) && old?.sha1 !== sha(out)) fs.renameSync(out, path.join(sd, `mix.before-${Date.now()}.wav`)); // a mix someone made by hand is kept
     fs.copyFileSync(done, out);
-    log.level = { lufs: L.lufs, gain: L.gain }; log.sha1 = sha(out); log.music = music.map(f => { const rows = fs.existsSync(path.join(path.dirname(f), 'licences.csv')) ? fs.readFileSync(path.join(path.dirname(f), 'licences.csv'), 'utf8').split(/\r?\n/) : [], r = rows.find(l => l.split(',')[0].trim() === path.basename(f)); return { file: path.basename(f), licence: r ? r.split(',')[1].trim() : 'licence not written down' } });
+    log.level = { lufs: L.lufs, gain: L.gain }; log.sha1 = sha(out); log.music = music.map(f => ({ file: path.basename(f), licence: csvLicence(f) || 'licence not written down' }));
     fs.writeFileSync(path.join(dir, 'mix.json'), JSON.stringify(log, null, 1)); return { mix: out, voice: vs, music: mf, log };
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 }

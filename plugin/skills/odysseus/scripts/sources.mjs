@@ -2,7 +2,8 @@
 // The source says it, checked: facts.mjs makes sure every claim has a source; this opens each web source and looks for the claim's
 // own numbers, years and names in the page's text. A source that does not contain them is a citation that does not back the claim.
 //   node scripts/sources.mjs facts.md [--timeout 15] [--out facts.md.sources.json]
-//       exit 2 when a claim's numbers or names are missing from every source given for it; exit 1 when offline or the page cannot be fetched
+//       exit 2 when a claim's numbers or names are missing from every source given for it, or when every source is a page that opened
+//       and one of the claim's numbers is in none of them; exit 1 when offline or the page cannot be fetched
 //       (it says so, and the research agent checks that source by hand). Sources that are books or records with no link are listed as "by hand".
 //   A source with a DOI (10.xxxx/..., or a doi.org link) is looked up in CrossRef (free, no key): a DOI that does not exist is refused as a
 //   made-up citation, a real one prints its title and year to compare with the claim. --papers also searches CrossRef for sources written
@@ -10,6 +11,8 @@
 //   Only the DOI or the title is sent. Ideas from Anti-Autoresearch, lit-review-skill, nature-academic-search and paper-fetch.
 import './oops.js';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { hasNumber } from './saidnumbers.mjs';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -17,7 +20,7 @@ const [file] = pos; if (!file || !fs.existsSync(file)) { console.log('node scrip
 const rows = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l) && !/^\|\s*claim\s*\|/i.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())).filter(c => c.length >= 2 && c[0] && !/^e\.g\./i.test(c[0]));
 if (!rows.length) { console.error('No claim rows in ' + file + ' (a table: | claim | source | ...)'); process.exit(1); }
 // what the page must contain: numbers (digits), years, and capitalised names from the claim
-const keys = claim => { const nums = (claim.match(/\d[\d,.]*/g) || []).map(n => n.replace(/[,.]$/, '')); const names = (claim.match(/\b[A-Z][a-z]{2,}(?:\s[A-Z][a-z]{2,})*/g) || []).filter(n => !/^(The|This|That|When|After|Before|During|Then|They|There|Most|Some|Many|About)$/.test(n)); return [...new Set([...nums, ...names])]; };
+const keys = claim => { const nums = (claim.match(/\d[\d,.]*(?:\s?(?:thousand|million|billion)\b)?/gi) || []).map(n => n.replace(/[,.]+$/, '')); const names = (claim.match(/\b[A-Z][a-z]{2,}(?:\s[A-Z][a-z]{2,})*/g) || []).filter(n => !/^(The|This|That|When|After|Before|During|Then|They|There|Most|Some|Many|About)$/.test(n)); return [...new Set([...nums, ...names])]; };
 const norm = s => s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').toLowerCase();
 const timeout = +(o.timeout || 15) * 1000;
 // ---- papers: CrossRef. ODYSSEUS_CROSSREF_FIXTURE (a JSON file: {"dois": {doi: {title, year} | null}, "search": {title: [{title, year, doi, score}]}}) runs it offline
@@ -43,12 +46,16 @@ for (const row of rows) {
     const pages = [];
     for (const u of urls) { try { pages.push(await fetchText(u)); } catch (e) { res.note += `${u}: ${String(e.message || e).slice(0, 60)}; `; } }
     if (!pages.length) { offline++; res.note = 'could not open any source (offline, blocked or gone): check it by hand. ' + res.note; }
-    else { for (const k of ks) (pages.some(p => p.includes(k.toLowerCase().replace(/,/g, '')) || p.includes(k.toLowerCase())) ? res.found : res.missing).push(k); if (res.missing.length && !res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": none of ${ks.join(', ')} appears in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')}`); } else if (res.missing.length) console.log(`check "${claim.slice(0, 60)}": ${res.missing.join(', ')} not found in the source (${res.found.join(', ')} found)`); }
+    else { for (const k of ks) (pages.some(p => /^\d/.test(k) ? hasNumber(p, k) : p.includes(k.toLowerCase())) ? res.found : res.missing).push(k);
+      // every source is a page, every page opened, and a number of the claim is in none of them: the source does not say it
+      const wrong = res.missing.filter(k => /^\d/.test(k)), whole = pages.length === urls.length && !dois.length && !cells.some(c => /,\s*[^,|]{3,},?\s*(1[5-9]|20)\d\d\b/.test(c) && !/https?:/.test(c));
+      if (wrong.length && whole && res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": ${wrong.join(', ')} is not in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')} (${res.found.join(', ')} found)`); }
+      else if (res.missing.length && !res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": none of ${ks.join(', ')} appears in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')}`); } else if (res.missing.length) console.log(`check "${claim.slice(0, 60)}": ${res.missing.join(', ')} not found in the source (${res.found.join(', ')} found)`); }
   }
   results.push(res);
 }
 const out = o.out && o.out !== true ? String(o.out) : file + '.sources.json';
-fs.writeFileSync(out, JSON.stringify({ file, results, ran: new Date().toISOString() }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ file, sha1: crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex'), bad, offline, results, ran: new Date().toISOString() }, null, 1));
 const byHand = results.filter(r => /by hand/.test(r.note)).length;
 console.log(`Sources: ${rows.length} claims, ${results.filter(r => r.found.length && !r.missing.length).length} fully found in their source, ${bad} with nothing found, ${byHand} to check by hand${offline ? ', ' + offline + ' could not be opened' : ''}. Written: ${out}`);
 process.exit(bad ? 2 : offline ? 1 : 0);

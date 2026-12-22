@@ -39,7 +39,7 @@ Never wait silently after loading. A project can be anything: a video, an ad, a 
    Each route in full is in `parts/routes.md`: read the one for the job before replying.
    - a video, film or picture
    - **light mode** ("quick", "free", "just make it", "light mode", a maker who wants no questions and no credits, or a first-time maker's first video)
-   - **full mode** is every other route here. When the words say neither (no "quick" or "free", no client, money, actors, character, series or long form), ask once, as the first question of the intake, light or full (guides/departments.md has the table); a maker who says nothing about speed gets full. In light mode the crew is on sabbatical but the sin counter: `light.mjs` still audits the delivered file frame by frame.
+   - **full mode** is every other route here. When the words say neither (no "quick" or "free", no client, money, actors, character, series or long form), ask once, as the first question of the intake, light or full (guides/departments.md has the table); a maker who says nothing about speed gets full. Every mode keeps two checks that run by themselves. Facts: put each number and claim of the script in facts.md with its source; a claim with none, or a wrong number, stops before the voice. Rights: copyright free when nothing is chosen, so every track, sound, picture, font, clip and AI model gets a row in rights.md; copyrighted material only when the maker chooses it in their own words (`guides/rights.md`), never your choice. In light mode the crew is on sabbatical but the sin counter: `light.mjs` still audits the delivered file frame by frame.
    - a channel or a run of videos
    - an ad or a campaign
    - a series

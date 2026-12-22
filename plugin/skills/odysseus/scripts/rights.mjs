@@ -3,6 +3,12 @@
 //   node scripts/rights.mjs --sheet rights.md
 //   node scripts/rights.mjs --scan <project folder>            files in assets/ make/ sound/ the sheet does not list
 //   node scripts/rights.mjs --check rights.md [--money yes]    exit 0 passes, 2 has problems
+//   node scripts/rights.mjs --choose free|copyrighted --project <folder> --words "<the maker's own words>"
+//        One rights choice per project, read by music, sound, pictures, fonts, footage and AI models alike. Nothing chosen is copyright free:
+//        one item without a clean licence blocks release, by name. Copyrighted is the maker's own knowing choice: recorded with their words, the
+//        risk said once, listed at the next stop, and release goes on. Inside a chat the words must be in a message the maker wrote; an assistant
+//        never makes this choice. free is the way back and needs no words.
+//   node scripts/rights.mjs --release <project>                the check every film meets on its way out (framegate.mjs handover, light.mjs)
 //   node scripts/rights.mjs --disclose --for youtube|tiktok|instagram|facebook
 //   node scripts/rights.mjs --credits rights.md [--out out/credits.md]   ready-to-paste credit lines for every CC BY or
 //        credit-required asset (and every bound cue in sound/spots.json with a credit), with the edit notice CC BY asks for
@@ -11,6 +17,8 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { typed, chatLog } from './harvest.mjs'; // what the maker really wrote in a chat
 import { peopleIn, readAnswer, WRITE } from './lora.mjs'; // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 
 const argv = process.argv.slice(2), o = {};
@@ -55,25 +63,134 @@ const rows = t => t.split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(
 function table(t, head) { const i = t.indexOf(head); if (i < 0) return []; const after = t.slice(i); const end = after.slice(1).search(/\n## /); return rows(end < 0 ? after : after.slice(0, end + 1)).slice(1); }
 const label = (t, k) => { const m = t.replace(/<!--[\s\S]*?-->/g, '').match(new RegExp(`\\*\\*${k}[^*]*:\\*\\*\\s*([^\\n]*)`, 'i')); return m ? m[1].trim().toLowerCase() : ''; };
 
-function check(t, money) {
-  const probs = [], ok = [];
-  const assets = table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
+// ---- the one judgement of a licence, for every script that meets one (stock.mjs, music.mjs, local.mjs, sounddesign.mjs, light.mjs, this file)
+export const OPEN_LICENCE = /^(cc0|cc[ -]by(-sa)?(?![-\w])|public domain|pd\b|no restrictions)/i; // the open ones a card reel's photos are held to
+const OWN = /^((the )?maker'?s own|my own|own|mine)\b/;
+// words that say who holds it, not that it may be used; and words a licence that allows use is named with
+const RESERVED = /all rights reserved|standard youtube|(?<!\b(?:not|no|crown|free of) )\bcopyright(ed)?\b(?![ -]free)|©|\bspotify\b|\bapple music\b|personal (use|licen[cs]e)|private use|editorial|research (use )?only|not licen[cs]ed|unlicen[cs]ed\b|no licen[cs]e\b|ripped|bootleg/;
+const NAMED = /\bcc|creative commons|public domain|free|licen[cs]e|\bmit\b|apache|\bbsd|\bofl\b|gpl|gfdl|\bogl\b|odbl|open (font|government|data)|attribution|permission|release|consent|paid|\bplan\b|commercial|terms|subscription|purchase|bought|unlicense|nasa|government|no restrictions|invented|library|creator'?s own/;
+// what is wrong with a licence, in plain words: [] when it may be used as this project uses it
+export function licenceFaults(lic, { money = false, why = '', kind = '' } = {}) {
+  const raw = String(lic || '').trim(), L = raw.toLowerCase(), out = [];
+  if (!L || L === '-' || /^licence not written down/.test(L)) return ['no licence'];
+  if (OWN.test(L)) return [];
+  const nc = /\bnc\b|non-?commercial/.test(L), fair = /fair use|fair dealing/.test(L);
+  if (/google|no copyright intended|credit to|found (it )?online|unknown|not sure|\?/.test(L)) out.push(`"${raw}" is not a permission. Replace it with something you can prove (guides/rights.md, the licence ladder)`);
+  else if (fair && !/comment|critic|teach|review|parod|news/.test((L + ' ' + why).toLowerCase())) out.push('fair use is a defence, not a licence. Write the reason (commentary, criticism, teaching) and keep the clip short and transformed');
+  else if (fair) out.push('fair use is a defence for using copyrighted material, so it is not copyright free');
+  if (nc) out.push(money ? `${raw} forbids commercial use, and this video earns money` : `${raw} is for non-commercial use only, so it is not copyright free`);
+  if (money && /sampling\+/.test(L)) out.push(`${raw} forbids advertising use, and this video earns money`);
+  if (/\bnd\b|no-?deriv/.test(L)) out.push(`${raw} forbids changes: no cutting, cropping, grading or remixing`);
+  if (!out.length && RESERVED.test(L)) out.push(`"${raw}" means someone else holds the rights, so it is not copyright free`);
+  if (!out.length && !NAMED.test(L) && !/^(data|brand|code|person|voice)$/.test(kind)) out.push(`"${raw}" is not the name of a licence. Write its exact name (CC0, CC BY 4.0, SIL Open Font License, written permission from ...)`);
+  return out;
+}
+
+// ---- the project's one rights choice, kept in project.json as rights: { choice, words, date, how }
+const RISK = 'The risk: the platform can mute, block or take down the video, its owner can claim the money it earns or file a strike (three close a YouTube channel), and you can be asked to pay. Odysseus cannot clear it for you: the permission is yours to get.';
+const plain = s => String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const readP = d => { try { const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); return p && typeof p === 'object' && !Array.isArray(p) ? p : null; } catch { return null; } };
+const homeOf = from => { let x = path.resolve(from || '.'); for (let i = 0; i < 5; i++) { if (readP(x)) return x; const up = path.dirname(x); if (up === x) break; x = up; } return ''; };
+// is this a knowing choice of copyrighted material? '' when it is, else what to ask
+function unclear(words) {
+  const w = String(words || '').trim();
+  if (/copyright[ -]?free|royalty[ -]?free|free of copyright|\b(no|not|never|don'?t|nothing|without|avoid)\s+(\w+\s+){0,2}copyright/i.test(w)) return `"${w}" asks for copyright free, which is what the project has`;
+  if (w.split(/\s+/).length < 3 || !/copyright|licen[cs]|rights|permission|\brisk|\bclaim|strike|fair use/i.test(w)) return `"${w || 'nothing'}" does not say that the maker knows it is copyrighted`;
+  return '';
+}
+const ASK = 'Ask the maker once, in plain words: "Copyright free only, or do you choose to use copyrighted material, knowing the video can be muted, blocked or taken down?" and record their answer as they wrote it';
+const heard = (id, words) => { const f = chatLog(id); return f ? typed(fs.readFileSync(f, 'utf8')).some(t => (' ' + plain(t) + ' ').includes(' ' + plain(words) + ' ')) : null; };
+export function choiceOf(from) {
+  const d = homeOf(from), p = d ? readP(d) : null, r = p?.rights, base = { copyrighted: false, money: !!p?.money, dir: d, note: '' };
+  if (r?.choice !== 'copyrighted') return base;
+  // a record the maker's words are not behind is no choice: written into the file by hand, or its words are not in the chat it names
+  const logged = (p.overrides || []).some(x => x.by === 'rights.mjs --choose' && x.because === r.words);
+  if (unclear(r.words) || !r.date || !logged || (r.chat && heard(r.chat, r.words) === false)) return { ...base, note: 'project.json says copyrighted, but not as a choice the maker made (rights.mjs --choose records it), so it does not count' };
+  return { ...base, copyrighted: true, words: r.words, date: r.date };
+}
+export function rightsLine(from) {
+  const c = choiceOf(from);
+  return c.copyrighted ? `Rights: copyrighted material allowed, the maker's own choice (${c.date}: "${c.words}").` : `Rights: copyright free (${c.note || 'music, sounds, pictures, fonts, footage and AI models all need a clean licence'}).`;
+}
+export function choose(dir, what, words, { env = process.env, tty = !!process.stdin.isTTY } = {}) {
+  const d = homeOf(dir) || path.resolve(dir), p = readP(d) || { title: path.basename(d) }, today = new Date().toISOString().slice(0, 10), save = () => fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  if (!fs.existsSync(d)) return { ok: false, say: `No folder ${d}.` };
+  if (/^(copyright[ -]?)?free$/i.test(what)) { p.rights = { choice: 'copyright free', date: today }; save(); return { ok: true, say: `Recorded. ${rightsLine(d)}` }; }
+  if (!/^copyrighted$/i.test(what)) return { ok: false, say: 'The choice is free or copyrighted: rights.mjs --choose free --project <folder>' };
+  const w = String(words || '').trim(), no = unclear(w), id = env.CLAUDE_CODE_SESSION_ID || '';
+  if (no) return { ok: false, say: `Not recorded, the project stays copyright free: ${no}. ${ASK}: rights.mjs --choose copyrighted --project ${d} --words "<their own words>"` };
+  let how = tty ? 'typed in a terminal' : 'given by an assistant that keeps no chat log to check';
+  if (id || env.CLAUDECODE) {
+    const h = heard(id, w);
+    if (h === null) return { ok: false, say: `Not recorded, the project stays copyright free: an assistant is running this and its chat log cannot be read, so nobody can see that the maker said it. The maker runs this line in their own terminal: node ${path.join(HERE, 'rights.mjs')} --choose copyrighted --project "${d}" --words "${w}"` };
+    if (!h) return { ok: false, say: `Not recorded, the project stays copyright free: "${w}" is not in any message the maker wrote in this chat. An assistant never makes this choice. ${ASK}` };
+    how = 'their message in this chat';
+  }
+  p.rights = { choice: 'copyrighted', words: w, date: today, how, ...(id ? { chat: id } : {}) };
+  p.overrides = [...(p.overrides || []), { date: today, stage: 'rights', by: 'rights.mjs --choose', because: w }]; // shown to the maker at the next stop and in project.mjs status
+  save(); return { ok: true, say: `Recorded as the maker's own choice: copyrighted material is allowed in this project ("${w}").\n${RISK}\nBack to copyright free: rights.mjs --choose free --project ${d}` };
+}
+
+// ---- release: every item in the film against that one choice
+const HERE = path.dirname(fileURLToPath(import.meta.url)), SKILL = path.join(HERE, '..');
+const FONT = /\.(ttf|otf|woff2?)$/i, MEDIA = /\.(wav|mp3|m4a|aac|flac|ogg|opus|png|jpe?g|webp|gif|avif|tiff?|svg|mp4|mov|webm|mkv|ttf|otf|woff2?)$/i;
+// files this toolkit makes itself out of the listed ones, and the voice (its row and its consent are the rights stage's own check)
+const MADE = /^(mix|premix|master|voice|vo\b|narrat|card\d+|captions?|room\.wav|effects\.wav|music-bed)|[-_.](stem|stems|raw|fitted|ass)\.\w+$/i;
+const slash = f => f.split(path.sep).join('/');
+const assetRows = t => table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
+// the row an item stands under: its own file name, a stock preview's name, or a folder row ("make/" or "stills/*.png" covers every file in it)
+const rowFor = (R, f) => { const n = slash(f).toLowerCase(), b = path.posix.basename(n), stem = b.replace(/\.\w+$/, '').replace(/-preview$/, '');
+  return R.find(r => { const a = r[0].toLowerCase().replace(/\\/g, '/').replace(/[`"]/g, '').replace(/^\.\//, ''); return path.posix.basename(a) === b || a === stem || a.split(/[\s,]+/).includes(b); })
+    || R.find(r => { const m = r[0].toLowerCase().replace(/\\/g, '/').replace(/[`"]/g, '').replace(/^\.\//, '').match(/^(.*\/)(\*(\.\w+)?)?$/); return m && ('/' + n).includes('/' + m[1]) && (!m[3] || n.endsWith(m[3])); }); };
+// the licence a music library's own sheet gives a track (licences.csv beside it: file,licence,source,commercial)
+export function csvLicence(f) { const c = path.join(path.dirname(f), 'licences.csv'); if (!fs.existsSync(c)) return ''; const l = fs.readFileSync(c, 'utf8').split(/\r?\n/).find(l => l.split(',')[0].trim().toLowerCase() === path.basename(f).toLowerCase()); return l ? (l.split(',')[1] || '').trim() : ''; }
+const itemsIn = d => {
+  const inside = ['assets', 'make', 'sound', 'music', 'footage', 'stills', 'photos'].flatMap(s => walk(path.join(d, s))).filter(f => MEDIA.test(f) && !(MADE.test(path.basename(f)) && /^sound(\/|$)/.test(slash(path.relative(d, path.dirname(f))))) && !fs.existsSync(f + '.build.json') && !['.html', '.blend'].some(x => fs.existsSync(f.replace(/\.\w+$/, x)))); // built here: its record, or the page or scene it was drawn from, is beside it
+  const fonts = walk(d).filter(f => FONT.test(f) && !/(^|\/)(node_modules|vendor|out)\//.test(slash(path.relative(d, f))));
+  return [...new Set([...inside, ...fonts])].map(f => ({ name: slash(path.relative(d, f)) }));
+};
+// uses: files given on a command line (light.mjs --music, --still), wherever they are
+export function release(dir, { uses = [] } = {}) {
+  const d = path.resolve(dir), C = choiceOf(d), sf = [d, C.dir, path.basename(d) === 'short' ? path.dirname(d) : ''].filter(Boolean).map(x => path.join(x, 'rights.md')).find(f => fs.existsSync(f)) || path.join(d, 'rights.md'), // a Short cut (longform.mjs --cut short) stands under its project's sheet
+     R = fs.existsSync(sf) ? assetRows(fs.readFileSync(sf, 'utf8')) : [], found = new Map(), put = (name, faults) => { if (!found.has(name)) found.set(name, faults); };
+  const c = R.length ? check(fs.readFileSync(sf, 'utf8'), C.money, C) : { faults: [], held: [] };
+  for (const [name, faults] of c.faults) put(name, faults);
+  const loose = (name, lic) => { const r = rowFor(R, name); if (r) return put(r[0], found.get(r[0]) || []); const f = lic ? licenceFaults(lic, C) : ['no licence row in rights.md']; put(name, f); };
+  for (const x of itemsIn(d)) loose(x.name);
+  for (const f of uses.filter(f => f && fs.existsSync(f))) loose(slash(path.relative(d, path.resolve(f))).replace(/^(\.\.\/)+(.*\/)?/, ''), csvLicence(f));
+  const js = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  for (const m of js(path.join(d, 'mix.json'))?.music || []) if (m?.file) loose(m.file, m.licence);
+  for (const s of js(path.join(d, 'sound', 'spots.json'))?.spots || []) if (s?.asset) { const f = path.resolve(d, 'sound', s.asset); if (!slash(f).startsWith(slash(path.resolve(SKILL)) + '/')) loose(path.basename(s.asset), s.licence); }
+  // a shot made on the maker's own machine names the models that made it (local.mjs): their licence is the shot's
+  const text = R.map(r => r.join(' ')).join('\n').toLowerCase();
+  for (const f of walk(d).filter(f => /local-run\.json$/.test(f))) for (const m of js(f)?.models || []) { const b = path.basename(String(m).replace(/\\/g, '/')), stem = b.replace(/\.\w+$/, ''); if (!text.includes(stem.toLowerCase())) put(`the AI model ${b}`, ['it made a shot and has no licence row in rights.md (guides/local-ai.md, "Licences")']); else put(`the AI model ${b}`, []); }
+  const wrong = [...found].filter(([, f]) => f.length), held = c.held;
+  // "unresolved" is the maker's own open question about one asset: it holds in both choices
+  const bad = [...held, ...(C.copyrighted ? [] : wrong)].map(([a, f]) => `${a}: ${f.join('; ')}`), show = bad.length > 8 ? [...bad.slice(0, 8), `and ${bad.length - 8} more (rights.mjs --release ${d} lists what is left once these are fixed)`] : bad;
+  const line = C.copyrighted ? `${rightsLine(d)}${wrong.length ? ` Not cleared: ${wrong.map(([a]) => a).slice(0, 12).join(', ')}.` : ''}` : `Rights: copyright free, ${found.size ? `${found.size} item${found.size === 1 ? '' : 's'}${bad.length ? '' : ', each with a clean licence'}` : 'nothing here that needs a licence row'}.`;
+  const fix = `Give each a row in ${sf} with its true licence and proof (one row can cover a folder: "make/"), or replace it. Only if the maker knowingly chooses copyrighted material: ask them, then node ${path.join(HERE, 'rights.mjs')} --choose copyrighted --project ${d} --words "<their own words>"`;
+  return { bad, line, fix, say: bad.length ? `this project is ${C.copyrighted ? 'open to copyrighted material, but' : 'copyright free and'} ${bad.length === 1 ? 'one item stops' : bad.length + ' items stop'} its release: ${show.join(' | ')}. ${C.note ? C.note + '. ' : ''}${fix}` : '' };
+}
+
+function check(t, money, C = { copyrighted: false }) {
+  const probs = [], ok = [], faults = [], held = [];
+  const assets = assetRows(t);
   if (!assets.length) probs.push('no assets listed: list every file you did not make from nothing (even "my own" ones that use a tool)');
   for (const [a, kind = '', src = '', lic = '', proof = '', credit = '', decision = ''] of assets) {
-    const L = lic.toLowerCase(), K = kind.toLowerCase(), own = /^(my own|own|mine)\b/.test(L), D = decision.toLowerCase();
+    const L = lic.toLowerCase(), K = kind.toLowerCase(), own = OWN.test(L), D = decision.toLowerCase();
     if (D && D !== '-' && !DECISIONS.includes(D)) probs.push(`${a}: decision "${decision}" is not one of ${DECISIONS.join(', ')}`);
-    if (D === 'unresolved') { probs.push(`${a}: unresolved: clear it (licence and proof) or replace it before publishing`); continue; }
-    if (D === 'rejected' || D === 'not used') continue; // out of the film: nothing to clear
+    if (D === 'unresolved') { const m = 'unresolved: clear it (licence and proof) or replace it before publishing'; probs.push(`${a}: ${m}`); held.push([a, [m]]); continue; }
+    if (D === 'rejected' || D === 'not used') { faults.push([a, []]); continue; } // out of the film: nothing to clear
     if (K && !KINDS.includes(K)) probs.push(`${a}: kind "${kind}" is not one of ${KINDS.join(', ')}`);
-    if (!L || L === '-') { probs.push(`${a}: no licence`); continue; }
-    if (/google|no copyright intended|credit to|found (it )?online|unknown|not sure|\?/.test(L)) probs.push(`${a}: "${lic}" is not a permission. Replace it with something you can prove (guides/rights.md, the licence ladder)`);
-    else if (/fair use|fair dealing/.test(L) && !/comment|critic|teach|review|parod|news/.test((L + ' ' + credit + ' ' + src).toLowerCase())) probs.push(`${a}: fair use is a defence, not a licence. Write the reason (commentary, criticism, teaching) and keep the clip short and transformed`);
-    if (money && /\bnc\b|non-?commercial/.test(L)) probs.push(`${a}: ${lic} forbids commercial use, and this video earns money`);
-    if (/\bnd\b|no-?deriv/.test(L)) probs.push(`${a}: ${lic} forbids changes: no cutting, cropping, grading or remixing`);
-    if (!own && /public domain/.test(L) && !/\d{4}|nasa|government|cc0|expired|before/.test(L + ' ' + proof)) probs.push(`${a}: public domain, but why? Add the year or the reason`);
-    if (!own && (!proof || proof === '-')) probs.push(`${a}: no proof (link, dated screenshot, invoice or email)`);
-    if (!own && /\bby\b/.test(L) && /cc/.test(L) && (!credit || credit === '-')) probs.push(`${a}: ${lic} needs a credit line`);
-    if (K === 'brand' && /thumb|title|sponsor/.test((src + ' ' + credit).toLowerCase()) && !/permission|licen/.test(L)) probs.push(`${a}: a brand used to sell the video needs written permission`);
+    const F = licenceFaults(lic, { money, why: credit + ' ' + src, kind: K });
+    if (F[0] !== 'no licence') {
+      if (!own && /public domain/.test(L) && !/\d{4}|nasa|government|cc0|expired|before/.test(L + ' ' + proof)) F.push('public domain, but why? Add the year or the reason');
+      if (!own && (!proof || proof === '-')) F.push('no proof (link, dated screenshot, invoice or email)');
+      if (!own && /\bby\b/.test(L) && /cc/.test(L) && (!credit || credit === '-')) F.push(`${lic} needs a credit line`);
+      if (K === 'brand' && /thumb|title|sponsor/.test((src + ' ' + credit).toLowerCase()) && !/permission|licen/.test(L)) F.push('a brand used to sell the video needs written permission');
+    }
+    faults.push([a, F]);
+    for (const f of F) if (C.copyrighted) ok.push(`${a}: ${f}. Kept: the maker chose copyrighted material (${C.date}: "${C.words}")`); else probs.push(`${a}: ${f}`);
   }
   const persons = peopleIn(t).filter(r => r.name && r.name !== '-');
   for (const r of persons) {
@@ -89,25 +206,34 @@ function check(t, money) {
   if (!/^(yes|no)/.test(paid)) probs.push('Labels: answer "Paid promotion" with yes or no');
   if (assets.some(r => /^ai$/i.test(r[1] || '')) && /^no/.test(ai)) ok.push('AI assets listed and labelled "no": fine only if nothing looks like a real person, place or event');
   if (/^yes/.test(paid)) ok.push('Paid promotion: say it in the video, tick the platform box, mark affiliate links');
-  return { probs, ok, n: assets.length };
+  return { probs, ok, n: assets.length, faults, held };
 }
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 
-if (o.sheet) {
+const isMain = process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b); } catch { return path.resolve(a) === b; } })(process.argv[1], fileURLToPath(import.meta.url));
+if (!isMain) { /* used by another script: only its functions */ } else if (o.choose) {
+  const r = choose(o.project && o.project !== true ? o.project : '.', String(o.choose), o.words === true ? '' : o.words);
+  (r.ok ? console.log : console.error)(r.say); process.exit(r.ok ? 0 : 2);
+} else if (o.release) {
+  const d = o.release === true ? '.' : o.release; if (!fs.existsSync(d)) { console.error('No folder ' + d); process.exit(1); }
+  const r = release(d); console.log(r.line);
+  if (r.bad.length) { console.log('NOT CLEARED FOR RELEASE:\n- ' + r.bad.join('\n- ') + '\nNext: ' + r.fix); const c = choiceOf(d); if (c.note) console.log('Note: ' + c.note + '.'); process.exit(2); }
+} else if (o.sheet) {
   const f = o.sheet === true ? 'rights.md' : o.sheet;
   if (fs.existsSync(f)) { console.error(`${f} already exists.`); process.exit(1); }
   fs.writeFileSync(f, SHEET); console.log(`wrote ${f}: one row per asset, then rights.mjs --check ${f}`);
 } else if (o.scan) {
   const d = o.scan === true ? '.' : o.scan, sheet = path.join(d, 'rights.md'), t = fs.existsSync(sheet) ? fs.readFileSync(sheet, 'utf8').toLowerCase() : '';
   const fl = ['assets', 'make', 'sound'].flatMap(s => walk(path.join(d, s))).map(f => path.relative(d, f));
-  const missing = fl.filter(f => !t.includes(path.basename(f).toLowerCase()));
+  const R = assetRows(t), missing = fl.filter(f => !t.includes(path.basename(f).toLowerCase()) && !rowFor(R, f));
   if (!fs.existsSync(sheet)) console.log(`No rights.md yet: rights.mjs --sheet ${path.join(d, 'rights.md')}`);
   console.log(missing.length ? `${missing.length} of ${fl.length} files are not on the rights sheet:\n${missing.map(f => '  ' + f).join('\n')}` : `All ${fl.length} files are on the rights sheet.`);
   process.exit(missing.length ? 2 : 0);
 } else if (o.check) {
   const f = o.check; if (!fs.existsSync(f)) { console.error(`No ${f}. Start one: rights.mjs --sheet ${f}`); process.exit(1); }
-  const r = check(fs.readFileSync(f, 'utf8'), /^(y|yes|true)$/i.test(String(o.money || '')));
+  const C = choiceOf(path.dirname(path.resolve(f))), r = check(fs.readFileSync(f, 'utf8'), o.money === undefined ? C.money : /^(y|yes|true)$/i.test(String(o.money)), C);
+  console.log(rightsLine(path.dirname(path.resolve(f))));
   console.log(`${r.n} assets, ${r.probs.length} problems`);
   for (const p of r.probs) console.log('  FIX  ' + p);
   for (const p of r.ok) console.log('  NOTE ' + p);
@@ -133,5 +259,5 @@ if (o.sheet) {
   const L = DISCLOSE[p]; if (!L) { console.error('Platforms: ' + Object.keys(DISCLOSE).join(', ')); process.exit(1); }
   console.log(`${p}: what to label (checked 2026-12; read the platform's help page before each upload)\n` + L.map(l => '  - ' + l).join('\n'));
 } else {
-  console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));
+  const L = fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1); console.log(L.slice(0, L.findIndex(l => !l.startsWith('//'))).map(l => l.slice(3)).join('\n')); // the comment at the top, no others
 }

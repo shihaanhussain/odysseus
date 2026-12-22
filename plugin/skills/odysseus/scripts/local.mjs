@@ -33,6 +33,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { answerOf, consented, rightsRows, SAYS_NO, WRITE } from './lora.mjs';
+import { choiceOf, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
 
 const GB = 1024 ** 3, gb = n => (n / GB).toFixed(1) + ' GB';
 const sh = (c, a, t = 15000) => spawnSync(c, a, { encoding: 'utf8', timeout: t });
@@ -605,7 +606,8 @@ function lengthCheck(o, files) {
 // footage the rights sheet lists as the maker's own, licensed or cleared (guides/rights.md, Assets)
 export function footageCleared(project, clip) {
   const me = path.basename(clip).toLowerCase();
-  return rightsRows(project).some(c => c.some(x => path.basename(x.replace(/\\/g, '/')).toLowerCase() === me) && c.some(x => /\b(my own|own footage|licen[cs]ed|permission|consent|cc0|public domain)\b/i.test(x)) && !c.some(x => path.basename(x.replace(/\\/g, '/')).toLowerCase() !== me && SAYS_NO.test(x)));
+  const ok = lic => choiceOf(project).copyrighted || !licenceFaults(lic).length; // cells: asset, kind, source, licence, ...
+  return rightsRows(project).some(c => ok(c[3] || 'my own') && c.some(x => path.basename(x.replace(/\\/g, '/')).toLowerCase() === me) && c.some(x => /\b(my own|own footage|licen[cs]ed|permission|consent|cc0|public domain)\b/i.test(x)) && !c.some(x => path.basename(x.replace(/\\/g, '/')).toLowerCase() !== me && SAYS_NO.test(x)));
 }
 // a performance that drives a character (motion transfer, recast): only from footage the rights sheet clears
 function motionGuard(o, g) {

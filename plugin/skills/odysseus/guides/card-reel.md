@@ -20,7 +20,7 @@ Routing: `node scripts/ways.mjs --ask "a card reel about ..."` names it; a tips 
 ## The steps
 
 1. `node scripts/cardreel.mjs new <reel> --look journal --channel "Name"` makes the folder: reel.json (the cards), photos/, sound/, rights.md and project.json with `"format": "card-reel"`, so the send check runs in its card-reel mode. With a locked template, `--template <template.json>` instead of `--look`.
-2. Fill reel.json. Each card: `say` (the spoken line, 8 to 10 words), `big` (the line on the card), `img` (a photo key), optional `small` (a second line). `photos` maps each key to its Commons file name ("File:....jpg"). Facts go through `facts.mjs` as on any video, and the words through `humanize.mjs check`.
+2. Fill reel.json. Each card: `say` (the spoken line, 8 to 10 words), `big` (the line on the card), `img` (a photo key), optional `small` (a second line). `photos` maps each key to its Commons file name ("File:....jpg"). Facts go through `facts.mjs` as on any video (each number and claim in the reel's facts.md; the build stops before the voice on one with no source), and the words through `humanize.mjs check`.
 3. `cardreel.mjs photos <reel>` fetches every photo from Commons, refuses any licence that is not CC0, public domain, CC BY or CC BY-SA, and writes the author and licence into rights.md and the caption.
 4. `cardreel.mjs check <reel>`: every rule above, before anything is made.
 5. `cardreel.mjs preview <reel>` writes preview.jpg, one still a card. It is free and not a render. Show it; on the maker's yes, `cardreel.mjs lock <reel> --to <template.json> --yes "<their words>"`. Every later reel starts from that template and keeps its look, mood, accent and channel name.

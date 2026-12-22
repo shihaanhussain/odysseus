@@ -4,7 +4,7 @@
 //        no key: Wikimedia Commons, the Internet Archive, NASA, Openverse. Free keys: PEXELS_API_KEY, PIXABAY_API_KEY.
 //        --kind audio searches sounds (Openverse: Freesound, Jamendo, ccMixter and more, each with its licence); a take saves the
 //        sound's own preview, and sounddesign.mjs find runs this search for every cue that has no file yet.
-//        Each result: title, author, licence, page. With --money yes a non-commercial (NC) licence is marked; an archive item that
+//        Each result: title, author, licence, page. A licence that does not fit the project's rights choice (rights.mjs) is marked STOP; an archive item that
 //        states no licence is left out. With --project the list is saved for take.
 //   node scripts/stock.mjs take <project> <number> [--line "the script line it covers"]
 //        saves a small preview in assets/stock/, adds the row to rights.md (made if missing) and logs the pick in stock/picks.md.
@@ -16,6 +16,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { choiceOf, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
 
 const FX = process.env.ODYSSEUS_STOCK_FIXTURES; // tests: canned replies in <dir>/<source>.json, nothing fetched
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -63,24 +64,22 @@ const SOURCES = {
 export function ovLic(l, v) { const L = String(l || '').toLowerCase(); if (!L) return ''; if (L === 'cc0') return 'CC0'; if (L === 'pdm') return 'Public domain'; if (L === 'sampling+') return `CC Sampling+${v ? ' ' + v : ''}`; if (/^(by|sa|nc|nd)/.test(L)) return `CC ${L.toUpperCase()}${v ? ' ' + v : ''}`; return L }
 function licOf(u) { const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/?([\d.]+)?/i.exec(u); if (!m) return u; if (m[1] === 'publicdomain') return m[2] === 'zero' ? 'CC0' : 'Public domain'; return `CC ${m[2].toUpperCase()}${m[3] ? ' ' + m[3] : ''}` }
 // the licence ladder for one pick: ok, a note, or a stop
-export function judge(lic, money) {
+export function judge(lic, money, copyrighted = false) {
   const L = String(lic || '');
   if (!L) return { stop: 'no licence stated: not usable' };
-  if (/\bNC\b|non-?commercial/i.test(L) && money) return { stop: `${L} is non-commercial (NC): not for a film that makes money` };
-  if (/sampling\+/i.test(L) && money) return { stop: `${L} forbids advertising use: not for a film that makes money` };
-  const notes = [];
+  const bad = licenceFaults(L, { money }); if (bad.length && !copyrighted) return { stop: bad.join('; ') };
+  const notes = bad.map(b => `${b} (the maker chose copyrighted material)`);
   if (/sampling\+/i.test(L)) notes.push('credit needed; sampled or remixed only, never used whole, and not in an ad');
-  if (/\bND\b|no-?deriv/i.test(L)) notes.push('ND: no edits allowed (no crop, grade or cut inside it)');
   if (/\bBY\b/i.test(L)) notes.push('credit needed');
   if (/\bSA\b/i.test(L)) notes.push('share-alike: the film may have to carry the same licence for that part');
   return { note: notes.join('; ') };
 }
 
 export async function search(words, o) {
-  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,nasa,openverse,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
+  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), C = choiceOf(o.project && o.project !== true ? o.project : '.'), money = o.money === undefined ? C.money : /^y/i.test(o.money), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,nasa,openverse,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
   const out = [], needs = [];
   for (const s of want) { if (kind === 'audio' && s !== 'openverse') continue; try { const r = await SOURCES[s](words, kind, n); if (r && r.need) needs.push(r.need); else out.push(...(r || []).filter(x => x.licence && x.title)) } catch (e) { needs.push(`${s}: ${String(e.message || e).slice(0, 80)}`) } }
-  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money) })), needs, money };
+  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money, C.copyrighted) })), needs, money };
 }
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {

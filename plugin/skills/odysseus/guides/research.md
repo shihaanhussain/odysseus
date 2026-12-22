@@ -6,6 +6,7 @@ Viewers forgive a plain edit; they do not forgive a wrong fact. One wrong number
 node scripts/facts.mjs --sheet "the Great Molasses Flood" facts.md      # a blank fact sheet
 node scripts/facts.mjs --check facts.md                                 # every claim has two independent sources, a primary one for numbers
 node scripts/facts.mjs --script script.txt --facts facts.md             # every number, year, name, quote and "biggest" in the script is on the sheet
+node scripts/facts.mjs --before-voice script.txt --facts facts.md       # the gate before any voice, in light mode too
 node scripts/facts.mjs --cite facts.md                                  # on-screen source lines and the description source list
 ```
 
@@ -107,6 +108,8 @@ Keep one fact sheet per video (`facts.mjs --sheet` makes it): a table of every c
 |---|---|---|---|---|
 | 21 people died | Puleo, Dark Tide, 2003 | https://www.mass.gov/... | primary | death records |
 ```
+
+**Before the voice, in every mode,** `facts.mjs --before-voice` runs by itself (light mode, long form, card reels, the Greenlight and `say.mjs --voice`). A number, year, quote or "biggest" claim with no source, or a number that is not its claim's, stops there with the line quoted. Fix the line, or add the claim to facts.md with its source. The maker's own figure counts: write "the maker" and the day they said it.
 
 `facts.mjs --check` flags claims with no source, one source, sources from the same place, numbers with no primary source, weak sources (chatbots, social posts, list sites, blogs), Wikipedia cited directly, hidden sources ("studies show", "experts say") and round numbers that might need "about".
 

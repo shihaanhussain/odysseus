@@ -77,6 +77,8 @@ if (isMain) {
     const d = need(), p = readJ(pjf(d)), locked = lockedName(p), w = words();
     if (locked === 'script.txt' && !(p.approved || {}).script) stop(`Not signed: the script stage is not approved${(p.redo || {}).script ? ' (it was sent back: ' + p.redo.script + ')' : ''}. Its check and the watchdog come first: node scripts/agents.mjs gate script ${d}\n${NOSCRIPT}`);
     const h = sha(path.join(d, locked)); if (!h) stop(`Not signed: ${locked} is empty or missing. The Greenlight is a yes to words the maker has read.`);
+    // the last gate before a paid voice: the exact words signed are checked against the fact sheet (a script changed after its stage was approved too)
+    if (locked === 'script.txt') { const f = spawnSync(process.execPath, [path.join(here, 'facts.mjs'), '--before-voice', path.join(d, locked), '--facts', path.join(d, 'facts.md'), '--timeless'], { encoding: 'utf8' }); if (f.status) stop(`Not signed: ${(f.stdout + f.stderr).trim()}`); }
     // the look: when a test still was made, the look gate must pass on it (plan clean, the maker's yes on that exact still)
     const hasTest = fs.existsSync(path.join(d, 'look', 'look-test.jpg')); let look = 'no test still yet';
     if (hasTest) { const r = spawnSync(process.execPath, [path.join(here, 'lookgate.mjs'), 'check', d], { encoding: 'utf8' }); if (r.status) stop(`Not signed: the look gate refuses the test still.\n${(r.stdout + r.stderr).trim()}`); look = 'the look gate passes on the test still'; }

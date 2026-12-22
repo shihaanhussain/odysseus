@@ -83,15 +83,17 @@ async function make(dir, a) {
   const script = a.script || path.join(base, short ? 'short.txt' : 'script.txt'); if (!fs.existsSync(script)) throw Error(`No script yet: write it to ${script} (spoken words only, one sentence a line), about ${plan(+a.minutes, a.voice).words} words`);
   const text = fs.readFileSync(script, 'utf8').trim(), words = text.split(/\s+/).filter(w => /\w/.test(w)).length, shape = a.shape || (short ? '9:16' : '16:9');
   const P = plan(+a.minutes, a.voice); console.log(P.line);
-  // 0. topical facts (news, leaks) are checked again in the 24 hours before the voice: facts.mjs --fresh. Off only with the maker's words.
+  // 0. the script against its fact sheet, and topical facts (news, leaks) checked again in the 24 hours before the voice: facts.mjs
+  // --before-voice, the same gate as light and full mode. Only the 24 hours can be waived, and only with the maker's words.
   // Checked once a run, here, against the maker's own file: light.mjs is told which sheet was checked (factsSeen) and does not check it again
   // against voice-fitted.wav, a copy made today of a take that may be days old.
   let factsSeen = [];
   { const fm = [path.join(base, 'facts.md'), path.join(dir, 'facts.md')].find(f => fs.existsSync(f));
-    if (fm) { const fr = spawnSync(node, [path.join(HERE, 'facts.mjs'), '--fresh', fm, ...(a.vo && fs.existsSync(a.vo) ? ['--voice', a.vo] : [])], { encoding: 'utf8' });
-      if (fr.status === 2 && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`);
-      else if (fr.status === 2) { console.log(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exitCode = 2; return }
-      factsSeen = ['--facts-checked', createHash('sha1').update(fs.readFileSync(fm)).digest('hex'), ...(a.vo && fs.existsSync(a.vo) ? ['--vo-made', a.vo] : [])] } }
+    { const gate = (...x) => spawnSync(node, [path.join(HERE, 'facts.mjs'), '--before-voice', script, '--facts', fm || path.join(base, 'facts.md'), ...(a.vo && fs.existsSync(a.vo) ? ['--voice', a.vo] : []), ...x], { encoding: 'utf8' }); let fr = gate();
+      if (fr.status === 3 && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`), fr = gate('--timeless');
+      if (fr.status === 3) { console.log(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exitCode = 2; return }
+      if (fr.status) { console.log(`STOPPED before the voice: ${(fr.stdout + fr.stderr).trim()}`); process.exitCode = 2; return } console.log(fr.stdout.trim());
+      if (fm) factsSeen = ['--facts', fm, '--facts-checked', createHash('sha1').update(fs.readFileSync(fm)).digest('hex'), ...(a.vo && fs.existsSync(a.vo) ? ['--vo-made', a.vo] : [])] } }
   // 1. the voice, measured against the asked length before anything else is made
   let s = Date.now(), raw = path.join(dir, 'voice-raw.wav'), fitted = path.join(dir, 'voice-fitted.wav');
   if (a.vo) { if (!fs.existsSync(a.vo)) throw Error('No voice file at ' + a.vo); voiceIn(a.vo, raw) }

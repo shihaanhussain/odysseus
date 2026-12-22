@@ -8,7 +8,7 @@
 //   node scripts/light.mjs --voices          lists Kokoro speakers
 // Steps: voice (--vo, or the one picked with --voice; with neither it stops and says to ask the maker) -> film.html in the style for as long as the voice
 // -> render -> captions burned in -> voice laid under -> <folder>/video.mp4, plus title.txt, description.txt
-// (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer.
+// (with a removable "Made with Odysseus" credit line) and thumbnail/ (a real frame with the title). Everything stays on this computer; only the source pages named in facts.md are opened, to check them.
 // The pictures: --still uses yours (one per shot, in order), or save them in <folder>/stills/ under the names in pictures.md. Up to 30 s,
 // without any, the style's own sample picture is built on screen. A longer film needs a picture of its subject for every shot: it stops after
 // the voice with the list (shotplan.mjs). On 16 Dec a film about Concorde went out as 54 s of a fighter's cockpit. --look-test is the way past.
@@ -18,6 +18,7 @@ import fs from 'fs'; import path from 'path'; import os from 'os'; import { spaw
 import { args, sizes } from './browser.mjs'; import { look } from './looks.mjs'; import { say } from './ways.mjs'; import { BRAIN } from './brain-store.js';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
 import { wordTimes, wordSrt } from './wordtimes.mjs'; import { plan as shotPlan, pictures, LONG, SHOT } from './shotplan.mjs'; import { assemble, judge, captionStyle } from './assemble.mjs';
+import { release } from './rights.mjs'; // the project's one rights choice, and every item against it
 import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
 import { spawnArgs, spawnArgsSync } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 const a = args(process.argv.slice(2)), here = f => fileURLToPath(new URL(f, import.meta.url));
@@ -52,13 +53,20 @@ const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').trim(), shap
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
 
-// 1. the voice. Topical facts (facts.md beside the script) are checked again in the 24 hours before it: facts.mjs --fresh
+// 0. the rights choice (rights.mjs, copyright free when nothing is chosen): the music, pictures and every other item given, before any work is spent on them
+{ const R = release(dir, { uses: [...(a.music || '').split(','), ...(a.still || '').split(',')].map(f => f.trim()) });
+  if (R.bad.length) { console.error(`STOPPED before the voice: ${R.say}`); process.exit(2) } console.log(R.line); }
+// 1. the voice. First the script against its fact sheet (facts.md beside it), with or without a voice: facts.mjs --before-voice, the same
+// gate as full mode. Topical facts are checked again in the 24 hours before the voice.
 // One check a run: longform.mjs checks first and names the sheet it checked (--facts-checked, that sheet's sha1); this very sheet is not checked twice.
 // Any other sheet is checked here, against the time the maker's own take was made (--vo-made), not the time of the copy longform hands over.
-{ const fm = path.join(dir, 'facts.md'), made = [a['vo-made'], a.vo].find(f => f && f !== true && fs.existsSync(f));
-  if (fs.existsSync(fm) && (a.vo || (a.voice && a.voice !== 'none')) && a['facts-checked'] !== createHash('sha1').update(fs.readFileSync(fm)).digest('hex')) { const fr = spawnSync(node, [here('facts.mjs'), '--fresh', fm, ...(made ? ['--voice', made] : [])], { encoding: 'utf8' });
-  if (fr.status === 2 && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`);
-  else if (fr.status === 2) { console.error(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exit(2) } } }
+{ const fm = a.facts || path.join(dir, 'facts.md'), made = [a['vo-made'], a.vo].find(f => f && f !== true && fs.existsSync(f));
+  const voiced = a.vo || (a.voice && a.voice !== 'none'), seen = fs.existsSync(fm) && a['facts-checked'] === createHash('sha1').update(fs.readFileSync(fm)).digest('hex');
+  const gate = (...x) => spawnSync(node, [here('facts.mjs'), '--before-voice', scriptFile, '--facts', fm, ...(made ? ['--voice', made] : []), ...x], { encoding: 'utf8' });
+  let fr = gate(...(voiced && !seen ? [] : ['--timeless'])); const old = fr.status === 3; // 3: only the 24 hours of a topical fact
+  if (old && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`), fr = gate('--timeless');
+  if (fr.status === 3) { console.error(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exit(2) }
+  if (fr.status) { console.error(`STOPPED before the voice: ${(fr.stdout + fr.stderr).trim()}`); process.exit(2) } console.log(fr.stdout.trim()); }
 const want = a.voice || 'ask';
 if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every video, and never pick for them:
   their own voice tool (Fish Audio, ElevenLabs): voice script.txt there, quote the credits first, then --vo voice.mp3

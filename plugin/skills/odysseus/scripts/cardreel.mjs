@@ -21,6 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { say } from './ways.mjs';
+import { OPEN_LICENCE } from './rights.mjs'; // the one list of open licences
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SFX = path.join(HERE, '..', 'vendor', 'sound-effects', 'sfx');
 export const LOOKS = ['journal', 'newspaper', 'scrapbook', 'film', 'letter', 'museum', 'ledger'], MOODS = ['warm', 'bittersweet', 'hopeful', 'mystery'];
@@ -29,7 +30,7 @@ export const RULES = { total: [25, 35], card: [3, 4], wps: 2.6, gap: 0.35, rende
 export const CLAIM = /\d|%|\bper ?cent\b|\b(stud(y|ies)|research|scientists?|doctors?|experts?|proven|statistics?|survey|according to|most people|on average|times (more|less|higher|lower))\b/i;
 const LOCKED = ['look', 'mood', 'accent', 'channel']; // what a template fixes for every reel after it
 // CC BY and BY-SA only: "(?![-\w])" so BY-NC, BY-ND and BY-NC-SA never pass
-export const OK_LICENCE = /^(cc0|cc[ -]by(-sa)?(?![-\w])|public domain|pd\b|no restrictions)/i;
+export const OK_LICENCE = OPEN_LICENCE;
 const rd = f => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')), wr = (f, o) => fs.writeFileSync(f, JSON.stringify(o, null, 1) + '\n');
 const reelOf = dir => { const f = path.join(dir, 'reel.json'); if (!fs.existsSync(f)) throw Error(`No reel.json in ${dir}: node scripts/cardreel.mjs new ${dir}`); return rd(f) };
 const ff = (...a) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', ...a], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status) throw Error('ffmpeg: ' + (r.stderr || '').trim().split('\n').slice(-2).join(' ')); return r.stderr || '' };
@@ -217,6 +218,8 @@ function build(dir, o) {
   // the rules on the written lines first, so nothing is voiced that would be refused (a claim with no source, the wrong count)
   { const pre = check({ ...R, timing: undefined }, dir); if (pre.length) { console.log('Before the voice:\n- ' + pre.join('\n- ')); throw Error(`The reel breaks ${pre.length} of its rules (listed above); nothing was voiced or made`) } }
   fs.writeFileSync(path.join(dir, 'sound', 'script.txt'), R.cards.map(c => 'HEAR: ' + c.say).join('\n') + '\n');
+  { const f = spawnSync(process.execPath, [path.join(HERE, 'facts.mjs'), '--before-voice', path.join(dir, 'sound', 'script.txt'), '--facts', path.join(dir, 'facts.md')], { encoding: 'utf8' }); // the same facts gate as every other road to a voice
+    if (f.status) throw Error('STOPPED before the voice: ' + (f.stdout + f.stderr).trim()); console.log(f.stdout.trim()); }
   if (o.voice && o.voice !== true) R.voice = o.voice; const comp = R.voice === 'computer';
   if (R.voice && !comp) throw Error(`--voice is "computer" (the free voice built into the computer), or leave it out and put the maker's own voice file in ${path.join(dir, 'sound')}`);
   let voice, W, tail = pts ? RULES.tail : 2.0;

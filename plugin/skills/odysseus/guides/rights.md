@@ -8,12 +8,27 @@ This is practical guidance, not legal advice. For a big client, a lawsuit risk o
 node scripts/rights.mjs --sheet rights.md                 # the rights sheet to fill in: one row per asset
 node scripts/rights.mjs --scan project-folder             # files in assets/, make/ and sound/ that the sheet does not list yet
 node scripts/rights.mjs --check rights.md --money yes     # every row has a licence and proof; consent, AI labels and ads disclosed
+node scripts/rights.mjs --choose free --project project-folder   # the one rights choice (copyright free when nothing is chosen)
+node scripts/rights.mjs --release project-folder          # every item against that choice; runs by itself at the hand-over
 node scripts/rights.mjs --disclose --for youtube          # what this platform asks you to label: AI, paid promotion, made for kids
 ```
 
 <!-- contents -->
-**Contents:** The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
+**Contents:** One choice per project · The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
 <!-- /contents -->
+
+## One choice per project
+
+Ask once, with the first questions: "Copyright free only, or do you choose to use copyrighted material?" Nothing chosen is copyright free. Music, sounds, pictures, fonts, footage and AI models all read that one choice.
+
+- **Copyright free:** every item needs a clean licence. One that has none (non-commercial, no changes allowed, all rights reserved, fair use, no row on the sheet) stops the film at the hand-over, by name, with what is wrong.
+- **Copyrighted, the maker's own choice:** record it in their words, and release goes on:
+
+```sh
+node scripts/rights.mjs --choose copyrighted --project project-folder --words "I know the song is copyrighted, I take the risk"
+```
+
+  It says the risk once, and the choice is listed at the next stop and in `project.mjs status`. An assistant never makes this choice: in a chat, the words must be in a message the maker wrote. If that cannot be checked, the maker runs the line in their own terminal. The way back is `--choose free`.
 
 ## The rights sheet
 
@@ -25,7 +40,7 @@ One row for every thing you did not make yourself, and for everything you made w
 | harbour.jpg | image | Wikimedia Commons | CC BY 4.0 | file page link | "Photo: J. Smith, CC BY 4.0" |
 | voice.wav | voice | Fish Audio, my own account | paid plan, commercial use | invoice | - |
 
-Kinds: music, sound, footage, image, font, voice, person, brand, ai, code, data.
+Kinds: music, sound, footage, image, font, voice, person, brand, ai, code, data. One row can cover a folder of the same thing: `make/` or `stills/*.png`.
 
 - **Licence** is the exact name: CC BY 4.0, CC0, public domain (with why: US work before 1930, a NASA picture), the stock site's standard licence, "my own", "written permission from ...".
 - **Proof** is something you could show a platform in a dispute: the page link, a screenshot with the date, the invoice, the email. Licences change; the proof shows what it was when you took it.
@@ -39,9 +54,9 @@ From safest to riskiest:
 2. **Public domain:** check why it is free. "Old" is not a reason; the year and the country are.
 3. **CC0 and CC BY:** free with credit (BY). Read the version and the credit rule. Openverse (openverse.org, with a public API) searches millions of openly licensed images and sounds at once and gives the credit line for each.
 4. **Libraries made for creators:** YouTube Audio Library, the platform's own sounds (only on that platform), stock sites with a licence you paid for or that allows your use.
-5. **CC BY-NC (non-commercial):** not for a channel that earns money, sponsored videos or client work.
+5. **CC BY-NC (non-commercial):** not copyright free, and never for a channel that earns money, sponsored videos or client work.
 6. **CC BY-ND (no derivatives):** you may not cut, crop, colour or remix it.
-7. **Fair use or fair dealing:** a defence a court weighs, not a permission. Short clips used to comment, criticise or teach, transformed by your work, and never the heart of the original. Platforms' automated systems do not weigh it; you dispute after the claim.
+7. **Fair use or fair dealing:** a defence a court weighs, not a permission, so it needs the maker's choice above. Short clips used to comment, criticise or teach, transformed by your work, and never the heart of the original. Platforms' automated systems do not weigh it; you dispute after the claim.
 8. **"Found it on Google", "no copyright intended", "credit to the owner":** no permission at all. Saying it does not protect you.
 
 **Music is the most claimed thing.** A few seconds of a commercial song is enough for an automatic claim. Platform sound libraries in TikTok and Instagram are licensed for use inside that app only; the same track in a YouTube upload is not covered.

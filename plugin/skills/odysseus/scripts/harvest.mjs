@@ -19,16 +19,28 @@ const SAYS = [/^(no|nope|not that|wrong)\b[,.!:\s]/i, /\b(don'?t|do not|never|al
   /\b(slower|faster|louder|quieter|darker|brighter|bigger|smaller|shorter|longer)\b/i, /\bfrom now on\b/i, /\bi (love|loved|hate|hated|like|liked|don'?t like|prefer)\b/i, /\b(approved?|that's it|perfect, keep)\b/i, /\binstead\b/i, /\bmust (look|be|sound|stay)\b/i];
 const ODY = /odysseus/i; // every Odysseus chat runs the skill's own scripts by their path, which names it; "project.json" alone is any Node repo
 const clean = s => s.replace(/<(system-reminder|command-[\w-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, '').replace(/\s+/g, ' ').trim();
-export function said(jsonl) {
+// everything the maker wrote in a chat: their messages, and the answers they picked when asked. Never the assistant's own words: a helper's
+// brief, a tool's result or a summary of the chat is also logged as "user", and is left out
+export function typed(jsonl) {
   const out = [];
   for (const line of jsonl.split('\n')) {
     let e; try { e = JSON.parse(line) } catch { continue }
-    if (e.type !== 'user' || e.isMeta || e.toolUseResult) continue;
-    const c = e.message?.content, text = clean(typeof c === 'string' ? c : Array.isArray(c) ? c.filter(p => p.type === 'text').map(p => p.text).join(' ') : '');
-    if (!text || text.length > 400 || text.length < 6) continue;
-    if (SAYS.some(r => r.test(text))) out.push(text);
+    if (e?.type !== 'user' || e.isMeta || e.isSidechain || e.isCompactSummary || e.isVisibleInTranscriptOnly) continue;
+    if (e.toolUseResult) { const a = e.toolUseResult.answers; if (a && typeof a === 'object') out.push(...Object.values(a).flat().map(x => clean(String(x))).filter(Boolean)); continue }
+    const c = e.message?.content; if (Array.isArray(c) && c.some(p => p.type === 'tool_result')) continue;
+    const text = clean(typeof c === 'string' ? c : Array.isArray(c) ? c.filter(p => p.type === 'text').map(p => p.text).join(' ') : '');
+    if (text) out.push(text);
   }
-  return [...new Set(out)];
+  return out;
+}
+export const said = jsonl => [...new Set(typed(jsonl).filter(t => t.length <= 400 && t.length >= 6 && SAYS.some(r => r.test(t))))];
+// the chat's log: ~/.claude/projects/<folder>/<session id>.jsonl (CLAUDE_CONFIG_DIR moves it); '' when there is none
+export function chatLog(id) {
+  if (!id) return '';
+  const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
+  if (!fs.existsSync(base)) return '';
+  for (const d of fs.readdirSync(base)) { const f = path.join(base, d, id + '.jsonl'); if (fs.existsSync(f)) return f; }
+  return '';
 }
 async function propose(list, source) {
   const B = await import('./brain-store.js'), d = await B.open(); let n = 0;
