@@ -424,6 +424,10 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
     run('brief --force: the maker reads it at the next stop', /YOUR OK NEEDED[\s\S]*Started past a gate since your last yes[\s\S]*idea \(agents\.mjs brief --force\): started before purpose was approved: the maker asked to see ideas early/, S('agents.mjs'), 'gate', 'purpose', b, '--every');
     go(S('agents.mjs'), 'gate', 'purpose', b, '--approve');
     meter('brief --force: once the maker has answered that stop it is not shown again', ov().length === 1 && !!ov()[0].seen);
+    // job 14: every stage brief names its best free tool by itself, with the licence, the date it was read and the install line; a stage with no craft tool gets none
+    run('brief: the edit stage names its free tools with licence, date and install line, free first', /## Free tools for this stage[\s\S]*Free tool first: paid only after the free one failed on a real shot[\s\S]*Steady a shaky clip: ffmpeg[^\n]*Licence: LGPL-2\.1-or-later[^\n]*checked 2026-12-21[^\n]*own program[^\n]*Install: winget install Gyan\.FFmpeg[\s\S]*Cut the silences from a recording: auto-editor[^\n]*Unlicense/, S('agents.mjs'), 'brief', 'edit', b, '--force', '--because', 'harness: the toolbox lines of a later stage');
+    run('brief: the sound stage offers a free voice and leaves the pick to the maker, never non-commercial weights', /## Free tools for this stage[\s\S]*the maker picks the voice tool\): Kokoro-82M[^\n]*Apache-2\.0(?![\s\S]*(F5-TTS|XTTS|MMAudio))/, S('agents.mjs'), 'brief', 'sound', b, '--force', '--because', 'harness: the toolbox lines of a later stage');
+    judge('brief: a stage with no craft tool (idea) gets no toolbox section', r => r.q.status === 0 && /# Agent 1: ideas/.test(r.t) && !/Free tools for this stage/.test(r.t), [S('agents.mjs'), 'brief', 'idea', b, '--force']);
   }
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
