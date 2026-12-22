@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.134.0
+
+- **Games: stories with choices, a playtest that remembers, levels checked on their numbers.**
+  - **A story with choices** (`branch.mjs`): one text file checked as a map (dead ends, loops with no way out, choices that lead nowhere, names used twice), built into a playable page, played to every ending, and exported to Ink or Yarn. A rebuilt story keeps the maker's own brief lines and names a played ending it lost (`guides/game.md`).
+  - **The playtest names what got worse** (`play.mjs test`): a promise that was built last time and is broken now is marked WORSE, and every playtest is kept in `game/playtest-log.md`.
+  - **A level rule-checked before it is modelled** (`play.mjs level`): floating pieces, doors and stairs the player cannot pass, and stairs that end in the air. It does not check headroom over a stair, jump gaps or the route to the goal.
+  - **Named free tools for game engines**: live links and add-ons for Godot, Unity, Unreal and Bevy, and rule packs for Roblox Studio, each with its licence. None has been run here yet.
+- **Clips and pictures.**
+  - **Stream clips with the face camera on top** (`clips.mjs --cut N --stack left,top,width,height`): the face above, the game below, 1080x1920.
+  - **A GIF of a clip** (`clipfix.mjs gif`), with its own palette, and `--pixel` to keep pixel art sharp.
+  - **Held-camera movement on a locked-off shot** (`clipfix.mjs shake`): breath, handheld or walk, with no black edge; `--track` gives the same movement as numbers for a camera in code.
+  - **A screenshot or screen recording in a drawn phone** (`adsets.mjs phone`), never stretched.
+  - **One simple collision shape for a game prop** (`glb.mjs collide`): a box, ball or capsule from the model's own bounds, with the lines for three.js and Rapier.
+- **A script read for risky lines before posting** (`rights.mjs --risk`): health claims, promised money, dangers a viewer could copy, and proof words with no proof, each with its line number. `rights.mjs --check` reads the `script.txt` beside the sheet by itself, along with the project's rights policy; a line kept on purpose needs the maker's reason. It is our own word list, not any platform's rules.
+- **The advisor names tools makers have sent** (`advise.mjs --problem`): up to three from `guides/tools/more-tools.md`, each with its licence and "not tested", after what is already built in. Licences corrected there: baku is GPL-3.0-or-later, Camera Shakify is GPL-3.0 with CC0 recordings, and herk-edit-kit is MIT.
+- **A shorter `SKILL.md`**: detail in the long map rows now sits only in the guides they point at.
+
 ## 3.133.0
 
 - **Gates take only the maker's own logged words.** A gate yes, a look yes, `--force`, `project.mjs done --because` and a verdict with UNCHECKED checks all take `--maker-said "<their whole message>"`, and the proof is the host's own session transcript, not a log of ours: the whole message (a short "yes" is fine, a piece of a longer one is not), typed by the maker after the thing was shown. Made-up words, an old yes, or text from another chat, a tool or a summary are refused, and an unreadable transcript fails closed. `makersaid.mjs tail` shows what the maker typed, to quote from (`guides/watchdog.md`, "The maker's own words").
