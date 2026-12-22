@@ -58,7 +58,7 @@ export async function open(url, w, h) {
   await run('Promise.all([document.fonts.ready, window.film.ready]).then(()=>1)');
   // wait until the drawing has reached the screen, otherwise the shot can be the frame before
   await run('window.paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1)))),1');
-  return { run, errors, close, shot: async () => Buffer.from((await capture({ format: 'jpeg', quality: 95 })).data, 'base64') };
+  return { run, errors, close, shot: async format => Buffer.from((await capture(format === 'png' ? { format } : { format: 'jpeg', quality: 95 })).data, 'base64') };
 }
 // any web page (not a film page): init scripts run before the page's own, busy() counts requests still loading,
 // shot(clip) takes a PNG of part of the page. Used by framestudy.mjs capture.

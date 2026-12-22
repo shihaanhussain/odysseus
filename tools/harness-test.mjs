@@ -369,12 +369,70 @@ refuse('a gate refuses a bare planned time', /no reason/, S('framegate.mjs'), 'a
 run('drawn film page', /wrote/, S('film.mjs'), 'warli', 'a film', '--draw', 'yes', '--seconds', '2');
 run('still sheet', /wrote/, S('render.mjs'), 'a film/film.html', 'sheet.jpg', '--still', '0.5,1', '--shape', '640x360');
 run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12', '--shape', '640x360');
+{ // text contrast before a render (textfit.mjs, called by render.mjs itself): pale words stop the film before a frame is drawn; --contrast off is the way back
+  const film = (f, col) => fs.writeFileSync(path.join(root, f), `<!doctype html><body style="margin:0;background:#fff"><div style="font:40px sans-serif;color:${col}">Pale title</div><script>window.film={seconds:1,ready:Promise.resolve(),draw(){}}</script>`);
+  film('pale.html', '#ddd'); film('dark.html', '#111');
+  refuse('render: pale words on white stop the film before it renders', /low contrast: "Pale title" \(1\.3 to 1[^\n]*\n[^\n]*textfit\.mjs[^\n]*--contrast off/, S('render.mjs'), 'pale.html', 'pale.mp4', '--fps', '12', '--shape', '640x360');
+  { const c = !fs.existsSync(path.join(root, 'pale.mp4')); if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', 'render: the refused film left no mp4 behind'); }
+  run('render: --contrast off renders pale words and says the check was off', /Text contrast \(textfit\.mjs\): off, as asked[\s\S]*wrote pale\.mp4/, S('render.mjs'), 'pale.html', 'pale.mp4', '--fps', '12', '--shape', '640x360', '--contrast', 'off');
+  run('render: readable words pass and the check is named in the log', /Text contrast \(textfit\.mjs\): 1 text read, 0 low, 0 not measured[\s\S]*wrote dark\.mp4/, S('render.mjs'), 'dark.html', 'dark.mp4', '--fps', '12', '--shape', '640x360');
+  fs.writeFileSync(path.join(root, 'night.html'), `<!doctype html><style>body{margin:0;background:#000}div{position:absolute;font:40px sans-serif}</style><div style="left:20px;top:20px;color:#fff">White on black body</div><script>window.film={seconds:1,ready:Promise.resolve(),draw(){}}</script>`);
+  fs.writeFileSync(path.join(root, 'murk.html'), fs.readFileSync(path.join(root, 'night.html'), 'utf8').replace('color:#fff', 'color:#333'));
+  run('render: white words on a dark body with only absolutely placed children pass', /Text contrast \(textfit\.mjs\): 1 text read, 0 low, 0 not measured[\s\S]*wrote night\.mp4/, S('render.mjs'), 'night.html', 'night.mp4', '--fps', '6', '--shape', '640x360');
+  refuse('render: dark grey words on that dark body stop the film', /low contrast: "White on black body" \(1\.[0-9] to 1/, S('render.mjs'), 'murk.html', 'murk.mp4', '--fps', '6', '--shape', '640x360');
+  const chip = (f, page, own, words) => fs.writeFileSync(path.join(root, f), `<!doctype html><body style="margin:0;background:${page}"><div style="position:absolute;left:20px;top:20px;font:40px sans-serif;background:${own};color:#fff;padding:10px 20px">${words}</div><script>window.film={seconds:1,ready:Promise.resolve(),draw(){}}</script>`);
+  chip('chip.html', '#fff', '#111', 'Label with own dark chip'); chip('glare.html', '#000', '#ff0', 'White on own yellow');
+  run('render: white words on their own dark chip over a white page pass', /Text contrast \(textfit\.mjs\): 1 text read, 0 low, 0 not measured[\s\S]*wrote chip\.mp4/, S('render.mjs'), 'chip.html', 'chip.mp4', '--fps', '6', '--shape', '640x360');
+  refuse('render: white words on their own yellow chip over a black page stop the film', /low contrast: "White on own yellow" \(1\.0 to 1/, S('render.mjs'), 'glare.html', 'glare.mp4', '--fps', '6', '--shape', '640x360');
+  refuse('render: a --contrast that is not "off" is refused', /--contrast takes only "off"/, S('render.mjs'), 'dark.html', 'dark2.mp4', '--contrast', 'maybe');
+}
 { // real motion blur: a white block moving 50 px a frame; frame 6 sharp, then smeared by half a frame (180) and a whole frame (360)
   const yes = (name, c, why = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', name, c ? '' : '\n' + why) };
   fs.writeFileSync(path.join(root, 'fast.html'), `<!doctype html><body style="margin:0;background:#000"><canvas id=c width=640 height=360></canvas><script>const c=document.getElementById('c').getContext('2d');window.film={seconds:1,ready:Promise.resolve(),draw(t){c.fillStyle='#000';c.fillRect(0,0,640,360);c.fillStyle='#fff';c.fillRect(20+t*600,130,80,100)}}</script>`);
   const row = f => { const q = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(root, f), '-vf', 'select=eq(n\\,6),format=gray', '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }); const b = q.stdout || Buffer.alloc(0), w = b.length / 360; let grey = 0, lit = []; if (!w) return { grey: -1, from: -1, to: -1, n: 0 };
     b.subarray(180 * w, 181 * w).forEach((v, i) => { if (v > 40 && v < 215) grey++; if (v > 40) lit.push(i); }); return { grey, from: lit[0], to: lit[lit.length - 1], n: +(((spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', path.join(root, f)], { encoding: 'utf8' }).stdout || '').match(/\d+/) || ['0'])[0]) }; };
   const R = (o, ...x) => spawnSync(process.execPath, [S('render.mjs'), 'fast.html', o, '--fps', '12', '--shape', '640x360', ...x], { cwd: root, encoding: 'utf8', timeout: 240000 });
+  // Fixed t=0 approval: 640x360 black, white 80x100 block at (20,130). Never recapture during tests.
+  fs.copyFileSync(new URL('../tools/fast.approved.png', import.meta.url), path.join(root, 'approved.png'));
+  run('golden frame matches the bundled approval', /Golden frame matches/, S('render.mjs'), 'fast.html', 'first.png', '--still', '0', '--shape', '640x360', '--golden', 'approved.png');
+  refuse('golden frame rejects changed dimensions', /dimensions changed/, S('render.mjs'), 'fast.html', 'small.png', '--still', '0', '--shape', '320x180', '--golden', 'approved.png');
+  fs.linkSync(path.join(root, 'approved.png'), path.join(root, 'alias.png'));
+  refuse('golden frame protects a hard-linked approval', /different output/, S('render.mjs'), 'fast.html', 'alias.png', '--still', '0.5', '--golden', 'approved.png');
+  const approved = fs.readFileSync(path.join(root, 'approved.png'));
+  for (const name of ['protect1.png', 'protect%d.png']) fs.writeFileSync(path.join(root, name), approved);
+  refuse('golden frame replaces a stale literal %d output', /pixels changed/, S('render.mjs'), 'fast.html', 'protect%d.png', '--still', '0.5', '--shape', '640x360', '--golden', 'protect1.png');
+  yes('only the literal PNG changed', approved.equals(fs.readFileSync(path.join(root, 'protect1.png'))) && !approved.equals(fs.readFileSync(path.join(root, 'protect%d.png'))));
+  fs.writeFileSync(path.join(root, 'pixel.html'), fs.readFileSync(path.join(root, 'fast.html'), 'utf8').replace('80,100)', "80,100);c.fillStyle='#fefefe';c.fillRect(50,150,1,1)"));
+  refuse('golden frame catches one shade in one white pixel', /\b1 pixels changed/, S('render.mjs'), 'pixel.html', 'pixel.png', '--still', '0', '--shape', '640x360', '--golden', 'approved.png');
+  // Force both races at the filesystem boundary without timing two browsers.
+  fs.writeFileSync(path.join(root, 'race.cjs'), `
+    const fs = require('fs'), path = require('path'), write = fs.writeFileSync, rename = fs.renameSync;
+    const out = process.argv[3], ref = 'race-ref.png';
+    fs.copyFileSync('approved.png', ref);
+    function published(file) {
+      if (out === 'shared.png' && path.resolve(file) === path.resolve(out)) fs.copyFileSync(ref, out);
+    }
+    fs.writeFileSync = (file, data, ...args) => {
+      if (out === 'late.png' && Buffer.isBuffer(data) && data.toString('ascii', 1, 4) === 'PNG') {
+        fs.linkSync(ref, out);
+      }
+      write(file, data, ...args);
+      if (typeof file === 'string') published(file);
+    };
+    fs.renameSync = (from, to) => { rename(from, to); published(to) };
+  `);
+  for (const output of ['late.png', 'shared.png']) {
+    refuse('golden frame still detects one pixel during race on ' + output, /\b1 pixels changed/, '--require', './race.cjs', S('render.mjs'), 'pixel.html', output, '--still', '0', '--shape', '640x360', '--golden', 'race-ref.png');
+    yes('race preserves approval and publishes expected bytes for ' + output, approved.equals(fs.readFileSync(path.join(root, 'race-ref.png'))) && approved.equals(fs.readFileSync(path.join(root, output))) === (output === 'shared.png'));
+  }
+  run('golden frame accepts fractional seconds', /Golden frame matches/, S('render.mjs'), 'fast.html', 'fraction.png', '--still', '.0', '--shape', '640x360', '--golden', 'approved.png');
+  refuse('golden frame rejects overflow', /still time/, S('render.mjs'), 'fast.html', 'overflow.png', '--still', '9'.repeat(400), '--shape', '640x360', '--golden', 'approved.png');
+  run('golden frame repeats', /Golden frame matches/, S('render.mjs'), 'fast.html', 'check.png', '--still', '0', '--shape', '640x360', '--golden', 'approved.png');
+  refuse('golden frame catches a displaced block', /pixels changed/, S('render.mjs'), 'fast.html', 'moved.png', '--still', '0.5', '--shape', '640x360', '--golden', 'approved.png');
+  refuse('golden frame protects the reference', /different output/, S('render.mjs'), 'fast.html', 'approved.png', '--still', '0.5', '--golden', 'approved.png');
+  fs.copyFileSync(path.join(root, 'approved.png'), path.join(root, 'check.approved.png'));
+  refuse('a normal still checks its approved sibling', /pixels changed/, S('render.mjs'), 'fast.html', 'check.png', '--still', '0.5', '--shape', '640x360');
+  run('routing: compare approved frames', /\[golden\]/, S('ways.mjs'), '--ask', 'compare a golden frame');
   R('sharp.mp4'); R('blur180.mp4', '--blur', '8'); R('blur360.mp4', '--blur', '8', '--shutter', '360');
   const a = row('sharp.mp4'), h = row('blur180.mp4'), f = row('blur360.mp4'), say = JSON.stringify({ a, h, f });
   yes('motion blur: the film keeps its frame count (12 frames for 1 s at 12 fps, with or without --blur)', a.n === 12 && h.n === 12 && f.n === 12, say);
@@ -1580,6 +1638,25 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
 }
 { // diagrams as frames: a small spec to an editorial SVG, checked for overlaps, then built up node by node on the voice words
   const DG = path.join(root, 'diagram'); fs.mkdirSync(DG, { recursive: true });
+  const single = { type: 'flow', nodes: [{ id: 'one' }], highlight: 'one', links: null };
+  fs.writeFileSync(path.join(DG, 'single.json'), JSON.stringify(single));
+  fs.writeFileSync(path.join(DG, 'duplicate.json'), JSON.stringify({ ...single, nodes: [{ id: 'one' }, { id: 'one' }] }));
+  refuse('diagram: duplicate node IDs', /duplicate node id/i, S('diagram.mjs'), 'draw', path.join(DG, 'duplicate.json'), '--out', path.join(DG, 'invalid.svg'));
+  for (const size of ['1920xbroken', '0x1080', '1920x1080x2', '1.5x1080', '9007199254740992x1080'])
+    refuse('diagram: invalid dimensions ' + size, /--size/, S('diagram.mjs'), 'draw', path.join(DG, 'single.json'), '--size', size, '--out', path.join(DG, 'invalid.svg'));
+  if (fs.existsSync(path.join(DG, 'invalid.svg'))) { bad++; console.log('FAIL diagram wrote an invalid layout') }
+  run('diagram: null links means no arrows', /1 nodes, 0 links/, S('diagram.mjs'), 'draw', path.join(DG, 'single.json'), '--out', path.join(DG, 'single.svg'));
+  fs.writeFileSync(path.join(DG, 'wide.json'), JSON.stringify({ ...single, links: [], nodes: [{ id: 'one', label: 'W'.repeat(15) }] }));
+  refuse('diagram: wide glyphs overflow despite a short character count', /does not fit/, S('diagram.mjs'), 'draw', path.join(DG, 'wide.json'), '--out', path.join(DG, 'wide.svg'));
+  const estimated = /^(?![\s\S]*checked for label fit)[\s\S]*Label widths were not measured[\s\S]*(?:Wrote|Drew)/i;
+  run('diagram: editable output reports unmeasured labels', estimated, S('diagram.mjs'), 'excalidraw', path.join(DG, 'wide.json'), '--out', path.join(DG, 'wide.excalidraw'));
+  const engine = process.env.FILM_ENGINE;
+  try {
+    process.env.FILM_ENGINE = 'canvas';
+    run('diagram: canvas SVG reports unmeasured labels', estimated, S('diagram.mjs'), 'draw', path.join(DG, 'wide.json'), '--out', path.join(DG, 'canvas.svg'));
+  } finally {
+    if (engine === undefined) delete process.env.FILM_ENGINE; else process.env.FILM_ENGINE = engine;
+  }
   const spec = { type: 'flow', title: 'How a letter crossed the sea', nodes: [{ id: 'w', label: 'Writer' }, { id: 'p', label: 'Port office' }, { id: 's', label: 'Ship' }, { id: 'r', label: 'Reader' }], links: [['w', 'p'], ['p', 's', 'six weeks'], ['s', 'r']], highlight: 's', palette: { ink: '#2b2118', paper: '#efe6d2', accent: '#b3341f' } };
   fs.writeFileSync(path.join(DG, 'spec.json'), JSON.stringify(spec));
   run('diagram: a flow spec renders an SVG with every node, the label on its link, and the one highlight', /4 nodes, 3 links/, S('diagram.mjs'), 'draw', path.join(DG, 'spec.json'), '--out', path.join(DG, 'd.svg'));

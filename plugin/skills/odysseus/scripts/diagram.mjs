@@ -33,6 +33,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { open, findBrowser } from './browser.mjs';
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FS = 34, CH = FS * 0.56, BW = 340, LINES = 3; // font size, average glyph width, box width, most lines a label may take
@@ -42,6 +43,7 @@ function wrap(label) { const words = String(label).split(/\s+/), max = Math.floo
 
 export function check(spec) {
   const probs = [], ids = new Set((spec.nodes || []).map(n => n.id));
+  if (new Set([...ids].map(String)).size !== (spec.nodes || []).length) probs.push('duplicate node id: give each node a unique id');
   if (!['flow', 'tree', 'cycle'].includes(spec.type)) probs.push(`type "${spec.type}" is not flow, tree or cycle`);
   if (!(spec.nodes || []).length) probs.push('no nodes');
   if ((spec.nodes || []).length > 9) probs.push(`${spec.nodes.length} nodes: a frame reads at most 9; split it into two frames`);
@@ -65,6 +67,21 @@ function layout(spec, W, H) {
     N.forEach((n, i) => { const r = Math.floor(i / per), c = i % per, inRow = Math.min(per, N.length - r * per), gap = (W - inRow * BW) / (inRow + 1); pos[n.id] = { x: gap + c * (BW + gap), y: top + (H - top - 60) / rows * (r + .5) - bh(n) / 2 } }) }
   for (const n of N) { pos[n.id].w = BW; pos[n.id].h = bh(n) }
   return pos;
+}
+async function labelProblems(spec) {
+  const lines = spec.nodes.flatMap(n => wrap(n.label ?? n.id));
+  const page = `<svg><text font-family="Georgia, serif" font-size="${FS}"></text></svg><script>window.film={}</script>`;
+  const browser = await open('data:text/html;charset=utf-8,' + encodeURIComponent(page), BW, 200);
+  try {
+    const widths = await browser.run(`(() => {
+      const text = document.querySelector('text');
+      return ${JSON.stringify(lines)}.map(line => {
+        text.textContent = line;
+        return text.getComputedTextLength();
+      });
+    })()`);
+    return lines.flatMap((line, i) => widths[i] > BW - 40 ? [`"${line}" does not fit its box at ${Math.ceil(widths[i])} px. Shorten the label`] : []);
+  } finally { await browser.close() }
 }
 function overlaps(pos, W, H) {
   const p = [], v = Object.entries(pos);
@@ -91,9 +108,10 @@ function crossings(spec, pos) {
   const side = (P, Q, R) => Math.sign((Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x)), cut = ([A, B], [C, D]) => side(A, B, C) * side(A, B, D) < 0 && side(C, D, A) * side(C, D, B) < 0;
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const x = L[i], y = L[j]; if (x.a === y.a || x.a === y.b || x.b === y.a || x.b === y.b) continue;
     if (cut(x.seg, y.seg)) p.push(`the arrows ${x.a} to ${x.b} and ${y.a} to ${y.b} cross: change the order of the nodes so they do not, split the frame in two, or put "cross": "ok" in the spec if the crossing is the point`) }
-  for (const l of L) for (const [id, B] of Object.entries(pos)) { if (id === l.a || id === l.b) continue; const [S, E] = l.seg, c = [{ x: B.x, y: B.y }, { x: B.x + B.w, y: B.y }, { x: B.x + B.w, y: B.y + B.h }, { x: B.x, y: B.y + B.h }];
-    const inside = P => P.x > B.x && P.x < B.x + B.w && P.y > B.y && P.y < B.y + B.h;
-    if (inside(S) || inside(E) || c.some((q, k) => cut([S, E], [q, c[(k + 1) % 4]]))) p.push(`the arrow ${l.a} to ${l.b} is drawn through the box "${id}": move "${id}" out of its way in the node list, or link ${l.a} to ${id} and ${id} to ${l.b}, or put "cross": "ok" in the spec if the arrow is meant to pass it`) }
+  for (const l of L) for (const [id, B] of Object.entries(pos)) { if (id === l.a || id === l.b) continue; const [S, E] = l.seg;
+    let lo = 0, hi = 1; // the visible line clipped to the box on each axis: a shared stretch, a touch included, is a hit
+    for (const k of ['x', 'y']) { const d = E[k] - S[k], m = B[k] - S[k], n = m + (k === 'x' ? B.w : B.h); if (!d) { if (m > 0 || n < 0) hi = -1; continue } lo = Math.max(lo, Math.min(m / d, n / d)); hi = Math.min(hi, Math.max(m / d, n / d)) }
+    if (lo <= hi) p.push(`the arrow ${l.a} to ${l.b} is drawn through the box "${id}" (it crosses "${id}"): move "${id}" out of its way in the node list, or link ${l.a} to ${id} and ${id} to ${l.b}, or put "cross": "ok" in the spec if the arrow is meant to pass it`) }
   return p;
 }
 function ends(pos, a, b) { const c = id => ({ x: pos[id].x + pos[id].w / 2, y: pos[id].y + pos[id].h / 2 });
@@ -218,6 +236,9 @@ function selfTest() {
   const spec = { type: 'flow', title: 'How a letter crossed the sea', nodes: [{ id: 'w', label: 'Writer' }, { id: 'p', label: 'Port office' }, { id: 's', label: 'Ship' }, { id: 'r', label: 'Reader' }], links: [['w', 'p'], ['p', 's', 'six weeks'], ['s', 'r']], highlight: 's', palette: { ink: '#2b2118', paper: '#efe6d2', accent: '#b3341f' } };
   try {
     fs.writeFileSync(f('spec.json'), JSON.stringify(spec)); fs.writeFileSync(f('bad.json'), JSON.stringify({ ...spec, highlight: ['w', 's'] }));
+    fs.writeFileSync(f('cross.json'), JSON.stringify({ ...spec, links: [['s', 'w']] }));
+    const cross = go('draw', f('cross.json'), '--out', f('cross.svg'));
+    T('reverse arrow through the port office stops before drawing', cross.status === 2 && /crosses "p"/.test(cross.stderr) && !fs.existsSync(f('cross.svg')));
     const a = go('excalidraw', f('spec.json'), '--out', f('a.excalidraw')), b = go('excalidraw', f('spec.json'), '--out', f('b.excalidraw'));
     let X = null; try { X = JSON.parse(read('a.excalidraw')) } catch { }
     const els = X?.elements || [], ids = new Map(els.map(e => [e.id, e])), of = t => els.filter(e => e.type === t), shapes = of('rectangle'), arrows = of('arrow'), texts = of('text');
@@ -268,11 +289,18 @@ if (process.argv[1] &&((a, b) => { try { return fs.realpathSync(path.resolve(a))
     for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[i + 1] === undefined || a[i + 1].startsWith('--') ? true : a[++i]; else pos.push(a[i]);
     const [cmd, file] = pos; if (cmd === 'test') process.exit(selfTest());
     if (!['draw', 'reveal', 'excalidraw', 'dots'].includes(cmd) || !file || !o.out) throw Error('node scripts/diagram.mjs draw spec.json|flow.mmd --out frame.svg [--hand yes] | dots spec.json|flow.mmd --out film.html [--seconds 8] | excalidraw spec.json --out diagram.excalidraw | reveal spec.json --words words.json --out <folder> | test');
-    const mmd = /\.(mmd|mermaid)$/i.test(file), spec = mmd ? mermaid(fs.readFileSync(file, 'utf8')) : JSON.parse(fs.readFileSync(file, 'utf8')), [W, H] = String(o.size || '1920x1080').split('x').map(Number), hand = /^(yes|true|1)$/i.test(String(o.hand ?? 'no'));
+    const size = String(o.size ?? '1920x1080'), [W, H] = size.split('x').map(Number);
+    if (!/^\d+x\d+$/.test(size) || ![W, H].every(n => Number.isSafeInteger(n) && n > 0)) throw Error('Give --size two positive whole numbers such as 1920x1080');
+    const mmd = /\.(mmd|mermaid)$/i.test(file), spec = mmd ? mermaid(fs.readFileSync(file, 'utf8')) : JSON.parse(fs.readFileSync(file, 'utf8')), hand = /^(yes|true|1)$/i.test(String(o.hand ?? 'no'));
     const probs = check(spec); let P = null; if (!probs.length) { P = layout(spec, W, H); probs.push(...overlaps(P, W, H), ...labelClash(spec, P), ...crossings(spec, P)) }
     if (mmd) probs.forEach((p, i) => { if (/^one highlight/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% highlight: <node id>)'; else if (/"cross": "ok"/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% cross: ok)' });
     if (cmd === 'dots' && !probs.length) { const sec = o.seconds === undefined ? 8 : +o.seconds; if (!(sec >= 1.6) || Math.abs(sec / 1.6 - Math.round(sec / 1.6)) > 1e-6) probs.push(`--seconds ${o.seconds}: a dot's trip takes 1.6 s, so the film loops with no jump only at 1.6, 3.2, 4.8, 6.4, 8 ... seconds`) }
+    const measure = !probs.length && cmd !== 'excalidraw' && process.env.FILM_ENGINE !== 'canvas' && findBrowser();
+    if (measure) probs.push(...await labelProblems(spec));
     if (probs.length) { console.error(`Not drawn: ${probs.length} problem(s)\n${probs.map(p => '  - ' + p).join('\n')}`); process.exit(2) }
+    console.log(measure
+      ? 'Diagram checked for label fit, box overlap and arrows crossing other nodes'
+      : 'Diagram checked for line count, box overlap and arrows crossing other nodes. Label widths were not measured. Check the labels in the finished diagram.');
     if (cmd === 'excalidraw') { const X = excalidraw(spec, P, W, H), k = t => X.elements.filter(e => e.type === t).length; fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, JSON.stringify(X, null, 2) + '\n');
       console.log(`Wrote ${o.out}: ${k('rectangle')} shapes, ${k('arrow')} arrows, ${k('text')} texts. Open it at excalidraw.com (free, no account) to adjust, export a PNG, then drawon.mjs render draws it on.`); process.exit(0) }
     if (cmd === 'dots') { const sec = o.seconds === undefined ? 8 : +o.seconds; fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, dotsPage(spec, P, W, H, sec, hand)); console.log(`Wrote ${o.out}: ${spec.nodes.length} nodes, a dot travelling along each of ${(spec.links || []).length} links, ${sec} s, loops with no jump.\nRecord it: node scripts/render.mjs "${o.out}" flow.mp4 --shape ${W >= H ? '16:9' : '9:16'}`); process.exit(0) }
