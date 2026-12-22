@@ -43,6 +43,7 @@ const SCENE = 'testsrc2=size=270x480:rate=30', OFF = SCENE + ',colorbalance=rs=0
 const SPEECH = '(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t)+0.1*sin(2*PI*1200*t))';
 const TONE = { voice: 'aevalsrc=' + SPEECH + '*lt(mod(t\\,0.4)\\,0.28)*(1-0.85*between(t\\,5\\,10)):s=48000', // syllables, with a quiet aside in the middle
   flat: 'aevalsrc=' + SPEECH + ':s=48000', // one unbroken level: the lifeless mix
+  steady: 'aevalsrc=' + SPEECH + '*lt(mod(t\\,0.4)\\,0.28)*lt(mod(t\\,3)\\,2.4):s=48000', // a narrator at one level who only breathes: under 3 LU, and normal
   music: 'aevalsrc=(0.25*sin(2*PI*110*t)+0.2*sin(2*PI*165*t)+0.15*sin(2*PI*330*t))*(0.6+0.4*sin(2*PI*t/7)):s=48000',
   sfx: 'aevalsrc=0.6*sin(2*PI*1800*t)*lt(mod(t\\,0.6)\\,0.05):s=48000', room: 'anoisesrc=color=pink:amplitude=0.02:sample_rate=48000' };
 const stems = (dir, seconds = 11, from = 0) => { fs.mkdirSync(path.join(dir, 'sound'), { recursive: true });
@@ -110,6 +111,21 @@ const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut
   mixdown(t, { voice: 'flat' });
   said = crew();
   assert.match(said, /Thelxiepeia: sound\/mix\.wav does not pass \(mix\.mjs --check, for shorts\)\.\n- Range [\d.]+ LU: flat and tiring/, said);
+  // the maker's word for a flat mix is taken and logged, and switches off nothing else: music over the voice is still refused
+  const word = { hero: 'make/shot-1.mp4', thelxiepeia: { flat: 'a drone piece, on purpose' } };
+  set(word); said = crew();
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav measured[^\n]*Gaps: the range is under 3 LU, the maker says: a drone piece, on purpose\./, said);
+  assert.equal(sealed(lockOf('mix')).flat, 'a drone piece, on purpose');
+  assert.match(said, /Molpe: out\/shorts\.mp4 is not a shorts master yet/, said);
+  mixdown(t, { voice: 'flat', more: ['--music-gain', '6', '--duck', '0'] });
+  assert.match(crew(), /Thelxiepeia: the music is over the voice\./);
+  set({ hero: 'make/shot-1.mp4', thelxiepeia: { flat: true } }); mixdown(t, { voice: 'flat' });
+  assert.match(crew(), /flat and tiring/); // a word with no reason is no word
+  set({ hero: 'make/shot-1.mp4' });
+  // steady narration, mixed as her card says: under 3 LU, alive, and locked with its number
+  mixdown(t, { voice: 'steady' }); said = crew();
+  assert.match(said, /Thelxiepeia: sound\/mix\.wav measured[^\n]*range [0-2](\.\d)? LU, under 3, but not flat: the bed comes up [\d.]+ LU in \d+ pauses[^\n]*Locked studio\/mix\.json/, said);
+  { const m = sealed(lockOf('mix')); assert.ok(m.range < 3 && m.lead >= 16 && /not flat/.test(m.life), JSON.stringify(m)); }
   mixdown(t);
   { const good = fs.readFileSync(T('sound/mix.wav'));
     fs.appendFileSync(T('sound/mix.wav'), 'patched by hand');
@@ -145,6 +161,51 @@ const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut
   // the run log names the three, in order, on this gate, each with its locked output
   const lines = fs.readFileSync(T('studio/run.log'), 'utf8').trim().split('\n').filter(l => / finish studio\/(grade|mix|master|taste)\.json /.test(l)).slice(-4);
   assert.deepEqual(lines.map(l => l.split(' ').slice(1, 4).join(' ')), ['Chloris finish studio/grade.json', 'Thelxiepeia finish studio/mix.json', 'Molpe finish studio/master.json', 'Athena finish studio/taste.json']);
+  // levelled once: the export leaves the mix's own level and range alone (a second levelling pass had flattened it to -15.3 LUFS)
+  const loud = file => { const r = spawnSync('ffmpeg', ['-nostdin', '-nostats', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr.split('Summary:')[1]; return { I: +r.match(/I:\s+(-?[\d.]+)/)[1], LRA: +r.match(/LRA:\s+([\d.]+)/)[1] }; };
+  { const a = loud(T('sound/mix.wav')), b = loud(out); assert.ok(Math.abs(a.I - b.I) <= 0.3 && Math.abs(a.LRA - b.LRA) <= 0.3, 'mix ' + JSON.stringify(a) + ', master ' + JSON.stringify(b)); }
+  { // and a cut that comes in unlevelled is still brought to the target, its range kept
+    const quietCut = T('edit/quiet.mp4'); ff('-i', T('edit/cut.mp4'), '-c:v', 'copy', '-af', 'volume=-9dB', quietCut);
+    run('export', [quietCut, T('edit/lifted'), '--for', 'shorts']);
+    const a = loud(quietCut), b = loud(T('edit/lifted/shorts.mp4')); assert.ok(Math.abs(b.I + 14) <= 0.6 && Math.abs(a.LRA - b.LRA) <= 0.4, 'cut ' + JSON.stringify(a) + ', master ' + JSON.stringify(b)); }
+  assert.match(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,sample_rate', '-of', 'csv', T('sound/mix.wav')], { encoding: 'utf8' }).stdout, /pcm_s24le,48000/);
+  // Molpe: a master at the right level that carries another sound than the locked mix (here the voice and effects with no music, no room)
+  set({ hero: 'make/shot-1.mp4' });
+  fs.mkdirSync(T('aside'), { recursive: true }); fs.renameSync(T('out/film.mp4'), T('aside/film.mp4')); fs.renameSync(out, T('aside/shorts.mp4'));
+  ff('-f', 'lavfi', '-i', SCENE, '-i', T('sound/voice.wav'), '-i', T('sound/sfx.wav'), '-filter_complex', '[1][2]amix=2:normalize=0', '-t', '11', '-pix_fmt', 'yuv420p', T('edit/other.mp4'));
+  run('export', [T('edit/other.mp4'), T('out'), '--for', 'shorts']);
+  said = crew();
+  assert.match(said, /Molpe: out\/shorts\.mp4 does not carry the locked mix sound\/mix\.wav: \d+% of its sound is more than 3 dB away/, said);
+  // a cut with its own timeline has its own mix (short and long are mixed apart): measured by Thelxiepeia too, and never waved through
+  const own = k => run('mix', ['--voice', T('sound/' + k + '.wav'), '--music', T('sound/music.wav'), '--sfx', T('sound/sfx.wav'), '--ambience', T('sound/room.wav'), T('sound/shorts/mix.wav'), '--for', 'shorts', '--stems', T('sound/shorts/stems'), '--clean', 'light']);
+  fs.mkdirSync(T('sound/shorts'), { recursive: true });
+  own('flat'); said = crew();
+  assert.match(said, /Thelxiepeia: sound\/shorts\/mix\.wav does not pass[^\n]*\n- Range [\d.]+ LU: flat/, said);
+  stems(t, 11, 2); own('voice');
+  ff('-f', 'lavfi', '-i', SCENE, '-i', T('sound/shorts/mix.wav'), '-t', '11', '-pix_fmt', 'yuv420p', T('edit/own.mp4'));
+  run('export', [T('edit/own.mp4'), T('out'), '--for', 'shorts']);
+  fs.renameSync(T('aside/film.mp4'), T('out/film.mp4'));
+  set({ hero: 'make/shot-1.mp4', molpe: { masters: { 'film.mp4': 'youtube' } } });
+  said = crew();
+  assert.match(said, /Molpe: out\/film\.mp4 for youtube: [^\n]*out\/shorts\.mp4 for shorts: /, said);
+  assert.deepEqual(sealed(lockOf('master')).masters.map(m => m.mix), ['sound/mix.wav', 'sound/shorts/mix.wav']);
+  assert.deepEqual(sealed(lockOf('mix')).more.map(m => m.mix.file), ['sound/shorts/mix.wav']);
+  // Chloris: a night scene is not dragged to the daylight hero. The maker names the scene; its first shot is that scene's hero
+  const NIGHT = SCENE + ',eq=brightness=-0.35:saturation=0.5';
+  shot(t, 'night-1.mp4', NIGHT); shot(t, 'night-2.mp4', OFF);
+  assert.match(crew(), /REFUSED night-1\.mp4[^]*a scene lit apart on purpose[^]*"chloris": \{"scenes"/);
+  const scenes = night => set({ hero: 'make/shot-1.mp4', molpe: { masters: { 'film.mp4': 'youtube' } }, chloris: { scenes: { night } } });
+  scenes(['night-1.mp4', 'night-2.mp4']);
+  assert.match(crew(), /Chloris: not one film yet\.\nREFUSED night-2\.mp4[^]*--match make\/night-1\.mp4/);
+  scenes(['night-1.mp4', 'gone.mp4']);
+  assert.match(crew(), /Chloris: the scene "night" names make\/gone\.mp4, which is not in make\//);
+  shot(t, 'night-2.mp4', NIGHT); scenes(['night-1.mp4', 'night-2.mp4']);
+  said = crew();
+  assert.match(said, /Chloris: 1 shot measured against the hero make\/shot-1\.mp4[^\n]*Scene "night", lit apart on the maker.s word: 1 shot measured against make\/night-1\.mp4, farthest 0 levels\.[^\n]*To check: [^\n]*out\/shorts\.mp4 is older than the newest shot/, said);
+  assert.deepEqual(sealed(lockOf('grade')).scenes.map(x => [x.scene, x.hero.file, x.clips.length]), [['night', 'make/night-1.mp4', 1]]);
+  // "silent": true on a film that has sound is not a way past the mixer and the mastering engineer
+  set({ silent: true, hero: 'make/shot-1.mp4', chloris: { off: 'bench' } });
+  assert.match(crew(), /Thelxiepeia: project\.json says the film is silent on purpose, but out\/film\.mp4 has sound/);
   // ---- a 4 second piece rendered straight to out/: all three still work, and each says what it could not measure
   const u = make('Four second sting'), uj = json(path.join(u, 'project.json')), U = f => path.join(u, f);
   const setU = change => fs.writeFileSync(U('project.json'), JSON.stringify({ ...uj, athena: { off: 'bench: the finishing crew alone' }, ...change }));
@@ -159,6 +220,7 @@ const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut
   assert.equal(sealed(lockOf('master', u)).mix, json(lockOf('mix', u)).digest);
   // one shot is its own hero; a film silent on purpose has no mix and no loudness, said by both
   shot(u, 'only.mp4');
+  ff('-f', 'lavfi', '-i', SCENE, '-t', '4', '-pix_fmt', 'yuv420p', U('out/shorts.mp4'));
   setU({ silent: true });
   said = crew(u);
   assert.match(said, /Chloris: one shot, make\/only\.mp4: it is the hero[^]*Thelxiepeia: this film is silent on purpose[^]*Molpe: this film is silent on purpose/, said);
@@ -364,6 +426,7 @@ const q = make('Quiet film'), quiet = path.join(q, 'out', 'film.mp4'), qj = { ..
 const set = change => fs.writeFileSync(path.join(q, 'project.json'), JSON.stringify({ ...qj, ...change }));
 const yes = (status = 0) => run('agents', ['gate', 'finish', q, '--approve', '--force', '--because', 'bench'], status);
 fs.mkdirSync(path.dirname(quiet), { recursive: true });
+set({});
 ff('-f', 'lavfi', '-i', 'testsrc2=size=96x64:rate=5', '-t', '1', quiet); // picture only
 assert.match(yes(2), /Athena needs sound to judge: film\.mp4 has no sound track.*"silent": true/s);
 set({ silent: true });

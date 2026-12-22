@@ -2141,6 +2141,17 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   run('mix: a mix with a living range passes its check', /range ([3-9]|1\d)\.\d LU\nNo problems found/, S('mix.mjs'), '--check', m('mix.wav'), '--for', 'shorts');
   run('mix: one unbroken level is mixed', /wrote/, S('mix.mjs'), '--voice', m('flat.wav'), '--music', m('music.wav'), m('flatmix.wav'), '--for', 'shorts');
   refuse('mix: a flat mix of 11 s is refused', /Range [0-2]\.\d LU: flat and tiring/, S('mix.mjs'), '--check', m('flatmix.wav'), '--for', 'shorts');
+  // a steady narrator reads under 3 LU on his own: with the stems beside the mix, flat is judged on the bed in his pauses and the effects,
+  // and every refusal names a step that works (each is followed here, and passes)
+  mk('aevalsrc=(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t))*lt(mod(t\\,0.4)\\,0.28)*lt(mod(t\\,3)\\,2.4):s=48000', 'steady.wav', 15); mk('aevalsrc=0.3*sin(2*PI*110*t):s=48000', 'bed.wav', 15); mk('aevalsrc=0.6*sin(2*PI*1800*t)*lt(mod(t+1.1\\,4)\\,0.15):s=48000', 'hits.wav', 15); mk('aevalsrc=0.3*sin(2*PI*220*t):s=48000', 'unbroken.wav', 15);
+  const life = (dir, voice, ...more) => { spawnSync(process.execPath, [S('mix.mjs'), '--voice', m(voice), '--music', m('bed.wav'), '--sfx', m('hits.wav'), m(dir + '/mix.wav'), '--for', 'shorts', '--stems', m(dir + '/stems'), ...more]); const r = spawnSync(process.execPath, [S('mix.mjs'), '--check', m(dir + '/mix.wav'), '--for', 'shorts'], { encoding: 'utf8' }); return { status: r.status, out: r.stdout + r.stderr } };
+  const says = (r, status, re) => { const ok = r.status === status && re.test(r.out); if (!ok) console.log(`exit ${r.status}: ${r.out}`); return ok };
+  for (const x of ['steady', 'unbroken', 'nobed', 'buried', 'alone']) fs.mkdirSync(m(x), { recursive: true });
+  T('mix: steady narration under 3 LU is not called flat when the bed rises and the effects stand out', () => says(life('steady', 'steady.wav'), 0, /range [0-2]\.\d LU\nRange [0-2]\.\d LU, under 3, but not flat: [^]*No problems found/));
+  T('mix: a voice with no pause in it is flat, and the step is named', () => says(life('unbroken', 'unbroken.wav'), 2, /Range [0-2]\.\d LU: flat and tiring\. The voice has 0 pauses[^\n]*breaths/));
+  for (const [dir, flag, low] of [['nobed', '--music-gain', '-50'], ['buried', '--sfx-gain', '-40']]) T(`mix: ${dir}, the refusal names the ${flag} that brings it back, and that number passes`, () => {
+    const r = life(dir, 'steady.wav', flag, low), n = r.out.match(new RegExp(`mix again with ${flag} (-?\\d+)`))?.[1]; return says(r, 2, /flat and tiring/) && n !== undefined && says(life(dir, 'steady.wav', flag, n), 0, /but not flat/) });
+  T('mix: with no stems beside it a mix under 3 LU is still refused, and told how to be judged', () => { fs.copyFileSync(m('steady/mix.wav'), m('alone/mix.wav')); const r = spawnSync(process.execPath, [S('mix.mjs'), '--check', m('alone/mix.wav'), '--for', 'shorts'], { encoding: 'utf8' }); return says({ status: r.status, out: r.stdout }, 2, /flat and tiring[^\n]*--stems/) });
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', m('mix.wav'), '-t', '4', m('short.wav')]);
   run('mix: a 4 s piece is not called flat, its range is said to be unjudged', /Range not judged: 4\.0 s of sound is too short for a loudness range/, S('mix.mjs'), '--check', m('short.wav'), '--for', 'shorts');
 }

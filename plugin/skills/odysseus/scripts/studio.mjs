@@ -4,6 +4,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { carries } from './levelonce.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The folder beside "skills" is ours only inside the plugin itself (its manifest sits there too). A skill installed alone lives under
@@ -50,14 +51,14 @@ export const rows = {
     'agents.mjs gate finish passes Athena once the engine says it reviewed picture and audio of that file, and a film silent on purpose is not blocked', 'No engine, no review, a changed movie, or a missing or silent sound track with no "silent": true each stop the gate'),
   // Colour, mix and master, each its own agent with its own locked output, in this order (owner, 20 Dec; rules of 21 Dec for sound, mix, master)
   chloris: row('Chloris', 'Every video at the finish gate, all platforms, short or long', 'make/ shots, the hero shot (project.json "hero", or the one shot with hero in its name) and the out/ movies', 'studio/grade.json', 'Finisher to Chloris to Thelxiepeia',
-    'Colourist: every shot graded to one hero shot, so the film reads as one film. Your kit, in order: balance before any look; grade each shot to the hero (node scripts/grade.mjs shot.mp4 make/shot.mp4 --match make/hero.mp4); skin stays skin; no crushed blacks or blown whites unless chosen (grade.mjs --check, --scopes); judge against the masters (crew.mjs --colourists list). The hero is the maker\u2019s or the director\u2019s pick: with several shots and none named you ask, you never pick one. You never sign your own grade: agents.mjs gate finish measures every shot in make/ against the hero (colourmatch.mjs: brightness, both colour axes and contrast, limit 12 levels) and locks studio/grade.json with each file\u2019s hash and distance; Thelxiepeia\u2019s lock rests on yours. Never skipped because a piece is short. Say what was measured: with no separate shots in make/ the gate reads the delivered film\u2019s own cuts and says that no match to a hero was measured. The maker switches you off for one project with "chloris": {"off": "why"} in project.json, and back on by taking that line out.',
-    'agents.mjs gate finish locks studio/grade.json: every shot in make/ within 12 levels of the hero, each with its hash, and a Chloris line in studio/run.log', 'One shot graded off the hero is refused by name until grade.mjs --match brings it back; several shots with no hero named are asked about; a grade.json written by hand is refused'),
+    'Colourist: every shot graded to one hero shot, so the film reads as one film. Your kit, in order: balance before any look; grade each shot to the hero (node scripts/grade.mjs shot.mp4 make/shot.mp4 --match make/hero.mp4); skin stays skin; no crushed blacks or blown whites unless chosen (grade.mjs --check, --scopes); judge against the masters (crew.mjs --colourists list). The hero is the maker\u2019s or the director\u2019s pick: with several shots and none named you ask, you never pick one. You never sign your own grade: agents.mjs gate finish measures every shot in make/ against the hero (colourmatch.mjs: brightness, both colour axes and contrast, limit 12 levels) and locks studio/grade.json with each file\u2019s hash and distance; Thelxiepeia\u2019s lock rests on yours. A scene lit apart on purpose (night, a flashback) is the maker\u2019s to name, never yours: "chloris": {"scenes": {"night": ["5.mp4", "6.mp4"]}}, and its first shot is that scene\u2019s hero. Never skipped because a piece is short. Say what was measured: with no separate shots in make/ the gate reads the delivered film\u2019s own cuts and says that no match to a hero was measured. The maker switches you off for one project with "chloris": {"off": "why"} in project.json, and back on by taking that line out.',
+    'agents.mjs gate finish locks studio/grade.json: every shot in make/ within 12 levels of the hero, each with its hash, and a Chloris line in studio/run.log', 'One shot graded off the hero is refused by name until grade.mjs --match brings it back; several shots with no hero named are asked about; a named night scene is held to its own hero; a grade.json written by hand is refused'),
   thelxiepeia: row('Thelxiepeia', 'Every video with sound at the finish gate, all platforms, short or long, after Chloris', 'sound/mix.wav, the stems as mixed and the receipt in sound/stems/ (mix.mjs --stems), and studio/grade.json', 'studio/mix.json', 'Chloris to Thelxiepeia to Molpe',
-    'Re-recording mixer: one mix from every layer, made in one pass: node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav sound/mix.wav --for <platform> --stems sound/stems. Your kit: dialogue always clear above the music, the music at least 16 LU under the voice wherever the voice speaks; every movement has its sound; room tone under every shot, no silence the sound plan did not place; a living range of 3 LU or more, never a flat wall (a piece under 10 s is too short for a range to be measured: the gate says so and you listen); judge against the masters (crew.mjs --sound list); levelled once, on the whole mix. No layer is left out because the piece is short: a layer the film truly has none of is the maker\u2019s to say, "thelxiepeia": {"without": {"music": "why"}}. You never sign your own mix: agents.mjs gate finish measures it (voiceclear.mjs --lead 16 on the stems as mixed, mix.mjs --check on the mix) and locks studio/mix.json on top of Chloris\u2019s lock; Molpe masters only from that lock. Say what was heard: these numbers are levels and timing, and nobody has listened until a person or Athena did. The maker switches you off for one project with "thelxiepeia": {"off": "why"} in project.json, and back on by taking that line out.',
-    'agents.mjs gate finish locks studio/mix.json: the voice at least 16 LU over the music on the stems as mixed, every layer heard, range 3 LU or more (said as not measured under 10 s), resting on the grade lock', 'Music over the voice, a flat mix under 3 LU, a missing layer, a mix with no receipt or changed after it are each refused'),
+    'Re-recording mixer: one mix from every layer, made in one pass: node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav sound/mix.wav --for <platform> --stems sound/stems. Your kit: dialogue always clear above the music, the music at least 16 LU under the voice wherever the voice speaks; every movement has its sound; room tone under every shot, no silence the sound plan did not place; a living mix, never a flat wall: a range of 3 LU or more, or, when a steady narrator reads under 3, a bed that comes up in his pauses and effects that stand out, both measured on the stems (the refusal names the flag and the number that fix it) (a piece under 10 s is too short for a range to be measured: the gate says so and you listen); judge against the masters (crew.mjs --sound list); levelled once, on the whole mix. No layer is left out because the piece is short: a layer the film truly has none of is the maker\u2019s to say, "thelxiepeia": {"without": {"music": "why"}}, and so is a mix flat on purpose, {"flat": "why"}, which switches off nothing else. A cut with its own timeline (the Short beside the long film) has its own mix, sound/shorts/mix.wav with sound/shorts/stems, measured the same way. You never sign your own mix: agents.mjs gate finish measures it (voiceclear.mjs --lead 16 on the stems as mixed, mix.mjs --check on the mix) and locks studio/mix.json on top of Chloris\u2019s lock; Molpe masters only from that lock. Say what was heard: these numbers are levels and timing, and nobody has listened until a person or Athena did. The maker switches you off for one project with "thelxiepeia": {"off": "why"} in project.json, and back on by taking that line out.',
+    'agents.mjs gate finish locks studio/mix.json: the voice at least 16 LU over the music on the stems as mixed, every layer heard, range 3 LU or more, or under 3 with the bed rising in the pauses and the effects standing out (said as not measured under 10 s), resting on the grade lock', 'Music over the voice, a flat mix (under 3 LU with no pause, no bed heard in the pauses or no effect standing out), a missing layer, a mix with no receipt or changed after it, and a film called silent that has sound are each refused'),
   molpe: row('Molpe', 'Every video with sound at the finish gate, one master per platform, short or long, after Thelxiepeia', 'out/ movies, each named for its platform, and studio/mix.json', 'studio/master.json', 'Thelxiepeia to Molpe to Athena and the owner',
-    'Mastering engineer: one master per platform, made from Thelxiepeia\u2019s locked mix and levelled once, never from stems levelled one by one: node scripts/export.mjs film.mp4 out --for shorts,youtube names each master after its platform. Your kit: loudness within 1 LU of the platform\u2019s target (-14 LUFS for YouTube, Shorts, Reels and TikTok, -16 podcasts, -23 broadcast); true peak at or under -1 dBTP; no sample at full scale; no digital silence; sound hits at least 4 in every 10 s; then listen three ways: phone speaker, earbuds, headphones; judge against the masters (crew.mjs --sound list). A master whose platform nobody named is asked about, never given a guessed target. You never sign your own master: agents.mjs gate finish measures every file (soundcheck.mjs --for <platform>) and locks studio/master.json on top of Thelxiepeia\u2019s lock; Athena hears it after you and the maker approves. Say what was measured: the bed under the voice is not measured on the master, Thelxiepeia measured it on the stems. The maker switches you off for one project with "molpe": {"off": "why"} in project.json, and back on by taking that line out.',
-    'agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock', 'A clipped master, one off its platform\u2019s loudness, and one whose platform nobody named are each refused')
+    'Mastering engineer: one master per platform, made from Thelxiepeia\u2019s locked mix and levelled once (export.mjs and finish.mjs leave a levelled mix alone), never from stems levelled one by one: node scripts/export.mjs film.mp4 out --for shorts,youtube names each master after its platform. Your kit: loudness within 1 LU of the platform\u2019s target (-14 LUFS for YouTube, Shorts, Reels and TikTok, -16 podcasts, -23 broadcast); true peak at or under -1 dBTP; no sample at full scale; no digital silence; sound hits at least 4 in every 10 s; then listen three ways: phone speaker, earbuds, headphones; judge against the masters (crew.mjs --sound list). A master whose platform nobody named is asked about, never given a guessed target. You never sign your own master: agents.mjs gate finish measures every file (soundcheck.mjs --for <platform>) compares its sound with the locked mix step by step, and locks studio/master.json on top of Thelxiepeia\u2019s lock; Athena hears it after you and the maker approves. Say what was measured: the bed under the voice is not measured on the master, Thelxiepeia measured it on the stems. The maker switches you off for one project with "molpe": {"off": "why"} in project.json, and back on by taking that line out.',
+    'agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock', 'A clipped master, one off its platform\u2019s loudness, one that carries another sound than the locked mix, and one whose platform nobody named are each refused')
 };
 // Every agent, every stage (owner, 20 Dec: "Blind spots: ask, never guess"). The check is scripts/ask.mjs, run by every brief and gate.
 const ASK = 'Ask, never guess: when you lack something you need (dashboard numbers, a reference, a fact, a file, a picture), stop, name exactly what is missing and why, and ask the maker for a screenshot, a file or a link, or for a yes to look in the browser, all of a stage\u2019s questions in one message. Never open the browser without that yes. A value nobody gave is written MISSING: <what>, never filled in; a stated default is for taste only. Your brief lists what is missing and your gate waits for it (scripts/ask.mjs; numbers nobody gave are refused).';
@@ -225,7 +226,7 @@ export function finishing(d, stage) {
   const movies = fs.existsSync(out) ? fs.readdirSync(out).filter(f => VIDEO.test(f)).sort() : [];
   if (!movies.length) return; // nothing delivered yet: the gate stops at "Athena needs a delivered movie"
   const grade = offBy(d,p,'chloris',stage) || colour(d,p,movies,stage);
-  const mix = offBy(d,p,'thelxiepeia',stage) || mixdown(d,p,grade,stage);
+  const mix = offBy(d,p,'thelxiepeia',stage) || mixdown(d,p,movies,grade,stage);
   offBy(d,p,'molpe',stage) || mastering(d,p,movies,mix,stage);
 }
 function colour(d, p, movies, stage) {
@@ -241,35 +242,53 @@ function colour(d, p, movies, stage) {
   const pick = typeof p.hero === 'string' && p.hero.trim() ? [p.hero.trim().replace(/^make[\\/]/,'')] : clips.length === 1 ? clips : clips.filter(f => /hero/i.test(f));
   if (pick.length !== 1 || !clips.includes(pick[0]))
     throw Error('Chloris needs the hero shot named, and will not pick one: '+(pick.length ? pick.join(', ')+(pick.length > 1 ? ' all carry the word hero' : ' is not in make/') : 'none of '+clips.join(', ')+' is named')+'. Say which shot every other shot is graded to: "hero": "make/<file>" in project.json, or the word hero in one file name in make/.');
-  const hero = pick[0], rest = clips.filter(f => f !== hero);
-  if (!rest.length) {
+  // a night scene is not dragged to the daylight hero: the maker (or the director) names it, and its first shot is that scene's own hero
+  const inMake = f => String(f).trim().replace(/^make[\\/]/,''), apart = Object.entries(p.chloris?.scenes || {}).map(([scene,fs_]) => [scene, [].concat(fs_).map(inMake)]);
+  for (const [scene,fs_] of apart) for (const f of fs_) if (!clips.includes(f)) throw Error('Chloris: the scene "'+scene+'" names make/'+f+', which is not in make/. Correct "chloris": {"scenes"} in project.json.');
+  const hero = pick[0], away = apart.flatMap(x => x[1]), rest = clips.filter(f => f !== hero && !away.includes(f));
+  if (away.includes(hero)) throw Error('Chloris: make/'+hero+' is the hero of the film, so it cannot also stand in a scene lit apart ("chloris": {"scenes"} in project.json).');
+  if (new Set(away).size !== away.length) throw Error('Chloris: a shot stands in two scenes lit apart ("chloris": {"scenes"} in project.json). Each shot has one hero.');
+  if (!rest.length && !apart.length) {
     console.log('Chloris: one shot, make/'+hero+': it is the hero, with no other shot to match to it. Not judged: the look itself, by eye.');
     return lock(d,'chloris',{hero:named(d,'make/'+hero),max:12,clips:[],by:'colourmatch.mjs'},stage,'one shot, the hero make/'+hero);
   }
-  return scratch(json => {
+  const against = (hero, rest, scene) => !rest.length ? { hero:named(d,'make/'+hero), clips:[], far:0 } : scratch(json => {
     const r = tool('colourmatch.mjs',[path.join(mk,hero),...rest.map(f => path.join(mk,f)),'--max','12','--out',json]), text = said(r);
-    if (r.status === 2) throw Error('Chloris: not one film yet.\n'+text.filter(l => l.startsWith('REFUSED')).join('\n')+'\nGrade each to the hero and hand in again: node scripts/grade.mjs <shot> make/<shot> --match make/'+hero);
+    if (r.status === 2) throw Error('Chloris: not one film yet.\n'+text.filter(l => l.startsWith('REFUSED')).join('\n')+'\nGrade each to the hero and hand in again: node scripts/grade.mjs <shot> make/<shot> --match make/'+hero+(scene ? '' : '\nOr, for a scene lit apart on purpose (night, a flashback), the maker says so in project.json and its first shot becomes that scene\u2019s hero: "chloris": {"scenes": {"night": ["<shot>", "<shot>"]}}'));
     if (r.status !== 0 || !fs.existsSync(json)) throw Error('Chloris could not measure the shots (colourmatch.mjs): '+text.at(-1));
-    const m = JSON.parse(fs.readFileSync(json,'utf8')), far = Math.max(...m.clips.map(c => c.dist));
-    console.log('Chloris: '+m.clips.length+' shot'+(m.clips.length > 1 ? 's' : '')+' measured against the hero make/'+hero+' (colourmatch.mjs), farthest '+far+' levels of 12 allowed. Locked studio/grade.json. Not judged: the look itself, by eye.');
-    return lock(d,'chloris',{hero:named(d,'make/'+hero),max:12,clips:m.clips.map(c => ({...named(d,'make/'+c.clip),dist:c.dist})),by:'colourmatch.mjs'},stage,m.clips.length+' shots against make/'+hero+', farthest '+far+' of 12 levels');
+    const m = JSON.parse(fs.readFileSync(json,'utf8'));
+    return { hero:named(d,'make/'+hero), clips:m.clips.map(c => ({...named(d,'make/'+c.clip),dist:c.dist})), far:Math.max(...m.clips.map(c => c.dist)) };
   });
+  const shots = n => n+' shot'+(n === 1 ? '' : 's'), main = against(hero,rest), scenes = apart.filter(x => x[1].length).map(([scene,[first,...others]]) => ({ scene, ...against(first,others,scene) }));
+  const newest = Math.max(...clips.map(f => fs.statSync(path.join(mk,f)).mtimeMs)), late = movies.filter(f => fs.statSync(path.join(d,'out',f)).mtimeMs < newest).map(f => 'out/'+f);
+  console.log('Chloris: '+shots(main.clips.length)+' measured against the hero make/'+hero+' (colourmatch.mjs), farthest '+main.far+' levels of 12 allowed.'+scenes.map(s => ' Scene "'+s.scene+'", lit apart on the maker\u2019s word: '+(s.clips.length ? shots(s.clips.length)+' measured against '+s.hero.file+', farthest '+s.far+' levels.' : 'one shot, '+s.hero.file+', nothing to match it to.')).join('')+' Locked studio/grade.json. Not judged: the look itself, by eye, and whether the film was cut from these very files.'+(late.length ? ' To check: '+late.join(', ')+' is older than the newest shot in make/. If a shot was graded after the cut, cut and export again.' : ''));
+  return lock(d,'chloris',{hero:main.hero,max:12,clips:main.clips,...(scenes.length ? {scenes} : {}),by:'colourmatch.mjs'},stage,main.clips.length+' shots against make/'+hero+', farthest '+main.far+' of 12 levels'+scenes.map(s => '; scene '+s.scene+' against '+s.hero.file+', farthest '+s.far).join(''));
 }
 const peak = file => { const r = spawnSync('ffmpeg',['-nostdin','-nostats','-v','info','-i',file,'-map','0:a:0','-af','volumedetect','-f','null','-'],{encoding:'utf8',maxBuffer:64*1024*1024});
   return r.status === 0 ? Number(r.stderr.match(/max_volume: (-?[\d.]+) dB/)?.[1] ?? -91) : -91; };
-function mixdown(d, p, grade, stage) {
+// A cut with its own timeline has its own mix (short and long are mixed apart): out/shorts.mp4 carries sound/shorts/mix.wav when
+// sound/shorts/stems/mix.json is there, and the film's one mix, sound/mix.wav, when it is not.
+const mixOf = (d, f) => { const own = 'sound/'+path.basename(f,path.extname(f)); return fs.existsSync(path.join(d,own,'stems/mix.json')) ? own : 'sound'; };
+function mixdown(d, p, movies, grade, stage) {
   if (p.silent) {
+    const loud = movies.find(f => peak(path.join(d,'out',f)) > -60);
+    if (loud) throw Error('Thelxiepeia: project.json says the film is silent on purpose, but out/'+loud+' has sound. Take "silent" out and mix it, or export it with no sound.');
     console.log('Thelxiepeia: this film is silent on purpose (project.json "silent": true): there is no mix to measure.');
     return lock(d,'thelxiepeia',{silent:true,grade},stage,'silent on purpose: no mix');
   }
-  const how = 'node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav sound/mix.wav --for <platform> --stems sound/stems';
-  const stems = path.join(d,'sound/stems'), receipt = path.join(stems,'mix.json');
-  if (!fs.existsSync(receipt)) throw Error('Thelxiepeia needs the mix and its receipt, and will not guess what went into it: sound/stems/mix.json is missing. Mix every layer in one pass: '+how+'\nA film silent on purpose says "silent": true in project.json.');
-  const r = JSON.parse(fs.readFileSync(receipt,'utf8')), mixFile = 'sound/'+r.mix?.file;
+  const [first, ...more] = [...new Set(movies.map(f => mixOf(d,f)))].sort((a,b) => a.length-b.length || (a < b ? -1 : 1)).map(at => oneMix(d,p,at));
+  return lock(d,'thelxiepeia',{grade,...first,...(more.length ? {more} : {})},stage,
+    [first,...more].map(m => m.mix.file+': lead '+m.lead+' LU, range '+m.range+' LU, '+m.lufs+' LUFS, peak '+m.peak+' dBTP, layers '+m.layers.join('+')).join('; '));
+}
+function oneMix(d, p, at) {
+  const how = 'node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav '+at+'/mix.wav --for <platform> --stems '+at+'/stems';
+  const stems = path.join(d,at,'stems'), receipt = path.join(stems,'mix.json');
+  if (!fs.existsSync(receipt)) throw Error('Thelxiepeia needs the mix and its receipt, and will not guess what went into it: '+at+'/stems/mix.json is missing. Mix every layer in one pass: '+how+'\nA film silent on purpose says "silent": true in project.json.');
+  const r = JSON.parse(fs.readFileSync(receipt,'utf8')), mixFile = at+'/'+r.mix?.file;
   if (!r.mix?.file || !fs.existsSync(path.join(d,mixFile)) || fileHash(path.join(d,mixFile)) !== r.mix.sha256)
     throw Error('Thelxiepeia: '+mixFile+' is not the mix its receipt names: it was changed or replaced after mix.mjs wrote it. Mix again: '+how);
   for (const [layer, s] of Object.entries(r.stems || {})) if (!fs.existsSync(path.join(stems,s.file)) || fileHash(path.join(stems,s.file)) !== s.sha256)
-    throw Error('Thelxiepeia: the '+layer+' stem (sound/stems/'+s.file+') changed after the mix. Mix again: '+how);
+    throw Error('Thelxiepeia: the '+layer+' stem ('+at+'/stems/'+s.file+') changed after the mix. Mix again: '+how);
   const LAYERS = { dialogue:'voice (--voice)', music:'music (--music)', effects:'effects (--sfx)', room:'room tone (--ambience)' };
   const without = Object.fromEntries(Object.entries(p.thelxiepeia?.without || {}).filter(([l, why]) => LAYERS[l] && typeof why === 'string' && why.trim()));
   const heard = Object.fromEntries(Object.keys(LAYERS).map(l => [l, r.stems?.[l] ? peak(path.join(stems,r.stems[l].file)) > -60 : false]));
@@ -283,21 +302,22 @@ function mixdown(d, p, grade, stage) {
     const sp = JSON.parse(fs.readFileSync(json,'utf8')).rows.filter(x => x.speech).map(x => x.lead);
     return sp.length ? Math.min(...sp) : null;
   });
-  const c = tool('mix.mjs',['--check',path.join(d,mixFile),'--for',String(r.for)]), text = said(c), nums = text.join(' ').match(/loudness (-?[\d.]+) LUFS.*?true peak (-?[\d.]+) dBTP.*?range ([\d.]+) LU/);
+  const c = tool('mix.mjs',['--check',path.join(d,mixFile),'--for',String(r.for),'--stems',stems]), text = said(c), nums = text.join(' ').match(/loudness (-?[\d.]+) LUFS.*?true peak (-?[\d.]+) dBTP.*?range ([\d.]+) LU/);
   if (c.status === 2) throw Error('Thelxiepeia: '+mixFile+' does not pass (mix.mjs --check, for '+r.for+').\n'+text.filter(l => l.startsWith('- ')).join('\n')+'\nMix again: '+how);
   if (c.status !== 0 || !nums) throw Error('Thelxiepeia could not measure '+mixFile+' (mix.mjs --check): '+text.at(-1));
   const short = text.find(l => l.startsWith('Range not judged')), range = short ? null : +nums[3];
-  const layers = Object.keys(LAYERS).filter(l => heard[l]), gaps = [...Object.entries(without).map(([l, why]) => 'no '+l+', the maker says: '+why), ...(lead === null ? ['the voice over the music was not measured (no voice and music together, or no speech found)'] : []), ...(short ? ['the range was not judged, the piece is too short for one'] : [])];
-  console.log('Thelxiepeia: '+mixFile+' measured (voiceclear.mjs on the stems as mixed, mix.mjs --check for '+r.for+'): '+(lead === null ? '' : 'the voice leads the music by '+lead+' LU at its lowest (16 needed), ')+(short ? '' : 'range '+range+' LU (3 needed), ')+nums[1]+' LUFS, true peak '+nums[2]+' dBTP; layers heard: '+layers.join(', ')+'.'+(gaps.length ? ' Gaps: '+gaps.join('; ')+'.' : '')+' Locked studio/mix.json on Chloris\u2019s lock. Levels and timing only: nobody has listened yet.');
-  return lock(d,'thelxiepeia',{grade,for:r.for,mix:named(d,mixFile),layers,without,lead,lufs:+nums[1],peak:+nums[2],range,by:['voiceclear.mjs','mix.mjs --check']},stage,
-    mixFile+': lead '+lead+' LU, range '+range+' LU, '+nums[1]+' LUFS, peak '+nums[2]+' dBTP, layers '+layers.join('+'));
+  // under 3 LU and passed: a steady voice over a living bed (mix.mjs says what it measured), or the maker's own word for a flat mix
+  const life = text.find(l => /^Range [\d.]+ LU, under 3, but not flat/.test(l))?.replace(/^Range [\d.]+ LU, /,''), flat = !short && range < 3 && !life ? p.thelxiepeia?.flat?.trim() : undefined;
+  const layers = Object.keys(LAYERS).filter(l => heard[l]), gaps = [...Object.entries(without).map(([l, why]) => 'no '+l+', the maker says: '+why), ...(lead === null ? ['the voice over the music was not measured (no voice and music together, or no speech found)'] : []), ...(flat ? ['the range is under 3 LU, the maker says: '+flat] : []), ...(short ? ['the range was not judged, the piece is too short for one'] : [])];
+  console.log('Thelxiepeia: '+mixFile+' measured (voiceclear.mjs on the stems as mixed, mix.mjs --check for '+r.for+'): '+(lead === null ? '' : 'the voice leads the music by '+lead+' LU at its lowest (16 needed), ')+(short ? '' : 'range '+range+' LU'+(life ? ', '+life.replace(/\.$/,'')+'; ' : ' (3 needed), '))+nums[1]+' LUFS, true peak '+nums[2]+' dBTP; layers heard: '+layers.join(', ')+'.'+(gaps.length ? ' Gaps: '+gaps.join('; ')+'.' : '')+' Locked studio/mix.json on Chloris\u2019s lock. Levels and timing only: nobody has listened yet.');
+  return {for:r.for,mix:named(d,mixFile),layers,without,lead,lufs:+nums[1],peak:+nums[2],range,...(life ? {life} : {}),...(flat ? {flat} : {}),by:['voiceclear.mjs','mix.mjs --check']};
 }
 function mastering(d, p, movies, mix, stage) {
   if (p.silent) {
     console.log('Molpe: this film is silent on purpose (project.json "silent": true): no loudness or peak to master.');
     return lock(d,'molpe',{silent:true,mix},stage,'silent on purpose: no sound master');
   }
-  const says = p.molpe?.masters || {};
+  const says = p.molpe?.masters || {}, heard = !p.thelxiepeia?.off; // no locked mix to hold a master to when the maker switched the mixer off
   const masters = movies.map(f => {
     const base = path.basename(f,path.extname(f)).toLowerCase(), platform = PLATFORMS.includes(says[f]) ? says[f] : PLATFORMS.includes(base) ? base : null;
     if (!platform) throw Error('Molpe cannot tell which platform out/'+f+' is mastered for, and will not guess a loudness target. Make one master per platform (node scripts/export.mjs film.mp4 out --for shorts names it shorts.mp4), or say it in project.json: "molpe": {"masters": {"'+f+'": "youtube"}} (one of '+PLATFORMS.join(', ')+').');
@@ -306,11 +326,17 @@ function mastering(d, p, movies, mix, stage) {
       if (![0,2].includes(r.status) || !fs.existsSync(json)) throw Error('Molpe: out/'+f+' cannot be mastered: '+said(r).at(-1));
       const j = JSON.parse(fs.readFileSync(json,'utf8')), bad = j.results.filter(x => !x.ok && !/^(bed under the voice|longest sag)/.test(x.name));
       if (bad.length) throw Error('Molpe: out/'+f+' is not a '+platform+' master yet (soundcheck.mjs --for '+platform+').\n'+bad.map(x => '- '+x.name+': '+x.val+', target '+x.want).join('\n')+'\nMaster it again from Thelxiepeia\u2019s locked mix, levelled once (mix.mjs --for '+platform+', then export.mjs --for '+platform+'); never turn a clipped file down.');
+      let mix = null;
+      if (heard) {
+        const at = mixOf(d,f), base = path.basename(f,path.extname(f)); mix = at+'/'+JSON.parse(fs.readFileSync(path.join(d,at,'stems/mix.json'),'utf8')).mix.file;
+        const off = carries(path.join(d,mix),path.join(d,'out',f));
+        if (off > 10) throw Error('Molpe: out/'+f+' does not carry the locked mix '+mix+': '+off+'% of its sound is more than 3 dB away from it (10% allowed). Put that mix on the cut and export again (ffmpeg -i picture.mp4 -i '+mix+' -map 0:v -map 1:a -c:v copy -c:a pcm_s24le film.mov, then node scripts/export.mjs film.mov out --for '+platform+').'+(at === 'sound' ? ' A cut with its own timeline has its own mix: mix.mjs ... sound/'+base+'/mix.wav --for '+platform+' --stems sound/'+base+'/stems.' : ''));
+      }
       const val = n => j.results.find(x => x.name.startsWith(n))?.val;
-      return { ...named(d,'out/'+f), platform, lufs:j.I, peak:j.TP, range:j.LRA, clipped:val('samples at full scale'), silence:val('longest digital silence'), hits:val('sound hits') };
+      return { ...named(d,'out/'+f), platform, ...(mix ? {mix} : {}), lufs:j.I, peak:j.TP, range:j.LRA, clipped:val('samples at full scale'), silence:val('longest digital silence'), hits:val('sound hits') };
     });
   });
-  console.log('Molpe: '+masters.map(m => m.file+' for '+m.platform+': '+m.lufs+' LUFS, true peak '+m.peak+' dBTP, '+m.clipped+' samples at full scale, '+m.hits+' sound hits per 10 s').join('; ')+' (soundcheck.mjs). Locked studio/master.json on Thelxiepeia\u2019s lock. Not measured on the master: the bed under the voice (Thelxiepeia measured it on the stems), and whether its sound is that mix, bit for bit.');
+  console.log('Molpe: '+masters.map(m => m.file+' for '+m.platform+': '+m.lufs+' LUFS, true peak '+m.peak+' dBTP, '+m.clipped+' samples at full scale, '+m.hits+' sound hits per 10 s').join('; ')+' (soundcheck.mjs). Locked studio/master.json on Thelxiepeia\u2019s lock. '+(heard ? 'Each carries its locked mix (compared step by step; a very quiet layer missing would not show). ' : 'Not compared with a locked mix: the maker switched Thelxiepeia off. ')+'Not measured on the master: the bed under the voice (Thelxiepeia measured it on the stems).');
   return lock(d,'molpe',{mix,masters,by:'soundcheck.mjs'},stage,masters.map(m => m.file+' '+m.platform+' '+m.lufs+' LUFS '+m.peak+' dBTP').join(', '));
 }
 // Athena's engine (theme Athena: athena.mjs, real-review.mjs, guides/athena.md) does the judging. This file only calls it.

@@ -5,13 +5,14 @@
 //   node scripts/export.mjs --check out/reels.mp4 --for reels
 //   node scripts/export.mjs --specs
 // Each file gets the platform's shape, H.264 high profile, yuv420p, Rec. 709 tags, a sensible bitrate, AAC 48 kHz,
-// -14 LUFS loudness and the index at the front (fast start). For a better mix, set loudness first with mix.mjs.
+// -14 LUFS loudness and the index at the front (fast start). A mix already at its level (mix.mjs) is carried over as it is, never levelled twice.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readCues, buildAss } from './captions.mjs';
+import { level } from './levelonce.mjs';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
 
 const argv = process.argv.slice(2), a = { _: [] };
@@ -77,6 +78,7 @@ const list = String(a.for || 'youtube').toLowerCase().split(',').map(s => s.trim
 for (const k of list) if (!SPECS[k]) { console.error('Unknown platform ' + k + '. Use: ' + Object.keys(SPECS).join(', ')); process.exit(1); }
 fs.mkdirSync(outDir, { recursive: true });
 const p = probe(src), sw = p.v.width, sh = p.v.height, fps = Math.min(60, Math.round(p.fps * 1000) / 1000 || 30), hi = fps > 31;
+const loud = level(path.resolve(src)); // once: none for a film whose mix is already levelled
 const focus = Math.min(1, Math.max(0, a.focus ? +a.focus : 0.5));
 
 for (const k of list) {
@@ -100,7 +102,7 @@ for (const k of list) {
   const args = ['-v', 'error', '-y', '-i', path.resolve(src), '-filter_complex', `[0:v]${vf}${subsArg},fps=${fps},scale=out_range=tv,format=yuv420p,setsar=1[v]`, '-map', '[v]', '-map', '0:a?',
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '18', '-maxrate', mb + 'M', '-bufsize', mb * 2 + 'M', '-g', String(Math.round(fps / 2)), '-bf', '2',
     '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
-    '-af', 'loudnorm=I=-14:TP=-1:LRA=11', '-c:a', 'aac', '-b:a', S.audio + 'k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart'];
+    ...loud, '-c:a', 'aac', '-b:a', S.audio + 'k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart'];
   if (S.max && p.dur > S.max) { args.push('-t', String(S.max)); console.log(`${k}: the film is ${p.dur.toFixed(0)} s, cut to the ${S.max} s limit. Better: make a shorter edit.`); }
   args.push(out);
   const r = spawnSync('ffmpeg', args, { encoding: 'utf8', cwd: dir || process.cwd() });
