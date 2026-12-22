@@ -1473,6 +1473,7 @@ window.sig=()=>{const d=x.getImageData(0,0,320,180).data;let h=0,l=0;for(let i=0
   run('clips: a stream clip stacks the face camera over the game; a box outside the picture is refused', /clips self-test: (ok|skipped)/, S('clips.mjs'), 'test');
   run('rights: a script line with a health claim, promised money, a danger to copy or a proof word is named with its line; a line kept with a reason passes', /rights self-test: ok/, S('rights.mjs'), 'test');
   { // the level command on real files: the example passes; the same level with a 0.6 m door is refused by name
+    const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
     const LD = path.join(root, 'level check'); fs.mkdirSync(LD, { recursive: true });
     const lv = (...x) => spawnSync(process.execPath, [S('play.mjs'), 'level', ...x], { encoding: 'utf8', cwd: root }), ex = lv('example'), good = path.join(LD, 'level.json'), narrow = path.join(LD, 'narrow.json');
     fs.writeFileSync(good, ex.stdout); let g = { status: 1, stdout: '' }, b = g;
