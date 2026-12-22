@@ -2,6 +2,10 @@
 
 From a frame-by-frame study of 19 Ricks Clips Shorts (about 33,000 frames), shared as the free Ricks Clips style kit by @caesarscales (MIT). These are our own words; the numbers are theirs. The style: 2D characters acting in a detailed inked 3D world, filmed as one continuous camera flight and narrated.
 
+<!-- contents -->
+**Contents:** The targets (3 in 4 of the studied videos reach them) · Seven motion layers: stack at least four in every shot, always A or D, plus F and G · Camera · Faults the kit paid for once · Story and look · The first frame: the hook is already happening · Hook lines and the story skeleton · Sets that look expensive · Sound: blended under a voice, lifted without one
+<!-- /contents -->
+
 ## The targets (3 in 4 of the studied videos reach them)
 
 | Measure | Target |
@@ -13,8 +17,11 @@ From a frame-by-frame study of 19 Ricks Clips Shorts (about 33,000 frames), shar
 | New composition | at least every 2.2 s, made by camera moves, not cuts |
 | Hard cuts | 2 or fewer, each on a word |
 | Narration | about 3.7 words a second, no pause longer than 0.5 s |
+| Camera moving (advice) | 83 % of frames or more: the middle of the 19 videos was 83.5 % |
+| Something new starting (advice) | 1.2 times a second or more: a gesture, an entrance, an effect, a prop |
+| Camera rolling, pulling back (advice) | 25 % and 14 % of frames or more |
 
-`node scripts/flight.mjs film.mp4` measures all of these on a preview, before the full render. When it fails, add story actions, people reacting, background life and foreground objects for the camera to glide past. Moving the camera more is not the fix. Our measurement uses block matching in JavaScript, not the study's optical flow, so treat a NEAR as a borderline. For reference, our approved Odyssey Short scored 28 % dead frames and a new composition every 2.8 s. It is a slower inked explainer, so this bar is for the continuous-flight style, not every film.
+`node scripts/flight.mjs film.mp4` measures all of these on a preview, before the full render. When it fails, add story actions, people reacting, background life and foreground objects for the camera to glide past. Moving the camera more is not the fix. The advice lines never fail a film; they say why a pass still feels locked off (a camera that parks, a tilt that never changes, no reveals) or thin (nothing new starting). Our measurement uses block matching in JavaScript, not the study's optical flow, so treat a NEAR as a borderline. For reference, our approved Odyssey Short scored 28 % dead frames and a new composition every 2.8 s. It is a slower inked explainer, so this bar is for the continuous-flight style, not every film.
 
 ## Seven motion layers: stack at least four in every shot, always A or D, plus F and G
 
@@ -25,6 +32,19 @@ There is no motion pulsed on syllables. The world moves all the time, and the ac
 ## Camera
 
 The camera never parks. A fast eased move of 0.3 to 0.6 s brings in each picture, then it drifts slowly with 1 to 3 degrees of roll. Transitions are moves: a moving dissolve of 6 to 10 frames with both shots moving the same way, a pull-back from a macro detail, a tilt up to the face, following the object, an orbit, a foreground wipe, pushing through a door or into an object, a look-through (mirror or porthole), a speed whip, or an X-ray dive into the mechanism. Alternate scale (macro, wide, face) and never put two medium shots in a row. Heads are small, about 7 % of the frame width; save close-ups for reactions.
+
+## Faults the kit paid for once
+
+Each of these reached a finished render in the kit's own films before it was caught. Check them on the storyboard and the preview, not after the full render.
+
+- **The camera stays inside the set.** A camera fitted to "show everyone" can back through a wall or rise through a ceiling. Clamp every camera key inside the walls and the ceiling, and look at every key before rendering.
+- **Movement in fine steps.** A blend between two poses stepped in tenths shows as ten jumps. Step no coarser than 0.02 (fifty steps), and pass a small moving preview of the whole film through `flight.mjs` before the full render.
+- **A still from the middle of every shot.** One sheet of them finds the empty set, the cropped face, the frame that shows only a hat (the camera is looking too high) and the over-zoom. 9:16 pushes people out of frame: keep a pair within about 0.5 to 0.7 m of each other.
+- **Never a frame of body parts alone.** A reveal starts on a named story object (the holster, the ticket), with a face or its surroundings still in frame, never on feet or a torso.
+- **Only the cast is flat.** Coins, paper, smoke, sparks, flies, lamps and signs are real objects with the same ink line. A flat sticker for an effect reads as cheap beside a 3D set.
+- **Small automatic motion is not acting.** Nods on the beat, hops of a few centimetres and swapped hand poses are invisible at phone size. The fix is a story action, someone reacting and background life.
+- **Sign text fits its board.** Size the words to the board, and read every sign in the mid-shot stills.
+- **Every set gets its own detail pass.** Many sets built in one go and shipped after one round of stills was the biggest drop in quality. Compare each set with the list under "Sets that look expensive" on its own.
 
 ## Story and look
 

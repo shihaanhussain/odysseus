@@ -5,6 +5,7 @@
 // node scripts/rigcheck.mjs swap a.json b.json
 // node scripts/rigcheck.mjs brief brief.json
 // node scripts/rigcheck.mjs story story.md
+// node scripts/rigcheck.mjs chain script.txt [--seconds 60]
 // Pre-render and contact checks taken as measurements, not as a second engine:
 //   FEET    a planted foot stays on its spot ON THE GROUND: slip under 2 px on screen. While the camera moves the ground crosses
 //           the screen, so each contact gives heel and toe AND where their two ground spots are on screen that frame
@@ -18,6 +19,9 @@
 //   SWAP    same scene, new character: feet land on the same spots (same contacts, under 2 px; the new character may have a new name)
 //   BRIEF   hardest shot: start, follow, where the camera is on each key word (in time order), end frame, one visible test
 //   STORY   optional eight-beat comedy shape: eight numbered beats in order, "wait, what?" on beat 7, beat 8 calls back beat 1
+//   CHAIN   optional second-person chain story ("If you ..."): opens on "If", says "you", one turn (so, but, then, now, until ...) for every
+//           60 words, no sentence over 12 words, a closing sentence of five words or fewer that asks for nothing; with --seconds, a pace between 3.8 and 4.2 words a second.
+//           Numbers from a study of two diorama story reels (guides/style-kits.md); ideas only, this check is new code.
 // pathcheck.mjs and motioncheck.mjs still own the finished picture. This script owns the rig and the path.
 // Exit 2 when a check fails. Practices from nocodehack/animation-engine (Apache-2.0); this file is new code.
 import fs from 'node:fs';
@@ -228,10 +232,34 @@ function storyOf(text) {
   return { ok, lines: [ok ? `STORY PASS  eight beats in order, "wait, what?" on beat 7, beat 8 calls back "${back}". Not judged: whether each beat does its job (${BEATS.slice(0, 6).join('; ')})` : 'STORY FAIL  ' + faults.join('; ')] };
 }
 
+// The chain story: only what can be counted. A turn is a sentence that starts on a word that hands the story on.
+const TURNS = /^(so|but|then|now|until|except|meanwhile|which means|and that is how|the problem is|by morning|so the next day)\b/i;
+function chainOf(text, seconds) {
+  const sentences = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?]["')\]]?)\s+/).filter(x => /[a-z]/i.test(x));
+  const count = x => (x.match(/[A-Za-z0-9][A-Za-z0-9'’-]*/g) || []).length;
+  const words = count(text), faults = [];
+  if (!sentences.length) return { ok: false, lines: ['CHAIN FAIL  no sentences found'] };
+  if (!/^["'“]?if\b/i.test(sentences[0])) faults.push(`it does not open on "If ...": the first line is "${sentences[0].slice(0, 60)}"`);
+  const you = (text.match(/\byou(r|rs)?\b/gi) || []).length;
+  if (you < 2) faults.push('it does not say "you": the viewer is the one who acts in this shape');
+  const turns = sentences.filter(x => TURNS.test(x.replace(/^["'“]/, ''))).length, need = Math.max(1, Math.floor(words / 60));
+  if (turns < need) faults.push(`${turns} turn${turns === 1 ? '' : 's'} for ${words} words (it needs ${need}): a turn is a sentence that starts with so, but, then, now, until, except, meanwhile`);
+  const long = sentences.filter(x => count(x) > 12);
+  if (long.length) faults.push(`${long.length} sentence${long.length === 1 ? ' runs' : 's run'} past 12 words; break at "but" or "so": "${long[0].slice(0, 70)}"`);
+  const last = sentences[sentences.length - 1];
+  if (count(last) >= 6) faults.push(`the last line is ${count(last)} words (under six lands it): "${last.slice(0, 70)}"`);
+  if (/\b(follow|subscribe|like and|share this|link in|comment below)\b/i.test(sentences.slice(-2).join(' '))) faults.push('the ending asks for something (a follow, a like, a link): end on the story');
+  const pace = seconds > 0 ? words / seconds : 0;
+  if (seconds > 0 && (pace < 3.8 || pace > 4.2)) faults.push(`${words} words in ${seconds} s is ${pace.toFixed(1)} words a second (this shape runs between 3.8 and 4.2: about ${Math.round(seconds * 4)} words)`);
+  const ok = !faults.length;
+  return { ok, lines: [ok ? `CHAIN PASS  ${words} words${seconds > 0 ? ` at ${pace.toFixed(1)} a second` : ` (about ${Math.round(words / 4)} s at 4 words a second)`}, ${turns} turns, last line "${last}". Not judged: whether each turn causes the next, the tense, and whether every line can be shown.` : 'CHAIN FAIL  ' + faults.join('; ')] };
+}
+
 function runFile(kind, file, file2) {
   if (!file || !fs.existsSync(file)) { console.error('usage: node scripts/rigcheck.mjs ' + kind + ' <file>'); process.exit(1); }
   let r;
   if (kind === 'story') r = storyOf(fs.readFileSync(file, 'utf8'));
+  else if (kind === 'chain') { const i = argv.indexOf('--seconds'); r = chainOf(fs.readFileSync(file, 'utf8'), i > 0 ? +argv[i + 1] : 0); }
   else if (kind === 'swap') {
     if (!file2 || !fs.existsSync(file2)) { console.error('usage: node scripts/rigcheck.mjs swap a.json b.json'); process.exit(1); }
     r = swapOf(readJson(file), readJson(file2));
@@ -374,15 +402,30 @@ function selfTest() {
     want('story: a last line that calls nothing back fails', 2, /STORY FAIL.*call/, 'story', w('story-nocall.md', md(story.map((s, i) => i === 7 ? 'Everyone goes home for some lunch.' : s))));
     want('story: a beat of two words fails', 2, /STORY FAIL.*beat 5 is under four words/, 'story', w('story-short.md', md(story.map((s, i) => i === 4 ? 'It escalates.' : s))));
     want('story: beats numbered out of order fail', 2, /STORY FAIL.*order/, 'story', w('story-order.md', md(story).replace('3. ', '9. ')));
+
+    // ---- CHAIN ---- (the second-person "If you..." chain story: 60 words, so one turn is asked; this one has five)
+    const chain = ['If you lend thirty thumb-high people one ladder, who climbs first?', 'You lean it on the bookcase.', 'So they climb it, two at a time.',
+      'But a ladder needs a list, and a list needs a keeper.', 'Then the keeper trades rungs for buttons.', 'Now you own a button bank and an empty floor.', 'Until one of them saws the ladder in two.', 'Two short ladders. Still no shelf.'];
+    const ch = l => l.join('\n') + '\n';
+    want('chain: an "If you" chain with turns and a short last line passes', 0, /CHAIN PASS.*5 turns.*Still no shelf/, 'chain', w('chain-ok.txt', ch(chain)));
+    want('chain: the PASS line says what was not judged', 0, /Not judged/, 'chain', w('chain-ok2.txt', ch(chain)));
+    want('chain: at 4 words a second the length passes', 0, /CHAIN PASS/, 'chain', w('chain-ok3.txt', ch(chain)), '--seconds', '17');
+    want('chain: a script that opens with a greeting fails', 2, /CHAIN FAIL.*open/, 'chain', w('chain-hi.txt', ch(['Hey guys, today we look at ladders.', ...chain.slice(1)])));
+    want('chain: a list of facts with no turn fails', 2, /CHAIN FAIL.*turn/, 'chain', w('chain-flat.txt', ch(['If you lend thirty thumb-high people one ladder, who climbs first?', 'You lean it on the bookcase.', 'The ladder is green.', 'The people are small.', 'The bookcase is tall.', 'You watch.'])));
+    want('chain: a long last line fails', 2, /CHAIN FAIL.*last line/, 'chain', w('chain-end.txt', ch([...chain.slice(0, 7), 'And in the end you learn that nobody on the floor ever reaches the shelf.'])));
+    want('chain: an ending that asks for a follow fails', 2, /CHAIN FAIL.*ask/, 'chain', w('chain-cta.txt', ch([...chain.slice(0, 7), 'Follow for more.'])));
+    want('chain: a sentence of twenty words fails, and is quoted', 2, /CHAIN FAIL.*12 words.*"So they climb/, 'chain', w('chain-long.txt', ch(chain.map((x, i) => i === 2 ? 'So they climb it two at a time and argue about who was first and who pushed in near the bottom rung.' : x))));
+    want('chain: far too many words for the length fails', 2, /CHAIN FAIL.*words a second/, 'chain', w('chain-fast.txt', ch(chain)), '--seconds', '8');
+    want('chain: a script that never says you fails', 2, /CHAIN FAIL.*"you"/, 'chain', w('chain-they.txt', ch(chain.map(x => x.replace(/\bYou\b/g, 'They').replace(/\byou\b/g, 'they')))));
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
   if (bad.length) { console.log(`rigcheck self-test: FAILED (${bad.length} of ${count})\n` + bad.join('\n')); process.exit(2); }
-  console.log(`rigcheck self-test: ok (${count} cases: planted foot slip, foot under a panning camera, walk, camera jerk, rotation pop, planned shake, stretched head, no band, swap contacts, brief, eight-beat story)`);
+  console.log(`rigcheck self-test: ok (${count} cases: planted foot slip, foot under a panning camera, walk, camera jerk, rotation pop, planned shake, stretched head, no band, swap contacts, brief, eight-beat story, "If you" chain story)`);
   process.exit(0);
 }
 
 const main = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b); } catch { return path.resolve(a) === b; } })(process.argv[1], fileURLToPath(import.meta.url));
 if (main) {
   if (cmd === 'test') selfTest();
-  else if (['feet', 'camera', 'head', 'swap', 'brief', 'story'].includes(cmd)) runFile(cmd, argv[1], argv[2]);
-  else { console.error('usage: node scripts/rigcheck.mjs test|feet|camera|head|swap|brief|story ...'); process.exit(1); }
+  else if (['feet', 'camera', 'head', 'swap', 'brief', 'story', 'chain'].includes(cmd)) runFile(cmd, argv[1], argv[2]);
+  else { console.error('usage: node scripts/rigcheck.mjs test|feet|camera|head|swap|brief|story|chain ...'); process.exit(1); }
 }
