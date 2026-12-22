@@ -6,7 +6,7 @@
 //   node scripts/project.mjs date [folder] --post YYYY-MM-DD|soon --said "the maker's own words"   the post date, only ever the maker's: never set,
 //        assumed or defaulted. With no date, ask once "when do you want to post?" ("as soon as it's good" is the plain answer: --post soon)
 //   node scripts/project.mjs ask                     the same questions (the name 2.39.0 used); --after and --where also work
-//   node scripts/project.mjs road [folder] [--add crew,locations] [--skip screen --why "..."] [--back <stages>]   which stages this project needs
+//   node scripts/project.mjs road [folder] [--add crew,locations] [--skip screen --why "..."] [--back <stages>] [--watchdog every|three]   which stages this project needs, and where the watchdog looks
 //   node scripts/project.mjs status [folder]          every stage: done, started or to do, read from the files
 //   node scripts/project.mjs next [folder]            the next stage, what it needs and the commands
 //   node scripts/project.mjs done <stage> [folder] [--because "..."]   mark a stage done by hand (stages with no file to read: publish, promote, measure;
@@ -29,6 +29,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { refusal as pinRefusal, setPin, skillVersion } from './skillpin.mjs';
 import { choose, rightsLine } from './rights.mjs';
+import { points } from './reviews.mjs';
 import { paidState } from './spend.mjs'; // paid tries with no record, or never judged
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
@@ -132,7 +133,7 @@ function states(d, only) {
 }
 
 // ---- the second brain: picks + results across all the maker's videos
-const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], rights: ['rights.md'], screen: ['screening.md'], money: ['money.md', 'project.json'], archive: ['archive.json'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], finance: ['finance.md'], crew: ['crew.md'], locations: ['locations.md'], schedule: ['schedule.md', 'callsheets/'], deliver: ['deliver.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['project.json'], promote: ['project.json'], measure: ['project.json'] };
+const STAGE_FILES = { purpose: ['brief.md'], idea: ['ideas.txt', 'brief.md'], research: ['facts.md'], plan: ['brief.md', 'budget.txt'], rights: ['rights.md'], screen: ['screening.md'], money: ['money.md'], archive: ['archive.json'], script: ['script.txt'], board: ['board/'], look: ['brief.md'], camera: ['script.txt'], light: ['lights.md'], finance: ['finance.md'], crew: ['crew.md'], locations: ['locations.md'], schedule: ['schedule.md', 'callsheets/'], deliver: ['deliver.md'], make: ['make/', 'shoot.md', 'prompts.md'], edit: ['edit/'], sound: ['sound/'], finish: ['out/'], package: ['out/'], publish: ['out/', 'rights.md'], promote: ['out/'], measure: [] }; // never project.json: every gate writes it, so a yes on it could not hold
 const PICK_STAGE = { look: 'look', director: 'plan', hook: 'script', title: 'package', thumb: 'package', music: 'sound', voice: 'sound', length: 'plan', for: 'purpose' };
 const METRICS = ['views', 'ctr', 'retention', 'earned'];
 const band = n => !n ? '' : n <= 30 ? 'up to 30 s' : n <= 60 ? '31-60 s' : n <= 180 ? '1-3 min' : n <= 600 ? '3-10 min' : 'over 10 min';
@@ -334,7 +335,8 @@ if (cmd === 'road') {
   if (list(o.skip).length && !why) { console.error('Say why, in the maker\'s words: --why "faceless video, no actors"'); process.exit(1); }
   p.extras = [...new Set([...(p.extras || []), ...list(o.add).filter(k => EXTRA.includes(k))])].filter(k => !list(o.back).includes(k));
   p.skip = { ...(p.skip || {}) }; for (const k of list(o.skip)) p.skip[k] = why; for (const k of list(o.back)) delete p.skip[k];
-  if (o.add || o.skip || o.back) fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
+  if (o.watchdog !== undefined) { if (!['every', 'three'].includes(o.watchdog)) { console.error('The watchdog\'s own look: --watchdog three (Stop 1, the cut and the finish, the usual way) or --watchdog every (every stage).'); process.exit(1); } if (o.watchdog === 'every') p.reviews = 'every'; else delete p.reviews; }
+  if (o.add || o.skip || o.back || o.watchdog) fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   // a hint only: the agent decides from what the maker said; the maker sees the road at Stop 1
   const said = [read(d, 'brief.md'), JSON.stringify(p.answers || {}), p.title, p.edge || ''].join(' ').toLowerCase(), hint = [];
   if (/actor|cast|crew|on set|location|film(ing)? (it|real|people)|shoot(ing)? (day|real)|short film|feature|interview(s|ing)? people/.test(said)) hint.push('crew, locations, schedule: real people are filmed');
@@ -342,6 +344,7 @@ if (cmd === 'road') {
   if (/festival|cinema|theat|distribut|press|buyer|premiere/.test(said)) hint.push('deliver: cinemas, festivals or press');
   console.log(`Road for "${p.title}": ${road(d).join(' > ')}`);
   const sk = Object.entries(p.skip || {}).filter(([k]) => !ALWAYS.includes(k)); if (sk.length) console.log('Skipped: ' + sk.map(([k, w]) => `${k} (${w})`).join('; '));
+  console.log(`The watchdog runs every stage's checks; its own look comes at ${p.reviews === 'every' ? 'every stage' : points(road(d)).join(', ')}. (Change it: --watchdog every, or three)`);
   const off = EXTRA.filter(k => !(p.extras || []).includes(k)); if (off.length) console.log(`Off (film-set stages): ${off.join(', ')}`);
   if (hint.length && !(o.add || o.skip || o.back)) console.log('The brief mentions: ' + hint.join('; ') + `.\nAdd what fits: ${S('project.mjs')} road ${rel(d)} --add crew,locations,schedule`);
   console.log(`Change it: --add <stages> (film-set stages), --skip <stages> --why "reason", --back <stages> (undo either). The maker sees this road at Stop 1.`);

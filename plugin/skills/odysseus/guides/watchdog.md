@@ -2,11 +2,21 @@
 
 The watchdog is the studio executive nothing gets past. Twenty-six agents make the film; the watchdog approves it, stage by stage, before the maker sees any of it. Built on 2026-12-08, after a long form shipped with frame skips and a strobe that one frame-by-frame audit would have caught, and after the maker waited eight hours for a render of a broken edit.
 
+## Three looks, and nothing reviewed twice
+
+The scripts check every hand-in of every stage. The watchdog's own look, a chat that opens every file and costs tokens, comes at three points: **light** (Stop 1), **edit** (the cut) and **finish**. Each look covers every stage handed in since the last one: the review lists them with their hard questions, and the yes is refused until the notes have a line for each (`script: ...`). A fault in one of them goes back to that stage. After the finish the same film is not looked at again: package and publish run their checks, and a new flag or a missing tool there still asks for a look.
+
+- **Results are kept by hash** in `watchdog/results/`: the exact files the stage rests on and the exact checks that made the result. The same files and checks again: "Not reviewed again", with the result that stands. The critic's signed yes is kept the same way.
+- **One changed byte, or a changed check, is reviewed again in full.** A result file edited by hand is refused by name and not used.
+- **Sent back means changed.** The version that was sent back is not taken in again until something changed, or the maker decides (`oversee.mjs decide`).
+- **To read it again anyway:** `watchdog.mjs review <stage> <folder> --again`. A look at every stage: `project.mjs road <folder> --watchdog every` (back with `--watchdog three`), or `agents.mjs go <folder> --every`.
+- **See them:** `reviews.mjs list <folder>`.
+
 ## The loop, every stage on the road
 
 1. An agent hands its stage in: `agents.mjs gate <stage> <folder>`.
 2. The hand-in goes to the watchdog, never to the maker. `watchdog.mjs review <stage>` runs that stage's checks again (the watchdog takes nothing on trust), and for a cut or an export opens the cinema: `framegate.mjs audit` on every frame, `frames.mjs --sheet` with every flagged frame beside its neighbours, `review.mjs` for black and held frames, and the handover check. Anything refused by a check goes straight back to the agent.
-3. The checks pass: now the executive's own look. The watchdog opens every file, watches the whole cut at normal speed, muted, and at publishing speed, and answers the hard questions in `watchdog/<stage>.md` (one line each). Notes a fixer can act on: timecode, what is wrong, what fixed looks like.
+3. The checks pass: at one of the three points, now the executive's own look (any other stage waits for the next one). The watchdog opens every file, watches the whole cut at normal speed, muted, and at publishing speed, and answers the hard questions in `watchdog/<stage>.md` (one line each). Notes a fixer can act on: timecode, what is wrong, what fixed looks like.
 4. The verdict: `watchdog.mjs verdict <stage> --approve` (pristine, nothing to apologise for) or `--back "notes"` (it returns to the agent, and comes back to the watchdog after the fix). An approval needs notes; a verdict on files that changed since the review is refused.
 5. Only after the watchdog's yes does the stage count as handed in, reach the maker's stop, or let the next agent start. `agents.mjs gate <stage> --approve` (the maker's yes) is refused without it.
 

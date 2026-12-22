@@ -363,7 +363,10 @@ node scripts/agents.mjs brief script <folder>     # the full task for the writer
 node scripts/agents.mjs gate script <folder>      # what was handed in and whether the check passes
 node scripts/agents.mjs gate script <folder> --approve
 node scripts/agents.mjs gate script <folder> --redo "the hook is too slow"   # the note goes into the next brief
+node scripts/reviews.mjs changed <folder>         # what changed since each stage was approved, and what re-opens for it
 ```
+
+**Only what changed re-opens.** Each approved stage remembers the files it rests on, by their content. `agents.mjs go` re-opens a stage only when one of them changed and says why: one new source re-opens research and the script that is checked against it; the board, the film and the publish yes stay. `--redo` takes back that one stage, and the same version is not taken in again; what rests on it re-opens when the new version changes it. A file nobody has a rule for re-opens everything, so keep scratch files outside the project folder. `reviews.mjs touches <folder> line:4` (or `shot:2`, or `file:sound/voice.wav`) says what a change would reach.
 
 In Claude Code the plugin ships one subagent per stage, named after the stage, that runs its brief and stops at its gate. In any other assistant, paste the brief to a helper or follow it yourself. A brief for a stage whose earlier gate is not approved is refused, so no agent runs ahead of the maker. No agent spends credits or money without the maker's yes on the amount, and the maker presses publish.
 

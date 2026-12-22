@@ -7,6 +7,7 @@
 //   node scripts/critic.mjs run <stage> <folder> [--with codex|claude] [--model <name>]
 //       runs the brief through another model non-interactively (codex exec with the sheets as images, or claude -p reading them),
 //       writes its review into watchdog/<stage>-second.md with its SECOND VERDICT and a Signed line. Exit 2 when it disagrees.
+//       (brief and run: a film, words and brief already read by a critic who agreed are not read again; --again reads them anyway)
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
@@ -16,6 +17,7 @@ import { spawnArgsSync } from './spawnargs.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { criticStands, criticKeep, when } from './reviews.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2), o = {}, pos = [];
@@ -54,6 +56,9 @@ function brief() {
   return { sh, cinema: fs.existsSync(cinema) ? cinema : null, script: fs.existsSync(script) ? script : null };
 }
 
+// the same film, the same words and the same brief were already read by a signed critic who agreed: that opinion stands, and no model is called
+if (['brief', 'run'].includes(cmd) && !o.again) { const { r, refused } = criticStands(d, film); refused.forEach(l => console.log(l));
+  if (r) { if (!/^SECOND VERDICT: agree/m.test(fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '')) fs.writeFileSync(sf, r.text); console.log(`Not read again: ${r.film.file} is unchanged (sha256 ${r.film.sha256.slice(0, 12)}), and so are its words and this brief. The critic's verdict of ${when(r.made)} stands: SECOND VERDICT: agree. No model was called.`); process.exit(0); } }
 if (cmd === 'brief') { const b = brief(); console.log(`Critic's brief written: ${sf}${b.sh ? '\nFrame sheet: ' + b.sh : ''}\nGive it to a reviewer who has seen nothing else, or run it through another model: node scripts/critic.mjs run ${k} ${d} --with codex`); process.exit(0); }
 
 if (cmd === 'run') {
@@ -83,7 +88,7 @@ if (cmd === 'run') {
   if (!m) { fs.appendFileSync(sf, `\n## What ${who} wrote (no verdict line, so nothing is signed)\n${out.trim()}\n`); console.error(`${who} gave no SECOND VERDICT line; its text is saved in ${sf}. Run again, or have a person give the verdict.`); process.exit(1); }
   const review = out.trim().replace(/^\s*SECOND VERDICT:.*$/gim, '').replace(/^\s*Signed:.*$/gim, '').trim();
   const page = fs.readFileSync(sf, 'utf8').replace(/## Notes[\s\S]*$/, `## Notes\n\n${review}\n\nSECOND VERDICT: ${m[1].toLowerCase()}\nSigned: ${who} (critic.mjs run, ${new Date().toISOString().slice(0, 16).replace('T', ' ')})\n`);
-  fs.writeFileSync(sf, page);
+  fs.writeFileSync(sf, page); if (film && m[1].toLowerCase() === 'agree') criticKeep(d, film, page, false);
   console.log(`The critic (${who}) says: SECOND VERDICT: ${m[1].toLowerCase()}. Review in ${sf}.`);
   process.exit(m[1].toLowerCase() === 'agree' ? 0 : 2);
 }

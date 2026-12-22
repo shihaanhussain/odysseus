@@ -79,7 +79,7 @@ Odysseus has two modes (SKILL.md, "Routes by job"). The question is decided at t
 
 **Light mode** ("quick", "free", "just make it", a first-time maker's first video). The whole crew is on sabbatical except the skeleton crew: the roles marked `light: true` in departments.json, which are the department heads themselves (one per stage) and, on the watchdog's side, the executive and the sin counter. There is no road and no stage sheet: `light.mjs` makes the film in one pass, and the sin counter still watches the delivered file every frame (`framegate.mjs audit`, `frames.mjs`, `cues.mjs`). A skip or a flash is refused even in light mode; everything else is reported for the maker to see, with the offer of full mode.
 
-**Full mode** (every other job: a named audience, money, actors, a character, a series, a client, a long form, or the words "best quality", "no errors", "film"). Everyone is present and caffeinated: every role of every department on the road, the sheets filled, the watchdog reviewing every hand-in with every check, the cinema on every cut and export, the second opinion on the cut, the finish and the package, the continuity ledger, the dailies, the cold read, the line direction, the render estimate, the build records.
+**Full mode** (every other job: a named audience, money, actors, a character, a series, a client, a long form, or the words "best quality", "no errors", "film"). Everyone is present and caffeinated: every role of every department on the road, the sheets filled, the watchdog's checks on every hand-in and its own look at Stop 1, the cut and the finish, the cinema on every cut and export, the second opinion on the cut, the finish and the package, the continuity ledger, the dailies, the cold read, the line direction, the render estimate, the build records.
 
 Which mode, decided without a pop-up when the words say it:
 
@@ -87,7 +87,7 @@ Which mode, decided without a pop-up when the words say it:
 |---|---|
 | "quick", "free", "rough", "draft", "just make it", "light mode", a first video from a first-time maker | light |
 | a client, money in or out, real people filmed, a face or character that must stay the same, a series, a long form, "best", "no errors", "film quality", "full mode" | full |
-| nothing that says either | ask once, as the first question of the intake: "Light (free, minutes, one pass, the sin counter on the final file) or full (every department, every check, the watchdog on every stage)?" A maker who says nothing about speed gets full. |
+| nothing that says either | ask once, as the first question of the intake: "Light (free, minutes, one pass, the sin counter on the final file) or full (every department, every check, the watchdog on every part)?" A maker who says nothing about speed gets full. |
 
 The rules that never bend in either mode: the frame audit on the delivered file, the price before every spend, the maker posts, nothing fabricated.
 

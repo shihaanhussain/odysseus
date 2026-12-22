@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The watchdog looks three times, not twenty.** Its checks still run on every stage; its own look comes at Stop 1, the cut and the finish. Results are kept by the hash of the files and of the checks (`reviews.mjs`, `watchdog/results/`), so an unchanged film is never reviewed twice and a changed byte always is.
+- **Only what changed re-opens.** `touches.js` says what a line, a shot or a file touches; `agents.mjs go` re-opens those stages and names what it kept. `--redo` takes back one stage and no longer lets the same version through, and publish keeps its yes.
+
 ## 3.131.0
 
 - **Inked stop motion** adds a hand-inked courier, a two-pose [motion sample](docs/films/inked-stop-motion.mp4) and a guide to swapping drawings while the camera and effects glide.

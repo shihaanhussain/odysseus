@@ -4,6 +4,8 @@
 //   node scripts/watchdog.mjs review <stage> <folder>              the mechanical part: every check that stage must pass, run again
 //       by the watchdog itself, plus the cinema for a cut or an export (every frame, flags on a sheet). Writes watchdog/<stage>.md
 //       with the results, the hard questions, and a VERDICT: pending line for the executive's notes. Exit 2 = refused already.
+//       An unchanged stage with unchanged checks is not reviewed again: the kept result stands (reviews.mjs, watchdog/results/).
+//       Its own look comes at three points, light (Stop 1), edit (the cut) and finish, and covers every stage handed in since.
 //   node scripts/watchdog.mjs verdict <stage> <folder> --approve           the watchdog's yes (only on a clean, fresh review)
 //       --force --because "..." skips the notes, flags, UNCHECKED and second-opinion stops; the reason is logged (watchdog/overrides.md)
 //   node scripts/watchdog.mjs verdict <stage> <folder> --back "notes"      sent back to that stage's agent with the notes
@@ -15,6 +17,7 @@
 // and feeds Megamind: the yes commits the stage's tray into memory (guides/megamind.md).
 // A cut or an export also needs the second opinion (watchdog/<stage>-second.md: SECOND VERDICT: agree, signed, quoting a timestamp or a line).
 import { sentBack } from './oversee.mjs';
+import * as R from './reviews.mjs'; // the kept results, by the hash of the files and of the checks
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,7 +74,8 @@ export const QUESTIONS = {
 };
 
 function review(k, dir) {
-  const d = find(dir), st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), stage = st.stage || {}, L = [], bad = [], ran = [], toName = [], unchecked = [];
+  const d = find(dir); known(k, d);
+  const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), stage = st.stage || {}, L = [], bad = [], ran = [], toName = [], unchecked = [];
   // a check whose tool is missing or offline did not pass: it goes on the UNCHECKED list, and the verdict waits for a notes line naming it
   const notRun = (key, why) => { ran.push(`${key}: NOT RUN, ${why}`); unchecked.push(`${key}: ${why}`); };
   if (!st.road || !st.road.includes(k)) { console.log(`${k} is not on this project's road: nothing for the watchdog here.`); process.exit(0); }
@@ -83,6 +87,7 @@ function review(k, dir) {
   const wd = path.join(d, 'watchdog'); fs.mkdirSync(wd, { recursive: true });
   const film = k === 'edit' ? newest(d, 'edit', VIDEO) : ['finish', 'package', 'publish', 'deliver'].includes(k) ? newest(d, 'out', VIDEO) : k === 'make' ? null : null;
   if (['edit', 'finish', 'package', 'publish'].includes(k) && !film) bad.push(`no video file in ${k === 'edit' ? 'edit/' : 'out/'} to watch`);
+  const filmBefore = film ? R.fileSha(film) : '';
   if (film) {
     const sheet = path.join(wd, `${k}-cinema.jpg`);
     const fa = run('framegate.mjs', ['audit', film]); say('frame audit, every frame (framegate.mjs audit)', fa);
@@ -99,7 +104,7 @@ function review(k, dir) {
     if (k !== 'edit' || fs.existsSync(path.join(d, 'sound'))) { const cu = run('cues.mjs', [film, ...(musicLed(d) ? ['--music-led'] : [])]); if (!/no sound track/.test(cu.stdout) || k !== 'edit') say('sound on the cuts (cues.mjs)', cu); L.push((cu.stdout.match(/^Sound cues:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); }
   }
   // the second opinion: a cut or an export is also watched blind by a second reviewer (another model, another person) before the yes
-  if (['edit', 'finish', 'package'].includes(k)) { const sf = path.join(wd, `${k}-second.md`); if (!fs.existsSync(sf) || /SECOND VERDICT: pending/.test(fs.readFileSync(sf, 'utf8'))) second(k, d); ran.push(`second opinion: ${fs.existsSync(sf) && /SECOND VERDICT: (agree|disagree)/.test(fs.readFileSync(sf, 'utf8')) ? 'in' : 'waiting (watchdog/' + k + '-second.md)'}`); }
+  if (['edit', 'finish', 'package'].includes(k)) { const sf = path.join(wd, `${k}-second.md`), kc = R.criticStands(d, film); kc.refused.forEach(l => console.log(l)); if (kc.r) { if (!/SECOND VERDICT: agree/.test(fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '')) fs.writeFileSync(sf, kc.r.text); } else if (!fs.existsSync(sf) || /SECOND VERDICT: pending/.test(fs.readFileSync(sf, 'utf8'))) second(k, d); ran.push(`second opinion: ${kc.r ? `the critic's yes of ${R.when(kc.r.made)} on this exact film stands (${kc.r.film.file} sha256 ${kc.r.film.sha256.slice(0, 12)})` : fs.existsSync(sf) && /SECOND VERDICT: (agree|disagree)/.test(fs.readFileSync(sf, 'utf8')) ? 'in' : 'waiting (watchdog/' + k + '-second.md)'}`); }
   // the department sheet: every role in this stage's department did its duty or was marked not needed (agents.mjs department)
   { const ds = path.join(d, 'departments', k + '.md'); if (!fs.existsSync(ds)) bad.push(`no department sheet: node scripts/agents.mjs department ${k} ${d}, then fill every Done line`); else {
       // a Done line is evidence or a reason: a file, a number or a timecode, or "not needed: why". "checked" or "ok" alone is a rubber stamp
@@ -174,9 +179,19 @@ if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)
     for (const l of pr.bad) B.fault(db, { project: pn, stage: k, text: l, check: 'promise check', rel: 'sent_back', type: 'promise', source: 'watchdog.mjs review' });
     for (const l of bad.filter(x => !pr.bad.includes(x))) B.trayAdd(db, pn, k, { t: 'fault', text: l, check: (l.match(/\(([\w-]+\.mjs[^)]*)\)/) || [, 'watchdog.mjs review'])[1], src: 'watchdog.mjs review' });
     for (const r of ran) { const c = (r.match(/\(([\w-]+\.mjs[^)]*)\)/) || [])[1]; if (c) B.trayAdd(db, pn, k, { t: 'used', kind: 'check', key: c, src: 'watchdog.mjs review' }); } });
-  // 3. write the review page
+  // 3. what this review stands on, and whether its own look comes now or at the next of the three points (reviews.mjs)
+  const V = R.survey(d), filmIs = film ? { file: path.relative(d, film).split(path.sep).join('/'), sha256: R.fileSha(film) } : null, p0 = o.every ? { ...pj(d), reviews: 'every' } : pj(d);
+  if (film && filmIs.sha256 !== filmBefore) bad.push(`${filmIs.file} changed while it was being reviewed: wait until its export is finished, then hand it in again`);
+  if (p0.reviews !== 'every' && R.points(st.road).includes(k)) { const lost = st.road.filter(x => KEYS().indexOf(x) < KEYS().indexOf(k) && (p0.watchdog || {})[x]?.verdict === 'held' && !['held', 'approved'].includes(R.find(d, x, V).r?.verdict)); if (lost.length) bad.push(`${lost.join(', ')} changed, or a check did, since ${lost.length > 1 ? 'they were' : 'it was'} handed in: run agents.mjs go first, so this look covers what is there now`); }
+  const at = R.lookAt(k, p0, st.road), names = [...new Set(unchecked.map(x => x.split(':')[0]))], times = toName.map(x => +(x.match(/([\d.]+) s/) || [])[1]).filter(x => !isNaN(x));
+  // after the last point the same film's flags and missing tools are already answered; anything new needs its own look, and a package its critic
+  const told = at || !(names.length + times.length) ? null : ['finish', 'package'].flatMap(x => R.results(d, x).ok).find(r => film && r.verdict === 'approved' && r.film?.sha256 === filmIs.sha256 && names.every(n => r.unchecked.includes(n)) && times.every(t => r.toName.includes(t)));
+  const now0 = !bad.length && (at === k || (!at && ((names.length + times.length > 0 && !told) || (k === 'package' && !R.criticStands(d, film, V).r?.quoted)))), verdict = bad.length ? 'refused' : now0 ? 'pending' : 'held';
+  const also = verdict === 'pending' ? covers(d, k, p0, st.road, V) : [];
+  for (const x of also) { for (const n of x.r.unchecked) if (!names.includes(n)) { names.push(n); unchecked.push(`${n}: did not run at ${x.k}`); } }
+  // 4. write the review page
   const fresh = latestChange(d, stage.files || []), now = Date.now();
-  const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), ...(toName.length ? ['', '## Frames to account for (each timecode named in the notes as meant, with why, or it is refused)', ...toName.map(x => '- ' + x)] : []), ...(unchecked.length ? ['', '## UNCHECKED (a check that did not run is not a pass: install the tool and review again, or write a notes line "<tool> not run: <why>" in the maker\'s words)', ...unchecked.map(x => '- ' + x)] : []), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : 'pending'}`, ''];
+  const page = [`# Watchdog review: ${k}`, '', `Reviewed: ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')}`, `Hand-in: ${(stage.files || []).join(', ') || '(no files)'}`, '', '## Checks the watchdog ran', ...ran.map(x => '- ' + x), ...(L.filter(Boolean).length ? ['', ...L.filter(Boolean)] : []), '', '## Refused', ...(bad.length ? bad.map(x => '- ' + x) : ['- nothing: every check passed']), ...(toName.length ? ['', '## Frames to account for (each timecode named in the notes as meant, with why, or it is refused)', ...toName.map(x => '- ' + x)] : []), ...(unchecked.length ? ['', '## UNCHECKED (a check that did not run is not a pass: install the tool and review again, or write a notes line "<tool> not run: <why>" in the maker\'s words)', ...unchecked.map(x => '- ' + x)] : []), '', '## The hard questions (answer each in one line in your notes)', ...(QUESTIONS[k] || ['Is this the best this stage can be, and what would a stranger say is wrong with it?']).map(q => '- ' + q), ...(also.length ? ['', `## Also looked at now: every stage handed in since your last look (one line each in your notes, starting with its name, such as "${also[0].k}: ...")`, ...also.flatMap(x => [`### ${x.k} (its checks passed ${R.when(x.r.made)}; its sheet: watchdog/${x.k}.md; files: ${(x.r.files || []).join(', ') || 'none'})`, ...(QUESTIONS[x.k] || []).map(q => '- ' + q)])] : []), '', '## Notes', '(the executive writes here: what is wrong, where, and what "fixed" looks like; numbers and timecodes, not adjectives)', '', `VERDICT: ${bad.length ? 'refused by the checks' : verdict === 'held' ? (at ? `its checks pass; the watchdog's own look is at ${at}` : 'its checks pass; the maker sees it at the next stop') : 'pending'}`, ''];
   // never overwrite a review: a re-hand-in once wiped 17 notes. The old sheet moves to watchdog/old/ with its time.
   const sheet = path.join(wd, `${k}.md`);
   if (fs.existsSync(sheet)) {
@@ -186,12 +201,31 @@ if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)
     page.splice(3, 0, `Earlier review (its notes kept): ${path.relative(wd, old).replace(/\\/g, '/')}`);
   }
   fs.writeFileSync(sheet, page.join('\n'));
-  save(d, p => { p.watchdog = { ...(p.watchdog || {}), [k]: { reviewed: now, fresh, clean: !bad.length, verdict: bad.length ? 'refused' : 'pending', toName: toName.map(x => +(x.match(/([\d.]+) s/) || [])[1]).filter(x => !isNaN(x)), unchecked: [...new Set(unchecked.map(x => x.split(':')[0]))] } }; });
+  save(d, p => { p.watchdog = { ...(p.watchdog || {}), [k]: { reviewed: now, fresh, clean: !bad.length, verdict, ...(verdict === 'held' ? { at: at || 'the next stop' } : {}), toName: times, unchecked: names } }; });
+  R.keep(d, { stage: k, inputs: R.restsOn(V, k), checks: checksOf(), film: filmIs, files: stage.files || [], verdict, clean: !bad.length, refused: bad, toName: times, unchecked: names, covers: also.map(x => x.k), made: now });
   console.log(page.join('\n'));
   if (bad.length) { console.log(`REFUSED: ${bad.length} problem(s). Sent back to the ${k} agent; fix them and hand in again. Nothing reaches the maker.`); process.exit(2); }
+  if (verdict === 'held') { console.log(at ? `The checks that ran pass${names.length ? `; ${names.join(', ')} did not run, and the look at ${at} is not approved until its notes say why` : ''}. The watchdog looks at ${k} itself at ${at}, with every stage handed in by then: no model is called now.` : `The checks that ran pass${film ? `, and the watchdog already looked at this exact film at finish (${filmIs.file} sha256 ${filmIs.sha256.slice(0, 12)})` : ''}: no model is called. The maker sees ${k} at the next stop.`); process.exit(0); }
   console.log(`The checks that ran pass${unchecked.length ? `; ${unchecked.length} did not run (UNCHECKED above): each needs its "not run: <why>" line in the notes before the yes` : ''}. Now the executive's own look: answer the hard questions in ${path.join('watchdog', k + '.md')}, then node scripts/watchdog.mjs verdict ${k} ${d} --approve, or --back "notes".`);
   process.exit(0);
 }
+
+// before anything runs: the result kept for these exact files and checks. A yes stands (no check runs twice, no model is called); a
+// version that was sent back is not taken in again until something changed; everything else is reviewed in full, and the log says why.
+function checksOf() { return R.checkPrints(['watchdog.mjs', 'project.mjs']); }
+function known(k, d) {
+  const V = R.survey(d), f = R.find(d, k, V); f.refused.forEach(l => console.log(l)); if (o.again) return;
+  if (f.r && (f.r.verdict === 'approved' || (o.keep && ['held', 'pending'].includes(f.r.verdict) && !(f.r.verdict === 'held' && R.lookAt(k, o.every ? { reviews: 'every' } : V.p, road(d)) === k)))) {
+    const sh = path.join(d, 'watchdog', k + '.md');
+    if (f.r.verdict === 'approved' || !fs.existsSync(sh)) { console.log(R.stands(k, f.r, d)); process.exit(0); }
+    { console.log(`${R.stands(k, f.r, d)}\n\n${fs.readFileSync(sh, 'utf8').trim()}`); process.exit(0); }
+  }
+  const back = R.stillBack(d, k, V.p, V); if (back) { console.log(`REFUSED: nothing changed since the ${back.by} sent this exact version of ${k} back (${R.when(back.decided)}): ${back.notes}\nFix that and hand it in again. If it should stay as it is, the maker decides: node scripts/oversee.mjs decide ${k} "${d}" "their words".`); process.exit(2); }
+  if (f.why) console.log(`Reviewed again in full, ${k}: ${f.why}.`);
+}
+function road(d) { return JSON.parse(run('project.mjs', ['stage', 'purpose', d]).stdout || '{}').road || KEYS(); }
+// the stages whose checks passed and that wait for this look
+function covers(d, k, p, rd, V) { return p.reviews === 'every' || !R.points(rd).includes(k) ? [] : rd.filter(x => x !== k && KEYS().indexOf(x) < KEYS().indexOf(k)).map(x => ({ k: x, r: R.find(d, x, V).r })).filter(x => x.r?.verdict === 'held'); }
 
 // Megamind (guides/megamind.md): the review's refusals and the checks it ran wait in the tray; a send-back and a broken promise are the
 // watchdog's own finding and are stored at once; the yes commits the tray. A failure here never stops the watchdog.
@@ -247,7 +281,8 @@ if (cmd === 'verdict') {
   const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), fresh = latestChange(d, (st.stage || {}).files || []);
   if (o.back) {
     if (o.back === true) { console.error('Say what is wrong: --back "0:42 the cut lands two frames late; the hook promises X and the picture shows Y"'); process.exit(1); }
-    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...(w || {}), verdict: 'sent back', notes: String(o.back), decided: Date.now() } }; q.redo = { ...(q.redo || {}), [k]: 'The watchdog sent it back: ' + o.back }; sentBack(q, k, 'watchdog', o.back); const i = KEYS().indexOf(k); for (const x of KEYS().slice(i)) for (const f of ['approved', 'done', 'auto', 'handedIn', 'pendingWatchdog']) if (q[f]) delete q[f][x]; });
+    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...(w || {}), verdict: 'sent back', notes: String(o.back), decided: Date.now() } }; q.redo = { ...(q.redo || {}), [k]: 'The watchdog sent it back: ' + o.back }; sentBack(q, k, 'watchdog', o.back); const i = KEYS().indexOf(k); for (const x of (q.rests ? [k] : KEYS().slice(i))) for (const f of ['approved', 'done', 'auto', 'handedIn', 'pendingWatchdog']) if (q[f]) delete q[f][x]; }); // only this stage re-opens: what rests on it re-opens when the fix changes it (a project from before those records: everything after it, as before)
+    R.sendBack(d, k, 'watchdog', o.back);
     const f = path.join(d, 'watchdog', k + '.md'); if (fs.existsSync(f)) fs.appendFileSync(f, `\nVERDICT: sent back (${new Date().toISOString().slice(0, 10)})\n${o.back}\n`);
     // the watchdog's reasons are already reviewed: each line is a fault at this stage, stored at once; the tray stays pending
     mega((B, db) => { for (const l of String(o.back).split(/\n|;\s+/).map(x => x.trim()).filter(Boolean)) B.fault(db, { project: path.basename(d), stage: k, text: l, check: 'watchdog', rel: 'sent_back', source: 'watchdog.mjs verdict --back' }); });
@@ -256,12 +291,21 @@ if (cmd === 'verdict') {
   if (o.approve) {
     if (!w || !w.reviewed) { console.error(`No review yet: node scripts/watchdog.mjs review ${k} ${d} first. The watchdog approves nothing it has not checked.`); process.exit(2); }
     if (!w.clean) { console.error('The review refused it: fix the problems in watchdog/' + k + '.md and review again.'); process.exit(2); }
+    const V = R.survey(d), kept = R.find(d, k, V), r = kept.r; kept.refused.forEach(l => console.error(l));
+    if (!r || !r.clean) { console.error(`Not approved: ${kept.why ? `${k}: ${kept.why}` : `there is no kept result for this exact version of ${k}`}. Review it again first: node scripts/watchdog.mjs review ${k} ${d}. The watchdog never approves a version it has not seen.`); process.exit(2); }
+    if (r.verdict === 'sent back') { console.error(`Not approved: this exact version was sent back (${r.notes}). Fix it, then review it again.`); process.exit(2); }
+    const late = r.covers?.length ? R.changed(d, V).stages : {}, also = (r.covers || []).map(x => ({ k: x, r: R.find(d, x, V).r }));
+    { const x = also.find(x => late[x.k] || !['held', 'approved'].includes(x.r?.verdict)); if (x) { console.error(`Not approved: ${x.k} changed after this review listed it. Run node scripts/agents.mjs go ${d}: it is checked again, then review ${k} again.`); process.exit(2); } }
+    Object.assign(w, { toName: r.toName, unchecked: r.unchecked }); // read from the kept result, which cannot be edited unseen
     if (fresh > w.reviewed + 1000) { console.error('The files changed after the review: review again, the watchdog never approves a version it has not seen.'); process.exit(2); }
     if (o.force) override(d, k, 'watchdog.mjs verdict --force'); // a forced yes says why, and the reason is kept where the maker sees it
     const notes = fs.existsSync(path.join(d, 'watchdog', k + '.md')) ? fs.readFileSync(path.join(d, 'watchdog', k + '.md'), 'utf8') : '';
     // the executive's own lines: anything under "## Notes" that is not the placeholder or a verdict line
     const written = notes.split('## Notes').slice(1).join('\n').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('(the executive writes here') && !l.startsWith('VERDICT:'));
     if (!written.length && !o.force) { console.error(`No notes in watchdog/${k}.md: answer the hard questions first (one line each), then approve. An approval with nothing written is a rubber stamp.`); process.exit(2); }
+    // a look at a point covers every stage handed in since the last one: each has its line in the notes
+    const silent = also.filter(x => x.r.verdict === 'held' && !written.some(l => new RegExp('^[-*\\s]*' + x.k + '\\b[^:]*:\\s*\\S{3,}', 'i').test(l)));
+    if (silent.length && !o.force) { console.error(`This look also covers ${silent.map(x => x.k).join(', ')}, and the notes say nothing about ${silent.length > 1 ? 'them' : 'it'}. Answer each one's hard questions in one line that starts with its name ("${silent[0].k}: ..."), or send that stage back: node scripts/watchdog.mjs verdict ${silent[0].k} ${d} --back "notes".`); process.exit(2); }
     // every flagged or held frame is accounted for by its timecode in the notes, or the cut goes back
     const noteText = written.join('\n'), unnamed = (w.toName || []).filter(t => !new RegExp('(^|[^\\d.])' + t.toFixed(2).replace('.', '\\.') + '|(^|[^\\d.])' + t.toFixed(1).replace('.', '\\.') + '(?!\\d)|(^|[^\\d.])' + Math.round(t) + '(?![\\d.])').test(noteText));
     if (unnamed.length && !o.force) { console.error(`${unnamed.length} flagged frame(s) not accounted for in the notes: ${unnamed.map(t => t.toFixed(2) + ' s').join(', ')}. Name each timecode with why it is meant (lightning, a hit shake, a held title), or send the cut back.`); process.exit(2); }
@@ -269,13 +313,15 @@ if (cmd === 'verdict') {
     const unrun = (w.unchecked || []).filter(t => !written.some(l => l.includes(t) && /not run:\s*\S{3,}/i.test(l)));
     if (unrun.length && !o.force) { console.error(`${unrun.length} check(s) UNCHECKED, not passed: ${unrun.join(', ')}. Install the tool and review again, or write one line per check in the notes: "${unrun[0]} not run: <why, in the maker's words>".`); process.exit(2); }
     // the second opinion must be in and agree for a cut or an export
-    if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (!/^(Signed|By):\s*\S/m.test(s)) { console.error(`The second opinion is not signed: who gave it? critic.mjs run signs it with the model's name; a person writes "By: <name>" under their verdict. An unsigned agreement is the first reviewer agreeing with themselves.`); process.exit(2); } { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
-    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now() } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
+    const film = k === 'edit' ? newest(d, 'edit', VIDEO) : newest(d, 'out', VIDEO), critic = ['edit', 'finish', 'package'].includes(k) && R.criticStands(d, film, V).r;
+    if (['edit', 'finish', 'package'].includes(k) && !o.force && !critic?.quoted) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } if (!/^(Signed|By):\s*\S/m.test(s)) { console.error(`The second opinion is not signed: who gave it? critic.mjs run signs it with the model's name; a person writes "By: <name>" under their verdict. An unsigned agreement is the first reviewer agreeing with themselves.`); process.exit(2); } { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (!critic && fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } if (film) R.criticKeep(d, film, s, true); }
+    const decided = Date.now(), { file: _, ...mine } = r; R.keep(d, { ...mine, verdict: 'approved', decided, forced: !!o.force, notes: noteText }); for (const x of also) { const { file: __, ...rest } = x.r; if (rest.verdict === 'held') R.keep(d, { ...rest, verdict: 'approved', decided, at: k }); }
+    save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided } }; for (const x of also) q.watchdog[x.k] = { ...(q.watchdog[x.k] || {}), verdict: 'approved', at: k, decided }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
     // the yes commits this stage's tray into memory, and links the project to what it used (project.json picks)
-    if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; B.commitTray(db, pn, k, 'watchdog yes');
+    if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; for (const x of [k, ...also.map(y => y.k)]) B.commitTray(db, pn, x, 'watchdog yes');
       for (const [w, kind] of [['look', 'style'], ['style', 'style'], ['voice', 'tool'], ['music', 'tool'], ['tool', 'tool'], ['skill', 'tool']]) if (P[w]) B.link(db, B.ensure(db, 'project', pn), 'used', B.ensure(db, kind, P[w]), { source: 'watchdog.mjs verdict (project.json picks)' }); });
-    console.log(`The watchdog approved ${k}. It may now reach the maker: node scripts/agents.mjs go ${d}`); process.exit(0);
+    console.log(`The watchdog approved ${k}${also.length ? `, and with it ${also.map(x => x.k).join(', ')}` : ''}. It may now reach the maker: node scripts/agents.mjs go ${d}`); process.exit(0);
   }
   usage();
 }
