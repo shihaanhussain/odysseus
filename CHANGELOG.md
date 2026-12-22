@@ -14,6 +14,13 @@
 - **Painted 3D toon what-if Shorts** (`toon.mjs`): a test look that waits for your pick.
 - **From four style kits, ideas and numbers in our own words:** still pictures that move only where water, steam or lava flows (`living.mjs`), before-and-after pairs, the "If you…" chain story, more advice on continuous flight, and renders that say the seconds a frame and the time left.
 
+## 3.134.1
+
+- **Privacy fix: your chat messages stay yours.** Since 3.133.0, `makersaid.mjs tail` and some refusals could print messages you typed in any Claude chat on the computer to whichever assistant ran them.
+  - `tail` is gone. Checking a yes answers only yes or no, with the time and the last 6 characters of the chat's id, and no longer says when words were part of a longer message. Approvals are as strict as before.
+  - Where your chat cannot be read (another assistant, or Claude started by a program), the refusal prints the exact command to type in a terminal yourself. As before, a check passed by hand (`project.mjs done --because`) and a second opinion from a person take only words typed in a Claude Code chat.
+  - The end-of-reply hook that saved your corrections as proposed lessons is now off until you set `ODYSSEUS_HARVEST=on`. Lines it already saved show only in your own terminal (`brain.mjs status`); an assistant sees a count.
+
 ## 3.134.0
 
 - **Games: stories with choices, a playtest that remembers, levels checked on their numbers.**

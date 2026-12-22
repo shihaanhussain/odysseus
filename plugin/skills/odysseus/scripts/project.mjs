@@ -276,7 +276,7 @@ if (cmd === 'done' || cmd === 'undo') {
       p.askedBecause = { ...(p.askedBecause || {}), [k]: { ms: Date.now(), because: String(o.because) } }; delete p.done[k]; fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
       console.error(`Show the maker this: ${k} ${now && now.state !== 'done' ? `fails (${now.note})` : 'is marked by hand'}, and it would pass by hand because "${o.because}". On their yes, run the same command with --maker-said "<their whole answer>".`); process.exit(2);
     }
-    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: asked.ms }); delete p.askedBecause[k];
+    const yes = needYes(o['maker-said'], `Passing ${k} by hand (${o.because}) needs the maker's yes.`, { since: asked.ms, folder: d, chatOnly: true }); delete p.askedBecause[k];
     p.because[k] = String(o.because); p.overrides = [...(p.overrides || []), { date: p.done[k], stage: k, by: 'project.mjs done --because', because: String(o.because), said: yes.said }];
     fs.mkdirSync(path.join(d, 'watchdog'), { recursive: true }); fs.appendFileSync(path.join(d, 'watchdog', 'overrides.md'), `- ${p.done[k]} ${k} (project.mjs done --because): ${o.because}; the maker said "${yes.said}"\n`);
   } else delete p.because[k];

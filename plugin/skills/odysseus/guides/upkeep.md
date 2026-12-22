@@ -38,7 +38,7 @@ When: the maker or an agent remembers a fact ("we settled on -14 LUFS") and it s
 
     node scripts/upkeep.mjs history "<words>" --sessions <folder of chat logs> [--top 20]
 
-Finds every past message holding all the words, newest log first, and prints file:line, the time, who said it and the passage (keys masked). Open the line and check it before relying on it. Read only; nothing leaves the machine.
+It prints the maker's own chat messages to whoever runs it, so run it only when the maker asks, on the folder they name. Finds every past message holding all the words, newest log first, and prints file:line, the time, who said it and the passage (keys masked). Open the line and check it before relying on it. Read only; nothing leaves the machine.
 
 ## Prompt-injection checks
 

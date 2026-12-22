@@ -12,10 +12,11 @@ export function fixtureSkill(source, dest = path.join(home, 'odysseus')) {
   return dest;
 }
 const line = o => JSON.stringify({ parentUuid: null, ...o }) + '\n';
-// a turn the maker typed and the host's answer to it; origin 'peer' or 'task_notification' for text that is not the maker's
-export function say(text, { origin = 'human', answered = true, sessionId } = {}) {
-  fs.mkdirSync(dirs.claude, { recursive: true });
-  const sid = sessionId || crypto.randomUUID(), u = crypto.randomUUID(), t = new Date().toISOString(), f = path.join(dirs.claude, sid + '.jsonl');
+// a turn the maker typed and the host's answer to it; origin 'peer' or 'task_notification' for text that is not the maker's;
+// project: the chat belongs to another folder (the host's own folder name for it)
+export function say(text, { origin = 'human', answered = true, sessionId, project } = {}) {
+  const dir = project ? path.join(path.dirname(dirs.claude), project) : dirs.claude; fs.mkdirSync(dir, { recursive: true });
+  const sid = sessionId || crypto.randomUUID(), u = crypto.randomUUID(), t = new Date().toISOString(), f = path.join(dir, sid + '.jsonl');
   fs.appendFileSync(f, line({ type: 'user', message: { role: 'user', content: text }, uuid: u, timestamp: t, turnOrigin: origin, userType: 'external', sessionId: sid })
     + (answered ? line({ parentUuid: u, type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'On it.' }] }, uuid: crypto.randomUUID(), timestamp: t, sessionId: sid }) : ''));
   return { sid, file: f };
