@@ -173,6 +173,8 @@ From GameFactory-3A (Apache-2.0), in our own words.
 
 A diagram in a film is one idea the eye takes in at a glance, then built up as the voice names each part.
 
+If an arrow crosses another node, the layout check names all three boxes before drawing. Reorder the nodes or split the explanation across two frames.
+
 - **Spec, not drawing.** Write `spec.json`: `type` (flow, tree or cycle), the `nodes`, the `links` (a link may carry a short label), one `highlight` and the style's `palette` (ink, paper, accent). `node scripts/diagram.mjs draw spec.json --out frame.svg` draws it.
 - **The rules, checked before anything is drawn:** one highlighted node (the eye needs one place to land), at most 9 nodes (split it otherwise), every label fits its box in three lines, no box overlaps another or leaves the frame, flat ink lines with no shadows or gradients. A spec that breaks one is refused with the reason.
 - **Hand-drawn, and editable by hand.** `--hand yes` on `draw` or `reveal` gives the diagram a sketched look (each line drawn twice with a slight wobble, labels unchanged). `diagram.mjs excalidraw spec.json --out diagram.excalidraw` writes the same diagram as an Excalidraw file: open it at excalidraw.com (free, no account), move or reword anything, export a PNG, and `drawon.mjs render` draws it on screen by hand (`guides/drawon.md`). From excalidraw/excalidraw (MIT), its file format and look.

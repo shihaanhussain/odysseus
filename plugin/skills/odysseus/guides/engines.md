@@ -62,6 +62,8 @@ Model in Blender, animate and render in three.js. The characters, props and sets
 4. In `film.html`: load with `GLTFLoader`, play each action through an `AnimationMixer` driven from the film clock (`mixer.setTime(t)` in `film.draw(t)`), never the wall clock, so `render.mjs --parts` matches across pieces.
 5. Check a still at the hardest moment (`render.mjs --still`) beside the Blender render of the same frame before recording the whole film.
 
+For a **golden frame**, run `node scripts/render.mjs film.html shot.png --still 1`. After visual approval, copy it to `shot.approved.png`. Repeating the command checks that sibling automatically. For automated checks, pass `--golden shot.approved.png` so a missing approval fails the run. Without that option, a missing sibling simply produces a new still. Keep the time, shape, browser, fonts and seed fixed. Any changed pixel fails the check and leaves the new still for review. Repeat with a separate name for each time.
+
 ## Pick by machine and the timing test
 
 `node scripts/engines.mjs pick [--seconds 60 --fps 24 --budget 8 --look toon]` reads the graphics card and its memory (`local.mjs check` reads the same), the CPU and RAM, and suggests a render route with the reason: a strong card (NVIDIA, 12 GB or more) gets Cycles for finals; a mid card (6 GB or more, other discrete cards, Apple silicon) gets Eevee; a weak machine or none gets three.js (the hybrid route). A stylised look points to the hybrid route on any machine. It also says which heavy tools this machine cannot run (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB of video memory).

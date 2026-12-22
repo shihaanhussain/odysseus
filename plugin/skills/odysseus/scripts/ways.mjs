@@ -65,6 +65,7 @@ export function say(textFile, out) {
 // every job in a video: the free way (open source, run in code by the assistant) and the paid way (a connected tool)
 // shortcut: install sizes and names are from 2026-12; re-check with toolbox.mjs refresh when a route fails
 export const JOBS = [
+  ['golden frame comparison', 'render.mjs --still 1 --golden approved.png (guides/engines.md)', 'none needed'],
   ['voice', 'your own recording; the computer voice (--say); Kokoro or Piper (Python, free, natural enough, a few hundred MB); an open voice model in ComfyUI on your graphics card (OmniVoice, VoxCPM: designed voices, a clone only with consent; guides/sound.md, Local voices)', 'Fish Audio, ElevenLabs, HeyGen'],
   ['visuals that move with the music', 'viz.mjs: per-frame loudness, bands and hits for code films and Blender, ready visualiser videos, falling notes from MIDI, notes as keyframes (guides/vfx.md)', 'TouchDesigner, a paid visualiser app'],
   ['a score in a DAW', 'LMMS (open source: piano roll, built-in instruments, renders without a window; guides/tools/lmms.md), REAPER (free trial, reaper-mcp), openwig or MuseScore, fed score.mid and stems from compose.mjs (guides/sound.md, Driving a DAW)', 'Ableton Live, Logic Pro, Serum (paid, opt-in, each with an MCP server)'],
@@ -104,6 +105,7 @@ export const JOBS = [
 
 // Methods a request names in plain words. ways.mjs --ask "<request>" says which one it is, what runs, and where the guide is.
 export const METHODS = [
+  { id: 'golden', re: /\bgolden[- ]frames?\b|compare (?:an? |the )?approved frames?\b/i, name: 'Check a rendered frame against an approved PNG', run: 'node scripts/render.mjs film.html current.png --still 1 --golden approved.png', guide: 'guides/engines.md' },
   { id: 'multicam', re: /multi[\s-]?cam|multi[\s-]?angle|more (camera )?angles|camera angles|virtual (camera|angle)s?|cuts? between angles|punch[\s-]?ins?/i, name: 'Multicam from one talking-head take', run: 'node scripts/multicam.mjs plan <words.json>, then check, then angles (free, ffmpeg crops) or prompt (AI, price and yes first) and measure', guide: 'guides/talking-head-ai.md, "Multicam from one take"' },
   { id: 'supers', re: /kinetic|\bsupers\b|call[\s-]?outs?|(animated|moving|bold) (text|words|type)|motion[\s-]?graphics? text/i, name: 'Kinetic supers (and optional whips)', run: 'node scripts/multicam.mjs plan <words.json> --kinetic, then supers, then supers --check (blocked words scanned before anything is generated)', guide: 'guides/talking-head-ai.md, "Kinetic supers"' },
   { id: 'collage', re: /collage|cut[\s-]?paper|motion[\s-]?hack|(motion[\s-]?graphics?|animated|stylised|stylized) reel|reel from my (video|take|talking)/i, name: 'Collage reel from a talking head (motion hack)', run: 'node scripts/multicam.mjs anchor <take>, collage <words.json>, collage --check', guide: 'guides/talking-head-ai.md, "Collage reel"' },
@@ -178,6 +180,7 @@ function report({ look = 'any', connected = '', job = '' }) {
     'Happens: the world is built and lit in real time, shots are laid out in Sequencer and rendered with Movie Render Queue, then cut to the voice.',
     'Speed: slow to set up, then seconds a frame or less. Free. Best for: near-real worlds and people (MetaHuman), big environments, many shots in one place.']);
   add('kit', 'Built in: the browser kit (kit.js, film.mjs)', look === '2d' ? 3 : look === 'any' ? 2 : 1, [
+    'Check a fixed frame against an approved PNG with render.mjs --still 1 --golden approved.png.',
     br && ff ? 'Needs: nothing, it works here now.' : 'Needs: a browser and ffmpeg (run doctor.mjs).',
     'Happens: the style is drawn in code from its own plan: 2D drawings with kit.js, simple 3D with three.js in film.mjs.',
     'Speed: about 0.2 to 0.5 s a frame. Free. Best for: drawn-in-code styles (stick figure, blueprint, pixel, cutout, simple 3D cartoon).']);

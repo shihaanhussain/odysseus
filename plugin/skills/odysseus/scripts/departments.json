@@ -568,7 +568,7 @@
   },
   {
    "role": "render supervisor",
-   "duty": "estimate.mjs before any long render; nothing over 30 minutes starts without a ten-frame test the maker saw and their yes; every render under watch.mjs with resume.",
+   "duty": "estimate.mjs before any long render; nothing over 30 minutes starts without a ten-frame test the maker saw and their yes; every render under watch.mjs with resume; render.mjs reads the page's words for contrast before a film is drawn and says how many it read and how many it could not measure: a refusal is fixed, or passed with --contrast off and said to the maker.",
    "catches": "eight hours spent on a broken film"
   },
   {

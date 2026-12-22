@@ -88,7 +88,7 @@ For a product, an app or a site, the page itself is the best material: nothing r
 
 Moves made for pages: `camera.mjs --shot list`, group interface (page-skim, deck-deal, type-and-filter, theme-sweep, strip-away and others).
 
-**Can it be read?** `node scripts/textfit.mjs film.html --ignore ".caption"` steps through the film and refuses words that leave before they can be read, run off the frame or are cut by their own box.
+**Can it be read?** `node scripts/textfit.mjs film.html --ignore ".caption"` steps through the film and refuses words that leave before they can be read, run off the frame or are cut by their own box. It also refuses words under 3 to 1 against the flat colour behind them (4.5 to 1 under 24 px), and `--size 9:16,16:9` checks every shape in one run. `render.mjs` runs the contrast part by itself before a film is drawn and names it in its output (`--contrast off` for a watermark meant to be faint). Words over a picture or with an outline are counted as not measured: look at those.
 
 From video-shotcraft (Apache-2.0) and motionforge (MIT), in our own words.
 

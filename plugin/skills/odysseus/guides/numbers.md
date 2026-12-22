@@ -87,7 +87,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 |---|---|---|
 | Speaking rate | 2.5 to 2.9 words a second for an explainer (150 to 175 a minute); 220 to 260 a minute for a deadpan fast format; 80 to 90 sung words a minute | `script.mjs --check`; `pace.mjs` |
 | Speaking rate in other languages | Words a second: Spanish 2.5 to 2.8, French and Brazilian Portuguese 2.4 to 2.7, German 2.0 to 2.3, Turkish 1.9 to 2.2, Hindi 2.2 to 2.5. Characters: Chinese 4 to 5, Japanese 5 to 6. Syllables: Korean 4.5 to 5.5. Starting points from motionforge (MIT); time the real voice | eye; `pace.mjs` |
-| Reading time for words on screen | Fully visible for 1.2 s or 0.6 s + letters/14 (+ 1 s for 5 Chinese, Japanese or Korean characters), whichever is longer; never over 3 px off the frame or cut by its own box. From motionforge (MIT) | `textfit.mjs film.html` (a page); `ocr.mjs` (a finished film) |
+| Reading time for words on screen | Fully visible for 1.2 s or 0.6 s + letters/14 (+ 1 s for 5 Chinese, Japanese or Korean characters), whichever is longer; never over 3 px off the frame or cut by its own box; contrast 3:1 or more against the flat colour behind it, 4.5:1 under 24 px (WCAG). From motionforge (MIT) | `textfit.mjs film.html` (a page; `render.mjs` runs its contrast part itself); `ocr.mjs` (a finished film) |
 | A 10 s block of narration | 20 to 23 words, 7.8 to 9.5 s of speech, so the block breathes | `pace.mjs` |
 | A beat | 6 to 12 s spoken, one picture, one idea; 45 to 60 s is 6 to 8 beats | `coldread.mjs` |
 | A hook | Reads with the sound off in the first 3 s; under 8 words when it is text; the result or the subject is visible in the first second | `coldread.mjs`; eye on frame 0 |
