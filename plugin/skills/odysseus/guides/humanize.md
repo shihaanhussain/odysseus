@@ -7,7 +7,7 @@ The 23 patterns, and the way to rewrite, come from blader/humanizer (MIT, by Siq
 **Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · The command · Shape
 
 <!-- contents -->
-**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · Substance and versions · Other languages · The command
+**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · Shape · Substance and versions · Other languages · The command
 <!-- /contents -->
 
 ## What goes through it

@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.136.0
+
+- **Where the tokens went.** `tokens.mjs waste` lists what one chat lost, worst first, with the fix, and every hand-in says the one or two that stand out. `tokens.mjs trace` lists what an agent really did. Neither prints your messages. A token cap, prices per agent and the plan's limits are there too.
+- **The guard asks about more** (`toolguard.mjs`): installing software, a package name one letter from a famous one, reading a file that holds keys, a key on its way out, and any delete it cannot prove takes only single files inside the project. You can add your own ask-first rules and private words.
+- **Skills and connectors are watched** (`vet.mjs --installed`): each is scanned, pinned, and named when it changes. Hidden characters, keys written into files and servers with no fixed version are found. Text from outside that reads like an order to the agent is not remembered.
+- **An approved script stays approved.** A later draft that drops a line, a number or a name is sent back until the cut is named once.
+- **Scripts and stories:** filler is counted next to AI tells, how a text is built is checked, promises between episodes are followed, film scripts and text-message stories have their own tools, and your own edits teach the writer.
+- **Pictures and films in code:** things that fall and stack, bar-chart races, sankeys, flow diagrams from Mermaid files, letters that move on their own, ornament borders, a drawing that plays inside one SVG, grey-box scenes before any picture is made, a photo as a material or as triangles, a worn-tape look and QR codes.
+- **Fix one second, not the whole clip** (`clipfix.mjs span` and `mend`): the bad piece is cut out and the new take joined in its place.
+- **Before a film is drawn,** words too pale to read stop it, and a frame can be held against one you approved.
+- **Notes on the picture:** stop the film, mark the spot, and the note comes back with the frame. A script becomes a page a client can comment on.
+- **Your hand edits are kept** when a film is made again, and every hand-in is a point to go back to.
+- **Sound:** a babble voice for a character, a sound around the head, and the mix held against a track you like.
+- **"ody status" and "ody next"** are answered on your computer with no tokens used.
+
 ## 3.135.0
 
 - **Odysseus Studio: see the film while it is made.** One page on your own computer with the pictures and tries on a board, the chat, the stages, a timeline and a timing editor. It is off until you say yes at the start of a project (`guides/studio.md`).

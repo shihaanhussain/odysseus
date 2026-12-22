@@ -2796,7 +2796,8 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   // with ffmpeg only: a real clip with a moving box
   const ff = process.env.ODYSSEUS_FFMPEG || 'ffmpeg';
   run('clipfix: self-test', /ok/, S('clipfix.mjs'), 'test');
-  for (const t of ['tune', 'previs', 'focus', 'texture', 'glb', 'bpycheck', 'ocr']) run(`${t}: self-test`, /self-test: ok/, S(t + '.mjs'), 'test');
+  run('textfit: self-test (pale words on every kind of background, cut-off words, two shapes)', /^ok\s*$/m, S('textfit.mjs'), 'test');
+  for (const t of ['tune', 'previs', 'focus', 'texture', 'glb', 'bpycheck', 'ocr', 'bodies', 'evidence', 'feed', 'fountain', 'savecheck', 'svgplay', 'textstory', 'niche', 'physics', 'sources', 'transcript']) run(`${t}: self-test`, /self-test: ok/, S(t + '.mjs'), 'test');
   if (!spawnSync(ff, ['-version']).error) { // clipfix on a 2 s letterboxed clip with sound
     const CF = S('clipfix.mjs'), src = path.join(root, 'lb.mp4');
     spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=25:d=2', '-f', 'lavfi', '-i', 'sine=f=440:d=2', '-vf', 'pad=320:240:0:30:black', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);

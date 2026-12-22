@@ -2,6 +2,10 @@
 
 A full video runs hundreds of small steps: measuring, rendering, mixing, saving. The app asks the maker before each one unless the maker allows that kind of step once. Most of the prompts come from the app, not from this skill, so only the maker can turn them off. This page is what to tell them, in plain words.
 
+<!-- contents -->
+**Contents:** What the agent does to keep prompts down · What the maker can do once (their choice, never the agent's) · The guard · Vetting a tool before you trust it
+<!-- /contents -->
+
 ## What the agent does to keep prompts down
 
 - One simple command per call, always starting the same way (`node`, `ffmpeg`, `ffprobe`). "Always allow" then has a chance to cover later commands that start that way (the app decides; when it offers only the exact text, the settings lines below are the real fix). A command with `cd`, `;`, `&&` or a pipe is approved only for that exact text, so the maker is asked again next time.
