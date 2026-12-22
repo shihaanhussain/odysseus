@@ -6,8 +6,9 @@
 //     price is said before every spend (a check made in another chat, or for a project this chat is not working in, does not count)
 //   - a destructive command (deleting folders in any shape guard-shell.js reads, force push, hard reset, git clean): nothing is deleted without the maker's yes
 //   - a key or password written out in a command or a connector call (it would sit in the chat log and may leave the machine): shown masked
-//   - a delete or a move of something outside the open project's folder (temp and Old folders, and ODYSSEUS_GUARD_FOLDERS, are allowed),
+//   - a delete or a move of something outside the open project's folder (for a move the temp and Old folders are allowed; for both, ODYSSEUS_GUARD_FOLDERS),
 //     also in loops, pipes, brackets and other shells (guard-shell.js), and one whose place cannot be known
+//   - any other command with a delete word in it, unless every target is written out and is one file inside the project (unproven, guard-shell.js)
 //   - the maker's private words (a name, an address) or an email or phone number on their way out: a connector call, a web search, a curl
 //   - the maker's own ask-first rules (in the brain, guard-rules.json): added after the maker rejects an action and says never again
 // ODYSSEUS_GUARD=off turns it off. Anything it cannot read lets the tool run: a broken guard must never stop the maker's work.
@@ -28,7 +29,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { find } from './hud.mjs';
-import { touches } from './guard-shell.js';
+import { touches, unproven } from './guard-shell.js';
 export { touches };
 
 export const STAMP = () => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json');
@@ -61,7 +62,7 @@ const words = s => String(s).toLowerCase().split(/[^a-z0-9.+#-]+/).filter(Boolea
 // the maker's own rule: every word of it is a whole word of the command or the tool's name
 const ruled = text => { const have = new Set(words(text)); for (const r of rules()) { const w = words(r.words); if (w.length && w.every(x => have.has(x))) return `The maker's rule: ${r.why} (rule "${r.words}"; node scripts/toolguard.mjs --rules lists them).` } return null };
 // a cheap first look, so the leak patterns (upkeep.mjs, one list for the whole skill) load only when something key-shaped is there
-const KEYISH = /sk-|gh[pousr]_|github_pat_|AKIA|AIza|xox[abprs]-|_live_|PRIVATE KEY|eyJ|:\/\/[^\s/@]+:[^\s/@]+@|(key|secret|token|passw(or)?d|pwd)\w*[\\"']*\s*[:=,\s]|\bbearer\s|\bauthorization\b/i;
+const KEYISH = /sk-|gh[pousr]_|AKIA|AIza|xox[abprs]-|_live_|eyJ|:\/\/[^\s/@]+:[^\s/@]+@|key|secret|token|passw|pwd|pat|bearer|auth/i;
 async function keyIn(text, connector) {
   if (!KEYISH.test(text)) return null;
   const { findLeaks } = await import('./upkeep.mjs');
@@ -92,6 +93,12 @@ function outside(cmd, cwd, ps) {
   }
   return null;
 }
+// the last word on deletes: quiet only when it is proven harmless, and a command that cannot be read is not
+function proof(cmd, cwd = process.cwd(), ps) {
+  let why; const home = find(cwd) || path.resolve(cwd); try { why = unproven(cmd, cwd, home, (process.env.ODYSSEUS_GUARD_FOLDERS || '').split(path.delimiter).filter(Boolean), ps) } catch { why = 'the command could not be read' }
+  return why ? `This command holds a delete, and it is not certain that it takes only single files inside this project: ${why}. Name each file by its path in a command of its own, or ask the maker first.` : null;
+}
+const tried = f => { try { return f() } catch { return null } }; // a reader that stumbles leaves the decision to proof()
 const size = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 // what a path holds: files and bytes, stopped after 20,000 files or 1.5 seconds so the ask never waits long
 export function holds(p) {
@@ -133,7 +140,7 @@ async function personal(tool, t, shell, mcp) {
 // everything the hook checks: the maker's own rules, a key written out, then Odysseus's three rules (judge)
 export async function guard(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {}, shell = /^(Bash|PowerShell)$/.test(tool), mcp = tool.startsWith('mcp__'), cmd = String(t.command || ''), ps = isPS(tool, cmd);
-  return ruled(shell ? t.command || '' : tool.replace(/_/g, ' ')) || await keyIn(shell ? String(t.command || '') : mcp ? JSON.stringify(t) : '', mcp) || await personal(tool, t, shell, mcp) || judge(input, now) || (shell ? outside(cmd, input?.cwd, ps) || deep(cmd, input?.cwd || process.cwd(), ps) : null);
+  return ruled(shell ? t.command || '' : tool.replace(/_/g, ' ')) || await keyIn(shell ? String(t.command || '') : mcp ? JSON.stringify(t) : '', mcp) || await personal(tool, t, shell, mcp) || judge(input, now) || (shell ? tried(() => outside(cmd, input?.cwd, ps)) || tried(() => deep(cmd, input?.cwd || process.cwd(), ps)) || proof(cmd, input?.cwd, ps) : null);
 }
 export function judge(input, now = Date.now()) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};

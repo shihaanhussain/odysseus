@@ -1,6 +1,7 @@
 // What a shell command deletes or moves, for toolguard.mjs: loops, tests, brackets, pipes, xargs, find, $( ), bash -c and the PowerShell
 // forms are read, variables set in the same command are followed. A place it cannot work out is given back as unknown, never left out.
 // It reads the text only; nothing is run. What it cannot see is named in guides/permissions.md, "The guard".
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -158,4 +159,70 @@ function run(text, S) {
   }
   for (const b of fed) inner(b);
   return up;
+}
+
+
+// ---- the other way round: a command that holds a delete word anywhere is quiet only when it is proven harmless. unproven() gives the reason
+// it is not, or null. Proven means: every delete is a plain command whose targets are written out, each one a single file inside the project;
+// or the delete word is only text, given to a command that reads or prints (echo, grep, git commit). Every form not named here is unproven
+const EMPTIES = /^(rm|del|erase|ri|remove-item|unlink|clear-content|clc)$/i;
+const WORD = new RegExp([/(?<![\w$.:-])(?:rm|del|erase|rd|rmdir|ri|unlink|shred|srm|rimraf|truncate|trash|trash-put|clc|(?:remove|clear)-(?:item|content|recyclebin))(?![\w-]|\.(?!exe\b)\w)/, /(?<![\w-])-{1,2}(?:delete|remove-source-files|remove-files)(?=$|[\s=;"'-])/, /(?<!\w)\/(?:mir|purge)\b/,
+  /\brmtree\b|\bremovedirs\b|\bos\.remove\b|\.unlink(?:_\w+)?\b|\b(?:rm|rmdir|unlink)Sync\b|\bfs\w*\.(?:promises\.)?(?:rm|rmdir)\b|(?:::|\w\.|^\.)Delete$|::Delete\b|\.Delete\s*\(|^delete$|\bDeno\.remove/].map(r => r.source).join('|'), 'i');
+// commands that read or print and never act on the words they are given
+const READS = /^(echo|printf|cat|type|head|tail|less|more|wc|sort|uniq|tr|cut|sed|grep|egrep|fgrep|rg|ls|dir|tee|clip|jq|diff|test|\[|\[\[|true|:|man|which|where|help|ffmpeg|ffprobe|write-(output|host|warning|verbose)|get-(content|command|help|childitem|item)|gc|gcm|gci|select-(string|object)|sls|select|(set|add)-content|out-(file|null|string|host)|measure-object|sort-object|format-(table|list))$/i;
+const GIT_READS = /^(commit|log|show|grep|diff|add|status|tag|blame|switch)$/, SCRIPTS = /^(node|python3?|py|deno|bun|ruby|perl)$/i;
+const RUNS = /^((ba|z|da|k)?sh|powershell|pwsh|cmd|source|\.|eval|iex|invoke-expression|ssh|wsl|docker|xargs|node|python3?|py|deno|bun|ruby|perl)$/i, REMOTE = /^(invoke-command|icm|start-job|start-process|start-threadjob)$/i;
+const MOVES_ON = /^(cd|chdir|pushd|popd|push-location|pop-location|set-location|sl)$/i, CONTROL = /^(if|then|else|elif|elseif|do|while|until|!|time|\{|\}|sudo|command|exec|builtin|nohup|try|finally|begin|process)$/i;
+const base = w => { const b = w.replace(/^.*[\\/]/, '').replace(/\.(exe|cmd)$/i, ''); return b || w };
+
+export function unproven(cmd, cwd, home, allowed = [], ps = false) {
+  // a here-document or here-string becomes one quoted word of the command that reads it
+  const asWord = (body, live) => live ? ' "' + body.replace(/"/g, '\u201d') + ' "' : " '" + body.replace(/'/g, '\u2019') + "'";
+  const text = String(cmd).replace(/@(['"])\r?\n([\s\S]*?)\n\1@/g, (_, q, body) => asWord(body, q === '"'))
+    .replace(/(?<!<)<<(?!<)-?[ \t]*(['"]?)(\w+)\1([^\n]*)\r?\n([\s\S]*?\n)??[ \t]*\2(?=\s|$)/g, (_, q, word, rest, body = '') => asWord(body, !q) + rest);
+  const segs = [], add = (t, level) => {
+    if (level > 6) throw Error('too deep'); const subs = [], list = read(t, ps, subs), flat = w => w.replace(/\u0001(\d+)\u0001/g, (_, i) => subs[i].text);
+    segs.push(...list.map(({ sep, words }) => ({ sep, words, has: words.some(w => WORD.test(flat(w)) || WORD.test(flat(w).replace(/[\\`]/g, ''))) })), { sep: ';', words: [], has: false });
+    for (const x of subs) add(x.text, level + 1);
+  };
+  add(text, 0); if (!segs.some(s => s.has)) return null;
+  for (const s of segs) { while (s.words.length > 1 && CONTROL.test(s.words[0])) s.words = s.words.slice(1); s.name = s.words.length ? base(ps ? s.words[0] : s.words[0].replace(/^\\/, '')) : '' }
+  const git = w => { let i = 1; while (w[i] === '-C' || w[i] === '--no-pager') i += w[i] === '-C' ? 2 : 1; return i };
+  const reads = s => READS.test(s.name) || (s.name === 'git' && GIT_READS.test(s.words[git(s.words)] || '')) || (s.name === 'gh' && /^(pr|issue|release)$/.test(s.words[1] || ''))
+    || (/^(npm|pnpm|yarn|bun)$/.test(s.name) && s.words[1] === 'rm' && !s.words.slice(2).some(w => WORD.test(w))) // takes a package out of the list
+    // a script file given a sentence with such a word in it ("Casa del Sol"); the word by itself, or first, may be an order to it
+    || (SCRIPTS.test(s.name) && /\.(m?js|cjs|ts|py|rb|pl)$/i.test(s.words[1] || '') && !s.words[1].includes('\u0001') && s.words.slice(2).every(w => !WORD.test(w) || (/\s/.test(w) && !new RegExp('^\\W*(?:' + WORD.source + ')', 'i').test(w))));
+  const writes = segs.some(s => /^(tee|(set|add)-content|out-file)$/i.test(s.name) || s.words.some(w => /^[1&]?>/.test(w))), runs = segs.some(s => RUNS.test(s.name) || /\.(sh|ps1|bat|cmd)$/i.test(s.words[0] || '') || /^\.[\\/]/.test(s.words[0] || ''));
+  let deletes = false;
+  for (const [i, s] of segs.entries()) {
+    if (!s.has) continue;
+    if (reads(s)) {
+      for (let k = i + 1; segs[k]?.sep === '|' && segs[k].words.length; k++) if (!READS.test(segs[k].name)) return 'text with a delete in it is handed to ' + segs[k].name.slice(0, 30);
+      if (writes && runs) return 'text with a delete in it is written to a file, and something is run'; continue;
+    }
+    const isGit = s.name === 'git' && s.words[1] === 'rm'; if (!isGit && !EMPTIES.test(s.name)) return 'a delete in a form the guard does not know (' + (s.name.includes('\u0001') || s.name.includes('=') ? 'held in a variable' : s.name.slice(0, 30)) + ')';
+    deletes = true; if (s.sep === '|') return 'the names come from another command';
+    const targets = []; let rest = false; const w = s.words.slice(isGit ? 2 : 1);
+    for (let k = 0; k < w.length; k++) {
+      const x = w[k]; if (rest || !/^-/.test(x)) { if (/^[\d&]?>|^</.test(x)) { if (/[<>]$/.test(x)) k++ } else targets.push(x); continue }
+      if (x === '--') rest = true;
+      else if (ps && /^-(erroraction|ea)$/i.test(x)) k++;
+      else if (!(ps ? /^-(force|fo|path|literalpath|lp|verbose|vb|whatif|wi|(confirm|recurse):\$?false)$/i : isGit ? /^(-[fqn]+|--(force|quiet|cached|ignore-unmatch|dry-run))$/ : /^(-[fivI]+|--(force|verbose|interactive(=\w+)?|preserve-root|one-file-system))$/).test(x)) return DEEP_PS.test(x) || DEEP.test(x) ? 'it goes through folders' : 'a flag the guard does not know (' + x.slice(0, 30) + ')';
+    }
+    if (!targets.length) return 'it names no file';
+    for (const x of targets) {
+      if (/[$\u0001`<>]/.test(x) || (ps && x[0] === '@')) return 'a name that is only known when it runs';
+      if (/[*?[\]{}]/.test(x)) return 'a wildcard, which can take many files';
+      if (/^~/.test(x) || /^[a-z]:(?![\\/])/i.test(x) || /^[a-z]\w+:/i.test(x)) return 'a place that is not a plain path (' + x.slice(0, 60) + ')';
+      let p = x; if (process.platform === 'win32') p = p.replace(/^\/tmp(?=\/|$)/, () => os.tmpdir()).replace(/^\/([a-z])(?=\/)/i, '$1:');
+      p = path.resolve(cwd, p); const inside = (a, b) => { const r = path.relative(b, a); return r !== '' && !/^\.\.([\\/]|$)/.test(r) && !path.isAbsolute(r) };
+      // where the folder it is in really is, links followed
+      let up = path.dirname(p); while (!fs.existsSync(up) && path.dirname(up) !== up) up = path.dirname(up); const real = path.join(fs.realpathSync(up), path.relative(up, p));
+      if (![home, ...allowed].some(d => { let r = path.resolve(d); try { r = fs.realpathSync(r) } catch {} return (inside(p, path.resolve(d)) || inside(p, r)) && inside(real, r) })) return p + ' is not inside this project\'s folder (' + home + ')';
+      if (/[\\/]$/.test(x) || fs.lstatSync(p, { throwIfNoEntry: false })?.isDirectory()) return p + ' is a folder';
+    }
+  }
+  if (deletes && segs.some(s => MOVES_ON.test(s.name))) return 'the folder is changed in the same command';
+  if (deletes && segs.some(s => REMOTE.test(s.name))) return 'it may run somewhere else';
+  return null;
 }

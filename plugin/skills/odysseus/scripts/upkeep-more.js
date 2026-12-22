@@ -8,7 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { tok, walk, mask, maskAll, SECRETS, lint, injectSet } from './upkeep.mjs';
+import { tok, walk, mask, maskAll, lint, injectSet } from './upkeep.mjs';
+import { hideSecrets } from './keyfind.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), SKILL = path.join(here, '..'), ROOT = path.join(SKILL, '..', '..', '..');
 const BR = b => b || process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
@@ -102,7 +103,7 @@ export function ownTools() {
 // ---- cases: a run that went wrong, kept with what it needs, replayed after every change to the skill
 export const CASES = () => path.join(BR(), 'cases');
 const own = a => /(^|[\\/])scripts[\\/][\w.-]+\.m?js$/.test(a) && fs.existsSync(path.join(here, path.basename(a))) ? '{scripts}/' + path.basename(a) : a; // Odysseus's own script: always today's copy
-const blank = t => { for (const [kind, re] of SECRETS) t = t.replace(re, m => mask(m, kind)); return t };
+const blank = t => hideSecrets(t, mask);
 export function caseAdd(dir, name, { project, run, exit, text = '' }) {
   const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), to = path.join(dir, id), root = path.resolve(project);
   if (!id) throw Error('Give the case a name'); if (fs.existsSync(to)) throw Error(`There is already a case named ${id}`);

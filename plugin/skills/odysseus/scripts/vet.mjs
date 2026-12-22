@@ -21,6 +21,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hideSecrets } from './keyfind.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const never = () => JSON.parse(fs.readFileSync(path.join(here, 'never.json'), 'utf8')).repos;
@@ -95,9 +96,9 @@ const noKeyUrl = a => a.replace(/([a-z][\w+.-]*):\/\/([^\s"']+)/gi, (_, scheme, 
   const [, host, where, query, hash] = /^([^/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/.exec(rest), code = CODE_HOST.test(host);
   return `${scheme}://${had ? '***@' : ''}${host}${where.split('/').map(s => !code && secretish(s) ? '***' : s).join('/')}${query ? '?***' : ''}${hash ? (code ? hash : '#***') : ''}`;
 });
-// a key given as an argument is never kept: any long run of mixed letters and digits, a login before a server's name, and what follows a key's
-// name (upkeep.mjs has the full list of patterns, but it reads this file, so it cannot be used from here)
-const noKey = a => a.split(/([a-z][\w+.-]*:\/\/[^\s"']+)/gi).map((s, i) => i % 2 ? noKeyUrl(s) : s.replace(/(?<![\w/])(?!(?:npm|jsr|github|gitlab|file):)[\w.%+-]+:[^\s@/]+@(?=[a-z][\w-]*(?:\.|:|$))/gi, '***@').replace(/((?:key|token|secret|pass(?:word|wd|phrase)?|pwd|cred\w*|auth\w*|bearer)\W{1,3})(?:(?:bearer|basic|token)\s+)?\S+/gi, '$1***').replace(/(?<![\\/\w@.-])(?=[\w+=-]*\d)(?=[\w+=-]*[a-z])[\w+=-]{20,}(?![\\/])/gi, '***')).join('');
+// a key given as an argument is never kept: what the one key finder sees (keyfind.js), and more strictly than it, any long run of mixed letters
+// and digits, a login before a server's name, and what follows a key's name
+const noKey = a => a.split(/([a-z][\w+.-]*:\/\/[^\s"']+)/gi).map((s, i) => i % 2 ? noKeyUrl(s) : hideSecrets(s, () => '***').replace(/(?<![\w/])(?!(?:npm|jsr|github|gitlab|file):)[\w.%+-]+:[^\s@/]+@(?=[a-z][\w-]*(?:\.|:|$))/gi, '***@').replace(/((?:key|token|secret|pass(?:word|wd|phrase)?|pwd|cred\w*|auth\w*|bearer)\W{1,3})(?:(?:bearer|basic|token)\s+)?\S+/gi, '$1***').replace(/(?<![\\/\w@.-])(?=[\w+=-]*\d)(?=[\w+=-]*[a-z])[\w+=-]{20,}(?![\\/])/gi, '***')).join('');
 const RUNNER = /^(npx|bunx|uvx|pnpm|yarn|pipx|docker)(\.cmd|\.exe)?$/i;
 export async function connectors(files) {
   const out = [];
