@@ -963,6 +963,26 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0xc09070:s
   run('3d: a closed shape has no open edges, and is sized to the prop card', /4 triangles[\s\S]*closed[\s\S]*scale 0\.9/, S('glb.mjs'), 'info', path.join(D, 'tetra.glb'), '--height', '0.9');
   fs.writeFileSync(path.join(D, 'bad.glb'), 'not a model');
   refuse('3d: a file that is not a GLB is refused', /not a GLB/, S('glb.mjs'), 'info', path.join(D, 'bad.glb'));
+  { // job 62, round 2 (idea: wrong-nebula/hullyeah, collision shapes): the simple shape a game bumps into, from the model's own bounds
+    const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+    const boxv = (w, h, d) => [0, 0, 0, w, 0, 0, w, h, 0, 0, h, 0, 0, 0, d, w, 0, d, w, h, d, 0, h, d], boxi = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
+    fs.writeFileSync(path.join(D, 'crate.glb'), glb(boxv(2, 1, 1), boxi));
+    const pv = [], pi = [], N = 8; for (let k = 0; k < N; k++) { const a = k / N * 2 * Math.PI; pv.push(0.5 * Math.cos(a), 0, 0.5 * Math.sin(a), 0.5 * Math.cos(a), 2, 0.5 * Math.sin(a)) } pv.push(0, 0, 0, 0, 2, 0);
+    for (let k = 0; k < N; k++) { const n = (k + 1) % N; pi.push(2 * k, 2 * k + 1, 2 * n + 1, 2 * k, 2 * n + 1, 2 * n, 2 * N, 2 * k, 2 * n, 2 * N + 1, 2 * n + 1, 2 * k + 1) }
+    fs.writeFileSync(path.join(D, 'post.glb'), glb(pv, pi));
+    run('3d collide: a crate gets a box a little smaller than itself, with its centre, ready for three.js and Rapier', /box[\s\S]*centre 1\.000, 0\.500, 0\.500[\s\S]*half 0\.970 x 0\.485 x 0\.485[\s\S]*cuboid\(0\.97, 0\.485, 0\.485\)/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'));
+    run('3d collide: a tall round post gets an upright capsule, not a box', /capsule[\s\S]*capsule\(/, S('glb.mjs'), 'collide', path.join(D, 'post.glb'));
+    run('3d collide: --height sizes the shape to the prop card', /half 1\.940 x 0\.970 x 0\.970/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--height', '2');
+    run('3d collide: a model that fills little of its box is boxed with a warning to split it (planted fault: an empty corner blocked silently)', /outer box[\s\S]*fills 17% of its box[\s\S]*Split it/, S('glb.mjs'), 'collide', path.join(D, 'tetra.glb'));
+    { const f = (1 + Math.sqrt(5)) / 2, V = [[-1, f, 0], [1, f, 0], [-1, -f, 0], [1, -f, 0], [0, -1, f], [0, 1, f], [0, -1, -f], [0, 1, -f], [f, 0, -1], [f, 0, 1], [-f, 0, -1], [-f, 0, 1]], F = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+      fs.writeFileSync(path.join(D, 'ball.glb'), glb(V.flat(), F)); fs.writeFileSync(path.join(D, 'ball-holes.glb'), glb(V.flat(), F.slice(0, 48))); }
+    run('3d collide: a ball gets a ball', /ball\.glb: sphere[\s\S]*ColliderDesc\.ball\(/, S('glb.mjs'), 'collide', path.join(D, 'ball.glb'));
+    run('3d collide: a ball with holes in its surface still gets a ball, and says its fill was not measured (found on a real prop: planted fault, a ball boxed)', /ball-holes\.glb: sphere[\s\S]*open edges/, S('glb.mjs'), 'collide', path.join(D, 'ball-holes.glb'));
+    refuse('3d collide: a flat model is refused: nothing to bump into', /flat/, S('glb.mjs'), 'collide', path.join(D, 'tri.glb'));
+    refuse('3d collide: an unknown shape is refused with the shapes named', /auto, box, sphere or capsule/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--shape', 'cone');
+    run('3d collide: --out writes the shape as JSON a game can load', /wrote/, S('glb.mjs'), 'collide', path.join(D, 'crate.glb'), '--out', path.join(D, 'crate.collide.json'));
+    T('3d collide: the JSON holds the shape, its centre and its half sizes', () => { const j = JSON.parse(fs.readFileSync(path.join(D, 'crate.collide.json'), 'utf8')); return j.shape === 'box' && j.half.length === 3 && Math.abs(j.half[0] - 0.97) < 1e-6 && j.centre[0] === 1 });
+  }
 }
 { // a score in notes: MIDI and WAV on built-in instruments, stems, a hit accented, the key read, a melody heard back
   const Q = path.join(root, 'compose'); fs.mkdirSync(Q, { recursive: true });
@@ -3067,7 +3087,17 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
 }
 run('ads: brand off a public page, sign-ins refused, stock-list ads, one-change variants, public Ad Library, two-order bracket, consent gate', /ads self-test: ok/, S('ads.mjs'), 'test');
 run('adspend: cut, tired, keep from an export, a real winner or not, a dry-run plan, no network in the code', /adspend self-test: ok/, S('adspend.mjs'), 'test');
-run('adsets: main picture on white checked, listing set, carousel cards, app-store slots', /adsets self-test: ok/, S('adsets.mjs'), 'test');
+run('adsets: main picture on white checked, listing set, carousel cards, app-store slots, a screenshot in a drawn phone', /adsets self-test: ok/, S('adsets.mjs'), 'test');
+if (!spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-version']).error) { // job 62, round 2 (idea: quentin-pla/phone-mockup-studio): a real capture set in a drawn phone, by the command a maker types
+  const fz = process.env.ODYSSEUS_FFMPEG || 'ffmpeg', shot = path.join(root, 'app shot.png'), wide = path.join(root, 'app wide.png'), ph = path.join(root, 'app phone.png');
+  spawnSync(fz, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2060c0:s=1080x2340', '-frames:v', '1', shot]); spawnSync(fz, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2060c0:s=1920x1080', '-frames:v', '1', wide]);
+  run('adsets phone: a phone screenshot gives a 1080x1350 feed picture and says where the screen sits', /wrote .*app phone\.png: a picture, 1080x1350, the screen \d+x\d+ at \d+,\d+/, S('adsets.mjs'), 'phone', shot, '--size', '1080x1350', '--out', ph);
+  refuse('adsets phone: a wide capture is refused and sent to the tilted plane (planted fault)', /wider than it is tall[\s\S]*App and software ads/, S('adsets.mjs'), 'phone', wide, '--out', path.join(root, 'app wide phone.png'));
+  refuse('adsets phone: the picture already made is kept, never written over', /already there and is kept/, S('adsets.mjs'), 'phone', shot, '--out', ph);
+  refuse('adsets phone: an option it does not have is refused by name', /does not take --tilt/, S('adsets.mjs'), 'phone', shot, '--tilt', '20');
+  for (const q of ['put my app screenshot in a phone for the ad', 'a phone mockup of the app']) run(`routing: "${q}" names phone`, /\[phone\]/, S('ways.mjs'), '--ask', q);
+  for (const q of ['a phone case ad', 'film it on a phone', 'a screen recording I took on my phone']) run(`routing: "${q}" does not reach phone`, /^(?![\s\S]*\[phone\])/, S('ways.mjs'), '--ask', q);
+}
 run('routing: "make ads for every car in my dealer inventory" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'make ads for every car in my dealer inventory');
 run('routing: "who is the buyer avatar for this ad" reaches clientads', /\[clientads\]/, S('ways.mjs'), '--ask', 'who is the buyer avatar for this ad and what awareness stage');
 for (const q of ["what are my competitor's ads", 'audit my Facebook ads', 'which ad won, A or B']) run(`routing: "${q}" reaches clientads`, /\[clientads\]/, S('ways.mjs'), '--ask', q);

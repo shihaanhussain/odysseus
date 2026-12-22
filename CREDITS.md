@@ -49,5 +49,11 @@
 
 **GIF export and held-camera movement** (scripts/clipfix.mjs gif, shake): ideas only, our own code. A small GIF export with its own palette: gifenc by Matt DesLauriers (github.com/mattdesl/gifenc, MIT); ffmpeg makes ours. Camera shake as a ready track laid over a finished camera: Camera Shakify by Eat The Future (github.com/EatTheFuture/camera_shakify, code GPL-3.0, shake recordings CC0); none of its code or recordings is included, our track is three sine waves per axis. **Tools makers sent, named by the advisor** (scripts/advise.mjs): the projects listed in guides/tools/more-tools.md, each under its own licence; none is bundled.
 
+**A screenshot in a drawn phone** (scripts/adsets.mjs phone): the idea only, from the one-line description of phone-mockup-studio by quentin-pla (github.com/quentin-pla/phone-mockup-studio, MIT by GitHub's label). Its code was not read; ours is drawn by ffmpeg.
+
+**A simple collision shape for a game prop** (scripts/glb.mjs collide): the idea only, from the one-line description of hullyeah by wrong-nebula (github.com/wrong-nebula/hullyeah; GitHub cannot name its licence, so nothing of it was opened or used). Ours reads the GLB's own bounds.
+
+- **More tools (guides/tools/more-tools.md):** one-line descriptions of projects makers sent, written from their public GitHub pages in December 2026. Nothing from them is included.
+
 **Something wrong, or yours?** Open an issue naming the style and it will be fixed or removed.
 - **Scale journeys (guides/scale.md, scripts/ladder.mjs):** ideas from Size of Space by LegendaCR (github.com/LegendaCR/size-of-space, MIT), itself inspired by Neal Agarwal's Size of Life: each thing beside the one before, a log-space zoom, compare mode with a point and a magnifier, units explained, music that grows with scale, camera-relative 64-bit positions. Written in our own words; no code or text from it is included.
