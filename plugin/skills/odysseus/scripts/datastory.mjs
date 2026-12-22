@@ -3,7 +3,10 @@
 // rows it came from, one flat editorial chart per finding, and a check of every number the script means to say out loud.
 //   node scripts/datastory.mjs race <data.csv> [--label col] [--time col] [--value col] [--top 8] [--seconds 20] [--title "..."] [--out race.html]
 //        a bar-chart race as a film page: one row per name per date; bars slide past each other, the leader in the accent colour.
-//        Refused: fewer than two dates, a value that is not a number. Then: node scripts/render.mjs race.html race.mp4 --shape 9:16
+//   node scripts/datastory.mjs sankey <flows.csv> [--title "..."] [--seconds 6] [--look ...] [--out sankey.html]
+//        where a quantity goes (from, to, amount rows) as a film page: each flow grows from its source, one scale for every ribbon,
+//        the biggest flow in the accent colour. Refused: a loop, an amount of 0 or less, more than 12 boxes.
+//        (race) Refused: fewer than two dates, a value that is not a number. Then: node scripts/render.mjs race.html race.mp4 --shape 9:16
 //   node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt]
 //        reads the CSV (header row first; quotes, commas and "" inside quotes are fine) and works out each column's type
 //        (number, date, category). Writes <out>/story.md (default folder: <csv name>-story) with the findings: the biggest
@@ -307,6 +310,54 @@ window.film = { seconds: ${+seconds}, draw(t) {
 `;
 }
 
+// ---- A sankey: a CSV of from, to and amount becomes a film page where each flow grows from its source to its target. Free, drawn in code. ----
+// The diagram kind is from Inupedia/diagram-design-cn (MIT); the layout and the page are written fresh.
+export function sankeyData(d) {
+  const tx = d.types.map((t, j) => t !== 'number' ? j : -1).filter(j => j >= 0), vj = d.types.indexOf('number');
+  if (tx.length < 2 || vj < 0) throw plain(`a sankey needs three columns: from, to and an amount (columns here: ${d.header.join(', ')})`, 2);
+  const flows = d.rows.map((r, i) => { const v = +String(r[vj]).replace(/[, ]/g, ''); if (!(v > 0)) throw plain(`row ${i + 2}: the amount "${r[vj]}" must be a number above 0`, 2); if (r[tx[0]] === r[tx[1]]) throw plain(`row ${i + 2}: "${r[tx[0]]}" flows into itself`, 2); return { from: String(r[tx[0]]), to: String(r[tx[1]]), value: v }; });
+  const names = [...new Set(flows.flatMap(f => [f.from, f.to]))]; if (names.length > 12) throw plain(`${names.length} boxes: a frame reads at most 12; add the small ones up into "Other"`, 2);
+  const level = Object.fromEntries(names.map(n => [n, 0]));
+  for (let pass = 0; pass <= names.length; pass++) { let moved = false; for (const f of flows) if (level[f.to] < level[f.from] + 1) { level[f.to] = level[f.from] + 1; moved = true; } if (!moved) break; if (pass === names.length) throw plain('the flows go round in a loop (A to B and back to A): a sankey runs one way', 2); }
+  const sum = (k, n) => flows.filter(f => f[k] === n).reduce((a, f) => a + f.value, 0);
+  return { unit: d.header[vj], nodes: names.map(n => ({ name: n, level: level[n], total: Math.max(sum('from', n), sum('to', n)) })), flows };
+}
+export function sankeyLayout(S, W, H) {
+  const s = Math.min(W, H) / 1080, top = 220 * s, bot = H - 110 * s, mx = 90 * s, nw = 34 * s, gap = 64 * s, levels = Math.max(...S.nodes.map(n => n.level)) + 1, by = [...Array(levels)].map((_, l) => S.nodes.filter(n => n.level === l));
+  const k = Math.min(...by.map(c => (bot - top - gap * (c.length - 1)) / c.reduce((a, n) => a + n.total, 0))), nodes = [];
+  by.forEach((c, l) => { let y = top + (bot - top - (c.reduce((a, n) => a + n.total, 0) * k + gap * (c.length - 1))) / 2; for (const n of c) { nodes.push({ ...n, x: levels > 1 ? mx + (W - 2 * mx - nw) * l / (levels - 1) : mx, y, w: nw, h: n.total * k, out: 0, in: 0 }); y += n.total * k + gap; } });
+  const at = n => nodes.find(x => x.name === n), big = Math.max(...S.flows.map(f => f.value));
+  const flows = S.flows.slice().sort((a, b) => at(a.from).y - at(b.from).y || at(a.to).y - at(b.to).y).map(f => { const A = at(f.from), B = at(f.to), th = f.value * k, r = { ...f, th, x0: A.x + A.w, y0: A.y + A.out, x1: B.x, y1: B.y + B.in, level: A.level, big: f.value === big }; A.out += th; B.in += th; return r; });
+  return { nodes: nodes.map(({ out, in: i, ...n }) => n), flows, k };
+}
+export function sankeyGrow(level, t) { return Math.min(1, Math.max(0, (t - 1.2 * level) / 1.2)) }
+export function sankeyPage(S, { seconds, title, look = INK, source = 'data' } = {}) {
+  const levels = Math.max(...S.nodes.map(n => n.level)) + 1; seconds = seconds || Math.max(5, Math.ceil(1.2 * levels + 2.5));
+  const esc = s => JSON.stringify(String(s)).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:${look.paper}}canvas{display:block}</style><canvas></canvas><script>
+// A sankey, written by datastory.mjs sankey. Record it: node scripts/render.mjs <this page> sankey.mp4
+const S = ${JSON.stringify(S).replace(/</g, '\\u003c')}, L = ${JSON.stringify(look)}, TITLE = ${esc(title || `Where the ${S.unit} goes`)}, SRC = ${esc('Source: ' + source)};
+${sankeyLayout.toString()}
+${sankeyGrow.toString()}
+const cv = document.querySelector('canvas'), c = cv.getContext('2d'), F = '"Segoe UI","Helvetica Neue",Arial,sans-serif';
+const fmt = v => Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : (Math.round(v * 10) / 10).toLocaleString('en-US');
+window.film = { seconds: ${+seconds}, draw(t) {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, s = Math.min(W, H) / 1080, P = sankeyLayout(S, W, H), last = Math.max(...P.nodes.map(n => n.level));
+  c.globalAlpha = 1; c.fillStyle = L.paper; c.fillRect(0, 0, W, H); c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.fillStyle = L.ink; c.font = '700 ' + 58 * s + 'px ' + F; c.fillText(TITLE, 90 * s, 110 * s, W - 180 * s); c.fillStyle = L.soft; c.font = '400 ' + 28 * s + 'px ' + F; c.fillText(SRC, 90 * s, H - 55 * s, W - 180 * s);
+  for (const f of P.flows) { const u = sankeyGrow(f.level, t); if (u <= 0) continue; const mid = (f.x0 + f.x1) / 2;
+    c.save(); c.beginPath(); c.rect(f.x0, 0, (f.x1 - f.x0) * u, H); c.clip(); c.beginPath(); c.moveTo(f.x0, f.y0); c.bezierCurveTo(mid, f.y0, mid, f.y1, f.x1, f.y1); const th = Math.max(f.th, 3 * s); c.lineTo(f.x1, f.y1 + th); c.bezierCurveTo(mid, f.y1 + th, mid, f.y0 + th, f.x0, f.y0 + th); c.closePath();
+    c.globalAlpha = f.big ? 0.85 : 0.32; c.fillStyle = f.big ? L.accent : L.ink; c.fill(); c.restore(); }
+  for (const n of P.nodes) { const u = n.level ? Math.min(1, Math.max(0, (t - 1.2 * n.level + 0.25) / 0.25)) : 1; if (u <= 0) continue; c.globalAlpha = u; c.fillStyle = L.ink; c.fillRect(n.x, n.y, n.w, Math.max(n.h, 3 * s));
+    const right = n.level === last && last > 0; c.textAlign = right ? 'right' : 'left'; const x = right ? n.x - 14 * s : n.x + n.w + 14 * s, big = Math.min(38 * s, Math.max(28 * s, n.h * 0.5));
+    c.font = '600 ' + big + 'px ' + F; const tw = Math.max(c.measureText(n.name).width, c.measureText(fmt(n.total)).width * 0.75), pad = 8 * s; c.globalAlpha = u * 0.82; c.fillStyle = L.paper; c.fillRect((right ? x - tw : x) - pad, n.y + n.h / 2 - big * 1.05, tw + 2 * pad, big * 2.1);
+    c.globalAlpha = u; c.fillStyle = L.ink; c.fillText(n.name, x, n.y + n.h / 2 - big * 0.45); c.font = '400 ' + big * 0.75 + 'px ' + F; c.fillText(fmt(n.total), x, n.y + n.h / 2 + big * 0.55); }
+  c.globalAlpha = 1;
+} };
+</script>
+`;
+}
+
 function selfTest() {
   const r = [], t = (n, f) => { let ok = false; try { ok = !!f() } catch {} r.push([n, ok]) };
   const d = parseCsv('year,region,sales\r\n2019,Asia,100\n2019,"Euro, pe",80\n2023,Asia,200\n2023,"Euro, pe",""\n2023,"He said ""hi""",5\n');
@@ -315,6 +366,17 @@ function selfTest() {
   t('column types: date, category, number', () => d.types.join() === 'date,category,number');
   const f = findings(d);
   t('findings: biggest, share, smallest, change', () => f[0].number === 300 && Math.abs(f[1].number - 300 / 385 * 100) < 1e-9 && f[2].number === 5 && f.some(x => x.kind === 'line' && x.number === 100));
+  // sankey: where a quantity goes
+  const sk = (csv = 'from,to,amount\nSales,Costs,60\nSales,Profit,40\nCosts,Wages,45\nCosts,Rent,15\n') => { const x = parseCsv(csv); x.types = types(x); return sankeyData(x) };
+  const has = () => typeof sankeyData === 'function' && typeof sankeyLayout === 'function' && typeof sankeyPage === 'function';
+  t('sankey: nodes are put in columns by how far they are from a source', () => { if (!has()) return false; const S = sk(), lv = n => S.nodes.find(x => x.name === n).level; return lv('Sales') === 0 && lv('Costs') === 1 && lv('Profit') === 1 && lv('Wages') === 2 && S.nodes.find(x => x.name === 'Costs').total === 60 });
+  t('sankey: one scale for the whole picture: a flow of 60 is drawn four times as thick as one of 15, and a box is as tall as what passes through it', () => { if (!has()) return false; const L = sankeyLayout(sk(), 1920, 1080), fl = (a, b) => L.flows.find(x => x.from === a && x.to === b), nd = n => L.nodes.find(x => x.name === n); return Math.abs(fl('Sales', 'Costs').th / fl('Costs', 'Rent').th - 4) < 1e-9 && Math.abs(nd('Sales').h - fl('Sales', 'Costs').th - fl('Sales', 'Profit').th) < 1e-6 && Math.abs(nd('Costs').h - fl('Sales', 'Costs').th) < 1e-6 });
+  t('sankey: ribbons leaving a box sit one under the other, never on top of each other, and none leaves the frame', () => { if (!has()) return false; const L = sankeyLayout(sk(), 1920, 1080), out = L.flows.filter(x => x.from === 'Sales').sort((a, b) => a.y0 - b.y0); return Math.abs(out[0].y0 + out[0].th - out[1].y0) < 1e-6 && L.nodes.every(n => n.y >= 0 && n.y + n.h <= 1080 && n.x >= 0 && n.x + n.w <= 1920) });
+  t('sankey: a flow grows from its source to its target, later columns a beat after earlier ones, and ends whole', () => { if (!has()) return false; return sankeyGrow(0, 0) === 0 && sankeyGrow(0, 0.6) === 0.5 && sankeyGrow(1, 0.6) === 0 && sankeyGrow(1, 99) === 1 && sankeyGrow(0, 1.2) === 1 });
+  t('sankey: no flow leaves a box before the flow into it has arrived (found by looking: ribbons left a box that was not there yet)', () => has() && sankeyGrow(1, 1.2) === 0 && Math.abs(sankeyGrow(1, 1.8) - 0.5) < 1e-9 && sankeyGrow(2, 2.4) === 0);
+  t('sankey: boxes in a column are far enough apart for a name and a number each, however thin they are (found by looking: the labels of two thin boxes sat on each other)', () => { if (!has()) return false; const L = sankeyLayout(sk('from,to,amount\nA,B,1000\nA,C,1\nA,D,1\n'), 1920, 1080), c = L.nodes.filter(n => n.level === 1).sort((a, b) => a.y - b.y); return c.every((n, i) => !i || (n.y + n.h / 2) - (c[i - 1].y + c[i - 1].h / 2) >= 60) });
+  t('sankey: planted fault, a loop, a value of zero and too many boxes are each refused in plain words', () => { if (!has()) return false; const bad = csv => { try { sk(csv); return '' } catch (e) { return e.plain ? e.message : 'crash: ' + e.message } }; return /loop/.test(bad('from,to,amount\nA,B,5\nB,A,5\n')) && /above 0/.test(bad('from,to,amount\nA,B,0\n')) && /12/.test(bad('from,to,amount\n' + [...Array(13)].map((_, i) => 'A,N' + i + ',1').join('\n') + '\n')) });
+  t('sankey: the page is a film page that carries the same code that was tested', () => { if (!has()) return false; const h = sankeyPage(sk(), { title: 'Where the money goes' }); return /window\.film = \{ seconds: /.test(h) && h.includes(sankeyGrow.toString()) && h.includes(sankeyLayout.toString()) && /Where the money goes/.test(h) });
   const ck = s => checkClaim(s, d);
   t('a true ratio claim is ok', () => ck('Asia sales doubled from 2019 to 2023').status === 'ok');
   t('a wrong ratio claim is off', () => { const c = ck('Asia sales tripled from 2019 to 2023'); return c.status === 'off' && c.says === '2x' });
@@ -338,7 +400,7 @@ function selfTest() {
   return r;
 }
 
-const USE = 'use: node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt] | race <data.csv> [--label col] [--time col] [--value col] [--top 8] [--seconds 20] [--title "..."] [--look ...] [--out race.html] | test';
+const USE = 'use: node scripts/datastory.mjs <data.csv> [--out <folder>] [--look <palette json or "ink">] [--size 1920x1080] [--claims claims.txt] | race <data.csv> [--label col] [--time col] [--value col] [--top 8] [--seconds 20] [--title "..."] [--look ...] [--out race.html] | sankey <flows.csv> [--title "..."] [--seconds 6] [--out sankey.html] | test';
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const o = flags(process.argv.slice(2));
@@ -354,6 +416,15 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       if (o.seconds != null && !(+o.seconds >= 3)) fail('--seconds must be 3 or more');
       fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, racePage(R, { top, seconds: +o.seconds || 0, title: o.title, look: readLook(o.look), source: path.basename(csv) }));
       console.log(`Race: ${R.names.length} ${R.label} over ${R.times.length} ${R.time} (${R.times[0]} to ${R.times[R.times.length - 1]}), the top ${top} shown; ends with ${raceAt(R, 1, 1)[0].name} first -> ${out}\nRecord it: node scripts/render.mjs "${out}" race.mp4 --shape 9:16`);
+      process.exit(0);
+    }
+    if (o._[0] === 'sankey') {
+      const csv = o._[1]; if (!csv) fail(USE); if (!fs.existsSync(csv) || !fs.statSync(csv).isFile()) fail(`not found: ${csv}`);
+      const d = parseCsv(fs.readFileSync(csv, 'utf8')); d.types = types(d);
+      const S = sankeyData(d), out = path.resolve(o.out || path.parse(csv).name + '-sankey.html'); if (o.seconds != null && !(+o.seconds >= 3)) fail('--seconds must be 3 or more');
+      fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, sankeyPage(S, { seconds: +o.seconds || 0, title: o.title, look: readLook(o.look), source: path.basename(csv) }));
+      const big = S.flows.slice().sort((a, b) => b.value - a.value)[0];
+      console.log(`Sankey: ${S.nodes.length} boxes, ${S.flows.length} flows; the biggest is ${big.from} to ${big.to} (${big.value}), drawn in the accent colour -> ${out}\nRecord it: node scripts/render.mjs "${out}" sankey.mp4`);
       process.exit(0);
     }
     const csv = o._[0]; if (!csv) fail(USE);

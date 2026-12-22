@@ -15,6 +15,10 @@ node scripts/loop.mjs retention <video> curve.csv                               
 node scripts/loop.mjs formula channels/strange-history                               # proven, testing, ruled out, next video
 ```
 
+<!-- contents -->
+**Contents:** The loop · How it decides · Script rules from retention · Results that arrive by themselves · Bet before you post · Pillars · How many videos · Never · Three levels
+<!-- /contents -->
+
 ## The loop
 
 1. **Channel.** One folder per channel: `channel.json` (what to test and the options for each), `formula.md` (what is proven, what is being tested, what is ruled out, the script rules and the next video) and `videos/` (one project per video, numbered).
@@ -68,6 +72,16 @@ The loop is file-based so it works anywhere. To fill the numbers in without typi
 - **Any assistant with analytics connectors** (YouTube, Instagram and TikTok analytics through tools such as NexLev or vidIQ): run `loop.mjs due <channels> --json`, look up each video's numbers at its check-in, and log them with `loop.mjs result`.
 - **A daily scheduled task** that does exactly that, so 2-, 7- and 28-day numbers are logged on time. When nothing is due it stops at once.
 - **No connectors:** YouTube Studio's export (`measure.mjs --read`) and each app's insights screen. Facebook has no export that works well yet: type the numbers in.
+
+## Bet before you post
+
+Before a video goes out, say whether it will beat the channel's usual and how sure you are: `node scripts/loop.mjs bet <video> --beats yes --sure 80 --why "a number in the hook"`. A bet cannot be made once the numbers are in. After a few results `node scripts/loop.mjs bets <channel>` scores them: of the calls made 80 % sure, how many came true.
+
+- **Over-sure** (right far less often than said): take the gap off the next call, and never skip a check because a video "will do well".
+- **Under-sure:** the calls are better than they are trusted. **Honest:** said and right within 10 points.
+- Under 5 scored bets it says "too few". The agent's own calls go through the same command, so its confidence is scored like the maker's.
+
+Built from: the idea of [Anbu-00001/Anamnesis](https://github.com/Anbu-00001/Anamnesis) (MIT); the Brier score is the textbook one.
 
 ## Pillars
 

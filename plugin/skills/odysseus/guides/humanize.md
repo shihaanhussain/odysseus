@@ -4,7 +4,7 @@ Everything a viewer hears or reads goes through this before it is final: the scr
 
 The 23 patterns, and the way to rewrite, come from blader/humanizer (MIT, by Siqi Chen; `scripts/humanizer/`, credit and licence in `scripts/humanizer/SOURCE.md`). This guide is that method for video: spoken words, dialogue, and the short text around a post. `humanize.mjs` finds the patterns; the writer rewrites.
 
-**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · The command
+**Contents:** What goes through it · How to rewrite · The maker's voice wins · By kind of text · Where a video may break a rule · The 23 patterns · The command · Shape
 
 ## What goes through it
 
@@ -75,6 +75,12 @@ Patterns 1 to 5 need a rewrite on one sighting. "Weak" ones count only beside an
 | 23 | Knowledge-limit disclaimer | "based on available information", "it is believed that" | Say what is known |
 
 The full text of each pattern, with before-and-after examples, is `scripts/humanizer/humanizer.md`.
+
+## Shape
+
+Some tells are in how a text is built, and no word list finds them: every sentence one length, every paragraph the same number of sentences, the same opening word again and again, a list of three in each paragraph, a short punch line closing each one. `node scripts/humanize.mjs shape description.txt` counts them and marks the sentences (a count, never a probability; it needs 8 sentences). One alone is left; two mean a rewrite of the build: break a sentence in two, let one run long, give a paragraph a single line. Then `humanize.mjs kept`, so no fact was lost. It is for written text (descriptions, posts, articles); a script's rhythm is `script.mjs --check`.
+
+Ideas: JensHeitmann/humanizer-stack and lynote-ai/ai-text-detector; nothing of either is used.
 
 ## The command
 

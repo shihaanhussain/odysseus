@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -162,6 +162,16 @@ From scenario-labs/skills (MIT).
 - **A word not yet true is drawn in outline,** and fills in when it becomes true.
 - **Music:** ask for two takes about 15 s longer than the film. Beat finders often read about 0.1 s early; check by ear.
 - **Encode:** H.264 level 5.2 at 4K, 4.2 at 1080p (6.0 will not play on some Macs). Never cut the end with `-shortest`; trim to the planned length.
+
+## Letters that move on their own
+
+`K.letters(text, x, y, { size, font, color, align }, (i, n, ch) => ({ dx, dy, rot, scale, alpha }))` in `kit.js` draws a title one letter at a time, each with its own move, while every letter sits exactly where the whole word would put it: kerned pairs (AV, To) keep their gap and an accent stays on its letter. Splitting a word into letters by adding up their widths loses that, and the settled title jumps when it is swapped for the real text.
+
+- Stagger with the letter's number: `K.spring(start + i * 0.05)` for a drop-in, `K.prog` for a fade. Spaces keep their gap and are not counted.
+- The call returns each letter's place and width, for an underline or a highlight that follows the type.
+- Keep it to the hook or one title: a whole script letter by letter is a karaoke video.
+
+Built from: the idea of [dimicx/griffo](https://github.com/dimicx/griffo) (MIT); written fresh for the canvas.
 
 ## Fits with the rest of the road
 

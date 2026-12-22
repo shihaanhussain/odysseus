@@ -8,7 +8,7 @@ node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
 <!-- contents -->
-**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
+**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · A sound placed around the head · Against a reference track · Sound per platform · No slop in sound · Check before you post · Levels
 <!-- /contents -->
 
 ## The five layers
@@ -405,6 +405,26 @@ TV apps and streaming ads (CTV) are a separate audio pass: −24 LKFS ±2, true 
 Then watch once with the sound **off**: many people do. The captions and pictures must still tell the story.
 
 To compare two mixes, match their loudness first, play them one after the other from the same spot, and keep the original untouched: the louder one always seems better. Waveforms that line up prove timing, not feeling; if nobody has listened, write "not listened". From OpenMotion (Apache-2.0)
+
+## A sound placed around the head
+
+For viewers on headphones a sound can sit to one side, behind, or cross the head: a step behind the viewer, a whisper at one ear. `node scripts/foley.mjs place step.wav --az 110 --dist 2 --out placed.wav` (0 ahead, 90 right, -90 left, 180 behind; `--to` moves it there over its length). The far ear gets it up to 0.66 ms later, up to 8 dB quieter and duller, and distance halves the level each time it doubles.
+
+- It takes a 16-bit 44.1 kHz WAV; the command prints the ffmpeg line that makes one.
+- It reads as left, right and far. Up and down, and front against behind, need measured head data this does not have: say so if a scene depends on it.
+- On a phone speaker it is only a pan. Check the mix in mono too, and never place the voice that carries the story.
+
+Built from: the idea of [nicross/syngen](https://github.com/nicross/syngen) (Unlicense); written fresh.
+
+## Against a reference track
+
+"Make it sound like that film" becomes numbers: `node scripts/soundcheck.mjs film.mp4 --like reference.wav` compares how the sound is shared between six bands (sub, bass, low mids, mids, presence, air) with the overall level taken out, and refuses a band more than 6 dB from the reference with the way to move it (`--tilt` sets the limit).
+
+- The reference is only measured, never copied or used in the film. Pick one of the same kind: a voiced explainer against a voiced explainer.
+- A boomy room, a thin phone recording and a dull voice all show as one band out of line. Fix it in the mix (an EQ move on that band), then run the plain `soundcheck.mjs` again.
+- Which sounds hide the voice is a different check: `voiceclear.mjs` measures the music against the voice.
+
+Idea: [fadelabs/phantom](https://github.com/fadelabs/phantom) (licence unclear: nothing of it is used).
 
 ## Sound per platform
 

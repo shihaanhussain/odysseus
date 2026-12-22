@@ -12,13 +12,65 @@
 //   node scripts/soundcheck.mjs --effects effects.wav --against voice.wav      each effect's peak against this voice, before the mix:
 //     refused at over 1.5 dB above the voice (it shouts) or over 22 dB below it (nobody hears it). Aim: clicks and foley 14 under,
 //     whooshes 12 under, impacts 8 under, one joke hit 3 under. Levels from kurbaitaev/ghost-editor (MIT).
+//   node scripts/soundcheck.mjs film.mp4 --like reference.wav [--tilt 6]       tonal balance against a track the maker likes the sound of:
+//     how the energy is shared between sub, bass, low mids, mids, presence and air, with the level taken out. A band more than --tilt dB
+//     from the reference is refused with which way to move it. The reference is only measured, never copied. Idea: fadelabs/phantom.
+//   node scripts/soundcheck.mjs test                                           self-test of --like on sounds made in code
 // Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
-const file = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--words' && argv[argv.indexOf(a) - 1] !== '--for' && argv[argv.indexOf(a) - 1] !== '--json');
+const file = argv.find(a => !a.startsWith('--') && !['--words', '--for', '--json', '--like', '--tilt'].includes(argv[argv.indexOf(a) - 1]));
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
+if (argv[0] === 'test') {
+  // self-test of --like on sounds made here: noise with a known tilt, written as WAV
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'soundcheck test ')), W = n => path.join(tmp, n), fails = [], ok = (name, c) => { if (!c) fails.push(name); console.log((c ? 'ok   ' : 'FAIL ') + name); };
+  const wav = (name, fn, sr = 32000, sec = 4) => { const n = sr * sec, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, fn(i, sr))) * 32767), 44 + i * 2); fs.writeFileSync(W(name), b); return W(name); };
+  let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 - 0.5; };
+  const noise = Array.from({ length: 32000 * 4 }, () => rnd()); let y = 0; const soft = noise.map(v => (y += 0.25 * (v - y)) * 0.8);
+  const base = wav('base.wav', i => soft[i]), quiet = wav('quiet.wav', i => soft[i] * 0.3), boomy = wav('boomy.wav', (i, sr) => soft[i] * 0.5 + 0.45 * Math.sin(2 * Math.PI * 110 * i / sr)), dull = wav('dull.wav', (() => { let z = 0; return i => (z += 0.03 * (soft[i] - z)) * 2; })());
+  const me = fileURLToPath(import.meta.url), run = (...a) => { const r = spawnSync(process.execPath, [me, ...a], { encoding: 'utf8' }); return { status: r.status, out: (r.stdout + r.stderr).trim() }; };
+  let r = run(base, '--like', base); ok('--like: a track against itself passes with every band at 0 dB', r.status === 0 && /TONE OK/.test(r.out) && !/[1-9]\.\d dB/.test(r.out.replace(/limit \d+(\.\d+)? dB/, '')));
+  r = run(quiet, '--like', base); ok('--like: the same track turned down 10 dB still passes (balance, not level)', r.status === 0 && /TONE OK/.test(r.out));
+  r = run(boomy, '--like', base); ok('--like: planted fault, a 110 Hz boom is refused and named as too much bass', r.status === 2 && /REFUSED\s+bass.*more/.test(r.out) && /60-250 Hz/.test(r.out));
+  r = run(dull, '--like', base); ok('--like: a dull copy is refused for too little presence or air', r.status === 2 && /REFUSED\s+(presence|air).*less/.test(r.out));
+  r = run(boomy, '--like', base, '--tilt', '40'); ok('--like: a wider --tilt lets the boom through, and says the limit', r.status === 0 && /limit 40 dB/.test(r.out));
+  r = run(base, '--like', W('nothere.wav')); ok('--like: a reference that is not there is refused in one line', r.status === 1 && /not found/i.test(r.out) && r.out.split('\n').length === 1);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(fails.length ? `soundcheck self-test: ${fails.length} failed` : 'soundcheck self-test: ok'); process.exit(fails.length ? 1 : 0);
+}
+if (opt('like')) {
+  // tonal balance against a reference track: how the energy is shared between six bands, level taken out
+  const ref = opt('like'), tilt = opt('tilt') === undefined ? 6 : +opt('tilt');
+  if (!file || !fs.existsSync(file)) { console.error('node scripts/soundcheck.mjs film.mp4 --like reference.wav [--tilt 6]: the film was not found' + (file ? ': ' + file : '')); process.exit(1); }
+  if (!fs.existsSync(ref)) { console.error('Reference not found: ' + ref); process.exit(1); }
+  if (!(tilt > 0)) { console.error('--tilt must be a number of dB above 0, not "' + opt('tilt') + '".'); process.exit(1); }
+  const BANDS = [['sub', 20, 60], ['bass', 60, 250], ['low mids', 250, 500], ['mids', 500, 2000], ['presence', 2000, 6000], ['air', 6000, 16000]], SR = 32000, N = 4096;
+  const fft = (re, im) => { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+    for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const p = i + k, q = p + len / 2, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } };
+  const share = f => {
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }), n = r.stdout.length >> 2;
+    if (n < N) { console.error(`No sound to measure in ${f} (it needs at least ${(N / SR).toFixed(2)} s).`); process.exit(1); }
+    const e = BANDS.map(() => 0), re = new Float64Array(N), im = new Float64Array(N);
+    for (let o = 0; o + N <= n; o += N / 2) { for (let i = 0; i < N; i++) { re[i] = r.stdout.readFloatLE((o + i) * 4) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); im[i] = 0; } fft(re, im);
+      for (let k = 1; k < N / 2; k++) { const hz = k * SR / N, b = BANDS.findIndex(B => hz >= B[1] && hz < B[2]); if (b >= 0) e[b] += re[k] * re[k] + im[k] * im[k]; } }
+    const total = e.reduce((a, v) => a + v, 0) || 1e-30; return { abs: e.map(v => 10 * Math.log10(v + 1e-30)), rel: e.map(v => 10 * Math.log10(v / total + 1e-12)) };
+  };
+  const A = share(file), B = share(ref); let bad = 0;
+  // the level is taken out with the middle band difference, so one boosted band reads as that band up, not as every other band down
+  const there = BANDS.map((_, i) => A.rel[i] >= -50 || B.rel[i] >= -50), ds = BANDS.map((_, i) => A.abs[i] - B.abs[i]).filter((_, i) => there[i]).sort((x, y) => x - y), mid = ds.length ? (ds[(ds.length - 1) >> 1] + ds[ds.length >> 1]) / 2 : 0;
+  console.log(`${file} against ${ref}: each band against the reference (overall level taken out; limit ${tilt} dB)`);
+  BANDS.forEach(([name, lo, hi], i) => {
+    if (!there[i]) { console.log(`  -        ${name.padEnd(9)} nothing there in either`); return; }
+    const d = A.abs[i] - B.abs[i] - mid, off = Math.abs(d) > tilt; if (off) bad++;
+    console.log(`  ${off ? 'REFUSED' : 'ok     '}  ${name.padEnd(9)} ${(d >= 0 ? '+' : '') + d.toFixed(1)} dB${off ? `: ${d > 0 ? 'more' : 'less'} ${name} than the reference; ${d > 0 ? 'cut' : 'lift'} around ${lo}-${hi} Hz, or pass a wider --tilt if it is meant` : ''}`);
+  });
+  console.log(bad ? `TONE: ${bad} band${bad > 1 ? 's' : ''} away from the reference.` : 'TONE OK: the balance matches the reference.'); process.exit(bad ? 2 : 0);
+}
 if (opt('effects')) {
   const fx = opt('effects'), vo = opt('against'); if (!vo || !fs.existsSync(fx) || !fs.existsSync(vo)) { console.error('node scripts/soundcheck.mjs --effects effects.wav --against voice.wav (the effects track alone, and the voice alone)'); process.exit(1); }
   const peaks = f => { const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }); const n = r.stdout.length >> 2, out = []; for (let i = 0; i + 800 <= n; i += 800) { let m = 0; for (let k = 0; k < 800; k++) m = Math.max(m, Math.abs(r.stdout.readFloatLE((i + k) * 4))); out.push(20 * Math.log10(m + 1e-6)); } return out; }; // 50 ms steps

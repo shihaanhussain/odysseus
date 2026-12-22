@@ -12,7 +12,7 @@ node scripts/money.mjs --plan --level first                                     
 The numbers in this guide and in `money.mjs` are ranges creators reported up to late 2026. Platforms change their programmes every year: check the platform's own page before you plan around one.
 
 <!-- contents -->
-**Contents:** The five money streams · Platform programmes (check before relying on them) · Ad money in numbers · Pricing a sponsor · Selling the production system · Sell it: when the maker sells something of their own · What kills earnings · Three levels · No slop
+**Contents:** The five money streams · Platform programmes (check before relying on them) · Ad money in numbers · Pricing a sponsor · Selling the production system · Sell it: when the maker sells something of their own · What kills earnings · Three levels · No slop · Clipping campaigns
 <!-- /contents -->
 
 ## The five money streams
@@ -104,3 +104,13 @@ Built from: [coreyhaines31/marketingskills](https://github.com/coreyhaines31/mar
 - A channel built only for ad money in the highest-RPM niche, with nothing to say, is exactly what the programmes now refuse.
 
 **Hand on:** `money.md`: the streams this video uses (programme, links, sponsor, product, client), the labels set, and what it earned, logged after a month.
+
+## Clipping campaigns
+
+Some creators and brands pay per view for clips cut from their long videos. A clip is paid only when it keeps the campaign's rules, so check before posting: `node scripts/campaign.mjs rules brief.txt --out rules.json` turns the brief into rules code can measure (length, shape, least size, sound, tags and words the caption must or must not carry) and a "by eye" list for the rest; `node scripts/campaign.mjs check clip1.mp4 clip2.mp4 --rules rules.json` names every broken rule with what was measured. Cut the clips with `clips.mjs`.
+
+- Read the rule list against the brief once: a rule read wrong is fixed in rules.json by hand.
+- Only footage the campaign gives the right to clip (`guides/rights.md`); the paid-partnership label where the platform asks for it.
+- Joining, posting and the payout are the maker's own steps. The pay rate is the campaign's claim: count it as income only when it arrives.
+
+Idea: [social-media-skills/ai-clipping-skill](https://github.com/social-media-skills/ai-clipping-skill) (MIT); written fresh.

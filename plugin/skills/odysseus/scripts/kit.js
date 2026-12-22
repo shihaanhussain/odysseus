@@ -29,6 +29,18 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
     c.save(); c.translate(x, y); c.rotate(rot); c.font = `${weight} ${size}px ${font}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.globalAlpha *= alpha; c.fillStyle = color; const lines = String(str).split('\n'), ws = lines.map(l => c.measureText(l).width); let n = Math.round(lines.join('').length * clamp(upTo));
     lines.forEach((l, k) => { c.fillText(l.slice(0, Math.max(0, n)), align === 'center' ? -ws[k] / 2 : align === 'right' ? -ws[k] : 0, (k - (lines.length - 1) / 2) * size * 1.2); n -= l.length }); c.restore();
   };
+  // kinetic type: every letter moved on its own, yet sitting exactly where the whole word would put it. A letter's place is the width of
+  // the text up to and including it, less its own width, so kerned pairs (AV, To) keep their gap and an accent stays on its letter.
+  // each(i, n, ch) returns that letter's { dx, dy, rot, scale, alpha }; spaces keep their gap and are not counted. Returns the places.
+  const letters = (str, x, y, { size = 60, font = 'sans-serif', weight = 600, color = '#111', align = 'center' } = {}, each) => {
+    c.save(); c.font = `${weight} ${size}px ${font}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = color;
+    const g = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(String(str))].map(s => s.segment) : Array.from(String(str));
+    const total = c.measureText(g.join('')).width, x0 = align === 'center' ? -total / 2 : align === 'right' ? -total : 0; let pre = '';
+    const out = g.map(ch => { pre += ch; const w = c.measureText(ch).width; return { ch, x: c.measureText(pre).width - w, w } }), ink = out.filter(l => l.ch.trim());
+    ink.forEach((l, i) => { const m = (each && each(i, ink.length, l.ch)) || {}, a = m.alpha ?? 1, k = m.scale ?? 1; if (a <= 0) return;
+      c.save(); c.translate(x + x0 + l.x + l.w / 2 + (m.dx || 0), y + (m.dy || 0)); c.rotate(m.rot || 0); c.scale(k, k); c.globalAlpha *= a; c.fillText(l.ch, -l.w / 2, 0); c.restore() });
+    c.restore(); out.width = total; return out;
+  };
   // two-bone limb: joint position from where the end should be
   const bend = (ax, ay, bx, by, l1, l2, side) => { const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - .01) || .01, g = Math.atan2(dy, dx), q = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * side; return [[ax + Math.cos(g + q) * l1, ay + Math.sin(g + q) * l1], [ax + Math.cos(g) * d, ay + Math.sin(g) * d]] };
   // stick figure. x,y = between the feet. pose: lean, hip, head [dx,dy], handL/R, footL/R offsets in units of height
@@ -64,5 +76,5 @@ window.kit = (cv, { hold = 1, fps = 24 } = {}) => {
   // read a sheet.json from scripts/sheet.mjs: K.cue(sheet, 'subject') gives that object's current key (act, shot) and u, 0 to 1 of the way to its next key
   const cue = (X, obj) => { const f = t * X.fps, ks = X.shots.flatMap(s => s.keys.filter(k => k.obj === obj).map(k => ({ ...k, shot: s.n }))), i = Math.max(0, ks.findLastIndex(k => k.f <= f)), k = ks[i] || { act: '', f: 0 }, nx = ks[i + 1]; return { act: k.act, shot: k.shot || 0, u: nx ? clamp((f - k.f) / Math.max(1, nx.f - k.f)) : 1 } };
   const cam = (x, y, z, f) => { c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-x, -y); f(); c.restore() };
-  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, spring, boil, begin, line, ring, box, arrow, text, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
+  return { c, get W() { return W }, get H() { return H }, get t() { return t }, hash, rng, clamp, mix, ease, prog, spring, boil, begin, line, ring, box, arrow, text, letters, bend, poses, lerpPose, walk, figure, snap, cue, cam, fit };
 };

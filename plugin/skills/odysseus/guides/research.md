@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals · Where it goes: a sankey
 <!-- /contents -->
 
 ## Start with the question
@@ -192,3 +192,9 @@ A camera manual, the Blender manual, a brand book, a client's brief pack or a te
 - Only books the maker owns or has a licence for, for their own use. A kit is never published, and nothing leaves the machine.
 
 Built from: [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill) (MIT): a book split into an index and chapters loaded on demand, the index checked against the text.
+
+## Where it goes: a sankey
+
+When the story is where something goes (a budget, 100,000 impressions, the energy in a litre of fuel), a sankey shows it in one picture: `node scripts/datastory.mjs sankey flows.csv --title "Where 100,000 impressions go"` takes rows of from, to and amount and writes a film page where each flow grows out of its source, later steps after earlier ones, the biggest flow in the accent colour. Every ribbon is on one scale, so thickness can be compared across the frame. At most 12 boxes: add the small ones up into "Other". A loop is refused. The amounts are the maker's data: check them like any claim (`datastory.mjs data.csv --claims`).
+
+Diagram kind from: [Inupedia/diagram-design-cn](https://github.com/Inupedia/diagram-design-cn) (MIT); the layout is written fresh.

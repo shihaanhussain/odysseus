@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Upkeep: checks that keep Odysseus itself healthy, safe and lean. Read only (bench make writes test clips to the folder you name).
-//   node scripts/upkeep.mjs lint [skill folder]                  token weight per file, dead links and #headings, missing scripts, contradictions
+//   node scripts/upkeep.mjs lint [skill folder] [--no-spec]                  token weight per file, dead links and #headings, missing scripts, contradictions, SKILL.md's front matter
 //   node scripts/upkeep.mjs skills [--sessions <dir>]            installed skills: how often each is used and what it costs in context
 //   node scripts/upkeep.mjs leaks [folder ...] [--sessions <dir>] [--brain <dir>]   secrets and personal data in the brain and hand-offs, masked
 //   node scripts/upkeep.mjs history "<words>" --sessions <dir> [--top 20]          past chats that hold the words, with file:line to re-check
@@ -46,6 +46,20 @@ export function claimsIn(l) {
   if (sc) for (const m of l.matchAll(/(--[a-z][\w-]*)\b[^.;\n]{0,30}?\bdefaults?\b(?:\s+(?:is|to))?:?\s+`?([\w.-]+)/gi)) out.push({ key: `${sc[1]} ${m[1]} default`, value: m[2].toLowerCase().replace(/\.$/, '') });
   return out;
 }
+// SKILL.md's front matter against the public skill format (name: lower-case letters, digits and hyphens, 64 at most, the folder's own
+// name; description: there, 1,024 characters at most, no tags, and saying when to use it). Ideas: Krusty84/SKILL.md-Inspector,
+// spboyer/sensei and jestatsio/skillroute (all MIT); the rules are the format's own, written fresh.
+export function specOf(text, folder) {
+  const m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/.exec(text), p = [];
+  if (!m) return ['SKILL.md has no front matter: it starts with --- then name: and description: then ---'];
+  const field = k => { const x = new RegExp('^' + k + ':[ \\t]*(.*(?:\\r?\\n[ \\t]+.*)*)', 'm').exec(m[1]); return x ? x[1].replace(/\r?\n[ \t]+/g, ' ').trim().replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/^[>|][+-]?\s*/, '') : null; };
+  const name = field('name'), d = field('description');
+  if (!name) p.push('no name: in the front matter');
+  else { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) p.push(`the name "${name.slice(0, 40)}" must be lower-case letters, digits and single hyphens`); if (name.length > 64) p.push(`the name is ${name.length} characters: 64 at most`); if (folder && name !== folder) p.push(`the name "${name.slice(0, 40)}" is not the folder's name "${folder}": some loaders find the skill by its folder`); }
+  if (!d) p.push('no description: in the front matter (it is all a model reads before it loads the skill)');
+  else { if (d.length > 1024) p.push(`the description is ${d.length.toLocaleString('en-US')} characters: 1,024 at most`); if (/<[^>]*>/.test(d)) p.push('the description has an angle bracket tag in it: plain words only'); if (!/\b(use|load|when|for)\b/i.test(d) || d.split(/\s+/).length < 6) p.push('the description does not say when to use the skill ("Use when ...")'); }
+  return p;
+}
 export function lint(dir) {
   const files = [path.join(dir, 'SKILL.md'), ...walk(path.join(dir, 'guides'), n => n.endsWith('.md')), ...walk(path.join(dir, 'parts'), n => n.endsWith('.md'))].filter(f => fs.existsSync(f));
   const rel = f => path.relative(dir, f).replace(/\\/g, '/'), cache = new Map(), heads = f => cache.get(f) || cache.set(f, headings(fs.readFileSync(f, 'utf8'))).get(f);
@@ -66,7 +80,8 @@ export function lint(dir) {
   }
   const contradictions = Object.entries(claims).map(([key, list]) => ({ key, values: [...new Set(list.map(c => c.value))], list })).filter(x => x.values.length > 1);
   weight.sort((a, b) => b.tokens - a.tokens);
-  return { files: files.length, total: weight.reduce((s, w) => s + w.tokens, 0), weight, dead, missing, contradictions };
+  const sk = path.join(dir, 'SKILL.md'), spec = fs.existsSync(sk) ? specOf(fs.readFileSync(sk, 'utf8'), path.basename(path.resolve(dir))) : [];
+  return { files: files.length, total: weight.reduce((s, w) => s + w.tokens, 0), weight, dead, missing, contradictions, spec };
 }
 
 // ---- skills: context cost and use
@@ -299,6 +314,18 @@ async function selfTest() {
     T(L.files === 3 && L.total > 0 && L.weight[0].tokens >= L.weight[2].tokens, 'token weight per file: ' + JSON.stringify(L.weight));
     T(L.dead.some(d => /nope\.md/.test(d.link)) && L.dead.some(d => /no-such-part/.test(d.link)) && !L.dead.some(d => /#loudness(-1)?$/.test(d.link)), 'dead link and dead #heading found, good ones kept: ' + JSON.stringify(L.dead));
     T(L.missing.length === 1 && L.missing[0].script === 'scripts/ghost.mjs', 'a guide naming a missing script is found');
+    // the front matter of SKILL.md against the public skill format: a loader that cannot read it never loads the skill
+    const SP = typeof specOf === 'function' ? specOf : () => ['specOf() is not built'];
+    T(Array.isArray(L.spec) && L.spec.length === 2 && /folder/.test(L.spec[0]) && /when to use/.test(L.spec[1]), 'lint reads the front matter (the test skill sits in a folder with another name, and never says when to use it): ' + JSON.stringify(L.spec));
+    T(SP('---\nname: demo\ndescription: Makes demo films. Use when the user asks for a demo.\n---\n# Demo\n', 'demo').length === 0, 'a good front matter passes');
+    T(SP('\uFEFF---\nname: demo\ndescription: Makes demo films. Use when asked.\n---\n', 'demo').length === 0, 'a byte-order mark before the first line is read through');
+    T(SP('# Demo\nno front matter\n', 'demo').some(p => /no front matter/.test(p)), 'planted fault: no front matter');
+    T(SP('---\nname: Demo Skill\ndescription: x\n---\n', 'demo').some(p => /lower-case/.test(p)), 'planted fault: a name with capitals and a space');
+    T(SP('---\nname: ' + 'a'.repeat(65) + '\ndescription: x\n---\n', 'a'.repeat(65)).some(p => /64/.test(p)), 'planted fault: a name over 64 characters');
+    T(SP('---\nname: demo\n---\n', 'demo').some(p => /no description/.test(p)), 'planted fault: no description');
+    T(SP('---\nname: demo\ndescription: ' + 'word '.repeat(210) + '\n---\n', 'demo').some(p => /1,024/.test(p)), 'planted fault: a description over 1,024 characters');
+    T(SP('---\nname: demo\ndescription: Makes <b>films</b>. Use when asked.\n---\n', 'demo').some(p => /angle bracket/.test(p)), 'planted fault: a tag in the description');
+    T(SP('---\nname: demo\ndescription: Films.\n---\n', 'demo').some(p => /when to use/.test(p)), 'planted fault: a description that never says when to use the skill');
     T(L.contradictions.some(c => c.key === 'youtube LUFS' && c.values.length === 2) && L.contradictions.some(c => /--fps default/.test(c.key)) && !L.contradictions.some(c => /tiktok/.test(c.key)), 'contradictions found (a range is not one): ' + JSON.stringify(L.contradictions.map(c => c.key)));
     const sc = skillCost(path.join(tmp, 'sk/SKILL.md')); T(sc.name === 'demo' && sc.desc === tok('A demo skill that spans two lines.') && sc.body > 10, 'skill cost reads a folded description: ' + JSON.stringify(sc));
     const key = J('gh', 'p_') + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8', mail = J('maker.private', '@', 'gmail.com');
@@ -335,12 +362,13 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const cmd = a.shift(), say = (...l) => console.log(l.join('\n'));
   if (cmd === 'test') { await selfTest(); process.exit(0) }
   if (cmd === 'lint') {
-    const r = lint(path.resolve(a[0] || SKILL));
+    const noSpec = a.includes('--no-spec'), r = lint(path.resolve(a.find(x => !x.startsWith('--')) || SKILL)); if (noSpec) r.spec = [];
     say(`${r.files} files, about ${r.total.toLocaleString()} tokens (characters / 4). Heaviest:`, ...r.weight.slice(0, 10).map(x => `  ${String(x.tokens).padStart(7)}  ${x.file}`));
     say(r.dead.length ? `\n${r.dead.length} dead links:` : '\nNo dead links or #headings.', ...r.dead.slice(0, 40).map(d => `  ${d.at}  ${d.link}  (${d.why})`));
     say(r.missing.length ? `\n${r.missing.length} commands name a script that does not exist:` : 'Every node scripts/... command has its script.', ...r.missing.slice(0, 40).map(m => `  ${m.at}  ${m.script}`));
     say(r.contradictions.length ? `\n${r.contradictions.length} possible contradictions (read both lines, keep one):` : 'No contradictions found.', ...r.contradictions.slice(0, 30).map(c => `  ${c.key}: ${c.values.join(' vs ')}\n` + c.list.map(x => `    ${x.at}  ${x.value}`).join('\n')));
-    process.exit(r.dead.length || r.missing.length || r.contradictions.length ? 1 : 0);
+    say(noSpec ? 'SKILL.md front matter: not checked (--no-spec).' : r.spec.length ? `\nSKILL.md front matter, ${r.spec.length} to fix (--no-spec leaves this check out):` : 'SKILL.md front matter fits the skill format.', ...r.spec.map(x => '  ' + x));
+    process.exit(r.dead.length || r.missing.length || r.contradictions.length || r.spec.length ? 1 : 0);
   } else if (cmd === 'skills') {
     const ses = opt('--sessions'), uses = { ...(await brainUses()) }; if (ses) for (const [k, n] of Object.entries(await sessionUses(ses))) uses[k] = (uses[k] || 0) + n;
     const list = scanSkills().map(s => ({ ...skillCost(s.path), uses: uses[s.name.split(':').pop()] || 0 })).sort((x, y) => y.desc + y.body / 20 - (x.desc + x.body / 20));

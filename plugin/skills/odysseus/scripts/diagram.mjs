@@ -20,6 +20,8 @@
 // `drawon.mjs render` draws it on stroke by stroke.
 // spec.json: { "type": "flow" | "tree" | "cycle", "title": "...", "nodes": [{ "id", "label" }], "links": [["from", "to", "label?"]],
 //              "highlight": "<one node id>", "palette": { "ink", "paper", "accent" } }  (palette: the chosen style's colours)
+// Refused before anything is drawn: boxes that overlap or leave the frame, a link label behind a box, two arrows that cross, an arrow
+// through a box that is not its own ("cross": "ok" in the spec lets a meant crossing through).
 // The rules (guides/vfx.md, "Diagrams"): one highlighted node, flat ink lines, no shadows or gradients, every label fits its
 // box, no box overlaps another or leaves the frame. A spec that breaks one is refused with the reason before anything is drawn.
 // Built from: cathrynlavery/diagram-design (MIT), its editorial diagram rules (one focal node, flat marks, a check before render);
@@ -79,6 +81,19 @@ function labelClash(spec, pos) {
   for (const [a, b, lab] of spec.links || []) { if (!lab) continue; const [s, e] = ends(pos, a, b), w = String(lab).length * 28 * 0.5, x = (s.x + e.x) / 2 - w / 2, y = (s.y + e.y) / 2 - 14 - 26;
     const hit = Object.entries(pos).find(([, B]) => x + 10 < B.x + B.w && B.x < x + w - 10 && y < B.y + B.h && B.y < y + 30);
     if (hit) p.push(`the link label "${lab}" (${a} to ${b}) runs into the box "${hit[0]}" and would be drawn behind it: shorten it to about ${Math.max(1, Math.floor(Math.hypot(e.x - s.x, e.y - s.y) / 14))} letters, or say it in the voice`) }
+  return p;
+}
+// two arrows that cross, or an arrow drawn through a third box, make the eye lose the path. Both are refused with the fix.
+// The lint idea is Sunwood-ai-labs/draw-io-skill (MIT); written fresh for our own layout.
+function crossings(spec, pos) {
+  if (spec.cross === 'ok') return [];
+  const p = [], L = (spec.links || []).filter(([a, b]) => pos[a] && pos[b] && a !== b).map(([a, b]) => ({ a, b, seg: ends(pos, a, b) }));
+  const side = (P, Q, R) => Math.sign((Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x)), cut = ([A, B], [C, D]) => side(A, B, C) * side(A, B, D) < 0 && side(C, D, A) * side(C, D, B) < 0;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const x = L[i], y = L[j]; if (x.a === y.a || x.a === y.b || x.b === y.a || x.b === y.b) continue;
+    if (cut(x.seg, y.seg)) p.push(`the arrows ${x.a} to ${x.b} and ${y.a} to ${y.b} cross: change the order of the nodes so they do not, split the frame in two, or put "cross": "ok" in the spec if the crossing is the point`) }
+  for (const l of L) for (const [id, B] of Object.entries(pos)) { if (id === l.a || id === l.b) continue; const [S, E] = l.seg, c = [{ x: B.x, y: B.y }, { x: B.x + B.w, y: B.y }, { x: B.x + B.w, y: B.y + B.h }, { x: B.x, y: B.y + B.h }];
+    const inside = P => P.x > B.x && P.x < B.x + B.w && P.y > B.y && P.y < B.y + B.h;
+    if (inside(S) || inside(E) || c.some((q, k) => cut([S, E], [q, c[(k + 1) % 4]]))) p.push(`the arrow ${l.a} to ${l.b} is drawn through the box "${id}": move "${id}" out of its way in the node list, or link ${l.a} to ${id} and ${id} to ${l.b}, or put "cross": "ok" in the spec if the arrow is meant to pass it`) }
   return p;
 }
 function ends(pos, a, b) { const c = id => ({ x: pos[id].x + pos[id].w / 2, y: pos[id].y + pos[id].h / 2 });
@@ -158,14 +173,14 @@ export function times(spec, words) {
 
 // A Mermaid flowchart as the spec (the part of Mermaid a frame can hold): `A[Label] --> B(Label)`, `A -->|label| B`,
 // `A -- label --> B`, chains, `;` between statements. Two comment lines carry what Mermaid has no word for:
-// `%% title: ...` and `%% highlight: <node id>`. A ring becomes a cycle, a branching one a tree, the rest a flow.
+// `%% title: ...`, `%% highlight: <node id>` and `%% cross: ok` (the off switch of the crossing rule). A ring becomes a cycle, a branching one a tree, the rest a flow.
 // Written fresh from the public Mermaid syntax (mermaid-js/mermaid, MIT); the idea of dots on a flow from csthink/dashmotion (MIT).
 export function mermaid(text) {
-  const nodes = [], seen = new Map(), links = []; let title, highlight;
+  const nodes = [], seen = new Map(), links = []; let title, highlight, cross;
   const unq = s => s == null ? s : s.trim().replace(/^"(.*)"$/, '$1'), node = (id, label) => { if (!seen.has(id)) { const n = { id, label: unq(label) ?? id }; seen.set(id, n); nodes.push(n) } else if (label != null) seen.get(id).label = unq(label); return id };
   const NODE = /^([A-Za-z0-9_]+)\s*(?:\(\[(.+?)\]\)|\(\((.+?)\)\)|\[\[(.+?)\]\]|\[(.+?)\]|\((.+?)\)|\{(.+?)\})?\s*/, ARROW = /^(?:--\s*([^-|>\s][^|>]*?)\s*-->|-->\s*\|([^|]*)\||-\.->|==>|-->|---)\s*/;
   String(text).split(/\r?\n/).forEach((line, i) => {
-    const c = /^\s*%%\s*(title|highlight)\s*:\s*(.+?)\s*$/i.exec(line); if (c) { if (c[1].toLowerCase() === 'title') title = c[2]; else highlight = c[2]; return }
+    const c = /^\s*%%\s*(title|highlight|cross)\s*:\s*(.+?)\s*$/i.exec(line); if (c) { const k = c[1].toLowerCase(); if (k === 'title') title = c[2]; else if (k === 'highlight') highlight = c[2]; else cross = c[2].toLowerCase(); return }
     for (const stmt of line.replace(/%%.*$/, '').split(';').map(s => s.trim()).filter(Boolean)) {
       if (/^(flowchart|graph|classDef|class|style|linkStyle|click|direction|subgraph|end)\b/.test(stmt)) continue;
       const no = () => Error(`line ${i + 1}: cannot read "${stmt}" (a node is A, A[Label], A(Label) or A{Label}; a link is -->, -->|label| or -- label -->)`);
@@ -176,7 +191,7 @@ export function mermaid(text) {
   });
   const out = {}, inn = {}; for (const [a, b] of links) { out[a] = (out[a] || 0) + 1; inn[b] = (inn[b] || 0) + 1 }
   const ring = nodes.length >= 3 && links.length === nodes.length && nodes.every(n => out[n.id] === 1 && inn[n.id] === 1), tree = nodes.every(n => (inn[n.id] || 0) <= 1) && nodes.some(n => out[n.id] >= 2);
-  return { type: ring ? 'cycle' : tree ? 'tree' : 'flow', ...(title ? { title } : {}), nodes, links, ...(highlight ? { highlight } : {}) };
+  return { type: ring ? 'cycle' : tree ? 'tree' : 'flow', ...(title ? { title } : {}), nodes, links, ...(highlight ? { highlight } : {}), ...(cross ? { cross } : {}) };
 }
 // where the dot of link k is at time t, from 0 (leaving its box) to 1 (arriving): one trip takes 1.6 s, and each link starts
 // 0.4 s after the one before it, so the eye follows the flow. From time alone: any frame can be drawn by itself.
@@ -224,6 +239,21 @@ function selfTest() {
     fs.writeFileSync(f('nohi.mmd'), 'flowchart LR\n a --> b\n'); const nh = go('draw', f('nohi.mmd'), '--out', f('nohi.svg')); T('mermaid: no highlight is refused, and the message says how to give one', nh.status === 2 && /%% highlight/.test(nh.stderr) && !fs.existsSync(f('nohi.svg')));
     fs.writeFileSync(f('long.json'), JSON.stringify({ ...spec, links: [['w', 'p'], ['p', 's', 'six long weeks at sea'], ['s', 'r']] })); const ll = go('draw', f('long.json'), '--out', f('long.svg'));
     T('a link label too long for the gap between its boxes is refused (found by looking: it was drawn behind the boxes)', ll.status === 2 && /six long weeks at sea.*(covers|behind|runs into)/.test(ll.stderr) && !fs.existsSync(f('long.svg')));
+    // arrows that cross, and an arrow drawn through a box that is not its own
+    const tr = (links, extra = {}) => ({ type: 'tree', nodes: ['a', 'b', 'c', 'd'].map(id => ({ id, label: id.toUpperCase() })), links, highlight: 'a', ...extra });
+    fs.writeFileSync(f('x.json'), JSON.stringify(tr([['a', 'd'], ['b', 'c']]))); fs.writeFileSync(f('nox.json'), JSON.stringify(tr([['a', 'c'], ['b', 'd']]))); fs.writeFileSync(f('xok.json'), JSON.stringify(tr([['a', 'd'], ['b', 'c']], { cross: 'ok' })));
+    const cx = go('draw', f('x.json'), '--out', f('x.svg')), cn = go('draw', f('nox.json'), '--out', f('nox.svg')), co = go('draw', f('xok.json'), '--out', f('xok.svg'));
+    T('planted fault: two arrows that cross are refused, both named, nothing drawn', cx.status === 2 && /a to d.*b to c.*cross/.test(cx.stderr) && !fs.existsSync(f('x.svg')));
+    T('the same boxes with arrows that do not cross are drawn', cn.status === 0 && fs.existsSync(f('nox.svg')));
+    T('"cross": "ok" in the spec lets a crossing through when it is meant', co.status === 0 && fs.existsSync(f('xok.svg')));
+    fs.writeFileSync(f('thru.json'), JSON.stringify({ ...spec, links: [['w', 'p'], ['w', 's'], ['s', 'r']] })); const th = go('draw', f('thru.json'), '--out', f('thru.svg'));
+    T('planted fault: an arrow drawn through a box that is not its own is refused with the box named', th.status === 2 && /w to s.*through the box "p"/.test(th.stderr) && !fs.existsSync(f('thru.svg')));
+    T('the through-a-box refusal names the switch, "cross": "ok"', /"cross": "ok"/.test(th.stderr));
+    const mmT = 'flowchart LR\n  %% highlight: b\n  a[Idea] --> b[Script]\n  b --> c[Voice]\n  a --> c\n'; fs.writeFileSync(f('mt.mmd'), mmT); fs.writeFileSync(f('mtok.mmd'), mmT.replace('%% highlight: b', '%% highlight: b\n  %% cross: ok'));
+    const mt = go('draw', f('mt.mmd'), '--out', f('mt.svg')), mo = go('draw', f('mtok.mmd'), '--out', f('mtok.svg'));
+    T('mermaid: a skip-ahead arrow in a row is refused, and the refusal names the Mermaid switch, %% cross: ok', mt.status === 2 && /%% cross: ok/.test(mt.stderr) && !fs.existsSync(f('mt.svg')));
+    T('mermaid: the same file with the line %% cross: ok is drawn', mo.status === 0 && fs.existsSync(f('mtok.svg')));
+    fs.writeFileSync(f('ring.json'), JSON.stringify({ type: 'cycle', nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id })), links: [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'a']], highlight: 'a' })); T('a plain ring has no crossing', go('draw', f('ring.json'), '--out', f('ring.svg')).status === 0);
     const dd = go('dots', f('flow.mmd'), '--out', f('dots.html'), '--seconds', '8'), page = read('dots.html');
     T('dots: a film page with one travelling dot per link, moved by the same code that is tested', dd.status === 0 && /window\.film = \{ seconds: 8/.test(page) && (page.match(/<circle class="dot"/g) || []).length === 4 && page.includes(dotAt.toString()));
     T('dots: a dot runs from 0 to 1 along its link, each link a beat after the one before, and the film loops with no jump', dotAt(0, 0) === 0 && dotAt(0, 0.8) === 0.5 && Math.abs(dotAt(1, 0.4)) < 1e-9 && Math.abs(dotAt(0, 8) - dotAt(0, 0)) < 1e-9 && dotAt(2, 3.3) >= 0 && dotAt(2, 3.3) < 1);
@@ -239,8 +269,8 @@ if (process.argv[1] &&((a, b) => { try { return fs.realpathSync(path.resolve(a))
     const [cmd, file] = pos; if (cmd === 'test') process.exit(selfTest());
     if (!['draw', 'reveal', 'excalidraw', 'dots'].includes(cmd) || !file || !o.out) throw Error('node scripts/diagram.mjs draw spec.json|flow.mmd --out frame.svg [--hand yes] | dots spec.json|flow.mmd --out film.html [--seconds 8] | excalidraw spec.json --out diagram.excalidraw | reveal spec.json --words words.json --out <folder> | test');
     const mmd = /\.(mmd|mermaid)$/i.test(file), spec = mmd ? mermaid(fs.readFileSync(file, 'utf8')) : JSON.parse(fs.readFileSync(file, 'utf8')), [W, H] = String(o.size || '1920x1080').split('x').map(Number), hand = /^(yes|true|1)$/i.test(String(o.hand ?? 'no'));
-    const probs = check(spec); let P = null; if (!probs.length) { P = layout(spec, W, H); probs.push(...overlaps(P, W, H), ...labelClash(spec, P)) }
-    if (mmd) probs.forEach((p, i) => { if (/^one highlight/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% highlight: <node id>)' });
+    const probs = check(spec); let P = null; if (!probs.length) { P = layout(spec, W, H); probs.push(...overlaps(P, W, H), ...labelClash(spec, P), ...crossings(spec, P)) }
+    if (mmd) probs.forEach((p, i) => { if (/^one highlight/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% highlight: <node id>)'; else if (/"cross": "ok"/.test(p)) probs[i] = p + ' (in a Mermaid file add a line: %% cross: ok)' });
     if (cmd === 'dots' && !probs.length) { const sec = o.seconds === undefined ? 8 : +o.seconds; if (!(sec >= 1.6) || Math.abs(sec / 1.6 - Math.round(sec / 1.6)) > 1e-6) probs.push(`--seconds ${o.seconds}: a dot's trip takes 1.6 s, so the film loops with no jump only at 1.6, 3.2, 4.8, 6.4, 8 ... seconds`) }
     if (probs.length) { console.error(`Not drawn: ${probs.length} problem(s)\n${probs.map(p => '  - ' + p).join('\n')}`); process.exit(2) }
     if (cmd === 'excalidraw') { const X = excalidraw(spec, P, W, H), k = t => X.elements.filter(e => e.type === t).length; fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true }); fs.writeFileSync(o.out, JSON.stringify(X, null, 2) + '\n');
