@@ -27,6 +27,7 @@ run('spawnargs: a script path with a space stays one argument, also through a .c
 run('plugin-current: a chat loading an Odysseus older than main fails, a current one passes', /plugin-current self-test: ok/, fileURLToPath(new URL('./plugin-current.mjs', import.meta.url)), 'test');
 run('checkmap: a core gap, a missing route file, ok without a check and more open rows each fail', /checkmap self-test: ok/, fileURLToPath(new URL('./checkmap.mjs', import.meta.url)), 'test');
 run('crew: who is called for which format, and each of the second half with its planted fault, on the real gates', /PASS \+ FAULT dike/, S('studio-test.mjs'), '--cast-only');
+run('crew: each role against what once fooled it and the honest work it once refused', /Crew roles: all \d+ cases pass/, S('roles-test.mjs'));
 run('portable: the platform traps CI used to find are caught on any machine', /portable self-test: ok/, fileURLToPath(new URL('./portable.mjs', import.meta.url)), 'test');
 refuse('inked stop motion rejects five frames', /at least 6 frames/, S('find.mjs'), '--video', 'inked-stop-motion', '--subject', 'courier', '--seconds', '0.2');
 run('inked stop motion fits six frames', /Pace check: passes/, S('sheet.mjs'), 'inked-stop-motion', '--seconds', '0.25');

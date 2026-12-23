@@ -82,7 +82,7 @@ function review(k, dir) {
   // 2. the cinema: a cut or an export is watched every frame, and the flags go on a sheet
   const wd = path.join(d, 'watchdog'); fs.mkdirSync(wd, { recursive: true });
   const film = k === 'edit' ? newest(d, 'edit', VIDEO) : ['finish', 'package', 'publish', 'deliver'].includes(k) ? newest(d, 'out', VIDEO) : k === 'make' ? null : null;
-  if (['edit', 'finish', 'package', 'publish'].includes(k) && !film) bad.push(`no video file in ${k === 'edit' ? 'edit/' : 'out/'} to watch`);
+  if (['edit', 'finish', 'package', 'publish'].includes(k) && !film && !/"film": false/.test(fs.existsSync(path.join(d, 'studio/cast.json')) ? fs.readFileSync(path.join(d, 'studio/cast.json'), 'utf8') : '')) bad.push(`no video file in ${k === 'edit' ? 'edit/' : 'out/'} to watch`);
   if (film) {
     const sheet = path.join(wd, `${k}-cinema.jpg`);
     const fa = run('framegate.mjs', ['audit', film]); say('frame audit, every frame (framegate.mjs audit)', fa);

@@ -138,9 +138,9 @@ Use one rule card and coverage row for every new agent. In `scripts/studio.mjs`,
 
 Mentes can narrow the owner's caps and add instructions in project.json under `"mentes":{"caps":{"credits":2},"notes":["Keep the wide shot"]}`. `spend.mjs --check` holds every paid call to the lower of the maker's cap and the limit Mentes set, and names which one stopped it. An increase or overrun stops work for owner resolution. Agamemnon groups remaining stages by day, counting back from the requested post date. Without a date the plan uses relative days.
 
-Athena judges the delivered film, and her engine does the judging (`athena.mjs`, `real-review.mjs` and their own `guides/athena.md`): this skill calls it and keeps no copy. With the engine beside these scripts, or `ODYSSEUS_ATHENA` set to the absolute path of its `athena.mjs`, the finish gate and every later brief ask it `athena.mjs film <folder>`: has this exact export been watched and heard? `node scripts/agents.mjs review <folder>` asks the same question on its own. No engine, no review, an export changed after the review, or a missing or empty sound track each stop the gate. A film that is silent on purpose (`"silent": true` in project.json) is not blocked and is not sent to the engine, which judges picture with sound only: the run log says so, and the maker judges the picture. Her result is advice only, written to `studio/taste.json`; it never approves a stage. The maker can switch her off for one project with `"athena": {"off": "why"}` in project.json (logged each time it is used) and back on by taking the line out.
+Athena judges the delivered film, and her engine does the judging (`athena.mjs`, `real-review.mjs` and their own `guides/athena.md`): this skill calls it and keeps no copy. With the engine beside these scripts, or `ODYSSEUS_ATHENA` set to the absolute path of its `athena.mjs`, the finish gate and every later brief ask it `athena.mjs film <folder>`: has this exact export been watched and heard? `node scripts/agents.mjs review <folder>` asks the same question on its own. No engine, no review, an export changed after the review, or a missing or empty sound track each stop the gate. A kind of work with no film in it (a book, a picture, a podcast) is not asked about, and the gate says so; a film put in `out/` is judged all the same. A film that is silent on purpose (`"silent": true` in project.json) is not blocked and is not sent to the engine, which judges picture with sound only: the run log says so, and the maker judges the picture. Her result is advice only, written to `studio/taste.json`; it never approves a stage. The maker can switch her off for one project with `"athena": {"off": "why"}` in project.json (logged each time it is used) and back on by taking the line out.
 
-**The crew called only when a job needs it** (`scripts/roles.mjs`): each has one lane, one locked file and the maker's own off switch (`"<name>": {"off": "why"}` in project.json). `agents.mjs gate` calls them before the stage is handed in, `agents.mjs brief make` calls Cerberus and Daedalus before anything is made, and `studio/run.log` says for each one what it checked, what it refused, or "not called" with the reason. At publish they all read again and Themis has the last word. A pass is never the maker's yes.
+**The crew called only when a job needs it** (`scripts/roles.mjs`): each has one lane, one locked file and the maker's own off switch (`"<name>": {"off": "why"}` in project.json). `agents.mjs gate` calls them before the stage is handed in, `agents.mjs brief make` calls Cerberus and Daedalus before anything is made, and `studio/run.log` says for each one what it checked, what it refused, or "not called" with the reason. At publish they all read again, then Themis; Athena's answer is the last row of `studio/release.json`, and a refusal by either takes that file back. A pass is never the maker's yes.
 
 | Who | Called at | Needed when | Measured by | Locks | Refused |
 |---|---|---|---|---|---|
@@ -150,9 +150,9 @@ Athena judges the delivered film, and her engine does the judging (`athena.mjs`,
 | Ariadne, cut-outs | make, publish | there is a PNG with a clear background | `picturecheck.mjs --fringe`, `cutout.mjs check` | `studio/cutouts.json` | a white rim, an edge that keeps its old background |
 | Aristarchus, proofreader | script, finish, package, publish | there are words to read | the words of the guides, `facts.md`, `captions.mjs` | `studio/proof.json` | a misspelling, a doubled word, a caption unlike the script |
 | Pheme, trends | idea, publish | the video is for a social platform | the Trend line in `brief.md` (`demand.mjs`, `scroll.mjs`) | `studio/trend.json` | a trend with no dates or no place; none named is marked as a guess |
-| Eris, packaging tests | package, publish | two or more thumbnails, or a winner is named | the maker's numbers in `packtest.md` | `studio/packtest.json` | a winner with no numbers, or whose lead can be luck |
+| Eris, packaging tests | package, publish | two or more titles or thumbnails, or a winner is named | the maker's numbers in `packtest.md` | `studio/packtest.json` | a winner with no numbers, or whose lead can be luck |
 | Eunomia, client and brand | look, finish, package, publish | there is a client or a brand sheet | `brand.mjs check`, two frames a second | `studio/brand.json` | a sheet nobody approved, a frame off the brand's colours, no client yes at publish |
-| Themis, release | publish | always | `project.mjs status`, everybody above, the locks in `studio/` | `studio/release.json` | one failing row, a locked file changed by hand |
+| Themis, release | publish | always | `project.mjs status`, everybody above, the locks in `studio/` against the run record | `studio/release.json` | one failing row, a locked file changed by hand, Athena's no |
 
 **Who is called when** is one table: `TABLE` in `scripts/roles.mjs`, a row for each format with everyone it must have. `agents.mjs` reads the format from `project.json` (`"format"`), else from the platform and the length, and casts from the row, the road and what the film shows. Who is in, who is out and why is kept in `studio/cast.json` and `studio/run.log`, one line of it is printed by every `agents.mjs go`, in the producer's first brief and to the maker at Stop 1. The seven who watch over every job (Mentes, Agamemnon, Megamind, Athena, the watchdog, the critic, Themis) are always cast.
 
@@ -162,14 +162,16 @@ node scripts/agents.mjs cast <folder> --format podcast   say what kind of work i
 node scripts/agents.mjs uncalled <folder>                checks nobody calls, and who was cast here and left no line
 ```
 
-A small job loads fewer agents: the producer's brief names the stages this format can do without and prints the `project.mjs road ... --skip` command. Nothing comes off by itself, and a needed stage that was taken off is named on every run. A row that lost somebody its own contents ask for stops every command by name, and so does a role no gate calls; `tools/checkmap.mjs` holds each row to the media map.
+`wake.mjs` names the checks nobody calls once a week, and `agents.mjs go` names them when the last gate is approved.
+
+A small job loads fewer agents once the producer takes the spare stages off: the producer's brief, and every `agents.mjs go` until the light gate is approved, names the stages this format can do without and prints the `project.mjs road ... --skip` command. Until then they stay on the road. Nothing comes off by itself, and a needed stage that was taken off is named on every run. A row that lost somebody its own contents ask for stops every command by name, and so does a role no gate calls; `tools/checkmap.mjs` holds each row to the media map.
 
 The second half of the called crew works the same way as the first:
 
 | Who | Called at | Needed when | Measured by | Locks | Refused |
 |---|---|---|---|---|---|
 | Prometheus, new formats | purpose, light, publish | the format in project.json has no row | the crew table | `studio/format.json` | a format nobody knows |
-| Calliope, spoken stories | sound, publish | audiobook, spoken story | the take beside `sound/reference.wav`: silence, pauses, range | `studio/telling.json` | a rushed or flat telling, no reference |
+| Calliope, spoken stories | sound, publish | audiobook, spoken story, radio drama | the take beside `sound/reference.wav`: silence, pauses, range | `studio/telling.json` | a rushed or flat telling, no reference |
 | Callimachus, books | finish, publish | book, magazine | the PDF itself: page size, fonts | `studio/book.json` | a font left out, two page sizes |
 | Mnemosyne, restoration | make, publish | there is a clip in `restore/original/` | `frames.mjs` on both, frame for frame | `studio/restored.json` | a new freeze or flicker, lost pictures |
 | Thespis, the stage | light, publish | a play | `runsheet.md` against the script | `studio/runsheet.json` | an empty cue, an actor nobody calls |
@@ -179,7 +181,7 @@ The second half of the called crew works the same way as the first:
 | Zeuxis, thumbnail | package, publish | it goes on the internet | the words at phone size, from `thumb.json` (`thumb.mjs`), else `ocr.mjs` | `studio/thumbs.json` | none, too small, no contrast |
 | Dike, platform | package, publish | it goes on the internet | `publish.mjs --check` | `studio/platform.json` | no title, one over the limit |
 | Echo, dialogue | sound, publish | there is a voice take | `voicestuck.mjs`, `voicecheck.mjs` | `studio/dialogue.json` | a stuck or repeated syllable |
-| Thamyris, music paper | sound, publish | there is a music file | its row in `rights.md` | `studio/music.json` | a song with no row or licence |
+| Thamyris, music paper | sound, publish | there is a music file, or a sound that does not say what it is | its row in `rights.md` | `studio/music.json` | a song with no row or licence |
 | Antigone, consent | light, package, publish | a real person is cast or listed | `crew.md` against the People table | `studio/consent.json` | no yes, or a no |
 | Arges, continuity | board, make, publish | there is a continuity ledger | `continuity.mjs check` | `studio/continuity.json` | a coat that changes by itself |
 | Lysias, languages | finish, publish | subtitles in another language | `translate.mjs --check` | `studio/languages.json` | a line nobody translated |

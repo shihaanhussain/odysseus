@@ -35,7 +35,7 @@ const TEXT = /\.(md|txt|json|ya?ml|toml|js|mjs|cjs|ts|py|sh|bash|ps1|psm1|bat|cm
 export function scan(dir) {
   const found = [], files = [];
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((x, y) => x.name < y.name ? -1 : x.name > y.name ? 1 : 0)) { if (/^(node_modules|\.git|dist|build|vendor)$/.test(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (TEXT.test(e.name) && fs.statSync(p).size < 2e6) files.push(p) } };
-  walk(dir);
+  if (fs.statSync(dir).isFile()) { const b = fs.readFileSync(dir); if (b.length < 2e6 && !b.includes(0)) files.push(dir); } else walk(dir); // one loose file is read whatever its name says
   for (const f of files) {
     const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
     // Odysseus's own copy of this scanner holds every pattern it looks for: it is skipped only when it is byte for byte this file

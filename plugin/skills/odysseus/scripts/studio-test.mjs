@@ -855,6 +855,9 @@ for (let i = 0; i < 3; i++) {
   assert.ok(!fs.existsSync(path.join(project, 'project.json.lock')));
 }
 
+// ---- the ways a role was once fooled, and the honest work it once refused (roles-test.mjs), a case each
+console.log(run('roles-test', []).trim().split('\n').at(-1));
+
 // ---- the real engine, when the caller connected one: the same gate reaches its supported "film" command, never the test-only "judge"
 if (realEngine) {
   const said = gate(2, { ODYSSEUS_ATHENA: realEngine });

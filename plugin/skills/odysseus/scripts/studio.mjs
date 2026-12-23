@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { carries } from './levelonce.mjs';
-import { roleRows, callRoles, castOf, checkTable } from './roles.mjs';
+import { roleRows, callRoles, castOf, checkTable, formatOf } from './roles.mjs';
 export { TABLE, castLine, castGaps, uncalled, idleCast, formatOf } from './roles.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -208,9 +208,23 @@ export async function callCrew(d, stage, when, given = {}) {
   const note = (who, detail) => record(d,who,rows[who].name,k,'-',detail,'-');
   const rowsOf = () => { const r = tool('project.mjs',['status',d,'--json']); if (r.status !== 0) throw Error('Themis cannot read the stages (project.mjs status): '+said(r).at(-1));
     const all = JSON.parse(r.stdout).stages; return [...all.slice(0,Math.max(0,all.findIndex(s => s.k === k))), ...(stage.state === 'started' ? [{ k, state:'started', note:stage.note }] : [])]; };
-  await callRoles(d,p,k,when,{ lock:(who,value,detail) => lock(d,who,value,k,detail), idle:(who,why) => note(who,'not called: '+why), refuse:(who,why) => note(who,'refused: '+why),
-    off:who => offBy(d,p,who,k) && p[who].off.trim(), hash:file => fileHash(path.join(d,file)), rows:rowsOf, ...given });
+  const outputs = [...Object.values(rows).map(r => r.output), 'studio/cast.json', 'studio/asks.json'];
+  try { await callRoles(d,p,k,when,{ outputs, lock:(who,value,detail) => lock(d,who,value,k,detail), idle:(who,why) => note(who,'not called: '+why), refuse:(who,why) => note(who,'refused: '+why),
+    off:who => offBy(d,p,who,k) && p[who].off.trim(), hash:file => fileHash(path.join(d,file)), rows:rowsOf, ...given }); }
+  catch (e) { if (k === 'publish') takeBack(d,k,e.message); throw e; }
 }
+// Themis reads every row before Athena is asked, so her lock is not the last word: a refusal after it, hers or Athena's, takes the release back,
+// and Athena's answer is written in as its last row. The maker's off switch for Themis stays as it is.
+export function takeBack(d, stage, why) {
+  const f = path.join(d,'studio/release.json'); if (!fs.existsSync(f)) return;
+  fs.rmSync(f); record(d,'themis',rows.themis.name,stage,'-','taken back: '+why.split('\n')[0],'-');
+}
+export function released(d, stage) {
+  const f = path.join(d,'studio/release.json'); if (!fs.existsSync(f)) return;
+  const { digest, ...was } = JSON.parse(fs.readFileSync(f,'utf8')); if (!was.rows) return;
+  const at = { row:'Athena', pass:true, note:read1(d,'studio/taste.json') }; lock(d,'themis',{ ...was, rows:[...was.rows.filter(r => r.row !== 'Athena'),at] },stage,(was.rows.length+1)+' rows pass, Athena last: '+at.note);
+}
+const read1 = (d, f) => { try { const x = JSON.parse(fs.readFileSync(path.join(d,f),'utf8')); return x.off ? 'off by the maker: '+x.off : x.none ? 'not asked: '+x.none : x.silent ? 'silent on purpose, picture not judged by Athena' : x.engine; } catch { return 'no answer on file'; } };
 export async function memory(d, stage, note) {
   const B = await import('./brain-store.js');
   let lessons = [];
@@ -379,7 +393,10 @@ function sound(movie) {
 export function taste(d, stage) {
   const p = JSON.parse(fs.readFileSync(path.join(d,'project.json'),'utf8')), out = path.join(d,'out');
   const files = fs.existsSync(out) ? fs.readdirSync(out).filter(f => /\.(mp4|mov|webm|mkv)$/i.test(f)).sort() : [];
-  if (!files.length) throw Error('Athena needs a delivered movie in out/');
+  if (!files.length) { const f = formatOf(p); if (!f.id || f.has.includes('motion')) throw Error('Athena needs a delivered movie in out/');
+    // a book, a picture, a game or a podcast has no film to judge: said, never passed off as judged
+    const none = 'a '+f.name+' has no film'; lock(d,'athena',{none},stage,'not called: '+none);
+    console.log('Athena was not asked: '+none+', and her engine judges film only. The maker judges it. A film put in out/ is judged.'); return; }
   // the off switch and the way back (the maker's, never an agent's): one line in project.json, logged every time it is used
   const off = typeof p.athena?.off === 'string' && p.athena.off.trim();
   if (off) {

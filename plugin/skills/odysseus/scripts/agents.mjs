@@ -35,7 +35,7 @@ import { briefLines as askBrief, gate as askGate, gateText as askText } from './
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
 // pick gets the heavy/light default of agents.mjs write (--heavy, --light)
-import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, handoff, handin, casting, castLine, castGaps, uncalled, idleCast, TABLE } from './studio.mjs';
+import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, takeBack, released, handoff, handin, casting, castLine, castGaps, uncalled, idleCast, TABLE } from './studio.mjs';
 // who is called for this project: the crew table, the road and what the film shows (studio/cast.json)
 const castNow = (s, k) => casting(s, KEYS, CRAFTS.map(c => [c[0], c[2], !!c[5](s.folder)]), k);
 async function studio(s, k, brief = false, role = k) {
@@ -52,7 +52,7 @@ async function studio(s, k, brief = false, role = k) {
     // colour, mix and master, in that order, each measured and locked before Athena is asked (the finish gate; never skipped for a short piece)
     if (!brief && k === 'finish') finishing(s.folder,k);
     // Athena is asked at the gate and by every later stage; the finisher's own brief is never held up by her
-    if (brief !== 'blind' && !(brief && role==='finish') && ['finish','package','deliver','publish'].includes(k)) taste(s.folder,k);
+    if (brief !== 'blind' && !(brief && role==='finish') && ['finish','package','deliver','publish'].includes(k)) { try { taste(s.folder,k); } catch (e) { takeBack(s.folder,k,e.message); throw e; } if (!brief && k === 'publish') released(s.folder,k); }
     if (brief) {
       handoff(role,s.folder,studioRows[role],s.stage?.k===role ? s.stage.files || [] : undefined);
       const lessons = await memory(s.folder, k);
@@ -289,7 +289,7 @@ if (cmd === 'run' || cmd === 'go') {
     if (!v.run) { console.log(v.say); process.exit(0); }
   }
   await studio(first, 'run');
-  { const c = castNow(first, 'run'); if (go) console.log([castLine(c), ...castGaps(c)].join('\n') + '\n'); }
+  { const c = castNow(first, 'run'); if (go) console.log([castLine(c), ...castGaps(c), ...(appr.light ? [] : spareLine(c, dir))].join('\n') + '\n'); }
   // what this run found, for the recovery card (card.md) and the heartbeat (.heartbeat.json), both rewritten on the way out
   const R = { evidence: 'no stage checked yet', next: '', waiting: 'nothing', maker: '' };
   if (go) process.on('exit', () => { try { progressPage(dir) } catch (e) { console.error('progress page not updated: ' + e.message) } try { goCard(D0, first, R) } catch (e) { console.error('card not updated: ' + e.message) } }); // the maker's live page and the card follow every run
@@ -338,7 +338,7 @@ if (cmd === 'run' || cmd === 'go') {
     process.exit(0);
   }
   R.evidence = `every gate on the road approved (${first.road.length} stages)`; R.next = 'log the numbers at 7 and 28 days after posting (loop.mjs due lists them), then project.mjs learn';
-  { const idle = idleCast(D0), never = uncalled(); console.log(`The audit: ${idle.length ? 'cast and no line in the run log: ' + idle.map(x => x.name).join(', ') : 'everyone cast left a line in the run log'}; ${never.length} checks in the skill are called by nobody (${S('agents.mjs')} uncalled names them).`); }
+  { const idle = idleCast(D0), never = uncalled(); console.log(`The audit: ${idle.length ? 'cast and no line in the run log: ' + idle.map(x => x.name).join(', ') : 'everyone cast left a line in the run log'}; ${never.length} checks in the skill are called by nobody${never.length ? ': ' + never.join(', ') : ''}.`); }
   console.log(`Every gate is approved for "${p.title}". Log the numbers again in a week and a month, then: ${S('project.mjs')} learn`);
   process.exit(0);
 }
