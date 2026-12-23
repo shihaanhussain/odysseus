@@ -416,6 +416,7 @@ node scripts/blockout.mjs shot01.blockout.json --out make/shot01
 - **One move per shot,** eased, from the paths in `blockout.mjs paths`. The script keys every frame on a real arc, so an orbit keeps its distance (two keys on a Bezier would cut a straight chord across the circle).
 - **A pillar wipe** hides the cut between two shots: the script puts the pillar 0.4 m in front of the camera, wide enough to fill the frame, and reports when it enters and when it covers.
 - **Colours only to tell things apart** (the one accent prop in its real colour helps the model place it); the look comes from the start frame, never from the blockout.
+- The same file plans the camera of a shot Blender makes itself (`guides/camera.md`, "Plan a big move"): camera-rig.py puts the path on the finished scene, and `follow.mjs` checks the clip against it.
 - blockout.py is written beside the video with every number baked in, so the shot can be opened, changed and rendered again in Blender by hand.
 
 ## Running Blender from a script

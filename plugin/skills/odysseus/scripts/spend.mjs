@@ -48,6 +48,7 @@ import { linesOf } from './chatlog.mjs'; // a chat's log, line by line, for the 
 import { answer, unlimited, yesToLine } from './makersaid.mjs'; // the one reader of the maker's chat: it answers yes or no, never with their words
 import { readSaid, terminal, writeSaid } from './makernotes.mjs'; // what the maker settled for themselves
 import { bare, holds, isNo, isYes, like, sameTool, shotKey, shotNums, wordsOf } from './yeswords.mjs'; // how words are read
+import { pastForecast } from './forecast.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -358,7 +359,7 @@ if (str('add')) {
   if (g >= 0) p.spend[g] = { ...p.spend[g], ...row }; else p.spend = [...(p.spend || []), row]; save();
   if (row.tool && g < 0) toLedger({ ...row, project: path.basename(path.resolve(d)) });
   const t = totals(p)[unit], cap = capOf(p, unit), m = miss(row.quoted, row.amount);
-  console.log(`Logged ${num('add')} ${unit}${tool ? ' on ' + tool : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${pl ? ` (pilot "${pl.mode}": ${pl.spent} of ${pl.cap}${pl.spent > pl.cap ? ', OVER THE PILOT\'S CAP: tell the maker now' : ''})` : ''}${m ? '\n' + m : ''}`);
+  console.log(`Logged ${num('add')} ${unit}${tool ? ' on ' + tool : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${pl ? ` (pilot "${pl.mode}": ${pl.spent} of ${pl.cap}${pl.spent > pl.cap ? ', OVER THE PILOT\'S CAP: tell the maker now' : ''})` : ''}${m ? '\n' + m : ''}${!un && pastForecast(p, unit) ? '\n' + pastForecast(p, unit) : ''}`);
   if (row.noRecord) console.log(`NO RECORD: this was paid with no price check behind it (no free try, no yes). Tell the maker now. The make stage shows it, and the next call needs the record first: --free, --ask, --check.`);
   else if (row.failed) console.log('It failed and cost nothing, so it does not count as a try.');
   else if (!un && tool && row.shot) console.log(`Look at it with the maker, then: ${S} ${D} --result kept --tool ${Q(tool)} --shot ${Q(row.shot)} --file <file>   or   --result rejected --why "<what is wrong>"`);

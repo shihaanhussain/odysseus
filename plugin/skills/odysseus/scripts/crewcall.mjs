@@ -84,7 +84,7 @@ const sources = {
 };
 // What each stage really hands in: the same lists project.mjs keeps (STAGE_FILES). handoff() refuses a brief when the two drift apart.
 const handins = { purpose:'brief.md', idea:'ideas.txt, brief.md', research:'facts.md', plan:'brief.md, budget.txt', finance:'finance.md', rights:'rights.md',
-  crew:'crew.md', script:'script.txt', board:'board/', look:'brief.md', locations:'locations.md', camera:'script.txt', schedule:'schedule.md, callsheets/',
+  crew:'crew.md', script:'script.txt', board:'board/', look:'brief.md', locations:'locations.md', camera:'script.txt, camera/', schedule:'schedule.md, callsheets/',
   light:'lights.md', make:'make/, shoot.md, prompts.md', edit:'edit/', sound:'sound/', finish:'out/', screen:'screening.md', package:'out/', deliver:'deliver.md',
   publish:'out/, rights.md', promote:'out/', measure:'', money:'money.md', archive:'archive.json' };
 const hosts = { director:'board', showrunner:'script', safety:'schedule', performance:'make', stunts:'board',

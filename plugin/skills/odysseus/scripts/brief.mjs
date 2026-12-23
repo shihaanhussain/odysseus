@@ -7,6 +7,7 @@
 //   node scripts/brief.mjs --schedule --post 2026-12-20 --for shorts --seconds 60 --way code|ai|film|footage|mixed
 //       [--level first|good|pro] [--hours 2] [--days mon-fri|all]   stages worked back from the post date
 import './oops.js'; // plain-English errors
+import { EXAMPLE, readBudget } from './forecast.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -65,31 +66,16 @@ if (o.check) {
 
 // ---- budget
 if (o.budget === 'new' || o.budget === true) {
-  console.log(`# Budget. One line per paid step:  item | how many | cost each | tries
-# "tries" is how many attempts one usable result takes (start with 2 for pictures, 3 for video).
-# Costs are in your unit: credits, dollars, minutes of a plan. Free steps can stay as a reminder with cost 0.
-unit: credits
-video clips, 5 s, 720p     | 12 | 140 | 3
-start stills               | 12 | 30  | 2
-voice-over, per 1,000 characters | 1 | 50 | 2
-music                      | 1  | 0   | 1
-upscale finished film      | 1  | 200 | 1
-seconds: 60`);
+  console.log(EXAMPLE);
   process.exit(0);
 }
 if (o.budget) {
   if (!fs.existsSync(o.budget)) { console.error('No file ' + o.budget + '. Start one with: node scripts/brief.mjs --budget new > budget.txt'); process.exit(1); }
-  let unit = 'credits', secs = 0;
-  const rows = [];
-  for (const line of fs.readFileSync(o.budget, 'utf8').split(/\r?\n/)) {
-    const l = line.trim(); if (!l || l.startsWith('#')) continue;
-    let m = l.match(/^unit:\s*(.+)$/i); if (m) { unit = m[1].trim(); continue; }
-    m = l.match(/^seconds:\s*([\d.]+)/i); if (m) { secs = +m[1]; continue; }
-    const c = l.split('|').map(x => x.trim());
-    if (c.length < 3) { console.error('Cannot read: ' + l + '\n  Write: item | how many | cost each | tries'); process.exit(1); }
-    const n = +c[1].replace(/,/g, ''), cost = +c[2].replace(/[^\d.]/g, ''), tries = c[3] ? +c[3] : 1;
-    if ([n, cost, tries].some(x => !isFinite(x))) { console.error('Numbers needed in: ' + l); process.exit(1); }
-    rows.push({ item: c[0], n, cost, tries, once: n * cost, total: n * cost * tries });
+  const { rows, unit, secs, bad } = readBudget(fs.readFileSync(o.budget, 'utf8')), units = [...new Set(rows.filter(r => r.total > 0).map(r => r.unit))];
+  if (bad.length) { console.error(bad[0]); process.exit(1); }
+  if (units.length > 1) { // each unit has its own total: credits and dollars never add up
+    for (const u of units) { const R = rows.filter(r => r.unit === u && r.total > 0); console.log(`${u}: ${R.map(r => `${r.item} ${r.total.toLocaleString('en')}`).join(', ')}; together ${R.reduce((a, r) => a + r.total, 0).toLocaleString('en')} ${u}`); }
+    console.log('Two units, two totals. The range and what earlier films really cost: node scripts/forecast.mjs <project>'); process.exit(0);
   }
   const once = rows.reduce((a, r) => a + r.once, 0), total = rows.reduce((a, r) => a + r.total, 0), f = x => Math.round(x).toLocaleString('en');
   const w = Math.max(10, ...rows.map(r => r.item.length));

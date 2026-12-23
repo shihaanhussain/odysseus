@@ -2,7 +2,10 @@
 // A watchdog for long jobs (renders, Blender, exports), and a tidy-up for programs left behind by earlier jobs.
 //   node scripts/watch.mjs --out <folder> [--idle 20] [--tries 3] [--done 720] [--min-free 5] -- <command> [args...]
 //       runs the command; if nothing new appears in <folder> for --idle minutes, it closes the job (and everything it started)
-//       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files.
+//       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files
+//       (a folder that already holds them is refused: old frames are not a new render. With fewer in it, a half-finished job carries on).
+//       Blender, Unreal, Godot and Resolve jobs (and any job with --card: a script that starts one of them) take turns: one render at a time
+//       on this PC, over every chat and project (queue.mjs; --now starts beside the others). Several renders: queue.mjs add, then queue.mjs run.
 //       It never starts on an edit list that fails framegate.mjs edl (--edl edit.json, or the project's edit/edit.json).
 //       While it runs it says the seconds a frame and, with --done, the time left: after the second new frame, then every five minutes.
 //       It never starts with less than --min-free GB free on that drive. A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
@@ -17,6 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { onCard, takeTurn, full } from './queue.mjs'; // one render at a time on the graphics card
 import { spawnArgs } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 
 const argv = process.argv.slice(2), cut = argv.indexOf('--'), opts = cut < 0 ? argv : argv.slice(0, cut), cmd = cut < 0 ? [] : argv.slice(cut + 1), o = {}, pos = [];
@@ -27,10 +31,12 @@ const saveJobs = j => { fs.mkdirSync(path.dirname(jobsPath()), { recursive: true
 const killTree = pid => { try { if (WIN) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']); else process.kill(-pid, 'SIGKILL'); } catch { } };
 // newest change and file count in the output folder, a few levels deep
 function scan(d, depth = 3) { let last = 0, n = 0; if (!fs.existsSync(d)) return { last, n }; const st = fs.statSync(d); if (!st.isDirectory()) return { last: st.mtimeMs, n: 1 };
-  for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) { const s = scan(p, depth - 1); last = Math.max(last, s.last); n += s.n; } } else { try { last = Math.max(last, fs.statSync(p).mtimeMs); n++; } catch { } } } return { last, n }; }
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) { const s = scan(p, depth - 1); last = Math.max(last, s.last); n += s.n; } } else { try { const f = fs.statSync(p); last = Math.max(last, f.mtimeMs); if (f.size) n++; } catch { } /* an empty file is a frame Blender has only begun (use_placeholder) */ } } return { last, n }; }
 
 // free space on the drive the job writes to, in GB (the nearest folder that exists)
 export const freeGB = d => { d = path.resolve(d); while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize / 1073741824; } catch { return Infinity; } };
+// empty files left since the job began get ".empty" on their name, so the next try draws those frames
+const setAside = (d, since, depth = 3) => { if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) setAside(p, since, depth - 1); } else try { const f = fs.statSync(p); if (!f.size && f.mtimeMs >= since - 2000 && !p.endsWith(".empty")) fs.renameSync(p, p + ".empty"); } catch { } } };
 // how fast the frames come and how long the rest will take: only frames made on this try count as speed (n0 were there when it started)
 export function pace(n0, n, ms, done) {
   if (!(n > n0) || !(ms > 0)) return null;
@@ -39,9 +45,12 @@ export function pace(n0, n, ms, done) {
   return { perFrame, leftMs, line: done ? `${n} of ${done} frames, ${each} a frame${leftMs ? `, about ${mins >= 90 ? (mins / 60).toFixed(1) + ' hours' : Math.max(1, Math.round(mins)) + ' min'} left` : ''}.` : `${n} files, ${each} each.` };
 }
 export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, progressMs = 300000, log = console.log }) {
+  const old = full(path.resolve(out), done); if (old) { log(`Not started: ${old}`); return 2; }
+  const first = Date.now();
   for (let t = 1; t <= tries; t++) {
     const gb = freeGB(out); // a full drive fails a render halfway and can stall the whole machine: stop before it starts
     if (gb < minFree) { log(`Not started: only ${gb.toFixed(1)} GB free where it writes (${path.resolve(out)}); it needs ${minFree} GB. Free space first: move finished videos to another drive, or let archive.mjs list the heavy files to back up or delete, then run it again.`); return 2; }
+    if (t > 1) setAside(out, first); // a frame a closed try had only begun: Blender would skip it for ever
     const started = Date.now(), child = command.length === 1 && /\s/.test(command[0]) ? spawn(command[0], [], { stdio: 'inherit', detached: !WIN, shell: true }) : spawnArgs(command[0], command.slice(1), { stdio: 'inherit', detached: !WIN }); // portable-ok: one element is a whole command line the maker wrote
     saveJobs([...jobs().filter(j => j.pid !== child.pid), { pid: child.pid, cmd: command.join(' ').slice(0, 200), out: path.resolve(out), started: new Date(started).toISOString() }]);
     const r = await new Promise(res => {
@@ -50,7 +59,7 @@ export async function watch(command, out, { idleMs, tries, done, pollMs, minFree
         const p = pace(first.n, s.n, Date.now() - started, done); // seconds a frame and time left: said after the second new frame, then every five minutes
         if (p && s.n > toldN && s.n - first.n >= 2 && Date.now() - told >= progressMs) { log(p.line); told = Date.now(); toldN = s.n; }
         try { fs.writeFileSync(path.join(path.dirname(jobsPath()), 'progress.json'), JSON.stringify({ out: path.resolve(out), files: s.n, done: done || null, try: t, at: Date.now(), secondsPerFrame: p ? +p.perFrame.toFixed(2) : null, leftMs: p && done ? Math.round(p.leftMs) : null })) } catch { } // hud.mjs shows it
-        if (done && s.n >= done) { clearInterval(tick); killTree(child.pid); res('done'); }
+        if (done && s.n >= done && Date.now() - s.last >= Math.min(2000, pollMs)) { /* the last frame is written, not being written */ clearInterval(tick); killTree(child.pid); res('done'); }
         else if (Date.now() - seen > idleMs) { clearInterval(tick); killTree(child.pid); res('stalled'); } }, pollMs);
       child.on('exit', code => { clearInterval(tick); res(code === 0 ? 'done' : 'failed ' + code); });
       child.on('error', e => { clearInterval(tick); res('failed ' + e.message); });
@@ -103,6 +112,11 @@ if (pos[0] === 'test') {
   { const slow = `const fs=require('fs');let i=0;setInterval(()=>{fs.writeFileSync(process.argv[1]+'/f'+(i++)+'.png','x')},120);`, d3 = fs.mkdtempSync(path.join(tmp, 'c')), said = [];
     const r = await watch([process.execPath, '-e', slow, d3], d3, { idleMs: 5000, tries: 1, done: 8, pollMs: 100, progressMs: 0, log: l => said.push(l) });
     ok(r === 0 && said.some(l => /of 8/.test(l) && /s a frame/.test(l) && /left/.test(l)), 'a watched render says its seconds a frame and time left while it runs (heard: ' + said.join(' | ') + ')'); }
+  { // Blender puts an empty file down, then draws the frame: the job is not finished until the last one is filled
+    const slow = `const fs=require('fs'),p=process.argv[1]+'/f';fs.writeFileSync(p+'0.png','x');fs.writeFileSync(p+'1.png','');setTimeout(()=>{fs.writeFileSync(p+'1.png','x')},900);setInterval(()=>{},1e6)`, d3 = fs.mkdtempSync(path.join(tmp, 'c')), r = await watch([process.execPath, '-e', slow, d3], d3, { idleMs: 5000, tries: 1, done: 2, pollMs: 100, log: quiet });
+    ok(r === 0 && fs.statSync(path.join(d3, 'f1.png')).size === 1, 'a last frame that is only begun is waited for');
+    const skip = `const fs=require('fs'),p=process.argv[1]+'/f0.png';if(!fs.existsSync(p)){const first=!fs.existsSync(p+'.empty');fs.writeFileSync(p,first?'':'x')}setInterval(()=>{},1e6)`, d4 = fs.mkdtempSync(path.join(tmp, 'd'));
+    ok(await watch([process.execPath, '-e', skip, d4], d4, { idleMs: 600, tries: 2, done: 1, pollMs: 100, log: quiet }) === 0 && fs.statSync(path.join(d4, 'f0.png')).size === 1, 'a frame a closed try had only begun is drawn by the next try'); }
   const r3 = await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, log: quiet }); ok(r3 === 0, 'a job that ends well is finished');
   ok(await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, minFree: 1e9, log: quiet }) === 2, 'a full drive stops the job before it starts');
   ok(Array.isArray(running()), 'the tidy-up list reads');
@@ -140,7 +154,11 @@ const idle = +(o.idle && o.idle !== true ? o.idle : 20) * 60000;
   if (minutes === null && fg) { console.log(`Render refused: no one knows how long it will take. Time it first (node scripts/estimate.mjs ${fg} --frames N), or say it: --minutes N.`); process.exit(2); }
   if (minutes !== null && minutes > 30 && !o.ok) { console.log(`Render refused: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}, over 30. First a ten-frame test the maker has looked at, then tell them the time and ask; on their yes run this again with --ok.`); process.exit(2); }
   if (minutes !== null) console.log(`Expected: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}${o.ok ? ' (the maker said yes)' : ''}.`); }
+const endTurn = (o.card || onCard(cmd)) && !o.now ? await takeTurn(path.basename(path.resolve(String(o.out)))) : () => { }; // the wait is not counted as render time
 const pingTo = o.ping && o.ping !== true ? o.ping : process.env.ODYSSEUS_PING, began = Date.now(), name = path.basename(path.resolve(String(o.out)));
 const code = await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), minFree: +(o['min-free'] && o['min-free'] !== true ? o['min-free'] : 5), pollMs: Math.min(30000, Math.max(1000, idle / 4)) });
+endTurn();
+// the time it really took goes into the project, so the forecast (forecast.mjs) is compared with a measured number; failed tries count too
+if (code !== 2) { let d = path.resolve(String(o.out)); for (let i = 0; i < 5; i++) { const f = path.join(d, 'project.json'); if (fs.existsSync(f)) { try { const p = JSON.parse(fs.readFileSync(f, 'utf8')); p.renders = [...(p.renders || []), { minutes: +((Date.now() - began) / 60000).toFixed(3), out: name, date: new Date().toISOString().slice(0, 10), ...(code ? { failed: true } : {}) }]; fs.writeFileSync(f, JSON.stringify(p, null, 2) + '\n'); } catch (e) { console.log('(render time not logged: ' + e.message + ')'); } break; } const up = path.dirname(d); if (up === d) break; d = up; } }
 if (pingTo) await ping(pingTo, code === 0 ? `Render finished: ${name} (${took(Date.now() - began)}).` : code === 2 ? `Render not started: ${name}. Open the chat to see why.` : `Render stopped: ${name}, gave up after ${took(Date.now() - began)}. Open the chat to see why.`);
 process.exit(code);

@@ -94,7 +94,7 @@
   },
   {
    "role": "line producer",
-   "duty": "The day-to-day money and time on every project, filmed or not: a cap before the first paid call, spend against the cap at every stage (oversee.mjs), and the dear shot made first.",
+   "duty": "The day-to-day money and time on every project, filmed or not: the whole-film forecast (forecast.mjs exits 0, its total adds up from its own lines), a cap before the first paid call, spend against the cap at every stage (oversee.mjs), and the dear shot made first.",
    "catches": "a budget gone before the last shot"
   },
   {
@@ -366,7 +366,7 @@
  "camera": [
   {
    "role": "cinematographer",
-   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.",
+   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat; every drone, orbit and 3D push has its moving rough (follow.mjs).",
    "light": true,
    "catches": "a move with no reason",
    "greats": "cinematographers",
@@ -594,7 +594,7 @@
   },
   {
    "role": "assistant editor",
-   "duty": "Every source's cuts in the edit list (framegate.mjs cuts); every piece named by shot; the edit list is the only truth.",
+   "duty": "Every source's cuts in the edit list (framegate.mjs cuts); every piece named by shot; the edit list is the only truth, also after someone else's editor (handoff.mjs --back).",
    "catches": "a piece nobody can trace"
   },
   {
