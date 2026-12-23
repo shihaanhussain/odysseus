@@ -17,6 +17,7 @@
 //     from the reference is refused with which way to move it. The reference is only measured, never copied. Idea: fadelabs/phantom.
 //   node scripts/soundcheck.mjs test                                           self-test of --like on sounds made in code
 // Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

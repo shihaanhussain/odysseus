@@ -12,14 +12,19 @@
 //       the film's hash). The watchdog counts it only when the model's host kept that session and the review is in it (F8): a
 //       hand-written "Signed:" line, a record with no session behind it, or a page edited after the run does not pass.
 //   node scripts/critic.mjs pin <codex|claude> --maker-said "<their words>"   the maker's choice of critic, by its full path
+//       (brief and run: a film, words and brief already read by a critic who agreed are not read again; --again reads them anyway.
+//       Every verdict is kept and the newest one counts, a no by a model or by a person in watchdog/<stage>-second.md too)
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
 import { needYes, sha, PINNED } from './makersaid.mjs';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { spawnArgsSync } from './spawnargs.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { criticStands, criticKeep, criticSaw, filmFor, moved, when } from './reviews.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2), o = {}, pos = [];
@@ -37,9 +42,7 @@ if (cmd === 'pin') {
 }
 const find = d => { let x = path.resolve(d || '.'); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(x, 'project.json'))) return x; const up = path.dirname(x); if (up === x) break; x = up; } console.error('No project.json in ' + path.resolve(d || '.')); process.exit(1); };
 const d = find(pos[1]), wd = path.join(d, 'watchdog'), sf = path.join(wd, `${k}-second.md`); fs.mkdirSync(wd, { recursive: true });
-const VIDEO = /\.(mp4|mov|mkv|webm)$/i;
-const newest = (sub) => { const p = path.join(d, sub); if (!fs.existsSync(p)) return null; return fs.readdirSync(p).filter(f => VIDEO.test(f) && !/thumb|cover/i.test(f)).map(f => path.join(p, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null; };
-const film = k === 'edit' ? newest('edit') : newest('out');
+const film = filmFor(d, k); // the same film the watchdog looks at
 const pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8'));
 
 // the frame sheet a critic reads from when it cannot play the file: one frame a second, 8 across
@@ -67,9 +70,13 @@ function brief() {
   return { sh, cinema: fs.existsSync(cinema) ? cinema : null, script: fs.existsSync(script) ? script : null };
 }
 
+// the same film, the same words and the same brief were already read by a signed critic who agreed: that opinion stands, and no model is called
+if (['brief', 'run'].includes(cmd) && !o.again) { const { r, refused } = criticStands(d, film); refused.forEach(l => console.log(l));
+  if (r) { if (!/^SECOND VERDICT: agree/m.test(fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '')) fs.writeFileSync(sf, r.text); console.log(`Not read again: ${r.film.file} is unchanged (sha256 ${r.film.sha256.slice(0, 12)}), and so are its words and this brief. The critic's verdict of ${when(r.made)} stands: SECOND VERDICT: agree. No model was called.`); process.exit(0); } }
 if (cmd === 'brief') { const b = brief(); console.log(`Critic's brief written: ${sf}${b.sh ? '\nFrame sheet: ' + b.sh : ''}\nGive it to a reviewer who has seen nothing else, or run it through another model: node scripts/critic.mjs run ${k} ${d} --with codex`); process.exit(0); }
 
 if (cmd === 'run') {
+  const saw = film ? criticSaw(d, film) : null; // what the critic is about to be shown
   const b = brief(), text = fs.readFileSync(sf, 'utf8').split('## Notes')[0];
   const P = pins(), want = o.with && o.with !== true ? String(o.with) : ['codex', 'claude'].find(c => P[c] && exe(c)) || ['codex', 'claude'].find(c => exe(c)) || null;
   if (!want) { console.error('No critic: neither codex nor claude is on the PATH, so the second opinion fails. Give the brief to a person the maker names instead: ' + sf); process.exit(2); }
@@ -79,31 +86,40 @@ if (cmd === 'run') {
   const version = ((spawnSync(/\.(cmd|bat)$/i.test(bin) ? 'cmd.exe' : bin, /\.(cmd|bat)$/i.test(bin) ? ['/d', '/c', bin, '--version'] : ['--version'], { encoding: 'utf8', timeout: 30000 }).stdout) || '').trim().split('\n')[0];
   const images = [b.sh, b.cinema].filter(Boolean), tmpOut = path.join(wd, `.${k}-second.out`);
   const prompt = text + '\n\nRead the images given to you (the frame sheets) and, if you can open files, the script named above. Then write the review and the verdict exactly in the form asked. Do not run commands, do not edit any file, do not look for anything else about this project.';
-  let r, who, session = null;
+  let r, who, session = null; const sid = crypto.randomUUID(); // the chat id the second claude runs under, so the meter can find its log
   // the pinned path, and the prompt on stdin: no quoting through a shell
-  const sp = (c, args, input) => { const x = bin, opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return /\.(cmd|bat)$/i.test(x) ? spawnSync('cmd.exe', ['/d', '/c', x, ...args], opt) : spawnSync(x, args, opt); };
+  const sp = (c, args, input) => { const x = bin, opt = { encoding: 'utf8', input, timeout: 600000, maxBuffer: 1 << 26, cwd: wd }; return spawnArgsSync(x, args, opt); }; // a .cmd under a folder with a space in its name (a Windows user name) stays one path
   if (want === 'codex') {
     r = sp('codex', ['exec', '--json', '--skip-git-repo-check', '-s', 'read-only', '-C', wd, '-o', tmpOut, ...(o.model && o.model !== true ? ['-m', String(o.model)] : []), ...images.flatMap(i => ['-i', i]), '-'], prompt); who = 'codex' + (o.model && o.model !== true ? ' ' + o.model : '');
     for (const l of String(r.stdout || '').split('\n')) { try { const e = JSON.parse(l); session = session || e.thread_id || e.session_id || (e.payload && e.payload.id) || null; } catch {} } r.stdout = '';
   } else {
     // run inside watchdog/ so the sheets are in its folder; the Read tool alone, nothing else of the project (--add-dir loads too much and fails)
-    r = sp('claude', ['-p', '--output-format', 'json', '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
+    r = sp('claude', ['-p', '--session-id', sid, '--output-format', 'json', '--allowedTools', 'Read',...(o.model && o.model !== true ? ['--model', String(o.model)] : [])], prompt + (images.length ? '\nThe frame sheets to open with the Read tool, in this folder: ' + images.map(i => path.basename(i)).join(', ') : '')); who = 'claude' + (o.model && o.model !== true ? ' ' + o.model : '');
     try { const j = JSON.parse(r.stdout || '{}'); session = j.session_id || null; r.stdout = String(j.result || ''); } catch {}
   }
+  // the token meter: what the second model used, on the critic's row (critic-<stage>), whether or not it gave a verdict.
+  // codex says it at the end of its run ("tokens used"); claude keeps a log under the chat id it was given. Never blocks the review.
+  { const tk = (...a) => { try { spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', 'critic-' + k, ...a], { encoding: 'utf8' }); } catch {} };
+    if (want === 'codex') { const m = /tokens used\D{0,12}?(\d[\d,]*)/i.exec(`${r.stderr || ''}\n${r.stdout || ''}`); if (m) tk('--tokens', m[1], '--model', who); } else tk('--session', sid); }
   let out = (fs.existsSync(tmpOut) ? fs.readFileSync(tmpOut, 'utf8') : '') || (r.stdout || ''); fs.rmSync(tmpOut, { force: true });
   if (r.error || (r.status && !out.trim())) { console.error(`${want} did not run: ${r.error ? r.error.message : (r.stderr || '').trim().slice(-300)}`); process.exit(1); }
   const all = [...out.matchAll(/SECOND VERDICT:\s*(agree|disagree)/gi)], m = all[all.length - 1]; // the last one is the verdict; an earlier one is the model quoting the brief
   if (!m) { fs.appendFileSync(sf, `\n## What ${who} wrote (no verdict line, so nothing is signed)\n${out.trim()}\n`); console.error(`${who} gave no SECOND VERDICT line; its text is saved in ${sf}. Run again, or have a person give the verdict.`); process.exit(1); }
   const review = out.trim().replace(/^\s*SECOND VERDICT:.*$/gim, '').replace(/^\s*Signed:.*$/gim, '').trim();
   const page = fs.readFileSync(sf, 'utf8').replace(/## Notes[\s\S]*$/, `## Notes\n\n${review}\n\nSECOND VERDICT: ${m[1].toLowerCase()}\nSigned: ${who} (critic.mjs run, ${new Date().toISOString().slice(0, 16).replace('T', ' ')})\n`);
+  if (film && (!fs.existsSync(film) || moved(saw, criticSaw(d, film)).length)) { // the verdict is about a version that is gone: nobody may use it for the new one
+    fs.appendFileSync(sf, `\n## What ${who} wrote about the version before this one (not a verdict on it)\n${review}\n`);
+    console.error(`${path.basename(film)} or its script changed while the critic was reading, so this verdict is about a version that is gone and does not count. Wait until the export is finished, then run it again: node scripts/critic.mjs run ${k} ${d}`); process.exit(1); }
   fs.writeFileSync(sf, page);
   fs.writeFileSync(path.join(wd, `${k}-critic-run.json`), JSON.stringify({ at: new Date().toISOString(), stage: k, tool: want, who, binary: bin, binarySha: sha(bin), version, session, verdict: m[1].toLowerCase(), review: review.slice(0, 600), page: sha(sf), film: film ? sha(film) : null }, null, 2) + '\n');
   if (!session) console.error(`${who} gave no session id, so its host's log cannot vouch for this review: the watchdog will not count it.`);
+  if (film) criticKeep(d, film, page, false, saw);
   console.log(`The critic (${who}) says: SECOND VERDICT: ${m[1].toLowerCase()}. Review in ${sf}.`);
   process.exit(m[1].toLowerCase() === 'agree' ? 0 : 2);
 }
 
 if (cmd === 'read') {
+  process.on('exit', () => { try { spawnSync(process.execPath, [path.join(here, 'tokens.mjs'), 'log', d, '--stage', 'critic-' + k], { encoding: 'utf8' }); } catch {} }); // the token meter: what the critic's review cost
   if (!fs.existsSync(sf)) { console.log(`No second opinion yet for ${k}: node scripts/critic.mjs brief ${k} ${d}`); process.exit(2); }
   const t = fs.readFileSync(sf, 'utf8'), vs = [...t.matchAll(/^SECOND VERDICT:\s*(\w+)/gm)], v = vs.length ? vs[vs.length - 1][1] : 'pending';
   console.log(t.split('## Notes').slice(1).join('\n').trim() || '(nothing written yet)'); console.log(`\nVerdict: ${v}`); process.exit(v === 'agree' ? 0 : 2);

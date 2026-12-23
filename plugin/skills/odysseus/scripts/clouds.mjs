@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // Volumetric 3D clouds for films: a raymarched cloud layer over a curved earth, lit by a real sky (Rayleigh and Mie
 // scattering), on a film page that render.mjs records. Free: no AI, no credits, no network, no three.js (raw WebGL 2).
 // Commands:
@@ -668,7 +669,7 @@ export function make(f) {
     sun: f.sun ?? (w ? { hour: +f.hour } : undefined), note: w?.note });
   fs.mkdirSync(f.out, { recursive: true });
   const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, page(o));
-  const R = posix(path.join(here, 'render.mjs')), q = p => `"${posix(p)}"`, shape = `--shape ${o.w}x${o.h} --fps ${o.fps}`;
+  const R = posix(path.join(SCRIPTS, 'render.mjs')), q = p => `"${posix(p)}"`, shape = `--shape ${o.w}x${o.h} --fps ${o.fps}`;
   const lines = [`wrote ${file} (${o.sky}, cover ${o.cover}, camera ${o.camera}, sun ${o.sun.elevation.toFixed(1)} degrees up at ${Math.round(o.sun.azimuth)}, wind ${o.wind[0]} km/h from ${o.wind[1]}, ${o.w}x${o.h}, ${o.seconds} s, seed ${o.seed}, ${o.quality})`];
   if (w) lines.push(`weather: ${w.note}`, w.licence);
   if (o.sun.elevation < -2.5) lines.push(`note: the sun is ${o.sun.elevation.toFixed(1)} degrees below the horizon; night skies are not built, so this is a dim late-dusk sky`);

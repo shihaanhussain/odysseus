@@ -363,7 +363,10 @@ node scripts/agents.mjs brief script <folder>     # the full task for the writer
 node scripts/agents.mjs gate script <folder>      # what was handed in and whether the check passes
 node scripts/agents.mjs gate script <folder> --approve --maker-said "<their words>"
 node scripts/agents.mjs gate script <folder> --redo "the hook is too slow"   # the note goes into the next brief
+node scripts/reviews.mjs changed <folder>         # what changed since each stage was approved, and what re-opens for it
 ```
+
+**Only what changed re-opens.** Each approved stage remembers the files it rests on, by their content. `agents.mjs go` re-opens a stage only when one of them changed and says why: one new source re-opens research and the script that is checked against it; the board, the film and the publish yes stay. A blank line, a comment, a `# note` in script.txt or a line in `notes.md` re-opens nothing. Every video directly in `out/` is taken for the film; save cut-downs in `out/cut-downs/`. `--redo` takes back that one stage, and the same version is not taken in again until that stage's own work changes; what rests on it re-opens when the new version changes it. A file nobody has a rule for re-opens everything, so keep scratch files outside the project folder. `reviews.mjs touches <folder> line:4` (or `shot:2`, or `file:sound/voice.wav`) says what a change would reach.
 
 In Claude Code the plugin ships one subagent per stage, named after the stage, that runs its brief and stops at its gate. In any other assistant, paste the brief to a helper or follow it yourself. A brief for a stage whose earlier gate is not approved is refused, so no agent runs ahead of the maker. No agent spends credits or money without the maker's yes on the amount, and the maker presses publish.
 
@@ -382,6 +385,6 @@ Board, look, make and sound each host craft agents (the director, costume, makeu
 - `node scripts/agents.mjs team <stage> <folder>` (or `agents.mjs go <folder> --team`) lists the stage's own agent and every craft that applies, one brief each, to start at once in their own chats or subagents.
 - Each department is locked by the chat that took it: a second chat on the same department is refused, the others stay free.
 - The stage is handed in once, when `agents.mjs tree <stage>` shows every sheet closed; the watchdog reviews once, after all of them.
-- In make: the pilot shot goes first and alone, and the maker approves it. Then free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time, with the price said and `spend.mjs --check` run on the batch total first.
+- In make: the pilot shot goes first and alone, and the maker approves it. Then free renders of shots that do not depend on each other may run side by side. Paid shots stay one at a time, each after its own failed free try and the maker's yes (`spend.mjs --free`, then `--ask`), with `spend.mjs <project> --total <amount>` run on the batch total first.
 
 Built from: [Yeachan-Heo/oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (MIT): a team of agents started together on one task, each with its own lane, joined at one review.

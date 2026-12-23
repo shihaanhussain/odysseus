@@ -40,4 +40,6 @@ node scripts/longform.mjs <project> --minutes 5 --style <slug> --voice computer 
 node scripts/longform.mjs <project> --cut short --seconds 40 --style <slug> --voice computer --title "<title>"  # short.txt → short/video.mp4 (9:16)
 ```
 
+The first run stops after the voice with `pictures.md`, the picture each shot needs (`shotplan.mjs`: shots of 4 to 8 s cut on the words as said, or the beats of the approved screenplay). Save them in `stills/` under the names shown and run it again. `assemble.mjs` then puts the film together, the same way for light and full mode: cuts on their frames, captions within 0.3 s of their words (`captime.mjs`), the sound mixed once (`mixplan.mjs`). It needs whisper.cpp (free, local); without it a film of a minute or more stops and says so.
+
 Each command runs the hand-over gate and `master.mjs check` on its own file, and prints "ready" only when both pass.

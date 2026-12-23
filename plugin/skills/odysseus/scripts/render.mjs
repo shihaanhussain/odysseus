@@ -6,10 +6,13 @@
 // Before a film is drawn, textfit.mjs reads its words at this shape, once a second: words under 3 to 1 against the flat colour behind them (4.5 to 1 for small words) stop the
 //   render before it costs anything. --contrast off renders anyway (a watermark meant to be faint). Stills are not checked.
 import './oops.js'; // plain-English errors
+import { freshen, SCRIPTS } from './skillpin.mjs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { spawn, spawnSync } from 'child_process'; import fs from 'fs'; import { open, sizes, args, fileUrl } from './browser.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._;
+// a saved film page can load three.js and models straight from the copy that made it: say so before that folder is gone
+if (page && fs.existsSync(page) && fs.statSync(page).isFile()) { const t = fs.readFileSync(page, 'utf8'); if (freshen(t, path.dirname(path.resolve(page))) !== t) console.error(`${path.basename(page)} loads parts from an older copy of Odysseus. The exact replacements: node "${path.join(SCRIPTS, 'skillpin.mjs').replace(/\\/g, '/')}" old "${path.dirname(path.resolve(page)).replace(/\\/g, '/')}"`); }
 if (!page || !out) { console.error('node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still seconds,seconds]'); process.exit(1) }
 const fps = +(a.fps || 24), hold = +(a.hold || 1), blur = Math.round(+(a.blur || 1)), shutter = +(a.shutter || 180), [w, h] = sizes[a.shape || '16:9'] || a.shape.split('x').map(Number);
 if (!(blur >= 1 && blur <= 64)) { console.error('--blur is how many drawings make one frame: a whole number from 2 to 64 (8 is usual).'); process.exit(1) }
@@ -117,5 +120,6 @@ try {
     const kit = fs.existsSync(page.replace(/[^\\/]+$/, 'kit.js')) ? [page.replace(/[^\\/]+$/, 'kit.js')] : [];
     spawnSync(process.execPath, [new URL('./provenance.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1').replace(/%20/g, ' '), 'record', out, '--from', [page, ...kit].join(','), '--by', 'render.mjs'], { stdio: 'inherit' });
   }
+  { const note = await b.run('window.film.note||""'); if (note) console.log(note) } // one line a page leaves for the log, such as the fonts it used
   if (b.errors.length) throw Error('page errors: ' + b.errors.slice(0, 3).join(' | '));
 } finally { await b.close() }

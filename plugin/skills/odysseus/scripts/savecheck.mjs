@@ -7,6 +7,7 @@
 // Only inside an Odysseus project (a project.json beside it or above), only script.txt, title, description, captions, voiceover and post
 // files, silent when they are clean. ODYSSEUS_SAVECHECK=off turns it off. Anything it cannot read is left alone.
 // Ideas from sloptrim (Apache-2.0), habit-hooks and probity (MIT): the rule runs by itself where the text is written. Written fresh.
+import './oops.js'; // plain-English errors; a script of an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

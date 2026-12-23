@@ -2,7 +2,8 @@
 // The source says it, checked: facts.mjs makes sure every claim has a source; this opens each web source and looks for the claim's
 // own numbers, years and names in the page's text. A source that does not contain them is a citation that does not back the claim.
 //   node scripts/sources.mjs facts.md [--timeout 15] [--out facts.md.sources.json]
-//       exit 2 when a claim's numbers or names are missing from every source given for it; exit 1 when offline or the page cannot be fetched
+//       exit 2 when a claim's numbers or names are missing from every source given for it, or when every source is a page that opened
+//       and one of the claim's numbers is in none of them; exit 1 when offline or the page cannot be fetched
 //       (it says so, and the research agent checks that source by hand). Sources that are books or records with no link are listed as "by hand".
 //   A source with a DOI (10.xxxx/..., or a doi.org link) is looked up in CrossRef (free, no key): a DOI that does not exist is refused as a
 //   made-up citation, a real one prints its title and year to compare with the claim. --papers also searches CrossRef for sources written
@@ -25,6 +26,8 @@ import './oops.js';
 import fs from 'node:fs';
 import https from 'node:https';
 import { article } from './readpage.js';
+import crypto from 'node:crypto';
+import { hasNumber } from './saidnumbers.mjs';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -34,7 +37,7 @@ const [file] = pos; if (!file || !fs.existsSync(file)) { console.log('node scrip
 const rows = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l) && !/^\|\s*claim\s*\|/i.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())).filter(c => c.length >= 2 && c[0] && !/^e\.g\./i.test(c[0]));
 if (!rows.length) { console.error('No claim rows in ' + file + ' (a table: | claim | source | ...)'); process.exit(1); }
 // what the page must contain: numbers (digits), years, and capitalised names from the claim
-const keys = claim => { const nums = (claim.match(/\d[\d,.]*/g) || []).map(n => n.replace(/[,.]$/, '')); const names = (claim.match(/\b[A-Z][a-z]{2,}(?:\s[A-Z][a-z]{2,})*/g) || []).filter(n => !/^(The|This|That|When|After|Before|During|Then|They|There|Most|Some|Many|About)$/.test(n)); return [...new Set([...nums, ...names])]; };
+const keys = claim => { const nums = (claim.match(/\d[\d,.]*(?:\s?(?:thousand|million|billion)\b)?/gi) || []).map(n => n.replace(/[,.]+$/, '')); const names = (claim.match(/\b[A-Z][a-z]{2,}(?:\s[A-Z][a-z]{2,})*/g) || []).filter(n => !/^(The|This|That|When|After|Before|During|Then|They|There|Most|Some|Many|About)$/.test(n)); return [...new Set([...nums, ...names])]; };
 const norm = s => s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').toLowerCase();
 const timeout = +(o.timeout || 15) * 1000;
 // ---- papers: CrossRef. ODYSSEUS_CROSSREF_FIXTURE (a JSON file: {"dois": {doi: {title, year} | null}, "search": {title: [{title, year, doi, score}]}}) runs it offline
@@ -49,7 +52,10 @@ export const titleMatch = (want, got) => { const a = new Set(words(want)), b = w
 const PFIX = process.env.ODYSSEUS_SOURCES_FIXTURE ? JSON.parse(fs.readFileSync(process.env.ODYSSEUS_SOURCES_FIXTURE, 'utf8')) : null;
 const inArticle = new Map(); // the same page without its menus and side boxes, for saying where a number stands
 const keepBoth = raw => { const t = norm(raw); inArticle.set(t, norm(article(raw))); return t; };
-const fetchText = async u => { if (PFIX) { const p = (PFIX.pages || {})[u]; if (p === undefined) throw new Error('offline'); if (p === null) throw new Error('HTTP 404'); return keepBoth(p); } const r = await fetch(u, { signal: AbortSignal.timeout(timeout), headers: { 'user-agent': 'Mozilla/5.0 (odysseus sources check)' }, redirect: 'follow' }); if (!r.ok) throw new Error('HTTP ' + r.status); const raw = await r.text(), t = keepBoth(raw); if (t.replace(/\s+/g, ' ').length < 400 && /<script/i.test(raw) && String(o.browser || 'yes') !== 'no') { const b = await rendered(u); if (b.length > t.length) { fromBrowser++; console.log('rendered ' + u.slice(0, 80) + ': the page fills in only in a browser; read there'); return b; } } return t; };
+const fetchText = async u => { if (PFIX) { const p = (PFIX.pages || {})[u]; if (p === undefined) throw new Error('offline'); if (p === null) throw new Error('HTTP 404'); return keepBoth(p); } const r = await fetch(u, { signal: AbortSignal.timeout(timeout), headers: { 'user-agent': 'Mozilla/5.0 (odysseus sources check)' }, redirect: 'follow' }); if (!r.ok) throw new Error('HTTP ' + r.status); const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), buf = Buffer.from(await r.arrayBuffer());
+  // only a page of text can be searched: a PDF, a document or a picture is opened by a person, never called a page that does not say it
+  if (/^%PDF/.test(buf.toString('latin1', 0, 8)) || type === 'application/pdf') throw new Error('a PDF, not a web page'); if ((type && !/^text\/|html|[/+]xml$|json/.test(type)) || buf.subarray(0, 4096).includes(0)) throw new Error(`a ${type || 'file'}, not a web page`);
+  const raw = buf.toString('utf8'), t = keepBoth(raw); if (t.replace(/\s+/g, ' ').length < 400 && /<script/i.test(raw) && String(o.browser || 'yes') !== 'no') { const b = await rendered(u); if (b.length > t.length) { fromBrowser++; console.log('rendered ' + u.slice(0, 80) + ': the page fills in only in a browser; read there'); return b; } } if (!/[\p{L}\d]{2}/u.test(t) && String(o.browser || 'yes') !== 'no') /* told not to use a browser, the page is judged as it is: empty, so it does not say it */ throw new Error('the page has no words until a browser runs it'); return t; };
 let fromBrowser = 0;
 // what a visitor would see: the page opened hidden in the browser that is already installed; '' when there is none or it does not finish
 const rendered = async u => { try { const { openPage } = await import('./browser.mjs'), p = await openPage(u, 1200, 1600); try { for (let i = 0; i < 40 && (p.busy() || i < 4); i++) await new Promise(r => setTimeout(r, 200)); return norm(String(await p.run('document.body.innerText'))); } finally { await p.close(); } } catch (e) { console.log(`check ${u.slice(0, 60)}: the page needs a browser, and it did not open here (${String(e.message || e).slice(0, 80)}): read it by hand`); throw new Error('the page needs a browser, and it did not open'); } };
@@ -88,7 +94,7 @@ for (const row of rows) {
   if (!urls.length) res.note = 'by hand: no link (a book, a record, a person)';
   else if (!ks.length) res.note = 'nothing to look for: the claim has no number, year or name';
   else {
-    const pages = [], got = [], has = (p, k) => p.includes(k.toLowerCase().replace(/,/g, '')) || p.includes(k.toLowerCase()), short = u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
+    const pages = [], got = [], has = (p, k) => /^\d/.test(k) ? hasNumber(p, k) : p.includes(k.toLowerCase()), short = u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50);
     const copyOf = async (u, why) => { if (!useArchive) return false; try { const c = await archivedCopy(u); if (!c) { res.note += `${u}: no archived copy; `; return false; } if (why === 'changed' && !ks.some(k => has(c.text, k))) return false; pages.push(c.text); got.push({ u, text: c.text }); res.archived.push({ url: u, snapshot: c.snapshot, date: c.date, why }); fromArchive++; console.log(`${why} "${claim.slice(0, 50)}": ${short(u)} ${why === 'changed' ? 'no longer says it' : 'could not be opened'}; read from the copy of ${c.date}. Cite this link: ${c.snapshot}`); return true; } catch (e) { res.note += `${u}: the archive could not be reached; `; return false; } };
     for (const u of urls) { try { const t = await fetchText(u); if (!ks.some(k => has(t, k)) && await copyOf(u, 'changed')) continue; pages.push(t); got.push({ u, text: t }); } catch (e) { res.note += `${u}: ${String(e.message || e).slice(0, 60)}; `; await copyOf(u, 'archived'); } }
     if (useCopies) for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) { if (site(got[i].u) === site(got[j].u)) continue; const sh = sameText(got[i].text, got[j].text); if (sh.n >= 5 && sh.share >= 0.5) res.copies.push({ a: got[i].u, b: got[j].u, shared: Math.round(sh.share * 100) }); else if (sh.n >= 8) { res.note += 'long passages shared word for word; '; console.log(`check "${claim.slice(0, 60)}": ${short(got[i].u)} and ${short(got[j].u)} share ${sh.n} long sentences word for word. Did one copy the other? If so they are one source`); } }
@@ -101,12 +107,17 @@ for (const row of rows) {
       else console.log(`check "${claim.slice(0, 60)}": ${pair} carry the same text and count as one source`);
     }
     if (!pages.length) { offline++; res.note = 'could not open any source (offline, blocked or gone): check it by hand. ' + res.note; }
-    else { for (const k of ks) (pages.some(p => has(p, k)) ? res.found : res.missing).push(k); res.beside = res.found.filter(k => /\d/.test(k) && !pages.some(p => has(inArticle.get(p) ?? p, k))); if (res.beside.length) console.log(`check "${claim.slice(0, 60)}": ${res.beside.join(', ')} stands only beside the article (a menu, a side box, a list of links), not in it. Read the page before it counts`); if (res.missing.length && !res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": none of ${ks.join(', ')} appears in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')}`); } else if (res.missing.length) console.log(`check "${claim.slice(0, 60)}": ${res.missing.join(', ')} not found in the source (${res.found.join(', ')} found)`); }
+    else { for (const k of ks) (pages.some(p => has(p, k)) ? res.found : res.missing).push(k); res.beside = res.found.filter(k => /\d/.test(k) && !pages.some(p => has(inArticle.get(p) ?? p, k))); if (res.beside.length) console.log(`check "${claim.slice(0, 60)}": ${res.beside.join(', ')} stands only beside the article (a menu, a side box, a list of links), not in it. Read the page before it counts`);
+      // every source is a page, every page opened, and a number of the claim is in none of them: the source does not say it
+      const wrong = res.missing.filter(k => /^\d/.test(k)), whole = pages.length === urls.length && !dois.length && !cells.some(c => /,\s*[^,|]{3,},?\s*(1[5-9]|20)\d\d\b/.test(c) && !/https?:/.test(c));
+      if (wrong.length && whole && res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": ${wrong.join(', ')} is not in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')} (${res.found.join(', ')} found)`); }
+      else if (res.missing.length && pages.length < urls.length) { offline++; res.note = `${res.missing.join(', ')} not in the pages that opened, and not every source could be read: check by hand. ` + res.note; console.log(`check "${claim.slice(0, 60)}": ${res.note.slice(0, 200)}`); }
+      else if (res.missing.length && !res.found.length) { bad++; console.log(`REFUSED "${claim.slice(0, 60)}": none of ${ks.join(', ')} appears in ${urls.map(u => u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)).join(', ')}`); } else if (res.missing.length) console.log(`check "${claim.slice(0, 60)}": ${res.missing.join(', ')} not found in the source (${res.found.join(', ')} found)`); }
   }
   results.push(res);
 }
 const out = o.out && o.out !== true ? String(o.out) : file + '.sources.json';
-fs.writeFileSync(out, JSON.stringify({ file, results, ran: new Date().toISOString() }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ file, sha1: crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex'), bad, offline, results, ran: new Date().toISOString() }, null, 1));
 const byHand = results.filter(r => /by hand/.test(r.note)).length;
 console.log(`Sources: ${rows.length} claims, ${results.filter(r => r.found.length && !r.missing.length).length} fully found in their source, ${bad} with nothing found, ${byHand} to check by hand${offline ? ', ' + offline + ' could not be opened' : ''}${fromArchive ? ', ' + fromArchive + ' read from an archived copy' : ''}${oneText ? ', ' + oneText + ' where two sources are one text' : ''}. Written: ${out}`);
 process.exit(bad ? 2 : offline ? 1 : 0);

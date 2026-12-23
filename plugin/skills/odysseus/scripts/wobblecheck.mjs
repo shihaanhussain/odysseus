@@ -10,6 +10,7 @@
 // two-frame residual pattern of 1.3x or more held for 8+ frames. Tiles with too little texture (flat sky) are skipped.
 // Calibrated on Ramayana P1 0:38 (kings' stools, outline boil on twos) against the same frames rendered without the boil.
 // Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/wobblecheck.mjs film.mp4 [--planned planned.json] [--grid 4x6] [--px 0.25] [--trace]'); process.exit(1); }

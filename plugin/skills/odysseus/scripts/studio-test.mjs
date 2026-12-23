@@ -299,6 +299,8 @@ export async function test() {
     ok('timed audio placements, repeated cues, missing files and imported shot times');
     const pj=path.join(root,'project.json'),stop={stage:'purpose',id:'round1',question:'Ready?'};
     fs.writeFileSync(pj,JSON.stringify({title:'Film',handedIn:{purpose:'today'},makerStop:stop,watchdog:{purpose:{verdict:'approved',decided:Date.now()}}}));
+    const RV=await import('./reviews.mjs'),passed=()=>{ const R=RV,V=R.survey(root),now=Date.now(); // the sealed result a watchdog's yes leaves behind
+      R.keep(root,{stage:'purpose',inputs:R.resultRests(V,'purpose'),checks:R.checksFor('purpose'),film:null,files:[],verdict:'approved',clean:true,refused:[],toName:[],unchecked:[],covers:[],made:now,decided:now}); }; passed();
     await Promise.all(['yes','second'].map(s=>promisify(execFile)(process.execPath,[script('studio'),'say',root,'--kind','read',s])));
     const load=()=>read(inbox(root));
     assert.deepEqual(load().messages.map(m=>m.text).sort(),['second','yes']);
@@ -421,7 +423,7 @@ export async function test() {
     answer(root,{...stop,choice:'redo',text});
     assert.equal(read(pj).redo.purpose,text);
     assert(!read(pj).approved?.purpose);
-    const p=read(pj);p.makerStop=stop;p.handedIn={purpose:'today'};p.watchdog.purpose.decided=Date.now();fs.writeFileSync(pj,JSON.stringify(p));
+    const p=read(pj);p.makerStop=stop;p.handedIn={purpose:'today'};p.watchdog.purpose.decided=Date.now();fs.writeFileSync(pj,JSON.stringify(p));passed();
     // A yes on the page is not proof (makersaid.mjs, F8). The harness types the same words in a chat and sees it approve.
     assert.throws(()=>answer(root,{...stop,choice:'approve',text:'Studio self-test, never typed in a chat.'}),/type the same words in the chat/);
     assert(!read(pj).approved?.purpose);assert.equal(read(pj).makerStop.id,stop.id);

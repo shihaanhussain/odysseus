@@ -552,7 +552,7 @@
  "make": [
   {
    "role": "maker",
-   "duty": "Every shot made as briefed; one action per clip; framegate.mjs audit on each; the price before every paid try.",
+   "duty": "Every shot made as briefed; one action per clip; framegate.mjs audit on each; a free try before every paid one, and the price before every paid try.",
    "light": true,
    "catches": "a clip with a skip or a flash"
   },

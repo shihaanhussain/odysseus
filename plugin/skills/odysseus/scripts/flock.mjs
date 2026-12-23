@@ -40,6 +40,7 @@
 // zone where its pull fades, soft frame walls, the fish rock, wander, and bodies: two marks closer than a body width
 // are pushed apart after each step) added after the three rules.
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -575,7 +576,7 @@ export function options(kind, f) {
 function make(kind, f) {
   const o = options(kind, f); if (!f.out) fail('--out <folder> is needed');
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, page(kind, o));
-  const scripts = posix(path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   return [`wrote ${file} (${kind}, ${o.count} marks, ${o.w}x${o.h}, ${o.seconds} s, palette ${(o.palette || ALL[kind].palette).join(',')}, seed ${o.seed}${o.path ? ', your path' : ''}${kind === 'life' ? `, ${o.types} types, ${o.matrix === 'random' ? 'random matrix' : 'your matrix'}, ${o.dims}D` : ''})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'flock.mp4'))}" --shape ${o.w}x${o.h} --fps 30`].join('\n');
 }

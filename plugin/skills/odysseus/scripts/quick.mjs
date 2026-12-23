@@ -6,6 +6,7 @@
 //   node scripts/quick.mjs test
 // Reads only. In a folder that is not an Odysseus project the message goes to the model as always. ODYSSEUS_QUICK=off turns it off.
 // Ideas only, our own code: oanhduong/token-ninja (MIT), plain commands answered on the machine.
+import './oops.js'; // plain-English errors; a script of an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -10,6 +10,7 @@
 //      after) and named in --looked once it was seen to step evenly. An unlooked cluster blocks.
 // Writes the report to --out with RIGID PASS or RIGID FAIL on its first line; deliver_gate.mjs reads it.
 // Found on Ramayana P1: lamp bases inside a step face (flickered), fire cones pulsing at 4-6 Hz, outline boil on twos.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { plannedOrExit } from './planned.mjs';
 function check() {

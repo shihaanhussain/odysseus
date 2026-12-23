@@ -29,6 +29,7 @@
 // Hit detection: the rise rule of cues.mjs (a jump in dB over the last few ms of level) refines each onset to the
 // millisecond; cues.mjs and sounddesign.mjs keep it inline in their command code, so it is restated here, not imported.
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -477,7 +478,7 @@ function cmdAnalyse(song, f) {
   const peak = k => Math.max(...F.smooth[k]).toFixed(2);
   return [`wrote ${out}: ${F.frames} frames at ${fps} fps (${F.seconds} s)`,
     `tempo ${F.tempo ? F.tempo + ' BPM' : 'none found'}, ${F.beats.length} beats, ${F.onsets.length} onsets; loudest smoothed bands: ${Object.keys(BANDS).map(k => `${k} ${peak(k)}`).join(', ')}`,
-    `next: node ${posix(path.relative(process.cwd(), here) || '.')}/audioviz.mjs make "${posix(out)}" --out <folder>`].join('\n');
+    `next: node ${posix(path.relative(process.cwd(), SCRIPTS) || '.')}/audioviz.mjs make "${posix(out)}" --out <folder>`].join('\n');
 }
 export function loadFeatures(file) {
   if (!file || !fs.existsSync(file)) fail(`no such features file: ${file || '(none given)'}; make one with: node scripts/audioviz.mjs analyse song.wav`);
@@ -499,7 +500,7 @@ function cmdMake(file, f) {
   const faithful = f.faithful === undefined ? false : /^(yes|true|1)$/i.test(f.faithful) ? true : /^(no|false|0)$/i.test(f.faithful) ? false : fail('--faithful must be yes or no');
   let made; try { made = page(F, { seconds, w, h, seed, look, palette: f.palette, intensity: f.intensity === undefined ? 1.35 : +f.intensity, camera: f.camera === undefined ? 1 : +f.camera, faithful, interactive, song }) } catch (e) { if (e instanceof Refuse) throw e; fail(e.message) }
   fs.mkdirSync(f.out, { recursive: true }); const html = path.join(f.out, 'film.html'); fs.writeFileSync(html, made.html);
-  const scripts = posix(path.relative(process.cwd(), here) || '.'), pic = posix(path.join(f.out, 'visualiser.mp4')), fin = posix(path.join(f.out, 'visualiser-with-song.mp4'));
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.'), pic = posix(path.join(f.out, 'visualiser.mp4')), fin = posix(path.join(f.out, 'visualiser-with-song.mp4'));
   return [`wrote ${html} (${look}, ${faithful ? 'faithful phase-viz grade' : 'film grade'}, ${w}x${h}, ${seconds} s at ${F.fps} fps, seed ${seed}, tempo ${F.tempo || 'none'}${interactive ? ', interactive' : ''})`,
     `make the picture: node ${scripts}/render.mjs "${posix(html)}" "${pic}" --shape ${w}x${h} --fps ${F.fps}`,
     `put the song back: ffmpeg -y -i "${pic}" -i "${posix(F.file || 'song.wav')}" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest "${fin}"`,

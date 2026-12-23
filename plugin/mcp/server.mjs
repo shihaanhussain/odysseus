@@ -7,8 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { SCRIPTS as scripts } from '../skills/odysseus/scripts/skillpin.mjs'; // a server kept in a host's settings runs the current copy's scripts
 
-const here = path.dirname(fileURLToPath(import.meta.url)), scripts = path.resolve(here, '../skills/odysseus/scripts');
+const here = path.dirname(fileURLToPath(import.meta.url));
 const str = (description) => ({ type: 'string', description });
 const folder = str('The project folder (a folder with project.json). Defaults to the current folder.');
 // [name, description (one sentence, says reads only or changes files), input schema, args builder]

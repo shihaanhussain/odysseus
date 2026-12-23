@@ -157,7 +157,7 @@ On-screen cards, not captions (from the free finn-vox-maps kit; no licence state
 - Photo frame: 920 × 590 with a 6 px ivory #f4f1ea edge; the photo drifts in scale 1.02 → 1.10 over the cut. Caption strip: 15 px capitals, 0.08 em tracking, a 4 px #f5d142 rule on the left.
 - Never HUD clocks, fake coordinates or corner data on a map.
 
-Caption timing comes only from measured speech: the voice tool's own timing data, or the voice made one sentence at a time and measured with ffprobe and silencedetect. Never guess the split points inside one long take. Leave captions off where big on-screen words already carry the same line. From OpenMotion (Apache-2.0)
+Caption timing comes only from measured speech: the voice tool's own timing data, or the words of the one whole take timed with whisper (step 1 above). Never guess the split points inside the take, and never make the voice a sentence at a time to get them. Leave captions off where big on-screen words already carry the same line. From OpenMotion (Apache-2.0)
 
 ## Export
 

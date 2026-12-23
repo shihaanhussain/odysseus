@@ -57,9 +57,13 @@ export function look(slug) {
   return { slug, build, size, boil, name: s.name, recipe: rid, material: mat, scene, fps: r.fps, hold: r.hold, camera: c0, finish: r.finish, honest: drawn ? 'drawn' : 'stand-in', seed: n % 9973, palette, engine, fit: LAYOUT.includes(scene) ? 'width' : 'cover', reveal: LAYOUT.includes(scene) || [0, 11, 17, 22, 23, 24].includes(mode) ? .7 : 1.7, bed: ['wind', 'hum'][n & 1], music: { bpm, notes, gain: .26 }, plan: { move, hand, own, avoid: p[5] } };
 }
 // the whole film setting for one style and its pictures
-export function pictureStyle(l, src, T) {
+const MOVES = [[/\b(lock|static|still|hold|fixed)/i, 'lock'], [/\b(pull|dolly out|zoom out|back)/i, 'pull'], [/\b(push|dolly in|zoom in|creep)/i, 'push'], [/\b(rise|crane|boom up|tilt up)/i, 'rise'], [/\b(pan|track|slide|truck)/i, 'pan'], [/\bhand/i, 'hand']];
+// timed: shotplan.mjs's shots, each on its own words, with src beside it. Each opens on its finished picture: a build-on starts from
+// blank paper, and at a cut every few seconds that is a white flash (seen on a real 65 s film, 22 Dec). A still held for seconds under a locked camera is a frozen film, so each one moves
+export function pictureStyle(l, src, T, timed) {
   const B = l.build, flat = B === 'panels', shots = [];
-  if (src.length === 1) { const c = [0, T * .46, T * .64, T * .8, T].map(x => +x.toFixed(2)), side = l.seed % 2; // build, two details, the whole
+  if (timed) timed.forEach((s, i) => shots.push({ src: src[i], build: B, from: s.from, to: s.to, camera: (MOVES.find(([re]) => re.test(s.move || '')) || [])[1] || [l.camera === 'lock' ? 'push' : l.camera, 'pan', 'push', 'pull'][i % 4], built: 1, build_s: 1.2 }));
+  else if (src.length === 1) { const c = [0, T * .46, T * .64, T * .8, T].map(x => +x.toFixed(2)), side = l.seed % 2; // build, two details, the whole
     shots.push({ src: src[0], build: B, from: c[0], to: c[1], camera: flat ? 'lock' : l.camera, build_s: +(c[1] * .82).toFixed(2) }, { src: src[0], build: B, built: 1, from: c[1], to: c[2], camera: 'pan', crop: [side ? .32 : .66, .46, 1.5] }, { src: src[0], build: B, built: 1, from: c[2], to: c[3], camera: 'push', crop: [side ? .66 : .34, .56, 1.7] }, { src: src[0], build: B, built: 1, from: c[3], to: c[4], camera: 'pull' }) }
   else src.forEach((f, i) => shots.push({ src: f, build: B, from: +(T * i / src.length).toFixed(2), to: +(T * (i + 1) / src.length).toFixed(2), camera: [l.camera, 'pan', 'push', 'pull'][i % 4], ...(i ? { build_s: .9 } : { build_s: +(T / src.length * .75).toFixed(2) }) }));
   const e = shots[0].build_s, many = (type, n, o) => [...Array(n)].map((_, i) => ({ t: +(.15 + (e - .3) * i / n).toFixed(2), type, gain: .3, pitch: +(.85 + .3 * ((l.seed * (i + 3)) % 7) / 7).toFixed(2), pan: +(((i * 37) % 10) / 12 - .4).toFixed(2), ...o }));

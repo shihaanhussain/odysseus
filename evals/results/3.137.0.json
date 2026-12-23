@@ -1,0 +1,10 @@
+{
+  "version": "3.137.0",
+  "date": "2026-12-23",
+  "rules": "133/133",
+  "commands": "113/114",
+  "requests": 22,
+  "failed": [
+    "command: the tool advisor ranks what fixes a problem"
+  ]
+}

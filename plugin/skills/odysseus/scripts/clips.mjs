@@ -13,6 +13,7 @@
 //       Idea from arcticloud/ai-stream-clipper (MIT); the numbers are in guides/style-kits.md, "Clipping someone else's stream".
 //       Then: captions, soundcheck.mjs, score.mjs, as for any film.
 // Words: transcript.mjs JSON, whisper.cpp -oj JSON, [{word,start,end}] or a words.js. Make them free with transcript.mjs or whisper-cli.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

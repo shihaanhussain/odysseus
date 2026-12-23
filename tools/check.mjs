@@ -27,6 +27,10 @@ for(const o of S)if(search(S,o.name,N,5).every(h=>h.o.name!==o.name))bad.push(o.
 for(const f of fs.readdirSync(K,{recursive:true}).map(String).filter(f=>/\.(md|mjs|js|json|html)$/.test(f))){const p=K+f.replace(/\\/g,'/'),t=fs.readFileSync(p,'utf8');
  for(const [rx,l] of H)if(rx.test(t))bad.push(p+': '+l);
  if(p.endsWith('.md')&&!p.startsWith(K+'vendor/'))for(const [,u] of t.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g))if(!/^(https?:|mailto:|<)/.test(u)){const d=p.slice(0,p.lastIndexOf('/')+1),r=decodeURI(u);if(!fs.existsSync(d+r)&&!fs.existsSync('docs/img/'+r))bad.push(p+': broken link '+u)}}}
+// the voice is one whole take (the owner, 21 Dec: "one whole take, never line by line, spliced or stretched"): no guide may teach
+// the opposite. Seven guides did (audit of 15 Dec, G3). dub.md is left out: a dub fits translated lines to a finished film.
+{const K='plugin/skills/odysseus/',NO=/\b(never|not|no)\b/i,W=[[/\batempo\b|with rubberband/i,'tells how to change a voice\'s speed'],[/splice (it|in|into|at)\b|spliced (in|at)\b|and spliced\b/i,'tells to splice a voice'],[/(generate|voiced?|made|takes chosen|recorded?) (it )?(line by line|one sentence at a time|one line at a time)/i,'tells to voice line by line']];
+for(const f of ['SKILL.md',...['guides','parts'].flatMap(d=>fs.readdirSync(K+d).filter(x=>x.endsWith('.md')&&x!=='dub.md').map(x=>d+'/'+x))])fs.readFileSync(K+f,'utf8').split('\n').forEach((l,i)=>{for(const [rx,why] of W)if(rx.test(l)&&!NO.test(l.slice(Math.max(0,l.search(rx)-60),l.search(rx)+12))&&/voice|narrat|take|read\b/i.test(l))bad.push(K+f+':'+(i+1)+' '+why+': one whole take, never line by line, spliced or stretched')})}
 console.log(S.filter(o=>notes[o.slug]).length,'styles with their own picture notes,',S.filter(o=>now[o.slug][3]).length,'plans by hand');
 console.log(S.length,'styles,',bad.length,'problems');
 if(bad.length){console.error(bad.slice(0,40).join('\n'));process.exit(1)}

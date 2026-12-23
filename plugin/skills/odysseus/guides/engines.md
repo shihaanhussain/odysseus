@@ -9,7 +9,7 @@ Licences and prices change; these were checked on the date in `scripts/fresh.jso
 For pixel fire, impacts or spells, see [Game art in a film](game.md#game-art-in-a-film). The built-in sprite tool uses ffmpeg.
 
 <!-- contents -->
-**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
+**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · The open-source survey · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
 <!-- /contents -->
 
 ## A method guide for each tool
@@ -130,6 +130,34 @@ Licences checked on 2026-12-10 on each tool's official repository or site. `node
 | **The steered asset loop**, with **AnyMachine** and **AnyPainter** (optional) | Odysseus's own script; AnyMachine MIT, AnyPainter MIT (a fal key only to generate new materials, paid) | A 3D model built from one piece of concept art: builder agent, fresh reviewer, the maker steering | Any (AnyPainter: macOS or Linux, WSL on Windows) | A model built by script in Blender (`guides/asset-loop.md`, `guides/tools/anymachine.md`) |
 
 **The routing as code sees it** (`RULES` in `scripts/engines.mjs`): a 3D model from concept art: the steered asset loop, then AnyMachine, then AnyPainter; maths: Manim; explainer or diagram: Remotion, HyperFrames, Motion Canvas, Revideo; icons and UI: Lottie, dotLottie; interactive vector character: Rive; real place, FPV or 360 of a real location: nerfstudio, then SuperSplat, then Spark; act it yourself: MediaPipe, FreeMoCap; weighted keyframes: Cascadeur; hand-drawn: OpenToonz, Krita, Pencil2D, Synfig; cut-out: Synfig; glass and caustics: LuxCoreRender, Mitsuba; procedural textures: Material Maker; big real-time world: Unreal, O3DE; toon or stylised 3D with many frames: the hybrid route; browser physics: Babylon.js; product viewer: Filament; compositing: Natron.
+
+## The open-source survey
+
+One free tool for each everyday job, from a survey of 130 tools. Each licence below was read on the tool's own repository, model card or site on 2026-12-21. The list lives in `TOOLS` in `scripts/engines.mjs` and is read only when asked: `node scripts/engines.mjs route "<the job>"` names the tool, its licence, the date it was read and the install line; `node scripts/engines.mjs stage <stage>` shows what a stage's brief names by itself (`agents.mjs brief` prints the same lines for research, board, look, make, edit, sound, finish and package). Nothing is installed without the maker's yes.
+
+| Job | Tool | Licence (read 2026-12-21) | Needs | Install |
+|---|---|---|---|---|
+| Rig a figure | **Rigify**, inside Blender | GPL, as part of Blender (the rig and renders are yours) | Blender | Preferences > Add-ons > Rigify |
+| Clean a cutout | **rembg** with BiRefNet (`cutout.mjs` drives it) | MIT | Python 3 | `pip install "rembg[cpu,cli]"` |
+| Steady a clip | **ffmpeg** (`deshake`, or vid.stab when the build has it) | LGPL-2.1-or-later; GPL-2.0-or-later in most ready-made builds | Any | winget, brew or the package manager |
+| Word-timed captions | **WhisperX**, then faster-whisper; **whisper.cpp** first on a machine without Python | BSD-2-Clause, MIT, MIT | Python 3 (not whisper.cpp) | `pip install whisperx` |
+| Enlarge a small picture | **Real-ESRGAN** (realesrgan-ncnn-vulkan) | BSD-3-Clause; the program MIT | Any | its release zip |
+| Smooth a choppy clip | **RIFE** (rife-ncnn-vulkan) | MIT | Any | its release zip |
+| Cut the silences | **auto-editor**, then `tighten.mjs --check` | Unlicense | Any | its official binary |
+| Find the cuts in a reference | **PySceneDetect** | BSD-3-Clause | Python 3 | `pip install scenedetect --upgrade` |
+| Split a voice from its music | **Demucs** (the maintained fork; the first repository is archived) | MIT | Any | `uv tool install demucs` |
+| A free voice | **Kokoro-82M**, then Qwen3-TTS (8 GB card), then Chatterbox (watermarks every file) | Apache-2.0, Apache-2.0, MIT | Python 3 | `pip install "kokoro>=0.9.4" soundfile` |
+| New words on a mouth | **LatentSync** (`local.mjs relip`) | code Apache-2.0, weights OpenRAIL++ | NVIDIA card, 8 GB | guides/local-ai.md, "Relip a clip" |
+| A reference video to study | **yt-dlp** | Unlicense | Any | winget, brew or its binary |
+| Free skies, materials, models | **Poly Haven**, ambientCG, Quaternius | CC0 | Any | nothing |
+
+- **A voice is offered, never chosen.** The maker picks the voice tool; a free voice comes with a sample, as one whole take.
+- **GPL and AGPL tools are separate programs.** They are run; none of their code is copied into Odysseus or the film's code. The answer says so on every such tool.
+- **Non-commercial weights are never picked.** Wav2Lip (research and personal use only), MMAudio, F5-TTS and MusicGen (weights CC-BY-NC) and XTTS-v2 (Coqui's non-commercial model licence, which can no longer be bought out) are named only to say why: NOT for a monetised channel.
+- **A machine without Python** gets the tool that is one program first (whisper.cpp before WhisperX), and a Python tool's install line says Python comes first.
+- **Free first.** A paid tool is offered only after the free one failed on a real shot, then the price, then the maker's yes.
+
+Local models for pictures, video and music (Wan, Z-Image, ACE-Step and the rest) are in `guides/local-ai.md`, with their licences.
 
 ## Editing, compositing, finishing
 

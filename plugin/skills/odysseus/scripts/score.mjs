@@ -16,6 +16,7 @@
 //       and nothing got worse (a film that passes everything and still passes is kept too). A changed threshold is refused. The ledger names the best file and says when to stop
 //       (all pass, three tries in a row kept nothing, or --max-rounds). With no new file: the story so far, for a fresh agent.
 //   node scripts/score.mjs test
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

@@ -1,8 +1,9 @@
 // Live previews: plays the skill's own film (picture.js) on a style's picture. m = [build, seed, camera, size, boil, drawings a second, calm]
 window.MOTION = (() => {
-  function pictureStyle(l, src, T) {
+  function pictureStyle(l, src, T, timed) {
   const B = l.build, flat = B === 'panels', shots = [];
-  if (src.length === 1) { const c = [0, T * .46, T * .64, T * .8, T].map(x => +x.toFixed(2)), side = l.seed % 2; // build, two details, the whole
+  if (timed) timed.forEach((s, i) => shots.push({ src: src[i], build: B, from: s.from, to: s.to, camera: (MOVES.find(([re]) => re.test(s.move || '')) || [])[1] || [l.camera === 'lock' ? 'push' : l.camera, 'pan', 'push', 'pull'][i % 4], built: 1, build_s: 1.2 }));
+  else if (src.length === 1) { const c = [0, T * .46, T * .64, T * .8, T].map(x => +x.toFixed(2)), side = l.seed % 2; // build, two details, the whole
     shots.push({ src: src[0], build: B, from: c[0], to: c[1], camera: flat ? 'lock' : l.camera, build_s: +(c[1] * .82).toFixed(2) }, { src: src[0], build: B, built: 1, from: c[1], to: c[2], camera: 'pan', crop: [side ? .32 : .66, .46, 1.5] }, { src: src[0], build: B, built: 1, from: c[2], to: c[3], camera: 'push', crop: [side ? .66 : .34, .56, 1.7] }, { src: src[0], build: B, built: 1, from: c[3], to: c[4], camera: 'pull' }) }
   else src.forEach((f, i) => shots.push({ src: f, build: B, from: +(T * i / src.length).toFixed(2), to: +(T * (i + 1) / src.length).toFixed(2), camera: [l.camera, 'pan', 'push', 'pull'][i % 4], ...(i ? { build_s: .9 } : { build_s: +(T / src.length * .75).toFixed(2) }) }));
   const e = shots[0].build_s, many = (type, n, o) => [...Array(n)].map((_, i) => ({ t: +(.15 + (e - .3) * i / n).toFixed(2), type, gain: .3, pitch: +(.85 + .3 * ((l.seed * (i + 3)) % 7) / 7).toFixed(2), pan: +(((i * 37) % 10) / 12 - .4).toFixed(2), ...o }));

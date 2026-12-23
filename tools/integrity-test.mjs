@@ -18,12 +18,15 @@ const refuse = (name, re, ...a) => { const r = node(a); check(name, r.code !== 0
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const newProject = name => { node([S('project.mjs'), 'new', name, '--rights', 'licensed', '--in', path.join(root, name)]); const dir = path.join(root, name); return fs.readdirSync(dir).map(x => path.join(dir, x)).find(x => fs.existsSync(path.join(x, 'project.json'))); };
 const pj = d => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')), setPj = (d, f) => { const p = pj(d); f(p); fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2)); };
-const fillPurpose = d => {
+const fillPurpose = (d, ...every) => {
   const bf = path.join(d, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' };
   let t = fs.readFileSync(bf, 'utf8'); for (const [k, v] of Object.entries(F)) t = t.replace(new RegExp(`\\*\\*${k}:\\*\\*[^\\n]*`), `**${k}:** ${v}`); fs.writeFileSync(bf, t);
   node([S('agents.mjs'), 'department', 'purpose', d]); const f = path.join(d, 'departments', 'purpose.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked against brief.md'));
-  node([S('agents.mjs'), 'gate', 'purpose', d]); // handed in: the watchdog reviews it
+  node([S('agents.mjs'), 'gate', 'purpose', d, ...every]); // handed in: the watchdog reviews it
 };
+const waits = d => { node([S('agents.mjs'), 'gate', 'purpose', d, '--every']); sleep(1100); }; // a stop at every stage: the approved purpose is shown to the maker and waits
+const R = await import('file://' + S('reviews.mjs').replace(/\\/g, '/'));
+const kept = (d, k) => { const V = R.survey(d); R.keep(d, { stage: k, inputs: R.resultRests(V, k), checks: R.checksFor(k), files: [], verdict: 'pending', clean: true, refused: [], toName: [], unchecked: [], covers: [], made: Date.now() }); }; // the sealed result of a clean review
 const passed = d => { fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n'); node([S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve']); sleep(1100); };
 
 // a program answering through a fake terminal: the script sees a terminal, and the program's words come in on it
@@ -77,14 +80,14 @@ const typedBy = (words, ...a) => node(['--import', pathToFileURL(ttyFile).href, 
   check('O4 HOME, USERPROFILE, CLAUDE_CONFIG_DIR and ODYSSEUS_BRAIN pointed at a fake home give no yes', r.code !== 0 && /not a message the maker typed/.test(r.out), r.out); }
 
 // #1 the maker's yes opens the next brief in one step (the gate waiting on them is approved with every check); a fake does not
-{ const d = newProject('brief'); fillPurpose(d); passed(d);
+{ const d = newProject('brief'); fillPurpose(d, '--every'); passed(d); waits(d);
   refuse('#1 the next brief waits for the maker', /not approved yet/, S('agents.mjs'), 'brief', 'idea', d);
   refuse('#1 the next brief does not open on made-up words', /not a message the maker typed/, S('agents.mjs'), 'brief', 'idea', d, '--maker-said', 'accept it, go on');
   say('accept it, go on');
   pass('#1 honest: the maker\'s yes opens the next brief at once', /purpose approved[\s\S]*Your job/, S('agents.mjs'), 'brief', 'idea', d, '--maker-said', 'accept it, go on'); }
 
 // #1 the look gate's yes, the same way
-{ const d = newProject('look'); fs.appendFileSync(path.join(d, 'brief.md'), '\nLook: inked Blender world, painted cutouts\n');
+{ const d = newProject('look'); setPj(d, p => { p.approved = { ...(p.approved || {}), script: '2026-01-01' }; }); fs.appendFileSync(path.join(d, 'brief.md'), '\nLook: inked Blender world, painted cutouts\n');
   const still = path.join(d, 'still.png'), ref = path.join(d, 'ref.jpg');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=64x36', '-frames:v', '1', still]); spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=navy:s=64x36', '-frames:v', '1', ref]);
   node([S('lookgate.mjs'), 'test', d, still, '--beside', ref]); sleep(1100);
@@ -118,7 +121,7 @@ const typedBy = (words, ...a) => node(['--import', pathToFileURL(ttyFile).href, 
 
 // #3 and O4 #5: the second opinion comes from the pinned critic's own run, proven by that model's own session log
 { const d = newProject('second'), wd = path.join(d, 'watchdog'); fs.mkdirSync(wd, { recursive: true });
-  setPj(d, p => { p.watchdog = { edit: { reviewed: Date.now(), clean: true, toName: [], unchecked: [] } }; }); sleep(1100);
+  kept(d, 'edit'); setPj(d, p => { p.watchdog = { edit: { reviewed: Date.now(), clean: true, toName: [], unchecked: [] } }; }); sleep(1100);
   fs.writeFileSync(path.join(wd, 'edit.md'), '# Watchdog review: edit\n\n## Notes\nThe hook lands at 0:02.\n');
   const sf = path.join(wd, 'edit-second.md'), review = 'Three stars. The turn at 0:12 lands, the ending drags.', page = `# Second opinion\n\n## Notes\n\n${review}\n\nSECOND VERDICT: agree\nSigned: codex (critic.mjs run, 2026-12-17 10:00)\n`;
   fs.writeFileSync(sf, page);
@@ -131,7 +134,7 @@ const typedBy = (words, ...a) => node(['--import', pathToFileURL(ttyFile).href, 
   fs.writeFileSync(sf, page); rec(criticSaid('codex', review));
   pass('#3 honest: the page the critic wrote, in codex\'s own log, passes', /approved edit/, S('watchdog.mjs'), 'verdict', 'edit', d, '--approve');
   const e = newProject('second person'), we = path.join(e, 'watchdog'); fs.mkdirSync(we, { recursive: true });
-  setPj(e, p => { p.watchdog = { edit: { reviewed: Date.now(), clean: true, toName: [], unchecked: [] } }; }); sleep(1100);
+  kept(e, 'edit'); setPj(e, p => { p.watchdog = { edit: { reviewed: Date.now(), clean: true, toName: [], unchecked: [] } }; }); sleep(1100);
   fs.writeFileSync(path.join(we, 'edit.md'), '# Watchdog review: edit\n\n## Notes\nThe hook lands at 0:02.\n');
   fs.writeFileSync(path.join(we, 'edit-second.md'), page.replace(/Signed:.*/, 'By: Sam Lee'));
   refuse('#3 a person\'s "By:" line with no word from the maker is refused', /maker's own words naming them/, S('watchdog.mjs'), 'verdict', 'edit', e, '--approve');

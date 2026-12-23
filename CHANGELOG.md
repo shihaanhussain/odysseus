@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.137.0
+
+- **One rights choice.** Copyright-free, licensed, or copyrighted (your own choice, in your words). Asked once; nothing chosen is copyright-free and the work goes on. Music, sound, pictures, fonts, footage, AI models and the hand-over all read it. One item without a clean licence stops the film, by name. CC BY waits for your yes to credit lines.
+- **Free first.** A paid call needs a free try on that shot, what was wrong with it, the price and your own yes. Two rejected results stop the tool. A tool you call unlimited is logged and never blocked.
+- **Your yes counts once.** Whole sentences count, a later no ends a yes, and a question or a condition is no yes. A yes to one thing never opens another. Your messages are never printed or saved. Harvest shows your words only in your own terminal.
+- **The Greenlight.** Nothing paid and no batch starts before your yes to the exact script.
+- **Facts before the voice,** in light mode too: a number, year, quote or "first ever" claim with no source stops it.
+- **Three looks by the watchdog.** Unchanged work is not reviewed again. A changed check, script copy or critic record makes it look again.
+- **Dull stretches named** by their times (`interest.mjs`). It warns; taste is yours.
+- **Sound.** A plan for the mix, one level pass, and music at least 16 LU under the voice.
+- **Shots on the words** (`shotplan.mjs`, `assemble.mjs`) and a pro look for card reels.
+- **Old installed copies** say so and stop their checks.
+- **Tokens** are counted for each review and each model.
+
 ## 3.136.0
 
 - **Where the tokens went.** `tokens.mjs waste` lists what one chat lost, worst first, with the fix, and every hand-in says the one or two that stand out. `tokens.mjs trace` lists what an agent really did. Neither prints your messages. A token cap, prices per agent and the plan's limits are there too.
@@ -84,6 +98,7 @@
 
 ## 3.131.0
 
+- **Card reels in two styles, plain and pro** (`cardreel.mjs new <reel> --style pro`, guides/card-reel.md, "Plain or pro"). Pro moves the camera on every photo, pops the line in word by word, can mark the photo (ring, stamp, tag, count) and has its own sounds; plain stays the default. `preview --style` shows the maker either one on their own cards, and the lock holds the style they said yes to. A look, style, move or cut that does not exist, and a photo that is missing or broken, is refused by name before a render is spent. Offline, the pro page uses a named spare font and says which. The plain page has a taller photo with a gentle drift, a rule under the line and a progress bar. The music the script writes is allowed by its build record, never by a row in rights.md, so the hand-over's rights check still catches a song put in its place.
 - **Inked stop motion** adds a hand-inked courier, a two-pose [motion sample](docs/films/inked-stop-motion.mp4) and a guide to swapping drawings while the camera and effects glide.
 
 ## 3.130.0

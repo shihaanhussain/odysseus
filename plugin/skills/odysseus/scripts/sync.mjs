@@ -4,6 +4,7 @@
 //   node scripts/sync.mjs film.mp4 --mouth 0.42,0.30,0.16,0.10 [--max 1]  the mouth box (x, y, width, height as shares of the frame):
 //       how much the mouth area moves, frame by frame, against the film's own sound; the lag where they match best is the lip offset
 // --max is in frames (default 1). Exit 2 when an offset or the drift is over --max. Positive = the sound is late.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

@@ -1,5 +1,5 @@
 // node tools/harness-test.mjs [--offline yes] : copies the skill alone to a folder with a space in its name and makes one of everything, as any assistant would
-import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import { say, fixtureSkill } from './maker-says.mjs';
+import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import { say, hostLine, keptYes, fixtureSkill } from './maker-says.mjs';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'any harness ')), skill = path.join(root, 'odysseus'), S = f => path.join(skill, 'scripts', f);
 const sourceSkill = fileURLToPath(new URL('../plugin/skills/odysseus', import.meta.url));
 fixtureSkill(sourceSkill, skill);
@@ -44,7 +44,7 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
   if (had === undefined) delete process.env.CHROME;
   // a yes pressed on the Studio page needs the same proof as any other (F8): refused until the maker typed the words in the chat
   const d = path.join(root, 'studio yes'), pj = path.join(d, 'project.json'); fs.mkdirSync(d);
-  fs.writeFileSync(pj, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round1', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
+  fs.writeFileSync(pj, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round1', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } })); await keptYes(S(''), d, 'purpose');
   const press = ['--input-type=module', '-e', `import { answer } from ${JSON.stringify(pathToFileURL(S('studio.mjs')).href)}; answer(${JSON.stringify(d)}, { stage: 'purpose', id: 'round1', choice: 'approve', text: 'Yes, the Studio round is right.' }); console.log('studio approved')`];
   refuse('studio: Approve on the page alone approves nothing', /type the same words in the chat/, ...press);
   // the page sees nothing of the maker's chats: words that only start a private message get the plain no, and so does a program at a terminal
@@ -59,7 +59,7 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
   T('studio: the yes keeps the pressed words, the time and the last 6 characters of the film\'s own chat, nothing else', () => { const m = JSON.parse(fs.readFileSync(pj, 'utf8')).makerSaid.purpose, kept = fs.readdirSync(d, { recursive: true }).map(x => path.join(d, String(x))).filter(x => fs.statSync(x).isFile()).map(x => fs.readFileSync(x, 'latin1')).join('\n'); return Object.keys(m).sort().join() === 'at,chat,said' && m.chat === own.sid.slice(-6) && !kept.includes(own.sid) && !kept.includes(hid) });
   // the same project opened through a linked folder above it (every temp folder on a Mac): the project's own files are not links; a link inside it still stops the yes
   const under = path.join(root, 'studio real'), via = path.join(root, 'studio link'), film = path.join(under, 'film'), pj2 = path.join(film, 'project.json'); fs.mkdirSync(film, { recursive: true }); fs.symlinkSync(under, via, 'junction');
-  fs.writeFileSync(pj2, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round2', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } }));
+  fs.writeFileSync(pj2, JSON.stringify({ title: 'Film', handedIn: { purpose: 'today' }, makerStop: { stage: 'purpose', id: 'round2', question: 'Ready?' }, watchdog: { purpose: { verdict: 'approved', decided: Date.now() } } })); await keptYes(S(''), film, 'purpose'); await keptYes(S(''), film, 'purpose');
   const pressVia = press.map(x => x.replace(JSON.stringify(d), JSON.stringify(path.join(via, 'film'))).replace('round1', 'round2').replace('the Studio round is right', 'the linked round is right'));
   say('Yes, the linked round is right.'); fs.symlinkSync(root, path.join(film, 'away'), 'junction');
   refuse('studio: a link inside the project still stops the yes', /remove linked files/, ...pressVia); fs.unlinkSync(path.join(film, 'away'));
@@ -83,7 +83,27 @@ run('channelkit: brand mark fanned out to every platform size, checked', /channe
 run('upkeep: lint, leaks masked, injection set flagged, planted-fault bench, release dry run', /upkeep self-test: ok/, S('upkeep.mjs'), 'test');
 if (!spawnSync('ffmpeg', ['-version']).error) run('viz: an audiogram with a waveform lane per voice, drawn in the colour asked for; a missing voice file and a fifth voice refused', /viz self-test: ok/, S('viz.mjs'), 'test');
 run('series: the bible, the budget, and set-ups paid off across episodes (a set-up nobody pays off is refused)', /series self-test: ok/, S('series.mjs'), 'test');
-run('longform: words and time said first, the voice fitted to the asked minutes or stopped with a word count', /longform self-test: ok/, S('longform.mjs'), 'test');
+run('longform: words and time said first, the voice kept whole or stopped with a word count and never stretched, 48 kHz, levelled once, stale topical facts stop the voice', /longform self-test: ok/, S('longform.mjs'), 'test');
+run('wordtimes: a late recogniser set right from the pauses, misheard words held between their neighbours, only spoken words', /wordtimes self-test: ok/, S('wordtimes.mjs'), 'test');
+run('shotplan: shots on the words, a picture per shot by name, a film with no stills refused, the approved screenplay is the plan', /shotplan self-test: ok/, S('shotplan.mjs'), 'test');
+run('assemble: exact frames at every cut, no hole, no stretched clip', /assemble self-test: ok/, S('assemble.mjs'), 'test');
+run('mixplan: a voice alone refused by the project\'s own stages, bed, room and cues mixed once, the voice 16 LU clear', /mixplan self-test: ok/, S('mixplan.mjs'), 'test');
+run('captime: nine minutes of captions within 0.3 s pass; the old letter-count captions of the same film are refused', /captime self-test: ok/, S('captime.mjs'), 'test');
+run('levelonce: the gain found by measuring, one encode on target and under the true peak, a levelled file left alone', /levelonce self-test: ok/, S('levelonce.mjs'), 'test');
+run('reviews: the watchdog looks at three points, an unchanged film is reviewed once, only what changed re-opens; a changed byte, a changed check, a hand-edited result and an unknown file are never let through', /reviews-test: ok/, fileURLToPath(new URL('./reviews-test.mjs', import.meta.url)), path.join(skill, 'scripts'));
+run('reviews, the second reader\'s claims: a changed film keeps no old yes whatever its name or behind a link, the critic\'s newest verdict wins, sent back stays sent back, a blank line or a note re-opens nothing', /reviews claims: ok/, fileURLToPath(new URL('./reviews-claims-test.mjs', import.meta.url)), path.join(skill, 'scripts'));
+run('rights and facts: one rights choice per project read by every item, only the maker makes it; a claim with no source or a wrong number stops before the voice in every mode', /rights and facts: ok/, fileURLToPath(new URL('./rights-facts-test.mjs', import.meta.url)), S('.'));
+run('rights and facts, the second reader\'s claims: a refusal is no choice, a later no ends it, every item is looked at; a wrong year or small number stops, right ones pass', /rights and facts claims: ok/, fileURLToPath(new URL('./rights-facts-claims-test.mjs', import.meta.url)), S('.'));
+run('paid road: no paid call without a failed free try with its file, the price and the maker\'s own yes; a tool stops after two rejected results; an unlimited tool is logged, never blocked', /paid road: ok/, fileURLToPath(new URL('./paid-road-test.mjs', import.meta.url)), S('.'));
+run('paid yes: a yes opens one tool for one shot, a later no or stop ends it, a doubtful yes is asked again', /paid yes: ok/, fileURLToPath(new URL('./paid-yes-test.mjs', import.meta.url)), S('.'));
+run('interest: dull stretches named by their times, a certain slide show refused, holds and how-tos left alone, on the normal road', /interest: ok/, fileURLToPath(new URL('./interest-test.mjs', import.meta.url)), S('.'));
+run('interest, the second reader\'s claims: one hold excuses its own shot, what was not measured is said so, flags that overlap count once, the marks are never spoken, the export is measured too', /interest claims: ok/, fileURLToPath(new URL('./interest-claims-test.mjs', import.meta.url)), S('.'));
+run('interest: the self-test', /interest self-test: ok/, S('interest.mjs'), 'test');
+run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
+run('old copies: a check from an older installed copy stops with the right path, reading goes on, every remembered path finds the current copy', /old copies: all passed/, fileURLToPath(new URL('./old-copies.mjs', import.meta.url)));
+run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
+run('bench: the maker\'s loved and sent-back films scored blind on real timecodes; text-only, part-watched and self-judged scores refused', /bench self-test: ok/, S('bench.mjs'), 'test');
+run('contract: every brief carries the channel rules, a broken contract refuses the brief, the Greenlight copies it', /contract self-test: ok/, S('contract.mjs'), 'test');
 run('master: one rate, sound as long as the picture, no stream-copy joins, flash cuts, stutter, cadence judder, dead stretches by cut', /master self-test: ok/, S('master.mjs'), 'test');
 run('scrub: location and device tags removed, AI labels kept, C2PA files refused', /scrub self-test: ok/, S('scrub.mjs'), 'test');
 run('framecite: cited times checked against the video and pulled as frames', /framecite self-test: ok/, S('framecite.mjs'), 'test');
@@ -212,6 +232,8 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
   run('routing: what the maker keeps repeating reaches the repeats count', /\[repeats\][\s\S]*node scripts\/harvest\.mjs repeats <folder of chat logs>/, S('ways.mjs'), '--ask', 'what corrections do I keep repeating across chats');
   run('routing: sharing a setup reaches the secret scan', /\[leaks\][\s\S]*node scripts\/upkeep\.mjs leaks <folder>/, S('ways.mjs'), '--ask', 'check my mcp config for keys before I share my setup');
   run('routing: a plain sticker sheet for print is not the animated sticker', /^(?![\s\S]*\[sticker\])/, S('ways.mjs'), '--ask', 'a printable sticker sheet of the logo');
+  run('cardreel looks: plain and pro picked by name, the same picture for the same moment, named fonts offline, a missing photo named, a small reel built in both', /cardreel looks: all \d+ ok/, fileURLToPath(new URL('./cardreel-test.mjs', import.meta.url)), S('.'));
+  run('routing: a card reel request says there are two looks', /--style plain \(or --style pro/, S('ways.mjs'), '--ask', 'a card reel about a true story with old photos');
   run('routing: a card reel request reaches the card reel', /\[cardreel\]/, S('ways.mjs'), '--ask', 'a card reel about a true story with old photos');
   run('routing: a tips reel in card style reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', '5 money mistakes, card style, ~20 s, free');
   run('routing: a first-time maker\'s tips reel reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', 'ody can you make an Instagram reel with 5 quick tips for sleeping better');
@@ -523,7 +545,7 @@ refuse('light mode: no fact sheet, nothing voiced (facts first on every road)', 
 fs.writeFileSync(path.join(root, 'light facts', 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| The Tay Bridge fell | https://example.gov/tay | Author, Book, 2000 | primary | |\n');
 refuse('light mode: a year not on the fact sheet stops it before the voice', /1879[\s\S]*Nothing was voiced/, S('light.mjs'), 'light facts', '--style', 'warli', '--voice', 'none');
 fs.writeFileSync(path.join(root, 'light one', 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| Bridges rarely fall from one crack | https://example.gov/b | Author, Book, 2000 | primary | |\n');
-if (ffmpegHas('subtitles')) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
+if (ffmpegHas('subtitles')) run('light mode', /Interest, the words:[\s\S]*Interest, the film:[\s\S]*Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
 else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
 fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');
@@ -562,7 +584,14 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('second brain learns a rule', /film-noir.*rule: keep it/, S('project.mjs'), 'learn', '--in', v);
   const d = path.join(v, '2027-01-01-video-a');
   run('agents list', /analyst/, S('agents.mjs'), 'list');
+  // the token meter (audit fault F12): a chat log beside the road, as Claude Code keeps one, with a critic run as a helper. Each step
+  // below "uses" a known number of tokens, and the meter must show them at the hand-in, the watchdog's verdict and the maker's yes.
+  const cfg = path.join(root, 'claude cfg'), chatLog = path.join(cfg, 'projects', 'x', 'road-chat.jsonl'), uses = (id, n, f = chatLog) => fs.appendFileSync(f, JSON.stringify({ message: { id, model: 'claude-test', usage: { input_tokens: n, output_tokens: 0 } } }) + '\n');
+  const tok = () => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).tokens || {}, meter = (name, ok) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : '\n' + JSON.stringify(tok())); };
+  fs.mkdirSync(path.join(cfg, 'projects', 'x', 'road-chat', 'subagents'), { recursive: true }); uses('t0', 1); const env1 = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, CLAUDE_CODE_SESSION_ID: process.env.CLAUDE_CODE_SESSION_ID }; process.env.CLAUDE_CONFIG_DIR = cfg; process.env.CLAUDE_CODE_SESSION_ID = 'road-chat';
+  run('tokens: a fixture chat with a watchdog, a critic and a plain helper on two models; two chats on one video; a second model\'s review', /tokens.mjs: all checks pass/, S('tokens.mjs'), 'test');
   run('agent brief', /Your job/, S('agents.mjs'), 'brief', 'purpose', d);
+  uses('t1', 100);
   refuse('agent cannot run ahead of the maker', /not approved/, S('agents.mjs'), 'brief', 'script', d);
   { const bf = path.join(d, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' }; let t = fs.readFileSync(bf, 'utf8'); for (const [k, v] of Object.entries(F)) t = t.replace(new RegExp('\\*\\*' + k + ':\\*\\*[^\\n]*'), '**' + k + ':** ' + v); fs.writeFileSync(bf, t); }
   refuse('the maker cannot approve before the watchdog', /watchdog has not approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
@@ -570,6 +599,9 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
   run('department sheet', /6 roles/, S('agents.mjs'), 'department', 'purpose', d);
   { const f = path.join(d, 'departments', 'purpose.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked against brief.md')); }
   run('hand-in goes to the watchdog', /Handed to the watchdog/, S('agents.mjs'), 'gate', 'purpose', d);
+  meter('token meter: a hand-in that goes to the watchdog logs what the stage cost (it logged nothing before)', tok().purpose?.fresh === 100 && tok().purpose.models['claude-test'].fresh === 100);
+  spawnSync(process.execPath, [S('agents.mjs'), 'brief', 'watchdog', 'purpose', d], { cwd: root, encoding: 'utf8', timeout: 120000 }); uses('t2', 40);
+  { const f = path.join(cfg, 'projects', 'x', 'road-chat', 'subagents', 'agent-c1.jsonl'); fs.writeFileSync(f.replace('.jsonl', '.meta.json'), JSON.stringify({ agentType: 'style-critic' })); uses('c1', 7, f); }
   fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   { // a re-hand-in reviews again: the earlier sheet and its notes are kept, never overwritten
     spawnSync(process.execPath, [S('watchdog.mjs'), 'review', 'purpose', d], { cwd: root, encoding: 'utf8', timeout: 120000 });
@@ -579,9 +611,40 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
     fs.appendFileSync(path.join(d, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n');
   }
   run('watchdog verdict', /approved purpose/, S('watchdog.mjs'), 'verdict', 'purpose', d, '--approve');
+  meter('token meter: the watchdog\'s review and a critic run as a helper each have their own row at the verdict', tok()['watchdog-purpose']?.fresh === 40 && tok()['critic-purpose']?.fresh === 7 && tok().purpose.fresh === 100);
+  uses('t3', 5);
   refuse('gate approve without the maker\'s words is refused (F8)', /maker's own yes/, S('agents.mjs'), 'gate', 'purpose', d, '--approve');
   say('yes, purpose is right');
   run('gate approve', /approved/, S('agents.mjs'), 'gate', 'purpose', d, '--approve', '--maker-said', 'yes, purpose is right');
+  meter('token meter: the maker\'s yes logs what came after the hand-in, and nothing twice', tok().purpose?.fresh === 105 && tok()['watchdog-purpose'].fresh === 40);
+  { // critic.mjs run through a second model: a stand-in codex, under a folder with a space, that says what it used as codex exec does
+    const bin = path.join(root, 'fake bin'); fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'fake-codex.js'), "const a = process.argv, fs = require('fs'); if (a.includes('--version')) { console.log('codex 1'); process.exit(0); } fs.writeFileSync(a[a.indexOf('-o') + 1], 'Holds up.\\nSECOND VERDICT: agree\\n'); process.stderr.write('tokens used\\n1,234\\n');");
+    fs.writeFileSync(path.join(bin, 'codex.cmd'), `@"${process.execPath}" "%~dp0fake-codex.js" %*\r\n`); fs.writeFileSync(path.join(bin, 'codex'), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-codex.js" "$@"\n`, { mode: 0o755 });
+    const P = process.env.PATH; process.env.PATH = bin + path.delimiter + P;
+    say('yes, codex may be the critic here'); run('critic pin: the maker names the second model once', /pinned/i, S('critic.mjs'), 'pin', 'codex', '--maker-said', 'yes, codex may be the critic here');
+    run('critic run: a second model under a folder with a space in its name runs', /SECOND VERDICT: agree/, S('critic.mjs'), 'run', 'purpose', d, '--with', 'codex'); process.env.PATH = P;
+    meter('token meter: what the second model said it used is on the critic\'s row, by model', tok()['critic-purpose']?.fresh === 1241 && tok()['critic-purpose'].models.codex?.fresh === 1234);
+  }
+  for (const [n, v] of Object.entries(env1)) if (v === undefined) delete process.env[n]; else process.env[n] = v; // the chat this harness runs in, as it was
+  { // audit fault F1, part 5: a brief forced past an unapproved gate was logged nowhere. It is written to project.json and the maker reads it at the next stop.
+    const b = path.join(v, '2027-01-02-video-b'), go = (...a) => { const q = spawnSync(process.execPath, a, { cwd: root, encoding: 'utf8', timeout: 120000 }); return (q.stdout || '') + (q.stderr || ''); }, ov = () => JSON.parse(fs.readFileSync(path.join(b, 'project.json'), 'utf8')).overrides || [];
+    refuse('brief --force: without it a stage cannot start before the gate ahead of it', /not approved/, S('agents.mjs'), 'brief', 'idea', b);
+    run('brief --force: the stage starts', /# Agent 1: ideas/, S('agents.mjs'), 'brief', 'idea', b, '--force', '--because', 'the maker asked to see ideas early');
+    meter('brief --force: written to project.json with the gate it skipped and why', ov().length === 1 && ov()[0].by === 'agents.mjs brief --force' && ov()[0].stage === 'idea' && /purpose/.test(ov()[0].because) && /asked to see ideas early/.test(ov()[0].because));
+    run('brief --force: project.mjs status lists it', /agents\.mjs brief --force/, S('project.mjs'), 'status', b);
+    go(S('agents.mjs'), 'brief', 'purpose', b);
+    { const bf = path.join(b, 'brief.md'), F = { Who: 'night drivers', Where: 'shorts', 'After watching they will': 'check their tyres', 'Length and shape': '60 s, 9:16', 'What we already have': 'my voice' }; let t = fs.readFileSync(bf, 'utf8'); for (const [k, x] of Object.entries(F)) t = t.replace(new RegExp('\\*\\*' + k + ':\\*\\*.*'), `**${k}:** ${x}`); fs.writeFileSync(bf, t); }
+    go(S('agents.mjs'), 'department', 'purpose', b); { const f = path.join(b, 'departments', 'purpose.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^(\s*)Done: $/gm, '$1Done: checked against brief.md')); }
+    go(S('agents.mjs'), 'gate', 'purpose', b); fs.appendFileSync(path.join(b, 'watchdog', 'purpose.md'), '\n## Notes\nWho: specific. Length: honest.\n'); go(S('watchdog.mjs'), 'verdict', 'purpose', b, '--approve');
+    run('brief --force: the maker reads it at the next stop', /YOUR OK NEEDED[\s\S]*Started past a gate since your last yes[\s\S]*idea \(agents\.mjs brief --force\): started before purpose was approved: the maker asked to see ideas early/, S('agents.mjs'), 'gate', 'purpose', b, '--every');
+    say('yes, video b is right'); go(S('agents.mjs'), 'gate', 'purpose', b, '--approve', '--maker-said', 'yes, video b is right');
+    meter('brief --force: once the maker has answered that stop it is not shown again', ov().length === 1 && !!ov()[0].seen);
+    // job 14: every stage brief names its best free tool by itself, with the licence, the date it was read and the install line; a stage with no craft tool gets none
+    run('brief: the edit stage names its free tools with licence, date and install line, free first', /## Free tools for this stage[\s\S]*Free tool first: paid only after the free one failed on a real shot[\s\S]*Steady a shaky clip: ffmpeg[^\n]*Licence: LGPL-2\.1-or-later[^\n]*checked 2026-12-21[^\n]*own program[^\n]*Install: winget install Gyan\.FFmpeg[\s\S]*Cut the silences from a recording: auto-editor[^\n]*Unlicense/, S('agents.mjs'), 'brief', 'edit', b, '--force', '--because', 'harness: the toolbox lines of a later stage');
+    run('brief: the sound stage offers a free voice and leaves the pick to the maker, never non-commercial weights', /## Free tools for this stage[\s\S]*the maker picks the voice tool\): Kokoro-82M[^\n]*Apache-2\.0(?![\s\S]*(F5-TTS|XTTS|MMAudio))/, S('agents.mjs'), 'brief', 'sound', b, '--force', '--because', 'harness: the toolbox lines of a later stage');
+    judge('brief: a stage with no craft tool (idea) gets no toolbox section', r => r.q.status === 0 && /# Agent 1: ideas/.test(r.t) && !/Free tools for this stage/.test(r.t), [S('agents.mjs'), 'brief', 'idea', b, '--force']);
+  }
   run('next agent after approval', /idea .ideas. works next/, S('agents.mjs'), 'run', d);
   { // leases, the guarded heartbeat and the recovery card (guides/long-runs.md); two chats told apart by ODYSSEUS_HOLDER
     const env0 = process.env.ODYSSEUS_HOLDER; process.env.ODYSSEUS_HOLDER = 'chat-a';
@@ -642,7 +705,7 @@ if ((() => { try { createRequire(path.join(os.homedir(), '.odysseus', 'x.js'))('
 run('rights policy: self-test (own, CC0, public domain; CC BY only with the credit yes; no policy asks)', /rightspolicy self-test: ok/, S('rightspolicy.mjs'), 'test');
 { const pr = path.join(root, 'policy'); fs.mkdirSync(pr, { recursive: true }); const T = (t, fn) => { let ok = false; try { ok = !!fn() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const made = spawnSync(process.execPath, [S('project.mjs'), 'new', 'tay bridge', '--in', pr, '--who', 'history fans', '--will', 'share it', '--have', 'my voice'], { encoding: 'utf8' }), pd = ((made.stdout || '').match(/^Made (.+)$/m) || [])[1]?.trim() || path.join(pr, 'none');
-  run('purpose: no rights policy holds the stage and says to ask the maker', /"state":\s*"started"[\s\S]*ask the maker the rights policy/, S('project.mjs'), 'stage', 'purpose', pd);
+  run('purpose: no rights choice never holds the stage; it is copyright-free and says to ask the maker once', /"state":\s*"done"[\s\S]*copyright-free; ask the maker once/, S('project.mjs'), 'stage', 'purpose', pd);
   refuse('policy: an unknown rights policy is refused', /copyright-free[\s\S]*licensed/, S('project.mjs'), 'policy', pd, '--rights', 'free');
   run('policy: the maker\'s answer is recorded and shown', /rights: copyright-free/, S('project.mjs'), 'policy', pd, '--rights', 'copyright-free');
   run('purpose: done once the policy is recorded', /"state":\s*"done"/, S('project.mjs'), 'stage', 'purpose', pd);
@@ -658,7 +721,7 @@ run('rights policy: self-test (own, CC0, public domain; CC BY only with the cred
   spawnSync(process.execPath, [S('project.mjs'), 'policy', pd, '--credit-ok', 'yes'], { encoding: 'utf8' });
   refuse('rights: with credit allowed, CC BY passes and the stock-site licence still fails', /1 problems[\s\S]*bridge\.jpg/, S('rights.mjs'), '--check', rs);
   const lone = path.join(pr, 'lone'); fs.mkdirSync(lone, { recursive: true }); fs.copyFileSync(rs, path.join(lone, 'rights.md'));
-  refuse('rights: a sheet with no project policy asks the maker, never assumes', /no rights policy for this project: ask the maker/, S('rights.mjs'), '--check', path.join(lone, 'rights.md'));
+  refuse('rights: a sheet with no project choice is held to copyright-free and says to ask the maker once', /FIX  bridge\.jpg[\s\S]*Ask the maker once/, S('rights.mjs'), '--check', path.join(lone, 'rights.md'));
   fs.writeFileSync(path.join(pr, 'facts.md'), '| Claim | Source 1 | Source 2 | Kind | Note |\n|---|---|---|---|---|\n| 21 people died in Boston in 1919 | https://boston.gov/x | Puleo, Dark Tide, 2003 | primary | |\n');
   fs.writeFileSync(path.join(pr, 'film.srt'), '1\n00:00:01,000 --> 00:00:03,500\nIn 1919, 21 people died in Boston.\n\n2\n00:00:04,000 --> 00:00:06,000\n<i>Over 3000 tons</i> came down.\n');
   refuse('facts: the captions are checked by their words, not their timings', /^1 things[\s\S]*3000 tons/, S('facts.mjs'), '--script', path.join(pr, 'film.srt'), '--facts', path.join(pr, 'facts.md'));
@@ -1526,16 +1589,48 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
   // after a spend check that passed, the paid call goes through for ten minutes
   const pj = path.join(G, 'film'); fs.mkdirSync(pj, { recursive: true }); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ name: 'film', stage: 'make' }));
   spawnSync(process.execPath, [S('spend.mjs'), pj, '--cap', '1000'], { encoding: 'utf8' });
-  const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8' });
+  const PAY = ['--tool', 'Kling 720p', '--shot', 'shot 1'];
+  { // free first (spend.mjs): the shot below has its free try, its price and the maker's yes on record, so the older rules are what is on trial here
+    const env = { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-0' }, sp = (...a) => spawnSync(process.execPath, [S('spend.mjs'), pj, ...a], { encoding: 'utf8', env }).stdout;
+    fs.writeFileSync(path.join(pj, 'free.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 9"/></svg>');
+    sp('--free', 'paper sketch', '--shot', 'shot 1', '--file', 'free.svg', '--wrong', 'the lines are too rough');
+    hostLine('chat-0', { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: sp('--ask', '140', ...PAY) }] } }); hostLine('chat-0', { type: 'user', message: { role: 'user', content: 'yes' } });
+  }
+  { // audit fault F1: no price check passes, and no paid tool runs inside the project, before the maker's logged yes on the script
+    const early = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
+    T('greenlight: a price check before the Greenlight exits 2', () => early.status === 2 && /No Greenlight yet/.test(early.stdout));
+    const dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
+    T('greenlight: a paid tool inside a project with no Greenlight is denied, not asked about', () => dn.status === 0 && dn.out?.hookSpecificOutput?.permissionDecision === 'deny' && /No Greenlight yet/.test(dn.out.hookSpecificOutput.permissionDecisionReason));
+    fs.writeFileSync(path.join(pj, 'script.txt'), 'A lighthouse keeper counts ships.\n'); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pj, 'project.json'), 'utf8')), approved: { script: '2026-12-21' } }));
+    say('yes, make it'); const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
+    T('greenlight: signed in the maker\'s words on the approved script', () => sg.status === 0 && /Greenlight signed/.test(sg.stdout));
+  }
+  const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
   T('guard: after spend.mjs --check passes, the paid call goes through', () => !chk.status && quiet(hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' } })));
   { // a price check counts only in the chat that ran it, and only for the project it named
     const other = path.join(G, 'other-film'); fs.mkdirSync(other, { recursive: true });
-    const c2 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140'], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-a' } });
+    const c2 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8', env: { ...process.env, CLAUDE_CODE_SESSION_ID: 'chat-a' } });
     const paid = (sid, cwd) => hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, session_id: sid, cwd }, { CLAUDE_CODE_SESSION_ID: '' });
     T('guard: a price check made in another chat does not count', () => !c2.status && asks(paid('chat-b', pj), /another chat/));
     T('guard: a price check for another project does not count', () => asks(paid('chat-a', other), /another project/));
     T('guard: the same chat in the checked project goes through, from its folder or a parent folder', () => quiet(paid('chat-a', pj)) && quiet(paid('chat-a', G)) && quiet(paid('chat-a', path.join(pj, 'shots'))));
   }
+  { // one changed word of the script after the yes: the next price check stops, and so does the paid tool
+    fs.writeFileSync(path.join(pj, 'script.txt'), 'A lighthouse keeper counts boats.\n');
+    const c3 = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' }), dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
+    T('greenlight: one changed word after signing blocks the next paid call', () => c3.status === 2 && /changed after the Greenlight/.test(c3.stdout) && dn.out?.hookSpecificOutput?.permissionDecision === 'deny');
+  }
+  run('spend: free first: no paid call without a failed free try with its file, the price and the maker\'s own yes; a tool stops after two rejected results; an unlimited tool is logged, never blocked (self-test)', /spend self-test: ok/, S('spend.mjs'), 'test');
+  T('guard: an assistant cannot write the maker\'s own answers', () => hook({ tool_name: 'Write', tool_input: { file_path: path.join(root, 'brain', 'maker-said.json') } }).out?.hookSpecificOutput?.permissionDecision === 'deny' && quiet(hook({ tool_name: 'Write', tool_input: { file_path: path.join(pj, 'script.txt') } })));
+  { // a normal project reaches it by itself: the brief of a stage gives the rule, the make gate and the status page name a paid try with no record
+    const at = (f, ...a) => { const q = spawnSync(process.execPath, [S(f), ...a], { encoding: 'utf8', cwd: G }); return { s: q.status, t: q.stdout + q.stderr } };
+    const fd = path.join(G, (at('project.mjs', 'new', 'Free first film', '--for', 'shorts', '--seconds', '20', '--in', G).t.match(/[^\\/\s]*free-first-film/) || ['none'])[0]);
+    const brief = at('agents.mjs', 'brief', 'purpose', fd); T('free first: a new project\'s first brief carries the rule, with the commands', () => /Free first\. Try a free tool on the real shot and log it: node .*spend\.mjs/.test(brief.t));
+    fs.writeFileSync(path.join(fd, 'make', 'shot01_v01.png'), 'x'); const clean = at('project.mjs', 'status', fd); at('spend.mjs', fd, '--add', '140', '--tool', 'Kling 720p', '--shot', 'shot 1');
+    const st = at('project.mjs', 'status', fd), gate = at('agents.mjs', 'gate', 'make', fd);
+    T('free first: the status page and the make gate name a paid try with no record; a project with none is untouched', () => !/[Pp]aid work/.test(clean.t) && /Paid work \(free first; spend\.mjs\):[\s\S]*PROBLEM: 1 paid try went out with no free try/.test(st.t) && gate.s === 2 && /Not handed in: the make check is not passed \(started: paid work: 1 paid try/.test(gate.t));
+  }
+  run('greenlight: sign, one changed word, pilots, early look and asset work, the guard\'s deny, the off switch (self-test)', /greenlight self-test: ok/, fileURLToPath(new URL('./greenlight-test.mjs', import.meta.url)));
   T('guard: ODYSSEUS_GUARD=off turns it off', () => quiet(hook({ tool_name: 'Bash', tool_input: { command: 'rm -rf build' } }, { ODYSSEUS_GUARD: 'off' })));
   T('guard: a broken hook input never blocks the tool', () => { const q = spawnSync(process.execPath, [S('toolguard.mjs')], { input: 'not json', encoding: 'utf8' }); return q.status === 0 });
   // the replay: past commands, how many would have asked
@@ -1879,7 +1974,7 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
     const c1 = st('search', 'harbour at dawn', '--project', cf), c2 = st('take', cf, '1');
     T('stock: a copyright-free project stops CC BY-SA and keeps public domain and NASA, and take refuses the stopped one', () => /Rights policy: copyright-free/.test(c1.out) && /CC BY-SA 4\.0[^\n]*\n[^\n]*STOP[^\n]*not copyright-free/.test(c1.out) && !/Harbour Life 1950[^\n]*\n[^\n]*\n[^\n]*STOP/.test(c1.out) && c2.code === 2);
     const nf = path.join(K, 'no policy'); fs.mkdirSync(nf, { recursive: true }); fs.writeFileSync(path.join(nf, 'project.json'), '{}');
-    T('stock: a project with no rights policy stops every result and says to ask the maker', () => /ask the maker/.test(st('search', 'harbour at dawn', '--project', nf).out)); }
+    T('stock: a project with no rights choice is held to copyright-free and is never stopped for it', () => /Rights policy: copyright-free/.test(st('search', 'harbour at dawn', '--project', nf).out)); }
   const t1 = st('take', pj, '1', '--line', 'The harbour wakes before the town does.');
   const rights = (() => { try { return fs.readFileSync(path.join(pj, 'rights.md'), 'utf8') } catch { return '' } })();
   T('stock: take saves the preview and writes the rights row with source, licence and credit', () => t1.code === 0 && fs.readdirSync(path.join(pj, 'assets', 'stock')).length === 1 && /\| [^|]*harbour[^|]* \| footage \| https:\/\/commons\.wikimedia\.org[^|]* \| CC BY-SA 4\.0 \|/i.test(rights) && /Jan Visser/.test(rights));
@@ -2031,6 +2126,7 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   T('team: the project remembers the team, so the gate waits for every sheet', () => { const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')); return (p.team?.sound || []).includes('voice') && (p.team.sound || []).includes('song') });
   const b1 = ag('chat-b', 'brief', 'voice', d), b2 = ag('chat-c', 'brief', 'voice', d), b3 = ag('chat-c', 'brief', 'song', d);
   T('team: each department is locked by the chat that took it, other departments stay free', () => b1.code === 0 && b2.code === 2 && /another chat/i.test(b2.out) && b3.code === 0);
+  T('voice director\'s brief carries the owner\'s rule of 21 Dec: one whole take, the maker picks the tool, topical facts fresh', () => /one whole take per cut, never made line by line, spliced or stretched/.test(b1.out) && /The maker picks the voice tool/.test(b1.out) && /facts\.mjs --fresh/.test(b1.out));
   { // the department lock holds against a second agent of the same chat and a host with no chat id; its own key reopens it
     const key = (b1.out.match(/department: (\w+)/) || [])[1];
     const same = ag('chat-b', 'brief', 'voice', d), own = ag('chat-b', 'brief', 'voice', d, '--key', key || 'x'), wrong = ag('chat-b', 'brief', 'voice', d, '--key', 'nope');
@@ -2250,7 +2346,8 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     J('user', 'from now on never put a whoosh on every cut')].join('\n') + '\n');
   const env = { ...process.env, ODYSSEUS_BRAIN: brain, ODYSSEUS_HARVEST: 'on' }; // the hook is off until the maker turns it on
   const words = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify('file://' + S('brain-store.js').replace(/\\/g, '/')) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout;
-  const hv = (a, input) => { const q = spawnSync(process.execPath, [S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
+  const own = path.join(HV, 'own terminal.mjs'); fs.writeFileSync(own, 'process.stdin.isTTY = true; process.stdout.isTTY = true;\n'); for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID']) delete env[k]; // the maker's own terminal: only there does harvest show their words
+  const hv = (a, input) => { const q = spawnSync(process.execPath, ['--import', pathToFileURL(own).href, S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const l1 = hv([log]);
   T('harvest: picks out the maker\'s corrections and decisions, not tool output, reminders or small talk', () => l1.code === 0 && /slower/.test(l1.out) && /Fish voice/.test(l1.out) && /whoosh/.test(l1.out) && !/tool output/.test(l1.out) && !/never harvest/.test(l1.out) && !/ok thanks/.test(l1.out));
@@ -4110,15 +4207,22 @@ refuse('ads: a person with no yes on file is refused', /no yes on file/, S('ads.
   q = go({}, 'openai', 'quote', 'paid'); T('voice: openai quote prices the whole script before anything is spent', () => q.code === 0 && /2 lines/.test(q.t) && /\$0\.\d\d/.test(q.t));
   q = go({ OPENAI_API_KEY: 'test-key' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: a paid read needs a project with a cap', () => q.code === 1 && /project\.json/.test(q.t));
   q = go({ OPENAI_API_KEY: 'test-key' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--voice', 'Morgan', '--pay', 'yes'); T('voice: OpenAI copies no one: only its own voices', () => q.code === 1 && /alloy/.test(q.t));
-  fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify({ name: 'paid', caps: { dollars: 0.005 } }));
-  q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:9' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: over the cap, nothing is sent', () => q.code === 1 && /Over the cap/.test(q.t) && !fs.existsSync(path.join(O, 'a.wav')));
-  fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify({ name: 'paid', caps: { dollars: 1 } })); spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=400:d=1', path.join(O, 'reply.wav')]);
+  fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify({ name: 'paid', caps: { dollars: 1 } }));
+  q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:9' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: an assistant\'s --pay yes alone buys nothing: no Greenlight, nothing sent', () => q.code === 1 && /Not spent: No Greenlight yet/.test(q.t) && !fs.existsSync(path.join(O, 'a.wav')));
+  // the record a paid read needs, as the maker's chat leaves it: the script approved and signed, a free take that was wrong, the price asked, their yes
+  const pjO = f => { const p = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')); f(p); fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify(p)); }, chatV = { ODYSSEUS_BRAIN: path.join(P, 'brain'), CLAUDE_CODE_SESSION_ID: 'chat-v' }, nodeV = (f, ...a) => { const r = spawnSync(process.execPath, [S(f), ...a], { cwd: P, encoding: 'utf8', env: { ...process.env, ...chatV } }); return r.stdout + r.stderr; };
+  pjO(p => { p.approved = { script: '2026-12-21' }; p.kind = 'fiction'; }); say('yes, that is the script'); nodeV('greenlight.mjs', 'sign', 'paid', '--words', 'yes, that is the script');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1', path.join(O, 'free.wav')]); nodeV('spend.mjs', 'paid', '--free', 'Kokoro', '--shot', 'voice', '--file', 'free.wav', '--wrong', 'it sounds flat');
+  hostLine('chat-v', { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: nodeV('spend.mjs', 'paid', '--ask', '0.05', '--unit', 'dollars', '--tool', 'OpenAI gpt-4o-mini-tts', '--shot', 'voice', '--tries', '2') }] } }); hostLine('chat-v', { type: 'user', message: { role: 'user', content: 'yes' } });
+  pjO(p => { p.caps = { dollars: 0.005 }; });
+  q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:9', ...chatV }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: over the cap, nothing is sent', () => q.code === 1 && /Over the cap/.test(q.t) && !fs.existsSync(path.join(O, 'a.wav')));
+  pjO(p => { p.caps = { dollars: 1 }; }); spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=400:d=1', path.join(O, 'reply.wav')]);
   fs.writeFileSync(path.join(O, 'stand-in.mjs'), "import http from'node:http';import fs from'node:fs';const s=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{fs.writeFileSync('asked.json',JSON.stringify({url:q.url,auth:q.headers.authorization,body:JSON.parse(b)}));r.writeHead(200,{'content-type':'audio/wav'});r.end(fs.readFileSync('reply.wav'))})}).listen(0,'127.0.0.1',()=>fs.writeFileSync('port',String(s.address().port)));setTimeout(()=>process.exit(0),60000)");
   { const { spawn } = await import('child_process'), srv = spawn(process.execPath, ['stand-in.mjs'], { cwd: O, stdio: 'ignore' }), until = Date.now() + 10000; while (!fs.existsSync(path.join(O, 'port')) && Date.now() < until) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:' + fs.readFileSync(path.join(O, 'port'), 'utf8') }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes', '--voice', 'coral', '--tone', 'calm, slow'); srv.kill();
+    q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:' + fs.readFileSync(path.join(O, 'port'), 'utf8'), ...chatV }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes', '--voice', 'coral', '--tone', 'calm, slow'); srv.kill();
     const asked = fs.existsSync(path.join(O, 'asked.json')) ? JSON.parse(fs.readFileSync(path.join(O, 'asked.json'), 'utf8')) : {}, pj = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8'));
     { const before = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')).spend.length; fs.writeFileSync(path.join(O, 'blocker'), 'x'); fs.rmSync(path.join(O, 'port'), { force: true }); const srv2 = spawn(process.execPath, ['stand-in.mjs'], { cwd: O, stdio: 'ignore' }); const until2 = Date.now() + 10000; while (!fs.existsSync(path.join(O, 'port')) && Date.now() < until2) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-      const q3 = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:' + fs.readFileSync(path.join(O, 'port'), 'utf8') }, 'openai', 'paid/line.txt', 'paid/blocker/b.wav', '--project', 'paid', '--pay', 'yes'); srv2.kill(); const after = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')).spend.length;
+      const q3 = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:' + fs.readFileSync(path.join(O, 'port'), 'utf8'), ...chatV }, 'openai', 'paid/line.txt', 'paid/blocker/b.wav', '--project', 'paid', '--pay', 'yes'); srv2.kill(); const after = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')).spend.length;
       T('voice: a read that was paid for is logged even when its file cannot be written', () => q3.code === 1 && /Paid and logged/.test(q3.t) && after === before + 1) }
     T('voice: with --pay yes and a cap, OpenAI reads the line and the spend is logged', () => q.code === 0 && fs.existsSync(path.join(O, 'a.wav')) && asked.url === '/audio/speech' && asked.auth === 'Bearer test-key' && asked.body.voice === 'coral' && asked.body.instructions === 'calm, slow' && (pj.spend || []).length === 1 && pj.spend[0].unit === 'dollars') }
 }

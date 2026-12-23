@@ -1,5 +1,6 @@
 // stuck.mjs voice.wav [from] [to] : finds "frozen" voice (the same spectrum held while loud, a stuck or buzzing syllable)
 // and stutters (a 60-300 ms slice that repeats right after itself)
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawnSync } from 'child_process';
 const [f, a = 0, b = 1e9] = process.argv.slice(2), SR = 16000;
 const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });

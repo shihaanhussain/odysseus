@@ -574,6 +574,15 @@ Readers favour one side of a pair whatever is in it. `--both yes` writes a secon
 
 Is the critic any good? After it has scored a script, the maker scores the same six themselves: `taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3`. From 12 scores on it says how often the critic agrees, which way it leans with a 95 % range, and how much it passed that the maker failed: TRUSTED, GENEROUS, HARSH or NOT TRUSTED (`taste.mjs agree` repeats it). A proven generous lean is taken off the average in the check (`ODYSSEUS_TASTE_LEAN=off` turns that off); a harsh critic is said, the gate is never loosened.
 
+### Check that it stays interesting
+
+`node scripts/interest.mjs words <project>` reads the script as time. For each stretch it says what is new in the words (a fact, a number, a name, a question), how long the viewer waits for it, and whether the tension rises. It names each dull stretch by its times, says why, and gives one thing to change. It never gives a score, and it only warns: taste is the maker's. The script stage runs it by itself. Two marks go in `script.txt`; neither is ever spoken:
+
+- `[TELL: the gull steals the ring]` on the line a viewer would tell a friend about. Ask the maker which moment it is, or let the writer name it. One for each film. The edit looks for it again in the cut.
+- `[HOLD: let the empty chair sink in]` on a shot held on purpose, with the reason. It excuses that shot only; in a script of spoken words with no SEE lines, the line it follows and the pause after it. A hold with no reason does not count.
+
+It cannot know if a line is funny, moving or true, and it can miss a repeat told in wholly different words. The cold read and the blind critic judge those.
+
 ### Check it against a writer
 
 Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:

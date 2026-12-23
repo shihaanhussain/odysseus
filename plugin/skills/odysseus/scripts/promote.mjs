@@ -118,7 +118,7 @@ if (o.cuts) {
     if (w.len < want * 0.6) console.log(`   Short: add the next moment or a new last line to reach about ${want} s.`);
     console.log(`   Hook for the cut: put the most surprising part of these lines first; cut before the answer of the long video, then link it.`);
   });
-  console.log('\nEach cut-down must stand alone: its own first second, captions, a real ending. Link the long video (on YouTube, with the related video link).');
+  console.log('\nEach cut-down must stand alone: its own first second, captions, a real ending. Link the long video (on YouTube, with the related video link).\nIn a project, save the cut-downs in out/cut-downs/: a video directly in out/ is taken for the film itself and reviewed again.');
   process.exit(0);
 }
 
