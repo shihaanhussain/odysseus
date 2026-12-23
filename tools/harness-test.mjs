@@ -2059,6 +2059,9 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   mk('double.wav', 'afade=t=in:d=0.004,aeval=val(0)*(exp(-12*t)+0.9*exp(-12*(t-0.3))*gt(t\\,0.3))*0.4,afade=t=out:st=1.15:d=0.05');
   const sc = (...a) => spawnSync(process.execPath, [S('sfxcheck.mjs'), ...a], { encoding: 'utf8' });
   T('sfxcheck: a clean hit passes; a hard edge and a stacked second hit fail', () => sc(path.join(sx, 'clean.wav'), '--hit').status === 0 && /edge/.test(sc(path.join(sx, 'edge.wav')).stdout) && /second attack at 0\.3/.test(sc(path.join(sx, 'double.wav'), '--hit').stdout));
+  // a clean stereo sound at -1.4 dB: folding it to one channel must not push it over full scale
+  mk('stereo.wav', 'afade=t=in:d=0.004,aeval=val(0)*exp(-6*t)*9.8,afade=t=out:st=1.15:d=0.05,aformat=channel_layouts=stereo'); mk('hot.wav', 'afade=t=in:d=0.004,aeval=val(0)*exp(-3*t)*17,afade=t=out:st=1.15:d=0.05,aformat=channel_layouts=stereo');
+  T('sfxcheck: a clean stereo sound is not called clipped, a stereo sound that is clipped still is', () => !/clipping/.test(sc(path.join(sx, 'stereo.wav')).stdout) && /clipping/.test(sc(path.join(sx, 'hot.wav')).stdout));
   fs.writeFileSync(path.join(sx, 'earshot.mjs'), "import fs from 'node:fs'; import path from 'node:path';\nconst s = JSON.parse(fs.readFileSync(process.argv[process.argv.indexOf('--spec') + 1], 'utf8')), rows = [], miss = {};\ns.sounds.forEach((x, i) => { fs.copyFileSync(" + JSON.stringify(path.join(sx, 'clean.wav')) + ", path.join(s.out, x.name + '.wav')); rows.push({ name: x.name, file: x.name + '.wav', sound: i ? 'tom' : 'door_slam_wood', dur_s: 1.2, loop: false, ok: true }); if (i) miss[x.name] = ['glass']; });\nconsole.log(JSON.stringify({ sounds: rows, not_in_sound: miss }));\n");
   const ep = path.join(sx, 'film'); fs.mkdirSync(ep, { recursive: true }); fs.writeFileSync(path.join(ep, 'spots.json'), JSON.stringify({ spots: [{ t: 1, kind: 'impact', name: 'wooden door slam' }, { t: 2, kind: 'impact', name: 'glass shatter' }] }));
   const es = spawnSync(process.execPath, [S('sounddesign.mjs'), 'make', path.join(ep, 'spots.json'), '--project', ep], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_EARSHOT: path.join(sx, 'earshot.mjs') } });
@@ -2072,6 +2075,16 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   spawnSync(process.execPath, [S('sounddesign.mjs'), 'bind', path.join(sx, 'kspots.json'), '--library', path.join(sx, 'kit')], { encoding: 'utf8' });
   const ks = JSON.parse(fs.readFileSync(path.join(sx, 'kspots.json'), 'utf8')).spots[0];
   T('sound kit: sfx-kit is catalogued as CC0 and bind lands the cue on the kit\'s own sync point', () => kg.status === 0 && ks.licence === 'CC0' && ks.onset === 0.25 && ks.at === 1.75);
+  // a whoosh swells to its loudest at 0.6 s; a stamp has a soft lead-in and strikes at 0.4 s
+  fs.mkdirSync(path.join(sx, 'lib'), { recursive: true }); mk('lib/air-whoosh.wav', 'aeval=val(0)*6*exp(-pow((t-0.6)/0.12\\,2))'); mk('lib/rubber-stamp.wav', 'aeval=val(0)*(0.2+6*gt(t\\,0.4)*exp(-9*(t-0.4)))');
+  fs.writeFileSync(path.join(sx, 'lspots.json'), JSON.stringify({ spots: [{ t: 2, kind: 'whoosh', name: 'air whoosh' }, { t: 3, kind: 'hard', name: 'rubber stamp' }] }));
+  spawnSync(process.execPath, [S('sounddesign.mjs'), 'bind', path.join(sx, 'lspots.json'), '--library', path.join(sx, 'lib')], { encoding: 'utf8' });
+  const ls = JSON.parse(fs.readFileSync(path.join(sx, 'lspots.json'), 'utf8')).spots;
+  T('sound bind: a whoosh meets the picture at its loudest moment and a hit at its strike, not at the first sample', () => Math.abs(ls[0].onset - 0.6) <= 0.03 && Math.abs(ls[1].onset - 0.4) <= 0.03);
+  fs.writeFileSync(path.join(sx, 'guess.mjs'), fs.readFileSync(path.join(sx, 'earshot.mjs'), 'utf8').replace('{ sounds: rows, not_in_sound: miss }', "{ sounds: rows, not_in_sound: {}, summary: 'c01.wav: marker/whiteboard (3.9 s)\\n  also (the pick is a guess: earshot makes no pen on paper; marker/whiteboard is only the nearest sound it has): pencil/write\\nc02.wav: tom (1 s)' }"));
+  const gp = path.join(sx, 'gfilm'); fs.mkdirSync(gp, { recursive: true }); fs.writeFileSync(path.join(gp, 'spots.json'), JSON.stringify({ spots: [{ t: 1, kind: 'foley', name: 'pen on paper' }, { t: 2, kind: 'impact', name: 'tom' }] }));
+  const ge = spawnSync(process.execPath, [S('sounddesign.mjs'), 'make', path.join(gp, 'spots.json'), '--project', gp], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_EARSHOT: path.join(sx, 'guess.mjs') } });
+  T('sound design make: a take earshot only guessed at is never passed off as the cue\'s sound', () => /none\s+c01[^\n]*nearest sound/.test(ge.stdout) && /made\s+c02/.test(ge.stdout));
   const ly = (...a) => spawnSync(process.execPath, [S('sfxlayer.mjs'), ...a], { encoding: 'utf8' });
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=0.4:c=pink:a=0.6', '-af', 'afade=t=in:d=0.003,aeval=val(0)*exp(-14*t)', path.join(sx, 'thin.wav')]);
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anoisesrc=d=12:c=brown:a=0.3', path.join(sx, 'rain.wav')]);

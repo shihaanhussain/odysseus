@@ -51,9 +51,11 @@ const argv = process.argv.slice(2), cmd = argv[0];
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
 const usage = 'node scripts/sounddesign.mjs spot order.json [--palette "..."] [--realism emotional:"..."] [--music-in s] [--music-out s] | check spots.json film.mp4 [--voice v.wav --music m.wav] [--tol 2] | script order.json|spots.json --text script.txt [--words words.json] [--out sound/script.md] | make spots.json --project <folder> [--only c03,c07] | find spots.json --project <folder> [--money yes] [--n 4] [--only c03,c07] | bind spots.json --library <dir> [--limit 3] [--style B6] [--temp] [--rebind] | verify spots.json film.mp4 [--tol 2]';
 // shared: mono samples, 10 ms levels in dB, where a file's hit starts
-const samples = (f, SR) => { const b = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout || Buffer.alloc(0); const n = Math.floor(b.length / 4); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 4)); };
+const samples = (f, SR) => { const b = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-rematrix_maxval', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout || Buffer.alloc(0); const n = Math.floor(b.length / 4); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + n * 4)); };
 const levels = (S, SR) => { const h = Math.round(SR / 100), e = []; for (let i = 0; i + h <= S.length; i += h) { let s = 0; for (let k = 0; k < h; k++) s += S[i + k] * S[i + k]; e.push(10 * Math.log10(s / h + 1e-12)); } return e; };
 const onsetOf = f => { const L = levels(samples(f, 22050), 22050); for (let i = 0; i < L.length; i++) if (L[i] > -60 && L[i] - (i ? L[i - 1] : -120) >= 8) return +(i * 0.01).toFixed(2); return 0; };
+// the part of a file that meets the picture: a whoosh its loudest moment, a hit its strike (within 6 dB of the loudest), all else its first sound
+const syncOf = (f, kind) => { if (!['whoosh', 'impact', 'hard'].includes(kind)) return onsetOf(f); const L = levels(samples(f, 22050), 22050); if (!L.length) return 0; const top = Math.max(...L); return +((kind === 'whoosh' ? L.indexOf(top) : L.findIndex(v => v >= top - 6)) * 0.01).toFixed(2); };
 const HIT = ['impact', 'foley', 'whoosh', 'hard'];
 const isBound = s => s.asset || s.match === 'no match' || s.name;
 
@@ -275,12 +277,14 @@ if (cmd === 'make') {
   const r = spawnSync(js ? process.execPath : ex, [...(js ? [ex] : []), 'make', '--spec', spec, '--json', '--out', resf], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.error || r.status !== 0) { console.log(`earshot did not run${r.error ? ' (' + r.error.code + ')' : ': ' + String(r.stderr || '').trim().split('\n').pop()}.\nInstall it once (Python 3.12, free, offline after): uv tool install --python 3.12 "earshot @ git+https://github.com/Leonxlnx/earshot"\nOr find sounds on Openverse instead: node scripts/sounddesign.mjs find ${sj} --project ${proj}`); process.exit(1); }
   let res = {}; try { res = JSON.parse(fs.existsSync(resf) ? fs.readFileSync(resf, 'utf8') : r.stdout) } catch { try { res = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) } catch {} }
+  // earshot names its nearest sound when it has none that fits, and says so only in its summary: that take is a guess, not the cue's sound
+  const guess = n => { const b = String(res.summary || '').split(/\n(?=\S)/).find(x => x.startsWith(n + '.')) || ''; return (b.match(/pick is a guess: ([^)]*only the nearest sound it has)/) || [])[1]; };
   const rows = res.sounds || [], missing = res.not_in_sound || {}, { check, samples } = await import('./sfxcheck.mjs'), { addRights } = await import('./stock.mjs');
   const cf = path.join(dir, 'catalog.json'), cat = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : { assets: [] };
   let got = 0, out = 0;
   for (const w of want) {
     const row = rows.find(x => x.name === w.name), f = row && path.join(dir, row.file), s = w._s;
-    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */, loop: !!row.loop }); return F.length ? F[0] : '' })();
+    const why = !row ? 'not made' : !row.ok ? 'earshot\'s own check failed' : (missing[w.name] || []).length ? `no such sound in earshot (missing: ${missing[w.name].join(', ')})` : guess(w.name) ? guess(w.name) : !fs.existsSync(f) ? 'no file' : (() => { const F = check(samples(f), { hit: ['impact', 'hard'].includes(s.kind) /* a whoosh or foley swells by nature */, loop: !!row.loop }); return F.length ? F[0] : '' })();
     if (why) { out++; console.log(`none      ${w.name}  "${w.want}": ${why}`); continue; }
     cat.assets = cat.assets.filter(a => a.id !== w.name).concat({ id: w.name, path: row.file, kind: row.loop ? 'bed' : 'sfx', tags: [...new Set([...(w.want.toLowerCase().match(/[a-z]{3,}/g) || []), ...String(row.sound).toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2)])], roles: [], category: s.kind || 'sfx', license: { id: 'CC0', credit: '' }, source: 'earshot render of ' + row.sound });
     addRights(proj, `${w.name}-earshot`, { kind: 'sound', page: 'earshot render (github.com/Leonxlnx/earshot), from CC0 and public-domain recordings', licence: 'CC0', title: row.sound, author: 'earshot', source: 'earshot' });
@@ -346,7 +350,7 @@ if (cmd === 'bind') {
     const ranked = items.filter(it => (it.kind === 'music') === (s.kind === 'music')).map(it => { const v = score(it, q); return [v ? v + score(it, kq) + (it.id === s.id ? 100 : 0) : 0, it]; }).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)).slice(0, limit);
     s.candidates = ranked.map(([v, it]) => ({ id: it.id, score: v }));
     if (!ranked.length || !fs.existsSync(ranked[0][1].file)) { delete s.asset; s.match = 'no match'; miss++; rows.push(`no match  ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  "${(s.name || s.what).slice(0, 40)}"`); return; }
-    const it = ranked[0][1], on = it.sync ?? onsetOf(it.file); // a kit's own sync point beats a measured one
+    const it = ranked[0][1], on = it.sync ?? syncOf(it.file, s.kind); // a kit's own sync point beats a measured one
     Object.assign(s, { asset: path.relative(path.dirname(path.resolve(sj)), it.file).replace(/\\/g, '/'), libraryId: it.id, sha256: sha(it.file), licence: it.licence, credit: it.credit, status: argv.includes('--temp') ? 'temp' : it.catalogued && it.licence ? 'final' : 'needs-clearance', onset: on, at: +Math.max(0, s.t - on).toFixed(3) }); delete s.match; n++;
     rows.push(`bound     ${s.id}  ${s.t.toFixed(2)} s  ${s.kind}  -> ${it.id} (score ${ranked[0][0]}, hit ${on.toFixed(2)} s into the file, placed at ${s.at.toFixed(2)} s, ${s.status})`);
   });
