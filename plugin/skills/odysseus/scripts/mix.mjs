@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // Mix and check the sound of a video. See guides/sound.md. Needs ffmpeg.
-//   node scripts/mix.mjs --check film.mp4 [--for youtube]
+//   node scripts/mix.mjs --check film.mp4 [--for youtube] [--stems sound/stems]
+//     a range under 3 LU is refused as flat, unless the mix's own stems (beside it, or --stems) show a steady voice over a living bed
 //   node scripts/mix.mjs --voice voice.wav [--music song.mp3] [--sfx effects.wav] [--ambience room.wav] mix.wav [--for reels]
-//     [--music-gain -16] [--duck 10] [--clean light|normal|off]
+//     [--music-gain -16] [--duck 10] [--sfx-gain 0] [--clean light|normal|off] [--stems sound/stems]
+//     --stems <folder>: also writes each layer as it sits in the mix (dialogue.wav, music.wav, effects.wav, room.wav: cleaned, at its
+//     level, the music already dipped, before the one final levelling) and a receipt, mix.json, naming every input, every level and
+//     the mix by its hash. voiceclear.mjs measures the voice over the music on those; agents.mjs gate finish reads the receipt.
 // The voice is cleaned (low cut, light noise cut, de-ess, gentle compression), the music dips under the voice,
 // and the whole mix is set to the platform's loudness in two passes, with peaks kept under the limit.
 import './oops.js'; // plain-English errors
@@ -10,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const argv = process.argv.slice(2), a = { _: [] };
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? a[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true : a._.push(argv[i]);
@@ -33,6 +38,47 @@ function measure(file) {
   return JSON.parse(m[0]);
 }
 
+// Is a mix under 3 LU flat, or only a steady voice? With music held 16 LU under a voice that hardly stops, the range is the voice's
+// own, so a normal narrated Short reads 1.6 to 2.6. The stems as mixed say what the mixer did: the bed comes up and is heard in the
+// voice's pauses, and effects stand out. Measured on 13 of the owner's real films: 3.5 to 6 pauses in 10 s, the bed up 6.7 to 18 LU,
+// 0.9 to 4.5 effects in 10 s. Each number below sits well under the lowest of those.
+const LIFE = { pauses: 1, rise: 3, under: 30, hits: 0.5 };
+const env = file => { // loudness every 50 ms, in dB
+  const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-i', file, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], { maxBuffer: 2 ** 31 - 1 }), b = r.stdout, o = [];
+  if (r.status) { console.error('ffmpeg could not read ' + file + '\n' + String(r.stderr).slice(-400)); process.exit(1); }
+  for (let i = 0; i + 1600 <= b.length; i += 1600) { let s = 0; for (let k = 0; k < 1600; k += 2) s += (b.readInt16LE(i + k) / 32768) ** 2; o.push(10 * Math.log10(s / 800 + 1e-9)); }
+  return o;
+};
+function life(dir, r, without) {
+  const at = l => r.stems[l] ? env(path.join(dir, r.stems[l].file)) : [], v = at('dialogue'), m = at('music'), e = at('effects'), room = at('room'), sec = v.length / 20;
+  if (!v.length || (without.music && without.effects)) return { bad: ['There is no ' + (v.length ? 'music and no effects' : 'voice') + ' to judge it by.'] };
+  const power = x => 10 ** ((x ?? -90) / 10), mean = xs => xs.length ? 10 * Math.log10(xs.reduce((s, x) => s + power(x), 0) / xs.length) : -90;
+  const speech = [...v].sort((x, y) => x - y)[Math.floor(v.length * 0.75)], still = v.map(x => x < speech - 20), pause = still.map(() => false), bad = [], good = [];
+  let pauses = 0; for (let i = 0; i < v.length;) { let j = i; while (still[j]) j++; if (j - i >= 5) { pauses++; pause.fill(true, i, j); } i = j + 1; } // 0.25 s or longer
+  if (pauses / sec * 10 < LIFE.pauses) bad.push(`The voice has ${pauses} pauses of 0.25 s or more in ${sec.toFixed(0)} s, so nothing else is ever heard alone: use the take with its own breaths left in, at least ${LIFE.pauses} in every 10 s, and mix again.`);
+  else if (!without.music) {
+    const up = mean(m.filter((_, i) => pause[i])), rise = up - mean(m.filter((_, i) => !still[i])), low = speech - LIFE.under - up;
+    if (low > 0) bad.push(`The music is ${(speech - up).toFixed(0)} LU under the voice even in its pauses, too low to hear (${LIFE.under} at most): mix again with --music-gain ${Math.ceil(r.levels['music-gain'] + low + 1)}.`);
+    else if (rise < LIFE.rise) bad.push(`The music comes up only ${rise.toFixed(1)} LU in the voice's pauses (${LIFE.rise} needed): mix again with --duck ${r.levels.duck + 10}, or use music that does not fade there.`);
+    good.push(`the bed comes up ${rise.toFixed(1)} LU in ${pauses} pauses (${LIFE.rise} needed)`);
+  }
+  if (!without.effects) {
+    // an effect stands out when it jumps 6 dB over what came just before and is no more than 6 dB under everything else at that moment (and 30 under the voice)
+    const jump = e.map((x, i) => i > 0 && x >= Math.max(...e.slice(Math.max(0, i - 4), Math.max(1, i - 1))) + 6), rest = e.map((_, i) => 10 * Math.log10(power(v[i]) + power(m[i]) + power(room[i])));
+    const need = Math.max(1, Math.ceil(LIFE.hits * sec / 10)), heard = g => { let n = 0, last = -9; e.forEach((x, i) => { if (jump[i] && x + g >= Math.max(rest[i] - 6, speech - LIFE.under) && i - last >= 4) { n++; last = i; } }); return n; }, n = heard(0);
+    if (n < need) { let g = 1; while (g < 60 && heard(g) < need) g++;
+      bad.push(`Only ${n} effects stand out in ${sec.toFixed(0)} s (${need} needed): ` + (g < 60 ? `mix again with --sfx-gain ${(r.levels['sfx-gain'] || 0) + g + 2}.` : 'the effects track has too few sounds. Give the moves on screen theirs (sounddesign.mjs spot) and mix again.')); }
+    good.push(`${n} effects stand out (${need} needed)`);
+  }
+  return { bad, good };
+}
+// the mix's own receipt, and the maker's own words for it in project.json ("thelxiepeia": {"without": {...}, "flat": "why"})
+const sha = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const receipt = f => { const dir = typeof a.stems === 'string' ? a.stems : path.join(path.dirname(f), 'stems'), at = path.join(dir, 'mix.json'); if (!fs.existsSync(at)) return null;
+  const r = JSON.parse(fs.readFileSync(at, 'utf8')); return r.mix?.sha256 === sha(f) && Object.values(r.stems || {}).every(s => fs.existsSync(path.join(dir, s.file)) && sha(path.join(dir, s.file)) === s.sha256) ? { dir, r } : null; };
+const words = f => { for (let d = path.dirname(path.resolve(f)), i = 0; i < 4; i++, d = path.dirname(d)) if (fs.existsSync(path.join(d, 'project.json'))) try { return JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).thelxiepeia || {}; } catch { return {}; } return {}; };
+const why = x => typeof x === 'string' && x.trim() ? x.trim() : '';
+
 if (a.check) {
   const f = a.check === true ? a._[0] : a.check; need(f);
   const m = measure(f), I = +m.input_i, P = +m.input_tp, L = +m.input_lra, problems = [];
@@ -45,7 +91,16 @@ if (a.check) {
     if (Math.abs(I - TI) > 1.5) problems.push(`${I > TI ? 'Too loud' : 'Too quiet'} by ${Math.abs(I - TI).toFixed(1)} dB. The platform will turn it ${I > TI ? 'down, squashing the peaks' : 'up only a little, or not at all'}. Run the mix again with --for ${plat}.`);
     if (P > TP) problems.push(`Peaks reach ${P.toFixed(1)} dBTP: they may crackle after upload. Keep them under ${TP}.`);
     if (L > 15 && plat !== 'cinema') problems.push(`Range ${L.toFixed(1)} LU: quiet parts will be lost on a phone speaker. Compress the voice or lift the quiet parts.`);
-    if (L < 3) problems.push(`Range ${L.toFixed(1)} LU: flat and tiring. Let the music breathe between lines.`);
+    // a loudness range is read over 3 s windows: under about 10 s of sound it says 0 to 1 LU whatever the mix does, so it is not judged there
+    const dur = (x => x ? x[1] * 3600 + x[2] * 60 + +x[3] : NaN)(s.match(/Duration: (\d+):(\d+):([\d.]+)/));
+    if (dur < 10) console.log(`Range not judged: ${dur.toFixed(1)} s of sound is too short for a loudness range to mean anything (it needs about 10 s). Listen for a flat mix yourself.`);
+    else if (L < 3) {
+      const w = words(f), has = receipt(f), j = has && life(has.dir, has.r, { music: why(w.without?.music), effects: why(w.without?.effects) });
+      const flat = `Range ${L.toFixed(1)} LU: flat and tiring. ` + (j ? j.bad.join(' ') : 'A steady voice reads this low too, so judge it on its layers: mix with --stems sound/stems and check that mix (node scripts/mix.mjs --check sound/mix.wav --stems sound/stems).');
+      if (j && !j.bad.length) console.log(`Range ${L.toFixed(1)} LU, under 3, but not flat: ${j.good.join(', ')}. The narrator is steady, the mix is alive.`);
+      else if (why(w.flat)) console.log(`Range accepted, under 3 LU, the maker says: ${why(w.flat)}. (${flat})`);
+      else problems.push(flat + ' A mix flat on purpose is the maker\u2019s to say, in project.json: "thelxiepeia": {"flat": "why"}. Every other check stays on.');
+    }
     if (starts[0] === 0 && ends[0] > 0.6) problems.push(`${ends[0].toFixed(1)} s of silence at the start. Vertical video must make sound from the first frame.`);
     const gaps = ends.map((e, i) => e - (starts[i] ?? e)).filter(g => g > 2.5);
     if (gaps.length) problems.push(`${gaps.length} silent gap(s) longer than 2.5 s. Fill with room tone or music, unless the silence is the point.`);
@@ -56,7 +111,7 @@ if (a.check) {
 
 const out = a._[0];
 if (!a.voice && !a.music) {
-  console.log('node scripts/mix.mjs --voice voice.wav [--music song.mp3] [--sfx effects.wav] [--ambience room.wav] mix.wav [--for ' + Object.keys(TARGET).join('|') + ']\nnode scripts/mix.mjs --check film.mp4 [--for youtube]');
+  console.log('node scripts/mix.mjs --voice voice.wav [--music song.mp3] [--sfx effects.wav] [--ambience room.wav] mix.wav [--music-gain -16] [--duck 10] [--sfx-gain 0] [--stems sound/stems] [--for ' + Object.keys(TARGET).join('|') + ']\nnode scripts/mix.mjs --check film.mp4 [--for youtube]');
   process.exit(1);
 }
 if (!out) { console.error('Give the output file, for example mix.wav'); process.exit(1); }
@@ -89,18 +144,30 @@ if (a.music) {
 } else if (a.voice) fc.push('[vk]anullsink');
 for (const k of ['sfx', 'ambience']) if (a[k]) {
   ins.push('-i', a[k]); const s = n++;
-  fc.push(`[${s}:a]aformat=sample_rates=48000:channel_layouts=stereo${k === 'ambience' ? ',volume=-10dB' : ''}[${k}]`);
+  fc.push(`[${s}:a]aformat=sample_rates=48000:channel_layouts=stereo${k === 'ambience' ? ',volume=-10dB' : a['sfx-gain'] ? `,volume=${+a['sfx-gain']}dB` : ''}[${k}]`);
   mix.push(`[${k}]`);
 }
+// the layers as mixed, each split off just before the sum
+const LAYER = { vo: 'dialogue', md: 'music', mu: 'music', sfx: 'effects', ambience: 'room' }, stemDir = typeof a.stems === 'string' ? a.stems : '', stems = [];
+if (a.stems && !stemDir) { console.error('Give the folder for the stems, for example --stems sound/stems'); process.exit(1); }
+if (stemDir) { fs.mkdirSync(stemDir, { recursive: true }); mix = mix.map(l => { const k = l.slice(1, -1); fc.push(`${l}asplit=2[${k}0][${k}1]`); stems.push([k, path.join(stemDir, LAYER[k] + '.wav')]); return `[${k}0]`; }); }
 fc.push(`${mix.join('')}amix=inputs=${mix.length}:duration=longest:normalize=0[pre]`);
 
 const tmp = path.join(os.tmpdir(), 'mix-' + process.pid + '.wav');
-let r = ff(['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), '-map', '[pre]', '-ar', '48000', '-c:a', 'pcm_s24le', tmp]);
+let r = ff(['-y', '-v', 'error', ...ins, '-filter_complex', fc.join(';'), '-map', '[pre]', '-ar', '48000', '-c:a', 'pcm_s24le', tmp, ...stems.flatMap(([k, f]) => ['-map', `[${k}1]`, '-ar', '48000', '-c:a', 'pcm_s24le', f])]);
 if (r.status) { console.error(r.stderr); process.exit(1); }
 const m = measure(tmp);
-r = ff(['-y', '-v', 'error', '-i', tmp, '-af', `loudnorm=I=${TI}:TP=${TP}:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', out]);
+// half a dB under the peak limit, so the AAC encode of the master does not push a peak over it; a .wav mix is a 24-bit master
+r = ff(['-y', '-v', 'error', '-i', tmp, '-af', `loudnorm=I=${TI}:TP=${TP - 0.5}:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', ...(/\.wav$/i.test(out) ? ['-c:a', 'pcm_s24le'] : []), out]);
 fs.rmSync(tmp, { force: true });
 if (r.status) { console.error(r.stderr); process.exit(1); }
 const f = measure(out);
 console.log(`wrote ${out}: ${(+f.input_i).toFixed(1)} LUFS, peak ${(+f.input_tp).toFixed(1)} dBTP (target ${TI} / ${TP} for ${plat})`);
+if (stemDir) {
+  const named = file => ({ file: path.basename(file), sha256: sha(file) });
+  fs.writeFileSync(path.join(stemDir, 'mix.json'), JSON.stringify({ by: 'mix.mjs', for: plat, inputs: Object.fromEntries(['voice', 'music', 'sfx', 'ambience'].filter(k => a[k]).map(k => [k, named(a[k])])),
+    levels: { 'music-gain': +(a['music-gain'] ?? -16), duck: +(a.duck ?? 10), 'sfx-gain': +(a['sfx-gain'] ?? 0), clean }, stems: Object.fromEntries(stems.map(([k, file]) => [LAYER[k], named(file)])),
+    mix: { ...named(out), lufs: +f.input_i, peak: +f.input_tp, range: +f.input_lra } }, null, 1));
+  console.log(`Stems as mixed and the receipt: ${stemDir} (${stems.map(x => path.basename(x[1])).join(', ')}, mix.json)`);
+}
 console.log(`Put it on the video: node scripts/finish.mjs picture.mp4 film.mp4 --audio ${out}   Then check: node scripts/mix.mjs --check film.mp4 --for ${plat}`);

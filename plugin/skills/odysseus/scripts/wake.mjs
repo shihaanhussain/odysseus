@@ -46,6 +46,9 @@ run('Updates (checks only, installs nothing)', 'update.mjs');
 run('Programs left running (closes nothing)', 'watch.mjs', '--clean');
 const stamp = path.join(BRAIN, 'toolbox-refreshed.txt'), day = new Date().toISOString().slice(0, 10);
 if ((fs.existsSync(stamp) ? fs.readFileSync(stamp, 'utf8').trim() : '') !== day) { run('Installed skills (once a day)', 'toolbox.mjs', 'refresh'); fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(stamp, day); }
+// the weekly audit: a check in scripts/ that no gate, brief or agent calls, by name (roles.mjs, uncalled)
+const audit = path.join(BRAIN, 'uncalled-audit.txt'), lastAudit = fs.existsSync(audit) ? Date.parse(fs.readFileSync(audit, 'utf8').trim()) : NaN;
+if (!((Date.parse(day) - lastAudit) / 864e5 < 7)) { const { uncalled } = await import('./roles.mjs'), list = uncalled(); console.log(`== Checks nobody calls (once a week) ==\n${list.length ? list.join(', ') + '\n(For the agent, not the maker: these ran on no project by themselves. Use the one that fits the job by hand; whoever works on the skill wires it in.)' : 'none'}\n`); fs.writeFileSync(audit, day); }
 const { chans, projs } = scan(root);
 const demo = c => { try { return /\(demo/.test(JSON.parse(fs.readFileSync(path.join(c, 'channel.json'), 'utf8')).name || ''); } catch { return false; } };
 const real = chans.filter(c => !demo(c));

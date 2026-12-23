@@ -21,6 +21,7 @@
 import { sentBack } from './oversee.mjs';
 import { needYes, sha, hostWrote } from './makersaid.mjs';
 import * as R from './reviews.mjs'; // the kept results, by the hash of the files and of the checks
+import { formatOf } from './roles.mjs'; // which kinds of work have no film (its table)
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
@@ -92,7 +93,7 @@ function review(k, dir) {
   // 2. the cinema: a cut or an export is watched every frame, and the flags go on a sheet
   const wd = path.join(d, 'watchdog'); fs.mkdirSync(wd, { recursive: true });
   const film = ['edit', 'finish', 'package', 'publish', 'deliver'].includes(k) ? R.filmFor(d, k) : null;
-  if (['edit', 'finish', 'package', 'publish'].includes(k) && !film) bad.push(`no video file in ${k === 'edit' ? 'edit/' : 'out/'} to watch`);
+  if (['edit', 'finish', 'package', 'publish'].includes(k) && !film && !/"film": false/.test(fs.existsSync(path.join(d, 'studio/cast.json')) ? fs.readFileSync(path.join(d, 'studio/cast.json'), 'utf8') : '')) bad.push(`no video file in ${k === 'edit' ? 'edit/' : 'out/'} to watch`);
   const filmBefore = film ? R.fileSha(film) : '';
   if (film) {
     const sheet = path.join(wd, `${k}-cinema.jpg`);
@@ -141,10 +142,12 @@ function review(k, dir) {
         if (fs.readFileSync(was, 'utf8') !== fs.readFileSync(f, 'utf8')) { const cp = run('humanize.mjs', ['compare', was, f, '--said', ch, '--also', rm]); say('nothing the maker approved was removed or softened unnamed (humanize.mjs compare script.approved.txt script.txt --said changes.md)', cp); L.push((cp.stdout.match(/^Compare:.*$/m) || [''])[0]); } } } }
   // the facts, every time (guides/research.md): the script at its stage, and the words that go out (captions or the voiceover text) on the cut
   // and the export. Only a project marked kind: fiction skips it, and the review says so. A missing fact sheet is a refusal, never a skip.
+  // a book, a picture or a podcast has no film: its words are read from script.txt, and the film checks say so. A film put in out/ is judged as ever
+  let noFilm = ''; if (k === 'finish' && !film) try { const f = formatOf(pj(d)); if (f.id && !f.has.includes('motion')) noFilm = 'a ' + f.name + ' has no film'; } catch { }
   if (['script', 'edit', 'finish'].includes(k)) { let P = {}; try { P = pj(d); } catch { } const fx = path.join(d, 'facts.md');
     if (P.kind === 'fiction') ran.push('facts: not checked, the project is fiction (kind: fiction in project.json)');
     else if (!fs.existsSync(fx)) bad.push('no facts.md: every script and every film is checked against a fact sheet (facts.mjs --sheet "topic" facts.md), or mark a made-up story: project.mjs policy ' + d + ' --kind fiction');
-    else { const words = k === 'script' ? path.join(d, 'script.txt') : (((k === 'edit' ? ['edit', 'captions', 'out'] : ['out', 'edit', 'captions']).map(s => newest(d, s, /\.(srt|vtt|ass|ssa)$/i)).filter(Boolean).map(f => [f, fs.statSync(f).mtimeMs]).sort((x, y) => y[1] - x[1])[0] || [])[0] || ['sound/voiceover.txt', 'voiceover.txt', 'sound/vo.txt', 'edit/voiceover.txt'].map(x => path.join(d, x)).find(fs.existsSync));
+    else { const words = k === 'script' ? path.join(d, 'script.txt') : (((k === 'edit' ? ['edit', 'captions', 'out'] : ['out', 'edit', 'captions']).map(s => newest(d, s, /\.(srt|vtt|ass|ssa)$/i)).filter(Boolean).map(f => [f, fs.statSync(f).mtimeMs]).sort((x, y) => y[1] - x[1])[0] || [])[0] || ['sound/voiceover.txt', 'voiceover.txt', 'sound/vo.txt', 'edit/voiceover.txt', ...(noFilm ? ['script.txt'] : [])].map(x => path.join(d, x)).find(fs.existsSync));
       if (!words || !fs.existsSync(words)) { if (k === 'script') notRun('facts.mjs', 'no script.txt to check against facts.md; name in the notes why'); else bad.push('the words that go out were not checked against facts.md: no captions (out/, edit/ or captions/ as .srt, .vtt, .ass or .ssa) and no voiceover text (sound/voiceover.txt). Export the captions or save the voiceover text, then hand it in again'); }
       else { const fr = run('facts.mjs', ['--script', words, '--facts', fx]); say(`the ${k === 'script' ? 'script' : 'words that go out (' + path.relative(d, words) + ')'} against the fact sheet (facts.mjs --script)`, fr); L.push((fr.stdout.match(/^(Every number.*|\d+ things in the script are not on the fact sheet.*)$/m) || [''])[0]); } } }
   // the maker's rights policy (rightspolicy.mjs), held at rights and again at publish: every asset on rights.md, against the project's choice
@@ -166,7 +169,8 @@ function review(k, dir) {
   if (k === 'finish' && film) { let wm = ''; try { wm = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).watermark || ''; } catch { } const qs = run('qc.mjs', [film, '--strict-safe', ...(wm ? ['--except', wm] : [])]); say('captions and titles in the app safe zone (qc.mjs --strict-safe)', qs); L.push((qs.stdout.match(/^(Strict safe zone|STRICT SAFE ZONE):.*$/m) || [''])[0]); }
   // the face, measured (face.mjs) on the make stage, when a reference face is in refs/ and the model is installed
   if (k === 'make') { const rf = fs.existsSync(path.join(d, 'refs')) ? fs.readdirSync(path.join(d, 'refs')).filter(f => /face|front|portrait/i.test(f) && /\.(jpg|jpeg|png)$/i.test(f)).map(f => path.join(d, 'refs', f))[0] : null; if (rf && fs.existsSync(path.join(d, 'make'))) { const fc = run('face.mjs', [rf, path.join(d, 'make')]); if (fc.status === 1 && /not installed/.test(fc.stderr || '')) notRun('face.mjs', 'the face model is not installed (the eye check stands: gate.mjs face, the dailies sheet)'); else { say('face against the reference, every clip (face.mjs)', fc); L.push((fc.stdout.match(/^Face gate:.*$/m) || [''])[0].replace(/ Written:.*$/, '')); } } else ran.push('face gate, measured: no reference face in refs/ (a drawn film, or add one: refs/face.jpg)'); }
-  if (['script', 'edit', 'finish'].includes(k)) { const it = run('interest.mjs', [k === 'script' ? 'words' : 'film', d, ...(k === 'finish' ? ['--finish'] : [])]); say('is it interesting (interest.mjs)', it); L.push('Interest, for the notes (a warning is taste, the maker\'s; only a certain slide show is refused):', it.stdout.trim()); }
+  if (noFilm) ran.push('is it interesting (interest.mjs): not judged, ' + noFilm + ': the maker reads or hears it');
+  else if (['script', 'edit', 'finish'].includes(k)) { const it = run('interest.mjs', [k === 'script' ? 'words' : 'film', d, ...(k === 'finish' ? ['--finish'] : [])]); say('is it interesting (interest.mjs)', it); L.push('Interest, for the notes (a warning is taste, the maker\'s; only a certain slide show is refused):', it.stdout.trim()); }
   if (k === 'script') { const cr = run('coldread.mjs', ['check', path.join(d, 'script.txt')]); say('cold read by a stranger (coldread.mjs check)', cr); L.push((cr.stdout.match(/^Cold read:.*$/m) || [''])[0]); }
   if (k === 'script') { const tc = run('taste.mjs', ['check', path.join(d, 'script.txt')]); say('taste check by a blind critic (taste.mjs check)', tc); L.push((tc.stdout.match(/^Taste.*$/m) || [''])[0]); }
   if (k === 'board') { const cf = ['continuity.md', 'board/continuity.md'].map(f => path.join(d, f)).find(fs.existsSync); if (!cf) bad.push('no continuity ledger: node scripts/continuity.mjs sheet script.txt --out ' + path.join(d, 'board', 'continuity.md')); else { const c = run('continuity.mjs', ['check', cf]); say('continuity ledger (continuity.mjs check)', c); L.push((c.stdout.match(/^Continuity:.*$/m) || [''])[0]); } }

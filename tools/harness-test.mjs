@@ -29,6 +29,8 @@ run('spawnargs: a script path with a space stays one argument, also through a .c
 { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'watch space ')), out = path.join(d, 'out dir'); fs.mkdirSync(out); const sc = path.join(d, 'build world.cjs'); fs.writeFileSync(sc, "require('fs').writeFileSync(process.argv[2] + '/f0.png', 'x')"); run('watch: a command whose script path has a space runs whole (the What If YOU bug)', /Finished on try 1/, S('watch.mjs'), '--out', out, '--tries', '1', '--', process.execPath, sc, out); }
 run('plugin-current: a chat loading an Odysseus older than main fails, a current one passes', /plugin-current self-test: ok/, fileURLToPath(new URL('./plugin-current.mjs', import.meta.url)), 'test');
 run('checkmap: a core gap, a missing route file, ok without a check and more open rows each fail', /checkmap self-test: ok/, fileURLToPath(new URL('./checkmap.mjs', import.meta.url)), 'test');
+run('crew: who is called for which format, and each of the second half with its planted fault, on the real gates', /PASS \+ FAULT dike/, fileURLToPath(new URL('./crew-test.mjs', import.meta.url)), 'crewcall-test', '--cast-only');
+run('crew: each role against what once fooled it and the honest work it once refused', /Crew roles: all \d+ cases pass/, fileURLToPath(new URL('./crew-test.mjs', import.meta.url)), 'roles-test');
 run('portable: the platform traps CI used to find are caught on any machine', /portable self-test: ok/, fileURLToPath(new URL('./portable.mjs', import.meta.url)), 'test');
 refuse('inked stop motion rejects five frames', /at least 6 frames/, S('find.mjs'), '--video', 'inked-stop-motion', '--subject', 'courier', '--seconds', '0.2');
 run('inked stop motion fits six frames', /Pace check: passes/, S('sheet.mjs'), 'inked-stop-motion', '--seconds', '0.25');
@@ -3189,6 +3191,34 @@ console.log(bad.length ? 'FAIL ' + bad.join('; ') : 'kit spring ok: overshoots t
   const unresolved = fs.readdirSync(path.join(skill, 'scripts')).filter(f => /\.m?js$/.test(f)).filter(f => fs.readFileSync(S(f), 'utf8').split('\n').some(l => /path\.resolve\(process\.argv\[1\]\)/.test(l) && /import\.meta\.url/.test(l) && !/realpathSync/.test(l)));
   if (unresolved.length) bad++; console.log((unresolved.length ? 'FAIL' : 'ok  ') + ' every start check compares real paths' + (unresolved.length ? ': ' + unresolved.join(', ') : ''));
   if (made) fs.rmSync(linked, { recursive: false, force: true });
+}
+{ // mix.mjs: the stems as mixed with their receipt (what the finish gate reads), and no "flat" verdict on a piece too short for a range
+  const md = path.join(root, 'mix stems'), m = f => path.join(md, f), mk = (src, f, secs) => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-t', String(secs), m(f)]);
+  fs.mkdirSync(md, { recursive: true }); const crypto = createRequire(import.meta.url)('crypto');
+  const T = (t, f) => { let ok = false; try { ok = !!f() } catch (e) { console.log(String(e.message)) } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  mk('aevalsrc=(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t))*lt(mod(t\\,0.4)\\,0.28)*(1-0.85*between(t\\,5\\,10)):s=48000', 'voice.wav', 11); mk('aevalsrc=0.3*sin(2*PI*110*t):s=48000', 'music.wav', 11); mk('aevalsrc=0.3*sin(2*PI*220*t):s=48000', 'flat.wav', 11);
+  run('mix: --stems writes each layer as mixed and a receipt', /Stems as mixed and the receipt: .*dialogue\.wav, music\.wav, mix\.json/, S('mix.mjs'), '--voice', m('voice.wav'), '--music', m('music.wav'), m('mix.wav'), '--for', 'shorts', '--stems', m('stems'));
+  T('mix: the receipt names the inputs, the levels and the mix by its hash', () => { const r = JSON.parse(fs.readFileSync(m('stems/mix.json'), 'utf8')), sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    const ok = r.by === 'mix.mjs' && r.for === 'shorts' && r.levels['music-gain'] === -16 && r.mix.sha256 === sha(m('mix.wav')) && r.inputs.voice.sha256 === sha(m('voice.wav')) && r.stems.dialogue.sha256 === sha(m('stems/dialogue.wav')) && r.stems.music.sha256 === sha(m('stems/music.wav')) && !r.stems.room;
+    if (!ok) console.log('the receipt read: ' + JSON.stringify(r)); return ok; });
+  refuse('mix: --stems with no folder is refused', /Give the folder for the stems/, S('mix.mjs'), '--voice', m('voice.wav'), m('x.wav'), '--stems');
+  run('mix: the voice stays 16 LU over the music on the stems as mixed', /lowest lead [\d.]+ LU \(needs 16\), the voice stays on top/, S('voiceclear.mjs'), '--voice', m('stems/dialogue.wav'), '--music', m('stems/music.wav'), '--lead', '16', '--out', m('vc.json'));
+  run('mix: a mix with a living range passes its check', /range ([3-9]|1\d)\.\d LU\nNo problems found/, S('mix.mjs'), '--check', m('mix.wav'), '--for', 'shorts');
+  run('mix: one unbroken level is mixed', /wrote/, S('mix.mjs'), '--voice', m('flat.wav'), '--music', m('music.wav'), m('flatmix.wav'), '--for', 'shorts');
+  refuse('mix: a flat mix of 11 s is refused', /Range [0-2]\.\d LU: flat and tiring/, S('mix.mjs'), '--check', m('flatmix.wav'), '--for', 'shorts');
+  // a steady narrator reads under 3 LU on his own: with the stems beside the mix, flat is judged on the bed in his pauses and the effects,
+  // and every refusal names a step that works (each is followed here, and passes)
+  mk('aevalsrc=(0.3*sin(2*PI*220*t)+0.2*sin(2*PI*440*t))*lt(mod(t\\,0.4)\\,0.28)*lt(mod(t\\,3)\\,2.4):s=48000', 'steady.wav', 15); mk('aevalsrc=0.3*sin(2*PI*110*t):s=48000', 'bed.wav', 15); mk('aevalsrc=0.6*sin(2*PI*1800*t)*lt(mod(t+1.1\\,4)\\,0.15):s=48000', 'hits.wav', 15); mk('aevalsrc=0.3*sin(2*PI*220*t):s=48000', 'unbroken.wav', 15);
+  const life = (dir, voice, ...more) => { spawnSync(process.execPath, [S('mix.mjs'), '--voice', m(voice), '--music', m('bed.wav'), '--sfx', m('hits.wav'), m(dir + '/mix.wav'), '--for', 'shorts', '--stems', m(dir + '/stems'), ...more]); const r = spawnSync(process.execPath, [S('mix.mjs'), '--check', m(dir + '/mix.wav'), '--for', 'shorts'], { encoding: 'utf8' }); return { status: r.status, out: r.stdout + r.stderr } };
+  const says = (r, status, re) => { const ok = r.status === status && re.test(r.out); if (!ok) console.log(`exit ${r.status}: ${r.out}`); return ok };
+  for (const x of ['steady', 'unbroken', 'nobed', 'buried', 'alone']) fs.mkdirSync(m(x), { recursive: true });
+  T('mix: steady narration under 3 LU is not called flat when the bed rises and the effects stand out', () => says(life('steady', 'steady.wav'), 0, /range [0-2]\.\d LU\nRange [0-2]\.\d LU, under 3, but not flat: [^]*No problems found/));
+  T('mix: a voice with no pause in it is flat, and the step is named', () => says(life('unbroken', 'unbroken.wav'), 2, /Range [0-2]\.\d LU: flat and tiring\. The voice has 0 pauses[^\n]*breaths/));
+  for (const [dir, flag, low] of [['nobed', '--music-gain', '-50'], ['buried', '--sfx-gain', '-40']]) T(`mix: ${dir}, the refusal names the ${flag} that brings it back, and that number passes`, () => {
+    const r = life(dir, 'steady.wav', flag, low), n = r.out.match(new RegExp(`mix again with ${flag} (-?\\d+)`))?.[1]; return says(r, 2, /flat and tiring/) && n !== undefined && says(life(dir, 'steady.wav', flag, n), 0, /but not flat/) });
+  T('mix: with no stems beside it a mix under 3 LU is still refused, and told how to be judged', () => { fs.copyFileSync(m('steady/mix.wav'), m('alone/mix.wav')); const r = spawnSync(process.execPath, [S('mix.mjs'), '--check', m('alone/mix.wav'), '--for', 'shorts'], { encoding: 'utf8' }); return says({ status: r.status, out: r.stdout }, 2, /flat and tiring[^\n]*--stems/) });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', m('mix.wav'), '-t', '4', m('short.wav')]);
+  run('mix: a 4 s piece is not called flat, its range is said to be unjudged', /Range not judged: 4\.0 s of sound is too short for a loudness range/, S('mix.mjs'), '--check', m('short.wav'), '--for', 'shorts');
 }
 { // foley: free interface sounds made in code (eakbulut/foley, MIT), one cue or a whole effects track as WAV for mix.mjs --sfx
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };

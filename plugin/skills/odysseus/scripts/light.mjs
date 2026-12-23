@@ -23,6 +23,7 @@ import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked be
 import { wordTimes, wordSrt } from './wordtimes.mjs'; import { plan as shotPlan, pictures, LONG, SHOT } from './shotplan.mjs'; import { assemble, judge, steadyLines, captionStyle } from './assemble.mjs';
 import { release } from './rights.mjs'; // the project's one rights choice, and every item against it
 import { unmarked } from './planned.mjs'; import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
+import { readable } from './roles.mjs'; // the thumbnail at phone size, as the package gate of full mode reads it
 import { spawnArgs, spawnArgsSync } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 const a = args(process.argv.slice(2)), here = f => fileURLToPath(new URL(f, import.meta.url));
 const KDIR = path.join(BRAIN, 'kokoro'), node = process.execPath;
@@ -168,6 +169,10 @@ try {
   run(node, [here('thumb.mjs'), '--pic', frame, '--text', tt, '--look', 'yellow-box', '--for', shape === '9:16' ? 'vertical,youtube' : 'youtube,vertical', '--title', title, path.join(dir, 'thumbnail')], 1);
   thumbNote = path.join(dir, 'thumbnail', shape === '9:16' ? 'vertical.jpg' : 'youtube.jpg');
 } catch (e) { thumbNote = 'not made (' + e.message.split('\n')[0] + ')' }
+// anything for the internet has a title and a thumbnail a phone can show, in light mode too
+{ const pic = path.join(dir, 'thumbnail', shape === '9:16' ? 'vertical.jpg' : 'youtube.jpg'), z = fs.existsSync(pic) ? await readable(dir, ['thumbnail/' + path.basename(pic)], 'thumbnail') : { faults: ['the thumbnail was ' + thumbNote + '. Everything for the internet has one: put that right and run again.'], done: [] };
+  if (z.faults.length) { console.log('REFUSED by Zeuxis (the thumbnail at phone size): ' + z.faults.join('\n') + '\nThe film is written at ' + path.resolve(out) + ' and is not to be posted without it.' + (fs.existsSync(pic) ? ' --thumb "Two words" sets the words.' : '')); process.exit(2); }
+  console.log('Zeuxis: the thumbnail read at phone size: ' + z.done.map(x => x.words ? 'words ' + x.phone + ' px high, contrast ' + x.contrast + ' to 1' : 'no words on it').join(', ') + '.'); }
 // the watchdog in light mode: the skeleton crew (guides/departments.md). The whole department is on sabbatical except the sin counter,
 // who still watches the delivered file every frame: a skip or a flash is refused even here; the rest is reported for the maker to see.
 { const wd = (s, a) => spawnSync(node, [here(s), ...a], { encoding: 'utf8' });

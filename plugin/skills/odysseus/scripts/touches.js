@@ -16,7 +16,7 @@ const re = s => new RegExp('^(?:' + s + ')$', 'i');
 // from the files it was made from, so nothing rests on it and a change in it re-opens nothing.
 const RECORDS = [re('(?:.*/)?\\.[^/]*(?:/.*)?'), re('(?:watchdog|ghost|dailies|node_modules|tokens|loops)/.*'), re('project\\.json(?:\\.lock|\\..*\\.tmp)?|card\\.md|progress\\.html|README\\.md|loops\\.json|brain\\.json|greenlight\\.json|budget-log\\.csv|animatic\\.html'),
   re('.*\\.(?:mp4|mov|mkv|webm|wav|mp3|m4a|aac|flac|ogg|png|jpe?g|webp|md|txt|ass|srt|vtt)\\.(?:json|txt|jpg|png|srt|csv|(?:[\\w-]+\\.)+(?:json|txt|jpg|png|srt|csv))'), re('make/(?:hands|physics|real|face|ocr|colourmatch)\\.json'), re('(?:out|edit)/(?:qc\\.txt|qc[\\w-]*\\.(?:jpe?g|png)|.*-sheet\\.jpg)'),
-  re('departments/(?:watchdog|critic|ghost)\\.md'), re('evidence/(?:runs\\.jsonl|replay\\.html)'), re('(?:.*/)?(?:Thumbs\\.db|desktop\\.ini)')];
+  re('departments/(?:watchdog|critic|ghost)\\.md'), re('evidence/(?:runs\\.jsonl|replay\\.html)'), re('studio/.*'), re('(?:.*/)?(?:Thumbs\\.db|desktop\\.ini)')];
 
 // [the file or part of a file, the stages that rest on it]: who made it, and who read it. First match wins.
 // brief.md, script.txt and project.json hold many stages' work, so reviews.mjs hands them in by part (brief.md#look, script.txt#line:4).

@@ -7,7 +7,7 @@
 //      --signal svideo keeps brightness and colour on two wires (no rainbows, no crawl); --crt yes adds the tube's scan lines. Same seed, same tape.
 // node finish.mjs test
 import './oops.js'; // plain-English errors
-import { spawnSync, spawn } from 'child_process'; import { once } from 'events'; import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { show } from './rates.mjs';
+import { spawnSync, spawn } from 'child_process'; import { once } from 'events'; import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { show } from './rates.mjs'; import { level } from './levelonce.mjs';
 const a = args(process.argv.slice(2)), [src, out] = a._, here = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
 const P = here('../plans.json'), F = here('./finishes.json');
 // One pixel is a quarter of a carrier cycle (the classic "four samples per cycle"), so a frame about 720 wide is a real line of picture.
@@ -20,7 +20,7 @@ const r = a.style ? P.recipes[P.styles[a.style][0]] : { fps: 24, hold: 1, finish
 // clips from a video model come in smooth: step them down to the style's own rate first
 const on = show(r.fps / r.hold), step = on.fps / on.hold, base = a.keepmotion ? '' : `fps=${step},`;
 const vf = base + (F[r.finish] ? F[r.finish] + ',' : '') + `fps=${on.fps},format=yuv420p`;
-const cmd = ['-v', 'error', '-y', '-i', src, ...(a.audio ? ['-i', a.audio] : []), '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...(a.audio ? ['-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : ['-map', '0:a?']), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-movflags', '+faststart', out];
+const cmd = ['-v', 'error', '-y', '-i', src, ...(a.audio ? ['-i', a.audio] : []), '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...(a.audio ? ['-map', '1:a', ...level(a.audio), '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : ['-map', '0:a?']), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-movflags', '+faststart', out];
 const q = spawnSync('ffmpeg', cmd, { stdio: ['ignore', 'inherit', 'inherit'] }); if (q.error) throw q.error; if (q.status) process.exit(1);
 // the style's step, beside the film for steady.mjs, as film.mjs writes it. Kept as it was when the page keeps its own frame rate
 if (a.style) { let was = {}; for (const d of [src, out]) if (!was.style) try { was = JSON.parse(fs.readFileSync(path.join(path.dirname(d), 'rate.json'), 'utf8')) } catch { }

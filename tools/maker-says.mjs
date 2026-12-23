@@ -1,7 +1,8 @@
 // Tests only (not shipped in the plugin): writes what a host writes when the maker types, so the F8 gates can be tested end to end.
 // Give the reader and writer the same disposable account, without a production override.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto'; import { pathToFileURL } from 'node:url';
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-profile-')), tag = `ody-selftest-${process.pid}-${crypto.randomBytes(3).toString('hex')}`;
+const given = process.env.ODY_TEST_HOME || ''; // a test started by crew-test.mjs writes in its runner's disposable account
+const home = given || fs.mkdtempSync(path.join(os.tmpdir(), 'ody-profile-')), tag = `ody-selftest-${process.pid}-${crypto.randomBytes(3).toString('hex')}`;
 export const home_ = home, saidFile = path.join(home, '.odysseus', 'maker-said.json');
 export const dirs = { claude: path.join(home, '.claude', 'projects', tag), codex: path.join(home, '.codex', 'sessions', tag) };
 export function fixtureSkill(source, dest = path.join(home, 'odysseus')) {
@@ -45,4 +46,4 @@ export async function keptYes(scripts, d, k) {
   R.keep(d, { stage: k, inputs: R.resultRests(V, k), checks: R.checksFor(k), film: null, files: [], verdict: 'approved', clean: true, refused: [], toName: [], unchecked: [], covers: [], made: now, decided: now });
 }
 export const cleanup = () => { for (const d of Object.values(dirs)) fs.rmSync(d, { recursive: true, force: true }); };
-process.on('exit', () => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
+if (!given) process.on('exit', () => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }));

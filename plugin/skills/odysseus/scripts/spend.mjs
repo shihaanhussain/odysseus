@@ -54,11 +54,14 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].sl
 const str = k => (o[k] && o[k] !== true ? String(o[k]) : ''), num = k => +str(k).replace(/[,$£€]/g, '');
 const pj = d => path.join(path.resolve(d), 'project.json');
 export const totals = p => (p.spend || []).reduce((t, x) => ({ ...t, [x.unit]: (t[x.unit] || 0) + x.amount }), {});
+// the cap that holds: the maker's own, or the tighter limit Mentes (executive producer, project.json mentes.caps) set under it; Mentes never raises it
+export const capOf = (p, unit) => { const own = (p.caps || {})[unit], ep = (p.mentes?.caps || {})[unit]; return own === undefined || !(ep < own) ? own : ep; };
+const whose = (p, unit) => capOf(p, unit) < (p.caps || {})[unit] ? ` (the limit Mentes set; the maker's cap is ${p.caps[unit]})` : '';
 // the verdict for one more spend: [ok, sentence]
 export function verdict(p, amount, unit) {
-  const spent = totals(p)[unit] || 0, cap = (p.caps || {})[unit];
+  const spent = totals(p)[unit] || 0, cap = capOf(p, unit);
   if (cap === undefined) return [false, `No cap set for ${unit} on this project. Ask the maker for one (how many ${unit} at most) before spending.`];
-  return spent + amount > cap ? [false, `Over the cap: ${spent} ${unit} spent, this needs ${amount}, the cap is ${cap}. Do not spend. Ask the maker to raise the cap or choose a cheaper way.`]
+  return spent + amount > cap ? [false, `Over the cap: ${spent} ${unit} spent, this needs ${amount}, the cap is ${cap}${whose(p, unit)}. Do not spend. Ask the maker to raise the cap or choose a cheaper way.`]
     : [true, `OK: ${spent} ${unit} spent so far, this ${amount} brings it to ${spent + amount} of ${cap} (${cap - spent - amount} left). Log it after: --add.`];
 }
 
@@ -181,7 +184,7 @@ export function paidState(d) {
   const uses = R.filter(r => r.unlimited); if (uses.length) L.push(`unlimited for the maker: ${[...new Set(uses.map(r => r.tool))].join(', ')}, ${uses.length} use${uses.length === 1 ? '' : 's'} logged`);
   return [bad, L];
 }
-const question = (p, d, q) => { const spent = totals(p)[q.unit] || 0, cap = (p.caps || {})[q.unit], no = q.goOn ? rejects(p, d, q.tool, q.shot) : [], gone = q.goOn ? [] : (p.spend || []).filter(r => r.result === 'rejected');
+const question = (p, d, q) => { const spent = totals(p)[q.unit] || 0, cap = capOf(p, q.unit), no = q.goOn ? rejects(p, d, q.tool, q.shot) : [], gone = q.goOn ? [] : (p.spend || []).filter(r => r.result === 'rejected');
   return [`${q.shot}: may I pay for it with ${q.tool}?`,
     q.free.none ? `Free route: none exists for this, because ${q.free.none}.` : `Free try: ${q.free.tool}, ${q.free.file}. What was wrong with it: ${q.free.wrong}.`,
     `Price: ${q.price} ${q.unit} a try, at most ${q.tries} ${q.tries === 1 ? 'try' : 'tries'}, so ${most(q)} ${q.unit} at the most. Spent so far: ${spent}${cap !== undefined ? ` of ${cap}` : ''} ${q.unit}.`,
@@ -194,7 +197,10 @@ if (isMain) {
 if (pos[0] === 'test') {
   const ok = (c, t) => { if (!c) { console.error('FAIL ' + t); process.exit(1); } }, p = { caps: { credits: 300 }, spend: [{ amount: 140, unit: 'credits' }, { amount: 5, unit: 'dollars' }] };
   ok(verdict(p, 140, 'credits')[0] === true, 'under the cap'); ok(verdict(p, 200, 'credits')[0] === false, 'over the cap stops');
-  ok(verdict(p, 1, 'dollars')[0] === false, 'no cap for a unit stops'); ok(totals(p).credits === 140 && totals(p).dollars === 5, 'totals per unit');
+  ok(verdict(p, 1, 'dollars')[0] === false, 'no cap for a unit stops');
+  const ep = { caps: { credits: 10 }, mentes: { caps: { credits: 2 } }, spend: [] }; // Mentes, the executive producer, may set a tighter limit than the maker's cap: the lower one holds
+  ok(verdict(ep, 3, 'credits')[0] === false && /Mentes/.test(verdict(ep, 3, 'credits')[1]), 'the limit Mentes set stops a spend the maker\'s cap would allow'); ok(verdict(ep, 2, 'credits')[0] === true, 'a spend inside the limit Mentes set goes on');
+  ok(verdict({ ...ep, mentes: { caps: { credits: 50 } } }, 11, 'credits')[0] === false, 'Mentes never raises the maker\'s cap'); ok(totals(p).credits === 140 && totals(p).dollars === 5, 'totals per unit');
   ok(miss(4300, 8640).includes('+101%') && miss(4300, 4160) === '' && miss(0, 50) === '', 'a quote that missed by more than 20% is said');
   const rows = [{ tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 720p', unit: 'credits', amount: 4160 }, { tool: 'Magnific Seedance 2.5 1080p', unit: 'credits', amount: 8640 }, { tool: 'Kling 720p', unit: 'credits', amount: 140 }];
   const pr = prices(rows, 'seedance 720p'); ok(pr.length === 1 && pr[0][2] === 2 && pr[0][4] === 4160, 'past prices match every word asked');
@@ -351,7 +357,7 @@ if (str('add')) {
   const g = un ? (p.spend || []).findLastIndex(r => r.by === 'guard' && !r.shot && unlimitedTool(r.tool)?.name === un.name) : -1; // the guard already logged this use: its row is filled in, not doubled
   if (g >= 0) p.spend[g] = { ...p.spend[g], ...row }; else p.spend = [...(p.spend || []), row]; save();
   if (row.tool && g < 0) toLedger({ ...row, project: path.basename(path.resolve(d)) });
-  const t = totals(p)[unit], cap = (p.caps || {})[unit], m = miss(row.quoted, row.amount);
+  const t = totals(p)[unit], cap = capOf(p, unit), m = miss(row.quoted, row.amount);
   console.log(`Logged ${num('add')} ${unit}${tool ? ' on ' + tool : ''}. Total ${t}${cap !== undefined ? ` of ${cap} (${cap - t} left)` : ''} ${unit}.${cap !== undefined && t > cap ? ' OVER THE CAP: tell the maker now.' : ''}${pl ? ` (pilot "${pl.mode}": ${pl.spent} of ${pl.cap}${pl.spent > pl.cap ? ', OVER THE PILOT\'S CAP: tell the maker now' : ''})` : ''}${m ? '\n' + m : ''}`);
   if (row.noRecord) console.log(`NO RECORD: this was paid with no price check behind it (no free try, no yes). Tell the maker now. The make stage shows it, and the next call needs the record first: --free, --ask, --check.`);
   else if (row.failed) console.log('It failed and cost nothing, so it does not count as a try.');
@@ -367,7 +373,7 @@ if (str('failed')) {
   process.exit(0);
 }
 const T = totals(p);
-console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what || x.shot ? ': ' + (x.what || x.shot) : ''}${x.result ? ` (${x.result})` : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${(p.caps || {})[u] !== undefined ? ` of ${p.caps[u]} (${p.caps[u] - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);
+console.log((p.spend || []).length ? (p.spend.map(x => `${x.date}  ${x.amount} ${x.unit}  ${x.tool || ''}${x.what || x.shot ? ': ' + (x.what || x.shot) : ''}${x.result ? ` (${x.result})` : ''}`).join('\n') + '\n\n') + Object.entries(T).map(([u, t]) => `${u}: ${t} spent${capOf(p, u) !== undefined ? ` of ${capOf(p, u)}${whose(p, u)} (${capOf(p, u) - t} left)` : ', no cap set'}`).join('\n') : `Nothing spent yet.${Object.keys(p.caps || {}).length ? ' Caps: ' + Object.entries(p.caps).map(([u, c]) => `${c} ${u}`).join(', ') + '.' : ' No cap set.'}`);
 
 // ---- --audit: the chat log read after the fact. The guard (toolguard.mjs) asks before a paid call; this proves from the log what really happened,
 // with the guard's own idea of what a paid call is. (Reading the log for required steps: the idea in srpadmanabhuni/agentest, Apache-2.0; no code taken.)
