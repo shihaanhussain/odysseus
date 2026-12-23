@@ -548,11 +548,12 @@ function apollo(d) {
 const TUNE = /(^|[^a-z])(music|song|theme|score|track|bed|tune|jingle)([^a-z]|$)/i;
 // a sound that is no song by its own name or folder: a voice, an effect, room tone, a mix. Anything else may be a song under its title, and needs its row.
 const KNOWN = /\/(sfx|fx|foley|effects?|rooms?|ambien(ce|t)|voices?|vo|takes)\/|\/((voice|vo|narration|narrator|dialogue|sfx|fx|foley|effects?|room|ambien(ce|t)|atmos|mix|master|reference)(?=[._-]|\s*\d)|voice[ ._-]?over|room ?tone|sound ?effects?)[^/]*$/i;
-function thamyris(d) {
-  const isTune = f => TUNE.test(f.replace(/^music\//, 'music ')), files = ['sound', 'assets', 'music'].flatMap(s => walk(d, s, n => SOUND.test(n))).filter(f => !/\/(stems|mix|reference)\b|\/mix\./i.test(f) && (isTune(f) || !KNOWN.test(f))), rowsOf = assets(d), faults = [], done = [];
+async function thamyris(d) {
+  const { mixedFrom } = await import('./rights.mjs'), layer = mixedFrom(d), as = f => layer.get(f) || f; // a layer mix.mjs saved is read as the file it was made from
+  const isTune = f => TUNE.test(f.replace(/^music\//, 'music ')), files = ['sound', 'assets', 'music'].flatMap(s => walk(d, s, n => SOUND.test(n))).filter(f => !/\/(stems|mix|reference)\b|\/mix\./i.test(f) && (isTune(as(f)) || !KNOWN.test(as(f)))), rowsOf = assets(d), faults = [], done = [];
   if (!files.length) return { idle: 'no music file in sound/, assets/ or music/' };
-  for (const f of files) { const n = path.posix.basename(f), r = rowsOf.find(x => x.asset.toLowerCase().includes(n.toLowerCase()));
-    if (!r) faults.push(f + ' has no row on the rights sheet, so nobody can show it may be used. Add it to rights.md (Asset: ' + n + ', Kind: ' + (isTune(f) ? 'music' : 'music, or what it is') + ', where it is from, its licence, the proof' + (isTune(f) ? '' : '; made by the maker: Licence: my own') + '), or take it out.' + (isTune(f) ? '' : ' A sound effect may also say so in its name (sfx-...) or stand in sound/sfx/.'));
+  for (const f of files) { const n = path.posix.basename(as(f)), r = rowsOf.find(x => x.asset.toLowerCase().includes(n.toLowerCase()));
+    if (!r) faults.push(f + (layer.has(f) ? ' (made from ' + n + ')' : '') + ' has no row on the rights sheet, so nobody can show it may be used. Add it to rights.md (Asset: ' + n + ', Kind: ' + (isTune(f) ? 'music' : 'music, or what it is') + ', where it is from, its licence, the proof' + (isTune(f) ? '' : '; made by the maker: Licence: my own') + '), or take it out.' + (isTune(f) ? '' : ' A sound effect may also say so in its name (sfx-...) or stand in sound/sfx/.'));
     else if (!own(r) && (!r.source || !r.licence || r.source === '-' || r.licence === '-')) faults.push(f + ': its row in rights.md has no ' + (!r.source || r.source === '-' ? 'source' : 'licence') + '. Fill it from the page it came from.');
     else done.push({ file: f, licence: r.licence, credit: r.credit || '-' }); }
   return { faults, files, value: { music: done }, say: done.map(x => x.file + ' (' + x.licence + ')').join(', ') + ', each on the rights sheet. Not judged: whether the song fits the scene' };

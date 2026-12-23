@@ -31,6 +31,8 @@ import { chose } from './makersaid.mjs'; // did the maker really type it: yes or
 import { readSaid, writeSaid } from './makernotes.mjs'; // the maker's own file, which no assistant may write
 import { unclear } from './yeswords.mjs';
 import { sha } from './provenance.mjs';
+import { createHash } from 'node:crypto';
+const shaOf = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 import { peopleIn, readAnswer, WRITE } from './lora.mjs'; // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 import { ASK, describe, isOwn, licenceFaults, needsCredit, pickPolicy, savedRights, setRights } from './rightspolicy.mjs'; // the one place the choice is kept, and the one judge of a licence
 export { licenceFaults, OPEN_LICENCE } from './rightspolicy.mjs';
@@ -178,6 +180,13 @@ const MADE = /^(?:(?:pre)?mix(?:raw)?|mix\.before-[\d.]+|master|effects|room|mus
 // made here: its build record is beside it and is about this very file (a song put in its place is not), or the page or scene it was drawn from is
 const builtHere = f => { try { const r = JSON.parse(fs.readFileSync(f + '.build.json', 'utf8')); if (!r.sha || (r.bytes === fs.statSync(f).size && sha(f) === r.sha)) return true; } catch {} return ['.html', '.blend'].some(x => fs.existsSync(f.replace(/\.\w+$/, x))); };
 const slash = f => f.split(path.sep).join('/');
+// the layers mix.mjs saves beside a mix, by their exact bytes: each stands under the file it was made from (sound/mix-stems.json, "from"). A file
+// put in a layer's place has other bytes, so it stands under its own name
+export function mixedFrom(d) {
+  const home = path.join(d, 'sound'), out = new Map(); let j; try { j = JSON.parse(fs.readFileSync(path.join(home, 'mix-stems.json'), 'utf8')); } catch { return out; }
+  for (const x of Object.values(j || {})) { const f = x?.file && path.join(home, path.basename(x.file)); if (f && x.from && fs.existsSync(f) && shaOf(f) === x.sha256) out.set(slash(path.relative(d, f)), slash(path.resolve(home, x.from))); }
+  return out;
+}
 const assetRows = t => table(t, '| Asset').filter(r => r[0] && r[0] !== '-');
 // the row an item stands under: its own file name, a stock preview's name, or a folder row ("make/" or "stills/*.png" covers every file in it)
 const rowFor = (R, f) => { const n = slash(f).toLowerCase(), b = path.posix.basename(n), stem = b.replace(/\.\w+$/, '').replace(/-preview$/, '');
@@ -195,7 +204,8 @@ export function csvLicence(f, money = false) {
 const itemsIn = d => {
   const inside = ['assets', 'make', 'sound', 'music', 'footage', 'stills', 'photos'].flatMap(s => walk(path.join(d, s))).filter(f => MEDIA.test(f) && !(MADE.test(path.basename(f)) && /^sound(\/|$)/.test(slash(path.relative(d, path.dirname(f))))) && !builtHere(f));
   const fonts = walk(d).filter(f => FONT.test(f) && !/(^|\/)(node_modules|vendor|out)\//.test(slash(path.relative(d, f))));
-  return [...new Set([...inside, ...fonts])].map(f => ({ name: slash(path.relative(d, f)) }));
+  const layer = mixedFrom(d), of = f => { const n = slash(path.relative(d, f)), from = layer.get(n); return from ? (MADE.test(path.posix.basename(from)) ? '' : slash(path.relative(d, from)).replace(/^(\.\.\/)+(.*\/)?/, '')) : n; };
+  return [...new Set([...inside, ...fonts].map(of).filter(Boolean))].map(name => ({ name }));
 };
 // uses: files given on a command line (light.mjs --music, --still), wherever they are
 export function release(dir, { uses = [] } = {}) {
@@ -307,7 +317,7 @@ if (!isMain) { /* used by another script: only its functions */ } else if (o.cho
 } else if (o.scan) {
   const d = o.scan === true ? '.' : o.scan, sheet = path.join(d, 'rights.md'), t = fs.existsSync(sheet) ? fs.readFileSync(sheet, 'utf8').toLowerCase() : '';
   const fl = ['assets', 'make', 'sound'].flatMap(s => walk(path.join(d, s))).map(f => path.relative(d, f));
-  const R = assetRows(t), missing = fl.filter(f => !t.includes(path.basename(f).toLowerCase()) && !rowFor(R, f));
+  const layer = mixedFrom(d), R = assetRows(t), missing = fl.filter(f => { const n = layer.get(slash(f)) || f; return slash(f) !== 'sound/mix-stems.json' && !t.includes(path.basename(n).toLowerCase()) && !rowFor(R, n); });
   if (!fs.existsSync(sheet)) console.log(`No rights.md yet: rights.mjs --sheet ${path.join(d, 'rights.md')}`);
   console.log(missing.length ? `${missing.length} of ${fl.length} files are not on the rights sheet:\n${missing.map(f => '  ' + f).join('\n')}` : `All ${fl.length} files are on the rights sheet.`);
   process.exit(missing.length ? 2 : 0);

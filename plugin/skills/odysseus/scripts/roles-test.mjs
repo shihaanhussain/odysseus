@@ -181,6 +181,10 @@ await test('antigone: a name inside another name was never asked', async () => {
 const tone = lav('sine=f=300', '-t', '1'), wav = f => tone(f);
 await test('thamyris: a song under its own title needs its row', async () => {
   for (const f of ['sound/Blinding Lights.mp3', 'assets/midnight-city.wav', 'sound/lofi_final.mp3', 'sound/music/untitled 3.wav']) refused(await ask('thamyris', { [f]: wav }), new RegExp(path.basename(f).replaceAll('.', '\\.') + ' .*no row on the rights sheet'), f);
+  // the layers mix.mjs saves (sound/mix-stems.json) stand under the file they were made from: its row, never one of their own
+  { const print = d => createHash('sha256').update(fs.readFileSync(path.join(d, 'sound/music.wav'))).digest('hex'), layers = (rows, from, own = true) => { const d = folder({ 'sound/music.wav': wav, ...(rows ? { 'rights.md': RIGHTS(rows) } : {}) }); put(d, { 'sound/mix-stems.json': JSON.stringify({ music: { file: 'music.wav', sha256: own ? print(d) : 'f'.repeat(64), from } }) }); return ask('thamyris', {}, { d }); };
+    const row = ['Hit Song.mp3', 'music', 'https://example.org/1', 'CC0', 'saved', '-'];
+    passes(await layers(row, '../music/Hit Song.mp3'), 'a saved layer under its song\'s row'); refused(await layers(null, '../music/Hit Song.mp3'), /Hit Song\.mp3.*no row/, 'a layer of a song with no row'); refused(await layers(row, '../music/Hit Song.mp3', false), /music\.wav.*no row/, 'another file put in the layer\'s place'); }
   passes(await ask('thamyris', { 'sound/Blinding Lights.mp3': wav, 'rights.md': RIGHTS(['Blinding Lights.mp3', 'music', 'https://example.org/1', 'paid licence', 'saved', '-']) }));
   for (const f of ['sound/voice.wav', 'sound/voice_01.wav', 'sound/narration.wav', 'sound/sfx.wav', 'sound/sfx/door.wav', 'sound/foley-steps.wav', 'sound/room.wav', 'sound/ambience.wav', 'sound/reference.wav', 'sound/mix.wav', 'sound/stems/music.wav']) { const g = await ask('thamyris', { [f]: wav }); passes(g, f); assert.ok(g.idle, f); }
 });
