@@ -366,7 +366,7 @@
  "camera": [
   {
    "role": "cinematographer",
-   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.",
+   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat; every drone, orbit and 3D push has its moving rough (follow.mjs).",
    "light": true,
    "catches": "a move with no reason",
    "greats": "cinematographers",

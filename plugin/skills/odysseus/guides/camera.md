@@ -12,7 +12,7 @@ node scripts/camera.mjs --shot list             # signature shots (dolly zoom, b
 ```
 
 <!-- contents -->
-**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Signature shots · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
+**Contents:** No fly-throughs of repeated objects · The six decisions for every shot · Shot size · Angle and height · Lens · Moves · Plan a big move · Rigs: how the camera is held · Focus, shutter and speed · Composition · Coverage: making shots cut together · Vertical video (Shorts, Reels, TikTok) · Camera for AI video models · Camera in code films · Signature shots · Phones and cheap cameras · Keep shots consistent: the camera card · No slop with the camera · Check before you shoot or generate · Levels
 <!-- /contents -->
 
 ## No fly-throughs of repeated objects
@@ -127,6 +127,23 @@ The camera moves for a reason: someone moves, we discover something, or the feel
 - **Speed follows the feeling.** Slow for weight, fast only for energy. A move that is the same speed in every shot is a screensaver.
 - **Do not let moves fight across a cut.** A push followed by a pull, or a pan left followed by a pan right, jars. Cut from a move to a still, or keep the direction.
 - **Big moves are rare.** One orbit, one drone shot, one dolly zoom per video, at the moment that earns it. Each has a full recipe under "Signature shots" below.
+
+## Plan a big move
+
+A drone, an orbit, a 360 or a push through a 3D set is planned as a moving rough before anyone builds the shot, and the finished shot follows that same path. The fault this stops: an orbit in the plan that comes out as a slide over a still picture.
+
+```sh
+node scripts/blockout.mjs paths                       # orbit, push-in, pull-out, truck, pan, crane, drone, static
+node scripts/blockout.mjs example > <project>/camera/shot03.blockout.json   # the third SHOT line; edit it, add "why"
+node scripts/follow.mjs <project> --make              # draws every rough; Blender when it is here, plain boxes without it
+node scripts/follow.mjs <project>                     # after the shot is made: does it follow the plan
+```
+
+- **Real sizes, in metres,** and one line on why the camera moves. Leave the room out for a shot outdoors.
+- **Watch the rough** at full speed. Change the path there, where it costs seconds.
+- **Put the same path on the finished scene.** `camera-rig.py` keys it on the camera of a Blender scene and saves a new file; `camera-path.json` has the camera on every frame for three.js, Godot or Unreal (use Unreal only when it is already installed).
+- **The check reads the finished clip:** the way it moves, its speed, its timing, and whether near and far slide apart. It cannot read metres from a picture: for that, `camera-rig.py ... read` gives the scene's own camera, compared to 3 % of the distance. Save it as `camera/shot03/camera-final.json`: on a clear sky or a plain wall, where the picture gives too little to read, it proves the path instead.
+- The camera stage waits for the rough; the make and finish stages wait for a clip that follows it. A film where this does not fit: `follow.mjs <project> --off --because "why"` (one shot: `--shot 3`), and `--on` to bring it back.
 
 ## Rigs: how the camera is held
 

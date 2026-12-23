@@ -2,7 +2,10 @@
 // A watchdog for long jobs (renders, Blender, exports), and a tidy-up for programs left behind by earlier jobs.
 //   node scripts/watch.mjs --out <folder> [--idle 20] [--tries 3] [--done 720] [--min-free 5] -- <command> [args...]
 //       runs the command; if nothing new appears in <folder> for --idle minutes, it closes the job (and everything it started)
-//       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files.
+//       and runs it again, up to --tries times. --done N: the job is finished once the folder holds N files
+//       (a folder that already holds them is refused: old frames are not a new render. With fewer in it, a half-finished job carries on).
+//       Blender, Unreal, Godot and Resolve jobs (and any job with --card: a script that starts one of them) take turns: one render at a time
+//       on this PC, over every chat and project (queue.mjs; --now starts beside the others). Several renders: queue.mjs add, then queue.mjs run.
 //       It never starts on an edit list that fails framegate.mjs edl (--edl edit.json, or the project's edit/edit.json).
 //       It never starts with less than --min-free GB free on that drive. A restart runs the command again: it carries on from where it stopped only if the command skips work already done.
 //       Off unless asked: with ODYSSEUS_PING set to the maker's own address (an ntfy.sh topic, or any webhook that takes a POST)
@@ -16,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { onCard, takeTurn, full } from './queue.mjs'; // one render at a time on the graphics card
 import { spawnArgs } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 
 const argv = process.argv.slice(2), cut = argv.indexOf('--'), opts = cut < 0 ? argv : argv.slice(0, cut), cmd = cut < 0 ? [] : argv.slice(cut + 1), o = {}, pos = [];
@@ -31,6 +35,7 @@ function scan(d, depth = 3) { let last = 0, n = 0; if (!fs.existsSync(d)) return
 // free space on the drive the job writes to, in GB (the nearest folder that exists)
 export const freeGB = d => { d = path.resolve(d); while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize / 1073741824; } catch { return Infinity; } };
 export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, log = console.log }) {
+  const old = full(path.resolve(out), done); if (old) { log(`Not started: ${old}`); return 2; }
   for (let t = 1; t <= tries; t++) {
     const gb = freeGB(out); // a full drive fails a render halfway and can stall the whole machine: stop before it starts
     if (gb < minFree) { log(`Not started: only ${gb.toFixed(1)} GB free where it writes (${path.resolve(out)}); it needs ${minFree} GB. Free space first: move finished videos to another drive, or let archive.mjs list the heavy files to back up or delete, then run it again.`); return 2; }
@@ -121,8 +126,10 @@ const idle = +(o.idle && o.idle !== true ? o.idle : 20) * 60000;
   if (minutes === null && fg) { console.log(`Render refused: no one knows how long it will take. Time it first (node scripts/estimate.mjs ${fg} --frames N), or say it: --minutes N.`); process.exit(2); }
   if (minutes !== null && minutes > 30 && !o.ok) { console.log(`Render refused: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}, over 30. First a ten-frame test the maker has looked at, then tell them the time and ask; on their yes run this again with --ok.`); process.exit(2); }
   if (minutes !== null) console.log(`Expected: about ${minutes >= 90 ? (minutes / 60).toFixed(1) + ' hours' : Math.round(minutes) + ' minutes'}${o.ok ? ' (the maker said yes)' : ''}.`); }
+const endTurn = (o.card || onCard(cmd)) && !o.now ? await takeTurn(path.basename(path.resolve(String(o.out)))) : () => { }; // the wait is not counted as render time
 const pingTo = o.ping && o.ping !== true ? o.ping : process.env.ODYSSEUS_PING, began = Date.now(), name = path.basename(path.resolve(String(o.out)));
 const code = await watch(cmd, String(o.out), { idleMs: idle, tries: +(o.tries && o.tries !== true ? o.tries : 3), done: +(o.done && o.done !== true ? o.done : 0), minFree: +(o['min-free'] && o['min-free'] !== true ? o['min-free'] : 5), pollMs: Math.min(30000, Math.max(1000, idle / 4)) });
+endTurn();
 // the time it really took goes into the project, so the forecast (forecast.mjs) is compared with a measured number; failed tries count too
 if (code !== 2) { let d = path.resolve(String(o.out)); for (let i = 0; i < 5; i++) { const f = path.join(d, 'project.json'); if (fs.existsSync(f)) { try { const p = JSON.parse(fs.readFileSync(f, 'utf8')); p.renders = [...(p.renders || []), { minutes: +((Date.now() - began) / 60000).toFixed(3), out: name, date: new Date().toISOString().slice(0, 10), ...(code ? { failed: true } : {}) }]; fs.writeFileSync(f, JSON.stringify(p, null, 2) + '\n'); } catch (e) { console.log('(render time not logged: ' + e.message + ')'); } break; } const up = path.dirname(d); if (up === d) break; d = up; } }
 if (pingTo) await ping(pingTo, code === 0 ? `Render finished: ${name} (${took(Date.now() - began)}).` : code === 2 ? `Render not started: ${name}. Open the chat to see why.` : `Render stopped: ${name}, gave up after ${took(Date.now() - began)}. Open the chat to see why.`);
