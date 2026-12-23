@@ -2052,6 +2052,15 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   T('stock lines: every spoken line searched, an idea line marked draw it, a b-roll note wins, no candidate twice', () => ln.code === 0 && /## 1\. In 1950/.test(ln.out) && /search: "dover harbour boats"|search: "[^"]*harbour[^"]*"/.test(ln.out) && /no picture search: nothing on this line a camera could film/.test(ln.out) && /search: "lifeboat drill" \(from the line's own b-roll note\)/.test(ln.out) && /L1\.1 Harbour Town/.test(ln.out) && /L3\.1 Lifeboat Drill/.test(ln.out) && !/Act one/.test(ln.out));
   const tk = st('take', pl2, 'L3.1');
   T('stock lines: take L3.1 logs the pick beside its own line', () => tk.code === 0 && /The crew lowered the boats/.test(fs.readFileSync(path.join(pl2, 'stock', 'picks.md'), 'utf8')) && /lifeboat-drill[^\n]*\| Public domain \|/i.test(fs.readFileSync(path.join(pl2, 'rights.md'), 'utf8')));
+  // a headless browser leaves nothing in the temporary folder: Chrome unpacked its own add-ons there, up to 20 MB a run
+  { const lt = path.join(root, 'left'); fs.mkdirSync(lt); fs.writeFileSync(path.join(root, 'left.html'), '<canvas></canvas><script>window.film={seconds:1,draw(){}}</script>');
+    const js = how => `const { open, fileUrl } = await import(${JSON.stringify(pathToFileURL(S('browser.mjs')).href)}); const b = await open(fileUrl(${JSON.stringify(path.join(root, 'left.html'))}), 320, 180); await new Promise(r => setTimeout(r, 2500)); ${how}`;
+    const go = how => { const r = spawnSync(process.execPath, ['--input-type=module', '-e', js(how)], { encoding: 'utf8', env: { ...process.env, TEMP: lt, TMP: lt, TMPDIR: lt } }); return r.status + ':' + fs.readdirSync(lt).join(','); };
+    const a = go('await b.close()'), z = go('process.exit(0)');
+    T('browser: nothing is left in the temporary folder, closed properly or stopped half way', () => { if (a !== '0:' || z !== '0:') console.log('   left: ' + a + ' | ' + z); return a === '0:' && z === '0:'; });
+    fs.mkdirSync(path.join(lt, 'scoped_dir1_2')); fs.writeFileSync(path.join(lt, 'scoped_dir1_2', 'big.bin'), Buffer.alloc(3e6)); fs.mkdirSync(path.join(lt, 'mine'));
+    const lo = spawnSync(process.execPath, ['--input-type=module', '-e', `const { leftovers } = await import(${JSON.stringify(pathToFileURL(S('browser.mjs')).href)}); console.log(JSON.stringify(leftovers(${JSON.stringify(lt)})))`], { encoding: 'utf8' });
+    T('browser: old leftovers are counted and sized, and never deleted', () => { const o = JSON.parse(lo.stdout); return o.n === 1 && o.bytes === 3e6 && fs.existsSync(path.join(lt, 'scoped_dir1_2', 'big.bin')); }); }
   // effect checks, earshot foley, kits and layers (no network: a stand-in earshot and a stand-in kit)
   const sx = path.join(root, 'sfx'); fs.mkdirSync(path.join(sx, 'kit', 'sounds', 'impacts'), { recursive: true });
   const mk = (f, af, src = 'sine=f=120:d=1.2') => spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-af', af, path.join(sx, f)]);
