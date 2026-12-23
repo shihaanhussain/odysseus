@@ -3949,7 +3949,7 @@ fs.writeFileSync(process.argv[2], wav16(testVoice([[0.4, '_'], [0.09, 'm'], [0.2
   refuse('puppet: a size past 8192 a side is refused in one line', /^puppet: --size is at most 8192 on each side[^\n]*\n?$/, PU, 'make', '--who', 'moss', '--mouth', mouth, '--size', '99999x99999', '--out', p('x'));
 }
 { // dubbing on the maker's machine: voice, fit, join, cover, batch; a tone stands in for the voice model
-  const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
+  const T = (t, f) => { let ok = false, why = ''; try { ok = !!f() } catch (e) { why = e.message + ' | ' } if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t + (ok ? '' : ' (' + why + 'exit ' + q?.code + ': ' + String(q?.t).trim().slice(-500) + ')')) };
   const D = path.join(root, 'dub'), U = S('dub.mjs'), env = (cmd, more = {}) => ({ ...process.env, ODYSSEUS_VOICE_CMD: cmd ? JSON.stringify(cmd) : '', ...more }); fs.mkdirSync(D, { recursive: true });
   const go = (e, ...a) => { const q = spawnSync(process.execPath, [U, ...a], { cwd: D, encoding: 'utf8', timeout: 240000, env: e }); return { code: q.status, t: q.stdout + q.stderr } };
   fs.writeFileSync(path.join(D, 'say.mjs'), "import{spawnSync}from'node:child_process';import fs from'node:fs';const[,,t,o,ref]=process.argv,w=fs.readFileSync(t,'utf8').split(/\\s+/).length;fs.appendFileSync('said.log',w+' '+(ref||'')+'\\n');spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','sine=f=1200:d='+(w*0.3),'-af','adelay=400,apad=pad_dur=0.5',o])");
