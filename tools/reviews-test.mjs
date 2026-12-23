@@ -8,10 +8,12 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reviews test ')), skill = pat
 fs.cpSync(path.dirname(FROM), skill, { recursive: true });
 let bad = 0, n = 0; const T = (name, ok, r) => { n++; if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + name + (ok ? '' : '\n' + String(r && r.t !== undefined ? `exit ${r.s}\n${r.t}` : r ?? '').slice(-1800))); };
 const W = (d, f, t) => { const p = path.join(d, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); return p; }, J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+fs.copyFileSync(path.join(SC, 'provenance.mjs'), path.join(SC, 'provenance.real.mjs'));
 // stand-ins for the checks that need a real film: each writes its name down and passes
 const say = { 'framegate.mjs': 'Frame audit: 300 frames, 0 flags.\nEdit gate: pass', 'frames.mjs': '300 frames, 2 cuts, 0 flags', 'review.mjs': '1080x1920 30 fps 10.0 s\nblack parts: none\nstill for over 3 s: none' };
 for (const f of ['framegate', 'frames', 'review', 'cues', 'transcript', 'ocr', 'match', 'real', 'qc', 'pins', 'score', 'fit', 'sync', 'soundcheck', 'captime', 'pace', 'provenance', 'mixplan', 'sounddesign', 'tighten', 'coldread', 'taste', 'humanize', 'slopcheck', 'sources'].map(x => x + '.mjs'))
   fs.writeFileSync(path.join(SC, f), `import fs from 'node:fs'; fs.appendFileSync(${JSON.stringify(calls)}, ${JSON.stringify(f)} + ' ' + process.argv.slice(2).join(' ') + '\\n'); console.log(${JSON.stringify(say[f] || f + ': pass')});\n`);
+{ const p = path.join(SC, 'provenance.mjs'), [head, ...body] = fs.readFileSync(p, 'utf8').split('; '); fs.writeFileSync(p, head + "; import { fileURLToPath } from 'node:url'; export * from './provenance.real.mjs'; if (fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) { " + body.join('; ').trim() + ' }\n'); } // rights.mjs imports it: only its own run is stood in for
 fs.appendFileSync(path.join(SC, 'sources.mjs'), 'process.exit(1);\n'); // no internet: the sources cannot be opened
 const bin = path.join(tmp, 'fake bin'); fs.mkdirSync(bin); // a stand-in second model that writes down every call
 fs.writeFileSync(path.join(bin, 'fake.js'), `const a = process.argv, fs = require('fs'); fs.appendFileSync(${JSON.stringify(models)}, 'call\\n'); fs.writeFileSync(a[a.indexOf('-o') + 1], 'At 0:04 the door opens on the word and it lands.\\nSECOND VERDICT: agree\\n');`);
