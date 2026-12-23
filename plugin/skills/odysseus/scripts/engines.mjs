@@ -241,7 +241,7 @@ export function stageLines(stage, m = machine()) {
 
 // ---------- the render route for this machine ----------
 const ORDER = ['cycles', 'eevee', 'three-gpu', 'three'];
-const LABEL = { cycles: 'Blender Cycles', eevee: 'Blender Eevee', 'three-gpu': 'three.js on the graphics card (FILM_GPU=1)', three: 'three.js in software (render.mjs default)' };
+const LABEL = { cycles: 'Blender Cycles', eevee: 'Blender Eevee', 'three-gpu': 'three.js on the graphics card (FILM_GPU=1)', three: 'three.js in software (no graphics card)' };
 export function readBench(file = BENCH_FILE) { try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return null } }
 // seconds a frame at full HD, from a bench at a smaller size: assumes time grows with pixel count (close for Cycles and
 // software three.js; Eevee and three.js on the card grow less, so this is an upper bound for them)

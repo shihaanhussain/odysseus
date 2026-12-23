@@ -20,7 +20,7 @@ import './oops.js';
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { createHash } from 'crypto'; import { fileURLToPath, pathToFileURL } from 'url';
 import { args, sizes } from './browser.mjs'; import { look } from './looks.mjs'; import { say } from './ways.mjs'; import { BRAIN } from './brain-store.js';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
-import { wordTimes, wordSrt } from './wordtimes.mjs'; import { plan as shotPlan, pictures, LONG, SHOT } from './shotplan.mjs'; import { assemble, judge, captionStyle } from './assemble.mjs';
+import { wordTimes, wordSrt } from './wordtimes.mjs'; import { plan as shotPlan, pictures, LONG, SHOT } from './shotplan.mjs'; import { assemble, judge, steadyLines, captionStyle } from './assemble.mjs';
 import { release } from './rights.mjs'; // the project's one rights choice, and every item against it
 import { unmarked } from './planned.mjs'; import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
 import { spawnArgs, spawnArgsSync } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
@@ -135,15 +135,15 @@ fs.writeFileSync(path.join(dir, 'words.srt'), timed ? wordSrt(heard.words) : srt
 // 3. the film, as long as the voice
 const fl = ['--seconds', String(T)]; if (a.still) fl.push('--still', a.still);
 try { run(node, [here('film.mjs'), slug, dir, ...fl]) } catch (e) { if (a.still) throw e; console.log('No sample picture for this style here, so the scene is drawn in code.'); run(node, [here('film.mjs'), slug, dir, ...fl, '--draw', 'yes']) }
-run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]);
 
-// 4. captions burned in, then the voice under it
+// 4. the picture with its captions, encoded once, then the voice under it (the picture is copied, not encoded again)
 // Burning captions needs an ffmpeg built with libass (the subtitles filter); some builds, like Homebrew's, leave it out.
-const burner = ffmpegHas('subtitles');
-let capped = path.join(dir, 'captions.mp4');
-if (capNote === 'none') { capped = pic; capNote = 'none (--captions none)'; }
-else if (burner) run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape, '--video', pic]);
+const burner = ffmpegHas('subtitles'), subs = []; fs.rmSync(path.join(dir, 'captions.ass'), { force: true }); fs.rmSync(path.join(dir, 'live.json'), { force: true });
+if (capNote === 'none') capNote = 'none (--captions none)';
+else if (burner) { run(node, [here('captions.mjs'), path.join(dir, 'words.srt'), path.join(dir, 'captions'), '--style', capNote, '--shape', shape]); subs.push('--subs', path.join(dir, 'captions.ass')); }
 else { console.error(`REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). Nothing is shipped without the captions it promised. The timed words are in ${path.join(dir, 'words.srt')}; to make it with no captions on purpose, run again with --captions none.`); process.exit(2); }
+run(node, [here('render.mjs'), path.join(dir, 'film.html'), pic, '--fps', String(l.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape, ...subs]);
+const capped = pic;
 if (used === 'none') fs.copyFileSync(capped, out);
 else { const pad = `apad=whole_dur=${T}`; run('ffmpeg', ['-y', '-v', 'error', '-i', capped, '-i', vo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', pad + ',' + levelFilter(vo, { pre: pad }).af, '-t', String(T), out]); } // as long as the picture and at -14, in one pass
 }
@@ -158,7 +158,10 @@ fs.writeFileSync(path.join(dir, 'description.txt'), [cut(lines.slice(0, 2).join(
 let thumbNote = 'none';
 try {
   const frame = path.join(dir, 'frame.jpg');
-  run('ffmpeg', ['-y', '-v', 'error', '-ss', String(+(T * .4).toFixed(2)), '-i', pic, '-frames:v', '1', '-q:v', '2', frame], 1);
+  // a clean frame, drawn again without the captions; from the clip itself where every shot is a clip
+  const near = (made?.shots || []).filter(s => !/\.(mp4|mov|webm|mkv)$/i.test(s.file)).sort((p, q) => Math.abs(p.from + p.to - T * .8) - Math.abs(q.from + q.to - T * .8))[0], at = near ? (near.from <= T * .4 && near.to > T * .4 ? T * .4 : (near.from + near.to) / 2) : T * .4;
+  if (made && !near) run('ffmpeg', ['-y', '-v', 'error', '-ss', '0.5', '-i', made.shots[0].file, '-frames:v', '1', '-q:v', '2', frame], 1);
+  else run(node, [here('render.mjs'), path.join(dir, 'film.html'), frame, '--still', at.toFixed(2), '--shape', shape], 1);
   // the thumbnail says less than the title: its first clause, five words at most
   const w = (a.thumb || title.split(/[,;:?]|\s[-–—]\s/)[0]).replace(/[|*.]/g, '').trim().split(/\s+/).slice(0, 5), half = Math.ceil(w.length / 2);
   const tt = w.length > 3 ? w.slice(0, half).join(' ') + '|*' + w.slice(half).join(' ') + '*' : '*' + w.join(' ') + '*';
@@ -177,8 +180,10 @@ try {
   // the same on the film: a certain slide show is refused, every other finding is a warning; a look test is not a film
   if (!test && interest('film', out, '--script', scriptFile, ...(made ? ['--shots', path.join(dir, 'shots.json'), '--words', path.join(dir, 'words.json')] : [])) !== 0) { console.log(`REFUSED by the watchdog: see the line above. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
   // what is heard and read, measured: something under the voice, the voice clear of it, every caption on its word. A long film is refused on any of them.
-  if (made) { const J = judge(out, dir), bad = J.filter(x => !x[0]); for (const [k, t] of J) console.log(`${k === null ? 'NOT RUN' : k ? 'ok' : 'FAIL'}: ${t}`);
-    if (bad.length && T >= 60) { console.log(`REFUSED by the watchdog: ${bad.map(x => x[1]).join('; ')}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); } }
+  // At any length: a check that could not run, a camera that kicks and a motion that stutters are refused.
+  { const J = made ? judge(out, dir) : steadyLines(out, dir), bad = J.filter(x => !x[0]); for (const [k, t] of J) console.log(`${k === null ? 'NOT RUN' : k ? 'ok' : 'FAIL'}: ${t}`);
+    const no = T >= 60 ? bad : bad.filter(([k, t]) => k === null || /^The (camera's path|motion):/.test(t));
+    if (no.length) { console.log(`REFUSED by the watchdog: ${no.map(x => (x[0] === null ? 'a check could not run: ' : '') + x[1]).join('; ')}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); } }
   // a film made with a voice carries its sound track; only --voice none is silent on purpose
   if (used !== 'none' && !/audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout || '')) { console.log(`REFUSED by the watchdog: ${path.resolve(out)} has no sound track, but a voice was made (${used}). It is not to be sent.`); process.exit(2); } }
 console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}${made ? `, ${made.plan.shots.length} shots cut on the words, the sound mixed once` : ''}. Free: nothing was paid for or uploaded.`);

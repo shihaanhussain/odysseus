@@ -17,7 +17,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 import { say } from './ways.mjs';
-import { levelFilter } from './levelonce.mjs';
+import { levelFilter } from './levelonce.mjs'; import { stepOf } from './rates.mjs';
 import { unmarked } from './planned.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), node = process.execPath;
@@ -105,7 +105,7 @@ async function make(dir, a) {
   fs.copyFileSync(raw, fitted); // the same take, untouched: the file keeps its old name for the build record and "finish"
   // 2. the film from that voice: light.mjs, with a progress line every minute while it works
   s = Date.now(); const args = [path.join(HERE, 'light.mjs'), dir, '--style', a.style, '--vo', fitted, '--shape', shape, '--script', script, ...['still', 'music', 'captions', 'look-test'].flatMap(k => a[k] && a[k] !== true ? ['--' + k, a[k]] : []), ...(a.title ? ['--title', a.title] : []), ...(a.credit ? ['--credit', a.credit] : []), ...(a['stale-facts'] && a['stale-facts'] !== true ? ['--stale-facts', a['stale-facts']] : []), ...factsSeen];
-  const left = () => { const l = Math.round(P.minutes - (Date.now() - t0) / 60000); return l >= 1 ? `about ${l} min left` : 'taking longer than planned, still going' }, step = () => fs.existsSync(path.join(dir, 'video.mp4')) ? 'checking it frame by frame' : fs.existsSync(path.join(dir, 'captions.mp4')) ? 'putting the voice under it' : fs.existsSync(path.join(dir, 'picture.mp4')) && dur(path.join(dir, 'picture.mp4')) > 0 ? 'adding the captions' : 'drawing the picture';
+  const left = () => { const l = Math.round(P.minutes - (Date.now() - t0) / 60000); return l >= 1 ? `about ${l} min left` : 'taking longer than planned, still going' }, step = () => fs.existsSync(path.join(dir, 'video.mp4')) ? 'checking it frame by frame' : fs.existsSync(path.join(dir, 'picture.mp4')) && dur(path.join(dir, 'picture.mp4')) > 0 ? 'putting the voice under it' : (n => 'drawing the picture' + (n ? `, ${n} pieces done` : ''))(['picture.mp4.parts', 'parts'].map(p => path.join(dir, p)).filter(p => fs.existsSync(p)).flatMap(p => fs.readdirSync(p)).filter(f => /\.mp4$/.test(f)).length);
   console.log(`Making the film (${mins(P.minutes - (Date.now() - t0) / 60000)} left).`);
   const ch = spawn(node, args, { stdio: ['ignore', 'pipe', 'pipe'] }); let log = '';
   ch.stdout.on('data', d => { log += d }); ch.stderr.on('data', d => { log += d });
@@ -121,7 +121,7 @@ async function make(dir, a) {
   // one frame rate for the whole project: the first cut made records it (master.json), and every later cut is held to it
   const mj = path.join(base, 'master.json'), M = fs.existsSync(mj) ? JSON.parse(fs.readFileSync(mj, 'utf8')) : {};
   const rate = M.fps || Math.round((([x, y]) => x / (y || 1))(String(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout.trim() || '0').split('/').map(Number)));
-  const ho = handover(out, dir), mc = spawnSync(node, [path.join(HERE, 'master.mjs'), 'check', out, '--cut', short ? 'short' : 'long', '--fps', String(rate)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const own = await stepOf(dir), ho = handover(out, dir), mc = spawnSync(node, [path.join(HERE, 'master.mjs'), 'check', out, '--cut', short ? 'short' : 'long', '--fps', String(rate), own?.smooth ? '--step' : '--hold', String(own?.hold || 1)], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (!M.fps && mc.status === 0) fs.writeFileSync(mj, JSON.stringify({ fps: rate, rate: 48000, cuts: { [short ? 'short' : 'long']: path.relative(base, out) } }, null, 1) + '\n');
   else if (mc.status === 0) fs.writeFileSync(mj, JSON.stringify({ ...M, cuts: { ...(M.cuts || {}), [short ? 'short' : 'long']: path.relative(base, out) } }, null, 1) + '\n');
   lap('checks', s); times.total = +((Date.now() - t0) / 60000).toFixed(2); times.seconds = +got.toFixed(1); times.planned = +P.minutes.toFixed(1);

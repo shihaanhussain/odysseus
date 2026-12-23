@@ -296,9 +296,9 @@ function video(o, P, subject, { seconds = 30, shape = '16:9', director: D } = {}
     '', '## Steps',
     '1. Write the shot list above from the maker\'s raw material, with no [YOU: ...] left open, and show it to them.',
     '2. Make the key still or draw one finished frame. Compare it with the style page picture.',
-    ...(r.way === 'blender' ? ['3. Write the shot brief (guides/blender.md), build it in Blender, and render one 4K still at the hero moment. Fix it against the key still before showing it.', '4. Time one frame, then render the frames in the background under node scripts/watch.mjs (under three hours in all).', '5. ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 14 picture.mp4, then add the voice and music the user wants.', '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'] : [
+    ...(r.way === 'blender' ? ['3. Write the shot brief (guides/blender.md), build it in Blender, and render one 4K still at the hero moment. Fix it against the key still before showing it.', '4. Time one frame, then render the frames in the background under node scripts/watch.mjs (under three hours in all).', '5. ffmpeg -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 0 picture.mp4, then add the voice and music the user wants.', '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'] : [
       '3. ' + (r.way === 'code' ? 'Build film.html with scripts/kit.js. Every frame is a pure function of time.' : 'Animate each approved still (model), or build film.html that moves its cut layers (free). Join the shots in story order.'),
-      '4. node scripts/render.mjs film.html picture.mp4 --fps ' + r.fps + ' --hold ' + r.hold + ' --shape ' + shape,
+      '4. node scripts/render.mjs film.html picture.mp4 --fps ' + r.fps + ' --hold ' + r.hold + ' --shape ' + shape + ' --crf 0',
       '5. node scripts/sound.mjs film.html sound.wav   (add the voice and music the user wants)',
       '6. node scripts/finish.mjs picture.mp4 film.mp4 --style ' + o.slug + ' --audio sound.wav'
     ]),
