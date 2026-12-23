@@ -33,6 +33,7 @@ The full method for one filmed-looking shot, with the house rules, fixes, timing
 | Wiggle 2 (shteeve3d) | GPL | Secondary motion on bones: tails, ears, antennae, hair, a hanging sign. Bake it to keys before render |
 | Ucupaint | GPL | Layered texture painting inside Blender: dirt, wear, hand-painted marks on a prop |
 | QRemeshify | GPL (free on GitHub) | Clean quads from a messy or generated mesh, so it bends well when rigged. Keep it under 100k triangles |
+| AutoRemesher (huxingyi/autoremesher; a separate program, runs without its window) | MIT | Clean quads from a one-piece generated character, also when Blender's QuadriFlow stops with "cancelled" on a few broken edges. Tried December 2026 on a 30,000-triangle character: 99% quads in 34 s, never more than 1.5% of its height off. It makes about a third of the `--target-quads` you ask for, so ask for three times as many. Unwrap it and bake the old colours on (2 s), then look under the chin and collar, where the bake can catch the wrong layer. Not for machines built of many thin parts: a tuk-tuk lost its lights, handles and tyre tread. A knee bent to 85 degrees looked no better than the original, so skip this step when the model already bends well |
 | fSpy | GPL | Matching a Blender camera to a photo's perspective, to set a 3D object into a real picture |
 | NodeToPython | MIT | Turning a node setup that works into a Python script Claude can rebuild in any file |
 | Malt, Goo Engine | MIT, GPL | Anime and painterly render looks beyond Eevee's toon shading |

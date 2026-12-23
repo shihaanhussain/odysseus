@@ -73,6 +73,8 @@ Most need paid keys for the models behind them. State the price first (`spend.mj
 | TiElixir/blender-anything | MIT | A place filmed on a phone rebuilt in Blender at real size |
 | Prithvi-Web/cinematic-city-blender | MIT | A city flight built in code; read it for how it stays detailed |
 | maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns |
+| jpcy/xatlas | MIT | Unwrapping models inside your own C++ or Python program; in Blender its own Smart UV Project does the job |
+| zeux/meshoptimizer (gltfpack) | MIT | Smaller GLB files for a web page or a phone game; the page needs three.js's meshopt decoder for the `-c` files |
 | DLR-RM/BlenderProc | GPL-3.0 | Many photoreal pictures made by script, mostly for training models |
 
 ## Drawn, stick figure and code-made films
