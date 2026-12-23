@@ -1,6 +1,9 @@
 // node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still 3.5,8] [--parts <folder> [--chunk 5]]
 // --blur 8 [--shutter 180]: real motion blur. Each frame is drawn 8 times across the time the shutter is open (180 = half a frame, as a film camera)
 //   and the drawings are averaged, so fast moves smear the way a camera sees them. It costs 8 drawings a frame (estimate.mjs --blur 8 says how long).
+//   A page that sets window.film.sample = s => {...} is told before each of the drawings which one it is: s.k of s.n, s.px and s.py (part of a pixel,
+//   -0.5 to 0.5), s.lx and s.ly (a point on the lens, inside a circle of 1). Move the camera and the light by those and the average is true depth of
+//   field, soft shadows and smooth edges (guides/three-quality.md). --shutter 0 keeps time still, for the lens and light alone.
 // --crf 0: a picture that loses nothing (a big file), for finish.mjs to encode: the film is then encoded once, not twice
 // --subs captions.ass: the captions burned in as the frames are encoded, so the picture is encoded once, not once more for the captions
 // --parts renders in pieces of --chunk seconds and skips pieces already made: a restart (watch.mjs) carries on where it stopped. A film of
@@ -20,10 +23,12 @@ const a = args(process.argv.slice(2)), [page, out] = a._;
 // a saved film page can load three.js and models straight from the copy that made it: say so before that folder is gone
 if (page && fs.existsSync(page) && fs.statSync(page).isFile()) { const t = fs.readFileSync(page, 'utf8'); if (freshen(t, path.dirname(path.resolve(page))) !== t) console.error(`${path.basename(page)} loads parts from an older copy of Odysseus. The exact replacements: node "${path.join(SCRIPTS, 'skillpin.mjs').replace(/\\/g, '/')}" old "${path.dirname(path.resolve(page)).replace(/\\/g, '/')}"`); }
 if (!page || !out) { console.error('node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still seconds,seconds]'); process.exit(1) }
-const fps = +(a.fps || 24), hold = +(a.hold || 1), blur = Math.round(+(a.blur || 1)), shutter = +(a.shutter || 180), crf = +(a.crf ?? 16), [w, h] = sizes[a.shape || '16:9'] || a.shape.split('x').map(Number);
+const fps = +(a.fps || 24), hold = +(a.hold || 1), blur = Math.round(+(a.blur || 1)), shutter = +(a.shutter ?? 180), crf = +(a.crf ?? 16), [w, h] = sizes[a.shape || '16:9'] || a.shape.split('x').map(Number);
+// drawing k of n: a spot in the pixel and a spot on the lens, spread evenly and the same in every frame, so nothing shimmers
+const lens = (k, n) => { const part = v => v - Math.floor(v), a = k * 2.399963, r = Math.sqrt((k + .5) / n); return { k, n, px: +(part(.5 + k * .754878) - .5).toFixed(4), py: +(part(.5 + k * .56984) - .5).toFixed(4), lx: +(r * Math.cos(a)).toFixed(4), ly: +(r * Math.sin(a)).toFixed(4) } };
 if (!(blur >= 1 && blur <= 64)) { console.error('--blur is how many drawings make one frame: a whole number from 2 to 64 (8 is usual).'); process.exit(1) }
 if (!(crf >= 0 && crf <= 51)) { console.error('--crf is how hard the picture is squeezed: 16 (the usual) for a film to send, 0 for one that loses nothing and goes to finish.mjs next.'); process.exit(1) }
-if (!(shutter > 0 && shutter <= 360)) { console.error('--shutter is how long the shutter is open, in degrees of one frame: more than 0, at most 360 (180 is usual).'); process.exit(1) }
+if (!(shutter >= 0 && shutter <= 360)) { console.error('--shutter is how long the shutter is open, in degrees of one frame: 0 to 360 (180 is usual; 0 keeps time still, for a page with film.sample).'); process.exit(1) }
 if (blur > 1 && hold > 1) { console.error('--blur with --hold: a drawing held for several frames has no motion to blur. Use one or the other.'); process.exit(1) }
 if ('contrast' in a && a.contrast !== 'off') { console.error('--contrast takes only "off": the check of pale words runs by itself before a film renders.'); process.exit(1) }
 // Keep approval separate from capture. Compare decoded pixels, including the dimensions in the PAM header.
@@ -100,7 +105,7 @@ try {
         // film.smooth: the camera may move every frame while drawings are held (the page handles it)
         const g = hold > 1 && !smooth ? Math.floor(f / hold) * hold : f;
         if (blur > 1) for (let k = 0; k < blur; k++) { // the shutter opens at the frame's time and stays open shutter/360 of a frame
-          await b.run(`Promise.resolve(film.draw(${(f + k / blur * shutter / 360) / fps})).then(paint)`); buf = await b.frame();
+          await b.run(`window.film.sample&&film.sample(${JSON.stringify(lens(k, blur))}),Promise.resolve(film.draw(${(f + k / blur * shutter / 360) / fps})).then(paint)`); buf = await b.frame();
           if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
         else { if (g !== last) { await b.run(`Promise.resolve(film.draw(${g / fps})).then(paint)`); buf = await b.frame(); last = g }
         if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }

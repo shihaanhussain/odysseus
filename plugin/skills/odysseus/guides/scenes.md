@@ -33,6 +33,7 @@ Every scene page keeps one contract: `window.film = { seconds, ready, draw(t), p
 | Starlings, birds, fish, insects, crowds, particle life | `flock.mjs` | murmuration, 3d-life-sim |
 | A koi pond or any interactive three.js page filmed exactly | `scene.mjs` | koi-pond-garden |
 | An A380 at the gate, taking off or in cutaway | `airliner.mjs` | entity/pla.ne |
+| Letters or shapes that learn to move by trial and error, then race | `learn.mjs` | our own |
 | Creatures evolving in a tide pool | `tidepool.mjs` | V1999B/tidepool |
 | A medieval kingdom living out its history | `kingdom.mjs` | emollick/annals-kingdom |
 | A beating heart under a scanner | `heart.mjs` | carolinacherry/cardia-survey |

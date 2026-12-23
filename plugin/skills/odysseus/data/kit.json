@@ -2,6 +2,16 @@
   "about": "The kit: Odysseus's code-made scenes, one entry per tool or command. scripts/kit.mjs finds, runs and checks them; every flag in a command is checked against that script's own header (kit.mjs check). {out} is the folder kit.mjs make is given; {name=default} is an input with a default, {name} an input that must be given (kit.mjs make <id> --name <value>). Steps are joined with &&. Flags after -- are added to the last step.",
   "entries": [
     {
+      "id": "learn", "tool": "learn.mjs", "name": "Letters that teach themselves to move",
+      "makes": "soft letters or drawn shapes with muscles that try, fail and learn to hop, roll or crawl, with their real attempt numbers, then race each other to a line",
+      "words": ["learn to walk", "learning to walk", "teach themselves", "teaches itself", "learns to move", "letters racing", "letters race", "alphabet race", "race each other", "attempts", "soft body", "jelly letters", "trial and error"],
+      "command": "node scripts/learn.mjs make --word {word=RACE} --attempts 500 --shape 9:16 --seed 1 --out {out}",
+      "outputs": ["film"], "interactive": false, "params": false,
+      "source": "our own code; the idea of evolved movers is Karl Sims' (1994)",
+      "needs": ["nothing"],
+      "notes": "flat side view, not 3D; about half a minute to learn a short word. Give more --attempts when it says a letter learned nothing."
+    },
+    {
       "id": "planet", "tool": "planet.mjs", "name": "Procedural planet",
       "makes": "one planet turning under a fixed sun, an earth, desert, ice, lava, gas giant or moon, as a seamless loop",
       "words": ["planet", "planet spinning", "spinning planet", "rotating planet", "planet turning", "turning planet", "world turning", "alien world", "alien planet", "exoplanet", "gas giant", "jupiter like", "lava planet", "ice planet", "desert planet", "moon", "cratered moon", "globe spinning", "planet from space", "procedural planet", "new world", "earth from space"],

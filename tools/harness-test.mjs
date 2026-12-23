@@ -513,6 +513,13 @@ run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12'
   yes('motion blur: --blur 8 smears the block by about half a frame of travel (25 px), --shutter 360 by about a whole frame (50 px)', h.grey >= 20 && f.grey >= 1.6 * h.grey && Math.abs(h.to - h.from - 95) <= 8 && Math.abs(f.to - f.from - 111) <= 10, say);
   yes('motion blur: the smear trails forward from where the block is at the frame\'s time, never ahead of it', h.from >= 318 && f.from >= 318, say);
 }
+{ // film.sample: the page is told which drawing it is, and a still block spread over the lens blurs evenly with time standing still
+  const yes = (name, c, why = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', name, c ? '' : '\n' + why) };
+  fs.writeFileSync(path.join(root, 'lens.html'), `<!doctype html><body style="margin:0;background:#000"><canvas id=c width=640 height=360></canvas><script>const c=document.getElementById('c').getContext('2d');let S={lx:0};window.film={seconds:1,ready:Promise.resolve(),sample(s){S=s},draw(t){c.fillStyle='#000';c.fillRect(0,0,640,360);c.fillStyle='#fff';c.fillRect(200+t*600+S.lx*30,130,80,100)}}</script>`);
+  const q = spawnSync(process.execPath, [S('render.mjs'), 'lens.html', 'lens.mp4', '--fps', '12', '--shape', '640x360', '--blur', '16', '--shutter', '0'], { cwd: root, encoding: 'utf8', timeout: 240000 });
+  const f = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(root, 'lens.mp4'), '-vf', 'select=eq(n\\,0),format=gray', '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }).stdout || Buffer.alloc(0), line = [...f.subarray(180 * 640, 181 * 640)], lit = line.map((v, i) => v > 30 ? i : -1).filter(i => i >= 0), grey = line.filter(v => v > 40 && v < 215).length;
+  yes('lens: --shutter 0 with film.sample spreads a still block about evenly round where it stands', q.status === 0 && grey >= 60 && Math.abs((lit[0] + lit.at(-1)) / 2 - 239.5) <= 4 && lit.at(-1) - lit[0] >= 120, q.stderr + JSON.stringify([lit[0], lit.at(-1), grey]));
+}
 refuse('motion blur: --blur with --hold is refused in one line', /held for several frames/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '4', '--hold', '2');
 refuse('motion blur: a --blur that is not a whole number from 2 to 64 is refused', /whole number from 2 to 64/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '500');
 refuse('motion blur: a shutter over 360 degrees is refused', /at most 360/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '4', '--shutter', '720');
@@ -3153,7 +3160,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
   const ff = process.env.ODYSSEUS_FFMPEG || 'ffmpeg';
   run('clipfix: self-test', /ok/, S('clipfix.mjs'), 'test');
   run('textfit: self-test (pale words on every kind of background, cut-off words, two shapes)', /^ok\s*$/m, S('textfit.mjs'), 'test');
-  for (const t of ['tune', 'previs', 'focus', 'texture', 'glb', 'bpycheck', 'ocr', 'bodies', 'evidence', 'feed', 'fountain', 'savecheck', 'svgplay', 'textstory', 'niche', 'physics', 'sources', 'transcript']) run(`${t}: self-test`, /self-test: ok/, S(t + '.mjs'), 'test');
+  for (const t of ['tune', 'previs', 'focus', 'texture', 'glb', 'bpycheck', 'ocr', 'bodies', 'learn', 'evidence', 'feed', 'fountain', 'savecheck', 'svgplay', 'textstory', 'niche', 'physics', 'sources', 'transcript']) run(`${t}: self-test`, /self-test: ok/, S(t + '.mjs'), 'test');
   if (!spawnSync(ff, ['-version']).error) { // clipfix on a 2 s letterboxed clip with sound
     const CF = S('clipfix.mjs'), src = path.join(root, 'lb.mp4');
     spawnSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=25:d=2', '-f', 'lavfi', '-i', 'sine=f=440:d=2', '-vf', 'pad=320:240:0:30:black', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);
