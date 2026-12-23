@@ -7,6 +7,11 @@
 //                           [--melt 3] [--pop 3] [--out file.json]
 //       exit 2 on a pop-in over 4% of the frame; smaller unexplained changes and the worst stretching are pointed at with their times;
 //       exit 1 when OpenCV is not installed (prints the install command, installs nothing).
+//   node scripts/physics.mjs plan fall --height 3 [--thing ball|person|leaf|feather|paper|rain|snow|stone] [--world-g moon] [--fps 24]
+//   node scripts/physics.mjs plan throw --speed 8 --angle 45 [--height 1.5]   |  jump --height 0.5  |  swing --length 2  |  slide --speed 4 --friction 0.4
+//       before the shot is made: how long the move really takes, where the thing is on each frame, the moment it lands (for the sound),
+//       and one line for the prompt or the animator. A fall that takes twice this long reads as floating. Idea from CUTEPKQ/NEWTON (MIT)
+//   node scripts/physics.mjs test
 // What is physics depends on what is being made: a wavy wall is a fault in a photoreal clip and the style in a painted or morphing
 // one, a thing appearing on a cut is a cutout animation working. So the check judges only a world meant to behave like a camera's:
 // --world camera, or --project whose project.json pipeline is ai, talk, film or footage, or whose Look line says photoreal, live
@@ -20,6 +25,8 @@ import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
+if (pos[0] === 'test') { selfTest(); process.exit(0); }
+if (pos[0] === 'plan') { const r = plan(pos[1], o); if (r.error) { console.error(r.error); process.exit(1); } console.log(r.text.join('\n')); if (o.out && o.out !== true) { fs.writeFileSync(String(o.out), JSON.stringify({ kind: r.kind, seconds: r.seconds, fps: r.fps, frames: r.frames }, null, 1)); console.log('Wrote ' + o.out); } process.exit(0); }
 const [target] = pos; if (!target || !fs.existsSync(target)) { console.log('node scripts/physics.mjs clip.mp4|folder [--project folder] [--world camera|drawn] [--py python] [--fps 8] [--melt 3] [--pop 3]'); process.exit(1); }
 
 // does physics apply to this world?
@@ -116,3 +123,30 @@ const out = o.out && o.out !== true ? String(o.out) : (clips.length > 1 || fs.st
 fs.writeFileSync(out, JSON.stringify({ world, why, meltK, popK, clips: res, ran: new Date().toISOString() }, null, 1));
 console.log(`Physics: ${clips.length} clips judged as a camera's world (${why}), ${bad.length ? bad.length + ' refused' : 'no melt and no pop-in found'}; floating and fake contact stay on the dailies sheet. Written: ${out}`);
 process.exit(bad.length ? 2 : 0);
+
+// ---- the move worked out before it is made: metres and seconds, small steps, air where air matters
+function plan(kind, q) {
+  const G = { earth: 9.81, moon: 1.62, mars: 3.71 }, VT = { ball: 0, stone: 0, person: 55, rain: 7, snow: 1.2, paper: 2, leaf: 1.5, feather: .8 }, n = (k, d) => q[k] === undefined || q[k] === true ? d : +q[k], g = G[q['world-g'] || 'earth'] ?? +q['world-g'], fps = n('fps', 24), thing = String(q.thing || 'ball'), dt = 1 / 2400, frames = [], r2 = x => Math.round(x * 100) / 100, text = [];
+  if (!(g > 0) || !(fps > 0)) return { error: '--world-g is earth, moon, mars or a number; --fps is a number.' }; if (!(thing in VT)) return { error: '--thing is one of ' + Object.keys(VT).join(', ') + '.' };
+  const vt = q['world-g'] === 'moon' ? 0 : VT[thing], end = (seconds, say, line) => { text.push(...say, 'Say it: ' + line, 'By frame at ' + fps + ' fps: ' + frames.filter((_, i, a) => i % Math.max(1, Math.round(a.length / 8)) === 0 || i === a.length - 1).map(f => f.f + ': ' + f.say).join(', ')); return { kind, seconds: r2(seconds), fps, frames: frames.map(({ say, ...f }) => f), text } };
+  const go = (step, done) => { let t = 0, next = 0; for (let i = 0; i < 2400 * 120; i++) { if (t >= next / fps - 1e-9) { frames.push({ f: next, ...step.at(t) }); next++; } if (done(t)) return t; step.move(); t += dt; } return NaN; };
+  if (kind === 'fall' || kind === 'throw' || kind === 'jump') {
+    const up = kind === 'jump' ? Math.sqrt(2 * g * n('height', .5)) : 0, a = n('angle', 45) * Math.PI / 180, v0 = n('speed', 8), h0 = kind === 'jump' ? 0 : n('height', kind === 'fall' ? 2 : 1.5); let x = 0, y = h0, vx = kind === 'throw' ? v0 * Math.cos(a) : 0, vy = kind === 'throw' ? v0 * Math.sin(a) : up, top = y, tTop = 0, now = 0;
+    if (!(h0 > 0 || up > 0)) return { error: 'Give --height in metres, more than 0.' };
+    const T = go({ at: () => ({ x: r2(x), y: r2(Math.max(0, y)), say: (kind === 'throw' ? r2(x) + ' m along, ' : '') + r2(Math.max(0, y)) + ' m up' }), move: () => { const s = Math.hypot(vx, vy), k = vt ? g * s / (vt * vt) : 0; vx -= vx * k * dt; vy -= (g + vy * k) * dt; x += vx * dt; y += vy * dt; now += dt; if (y > top) { top = y; tTop = now; } } }, t => t > 0 && y <= 0), hit = Math.hypot(vx, vy);
+    if (kind === 'fall') { const half = frames.find(f => f.y <= h0 / 2); return end(T, ['A ' + thing + ' falling ' + h0 + ' m lands after ' + r2(T) + ' s (frame ' + Math.round(T * fps) + ') at ' + r2(hit) + ' m a second. The sound goes there.', vt && vt < 10 ? 'Air holds it: it drifts down at a steady ' + vt + ' m a second, so it sways; it never speeds up like a stone.' : 'The top half takes ' + r2(half ? half.f / fps : T * .71) + ' s and the bottom half only ' + r2(T - (half ? half.f / fps : T * .71)) + ' s: it must speed up on screen.', 'Over ' + r2(T * 1.6) + ' s reads as floating; for slow motion, slow everything in the shot.'], 'the ' + thing + ' drops ' + h0 + ' m, slow at first and fastest at the ground, landing after ' + r2(T) + ' seconds'); }
+    if (kind === 'jump') return end(T, ['A ' + n('height', .5) + ' m jump: ' + r2(T) + ' s in the air (frame ' + Math.round(T * fps) + '), top at ' + r2(tTop) + ' s. He hangs near the top: half the time is in the top quarter of the height.', 'Before it: knees bend for about 0.25 s. After it: knees give for about 0.2 s. A jump with neither looks pulled by a string.'], 'she bends her knees, jumps ' + n('height', .5) + ' m, is off the ground for ' + r2(T) + ' seconds and lands with her knees giving');
+    return end(T, ['Thrown at ' + v0 + ' m a second, ' + n('angle', 45) + ' degrees: lands ' + r2(x) + ' m away after ' + r2(T) + ' s (frame ' + Math.round(T * fps) + '); highest point ' + r2(top) + ' m at ' + r2(tTop) + ' s.'], 'the ' + thing + ' flies in one arc, highest after ' + r2(tTop) + ' seconds, and lands ' + r2(x) + ' m away after ' + r2(T) + ' seconds');
+  }
+  if (kind === 'swing') { const L = n('length', 2), T = 2 * Math.PI * Math.sqrt(L / g) * (1 + (n('angle', 30) * Math.PI / 180) ** 2 / 16); if (!(L > 0)) return { error: 'Give --length in metres, more than 0.' }; for (let f = 0; f <= T * fps; f++) { const a = n('angle', 30) * Math.cos(2 * Math.PI * f / fps / T); frames.push({ f, a: r2(a), say: Math.round(a) + ' degrees' }); } return end(T, ['On a ' + L + ' m rope, there and back takes ' + r2(T) + ' s, whoever sits on it: fastest at the bottom, still for an instant at each end.'], 'it swings there and back in ' + r2(T) + ' seconds, fastest at the bottom, stopping for an instant at each end'); }
+  if (kind === 'slide') { const v = n('speed', 4), m = n('friction', .4); if (!(v > 0 && m > 0)) return { error: 'Give --speed in metres a second and --friction (ice 0.05, wood 0.4, rubber 0.8).' }; const T = v / (m * g), at = t => v * t - m * g * t * t / 2; for (let f = 0; f <= T * fps; f++) frames.push({ f, x: r2(at(f / fps)), say: r2(at(f / fps)) + ' m' }); return end(T, ['Pushed at ' + v + ' m a second it slides ' + r2(at(T)) + ' m and stops after ' + r2(T) + ' s: it slows evenly from the first frame, three quarters of the way in the first half of the time.'], 'it slides ' + r2(at(T)) + ' m, slowing evenly, and stops after ' + r2(T) + ' seconds'); }
+  return { error: 'plan what? fall, throw, jump, swing or slide. See the top of scripts/physics.mjs.' };
+}
+function selfTest() {
+  let bad = 0; const T = (ok, n, got) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '\n     ' + JSON.stringify(got).slice(0, 300))); }, near = (a, b, e = .02) => Math.abs(a - b) <= e;
+  T(near(plan('fall', { height: 5 }).seconds, 1.01), 'a 5 m fall takes 1.01 s', plan('fall', { height: 5 }).seconds); T(near(plan('fall', { height: 5, 'world-g': 'moon' }).seconds, 2.48), 'on the moon 2.48 s', plan('fall', { height: 5, 'world-g': 'moon' }).seconds);
+  T(near(plan('fall', { height: 2, thing: 'feather' }).seconds, 2.55, .1), 'a feather drifts for about 2.5 s', plan('fall', { height: 2, thing: 'feather' }).seconds); T(near(plan('jump', { height: .5 }).seconds, .64), 'a half-metre jump is 0.64 s in the air', plan('jump', { height: .5 }).seconds);
+  const t = plan('throw', { speed: 10, angle: 45, height: .001 }); T(near(t.frames.at(-1).x, 10.19, .5) && near(t.seconds, 1.44), 'a throw at 10 m a second lands 10.2 m away', t.frames.at(-1)); T(near(plan('swing', { length: 1, angle: 5 }).seconds, 2.01), 'a 1 m rope swings in 2 s', 0); T(near(plan('slide', { speed: 4, friction: .4 }).frames.at(-1).x, 2.04), 'a push at 4 m a second slides 2 m on wood', 0);
+  const f = plan('fall', { height: 5, fps: 24 }).frames; T(f.length === 25 && f.every((x, i) => !i || x.y <= f[i - 1].y) && f[1].y - f[2].y < f[20].y - f[21].y, 'frame by frame it speeds up', f.length); T(/fall, throw/.test(plan('melt', {}).error) && /--height/.test(plan('fall', { height: 0 }).error), 'planted faults: an unknown move and no height are refused in words', 0);
+  if (bad) { console.log('physics self-test: ' + bad + ' failed'); process.exit(1); } console.log('physics self-test: ok');
+}

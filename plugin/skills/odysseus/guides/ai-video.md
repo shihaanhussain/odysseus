@@ -10,7 +10,7 @@ node scripts/blockout.mjs shot01.blockout.json            # grey-box camera move
 ```
 
 <!-- contents -->
-**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · Levels
+**Contents:** When to use a video model · Still first, then motion · Writing the motion prompt · Keeping characters consistent · Camera reference: a 3D move the model copies · Several pictures in one clip (a batch of shots) · Game cutscene clips · What models do badly · Credits · Fixing a shot · Several references: one job each · Editing a still before you animate it · Words, sizes and finishing order in pictures · Joining shots · Sound · Rules and disclosure · No slop with video models · Check before the edit · Stage gates for realistic AI video · A wall of takes · Levels · Prompt pools to learn from
 <!-- /contents -->
 
 ## When to use a video model
@@ -176,7 +176,7 @@ From scenario-labs/skills (MIT).
 - **Default lengths when the brief gives none:** an opening 10 s, a cutscene 12 s, a special-move clip 6 s.
 - **Check the model's limits before writing the shot.** MiniMax H3: 4 to 15 s; at most 9 reference pictures, 3 videos, 3 sound clips and 12 files in all, each video or sound clip 2 to 15 s. MiniMax Hailuo 2.3 through its API: 6 or 10 s at 768P, 6 s at 1080P, and no seed (a seed is accepted and ignored, so a retake is never the same). Local video models want both sides in multiples of 32 (864 × 480 at 24 fps is a common default).
 - **Tie each reference picture to a time:** "picture 1 is the frame at 0.00 s; picture 2 is the frame at 4.50 s", so the model treats them as keyframes, not loose mood.
-- **Cloud models cost per clip.** Quote first with `spend.mjs --check` and log with `--add`; free routes (a code or Blender camera, `guides/camera.md`) come first.
+- **Cloud models cost per clip.** Quote first with `spend.mjs --check` and log with `--add`; afterwards `spend.mjs --audit <chat log .jsonl>` lists every paid call that had no price check before it (exit 2); free routes (a code or Blender camera, `guides/camera.md`) come first.
 
 From GameFactory-3A (Apache-2.0), in our own words.
 
@@ -228,6 +228,7 @@ Review every take, never just the first. After the 4 fps sheet, crop close-ups w
 - **Wrong from the first frame:** fix the start still, not the motion prompt.
 - **Good start, bad end:** trim; most clips have two good seconds.
 - **One bad moment:** cut away to a reaction or detail and back.
+- **One bad second, or one bad patch, in a clip that is otherwise right:** pay for that second again, not for the clip. `node scripts/clipfix.mjs span clip.mp4 --from 2.1 --to 3.4 [--box x,y,w,h]` cuts the piece out with the good frame on each side of it: those are the start and end pictures for the new take. `node scripts/clipfix.mjs mend clip-patch new-take.mp4` fits its length, size and colour, puts it in that place, keeps every other frame and the sound, and refuses a join that jumps. Draw a box with good picture all round the fault. (Idea from fixslop; written fresh.)
 - **Small flaws:** mask and patch in the edit, or cover with a caption only if the caption belongs there.
 - **Still wrong after three tries:** change the shot (a wider size, a different angle, a still with a camera move).
 
@@ -246,6 +247,8 @@ node scripts/facefix.mjs shots/03.mp4 --report shots/03.mp4.face.json --ref cast
 - **If the gate still fails** after repair, redo the shot from its still. Under the reel gates, a still that fails the face gate is always redone, never repaired.
 
 Built from: [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) (MIT), crop, restore and blend back; [wildminder/ComfyUI-KEEP](https://github.com/wildminder/ComfyUI-KEEP) (Apache-2.0), restore without flicker across a clip; [cosmicrealm/ComfyUI-Flux-FaceIR](https://github.com/cosmicrealm/ComfyUI-Flux-FaceIR) (Apache-2.0), still repair; [Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs](https://github.com/Pixelailabs/ComfyUI-H3-FaceFix-PixelAILabs) (MIT); ideas only: [luxdelux7/ComfyUI-Forbidden-Vision](https://github.com/luxdelux7/ComfyUI-Forbidden-Vision) (AGPL-3.0), [Merserk/ComfyUI-Ultimate-Face-Fix](https://github.com/Merserk/ComfyUI-Ultimate-Face-Fix) (AGPL-3.0), [Gourieff/ComfyUI-ReActor](https://github.com/Gourieff/ComfyUI-ReActor) (GPL-3.0; only ever to put a character's own approved face back).
+
+**Work the move out before you prompt it.** `node scripts/physics.mjs plan fall --height 3 --thing person` (or throw, jump, swing, slide) gives how long it really takes, where the thing is on each frame, the frame it lands on for the sound, and one line for the prompt. A 3 m fall is 0.78 seconds; a clip that takes 2 reads as floating however good the picture is.
 
 ## Several references: one job each
 
@@ -419,6 +422,12 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 - No hype words in prompts. When in doubt about a frame, cut it.
 - The price is stated before every spend.
 
+## A wall of takes
+
+Ten takes of one shot are picked by watching them move, not from stills: a wobble, a pop or a drifting face hides between the frames of a sheet. `node scripts/dailies.mjs wall make/shot04 --out wall.mp4` plays every take at once in numbered cells (a short take plays again); say the numbers to keep. Over 24 takes it writes wall-1.mp4, wall-2.mp4. The takes that survive still go through `dailies.mjs` and the frame audit.
+
+Idea: [Cerzi/videoswarm](https://github.com/Cerzi/videoswarm) (GPL-3.0: the idea only).
+
 ## Levels
 
 **First video.** Use the model for two or three shots only, each from an approved still, one move and one action each. Everything else filmed or drawn in code.
@@ -428,3 +437,7 @@ Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces
 **Pro.** Reference sheets per character, shot lists that hide what drifts, end-frame to start-frame continuity, a measured record of tries and credits per kind of shot, and AI shots that sit unnoticed between filmed and drawn ones.
 
 For AI clips that must land on the narration word by word, see "Flat-ink 2D world, 3D camera" in `guides/style-kits.md`: pinned keyframes every 0.7 s, at most 9 pictures a take, and retiming each pin onto its word.
+
+## Prompt pools to learn from
+
+Collections of prompts that other makers ran, with the result shown. Read them for the shape a model answers to (order of camera, subject, motion; length), then write the prompt for this shot; `make.mjs --lint` still has to pass. Never paste one whole: the result would be someone else's shot. awesome-seedance (github.com/LearnPrompt/awesome-seedance, MIT), muse-video-prompts (github.com/apimodels/muse-video-prompts, CC-BY-4.0: credit the author if a prompt is reused), lanshu-awesome-ai-video-kit (github.com/cclank/lanshu-awesome-ai-video-kit, MIT; per-model prompt shapes, mostly in Chinese).

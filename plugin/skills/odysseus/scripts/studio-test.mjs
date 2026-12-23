@@ -39,7 +39,7 @@ async function renderedLens(dir, drawn, rejection) {
     if(!drawn)assert(await run("data.progress.stages.some(s=>s.k==='light'&&s.stop)"));
     await run("$('waiting').click()");
     const openPicker=async()=>{
-      const deadline=Date.now()+3000;
+      const deadline=Date.now()+15000;
       let previous;
       do {
         const point=await run(`(()=>{
@@ -52,13 +52,18 @@ async function renderedLens(dir, drawn, rejection) {
         if(point && point.x===previous?.x && point.y===previous.y){
           for(const type of ['mousePressed','mouseReleased'])
             await page.send('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
-          assert(await run("!!document.querySelector('#modal .lensDial')"),'pointer opens the waiting picture picker');
-          return;
+          let open=false;
+          for(let i=0;i<20 && !(open=await run("!!document.querySelector('#modal .lensDial')"));i++)await delay(50);
+          if(open)return;
+          // a slow machine can still be scrolling: aim again only when the button moved away from the click, never when a fair click did nothing
+          assert(await run(`(()=>{const b=document.querySelector('.print:has(.response) .lensLine')?.getBoundingClientRect();
+            return !b || Math.round(b.x+b.width/2)!==${point.x} || Math.round(b.y+b.height/2)!==${point.y}})()`),'pointer opens the waiting picture picker');
+          previous=undefined; continue;
         }
         previous=point;
         await delay(50);
       }while(Date.now()<deadline);
-      assert.fail('waiting shortcut did not bring the picture lens button into reach within 3 seconds');
+      assert.fail('waiting shortcut did not bring the picture lens button into reach within 15 seconds');
     };
     assert(await run(`[...document.querySelectorAll('.print .attribution')].some(e=>
       e.getClientRects().length && e.innerText.includes('Zeus · The code-drawn people looked bad.') &&
@@ -151,6 +156,8 @@ export async function test() {
   const script = name => fileURLToPath(new URL('./'+name+'.mjs',import.meta.url));
   const old = process.env.ODYSSEUS_BRAIN;
   process.env.ODYSSEUS_BRAIN = brain;
+  // the test's own project is no part of the chat that runs it: no start mark from that chat's log is written into it
+  const chat = ['CLAUDE_CODE_SESSION_ID','CODEX_THREAD_ID'].map(k=>[k,process.env[k]]); for(const [k] of chat)delete process.env[k];
   const run = (name,...args) => spawnSync(process.execPath,[script(name),...args],{ encoding:'utf8' });
   const ok = s=>console.log('ok   '+s);
   try {
@@ -541,6 +548,7 @@ export async function test() {
     console.log('studio self-test: ok');
   } finally {
     if(old===undefined)delete process.env.ODYSSEUS_BRAIN;else process.env.ODYSSEUS_BRAIN=old;
+    for(const [k,v] of chat)if(v!==undefined)process.env[k]=v;
     fs.rmSync(tmp,{recursive:true,force:true,maxRetries:4});
   }
 }

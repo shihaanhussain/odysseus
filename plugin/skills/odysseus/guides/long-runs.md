@@ -22,6 +22,9 @@ Chats are told apart by `--holder`, then `ODYSSEUS_HOLDER`, then the chat's sess
 node scripts/guard.mjs lease list <project>
 node scripts/guard.mjs lease take <project> <name> [--ttl 2h] [--holder <id>]
 node scripts/guard.mjs lease release <project> <name> [--force]   # --force only when the holder is surely gone
+node scripts/guard.mjs split <project> make --items "shot01,shot02,..." --lanes 3 [--needs "shot05:shot04"]   # one stage shared out: a lease and a folder per lane
+node scripts/guard.mjs lanes <project> make     # who holds each lane, what is handed in, what is left
+node scripts/guard.mjs join <project> make      # refuses while a lane is held, a thing is missing or a file would be written over; then copies, deletes nothing
 ```
 
 `--force` on a brief takes a live lease over; it is logged like any takeover. Use it only when the other chat is closed.
@@ -54,4 +57,16 @@ Every `agents.mjs go` rewrites `<project>/card.md`, and every loop run, report, 
 - **Waiting on:** the maker for what, or nothing.
 - **Lease:** who holds what until when, read live each time the card is shown.
 
+**A safe moment to compact.** Right after a maker stop is approved, the stage, its gate and the next command are in the files, so the chat can be compacted or a fresh one started with nothing lost: `recap.mjs` puts the card back by itself when the chat starts again. In the middle of a stage is the wrong moment: what was tried and refused lives only in the chat. Idea from compact-adviser (kunchenguid, MIT).
+
 `wake.mjs` prints each project's card before its next step, and the card of any loop that waits on the agent or the maker. `agents.mjs brief` prints the card above the task. `guard.mjs card <folder> [--loop <name>]` shows one. A fresh chat reads the card and goes on; it does not need the old chat.
+
+## Points to go back to
+
+Every hand-in and every "send it back" keeps the project as it was: its text, plans and boards whole, its pictures, sounds and clips by fingerprint (`scripts/snap.mjs`, in `.snaps/`).
+
+    node scripts/snap.mjs list <project>
+    node scripts/snap.mjs diff <project> 3
+    node scripts/snap.mjs branch <project> 3 <new folder>
+
+**diff** says what is new, changed and gone since that point, and for the script which lines were taken out and put in: read it out with any new version, so nothing the maker approved disappears without a word. **branch** opens the project as it was at that point in a new folder, to try another way from there; the project itself is never rolled back. A clip that is no longer there is named. `ODYSSEUS_SNAPS=off` turns it off.

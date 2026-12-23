@@ -2,6 +2,10 @@
 // Publishing checklists and a package check. See guides/publishing.md.
 //   node scripts/publish.mjs --plan [--for youtube,shorts,reels,tiktok,facebook]   also douyin, xiaohongshu, bilibili, kuaishou, channels (WeChat)
 //   node scripts/publish.mjs --check package.txt [--for youtube]
+//   node scripts/publish.mjs --links https://their-site.com/page --name "molasses flood" [--for youtube,shorts,tiktok]
+//        one link per platform and place, tagged so the maker's own site statistics (stats.mjs ga4) say which post sent the visitor.
+//        No short-link service and no account: the tags are plain text in the link. For a short address, github.com/oddbit/shrtnr (Apache-2.0)
+//        runs on the maker's own free Cloudflare account and counts clicks. Only what the maker's site already collects is used.
 // package.txt holds TITLE:, DESCRIPTION:, CAPTION:, TAGS: and HASHTAGS: blocks; each runs until the next one.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
@@ -37,6 +41,14 @@ const P = {
 const forList = (opt('for') && opt('for') !== true ? opt('for') : 'youtube,shorts,reels,tiktok,facebook').split(',').map(s => s.trim()).filter(Boolean);
 for (const k of forList) if (!P[k]) { console.error(`No platform "${k}". Use: ${Object.keys(P).join(', ')}`); process.exit(1); }
 
+if (opt('links')) {
+  let u; try { u = new URL(String(opt('links'))); if (!/^https?:$/.test(u.protocol)) throw 0 } catch { console.error('Use: publish.mjs --links https://their-site.com/page --name "the video"'); process.exit(1); }
+  const slug = String(opt('name') && opt('name') !== true ? opt('name') : '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); if (!slug) { console.error('Name the video: --name "molasses flood". It is what the statistics will show.'); process.exit(1); }
+  if ([...u.searchParams.keys()].some(k => /^utm_/.test(k))) { console.error('That link is tagged already; give the plain one, or two posts are counted as one.'); process.exit(1); }
+  const PLACE = { youtube: ['description', 'pinned-comment', 'community'], shorts: [], reels: ['bio', 'story'], tiktok: ['bio'], facebook: ['post'] }; console.log('One link per place; paste each only there:\n');
+  for (const k of forList) for (const w of PLACE[k] || ['post']) { const x = new URL(u); x.searchParams.set('utm_source', { reels: 'instagram' }[k] || k); x.searchParams.set('utm_medium', w); x.searchParams.set('utm_campaign', slug); if (k === 'reels') x.searchParams.set('utm_content', k); console.log(`${(P[k].name + ', ' + w).padEnd(34)} ${x.href}`); }
+  console.log('\nWhat came of them: node scripts/stats.mjs ga4 (guides/stats.md). No link in a Short (description or comments) or a TikTok caption can be clicked, so none is made: use the related video, and the bio.'); process.exit(0);
+}
 if (opt('plan') || !opt('check')) {
   for (const k of forList) {
     const p = P[k];

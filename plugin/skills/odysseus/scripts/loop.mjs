@@ -7,6 +7,8 @@
 //   node scripts/loop.mjs next <channel> --trend 1                      the next one from a saved trend (see trend)
 //   node scripts/loop.mjs next <channel> --from <video> [--as sequel|keep|repackage|retell|reboot]   the follow-up the after-release call asked for (default: that call)
 //   node scripts/loop.mjs result <video> --at 48h|7d|28d --views 4800 --retention 71 [--stayed 64] [--ctr 5.2] [--likes 300] [--conv 2.1] [--spent 40] [--earned 120]  [--url <the post link>]
+//   node scripts/loop.mjs bet <video> --beats yes|no --sure 70 [--why "..."]   before posting: will it beat the channel's usual, and how sure (50 to 99)
+//   node scripts/loop.mjs bets <channel> [--json]            the bets scored: of the calls made 80 % sure, how many came true; over-sure, under-sure or honest
 //   node scripts/loop.mjs retention <video> curve.csv     where people left, matched to script lines, turned into script rules
 //   node scripts/loop.mjs check <video>                    the script against the channel's rules, the picks against the plan
 //   node scripts/loop.mjs publish <video> [--approve] [--date 2027-01-15]   the gate: checks the package; nothing is posted without --approve
@@ -93,6 +95,17 @@ function scores(c, ch) {
   return { vs, usual };
 }
 
+// ---- bets: the call made BEFORE posting ("this one beats the usual, 80 % sure"), scored once the numbers are in. Sorted by how sure
+// the maker said they were, the share that came true should match: 80 % calls right about 8 times in 10. The gap is how much to trust
+// the next call. Brier score: the mean squared miss (0 perfect, 0.25 a coin toss). The idea is Anbu-00001/Anamnesis (MIT); written fresh.
+export function calibration(bets) {
+  const B = bets.filter(b => typeof b.beat === 'boolean').map(b => ({ p: b.sure / 100, hit: b.beat === b.beats })), n = B.length;
+  const bands = [50, 60, 70, 80, 90].map(from => { const xs = B.filter(b => Math.min(90, Math.floor(b.p * 10 + 1e-9) * 10) === from); return xs.length ? { from, n: xs.length, said: Math.round(xs.reduce((a, b) => a + b.p, 0) / xs.length * 100), right: Math.round(xs.filter(b => b.hit).length / xs.length * 100) } : null; }).filter(Boolean);
+  if (!n) return { n, waiting: bets.length, bands, verdict: 'too few' };
+  const said = Math.round(B.reduce((a, b) => a + b.p, 0) / n * 100), right = Math.round(B.filter(b => b.hit).length / n * 100), brier = B.reduce((a, b) => a + (b.p - (b.hit ? 1 : 0)) ** 2, 0) / n;
+  return { n, waiting: bets.length - n, said, right, gap: right - said, brier, bands, verdict: n < 5 ? 'too few' : right - said <= -10 ? 'over-sure' : right - said >= 10 ? 'under-sure' : 'honest' };
+}
+
 // ---- the formula. Each pick's own effect is separated from the others' (an additive model on log scores, fitted by
 // backfitting), so a hook that wins does not make the look tested beside it look good. A value is proven when 3+ videos
 // with it each beat the best other option, by 10% or more at the median; ruled out when it trails the best by 10%.
@@ -168,6 +181,25 @@ if (cmd === 'test') {
   ok(k({ views: 300 }) === 'scrap' && k({ views: 3000 }) === 'sequel', 'views alone still gets a call');
   ok(owed('2026-01-01', [], '2026-01-10').join() === '7d' && !owed('2026-01-01', [{ at: '7d' }], '2026-01-10').length && !owed('2026-01-01', [], '2026-01-02').length, 'only the newest check-in reached is owed');
   ok(esc('<a "b">') === '&lt;a &quot;b&quot;&gt;', 'the board escapes text');
+  // bets: a call made before posting, scored after
+  const cal = typeof calibration === 'function' ? calibration : () => ({ verdict: 'calibration() is not built', bands: [] }), mk = (sure, n, right, beats = true) => [...Array(n)].map((_, i) => ({ sure, beats, beat: i < right ? beats : !beats }));
+  const over = cal(mk(80, 10, 5)), under = cal(mk(60, 10, 9)), fair = cal(mk(70, 10, 7)), few = cal(mk(80, 3, 1));
+  ok(over.verdict === 'over-sure' && over.said === 80 && over.right === 50 && over.n === 10, 'bets: sure 80 % and right half the time is over-sure: ' + JSON.stringify(over));
+  ok(under.verdict === 'under-sure' && fair.verdict === 'honest', 'bets: right more often than said is under-sure, right as often as said is honest: ' + under.verdict + ', ' + fair.verdict);
+  ok(few.verdict === 'too few' && few.n === 3, 'bets: under 5 scored bets are not judged');
+  ok(cal(mk(70, 10, 7, false)).right === 70, 'bets: a bet that it will NOT beat the usual is right when it does not');
+  ok(Math.abs(cal(mk(99, 10, 10)).brier - 0.0001) < 1e-9 && Math.abs(over.brier - (5 * 0.04 + 5 * 0.64) / 10) < 1e-9, 'bets: the Brier score is the mean squared miss (0 is perfect, 0.25 is a coin)');
+  ok(over.bands.length === 1 && over.bands[0].from === 80 && cal([...mk(60, 5, 3), ...mk(90, 5, 5)]).bands.length === 2, 'bets: grouped in bands of ten');
+  { const os = await import('node:os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'loop test ')), c = path.join(tmp, 'ch'), v = n => path.join(c, 'videos', n), me = fileURLToPath(import.meta.url);
+    const go = (...a) => { const r = spawnSync(process.execPath, [me, ...a], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'brain') } }); return { status: r.status, out: (r.stdout + r.stderr).trim() }; };
+    fs.mkdirSync(v('one'), { recursive: true }); fs.mkdirSync(v('two'), { recursive: true }); W(path.join(c, 'channel.json'), { name: 'Bets test', for: 'shorts' });
+    W(path.join(v('one'), 'project.json'), { title: 'One', channel: '../..', for: 'shorts' }); W(path.join(v('two'), 'project.json'), { title: 'Two', channel: '../..', for: 'shorts', results: [{ at: '7d', views: 900, retention: 40 }] });
+    let r = go('bet', v('one'), '--beats', 'yes', '--sure', '80', '--why', 'a number in the hook'); ok(r.status === 0 && J(path.join(v('one'), 'project.json')).bet?.sure === 80 && /80 %/.test(r.out), 'bet: saved in the project before posting: ' + r.out);
+    r = go('bet', v('one'), '--beats', 'yes', '--sure', '120'); ok(r.status === 1 && /50 to 99/.test(r.out), 'bet: a sureness of 120 % is refused: ' + r.out);
+    r = go('bet', v('one'), '--beats', 'maybe', '--sure', '70'); ok(r.status === 1 && /yes or no/.test(r.out), 'bet: it is yes or no: ' + r.out);
+    r = go('bet', v('two'), '--beats', 'yes', '--sure', '90'); ok(r.status === 1 && /already has (its )?numbers/.test(r.out) && !J(path.join(v('two'), 'project.json')).bet, 'bet: planted fault, a bet made after the numbers are in is refused: ' + r.out);
+    r = go('bets', c); ok(r.status === 0 && /1 bet waiting/.test(r.out) && /too few/i.test(r.out), 'bets: the table says what is waiting and that one bet is too few: ' + r.out);
+    fs.rmSync(tmp, { recursive: true, force: true }); }
   console.log('loop self-test: ok'); process.exit(0);
 }
 if (cmd === 'channel') {
@@ -213,6 +245,25 @@ if (cmd === 'next') {
   const rules = (ch.rules || []).map(x => '- ' + x.say).join('\n') || '- none yet';
   fs.appendFileSync(path.join(d, 'brief.md'), `\n## This video in the loop\n\n**Experiment:** ${P.kind === 'test' ? `${P.dim} "${P.to}" instead of "${P.from}". Change nothing else.` : P.kind + ': ' + P.why}\n\n**Picks:** ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\n**Script rules from earlier videos:**\n${rules}\n`);
   console.log(`Made ${d}${from ? `\n\n${call.toUpperCase()} of "${old}": ${FOLLOW[call].why}.` : ''}\n\n${P.kind === 'test' ? `This video tests ${P.dim}: "${P.from}" becomes "${P.to}". Everything else stays as the formula says.` : `${P.kind}: ${P.why}.`}\nPicks: ${Object.entries(p.picks).map(([k, v]) => `${k} ${v}`).join(', ')}\n\nMake it stage by stage: node scripts/project.mjs next "${d}"\nCheck the script against the rules: node scripts/loop.mjs check "${d}"\nWhen it is ready: node scripts/loop.mjs publish "${d}"`); process.exit(0);
+}
+if (cmd === 'bet') {
+  const d = vid(rest[0]), p = J(path.join(d, 'project.json')), beats = str('beats').toLowerCase(), sure = +str('sure');
+  if ((p.results || []).length) die(`${path.basename(d)} already has its numbers: a bet is made before posting, or it is not a bet.`);
+  if (!['yes', 'no'].includes(beats)) die('Say which way: --beats yes or no (will it beat the channel\'s usual?), and --sure 50 to 99.');
+  if (!(sure >= 50 && sure <= 99)) die(`--sure goes from 50 to 99 (percent), not "${str('sure')}". Under 50 means you believe the other way: bet that.`);
+  p.bet = { beats: beats === 'yes', sure, date: today(), ...(str('why') ? { why: str('why') } : {}) }; W(path.join(d, 'project.json'), p);
+  console.log(`Bet saved for ${path.basename(d)}: it will${p.bet.beats ? '' : ' NOT'} beat the channel's usual, ${sure} % sure${p.bet.why ? ' (' + p.bet.why + ')' : ''}. Scored when its numbers are logged: node scripts/loop.mjs bets <channel>`); process.exit(0);
+}
+if (cmd === 'bets') {
+  const c = chan(rest[0]), ch = J(path.join(c, 'channel.json')), { vs } = scores(c, ch), rows = vs.map(v => ({ v, bet: J(path.join(v.d, 'project.json')).bet })).filter(x => x.bet);
+  const all = rows.map(({ v, bet }) => ({ ...bet, name: v.name, beat: v.score == null ? null : v.score > 1 })), k = calibration(all);
+  if (o.json) { console.log(JSON.stringify({ ...k, bets: all }, null, 2)); process.exit(0); }
+  console.log(`Bets on ${ch.name}: ${k.n} scored, ${k.waiting} bet${k.waiting === 1 ? '' : 's'} waiting for numbers.`);
+  for (const b of all.filter(b => b.beat !== null)) console.log(`  ${b.beat === b.beats ? 'right' : 'wrong'}  ${b.name}: said it would${b.beats ? '' : ' not'} beat the usual, ${b.sure} % sure`);
+  for (const b of k.bands) console.log(`  ${b.from}-${b.from === 90 ? 99 : b.from + 9} % sure: ${b.n} bet${b.n === 1 ? '' : 's'}, said ${b.said} %, right ${b.right} %`);
+  console.log(k.verdict === 'too few' ? `Too few to judge (${k.n} of 5 scored). Bet on every video before it is posted: node scripts/loop.mjs bet <video> --beats yes|no --sure 70`
+    : `Said ${k.said} % on average, right ${k.right} % (Brier ${k.brier.toFixed(2)}; 0 is perfect, 0.25 is a coin toss). ` + (k.verdict === 'over-sure' ? `OVER-SURE by ${-k.gap} points: take that much off the next call, and do not skip a check because a video "will do well".` : k.verdict === 'under-sure' ? `UNDER-SURE by ${k.gap} points: the calls are better than they are trusted.` : 'HONEST: the calls come true about as often as said.'));
+  process.exit(0);
 }
 if (cmd === 'result') {
   const d = vid(rest[0]), p = J(path.join(d, 'project.json')), at = str('at') || (p.posted ? (days(p.posted, today()) >= 28 ? '28d' : days(p.posted, today()) >= 7 ? '7d' : '48h') : '');

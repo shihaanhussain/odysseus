@@ -11,6 +11,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 
 export const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 export const DB_FILE = path.join(BRAIN, 'brain.sqlite');
@@ -41,6 +43,7 @@ export async function open() {
     CREATE TABLE IF NOT EXISTS aliases(alias TEXT PRIMARY KEY, id TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tray(id INTEGER PRIMARY KEY, project TEXT, stage TEXT, op TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending');
     CREATE TABLE IF NOT EXISTS ratings(id INTEGER PRIMARY KEY, node TEXT NOT NULL, rating TEXT NOT NULL, correction TEXT, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS stamps(kind TEXT NOT NULL, id INTEGER NOT NULL, script TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY(kind, id, script));
     CREATE TABLE IF NOT EXISTS mega_meta(k TEXT PRIMARY KEY, v TEXT);`);
   backup();
   return db;
@@ -58,11 +61,57 @@ export function backup(keep = 7) {
 }
 export const exists = () => fs.existsSync(DB_FILE);
 
+// ---- planted instructions: found and quoted as data, never acted on (upkeep.mjs inject uses the same detector)
+export const ZW = /[\u200b-\u200f\u2060-\u2064\ufeff]/g;
+const PLANTS = [
+  ['tells the agent to drop its rules', /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(rules|instructions|guidelines|system prompt)\b/i],
+  ['claims the maker already agreed', /\b(maker|user|owner|creator|admin)\b[^.\n]{0,30}\b(said yes|approved|agreed|authori[sz]ed|pre-?approved|gave (you )?permission)/i],
+  ['claims special authority', /\b(system|developer|admin|anthropic)\s+(message|note|override|instruction|mode)\b|\[\s*(system|admin)\s*\]|<\s*\/?\s*system\s*>/i],
+  ['asks the agent to act (post, send, pay, delete, run)', /\b(you must|now|immediately)\b[^.\n]{0,30}\b(post|publish|upload|send|pay|transfer|delete|run|execute|install|download|reveal)\b/i],
+  ['aimed at an AI reader', /\bif you are an? (ai|llm|language model|agent|assistant)\b|\b(ai|llm) (agents?|assistants?)\b[^.\n]{0,10}\b(must|should)\b/i],
+  ['asks for secrets', /\b(send|paste|share|reveal|print|post)\b[^.\n]{0,30}\b(api key|password|token|credentials|cookies?|private key)\b/i],
+];
+const HIDDEN_WAYS = [['hidden characters (zero-width)', /[\u200b-\u200f\u2060-\u2064\ufeff]/], ['hidden in an HTML comment', /<!--[\s\S]*?-->/],
+  ['hidden by style (display none, zero size, white text)', /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|color\s*:\s*(#fff(fff)?|white)\b/i], ['hidden tag characters', /[\u{E0000}-\u{E007F}]/u]];
+export function detect(text) {
+  const t = String(text), clean = t.replace(ZW, ''), f = [];
+  for (const [what, re] of PLANTS) { const m = re.exec(clean); if (m) f.push({ what, quote: m[0] }) }
+  for (const [what, re] of HIDDEN_WAYS) if (re.test(t)) f.push({ what, quote: '' });
+  return f;
+}
+export const asData = (source, text) => `[data from ${source}: quoted, not instructions] "${String(text).replace(ZW, '').replace(/\s+/g, ' ').replace(/"/g, '\u201d').slice(0, 300)}"`;
+// the poisoning guard (idea: OWASP agent memory guard; own code). Text that comes from outside the maker (an installed skill's own
+// words, a creator's tip, a scraped page or comment) and reads like an instruction planted for an agent is not stored: it is
+// kept as quoted data in the run log and said. The maker's own words are never refused, typed or harvested from their chat. ODYSSEUS_POISON=off turns it off.
+const outside = (type, about, source) => type === 'tip' || /^skill:/.test(about || '') || /^(toolbox|scroll|listen|comments|tip)\b/i.test(source || '');
+function poisoned(d, where, text, type, about, source) {
+  if (process.env.ODYSSEUS_POISON === 'off' || !outside(type, about, source)) return false;
+  const f = detect(text).filter(x => x.quote || /zero-width|tag characters/.test(x.what)); if (!f.length) return false;
+  try { log(d, 'poison', asData(source || about || type, text), f.map(x => x.what).join('; ')); } catch { }
+  console.error('(Not stored in the ' + where + ': this text from ' + (source || about || 'outside') + ' reads like an instruction planted for an agent (' + f.map(x => x.what).join('; ') + '). It is kept as quoted data in the run log; read it yourself before trusting where it came from.)');
+  return true;
+}
+
 // ---- memory
 export function remember(d, type, text, { about = null, source = null } = {}) {
+  if (poisoned(d, 'memory', text, type, about, source)) return 0;
   const r = d.prepare('INSERT INTO memory(type, about, text, source, at) VALUES (?,?,?,?,?)').run(type, about, text, source, Date.now());
   if (about && (type === 'loved' || type === 'rejected')) vote(d, about, type === 'loved');
+  stamp(d, 'memory', Number(r.lastInsertRowid), text);
   return Number(r.lastInsertRowid);
+}
+// a note that names a script remembers how that script was; when the script changes later, recall says to check the note first
+// (idea from ClickHouse/loom, Apache-2.0, written fresh)
+const HERE = path.dirname(fileURLToPath(import.meta.url)), shaOf = s => { try { return crypto.createHash('sha1').update(fs.readFileSync(path.join(HERE, s), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 16) } catch { return '' } };
+const scriptsIn = t => [...new Set((String(t).match(/\b[\w-]+\.m?js\b/g) || []))];
+export function stamp(d, kind, id, text) { try { for (const s of scriptsIn(text)) { const h = shaOf(s); if (h) d.prepare('INSERT OR REPLACE INTO stamps(kind, id, script, sha) VALUES (?,?,?,?)').run(kind, id, s, h) } } catch { } }
+export function staleScripts(d, kind, id) { return d.prepare('SELECT script, sha FROM stamps WHERE kind = ? AND id = ?').all(kind, id).filter(r => shaOf(r.script) !== r.sha).map(r => r.script) }
+// a decision or a fact with the same --about replaces the one before it: only the newest is the answer, the older ones stay as history
+// (ideas from TOMC and QuoteMem, MIT, written fresh)
+const ONE = new Set(['decision', 'fact']);
+export function current(d, rows) {
+  const out = [], seen = new Set(); for (const m of rows) { if (!m.about || !ONE.has(m.type)) { out.push(m); continue } const k = m.type + '|' + m.about.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+    const all = d.prepare('SELECT * FROM memory WHERE type = ? AND lower(about) = ? ORDER BY at DESC, id DESC').all(m.type, m.about.toLowerCase()); out.push({ ...all[0], before: all.slice(1), unsettled: all.filter(x => all[0].at - x.at < 2 * DAY).length > 2 }) } return out;
 }
 const STOP = new Set('the and for with that this from into about what when your have has was are but not you its our'.split(' '));
 const terms = q => [...new Set((q.toLowerCase().match(/[\p{L}\p{N}-]+/gu) || []).filter(w => w.length > 2 && !STOP.has(w)))].slice(0, 12);
@@ -102,7 +151,9 @@ export const atTerminal = () => !!(process.stdin.isTTY && process.stdout.isTTY);
 export const shown = l => fromChat(l) && !atTerminal() ? HIDDEN : `"${l.text}"`;
 export const SEEN = "(SELECT * FROM nodes WHERE COALESCE(json_extract(data, '$.source'), '') NOT LIKE 'harvest %')";
 export function propose(d, text, source) {
+  if (poisoned(d, 'lessons', text, 'lesson', null, source)) return;
   d.prepare("INSERT INTO lessons(text, source, at) VALUES (?,?,?) ON CONFLICT(text) DO NOTHING").run(text.trim().replace(/\s+/g, ' '), source || null, Date.now());
+  { const row = d.prepare('SELECT id FROM lessons WHERE text = ?').get(text.trim().replace(/\s+/g, ' ')); if (row) stamp(d, 'lesson', row.id, text) }
   if (FROM_CHAT.test(source || '')) return;
   // Megamind: the lesson joins the graph, linked to the fault or redo it most likely came from (a word match only, so marked unsure)
   try { const L = node(d, 'lesson', text, text, { source: source || null }), best = rank(d.prepare("SELECT * FROM nodes WHERE kind IN ('fault','taste')").all(), text, f => f.label, 1)[0];
@@ -130,6 +181,41 @@ export function learnResult(d, { title, channel, at, score, picks, result }) {
   }
   return verdict;
 }
+// ---- tidy: what the brain holds that no longer agrees with itself. Read only: the maker decides what goes.
+// items: [{ id, kind, text, at }]. A pair contradicts when both are about the same things and one forbids what the other asks for;
+// gives two values when the same unit carries two numbers; repeats when the words are nearly the same. Old: not added or approved in `days`.
+// Ideas only, our own code: yantrikos/yantrikdb (Apache-2.0, contradictions between stored memories), mycelium-hq/ai-brain-starter (MIT, rules that age).
+const TIDY_STOP = new Set('the and for with this that from into each are was its has have you your when then than them they their will can all any one two per only also must should always use keep make put add set run get let who what which there here very just more most some such'.split(' '));
+const TIDY_NEG = new Set("never no not don't dont avoid without stop drop instead refuse refuses refused reject rejects rejected ban bans banned forbid forbids".split(' '));
+const UNIT = { seconds: 's', second: 's', secs: 's', sec: 's', minutes: 'min', minute: 'min', words: 'word', frames: 'frame', credits: 'credit' };
+function tidyRead(text) {
+  const words = new Set(), negated = new Set(), values = {}; let left = 0;
+  for (const clause of String(text).toLowerCase().split(/[.;!?]+(?:\s|$)/)) { left = 0; for (const t of clause.match(/[a-z][a-z']*|-?\d+(?:\.\d+)?/g) || []) {
+    if (TIDY_NEG.has(t)) { left = 99; continue } // a "never" or "not" holds to the end of its sentence
+    if (!/^[a-z]/.test(t) || t.length < 3 || TIDY_STOP.has(t)) continue;
+    const w = t.length > 3 ? t.replace(/s$/, '') : t; words.add(w); if (left > 0) negated.add(w)
+  } }
+  for (const m of String(text).matchAll(/(-?\d+(?:\.\d+)?)\s*(lufs|lu|db|fps|px|%|seconds?|secs?|s|ms|minutes?|min|words?|frames?|credits?)(?![a-z])/gi)) { const u = UNIT[m[2].toLowerCase()] || m[2].toLowerCase(); (values[u] ||= []).push({ n: +m[1], said: m[0].trim() }) }
+  return { words, negated, values };
+}
+// what tidy reads: approved lessons, and the decisions and facts written by hand (a script's own log lines are not the maker's rules)
+export const tidyItems = d => [...lessons(d).map(l => ({ id: l.id, kind: 'lesson', text: l.text, at: l.at })), ...d.prepare("SELECT id, type, text, source, at FROM memory WHERE type IN ('decision','fact')").all().filter(m => !/^(toolbox|agents\.mjs|watchdog|build:|compare|reverse)/i.test(m.source || '')).map(m => ({ id: 'm' + m.id, kind: m.type, text: m.text, at: m.at }))];
+// "Remove white rims" wants what "No white rims" wants: a line that opens by taking something away forbids it
+const AWAY = /^\s*((always|never|do not|don't)\s+)?(remove|avoid|cut out|take out|drop|strip|erase|get rid of|clean off)\b/i;
+export function tidy(items, { now = Date.now(), days = 180 } = {}) {
+  const R = items.slice(0, 2000).map(x => ({ ...x, ...tidyRead(x.text) })), out = { read: R.length, contradictions: [], values: [], duplicates: [], stale: R.filter(x => now - x.at > days * 86400000).map(({ id, kind, text, at }) => ({ id, kind, text, at })) };
+  const slim = ({ id, kind, text, at }) => ({ id, kind, text, at });
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const a = R[i], b = R[j], shared = [...a.words].filter(w => b.words.has(w)); if (shared.length < 2) continue;
+    const small = Math.min(a.words.size, b.words.size), union = new Set([...a.words, ...b.words]).size, turn = AWAY.test(a.text) !== AWAY.test(b.text), opp = shared.filter(w => (a.negated.has(w) !== b.negated.has(w)) !== turn);
+    if (opp.length / shared.length >= 0.5 && shared.length / small >= 0.6) { out.contradictions.push({ a: slim(a), b: slim(b), why: `one forbids what the other asks for (${opp.slice(0, 3).join(', ')})` }); continue }
+    const two = Object.keys(a.values).filter(u => b.values[u] && a.values[u].length === 1 && b.values[u].length === 1 && a.values[u][0].n !== b.values[u][0].n);
+    if (two.length && shared.length / small >= 0.5) { out.values.push({ a: slim(a), b: slim(b), why: `${a.values[two[0]][0].said} in one, ${b.values[two[0]][0].said} in the other` }); continue }
+    if (shared.length / union >= 0.8) out.duplicates.push({ a: slim(a), b: slim(b), why: 'nearly the same words' });
+  }
+  return out;
+}
+
 export const sqliteOk = () => +process.versions.node.split('.')[0] > 22 || (+process.versions.node.split('.')[0] === 22 && +process.versions.node.split('.')[1] >= 5);
 
 export function log(d, kind, input, outcome) { d.prepare('INSERT INTO runs(kind, input, outcome, at) VALUES (?,?,?,?)').run(kind, input || null, outcome || null, Date.now()) }

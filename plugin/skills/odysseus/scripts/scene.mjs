@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { put, say } from './handkeep.mjs';
 // Film any single-page real-time scene (a three.js or canvas page that animates itself with requestAnimationFrame):
 // wrap writes <folder>/film.html, a film page (window.film = { seconds, ready, draw(t) }) that render.mjs records like
 // any other. The scene page runs inside it on a virtual clock, so every frame is exact and repeatable:
@@ -268,7 +269,8 @@ export function wrap(a) {
   const { html, warn } = buildPage(fs.readFileSync(file, 'utf8'), { seed, fps, hide, camera, base, live });
   fs.mkdirSync(a.out, { recursive: true });
   const out = path.join(a.out, 'film.html');
-  fs.writeFileSync(out, filmPage(html, { w, h, fps, seconds, warmup, seed, camera, live, setup: sc && sc.setup }));
+  const kept = put(out, filmPage(html, { w, h, fps, seconds, warmup, seed, camera, live, setup: sc && sc.setup })); // hand edits of an earlier version stay
+  if (kept.how === 'clash' || kept.how === 'aside') fail(say(out, kept)); if (kept.how === 'merged' || kept.old) console.log(say(out, kept));
   for (const x of warn) console.log('note: ' + x);
   console.log(`wrote ${out} (${w}x${h}, ${seconds} s at ${fps} fps, seed ${seed}, ${live ? 'interactive: real clock, own UI' : warmup + ' s warm-up'})`);
   console.log(`render: node scripts/render.mjs "${out}" "${path.join(a.out, 'scene.mp4')}" --fps ${fps} --shape ${w}x${h}`);

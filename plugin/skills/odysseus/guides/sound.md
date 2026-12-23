@@ -8,7 +8,7 @@ node scripts/mix.mjs --check film.mp4 --for youtube
 ```
 
 <!-- contents -->
-**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · Sound per platform · No slop in sound · Check before you post · Levels
+**Contents:** The five layers · 1. The voice · 2. Dialogue · 3. Music · 4. Effects, foley and ambience · Sound design: as important as the mix · 5. The mix and loudness · A sound placed around the head · Against a reference track · Sound per platform · No slop in sound · Check before you post · Levels
 <!-- /contents -->
 
 ## The five layers
@@ -70,6 +70,28 @@ Open voice models run free on the maker's own graphics card in ComfyUI (`guides/
 - **Check the licence of the weights, not only the code.** Some voice models' weights are non-commercial, and Microsoft withdrew VibeVoice's weights after misuse. guides/local-ai.md, "Licences".
 
 Built from: [Saganaki22/ComfyUI-OmniVoice-TTS](https://github.com/Saganaki22/ComfyUI-OmniVoice-TTS) (Apache-2.0), designed and cloned voices; [wildminder/ComfyUI-VoxCPM](https://github.com/wildminder/ComfyUI-VoxCPM) (Apache-2.0); [Saganaki22/ComfyUI-Breeze-TTS-2](https://github.com/Saganaki22/ComfyUI-Breeze-TTS-2) (Apache-2.0); [gokhaneraslan/chatterbox-finetuning](https://github.com/gokhaneraslan/chatterbox-finetuning) (Apache-2.0), tuning a voice; [hiroki-abe-58/ComfyUI-DBS](https://github.com/hiroki-abe-58/ComfyUI-DBS) (MIT), the three-way split; [Enemyx-net/VibeVoice-ComfyUI](https://github.com/Enemyx-net/VibeVoice-ComfyUI) (MIT) and [wildminder/ComfyUI-VibeVoice](https://github.com/wildminder/ComfyUI-VibeVoice) (MIT), two speakers in one take (check the weights' status first); ideas only: [fishaudio/fish-speech](https://github.com/fishaudio/fish-speech) (weights non-commercial), [diodiogod/TTS-Audio-Suite](https://github.com/diodiogod/TTS-Audio-Suite) (lines timed from subtitles), [PedroMarinhoDev/ComfyUI-Drama3](https://github.com/PedroMarinhoDev/ComfyUI-Drama3) and [T8mars/Comfyui-Drama-3](https://github.com/T8mars/Comfyui-Drama-3) (GPL-3.0), [Saganaki22/Moss_TTS-ComfyUI](https://github.com/Saganaki22/Moss_TTS-ComfyUI) (no licence).
+
+### Designing a voice in words
+
+For a character with no real person behind it, in any tool that makes a voice from a description. A voice is a person in a room, so say these, in this order, and leave out what does not matter:
+
+1. **Who:** age and sex by ear, not by birthday ("a man who sounds about sixty").
+2. **Pitch and weight:** low, middle or high; thin, full or heavy in the chest.
+3. **Grain:** one word only: clear, breathy, husky, gravelly, nasal, creaky, silky.
+4. **Accent:** the place and how strong ("soft Glasgow", "neutral British, a trace of Welsh"). A place, never "exotic".
+5. **Pace and rhythm:** slow, measured, quick, clipped, drawling; where they stop for breath.
+6. **Manner:** who they talk to and why ("telling a secret to one friend at a kitchen table").
+7. **The room:** close to the microphone and dry, or a hall. "Studio quality, no background noise" for a narrator.
+
+Example: "A woman who sounds about seventy. Low, warm, a little husky. Soft west of Ireland accent. Slow, with long stops, as if choosing each word. Telling her grandchildren a story she half believes. Close to the microphone, dry room."
+
+- **Say what it is, not what it is not,** and never name an actor or a real person: that is a clone without a yes.
+- **Two words that fight** ("deep, high energy whisper") come out as neither. One mood per voice; the mood of a line goes in the line direction.
+- **Try it on a line from the film** with a name, a number and a question in it, 100 characters or more. Make three, pick by ear with the picture running, then change one word at a time.
+- **Keep it:** the description, the tool, the seed or voice number and one take, with `archive.mjs --keep <take> --as voice --name "Mara"`, so the next episode has the same person.
+- **A cast:** put the voices side by side and change pitch, pace and grain between them. If two can be mixed up with the eyes shut, change one.
+
+Shaped by the [voice-design-prompt-guide](https://github.com/3265807971-cloud/voice-design-prompt-guide) (CC BY 4.0), rewritten and changed.
 
 ### Line direction
 
@@ -441,6 +463,26 @@ TV apps and streaming ads (CTV) are a separate audio pass: −24 LKFS ±2, true 
 Then watch once with the sound **off**: many people do. The captions and pictures must still tell the story.
 
 To compare two mixes, match their loudness first, play them one after the other from the same spot, and keep the original untouched: the louder one always seems better. Waveforms that line up prove timing, not feeling; if nobody has listened, write "not listened". From OpenMotion (Apache-2.0)
+
+## A sound placed around the head
+
+For viewers on headphones a sound can sit to one side, behind, or cross the head: a step behind the viewer, a whisper at one ear. `node scripts/foley.mjs place step.wav --az 110 --dist 2 --out placed.wav` (0 ahead, 90 right, -90 left, 180 behind; `--to` moves it there over its length). The far ear gets it up to 0.66 ms later, up to 8 dB quieter and duller, and distance halves the level each time it doubles.
+
+- It takes a 16-bit 44.1 kHz WAV; the command prints the ffmpeg line that makes one.
+- It reads as left, right and far. Up and down, and front against behind, need measured head data this does not have: say so if a scene depends on it.
+- On a phone speaker it is only a pan. Check the mix in mono too, and never place the voice that carries the story.
+
+Built from: the idea of [nicross/syngen](https://github.com/nicross/syngen) (Unlicense); written fresh.
+
+## Against a reference track
+
+"Make it sound like that film" becomes numbers: `node scripts/soundcheck.mjs film.mp4 --like reference.wav` compares how the sound is shared between six bands (sub, bass, low mids, mids, presence, air) with the overall level taken out, and refuses a band more than 6 dB from the reference with the way to move it (`--tilt` sets the limit).
+
+- The reference is only measured, never copied or used in the film. Pick one of the same kind: a voiced explainer against a voiced explainer.
+- A boomy room, a thin phone recording and a dull voice all show as one band out of line. Fix it in the mix (an EQ move on that band), then run the plain `soundcheck.mjs` again.
+- Which sounds hide the voice is a different check: `voiceclear.mjs` measures the music against the voice.
+
+Idea: [fadelabs/phantom](https://github.com/fadelabs/phantom) (licence unclear: nothing of it is used).
 
 ## Sound per platform
 

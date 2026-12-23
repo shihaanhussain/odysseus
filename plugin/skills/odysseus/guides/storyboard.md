@@ -13,7 +13,7 @@ node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 It writes a shot list (`shots.md`), printable boards (`boards.html`) and an animatic (`animatic.html`) that plays every shot for its time, with the words as subtitles. Put a picture called `shot01.png` (or `.jpg`) per shot in the pictures folder and it uses them; until then each box shows its description.
 
 <!-- contents -->
-**Contents:** The five kinds of board · Step 1. Split the script into shots · Step 2. What each box holds · Step 2b. The action sheet: what every object does, and when · Shot words · Step 3. Make the shots join · Step 4. Draw them · Step 5. The animatic · Comics and many-panel boards · No slop in boards · Check before you shoot or animate · Levels
+**Contents:** The five kinds of board · Step 1. Split the script into shots · Step 2. What each box holds · Step 2b. The action sheet: what every object does, and when · Shot words · Step 3. Make the shots join · Step 4. Draw them · Step 5. The animatic · Notes pinned on a board · Comics and many-panel boards · No slop in boards · Check before you shoot or animate · Levels
 <!-- /contents -->
 
 ## The five kinds of board
@@ -187,6 +187,10 @@ Method rewritten from prompts collected in samuxbuilds/awesome-prompts (MIT; eac
 5. **Nothing new enters.** Only action, expression, framing and camera change. If the story needs a threat, show it off screen: a shadow, a sound, a reflection, a look.
 6. **Make one grid** (3x3, or 4x3 for 12) with every frame labelled in the margin, never over the subject. Shallow depth of field in close-ups, deep in wides, one grade across all panels. Rebuild any weak panel alone from its text with `panels.mjs paste`.
 
+### A whole scene in grey boxes (free, seconds)
+
+One set, the same people, every shot's camera: `node scripts/previs.mjs example > scene.json`, edit it, then `node scripts/previs.mjs draw scene.json --out previs`. It draws each shot's first and last frame, a sheet, and a camera file per shot that `blockout.mjs` renders as a move in Blender. The board takes the pictures (`board.mjs script.txt board --pics previs`). It refuses a camera that jumps the line between two people, a cut too alike to read as a cut, somebody who is suddenly elsewhere, and a shot whose own subject is hidden; a crossing or a time jump on purpose says why (`"cross"`, `"because"`). Keep the file as `board/scene.json` and the watchdog checks it at the board stage.
+
 ### Grey-box key frames before any polish
 
 - Screenshot 3 to 5 key frames of the plain blocked-out film. For each, ask: what is the one thing to look at, does it read from three metres away, and does it say the line? One hero plus at most three moving things per frame.
@@ -217,6 +221,14 @@ Fix it here. Changing a two-second box is free; changing a finished shot is not.
 node scripts/render.mjs boards/animatic.html boards/animatic.mp4 --shape 9:16
 node scripts/finish.mjs boards/animatic.mp4 boards/animatic-voice.mp4 --audio scratch.wav
 ```
+
+## Notes pinned on a board
+
+"The third one feels off" costs a round of questions. Let the maker click the place instead:
+
+    node scripts/pick.mjs pins boards/board.html stills/03.png cut.mp4 --project <folder> --open yes
+
+A local page opens with the boards, stills or clips; each click makes a numbered pin with a note, and on a clip the pin keeps the moment. Each note comes back with its pixel ("top right, 900,50 of 1000x500") and joins the project's review notes, so the stop is not approved while one is open (`notes.mjs`). Nothing leaves the computer.
 
 ## Comics and many-panel boards
 

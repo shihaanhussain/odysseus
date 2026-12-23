@@ -31,6 +31,9 @@
 //        they were shot (creation time, then name); when they do not all fit in --seconds, the weakest clips are left out.
 //        Clips with no usable seconds are left out and named. Writes picks.json in the same shape as pick, and --edl.
 //        Idea from znyupup/ai-video-editing-skill (MIT), our own code.
+//   node scripts/footage.mjs frames <clip> [--n 3] [--gap 2] [--out folder]
+//        the sharpest steady frames of one clip saved as JPGs (at least --gap seconds apart), for a thumbnail or a cover:
+//        the same scores as log, read from the clip itself. Idea from thumbnail best-frame pickers, our own code.
 //   node scripts/footage.mjs verify <clip or picture>
 //        a checklist for footage someone else filmed: the file's own facts (creation time, device, encoder, GPS, re-encodes
 //        hinted by the encoder tag), frames saved to <name>.verify/ for a reverse image search (Google Lens, Bing Visual
@@ -103,6 +106,12 @@ export function scoreSeconds(frames, w, h, fps = 1, per = PER) {
   const sorted = sec.map(s => s.sharp).sort((a, b) => a - b), med = sorted.length ? sorted[sorted.length >> 1] : 0;
   for (const s of sec) s.ok = s.sharp >= Math.max(SHARP_FLOOR, SHARP_REL * med) && s.shake < SHAKE_MAX && s.move < MOVE_MAX && s.expo < EXPO_MAX;
   return sec;
+}
+// the n sharpest usable moments, each at least gap seconds from the others (with nothing usable, the sharpest of all)
+export function bestFrames(seconds, n = 3, gap = 2) {
+  const pool = seconds.some(s => s.ok) ? seconds.filter(s => s.ok) : seconds, out = [];
+  for (const s of [...pool].sort((a, b) => b.sharp - a.sharp)) { if (out.length >= n) break; if (out.every(o => Math.abs(o.t - s.t) >= gap)) out.push(s) }
+  return out;
 }
 // the longest usable range (ties: the sharper one)
 export function bestRange(seconds, usable, fps = 1) {
@@ -289,6 +298,23 @@ function logOne(file, dir, fps) {
   const rel = path.relative(dir, file), sp = sheetPath(dir, rel), sh = sheet(file, sp, f.duration);
   return { facts: f, seconds, usable, best: bestRange(seconds, usable, fps), look, sheet: sh ? path.relative(path.dirname(file), sp).replace(/\\/g, '/') : null };
 }
+function cmdFrames(file, o) {
+  if (!file || !fs.existsSync(file)) throw new Stop('node scripts/footage.mjs frames <clip> [--n 3] [--gap 2] [--out folder]');
+  needFfmpeg();
+  const f = probe(file); if (!f.video) throw new Stop(`${path.basename(file)} has no picture to take a still from`);
+  const fps = f.duration > 120 ? 1 : 2, GH = Math.max(8, Math.round(GW * (f.height || 9) / (f.width || 16) / 2) * 2);
+  const seconds = scoreSeconds(rawFrames(file, `fps=${fps * PER},scale=${GW}:${GH}:flags=area,format=gray`, GW * GH), GW, GH, fps);
+  const picks = bestFrames(seconds, Math.max(1, +(o.n || 3)), +(o.gap || 2)), out = path.resolve(o.out || path.join(path.dirname(file), path.basename(file).replace(/\.[^.]+$/, '') + '.stills'));
+  if (!picks.length) throw new Stop(`no frames could be read from ${path.basename(file)}`);
+  fs.mkdirSync(out, { recursive: true });
+  const usable = seconds.some(s => s.ok);
+  picks.forEach((p, i) => {
+    const t = Math.min(Math.max(0, f.duration - 0.05), p.t + 0.5 / fps), name = `still-${i + 1}-${t.toFixed(2).replace('.', 's')}.jpg`;
+    const r = spawnSync(FF, ['-v', 'error', '-y', '-ss', t.toFixed(3), '-i', file, '-frames:v', '1', '-q:v', '2', path.join(out, name)], { encoding: 'utf8' });
+    console.log(r.status ? `could not save the frame at ${t.toFixed(2)} s` : `${name}  at ${t.toFixed(2)} s  sharpness ${p.sharp}, shake ${p.shake}`);
+  });
+  console.log(`${picks.length} still${picks.length > 1 ? 's' : ''} in ${out}${usable ? '' : ' (no second of this clip is steady and sharp: these are the least bad)'}. Sharpest first; the choice of face and moment is the maker's. Next: node scripts/thumb.mjs --pic <still> --text "..." <folder>`);
+}
 function cmdLog(dir, o) {
   needFolder(dir); needFfmpeg();
   const fps = Math.max(0.25, Math.min(10, +(o.fps || 1))), clips = walk(dir, VIDEO), lines = [];
@@ -405,6 +431,11 @@ function selfTest() {
   ok(P[0].file === 'a.mp4' && P[1].file === 'b.mp4', 'no reuse while another clip matches');
   ok(/^001 {2}AX/m.test(edl('t', [{ file: 'a.mp4', from: 0, to: 2 }])), 'edl');
   ok(parseSrt('1\n00:00:01,000 --> 00:00:02,500\nhello\n').length === 1, 'srt');
+  // stills: the sharpest steady moments, spread apart; a blurred or shaken second is never picked while a usable one is left
+  const secs = [10, 90, 85, 20, 70, 95].map((sharp, t) => ({ t, sharp, ok: t !== 5 }));
+  const bf = bestFrames(secs, 2, 2);
+  ok(bf.length === 2 && bf[0].t === 1 && bf[1].t === 4, 'best frames: sharpest usable first, the next at least the gap away (not its neighbour, not the unusable one)');
+  ok(bestFrames(secs.map(x => ({ ...x, ok: false })), 1, 2)[0].t === 5 && bestFrames([], 3, 2).length === 0, 'best frames: with nothing usable the sharpest is still offered; an empty clip gives none');
   console.log('footage self-test: ok');
 }
 
@@ -419,8 +450,9 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     else if (cmd === 'pick') cmdPick(pos, o);
     else if (cmd === 'vlog') cmdVlog(pos, o);
     else if (cmd === 'verify') cmdVerify(pos[0]);
+    else if (cmd === 'frames') cmdFrames(pos[0], o);
     else if (cmd === 'test') selfTest();
-    else throw new Stop('node scripts/footage.mjs <log|describe|search|pick|vlog|verify|test> ... (see the top of the file)');
+    else throw new Stop('node scripts/footage.mjs <log|describe|search|pick|vlog|frames|verify|test> ... (see the top of the file)');
   } catch (e) {
     console.error(e instanceof Stop ? e.message : String(e && e.message || e).split('\n')[0].replace(/\.$/, ''));
     process.exit(e instanceof Stop ? e.code : 1);

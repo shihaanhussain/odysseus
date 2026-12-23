@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Tested · Particles · Blur, charts and trails · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Kinetic type that moves · Fits with the rest of the road
+**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Keep the hand edits · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -88,9 +88,30 @@ For a product, an app or a site, the page itself is the best material: nothing r
 
 Moves made for pages: `camera.mjs --shot list`, group interface (page-skim, deck-deal, type-and-filter, theme-sweep, strip-away and others).
 
-**Can it be read?** `node scripts/textfit.mjs film.html --ignore ".caption"` steps through the film and refuses words that leave before they can be read, run off the frame or are cut by their own box.
+**Can it be read?** `node scripts/textfit.mjs film.html --ignore ".caption"` steps through the film and refuses words that leave before they can be read, run off the frame or are cut by their own box. It also refuses words under 3 to 1 against the flat colour behind them (4.5 to 1 under 24 px), and `--size 9:16,16:9` checks every shape in one run. `render.mjs` runs the contrast part by itself before a film is drawn and names it in its output (`--contrast off` for a watermark meant to be faint). Words over a picture or with an outline are counted as not measured: look at those.
 
 From video-shotcraft (Apache-2.0) and motionforge (MIT), in our own words.
+
+### Using the page on camera
+
+A product film shows it working, not only its front page. Write what a person would do, one step a line, and `pageshots.mjs walk` does it, checks it and photographs each state:
+
+    node scripts/pageshots.mjs walk http://localhost:3000 --steps steps.txt --out walk
+
+    type #search "lantern"
+    click "Search"
+    expect "3 results"
+    scroll 600
+    shot results
+
+Each click, word or key must change something on the page, and each `expect` must come true within 5 seconds, or it stops with the step's number and a picture of the page as it was: a film never shows a dead button. `walk.json` holds the point of each click, for the camera to move to. A button covered by something else is refused, because a person could not press it.
+
+## Keep the hand edits
+
+When the maker changes a colour or a line in `film.html` and the film is then made again, the change must survive. `film.mjs` and `scene.mjs` write through `scripts/handkeep.mjs`: edits made by hand since the last version are merged into the new one. When both changed the same line, nothing is written over; both sides are quoted for the maker to choose, and the new version waits beside it as `film.new.html`. For a file an agent writes itself:
+
+    node scripts/handkeep.mjs write film.html --from film.draft.html
+    node scripts/handkeep.mjs show film.html
 
 ## Tested
 
@@ -111,6 +132,20 @@ From every-frame-is-code (kiselas, MIT); `vendor/every-frame-is-code/studio.js` 
 - **Blur by speed, never across a cut.** `render.mjs --blur 8` averages 8 drawings for every frame of the film. For one fast layer inside a still frame, use `Studio.blur(w, h)` in the page instead: it takes more samples the faster the layer moves (`speed` in px a second) and clips them to the shot's `start` and `end`, so the frame before a cut never smears into the next shot.
 - **Check the chart you drew, not only its numbers.** `datastory.mjs` checks what the words claim. `Studio.check([{ id, type: 'bars', values, marks }])` checks the drawing itself: bars measured from one baseline, a circle's area (not its radius) following its value, line points on the axis, pie angles as shares of the total. Run it in the page, or in Node with `require`, and fail the film on any `ok: false`.
 - **Trails come from past times.** A trail, ghost or echo is the object drawn again at `t - k*dt` with falling opacity, never painted over the last frame. Painting over the last frame breaks `purecheck.mjs` and every restart in pieces.
+
+## Spring motion
+
+`K.spring(start, { bounce, seconds })` in `kit.js` goes from 0 to 1 the way a real spring does: past the target, back, then still. It is the exact answer of a damped spring worked out from the time alone, so any frame can be drawn by itself and a render matches the preview. `bounce` 0 lands with no overshoot, 0.35 (the default) gives a light one, above 0.6 wobbles; `seconds` is the length of one swing. Use it for things with weight arriving: a card dropping in, a number landing, a title popping. Keep `K.prog` for moves that should not bounce (a camera, a line drawing on).
+
+Built from: the idea of skevy/wobble (MIT), a closed-form spring; the formula is the textbook damped oscillator, written fresh.
+
+## A bar-chart race
+
+`node scripts/datastory.mjs race data.csv --top 8 --title "..."` turns a CSV with one row per name per date (name, date, value) into a film page; `render.mjs race.html race.mp4 --shape 9:16` records it. Two bars change places around the moment their values cross, the leader takes the accent colour, a name with no row at a date is filled between its neighbours. Refused: fewer than two dates, a value that is not a number. Check the numbers the voice says with `datastory.mjs data.csv --claims`. Free, no packages. Ideas from racing-bars (hatemhosny, MIT) and sjvisualizer (SjoerdTilmans, MIT), written fresh.
+
+## Free icon sets
+
+For labels, lists and lower thirds in a code film (all MIT; none is tried here yet; keep the licence file with the film): animateicons and line-md (animated), morphicons (one icon morphing into another), keyline-icons and coolicons (static sets), lobehub fluent-emoji (3D and animated emoji; the emoji art is Microsoft's, MIT). One set per film, so stroke width and corners match.
 
 ## Scenes that earn their time
 
@@ -139,6 +174,25 @@ From escapement (Leonxlnx, MIT; a 36 s short made by Claude Code driving Blender
 - **Handles and cues relative to the shot.** Render 6 extra frames on each side of every shot so the cut can move, and store each sound cue as seconds from its shot's start, so the sound follows any retrim.
 - **Exposure on every still.** Beside the mid-grey check (`bkit.mjs`), refuse a still with large clipped whites, lifted blacks, a flat contrast range or saturation far from the look's.
 
+## Things that fall, bounce and stack
+
+Coins into a jar, dominoes, a tower knocked over, letters dropping into a heap: hand-timed falls look weightless. `node scripts/bodies.mjs demo` writes a small world to edit (circles and boxes, a floor, ramps, a start speed, "at" to let go later, "repeat" for a pour), and `bodies.mjs bake world.json` works the moves out once and writes `tracks.json` (every body on every frame), `cues.json` (what hit what, when and how hard, for the sound) and a film page to look at. The same world always bakes to the same moves, so every render agrees. It refuses a body that leaves the picture by accident, starts inside another, or is still moving at the cut. In your own page draw your art at the baked `[x, y, angle]`. For 3D, Blender's own physics (`guides/blender.md`).
+
+- **"metre" sets the size.** 200 pixels to a metre makes a 100-pixel box half a metre tall. Falls look slow when the thing is meant to be small and the number is too low: raise it.
+- **Cut on the hit, not after it.** The loudest cue is the beat; put the word or the cut there.
+
+## A story in text messages
+
+`node scripts/textstory.mjs new <folder>` writes a chat as plain lines (THEM, ME, typing dots, a reply typed and deleted, Read, a buzz); `textstory.mjs make chat.txt` turns it into a film page with a sound cue per message, timed so each bubble can be read. It refuses a slow start, a bubble too long to be a text, one side talking six times in a row, and any real-looking number, email or link. The phone is our own plain one: no real app's name, colours or sounds.
+
+- **The dots are the suspense.** The longest wait goes before the line that turns the story, and nowhere else.
+- **What is deleted says more than what is sent.** One deleted reply per story.
+- **Open on their message,** in the middle of things; the contact's name does the introduction.
+
+## Other ways to deliver a code film
+
+A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free; its own page format, so the film is written for it from the start). MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
+
 ## Kinetic type that moves
 
 From scenario-labs/skills (MIT).
@@ -148,6 +202,16 @@ From scenario-labs/skills (MIT).
 - **A word not yet true is drawn in outline,** and fills in when it becomes true.
 - **Music:** ask for two takes about 15 s longer than the film. Beat finders often read about 0.1 s early; check by ear.
 - **Encode:** H.264 level 5.2 at 4K, 4.2 at 1080p (6.0 will not play on some Macs). Never cut the end with `-shortest`; trim to the planned length.
+
+## Letters that move on their own
+
+`K.letters(text, x, y, { size, font, color, align }, (i, n, ch) => ({ dx, dy, rot, scale, alpha }))` in `kit.js` draws a title one letter at a time, each with its own move, while every letter sits exactly where the whole word would put it: kerned pairs (AV, To) keep their gap and an accent stays on its letter. Splitting a word into letters by adding up their widths loses that, and the settled title jumps when it is swapped for the real text.
+
+- Stagger with the letter's number: `K.spring(start + i * 0.05)` for a drop-in, `K.prog` for a fade. Spaces keep their gap and are not counted.
+- The call returns each letter's place and width, for an underline or a highlight that follows the type.
+- Keep it to the hook or one title: a whole script letter by letter is a karaoke video.
+
+Built from: the idea of [dimicx/griffo](https://github.com/dimicx/griffo) (MIT); written fresh for the canvas.
 
 ## Fits with the rest of the road
 

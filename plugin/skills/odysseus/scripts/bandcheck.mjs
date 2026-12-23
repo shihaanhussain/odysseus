@@ -2,7 +2,7 @@
 //                                     [--channel channel.json] [--every 5] [--py python] [--floor 0.4] [--no-captions]
 // Two bands of a finished film, measured (reads only):
 //   WATERMARK    the channel mark is in its band on every sampled frame (one every --every 5 s), read by the skill's own OCR
-//                (RapidOCR through Python, as ocr.mjs and qc.mjs --strict-safe use it: --py, else $ODYSSEUS_PY, else python3).
+//                (RapidOCR through Python, as ocr.mjs and qc.mjs --strict-safe use it: --py, else $ODYSSEUS_PY, else python3; with no Python, the reader in Windows).
 //                The text and band come from --watermark / --watermark-band, else "watermark" / "watermarkBand" in channel.json
 //                (--channel, else the first channel.json beside the film or up to four folders above). Without the OCR it prints
 //                "WATERMARK NOT RUN: no OCR" and fails: a check asked for and not run is not a pass.
@@ -16,7 +16,7 @@
 // --band sets the watermark band when --watermark is given, else the caption band. Bands are fractions of the frame height.
 // From the 2026-12-10 blind-spot audit: a blurred caption band (planted f18) and a dropped watermark passed every other check.
 // Exit 2 on any fault. Needs ffmpeg and ffprobe.
-import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import { winReader, readFolder } from './ocr-win.js';
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; }, flag = k => argv.includes('--' + k);
 const f = argv[0]; if (!f || !fs.existsSync(f)) { console.error('usage: node scripts/bandcheck.mjs film.mp4 [--watermark "@name"] [--watermark-band 0.90-0.98] [--caption-band 0.66-0.84] [--channel channel.json]'); process.exit(1); }
 const pr = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate:format=duration', '-of', 'json', f], { encoding: 'utf8' });
@@ -37,7 +37,8 @@ const bad = [], ok = [];
 if (mark) {
   const py = arg('py') || process.env.ODYSSEUS_PY || 'python3';
   const probe = spawnSync(py, ['-c', 'import rapidocr_onnxruntime, cv2; print("ok")'], { encoding: 'utf8' });
-  if (probe.error || probe.status || !/ok/.test(probe.stdout)) bad.push(`WATERMARK NOT RUN: no OCR (RapidOCR is not installed for ${py}; free: ${py} -m pip install rapidocr-onnxruntime opencv-python-headless, ask the maker first). Check "${mark}" by eye on the frame sheet.`);
+  const none = probe.error || probe.status || !/ok/.test(probe.stdout), windows = none && !arg('py') && winReader();
+  if (none && !windows) bad.push(`WATERMARK NOT RUN: no OCR (RapidOCR is not installed for ${py}; free: ${py} -m pip install rapidocr-onnxruntime opencv-python-headless, ask the maker first). Check "${mark}" by eye on the frame sheet.`);
   else {
     const every = +(arg('every') || 5), { y, h } = px(wBand), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-band-'));
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(1, dur / 2)), '-i', f, '-vf', `fps=1/${every},crop=${W}:${h}:0:${y}`, '-q:v', '2', path.join(tmp, 'w%04d.jpg')]);
@@ -49,9 +50,9 @@ for p in sorted(glob.glob(os.path.join(sys.argv[1], '*.jpg'))):
     r, _ = ocr(cv2.imread(p)); out.append({'frame': os.path.basename(p), 'text': ' '.join(t for b, t, c in (r or []) if c >= 0.5)})
 print(json.dumps(out))
 `;
-    const r = spawnSync(py, ['-c', HELPER, tmp], { encoding: 'utf8', timeout: 1800000 });
+    let r = {}, seen = null; if (windows) try { seen = readFolder(tmp).map(x => ({ frame: x.frame, text: x.words.map(w => w.text).join(' ') })); } catch (e) { r.stderr = String(e.message || e); } else r = spawnSync(py, ['-c', HELPER, tmp], { encoding: 'utf8', timeout: 1800000 });
     fs.rmSync(tmp, { recursive: true, force: true });
-    let res = null; try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { }
+    let res = seen; if (!windows) try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { }
     if (!res) bad.push(`WATERMARK NOT RUN: the OCR stopped (${(r.stderr || '').trim().slice(-160)})`);
     else {
       const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, ''), want = norm(mark);

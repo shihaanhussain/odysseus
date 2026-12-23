@@ -44,12 +44,33 @@ Free asset libraries: Poly Haven (CC0 models, textures and skies) and the Quater
 
 **Poly Haven through the community Blender MCP add-on.** The ahujasid add-on listens on localhost port 9876 and takes JSON commands: `execute_code` with `{code}`; `search_polyhaven_assets` with `{asset_type, categories}`; `download_polyhaven_asset` with `{asset_id, asset_type: hdris|textures|models, resolution: 1k|2k|4k, file_format: hdr|jpg}`; `set_texture`. Turn on Poly Haven in the add-on's sidebar first. Newer builds name these differently (`search_assets`, `import_asset`), so read the connector's tool list rather than assuming. A texture put on an object gets its scale on a Mapping node (start at 1.0).
 
+## More add-ons by job
+
+Free unless a row says so; none is tried here yet. Install one only when the film needs that job, from its own GitHub page, after `vet.mjs`.
+
+| Job | Add-on (licence) |
+|---|---|
+| Real molecules and proteins (PDB, AlphaFold) | Molecular Nodes (GPL); AmadeusBio Molecular_Animation skill (Apache-2.0) drives it |
+| Microscope volumes; climate and ocean grids (netCDF, GRIB) | Microscopy Nodes (GPL); BlenderNC (MIT) |
+| Snow, sand, jelly, mud | Squishy Volumes (AGPL) |
+| Trees and plants | Modular Tree (GPL); PlantStudio for Blender (GPL); koerye foliage-mass-prototype (MIT, exports GLB) |
+| Tiles that follow a sample pattern | wfc_2D_B3D (MIT); in code, `bgloop.mjs tiles` |
+| SketchUp .skp sets; voxel models; paste pictures and models in | blender-openskp (GPL); blender_magicavoxel (MIT); Super IO (GPL) |
+| Flat drawings to shaded meshes; hair from curves; a set blocked as 3D lines | nijiGPen (GPL); HairMesh (GPL); MuleCreate (GPL) |
+| UV unwrap of a generated prop; greeble height maps; textures made outside Blender | UVgami (GPL); DisplacementX (GPL); Material Maker (MIT) |
+| Sway on tails, hair, ropes; face shape keys copied to another mesh | Flow by festivities (GPL); ShapeKeyWrap (GPL) |
+| Projector light throwing a picture; stage fixtures and DMX cues | Projectors (GPL); blender-dmx (GPL) |
+| Robots with their motion; 3D network diagrams | blend-my-bot (BSD-3); SciGraphs (GPL) |
+| Tracking a filmed shot | KeenTools (add-on GPL; its tracker is a paid product with a trial: quote it first). Tracking Toolkit (GPL) records VR trackers and needs that hardware |
+| Keys shown on screen in a tutorial; several Blender versions side by side | Screencast Keys (GPL); Blender Launcher V2 (GPL) |
+
 ## Local image-to-3D props
 
 A prop or set piece from a picture or a line of text, made on the maker's own graphics card (props only: explainer casts stay 2D drawings).
 
 - **Make it:** a ComfyUI 3D template (`node scripts/local.mjs run --template to3d --image prop.png`) saves the .glb it makes with the other outputs. A multi-view template gives the back of the prop too.
 - **Check it before it goes in a set:** `node scripts/glb.mjs info prop.glb --height 0.9` reads the file itself: meshes, triangles, size, open edges (holes that break shadows and prints) and the scale that makes it its real height from the prop card. Over 100,000 triangles is heavy for a prop. Decimating a textured model breaks its UVs and texture, so generate it again at a lower triangle target when the tool allows it, and decimate only untextured or vertex-coloured props (budgets by how often a thing is drawn: `guides/game.md`).
+- **Whole and joined:** `node scripts/glb.mjs check prop.glb --height 0.9` refuses pieces that hang in the air, a piece lost far away, a prop that does not stand on its floor (`--floor no` for a rider or a lamp), a size more than 10 % off its card, and too many triangles. The watchdog runs it on every GLB in `make/` and `props/`.
 - **Bring it in at real size:** `node scripts/glb.mjs blender prop.glb --height 0.9 > import.py` writes a Blender script that imports it at that height, standing on the floor.
 - **Texturing a set from its cameras** and **a described body move** for retargeting are ideas the guides note but do not build here (their code is GPL or unlicensed).
 
@@ -63,6 +84,14 @@ Built from: [MrForExample/ComfyUI-3D-Pack](https://github.com/MrForExample/Comfy
 - **Textures from a picture are fine; AI skies and backdrops are not.** A built world stays built (`lookgate.mjs plan`).
 - **Never resend a paid job** that timed out: fetch it again by its id, or you pay twice.
 
+## A surface from a photo
+
+`node scripts/texture.mjs make wall.jpg --out materials/wall --metres 1.2` turns a flat-on photo of wood, rust, plaster, cloth or ground into a material: the photo's light taken out, no seam, bumps and roughness worked out, and `material.py` to run in Blender (colour, contrast, bump, roughness and size stay knobs) or `material.js` for three.js. Look at `tiled.jpg` and `lit.jpg`. Not for metal or glass: a photo holds their reflections, not their surface.
+
 ## Styles it makes best
 
 `callout-hero-object`, `x-ray-anatomy-3d`, `exploded-view`, `product-turntable`, `low-poly`, `claymorphism`, `2d-in-3d-grease-pencil-blender`, `handcrafted-miniature-world-tilt-shift-diorama`, and every style in 3D and miniature > Blender shots.
+
+## A hand-built node setup as a script
+
+NodeToPython (github.com/BrendanParmer/NodeToPython, GPL-3.0) is a Blender add-on that writes a node tree the maker built by hand (a material, geometry nodes, a compositor chain) out as a Python script, so the same setup can be rebuilt by code on the next film. It is an add-on the maker installs in their own Blender; none of its code is in Odysseus. Read the script it writes before reusing it.

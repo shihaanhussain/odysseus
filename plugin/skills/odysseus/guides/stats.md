@@ -22,6 +22,8 @@ Every token lives in an environment variable the maker sets in their own termina
 
 In PowerShell: `$env:ODYSSEUS_YT_TOKEN = "<paste>"`. In bash: `export ODYSSEUS_YT_TOKEN=<paste>`. The token stays in that terminal only.
 
+`node scripts/tokens.mjs read <log.jsonl>` reads one chat log, from Claude Code or from Codex: new and re-read tokens, replies, commands run and how many failed, files written. The per-stage count works in both.
+
 ## stats youtube
 
 When: the measure stage, to read the channel's per-video numbers without a Studio export.

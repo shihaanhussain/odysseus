@@ -25,6 +25,7 @@ node scripts/soundcheck.mjs film.mp4                         # mastering, the be
 - **Order is strict.** A shot or a pin playing in another order than `order.json` is a fix, whatever it looks like.
 - **Every pin is checked on the pin sheet:** the frame at each pin's second beside what the pin says (camera, who is where, body, face, eyes, mouth, background, objects, sound). One that does not match is a fix.
 - **Numbers decide.** Every line of `score.mjs` and `soundcheck.mjs` passes its threshold, or it is fixed and measured again. "Looks fine" is not a result.
+- **A fix is kept only when a number moved.** Each try is a new file; `score.mjs keep fixes.json try.json --tried "what changed"` says KEEP (a failing number nearer its target, nothing worse; or a film that already passed every number and still does), REVERT, or REFUSED when a threshold was changed, names the best file so far, and says STOP when all pass or three tries in a row kept nothing. The watchdog keeps this ledger by itself (`watchdog/<stage>-fixes.json`).
 - **Timing fixes use real frames only** (`fit.mjs`): a shot that needs more than 1.35x either way is re-made or re-cut, never blended.
 - The watchdog runs all of this at the board, edit, finish and package stages and refuses a stage that fails any of it.
 

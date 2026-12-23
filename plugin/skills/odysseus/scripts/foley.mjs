@@ -12,6 +12,11 @@ import './oops.js'; // plain-English errors
 //       --spots reads a sounddesign.mjs spotting sheet and takes the hits whose words name a cue (a click, a whoosh, a success...).
 //       A cue that comes back is pitched, levelled and seeded a little differently each time, so sounddesign's sameness check
 //       (one sample repeated unchanged no more than 3 times) passes. --plan prints the placements without rendering.
+//   node scripts/foley.mjs babble "Hi there. OK?" --out line.wav [--pitch 0] [--speed 1] [--gain 0]
+//       a character's babble voice: one blip a letter, rests at commas and full stops, a lift at a question. No browser needed.
+//       Writes line.wav and line.wav.json (the time of every letter, for the mouth). One --pitch and --speed per character.
+//   node scripts/foley.mjs place step.wav --az 60 [--to -60] [--dist 2] --out placed.wav
+//       puts a sound around the head for headphones (0 ahead, 90 right, -90 left, 180 behind); --to moves it there over its length.
 //   node scripts/foley.mjs test
 //       self-test: the cue list, the refusals, and (when a browser is found) a render and a two-cue track measured for timing.
 // How it renders: vendor/foley/foley.js is loaded unchanged into a blank headless page; its own toWav() renders offline.
@@ -220,6 +225,79 @@ function list() {
   }
 }
 
+// babble: a character's "voice" made from the letters of its line, one blip a letter (the talk of game and cartoon characters).
+// No recording and no AI voice: pure code, so it is free and nobody's voice. Returns the sound and the time of every letter.
+// The idea is hakihakii/bibibobo (MIT); written fresh.
+const VOWEL = /[aeiouy]/;
+export function babbleLine(text, { pitch = 0, speed = 1, base = 300 } = {}) {
+  const step = 0.07 / speed, tail = 0.1, marks = [], T = String(text).toLowerCase();
+  // which letters sit in the last word of a question: they lift
+  const lift = new Float32Array(T.length);
+  for (const m of T.matchAll(/([a-z0-9']+)\s*\?/g)) { const n = m[1].length; for (let k = 0; k < n; k++) lift[m.index + k] = (k + 1) / n; }
+  let t = 0.02;
+  for (let i = 0; i < T.length; i++) {
+    const ch = T[i];
+    if (/[a-z0-9]/.test(ch)) {
+      const v = VOWEL.test(ch), semis = ((ch.charCodeAt(0) * 7) % 5) - 2;
+      marks.push({ t: +t.toFixed(4), ch, vowel: v, len: +(step * (v ? 0.9 : 0.6)).toFixed(4), hz: +(base * Math.pow(2, (pitch + semis * 0.5) / 12) * (1 + 0.3 * lift[i])).toFixed(2) });
+      t += step;
+    } else if (/[.!?]/.test(ch)) t += 0.25 / speed;
+    else if (/[,;:\u2014-]/.test(ch)) t += 0.12 / speed;
+    else if (/\s/.test(ch)) t += step;
+  }
+  if (!marks.length) return { L: new Float32Array(0), R: new Float32Array(0), marks, seconds: 0 };
+  const last = marks[marks.length - 1], seconds = last.t + last.len + tail, n = Math.ceil(seconds * SR), L = new Float32Array(n);
+  for (const m of marks) {
+    const a = Math.round(m.t * SR), len = Math.round(m.len * SR), w = 2 * Math.PI * m.hz / SR, up = Math.min(len / 4, SR * 0.004);
+    for (let k = 0; k < len && a + k < n; k++) {
+      const env = Math.min(1, k / up) * Math.pow(1 - k / len, m.vowel ? 0.7 : 1.6);
+      L[a + k] += 0.8 * env * (Math.sin(w * k) + (m.vowel ? 0.3 * Math.sin(2 * w * k) : 0.2 * Math.sin(3 * w * k))) / 1.3;
+    }
+  }
+  return { L, R: L.slice(), marks, seconds: +seconds.toFixed(3) };
+}
+function babble(list) {
+  const o = parse(list, ['out', 'pitch', 'speed', 'gain']);
+  const line = o._.join(' '); if (!line) die('Give the line: node scripts/foley.mjs babble "Hi there. OK?" --out line.wav');
+  if (!o.out) die('Say where to write it: --out line.wav');
+  const b = babbleLine(line, { pitch: num(o, 'pitch', 0, -24, 24, 'semitones'), speed: num(o, 'speed', 1, 0.25, 4) }), g = dbGain(num(o, 'gain', 0, -60, 6, 'dB'));
+  if (!b.marks.length) die(`"${line}" has no letters or numbers to say.`);
+  writeWav(o.out, b.L.map(v => v * g), b.R.map(v => v * g));
+  fs.writeFileSync(o.out + '.json', JSON.stringify({ line, seconds: b.seconds, marks: b.marks.map(m => ({ t: m.t, ch: m.ch, vowel: m.vowel })) }));
+  console.log(`wrote ${o.out}: ${b.marks.length} letters, ${b.seconds.toFixed(2)} s, and ${path.basename(o.out)}.json (the time of every letter: open the mouth on each vowel).\nOne voice per character: keep its --pitch and --speed the same in every line.`);
+}
+
+// place: a sound put somewhere around the listener's head, for headphones. Three cues the ear uses: the far ear hears it a little
+// later (up to 0.66 ms), quieter (up to 8 dB) and duller (the head shadows the highs); distance turns it down (half for double).
+// The idea is nicross/syngen (Unlicense); written fresh, with no measured head data, so it reads left, right and far, not up or down.
+export function placeAt(L, R, { az = 0, to = az, dist = 1 } = {}) {
+  const n = L.length, mono = new Float32Array(n); for (let i = 0; i < n; i++) mono[i] = (L[i] + R[i]) / 2;
+  const maxD = Math.ceil(0.00066 * SR) + 2, oL = new Float32Array(n + maxD), oR = new Float32Array(n + maxD), a3k = 1 - Math.exp(-2 * Math.PI * 3000 / SR), g = 1 / dist;
+  const tap = d => i => { const p = i - d, k = Math.floor(p), fr = p - k; return (k >= 0 && k < n ? mono[k] * (1 - fr) : 0) + (k + 1 >= 0 && k + 1 < n ? mono[k + 1] * fr : 0); };
+  let yL = 0, yR = 0;
+  for (let i = 0; i < n + maxD; i++) {
+    const s = Math.sin((az + (to - az) * Math.min(1, i / Math.max(1, n - 1))) * Math.PI / 180), far = Math.abs(s), d = 0.00066 * SR * far;
+    const xL = tap(s > 0 ? d : 0)(i), xR = tap(s < 0 ? d : 0)(i), shade = Math.pow(10, -8 * far / 20), aFar = 1 - far * (1 - a3k);
+    yL += (s > 0 ? aFar : 1) * (xL - yL); yR += (s < 0 ? aFar : 1) * (xR - yR);
+    oL[i] = yL * (s > 0 ? shade : 1) * g; oR[i] = yR * (s < 0 ? shade : 1) * g;
+  }
+  return { L: oL, R: oR };
+}
+const where = az => az === 0 ? 'straight ahead' : Math.abs(az) === 180 ? 'straight behind' : `${Math.abs(az)} degrees to the ${az > 0 ? 'right' : 'left'}${Math.abs(az) > 90 ? ', behind' : ''}`;
+function place(list) {
+  const o = parse(list, ['az', 'to', 'dist', 'out']);
+  const file = o._[0]; if (!file) die('Give the sound: node scripts/foley.mjs place step.wav --az 60 [--to -60] [--dist 2] --out placed.wav');
+  if (!fs.existsSync(file)) die('File not found: ' + path.resolve(file));
+  if (!o.out) die('Say where to write it: --out placed.wav');
+  const az = num(o, 'az', 0, -180, 180, 'degrees (0 ahead, 90 right, -90 left)'), to = num(o, 'to', az, -180, 180, 'degrees'), dist = num(o, 'dist', 1, 0.25, 50, 'metres');
+  const buf = fs.readFileSync(file); let fmt = null;
+  for (let p = 12; p + 8 <= buf.length;) { const id = buf.toString('ascii', p, p + 4), len = buf.readUInt32LE(p + 4); if (id === 'fmt ') { fmt = { kind: buf.readUInt16LE(p + 8), rate: buf.readUInt32LE(p + 12), bits: buf.readUInt16LE(p + 22) }; break; } p += 8 + len + (len & 1); }
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || !fmt || fmt.kind !== 1 || fmt.rate !== SR || fmt.bits !== 16) die(`${path.basename(file)} must be a 16-bit 44.1 kHz WAV. Make one: ffmpeg -i "${file}" -ar 44100 -c:a pcm_s16le in.wav`);
+  const { L, R } = readWav(buf), out = placeAt(L, R, { az, to, dist });
+  writeWav(o.out, out.L, out.R);
+  console.log(`wrote ${o.out}: ${(L.length / SR).toFixed(2)} s, ${where(az)}${to !== az ? ' moving to ' + where(to) : ''}, ${dist} m away, peak ${(20 * Math.log10(peakOf(out.L, out.R) + 1e-9)).toFixed(1)} dBFS. For headphones: on speakers it is only left and right.`);
+}
+
 async function test() {
   const fails = [], ok = (name, cond) => { if (!cond) fails.push(name); console.log((cond ? 'ok   ' : 'FAIL ') + name); };
   const cues = readCues(), names = Object.keys(cues);
@@ -239,6 +317,39 @@ async function test() {
   ]) { const r = self(...args); ok(`refuses ${what} in one line`, r.status === 1 && want.test(r.out) && r.out.split('\n').length === 1); }
   const pl = plan([0.5, 1, 1.5, 2, 2.5].map(t => ({ t, cue: 'tap' })));
   ok('five taps in a row get five different pitch/seed pairs', new Set(pl.map(h => h.pitch + '|' + h.seed)).size === 5 && pl.every((h, i) => !i || Math.abs(h.pitch) >= 0.25));
+  // babble: a character's voice made from the letters of its line (no recording, no AI voice)
+  {
+    const zc = (L, a, b) => { let n = 0; for (let i = a + 1; i < b; i++) if ((L[i - 1] < 0) !== (L[i] < 0)) n++; return n / ((b - a) / SR) / 2; };
+    const b1 = babbleLine('Hi there. OK?'), b2 = babbleLine('Hi there. OK?'), b3 = babbleLine('Hi there. OK? Hi there. OK?');
+    ok(`babble: one blip per letter (${b1.marks.length} for "Hi there. OK?") and the line is not silent`, b1.marks.length === 9 && peakOf(b1.L, b1.R) > 0.3 && peakOf(b1.L, b1.R) <= 1);
+    ok('babble: the same line gives the same sound, a longer line a longer sound', b1.L.length === b2.L.length && b1.L.every((v, i) => v === b2.L[i]) && b3.L.length > b1.L.length * 1.7);
+    const m = babbleLine('aa. aa aa').marks;
+    ok(`babble: a full stop rests longer than a space (${(m[2].t - m[1].t).toFixed(2)} s against ${(m[4].t - m[3].t).toFixed(2)} s)`, m[2].t - m[1].t > (m[4].t - m[3].t) * 1.5);
+    const lo = babbleLine('aaaaaaaa', { pitch: 0 }), hi = babbleLine('aaaaaaaa', { pitch: 12 }), fl = zc(lo.L, 0, lo.L.length), fh = zc(hi.L, 0, hi.L.length);
+    ok(`babble: --pitch 12 is an octave up (${fl.toFixed(0)} Hz to ${fh.toFixed(0)} Hz)`, fh / fl > 1.7 && fh / fl < 2.3);
+    const q = babbleLine('aaaa aaaa?').marks; ok('babble: a question lifts at its end', q[q.length - 1].hz > q[0].hz * 1.15);
+    const fast = babbleLine('hello there friend', { speed: 2 }), slow = babbleLine('hello there friend', { speed: 1 });
+    ok('babble: --speed 2 takes about half the time', fast.L.length < slow.L.length * 0.62 && fast.L.length > slow.L.length * 0.38);
+    let r = self('babble', '...', '--out', W('b.wav')); ok('babble refuses a line with no letters in one line', r.status === 1 && /no letters/.test(r.out) && r.out.split('\n').length === 1);
+    r = self('babble', 'Hi there. OK?', '--out', W('b.wav')); const bj = fs.existsSync(W('b.wav.json')) ? JSON.parse(fs.readFileSync(W('b.wav.json'), 'utf8')) : null;
+    ok('babble writes the sound and the time of every letter beside it (for the mouth)', r.status === 0 && fs.existsSync(W('b.wav')) && bj && bj.marks.length === 9 && bj.marks[0].ch === 'h' && bj.seconds > 0.4);
+  }
+  // place: a sound put somewhere around the listener's head (headphones)
+  {
+    const n = SR / 2, cl = new Float32Array(n); for (let i = 1000; i < 1400; i++) cl[i] = Math.sin(i * 0.9) * 0.8;
+    const on = (X) => { for (let i = 0; i < X.length; i++) if (Math.abs(X[i]) > 0.02) return i; return -1; }, rms = X => Math.sqrt(X.reduce((a, v) => a + v * v, 0) / X.length);
+    const r90 = placeAt(cl, cl, { az: 90 }), mid = placeAt(cl, cl, { az: 0 }), l90 = placeAt(cl, cl, { az: -90 }), far = placeAt(cl, cl, { az: 0, dist: 4 });
+    ok(`place: at the right the right ear hears it first (${on(r90.L) - on(r90.R)} samples) and louder (${(20 * Math.log10(rms(r90.R) / rms(r90.L))).toFixed(1)} dB)`, on(r90.L) - on(r90.R) >= 20 && on(r90.L) - on(r90.R) <= 36 && rms(r90.R) > rms(r90.L) * 1.6);
+    ok('place: at the left it is the mirror image', on(l90.R) - on(l90.L) === on(r90.L) - on(r90.R) && Math.abs(rms(l90.L) - rms(r90.R)) < 1e-6);
+    ok('place: straight ahead both ears hear the same', on(mid.L) === on(mid.R) && Math.abs(rms(mid.L) - rms(mid.R)) < 1e-9);
+    ok(`place: four times as far is about 12 dB quieter (${(20 * Math.log10(rms(far.L) / rms(mid.L))).toFixed(1)} dB)`, Math.abs(20 * Math.log10(rms(far.L) / rms(mid.L)) + 12) < 1);
+    const sw = placeAt(cl.map((v, i) => Math.sin(i * 0.2) * 0.5), cl.map((v, i) => Math.sin(i * 0.2) * 0.5), { az: -90, to: 90 }), h = Math.floor(n / 4), part = (X, k) => rms(X.subarray(k * h, (k + 1) * h));
+    ok('place: --to moves it across (left ear louder at the start, right ear at the end)', part(sw.L, 0) > part(sw.R, 0) * 1.4 && part(sw.R, 3) > part(sw.L, 3) * 1.4);
+    writeWav(W('m.wav'), cl, cl);
+    let r = self('place', W('m.wav'), '--az', '200', '--out', W('p.wav')); ok('place refuses a direction past straight behind in one line', r.status === 1 && /out of range/.test(r.out) && r.out.split('\n').length === 1);
+    r = self('place', W('nothere.wav'), '--az', '30', '--out', W('p.wav')); ok('place refuses a file that is not there', r.status === 1 && /not found/i.test(r.out));
+    r = self('place', W('m.wav'), '--az', '60', '--dist', '2', '--out', W('p.wav')); ok('place writes the placed sound', r.status === 0 && fs.existsSync(W('p.wav')) && /right/.test(r.out));
+  }
   const { findBrowser } = await import('./browser.mjs');
   if (!findBrowser()) console.log('skip renders: no browser found (set CHROME, or run: npx playwright install chromium)');
   else {
@@ -266,5 +377,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === 'list') list();
 else if (cmd === 'make') await make(rest);
 else if (cmd === 'track') await track(rest);
+else if (cmd === 'babble') babble(rest);
+else if (cmd === 'place') place(rest);
 else if (cmd === 'test') await test();
 else die('node scripts/foley.mjs list | make <cue> --out cue.wav [--seed 1] [--pitch 0] [--gain 0] | track --at "1.20=tap,3.05=success" | --spots spots.json [--seconds 6] --out effects.wav [--plan] | test');

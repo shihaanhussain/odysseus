@@ -5,7 +5,7 @@ Claude builds the models in Blender through the Blender connector (`guides/blend
 For everything around the models (picking the genre from data, the story bible, set-ups and payoffs across a whole game, the fun test, a browser-first engine, and the release road to web, phones and Steam), read `guides/game-design.md` first.
 
 <!-- contents -->
-**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it · A story with choices · More free tools for a game · A playable ad
+**Contents:** Pick the engine first · The order: play first, pretty later · Budgets (triangles) · The parts a game model needs · Export settings · Check a model in Blender before export · A level that reads before it is dressed · A generated or downloaded model: check before it goes in · The genre decides what to stress · Surface starting numbers for a code-built kit · Credit · Flat-card side scroller in Blender · Game art in a film · Make the game: a playable page, checked by playing it · A story with choices · More free tools for a game · A playable ad · A story you can play
 <!-- /contents -->
 
 ## Pick the engine first
@@ -156,6 +156,9 @@ Pixel art, sprites and game tiles also make films: a Minecraft-style short, a re
 - **Drawing by hand:** the free pixel editors (Pixelorama, LibreSprite, PixiEditor) export frames that go straight into `sheet` or a film.
 - **Sprite sheet import:** set the pivot to the effect's anchor (feet, muzzle, point of impact), use nearest-neighbour filtering with no compression, and play at the sheet's own frame rate. Ready-made pixel effects with acts and Aseprite-style sheets: `guides/tools/pixelfx.md`. From pixelfx (MIT).
 
+- **A generated Minecraft world:** minecraft-citygen (Apache-2.0) fills a world with a city and gdpc (MIT) builds structures in a live world from code; film it as in `guides/capture.md`. Neither is tried here yet.
+
+
 ### Pixel pictures from an image model
 
 From pixelcore (MIT). Words alone pull in the model's average pixel art: soft glows, airbrushed gradients, the wrong pixel size.
@@ -235,3 +238,7 @@ The design lines below are the openmotion-game skill's own (Apache-2.0), not a n
 - **The end card** comes by itself within 3 s of the result, ignores taps for its first 0.6 s, and only its button opens the store. "Play again" never does. "So close" only when it was.
 - **Silent until the first touch.** Both top corners stay empty: the network draws its close button there.
 - **Honest:** the ad shows the real game. An ad for a game that does not exist is not made.
+
+## A story you can play
+
+For a branching story from a script and its art, two free engines (neither bundled; ask before installing): Monogatari (github.com/Monogatari/Monogatari, MIT) makes a visual novel that runs as a web page, and Suika3 (github.com/awemorris/suika3, Zlib) builds one for desktop and phones. Write the branches as a tree first (every choice, where it leads, which lines every path must hear); ludo-npc-ai (github.com/koronto11/ludo-npc-ai, MIT) is a skill for dialogue trees with scene direction. The script checks still run on every path's lines.

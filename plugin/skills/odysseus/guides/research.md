@@ -10,7 +10,7 @@ node scripts/facts.mjs --cite facts.md                                  # on-scr
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Your own manuals
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals · Where it goes: a sankey · Open data, structured facts and offline sources
 <!-- /contents -->
 
 ## Start with the question
@@ -34,7 +34,13 @@ Every number, date, name, quote, and every "first", "only", "biggest" or "never"
 
 - **Independent means a different origin.** Five news sites quoting the same press release are one source. List sites copy each other constantly.
 - **Watch for circular reporting.** A fact enters Wikipedia without a source, a newspaper copies it, and Wikipedia then cites the newspaper. Trace each fact back to where it began.
+- **A dead or changed page is read from its archived copy.** `sources.mjs` asks the Internet Archive when a page will not open, or opens but no longer holds the claim, and prints the dated snapshot link to cite (`--archive no` turns it off). An archived copy shows the page said it then, not that it is true.
+- **Two pages with the same text are one source.** `sources.mjs` compares the pages behind a claim: when most of the long sentences match word for word on two sites, it counts them once, and refuses a number, date or name left with one source (exit 2). A smaller overlap is printed as "check". `--copies no` turns it off.
 - **When sources disagree,** say so in the video, or choose the better source and say why ("the official count was 21; some accounts say more").
+
+**Try to prove it wrong first.** `node scripts/sources.mjs counter facts.md` writes, for every claim, the searches that look for the opposite; someone who did not write the script fills in what speaks against it and where. `--check yes` refuses a blank row and a claim that was ruled out but still stands in the fact sheet. Do it for any claim in the hook, the title or the thumbnail.
+
+**Pages and papers that will not open.** A page that fills in only inside a browser is opened, hidden, in the Chrome or Edge already on the computer. `--papers yes` also names the free legal copy of a paper when one exists.
 
 ## Reading a study
 
@@ -176,6 +182,14 @@ The fact check is never skipped. The script stage fails without `facts.md`; `lig
 
 **Pro.** Go to the first sources: archives, court records, datasets, the study's own data, interviews with the people involved. Find the detail nobody else used. Keep a source library across videos, have a second person check the sheet before the edit locks, and publish corrections openly.
 
+## Data and archive connectors
+
+Optional MCP servers that reach a primary source directly. None is tried here yet; each is the maker's install after `vet.mjs`, and a number still goes in the fact sheet with its link.
+
+- **Papers:** PubMed MCP (cyanheads, Apache-2.0); Consensus MCP (MIT; the service has a free tier, then paid); openscite (MIT) to see whether a study was later contradicted.
+- **Official statistics:** us-gov-open-data-mcp (MIT); FRED MCP (AGPL-3.0, free FRED key); openecon-data (AGPL-3.0).
+- **Datasets and archives:** Mobus (MIT) finds open datasets with their licences; ra-mcp (Apache-2.0) searches the Swedish National Archives.
+
 ## Your own manuals
 
 A camera manual, the Blender manual, a brand book, a client's brief pack or a textbook the maker owns is better read a chapter at a time than pasted whole.
@@ -186,3 +200,18 @@ A camera manual, the Blender manual, a brand book, a client's brief pack or a te
 - Only books the maker owns or has a licence for, for their own use. A kit is never published, and nothing leaves the machine.
 
 Built from: [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill) (MIT): a book split into an index and chapters loaded on demand, the index checked against the text.
+
+## Where it goes: a sankey
+
+When the story is where something goes (a budget, 100,000 impressions, the energy in a litre of fuel), a sankey shows it in one picture: `node scripts/datastory.mjs sankey flows.csv --title "Where 100,000 impressions go"` takes rows of from, to and amount and writes a film page where each flow grows out of its source, later steps after earlier ones, the biggest flow in the accent colour. Every ribbon is on one scale, so thickness can be compared across the frame. At most 12 boxes: add the small ones up into "Other". A loop is refused. The amounts are the maker's data: check them like any claim (`datastory.mjs data.csv --claims`).
+
+Diagram kind from: [Inupedia/diagram-design-cn](https://github.com/Inupedia/diagram-design-cn) (MIT); the layout is written fresh.
+
+## Open data, structured facts and offline sources
+
+Tools the maker may connect; none is bundled and each asks first. All are free to run.
+
+- **Official datasets:** ckan-mcp-server (github.com/ondata/ckan-mcp-server, MIT) searches government open-data portals (data.gov, data.gov.uk and others). A dataset from the agency that counted is a primary source: cite the dataset and its date.
+- **Structured facts:** WikidataMCP (github.com/wmde/WikidataMCP, BSD-3-Clause) looks up dates, places and numbers with their references. Wikidata is a secondary source: follow the reference it gives.
+- **No web:** openzim-mcp (github.com/cameronrye/openzim-mcp, MIT) reads an offline Wikipedia file (ZIM). Same rule as Wikipedia: a place to start, never the second source.
+- **Places and routes for map films:** the list at github.com/sparkgeo/geo-mcp-servers (MIT) names geocoding and routing servers; `osm.mjs` already draws the map.

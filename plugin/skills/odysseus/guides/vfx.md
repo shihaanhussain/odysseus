@@ -4,6 +4,8 @@ Visual effects are anything added to the picture after it was shot or drawn: a s
 
 ```sh
 node scripts/finish.mjs film.mp4 out.mp4 --finish grain        # a finish over the whole film: grain, film, print, vhs, crt, glow, pixel...
+node scripts/finish.mjs film.mp4 out.mp4 --finish tape --wear 0.8 --crt yes   # a worn home tape, made by running the picture through a one-wire TV signal (slow: about 9 frames a second at 1080x1920)
+node scripts/art.mjs triangles photo.jpg --points 2500 --out art.svg          # a photo as flat triangles (stipple: as dots); SVG and PNG, for a title card, a cover or a transition plate
 node scripts/grade.mjs --check comp.mp4                         # the effect shot must match the shots around it
 node scripts/grade.mjs comp.mp4 comp-matched.mp4 --match plate.mp4
 ```
@@ -46,7 +48,7 @@ An effect looks fake when one of these does not match the plate (the shot it goe
 2. **Light direction.** The added thing is lit from the same side, as hard or as soft, as the plate. This is the first thing the eye catches.
 3. **Shadows and contact.** Everything that touches the ground has a dark contact shadow where it meets it, and a cast shadow the same direction and softness as the others.
 4. **Colour and levels.** Its blacks are as black as the plate's blacks, its brightest point no brighter than the plate's, its colour cast the same. Use `grade.mjs --match`.
-5. **Focus and depth.** As sharp or as soft as things at the same distance. Far things are hazier and lower in contrast (atmosphere).
+5. **Focus and depth.** As sharp or as soft as things at the same distance. Far things are hazier and lower in contrast (atmosphere). A finished picture gets real lens blur, or a focus pull from one thing to another, with `node scripts/focus.mjs blur|pull` (a grey depth picture, or a cut-out of the subject).
 6. **Motion and blur.** It moves with the camera (tracked, never floating), and it has the same motion blur as the plate at the same speed.
 7. **Grain and noise.** Clean computer pixels on a grainy shot stand out at once. Add matching grain over the effect, or over the whole frame.
 8. **Edges.** No bright or dark halo, no green fringe from a key, no razor edge on hair. Soften the edge a pixel and let the background light wrap around it.
@@ -113,6 +115,7 @@ Pictures that move with the music, from the song itself, free and offline (`scri
 - **Check:** watch it once with sound. A hit that flashes a frame late reads as wrong; move it, never the music.
 
 Built from: [astrofox-io/astrofox](https://github.com/astrofox-io/astrofox), [8beeeaaat/touchdesigner-mcp](https://github.com/8beeeaaat/touchdesigner-mcp), [Pantani/tdmcp](https://github.com/Pantani/tdmcp), [SyanChen7/dancing-notes](https://github.com/SyanChen7/dancing-notes), [AndrewB330/MusicMarbles](https://github.com/AndrewB330/MusicMarbles), [dylanroscover/Embody](https://github.com/dylanroscover/Embody), [tixl3d/tixl](https://github.com/tixl3d/tixl), [kaganin/iwrzwr-visual-archive](https://github.com/kaganin/iwrzwr-visual-archive), [ruvnet/musica](https://github.com/ruvnet/musica), [mrsarac/ff-unmute](https://github.com/mrsarac/ff-unmute), [CaYatur/SoundVisualizer](https://github.com/CaYatur/SoundVisualizer), [kajukabla/3d-life-sim](https://github.com/kajukabla/3d-life-sim), [frank890417/WebToe](https://github.com/frank890417/WebToe) (MIT); [nolangz/3D-Chladni](https://github.com/nolangz/3D-Chladni) (Apache-2.0); ideas only: [PolyMeilex/Neothesia](https://github.com/PolyMeilex/Neothesia), [okdalto/siljangnim](https://github.com/okdalto/siljangnim), [Picorims/wav2bar](https://github.com/Picorims/wav2bar), [jamesa08/MIDIAnimator](https://github.com/jamesa08/MIDIAnimator), [Cornerback24/Blender-NLA-Midi-Copier](https://github.com/Cornerback24/Blender-NLA-Midi-Copier) (GPL-3.0), [luoyily/Trifle](https://github.com/luoyily/Trifle) (AGPL-3.0), [Picorims/wav2bar-reborn](https://github.com/Picorims/wav2bar-reborn) (MPL-2.0), [10291124jcjc-dotcom/guiji-marble-video](https://github.com/10291124jcjc-dotcom/guiji-marble-video), [milkdrop2077/MilkDrop3](https://github.com/milkdrop2077/MilkDrop3), [n1m21n/Infinite](https://github.com/n1m21n/Infinite) (no clear licence).
+- **An audiogram for a podcast with no picture:** `node scripts/viz.mjs lanes host.wav guest.wav --names "Host,Guest"` draws one waveform lane per voice file (1 to 4), each in its own colour, with the voices mixed as the sound; the lanes sit in the middle so word-by-word captions (`captions.mjs`) fit underneath. Each voice needs its own file: a recording with both voices on one track is split first (`guides/sound.md`). Idea from the audiogram in glebis/claude-skills (MIT), written fresh.
 
 ## Effects from AI tools
 
@@ -173,10 +176,16 @@ From GameFactory-3A (Apache-2.0), in our own words.
 
 A diagram in a film is one idea the eye takes in at a glance, then built up as the voice names each part.
 
+If an arrow crosses another node, the layout check names all three boxes before drawing. Reorder the nodes or split the explanation across two frames.
+
 - **Spec, not drawing.** Write `spec.json`: `type` (flow, tree or cycle), the `nodes`, the `links` (a link may carry a short label), one `highlight` and the style's `palette` (ink, paper, accent). `node scripts/diagram.mjs draw spec.json --out frame.svg` draws it.
 - **The rules, checked before anything is drawn:** one highlighted node (the eye needs one place to land), at most 9 nodes (split it otherwise), every label fits its box in three lines, no box overlaps another or leaves the frame, flat ink lines with no shadows or gradients. A spec that breaks one is refused with the reason.
 - **Hand-drawn, and editable by hand.** `--hand yes` on `draw` or `reveal` gives the diagram a sketched look (each line drawn twice with a slight wobble, labels unchanged). `diagram.mjs excalidraw spec.json --out diagram.excalidraw` writes the same diagram as an Excalidraw file: open it at excalidraw.com (free, no account), move or reword anything, export a PNG, and `drawon.mjs render` draws it on screen by hand (`guides/drawon.md`). From excalidraw/excalidraw (MIT), its file format and look.
 - **Built on the words.** `diagram.mjs reveal spec.json --words words.json --out reveal/` puts each node in on the first word that names it (word times from `captime.mjs` or whisper) and writes one SVG per step plus `reveal.json` for the edit list. A node the voice never names is flagged: name it or cut it.
+- **From a Mermaid file, and with the flow moving.** Every command takes a Mermaid flowchart (`flow.mmd`: `A[Upload] --> B(Index)`, `B -->|minutes| C{Pick}`) in place of spec.json; two comment lines carry the rest: `%% title: ...` and `%% highlight: <node id>`. `diagram.mjs dots flow.mmd --out film.html` writes a film page with a dot travelling along every link, each link a beat after the one before, looping with no jump; `render.mjs film.html flow.mp4` records it. A link label that would run into a box is refused with the length that fits. Mermaid syntax from mermaid-js/mermaid (MIT), the travelling dots from csthink/dashmotion (MIT); both written fresh.
+- **Arrows the eye can follow.** Two arrows that cross, or an arrow drawn through a box that is not its own, are refused with the fix (change the order of the nodes, or split the frame); `"cross": "ok"` in the spec (in a Mermaid file the line `%% cross: ok`) lets a meant crossing through. Lint idea: Sunwood-ai-labs/draw-io-skill (MIT).
 - In a drawn or inked world, draw the diagram in the world's own materials (chalk on the slate, ink on the map) and use the SVG as the plan for where things sit.
 
 Built from: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) (MIT), its editorial diagram rules: one focal node, flat marks, a check before render.
+
+A flat diagram or chart that exists only as a picture, rebuilt as editable shapes: [paper-figure-to-figma](https://github.com/sidiangongyuan/paper-figure-to-figma) (MIT, free; needs the maker's own Figma account). For a diagram of ours, start from the spec instead: `diagram.mjs excalidraw` writes the editable file.

@@ -67,3 +67,7 @@ Glossy or plastic paper (it is matte); cut edges missing or too thick; grey shad
 ## Styles it makes best
 
 `pop-up-book-explainer`, `papercraft-render`, `papercraft-game-paper-mario-tearaway`, `paper-cut-outs`, `paper-cut`, `paper-cut-multiplane`, `paper-cut-layered-map`, `kirigami`, `dioramas`, `handcrafted-miniature-world-tilt-shift-diorama`, `cardboard`, `cardboard-stop-motion`.
+
+## Folding from a crease pattern
+
+Rabbit Ear (github.com/rabbit-ear/rabbit-ear, GPL-3.0) is a JavaScript origami library: it reads a crease pattern and computes the folded shape. Use it as its own tool to work out a fold and its steps; because of its licence, none of its code goes into a film page that ships with Odysseus.

@@ -9,14 +9,6 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), scripts = path.resolve(here, '../skills/odysseus/scripts');
-if (!fs.existsSync(path.join(here, 'node_modules/@modelcontextprotocol/sdk'))) {
-  console.error(`The MCP SDK is missing: run npm install in plugin/mcp first (${here}).`);
-  process.exit(1);
-}
-const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
-const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
-const { ListToolsRequestSchema, CallToolRequestSchema } = await import('@modelcontextprotocol/sdk/types.js');
-
 const str = (description) => ({ type: 'string', description });
 const folder = str('The project folder (a folder with project.json). Defaults to the current folder.');
 // [name, description (one sentence, says reads only or changes files), input schema, args builder]
@@ -35,6 +27,9 @@ const TOOLS = [
   ['agents_go', 'Moves every checked stage of a project on by one agent each and stops at the gates that wait for the maker; changes files in the project folder.',
     { folder, every: { type: 'boolean', description: 'true: the maker approves every stage, not only the two main gates.' } },
     (a) => ['agents.mjs', 'go', ...(a.folder ? [a.folder] : []), ...(a.every ? ['--every'] : [])]],
+  ['brain_recall', 'Reads what the brain knows about some words (the maker\'s approved lessons, taste, memories, studies), the same memory in every app on this computer; reads only.',
+    { words: str('What the work is about, in a few words. Empty: the newest.') },
+    (a) => ['brain.mjs', 'recall', ...(a.words ? [a.words] : [])]],
   ['brain_note', 'Writes one note into the brain (loved, rejected, lesson-seen, fact, decision or gap); changes the brain database.',
     { type: str('loved, rejected, lesson-seen, fact, decision or gap.'), text: str('The note itself.'), about: str('A style slug or a pick the note is about.'), source: str('Where it came from.') },
     (a) => ['brain.mjs', 'note', a.type || '', a.text || '', ...flag('--about', a.about), ...flag('--source', a.source)]],
@@ -44,6 +39,16 @@ const TOOLS = [
 ];
 const flag = (name, value) => value === undefined || value === null || value === '' ? [] : [name, String(value)];
 
+const list = () => TOOLS.map(([name, description, properties]) => ({ name, description, inputSchema: { type: 'object', properties } }));
+if (process.argv[2] === '--tools') { console.log(JSON.stringify(list())); process.exit(0); } // the list alone, no SDK needed (upkeep.mjs mcp)
+if (!fs.existsSync(path.join(here, 'node_modules/@modelcontextprotocol/sdk'))) {
+  console.error(`The MCP SDK is missing: run npm install in plugin/mcp first (${here}).`);
+  process.exit(1);
+}
+const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
+const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
+const { ListToolsRequestSchema, CallToolRequestSchema } = await import('@modelcontextprotocol/sdk/types.js');
+
 const run = (args) => {
   const r = spawnSync(process.execPath, [path.join(scripts, args[0]), ...args.slice(1)], { encoding: 'utf8', env: process.env, timeout: 15 * 60 * 1000 });
   const out = ((r.stdout || '') + (r.stderr || '')).trim();
@@ -52,7 +57,7 @@ const run = (args) => {
 
 const server = new Server({ name: 'odysseus', version: fs.readFileSync(path.resolve(scripts, '../VERSION'), 'utf8').trim() }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: TOOLS.map(([name, description, properties]) => ({ name, description, inputSchema: { type: 'object', properties } })),
+  tools: list(),
 }));
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const tool = TOOLS.find(t => t[0] === params.name);

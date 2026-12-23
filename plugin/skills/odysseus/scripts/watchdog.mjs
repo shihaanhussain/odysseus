@@ -20,6 +20,7 @@ import { sentBack } from './oversee.mjs';
 import { needYes, sha, hostWrote } from './makersaid.mjs';
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -96,6 +97,8 @@ function review(k, dir) {
     // every flag (flash, stub, freeze, jitter, dup, lazy) must be named in the notes as meant, or it is a refusal at the verdict
     toName.push(...fr.stdout.split('\n').filter(l => /^(FLASH|STUB|FREEZE|JITTER|DUP|LAZY)\s/.test(l)).map(l => l.trim()));
     if (fs.existsSync(sheet)) L.push(`The cinema sheet: ${sheet} (every flagged frame with its neighbours). Look at every one; a frame that should not be there is a refusal.`);
+    // a later round: what changed since the version this watchdog already gave a verdict on, on its own small sheet (changed.mjs). Every check above and below still runs on the whole film
+    const seenF = path.join(wd, `${k}.seen`); if (fs.existsSync(seenF)) { const cs = path.join(wd, `${k}-changed.jpg`), ch = run('changed.mjs', [film, '--old', seenF, '--sheet', cs]), t = (ch.stdout || '').split('\n').filter(x => x.trim()); ran.push(`changed since the last look (changed.mjs): ${ch.status === 1 ? 'could not run, so look at all of it' : t[0]}`); if (ch.status !== 1) L.push(...t, 'Look at the changed sheet first; the rest was looked at last round. The last look before delivery is the whole film, at normal speed.'); }
     const rv = run('review.mjs', [film]); ran.push(`file facts (review.mjs): ${(rv.stdout.match(/^\d+x\d+.*$/m) || ['ran'])[0]}`);
     const bl = (rv.stdout.match(/^black parts: (.*)$/m) || [])[1], fz = (rv.stdout.match(/^still for over 3 s: (.*)$/m) || [])[1];
     if (bl && bl !== 'none') bad.push('black parts: ' + bl); if (fz && fz !== 'none') { L.push('Held still over 3 s at: ' + fz + ' (name each in the notes as meant, or it is refused)'); toName.push(...fz.split(/,\s*/).map(x => 'HELD ' + x.trim())); }
@@ -114,6 +117,8 @@ function review(k, dir) {
       ran.push(`department sheet: ${blank ? blank + ' duties blank' : weak.length ? weak.length + ' duties without evidence' : 'every duty answered with evidence'}`);
       if (blank) bad.push(`departments/${k}.md: ${blank} duties with no Done line (what was done, or "not needed: why")`);
       if (weak.length) bad.push(`departments/${k}.md: ${weak.length} Done line${weak.length > 1 ? 's' : ''} with no evidence (${weak[0].slice(0, 60)}): name the file, the number or the timecode that shows it was done, or write "not needed: <why>"`); } }
+  // what really ran, from the chat's own log against every written "it passes" (evidence.mjs; advice, never a refusal; ODYSSEUS_EVIDENCE=off)
+  { const ev = run('evidence.mjs', [d, '--quiet', 'yes']); L.push((ev.stdout.match(/^Evidence:.*$/m) || [''])[0].replace(/ Kept in.*$/, ev.status === 2 ? ' Read them: node scripts/evidence.mjs ' + d : '')); }
   // the whole tree: every role's tasks closed, each review after the work under it, and every craft this stage hosts (agents.mjs tree)
   { const t = run('agents.mjs', ['tree', k, d]); if (t.status === 2) { bad.push('the tree is not closed (agents.mjs tree ' + k + '): ' + ((t.stdout.match(/^Not closed:.*$/m) || [''])[0]).slice(0, 160)); ran.push('tree: open'); } else if (t.status === 0) ran.push('tree: closed (' + ((t.stdout.match(/closed: (.*).$/m) || [, k])[1]) + ')'); }
   // the delivered file says what the script says: the transcript diff (transcript.mjs) on a finish, package or publish, when whisper.cpp is here
@@ -123,7 +128,11 @@ function review(k, dir) {
   if (k === 'make' && fs.existsSync(path.join(d, 'make'))) measured('hands, measured (hands.mjs)', 'hands.mjs', [path.join(d, 'make')], /^Hands:.*$/m, 'the eye check stands: the dailies sheet');
   if (['finish', 'package', 'publish'].includes(k) && film) { measured('words on screen read back (ocr.mjs)', 'ocr.mjs', [film, '--project', d], /^Words on screen:.*$/m, 'the eye check stands: every caption on the frame sheet'); if (fs.existsSync(path.join(d, 'script.txt'))) measured('picture against its line (match.mjs)', 'match.mjs', [film, path.join(d, 'script.txt')], /^Picture against line:.*$/m, 'the eye check stands: the frame sheet beside the script'); }
   if (k === 'plan') { const pp = pj(d).post, pd = pp && typeof pp === 'object' ? String(pp.date || '') : String(pp || ''), said = pp && typeof pp === 'object' ? String(pp.said || '').trim() : ''; if (pd && !said) bad.push(`the post date ${pd} has no words from the maker beside it: a date is never set, assumed or defaulted (project.mjs date <folder> --post <date>|soon --said "...")`); else ran.push(pd ? `post date: ${pd}, the maker's words: "${said}"` : said ? `post date: as soon as it is good (the maker: "${said}")` : 'post date: none yet; the maker has not been asked "when do you want to post?" (ask once; never pick one)'); }
-  if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)) say('no AI-sounding lines in the voiceover or dialogue (humanize.mjs check script.txt)', run('humanize.mjs', ['check', f])); }
+  if (k === 'script') { const f = path.join(d, 'script.txt'), was = path.join(d, 'script.approved.txt'), rm = path.join(d, 'script.removed.txt'), ch = path.join(d, 'changes.md');
+    if (fs.existsSync(f)) { const hz = run('humanize.mjs', ['check', f]); say('no AI-sounding lines and no filler in the voiceover or dialogue (humanize.mjs check script.txt)', hz); L.push((hz.stdout.match(/^Substance:.*$/m) || [''])[0]);
+      // the version the maker last approved (kept by agents.mjs gate): a cut is named once, in script.removed.txt or in changes.md, and both checks read both files
+      if (fs.existsSync(was)) { say('every number, date and name of the script the maker approved (script.approved.txt) is still in script.txt, or its cut is named in script.removed.txt or changes.md; a new fact is not a cut and is left to facts.mjs --script (humanize.mjs kept)', run('humanize.mjs', ['kept', was, f, '--cuts', ...(fs.existsSync(rm) ? ['--removed', fs.readFileSync(rm, 'utf8').split(/\r?\n/).map(x => x.trim()).filter(Boolean).join('; ')] : []), ...(fs.existsSync(ch) ? ['--said', ch] : [])]));
+        if (fs.readFileSync(was, 'utf8') !== fs.readFileSync(f, 'utf8')) { const cp = run('humanize.mjs', ['compare', was, f, '--said', ch, '--also', rm]); say('nothing the maker approved was removed or softened unnamed (humanize.mjs compare script.approved.txt script.txt --said changes.md)', cp); L.push((cp.stdout.match(/^Compare:.*$/m) || [''])[0]); } } } }
   // the facts, every time (guides/research.md): the script at its stage, and the words that go out (captions or the voiceover text) on the cut
   // and the export. Only a project marked kind: fiction skips it, and the review says so. A missing fact sheet is a refusal, never a skip.
   if (['script', 'edit', 'finish'].includes(k)) { let P = {}; try { P = pj(d); } catch { } const fx = path.join(d, 'facts.md');
@@ -156,11 +165,20 @@ function review(k, dir) {
   if (k === 'board') { const cf = ['continuity.md', 'board/continuity.md'].map(f => path.join(d, f)).find(fs.existsSync); if (!cf) bad.push('no continuity ledger: node scripts/continuity.mjs sheet script.txt --out ' + path.join(d, 'board', 'continuity.md')); else { const c = run('continuity.mjs', ['check', cf]); say('continuity ledger (continuity.mjs check)', c); L.push((c.stdout.match(/^Continuity:.*$/m) || [''])[0]); } }
   if (k === 'look' || k === 'make') { const lg = run('lookgate.mjs', [k === 'look' ? 'plan' : 'check', d]); say(k === 'look' ? 'the look gate on the plan (lookgate.mjs plan): no AI background or full-frame AI picture' : 'the look gate (lookgate.mjs check): plan clean, test still beside the references with the maker\'s yes', lg); L.push((lg.stdout.match(/^Look gate:.*$/m) || [''])[0]); }
   if (k === 'make' && fs.existsSync(path.join(d, 'assets'))) for (const a of fs.readdirSync(path.join(d, 'assets')).map(x => path.join(d, 'assets', x)).filter(x => fs.existsSync(path.join(x, 'asset.json')))) { const rs = Object.keys(JSON.parse(fs.readFileSync(path.join(a, 'asset.json'), 'utf8')).rounds || {}), last = rs[rs.length - 1]; if (last) say(`frozen parts held in ${path.basename(a)} ${last} (assetloop.mjs check)`, run('assetloop.mjs', ['check', a, last])); } // a steered 3D asset (guides/asset-loop.md)
+  // the scene in grey boxes, when there is one: every camera against the set, every cut against the one before (previs.mjs)
+  if (k === 'board') for (const f of ['board/scene.json', 'previs/scene.json', 'scene.json'].map(x => path.join(d, x)).filter(x => fs.existsSync(x) && /"shots"/.test(fs.readFileSync(x, 'utf8')))) { const p = run('previs.mjs', ['check', f]); say('the scene in grey boxes (previs.mjs check): the line, the cuts, who is hidden', p); L.push(...p.stdout.split('\n').filter(l => /^(REFUSED|ok:)/.test(l)).slice(0, 6).map(l => 'Previs: ' + l)); }
+  // 3D props and materials made for the film, and Blender scripts read before they are run
+  if (k === 'make') { const kids = p => fs.existsSync(p) ? fs.readdirSync(p).map(x => path.join(p, x)) : [], all = [...kids(path.join(d, 'make')), ...kids(path.join(d, 'make', 'props')), ...kids(path.join(d, 'props')), ...kids(path.join(d, 'materials'))], api = path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'bpy-api.json');
+    for (const g of all.filter(x => /\.glb$/i.test(x))) say(`a prop whole and joined, ${path.basename(g)} (glb.mjs check)`, run('glb.mjs', ['check', g, '--floor', 'no'])); for (const m of all.filter(x => fs.existsSync(path.join(x, 'material.py')))) say(`a material with no seam and no light in it, ${path.basename(m)} (texture.mjs check)`, run('texture.mjs', ['check', m]));
+    const py = all.filter(x => /\.py$/i.test(x) && /\bimport bpy\b/.test(fs.readFileSync(x, 'utf8'))); if (py.length && fs.existsSync(api)) say('Blender scripts name only what this Blender has (bpycheck.mjs)', run('bpycheck.mjs', py)); }
   if (k === 'make') { const da = run('dailies.mjs', [d]); say('dailies (dailies.mjs)', da); L.push(...da.stdout.split('\n').filter(l => /^(FLAGGED|No flags|Dailies:)/.test(l))); }
   if (k === 'sound') { const hasLines = fs.existsSync(path.join(d, 'script.txt')) && /\bHEAR:/.test(fs.readFileSync(path.join(d, 'script.txt'), 'utf8')); if (hasLines) { const vf = ['sound/voice-direction.md', 'voice-direction.md'].map(f => path.join(d, f)).find(fs.existsSync); if (!vf) bad.push('no line direction for the voice: node scripts/direct.mjs sheet script.txt --out ' + path.join(d, 'sound', 'voice-direction.md')); else { const dr = run('direct.mjs', ['check', vf]); say('line direction (direct.mjs check)', dr); L.push((dr.stdout.match(/^Line direction:.*$/m) || [''])[0]); } } }
   if (k === 'make') { const flagged = fs.existsSync(path.join(d, 'make')) ? fs.readdirSync(path.join(d, 'make')).filter(f => f.endsWith('.audit.json')).filter(f => { try { return !JSON.parse(fs.readFileSync(path.join(d, 'make', f), 'utf8')).clean; } catch { return false; } }) : []; ran.push(`shot audits in make/: ${flagged.length} flagged`); if (flagged.length) bad.push('shots with flags: ' + flagged.map(f => f.replace('.audit.json', '')).join(', ')); }
   if (k === 'sound') { const mix = newest(d, 'sound', /mix\.(wav|mp3|flac|m4a)$/i); if (mix) say('mix check (mix.mjs --check)', run('mix.mjs', ['--check', mix])); else bad.push('no sound/mix.* to check'); }
   if (k === 'script') { const f = path.join(d, 'script.txt'); if (fs.existsSync(f)) { const t = fs.readFileSync(f, 'utf8'); const hype = (t.match(/\b(cinematic|epic|8k|masterpiece|hyperrealistic|stunning|breathtaking|mind-blowing|insane)\b/gi) || []); ran.push(`hype words in the script: ${hype.length}`); if (hype.length) bad.push('hype words: ' + [...new Set(hype.map(x => x.toLowerCase()))].join(', ')); const own = run('script.mjs', ['--check', f]); if (run('script.mjs', ['--check', f, '--story']).status === 2) bad.push('a story rule fails (Chekhov, bookend, info-dump or all-a-dream): script.mjs --check script.txt --story'); ran.push(`script check: ${(own.stdout.match(/\d+%[^\n]*/) || [own.status === 0 ? 'pass' : 'see script.mjs --check'])[0]}`); } }
+  // a title or thumbnail panel the maker started (coldread.mjs panel) is held to its vote: no clear winner goes back, and an option two
+  // viewers call misleading cannot win (the title promises only what the film delivers). ODYSSEUS_PANEL=off skips it.
+  if (k === 'package' && process.env.ODYSSEUS_PANEL !== 'off' && fs.existsSync(path.join(d, 'panel', 'key.json'))) { const pc = run('coldread.mjs', ['panelcheck', path.join(d, 'panel')]); say('the viewer panel on the title or thumbnail (coldread.mjs panelcheck)', pc); L.push((pc.stdout.match(/^Panel:.*$/m) || [''])[0]); }
   if (k === 'package') { const th = newest(d, 'out', /thumb|cover/i); if (!th) bad.push('no thumbnail in out/'); else ran.push('thumbnail: ' + path.basename(th)); }
   // the plan is the audit's yardstick (3.66.0): pins, cast sheets and the strict order are checked at the board, and every cut and
   // export is measured against them, never against an opinion: verify against order.json, the graded numbers, no blended frames,
@@ -175,7 +193,7 @@ function review(k, dir) {
     if (!orderF) bad.push('no order.json: the board stage writes it (pins.mjs order board/pins.md); without it the cut cannot be held to the plan');
     else {
       const v = run('pins.mjs', ['verify', orderF, film, '--sheet', path.join(wd, `${k}-pins.jpg`)]); say('the film against the pins and the order (pins.mjs verify)', v); L.push((v.stdout.match(/^Pin sheet:.*$/m) || [''])[0]);
-      measured('measured grade, every number against its threshold (score.mjs --order)', 'score.mjs', [film, '--order', orderF, '--json', path.join(wd, `${k}-score.json`)], /^Grade:.*$/m, 'the numbers are the check: install ffmpeg');
+      measured('measured grade, every number against its threshold (score.mjs --order)', 'score.mjs', [film, '--order', orderF, '--json', path.join(wd, `${k}-score.json`), '--ledger', path.join(wd, `${k}-fixes.json`)], /^Fix round.*\nGrade:.*$/m, 'the numbers are the check: install ffmpeg');
     }
     measured('no blended or made-up frames (fit.mjs ghosts)', 'fit.mjs', ['ghosts', film], /^(No blended frames|.*blended frame).*$/m, 'the eye check stands: step through every cut frame by frame');
     const sd = path.join(d, 'sound'), voice = fs.existsSync(sd) ? fs.readdirSync(sd).filter(f => /^voice.*\.(wav|mp3|flac|m4a)$/i.test(f)).map(f => path.join(sd, f))[0] : null;
@@ -275,6 +293,8 @@ function secondFrom(d, k, sf, page, w) {
   return null;
 }
 
+// a verdict means this version was looked at: what it looked like is kept small, so the next round can start from what changed
+function looked(k, d) { const film = k === 'edit' ? newest(d, 'edit', VIDEO) : ['finish', 'package', 'publish', 'deliver'].includes(k) ? newest(d, 'out', VIDEO) : null; if (film) run('changed.mjs', ['mark', film, '--out', path.join(d, 'watchdog', `${k}.seen`)]); }
 if (cmd === 'verdict') {
   const k = pos[0]; if (!k) usage(); const d = find(pos[1]), p = pj(d), w = (p.watchdog || {})[k];
   const st = JSON.parse(run('project.mjs', ['stage', k, d]).stdout || '{}'), fresh = latestChange(d, (st.stage || {}).files || []);
@@ -284,6 +304,7 @@ if (cmd === 'verdict') {
     const f = path.join(d, 'watchdog', k + '.md'); if (fs.existsSync(f)) fs.appendFileSync(f, `\nVERDICT: sent back (${new Date().toISOString().slice(0, 10)})\n${o.back}\n`);
     // the watchdog's reasons are already reviewed: each line is a fault at this stage, stored at once; the tray stays pending
     mega((B, db) => { for (const l of String(o.back).split(/\n|;\s+/).map(x => x.trim()).filter(Boolean)) B.fault(db, { project: path.basename(d), stage: k, text: l, check: 'watchdog', rel: 'sent_back', source: 'watchdog.mjs verdict --back' }); });
+    if (w?.reviewed && fresh <= w.reviewed + 1000) looked(k, d); // only the version it reviewed
     console.log(`Sent back to the ${k} agent with the watchdog's notes. It comes back here after the fix: node scripts/agents.mjs brief ${k} ${d}`); process.exit(0);
   }
   if (o.approve) {
@@ -307,6 +328,7 @@ if (cmd === 'verdict') {
     let secondBy = null;
     if (['edit', 'finish', 'package'].includes(k) && !o.force) { const sf = path.join(d, 'watchdog', k + '-second.md'), s = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : ''; const ms = [...s.matchAll(/^SECOND VERDICT:\s*(agree|disagree|pending)/gm)], m = ms[ms.length - 1]; if (!m || m[1] === 'pending') { console.error(`No second opinion yet: give watchdog/${k}-second.md to a second reviewer who has seen nothing else (another model, another person), who fills SECOND VERDICT: agree or disagree. One pair of eyes approves nothing that ships.`); process.exit(2); } if (m[1] === 'disagree') { console.error(`The second reviewer disagrees (watchdog/${k}-second.md). Read their notes; send it back (--back), or answer every point in your notes and have them read it again.`); process.exit(2); } secondBy = secondFrom(d, k, sf, s, w); if (!secondBy) process.exit(2); { const said = s.split('## Notes').slice(1).join('\n').split('\n').filter(l => !/^\s*(SECOND VERDICT|Signed|By):/i.test(l)).join('\n'); if (!/\b\d{1,2}:\d{2}\b/.test(said) && ![...said.matchAll(/["“]([^"”\n]+)["”]/g)].some(m => m[1].trim().split(/\s+/).length >= 8)) { console.error(`The second opinion quotes nothing from the film or the script: the reviewer names at least one timestamp (0:12) or quotes one line of 8 words or more, so the verdict shows it was watched, not guessed.`); process.exit(2); } } if (fs.statSync(sf).mtimeMs < w.reviewed - 1000) { console.error('The second opinion is older than the review: the second reviewer sees this version too.'); process.exit(2); } }
     save(d, q => { q.watchdog = { ...(q.watchdog || {}), [k]: { ...w, verdict: 'approved', decided: Date.now(), ...(uncheckedYes ? { uncheckedYes } : {}), ...(secondBy ? { secondBy } : {}) } }; q.handedIn = { ...(q.handedIn || {}), [k]: new Date().toISOString().slice(0, 10) }; if (q.pendingWatchdog) delete q.pendingWatchdog[k]; });
+    looked(k, d);
     fs.appendFileSync(path.join(d, 'watchdog', k + '.md'), `\nVERDICT: approved (${new Date().toISOString().slice(0, 10)})\n`);
     // the yes commits this stage's tray into memory, and links the project to what it used (project.json picks)
     if (!o.force) mega((B, db) => { const pn = path.basename(d), P = pj(d).picks || {}; B.commitTray(db, pn, k, 'watchdog yes');

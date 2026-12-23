@@ -45,6 +45,7 @@ if (has('director') && !has('method')) {
 export function pickTechniques(idea, secs = 60) {
   const t = ' ' + String(idea).toLowerCase() + ' ', has = re => re.test(t), short = secs <= 90, long = secs >= 300;
   const SHAPES = [ // first match wins: the most specific kinds first
+    [/\b(vsl|sales (video|letter|page)|webinar)\b/, 'vsl', 'a sales video: the problem lived, one new idea, proof, the price out loud'],
     [/\b(ad|advert|offer|sale|discount|buy|product launch|sign ?up)\b/, 'pas', 'an advert: the pain, made worse, then the offer'],
     [/\b(crime|murder|killer|missing|disappear\w*|unsolved|heist|case)\b/, 'mystery', 'a mystery: an odd fact, clues, a false answer, the real one'],
     [/\b(myth|actually|truth about|wrong about|misconception|lie)\b/, 'myth-fact', 'a belief to bust: the myth, then the fact'],
@@ -182,7 +183,14 @@ const lens = sentences.map(s => s.split(/\s+/).length), mean = lens.reduce((a, b
 const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, lens.length));
 if (lens.length > 6 && sd < 2.5) warn('Every sentence is about the same length. Mix very short ones with longer ones.');
 // Chekhov's gun: every [PLANT: x] needs a later [PAYOFF: x], and every payoff an earlier plant (guides/script.md)
-const marks = [...raw.matchAll(/\[(PLANT|PAYOFF):\s*([^\]]+)\]/gi)].map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), at: m.index, line: raw.slice(0, m.index).split('\n').length }));
+// A mark that names an earlier episode ([PAYOFF: ep1 hook], [USES: ep1 who / fact]) is a thread between episodes: series.mjs threads checks it against that episode's script.
+const SERIES_REF = /^ep(?:isode)?\s*\d+[\s:,]/i, seriesRefs = [...raw.matchAll(/\[(?:PAYOFF|USES):\s*([^\]]+)\]/gi)].map(m => m[1].trim()).filter(k => SERIES_REF.test(k));
+if (seriesRefs.length) ok(`${seriesRefs.length} mark${seriesRefs.length === 1 ? ' points' : 's point'} at earlier episodes (${seriesRefs.join(', ')}): node scripts/series.mjs threads <series folder> checks ${seriesRefs.length === 1 ? 'it' : 'them'}.`);
+// an episode's script inside a series folder (series.json one to three folders up): the threads check runs by itself
+{ let sd = path.dirname(path.resolve(file)), hit = ''; for (let i = 0; i < 4 && !hit; i++) { if (fs.existsSync(path.join(sd, 'series.json'))) hit = sd; else sd = path.dirname(sd); }
+  if (hit) { const { spawnSync } = await import('node:child_process'), t = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'series.mjs'), 'threads', hit], { encoding: 'utf8' }), ls = (t.stdout || '').trim().split('\n');
+    if (t.status === 2) { warn('Between episodes (series.mjs threads): ' + ls[0]); for (const l of ls.slice(1)) if (/\S/.test(l) && !/^\s*owed:/.test(l)) warn('  ' + l.trim()); } else if (/^Threads: (\d|off)/.test(ls[0] || '')) ok('Between episodes (series.mjs threads): ' + ls[0]); } }
+const marks = [...raw.matchAll(/\[(PLANT|PAYOFF):\s*([^\]]+)\]/gi)].filter(m => !SERIES_REF.test(m[2].trim())).map(m => ({ kind: m[1].toUpperCase(), key: m[2].trim().toLowerCase(), at: m.index, line: raw.slice(0, m.index).split('\n').length }));
 const plants = marks.filter(m => m.kind === 'PLANT'), payoffs = marks.filter(m => m.kind === 'PAYOFF');
 if (!marks.length) { if (words.length >= 60) story("No [PLANT: x] / [PAYOFF: x] marks. Mark each set-up and where it pays off (Chekhov's gun), so nothing is left hanging or comes from nowhere."); }
 else {
@@ -193,7 +201,7 @@ else {
 }
 // Story logic (guides/script.md, "Story logic marks"), each only when its marks are used. Idea from raea's story check (Shane Murphy), written again.
 {
-  const mk = kind => [...raw.matchAll(new RegExp(`\\[${kind}:\\s*([^\\]]+)\\]`, 'gi'))].map(m => ({ key: m[1].trim().toLowerCase().replace(/\s*\/\s*/g, ' / '), line: raw.slice(0, m.index).split('\n').length }));
+  const mk = kind => [...raw.matchAll(new RegExp(`\\[${kind}:\\s*([^\\]]+)\\]`, 'gi'))].filter(m => !SERIES_REF.test(m[1].trim())).map(m => ({ key: m[1].trim().toLowerCase().replace(/\s*\/\s*/g, ' / '), line: raw.slice(0, m.index).split('\n').length }));
   const before = (list, x) => list.some(y => y.key === x.key && y.line <= x.line), names = l => [...new Set(l.map(x => x.key))].join(', ');
   const learns = mk('LEARNS'), uses = mk('USES'), claims = mk('CLAIM'), proofs = mk('PROOF'), events = mk('EVENT'), causes = mk('BECAUSE'), turns = mk('TURN');
   const early = uses.filter(u => !before(learns, u)); // a character acts on a fact they cannot know yet

@@ -24,6 +24,8 @@ The first lists the methods. The second prints the beats with their times and ho
 4. **The surprise.** The one fact or turn they will not expect. Without one, find one before writing.
 5. **The length.** From the platform (see `guides/lifecycle.md`). Then words: about 2.5 spoken words per second, so 60 seconds is about 150 words. Fast shorts reach 3 per second; calm documentaries 2.
 
+**For a video that teaches: the objective and the check.** Write what the viewer can do after it, as a doing word they could be tested on ("can tell a stalactite from a stalagmite", never "understands caves"). One objective per Short, three at most in a long video. Before the end, check it: ask the question on screen, hold a beat of silence, then answer it. A line that serves no objective is cut. Ideas from id-skills-for-claude (CC-BY-4.0), written fresh.
+
 ## The maker writes, the model edits
 
 No model writes an enjoyable script on its own: it writes a clean, forgettable average. What makes a script worth watching is the maker's: what they saw, what they think, how they talk, what makes them laugh. So the order is fixed:
@@ -153,6 +155,7 @@ Choose one method for the body. Run `--method <id>` to get its beats and word co
 | Ranked list, best last (countdown) | First video | Top fives, tools, places |
 | Myth, then fact (myth-fact) | First video | Busting a belief |
 | Tutorial (tutorial) | First video | How to make or fix something |
+| Sales video (vsl) | Getting good | One offer sold in 2 to 12 minutes |
 | Verdict first (verdict-first) | First video | Reviews, comparisons |
 | Day or journey (journey) | First video | Vlogs, travel, routes |
 | Modern story arc, in loops (modern-arc) | Getting good | Shorts that must hold every second; long videos, a loop per section |
@@ -522,6 +525,15 @@ Till two?
 - Write numbers and odd names the way they sound, or the voice will misread them.
 - Keep the same voice and the same words in every take; change only the direction.
 
+### A script with scenes: episodes, short films, features
+
+Anything over about five minutes with people in rooms is written as a screenplay, in the plain Fountain layout every screenwriting app opens. `node scripts/fountain.mjs check episode.fountain --minutes 22` reads it as a reader's desk would: no place or time in a heading, a thought nobody can film ("she realises"), someone who speaks before we are shown them, walls of action, camera orders, a length far from the one asked. Then `fountain.mjs board episode.fountain` writes one card a scene, and `--check yes` refuses a scene where nothing changes and a story dropped for five scenes.
+
+- **Every scene turns.** Who wants what, what stands in the way, what is different at the end. No difference: cut it, or fold it into the next.
+- **Acts end on a question,** not a rest: the last line before the break is what brings them back.
+- **Enter late, leave early.** Start on the first line that matters; leave before the goodbye.
+- **A, B and C stories** take turns, and meet in the last act.
+
 ## Step 5. The ending
 
 - **Pay the promise.** The best line of the video goes here, not in the middle.
@@ -557,6 +569,10 @@ The checks above catch rule-breaking and the cold read catches confusion. Neithe
 They also name the line where they would swipe away, the best line, the weakest line with a rewrite, and SHIP or REWRITE. `node scripts/taste.mjs check script.txt` refuses a quality under 3, an average under 3.5, a swipe in the first fifth, a REWRITE, and any score whose quoted line is not really in the script (a review written without reading is caught like a weak script). The watchdog runs it at the script stage.
 
 For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. If the rewrite keeps the opening (the same first two sentences), the hook is a tie and the new draft needs three of the other five. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
+
+Readers favour one side of a pair whatever is in it. `--both yes` writes a second brief with the two scripts swapped, for a second fresh critic, and a quality counts as won only when the new draft wins it both ways round. Use it when the choice matters: the pilot, a paid ad, a script that was close the first time.
+
+Is the critic any good? After it has scored a script, the maker scores the same six themselves: `taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3`. From 12 scores on it says how often the critic agrees, which way it leans with a 95 % range, and how much it passed that the maker failed: TRUSTED, GENEROUS, HARSH or NOT TRUSTED (`taste.mjs agree` repeats it). A proven generous lean is taken off the average in the check (`ODYSSEUS_TASTE_LEAN=off` turns that off); a harsh critic is said, the gate is never loosened.
 
 ### Check it against a writer
 

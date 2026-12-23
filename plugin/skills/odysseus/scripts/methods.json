@@ -218,6 +218,22 @@
         ["Button", 0.1, "A small last joke that calls back to the start."]
       ]
     },
+    "vsl": {
+      "name": "Sales video (VSL)",
+      "level": "getting good",
+      "for": "one offer sold in 2 to 12 minutes: a course, a service, a product page, a landing page; people arrive from an ad or a link (guides/ads.md, \"A sales video that is watched to the end\")",
+      "beats": [
+        ["Who and what", 0.06, "Say who this is for, the one result, and who should leave now. No name, no thanks for watching."],
+        ["The problem, lived", 0.14, "One real person's day with it, in their words. A detail only they would know."],
+        ["Why it is not their fault", 0.1, "What they already tried and why it could not work."],
+        ["The one new idea", 0.15, "The mechanism: why this works when those did not. Show it, on screen, once."],
+        ["Proof", 0.18, "A real result with its number, name and date, then a second one from a different kind of buyer. [YOU: which ones may be shown?]"],
+        ["The offer", 0.15, "Exactly what they get, in order, then the price said out loud. Never leave the price for the page."],
+        ["The doubt", 0.1, "The strongest reason not to buy, said fairly, then answered."],
+        ["The risk", 0.05, "The guarantee in one line, only if it is real: what they do and what they get back."],
+        ["The step", 0.07, "One thing to do, what happens the minute after, and a deadline only if there is one."]
+      ]
+    },
     "verdict-first": {
       "name": "Verdict first (review)",
       "level": "first video",
