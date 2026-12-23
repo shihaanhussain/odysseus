@@ -19,7 +19,7 @@ import { args, sizes } from './browser.mjs'; import { look } from './looks.mjs';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
 import { wordTimes, wordSrt } from './wordtimes.mjs'; import { plan as shotPlan, pictures, LONG, SHOT } from './shotplan.mjs'; import { assemble, judge, captionStyle } from './assemble.mjs';
 import { release } from './rights.mjs'; // the project's one rights choice, and every item against it
-import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
+import { unmarked } from './planned.mjs'; import { levelFilter } from './levelonce.mjs'; // the sound levelled once, in the one encode that makes the file
 import { spawnArgs, spawnArgsSync } from './spawnargs.mjs'; // arguments kept whole, spaces and all (LESSONS.md)
 const a = args(process.argv.slice(2)), here = f => fileURLToPath(new URL(f, import.meta.url));
 const KDIR = path.join(BRAIN, 'kokoro'), node = process.execPath;
@@ -49,7 +49,7 @@ if (!dir || !l) { console.error('node light.mjs <folder> --style <slug> [--scrip
 fs.mkdirSync(dir, { recursive: true });
 const scriptFile = a.script || path.join(dir, 'script.txt');
 if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${scriptFile} (spoken words only, one sentence a line), then run this again.`); process.exit(1) }
-const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').replace(/[ \t]*\[(TELL|HOLD):[^\]]*\]/gi, '').trim(), shape = a.shape || '9:16';
+const text = unmarked(fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '')).trim(), shape = a.shape || '9:16';
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
 

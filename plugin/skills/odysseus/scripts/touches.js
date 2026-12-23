@@ -4,6 +4,10 @@
 //   project: { road: [stage], lines: [{ line, shot }], shots: [n], sounds: [{ file, shots? }], captions: [file], crafts: { craft: its stage } }
 // Whatever nobody has a rule for lands in `unknown`, and then everything is touched: it is checked again in full, never guessed.
 // reviews.mjs reads a real folder into that shape.
+// The stages of this project. The film-set stages are on the road only when project.mjs road adds them; the camera always runs, whatever an
+// older project skipped. project.mjs and reviews.mjs both ask here, so what runs and what is remembered are one list.
+export const EXTRA = ['finance', 'crew', 'locations', 'schedule', 'deliver'], ALWAYS = ['camera'];
+export const roadOf = p => ROAD.filter(k => (!EXTRA.includes(k) || (p?.extras || []).includes(k)) && (!(p?.skip || {})[k] || ALWAYS.includes(k)));
 export const ROAD = ['purpose', 'idea', 'research', 'plan', 'finance', 'rights', 'crew', 'script', 'board', 'look', 'locations', 'camera', 'schedule', 'light', 'make', 'edit', 'sound', 'finish', 'screen', 'package', 'deliver', 'publish', 'promote', 'measure', 'money', 'archive'];
 const VIDEO = '(?:mp4|mov|mkv|webm)', PICTURE = '(?:png|jpe?g|webp|gif|svg)', SOUND = '(?:wav|mp3|m4a|aac|flac|ogg)', TEXT = '(?:md|txt|json|csv|html?)';
 const re = s => new RegExp('^(?:' + s + ')$', 'i');
@@ -16,22 +20,30 @@ const RECORDS = [re('(?:.*/)?\\.[^/]*(?:/.*)?'), re('(?:watchdog|ghost|dailies|n
 
 // [the file or part of a file, the stages that rest on it]: who made it, and who read it. First match wins.
 // brief.md, script.txt and project.json hold many stages' work, so reviews.mjs hands them in by part (brief.md#look, script.txt#line:4).
+// Every video in out/ is the film: its name says nothing (the maker's own are called short_FINAL.mp4). A cut-down has its own folder, out/cut-downs/.
 const RULES = [
   ['brief\\.md#for', 'purpose idea script light'], ['brief\\.md#idea', 'idea script light'], ['brief\\.md#titles', 'idea package'], ['brief\\.md#plan', 'plan light'], ['brief\\.md#post', 'plan'],
   ['brief\\.md#look', 'look light make'], ['brief\\.md#direction', 'board'], ['brief\\.md#method', 'script'], ['brief\\.md#text', 'purpose'], ['brief\\.md', 'purpose idea plan script board look light make package'],
-  ['project\\.json#look', 'look light make'], ['project\\.json#voice', 'sound'], ['project\\.json#method', 'script'], ['project\\.json#director', 'board'], ['project\\.json#package', 'package'], ['project\\.json#film', 'edit finish package'], ['project\\.json#rights', 'rights package publish'], ['project\\.json#results', 'measure'],
+  ['project\\.json#look', 'look light make'], ['project\\.json#voice', 'sound'], ['project\\.json#method', 'script'], ['project\\.json#director', 'board'], ['project\\.json#package', 'package'], ['project\\.json#film', 'edit finish package'], ['project\\.json#pipeline', 'look make edit finish package'], ['project\\.json#paid', 'board'], ['project\\.json#rights', 'rights package publish'], ['project\\.json#results', 'measure'],
+  ['notes?\\.(?:md|txt)|rebuild\\.json', ''], // the maker's notes on a cut, and the recipe that builds it: not the work itself
   ['ideas\\.txt', ''], // the list the idea was picked from, and where the next one is written down: the picked idea is in brief.md
   ['(?:claims|scroll|niche|teardown)\\.md|teardown/.*', 'idea'], ['(?:facts|sources)\\.md', 'research script'], ['budget\\.txt', 'plan light'], ['finance\\.md', 'finance'], ['rights\\.md', 'rights package publish'], ['crew\\.md', 'crew'],
-  ['(?:raw|voice|script-notes)\\.md|(?:coldread|taste)/.*|study\\.md|series\\.json', 'script'], ['say\\.md', 'script sound'],
+  ['(?:raw|voice|script-notes)\\.md|(?:coldread|taste)/.*|study\\.md|series\\.json', 'script'], ['say\\.md|lyrics\\.txt', 'script sound'], ['spec\\.md', 'look camera make edit'],
   ['script\\.txt#shots', 'camera light make'], ['script\\.txt(?:#.*)?', 'script board camera light make edit sound finish'], ['screenplay\\.(?:json|md)', 'script board camera light make edit sound finish'],
-  ['(?:board/)?(?:shots|pins)\\.md|cast/.*', 'board light make edit'], ['(?:board/)?order\\.json', 'board edit sound finish package'], ['board/.*', 'board'], ['(?:look\\.md|look/.*|design\\.md)', 'make'], ['refs/.*', 'look make'],
+  ['(?:board/)?(?:shots|pins)\\.md|cast/.*', 'board light make edit'], ['(?:board/)?order\\.json', 'board edit sound finish package'], ['board/.*|continuity\\.md', 'board'], ['design\\.md|design/.*', 'look make finish package'], ['look\\.md|look/.*', 'make'], ['refs/.*', 'look make'],
   ['locations\\.md', 'locations'], ['schedule\\.md|callsheets/.*', 'schedule'], ['lights\\.md', 'light make'], ['deliver\\.md', 'deliver'],
   ['(?:shoot|prompts|reshoots|pictures)\\.md|(?:make|assets|stills|live|blender)/.*|film\\.html|[^/]*\\.blend', 'make edit'],
-  ['shots\\.json|film-shots\\.json', 'edit sound finish'], ['words\\.(?:json|srt)', 'edit finish'], ['captions/.*|captions\\.mp4|[^/]*\\.(?:ass|srt|vtt)', 'finish'], ['sound/voice-stem\\.wav', 'sound finish'], ['sound/(?:.*/)?[^/]*(?:voice|narrat|\\bvo\\b|vo[_.-])[^/]*\\.' + SOUND + '|voice[^/]*\\.' + SOUND, 'edit sound finish'],
+  ['shots\\.json|film-shots\\.json', 'edit sound finish'], ['words\\.(?:json|srt)|(?:[^/]*\\.)?planned\\.(?:json|why\\.txt)', 'edit finish'], ['beats\\.json', 'edit sound'], ['captions/.*|captions\\.mp4|[^/]*\\.(?:ass|srt|vtt)', 'finish'], ['sound/voice-stem\\.wav', 'sound finish'], ['sound/(?:.*/)?[^/]*(?:voice|narrat|\\bvo\\b|vo[_.-])[^/]*\\.' + SOUND + '|voice[^/]*\\.' + SOUND, 'edit sound finish'],
   ['sound/.*|voice-(?:script|direction)\\.(?:txt|md)|mix\\.json', 'sound finish'], ['edit/.*|picture\\.mp4', 'edit sound finish'], ['notes\\.md', 'edit'],
-  ['package/.*', 'package publish'], ['out/[^/]*(?:thumb|cover)[^/]*\\.(?:' + PICTURE + '|' + TEXT + ')', 'package publish'], ['out/[^/]*(?:short|cut-?down|teaser)[^/]*\\.' + VIDEO, 'promote'], ['out/.*\\.(?:ass|srt|vtt)', 'finish package publish'], ['out/.*\\.' + VIDEO, 'finish screen package deliver publish'], ['out/.*\\.(?:md|txt|html?)', 'publish'], ['out/.*', 'finish package publish'],
+  ['package/.*|(?:titles?|description|package|post)\\.txt', 'package publish'], ['out/[^/]*(?:thumb|cover)[^/]*\\.(?:' + PICTURE + '|' + TEXT + ')', 'package publish'], ['out/cut-?downs?/.*', 'promote'], ['out/.*\\.(?:ass|srt|vtt)', 'finish package publish'], ['out/.*\\.' + VIDEO, 'finish screen package deliver publish'], ['out/.*\\.(?:md|txt|html?)', 'publish'], ['out/.*', 'finish package publish'],
   ['finish\\.md', 'finish'], ['screening\\.md', 'screen'], ['(?:promote|comments)[\\w-]*\\.(?:md|txt|csv)', 'promote'], ['money\\.md|sell/.*', 'money'], ['archive\\.json', 'archive'],
 ].map(([s, st]) => [re(s), st ? st.split(' ') : []]);
+
+// what a stage makes itself: a version that was sent back is judged again when this changed, not when something round it did
+const OWN = { purpose: 'brief\\.md#(?:for|text)', idea: 'brief\\.md#(?:idea|titles)|claims\\.md', research: '(?:facts|sources)\\.md', plan: 'brief\\.md#(?:plan|post)|budget\\.txt', finance: 'finance\\.md', rights: 'rights\\.md|project\\.json#rights', crew: 'crew\\.md', script: 'script\\.txt#line:\\d+|screenplay\\.(?:json|md)',
+  board: 'brief\\.md#direction|project\\.json#director|board/.*|(?:shots|pins|continuity)\\.md|order\\.json|cast/.*', look: 'brief\\.md#look|project\\.json#look|look\\.md|look/.*|design\\.md|prompts\\.md', locations: 'locations\\.md', camera: 'script\\.txt#shots', schedule: 'schedule\\.md|callsheets/.*', light: 'lights\\.md', make: '(?:make|assets|stills|live|blender)/(?!.*\\.(?:md|txt)$).*|film\\.html|[^/]*\\.blend',
+  edit: 'edit/(?!.*\\.(?:md|txt)$).*|picture\\.mp4', sound: 'sound/(?!.*\\.(?:md|txt)$).*', finish: 'out/[^/]*\\.(?:mp4|mov|mkv|webm|ass|srt|vtt)', screen: 'screening\\.md', package: 'package/.*|out/[^/]*\\.(?:png|jpe?g|webp|gif|svg|md|txt|html?)|brief\\.md#titles|project\\.json#package|(?:titles?|description|package|post)\\.txt', deliver: 'deliver\\.md', promote: '(?:promote|comments)[\\w-]*\\.(?:md|txt|csv)|out/cut-?downs?/.*', money: 'money\\.md|sell/.*' };
+export const isOwn = (k, f) => !!OWN[k] && re(OWN[k]).test(f);
 
 export const clean = f => String(f).replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
 export const isRecord = f => { const x = clean(f); return RECORDS.some(r => r.test(x)); };

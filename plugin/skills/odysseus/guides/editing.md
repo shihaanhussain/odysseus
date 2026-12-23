@@ -92,11 +92,12 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 
 ### Is it interesting?
 
-`node scripts/interest.mjs film <project>` measures the newest cut in `edit/` against `script.txt` and the shot list; the edit stage runs it by itself. A picture counts as new when it shows a thing, place, size or state not shown yet. A cut back, or another still with the same slow zoom, does not count.
+`node scripts/interest.mjs film <project>` measures the newest cut in `edit/` against `script.txt` and the shot list; the edit stage runs it by itself. The finish stage runs it again on the export in `out/`, with its real voice (`--finish`). A picture counts as new when it shows a thing, place, size or state not shown yet. A cut back, or another still with the same slow zoom, does not count.
 
 - Each dull stretch comes with its times, why it is dull, and one thing to change. Fix it, or tell the maker why it stays.
 - It refuses only a certain slide show: still pictures, all with the same slow move, under a list of facts. Make one of them a shot where something happens.
-- A shot held on purpose needs `[HOLD: why]` in `script.txt`. The hold is then named, not flagged.
+- A shot held on purpose needs `[HOLD: why]` in `script.txt`. The hold is then named, not flagged. It excuses that one shot, no other.
+- With no `script.txt` only the picture is measured, and the answer says so.
 - It looks for the `[TELL: ...]` moment again, and says when the picture does nothing there.
 
 `pace.mjs` still checks frozen pictures, cut rhythm and light.

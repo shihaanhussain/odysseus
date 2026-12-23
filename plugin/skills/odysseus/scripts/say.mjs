@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { unmarked } from './planned.mjs';
 
 const COMMON = new Set('I A The And But So Then When What Why How Who Where This That These Those It Its He She They We You Our Your His Her Their In On At Of For To From With By As If Or Not No Yes All One Two Three First Last Now Here There Every Each Some Most More Just Even Still After Before Over Under Into Out Up Down SEE HEAR SHOT VO'.split(' '));
 // names: capitalised words (or runs of them) that are not the first word of a sentence and not common words
@@ -46,7 +47,7 @@ const vi = argv.indexOf('--voice');
 if (vi > 0) { // the words go to a voice tool from here, so the facts gate stands here: facts.mjs --before-voice
   const f = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'facts.mjs'), '--before-voice', path.join(d, 'script.txt'), '--facts', path.join(d, 'facts.md')], { encoding: 'utf8' });
   if (f.status) { console.error(`STOPPED before the voice: ${(f.stdout + f.stderr).trim()}`); process.exit(2); } console.log(f.stdout.trim());
-  fs.writeFileSync(argv[vi + 1], spoken(read('script.txt'), S)); console.log(`wrote ${argv[vi + 1]}: the script with ${Object.keys(S).length} names spelled as they are said. Give this to the voice tool, never the captions.`); }
+  fs.writeFileSync(argv[vi + 1], spoken(unmarked(read('script.txt')), S)); console.log(`wrote ${argv[vi + 1]}: the script with ${Object.keys(S).length} names spelled as they are said. Give this to the voice tool, never the captions.`); }
 if (!missing.length) { console.log(`Every name in the script (${all.length}) is on the sheet.`); process.exit(0); }
 if (!read('say.md')) fs.writeFileSync(path.join(d, 'say.md'), '# How to say the names (name = how it sounds)\n\n');
 console.log(`${missing.length} name(s) are not on say.md yet. Add each with how it is said (look it up: a dictionary, the person's own videos, the place's own guide), one per line:\n` + missing.map(n => `${n} = ?`).join('\n') + '\nAsk the maker for any name about them, their family, brand or town.');

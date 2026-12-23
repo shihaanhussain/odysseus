@@ -8,12 +8,13 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import { unmarked } from './planned.mjs';
 
 const [cmd, file, ...rest] = process.argv.slice(2), opt = k => { const i = rest.indexOf('--' + k); return i < 0 ? null : rest[i + 1]; };
 const usage = () => { console.log('node scripts/coldread.mjs brief script.txt [--out coldread/brief.md] | check script.txt [--answers coldread/answers.md] [--promise "..."]'); process.exit(1); };
 if (!cmd || !file || !fs.existsSync(file)) usage();
 const Q = ['LOST: the seconds where you did not know what was going on, or why (timestamps from the [m:ss] marks; "none" if none)', 'BORED: the seconds where you would have swiped away, and why', 'PROMISE: what the first ten seconds promised you, in your words', 'PAID: did the ending pay that promise? yes or no, and what you got', 'RETELL: the whole video in three lines, as you would tell a friend', 'LEARNED: one thing you did not know before', 'DOUBT: one claim you did not believe', 'ASK: the question you still have at the end'];
-const dir = path.dirname(file), words = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\s*HEAR:|^\[/.test(l)).map(l => l.replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '').replace(/\s*\[(TELL|HOLD):[^\]]*\]/gi, '')).join('\n');
+const dir = path.dirname(file), words = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\s*HEAR:|^\[/.test(l)).map(l => unmarked(l).replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '')).join('\n');
 
 if (cmd === 'brief') {
   const out = opt('out') || path.join(dir, 'coldread', 'brief.md'); fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -7,7 +7,8 @@
 //   node scripts/critic.mjs run <stage> <folder> [--with codex|claude] [--model <name>]
 //       runs the brief through another model non-interactively (codex exec with the sheets as images, or claude -p reading them),
 //       writes its review into watchdog/<stage>-second.md with its SECOND VERDICT and a Signed line. Exit 2 when it disagrees.
-//       (brief and run: a film, words and brief already read by a critic who agreed are not read again; --again reads them anyway)
+//       (brief and run: a film, words and brief already read by a critic who agreed are not read again; --again reads them anyway.
+//       Every verdict is kept and the newest one counts, a no by a model or by a person in watchdog/<stage>-second.md too)
 //   node scripts/critic.mjs read <stage> <folder>                    the verdict and the review as written
 import './oops.js'; // plain-English errors
 import { label } from './drawtext.mjs';
@@ -17,7 +18,7 @@ import { spawnArgsSync } from './spawnargs.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { criticStands, criticKeep, when } from './reviews.mjs';
+import { criticStands, criticKeep, criticSaw, filmFor, moved, when } from './reviews.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2), o = {}, pos = [];
@@ -26,9 +27,7 @@ const usage = () => { console.log('node scripts/critic.mjs brief <stage> <folder
 const k = pos[0]; if (!cmd || !k) usage();
 const find = d => { let x = path.resolve(d || '.'); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(x, 'project.json'))) return x; const up = path.dirname(x); if (up === x) break; x = up; } console.error('No project.json in ' + path.resolve(d || '.')); process.exit(1); };
 const d = find(pos[1]), wd = path.join(d, 'watchdog'), sf = path.join(wd, `${k}-second.md`); fs.mkdirSync(wd, { recursive: true });
-const VIDEO = /\.(mp4|mov|mkv|webm)$/i;
-const newest = (sub) => { const p = path.join(d, sub); if (!fs.existsSync(p)) return null; return fs.readdirSync(p).filter(f => VIDEO.test(f) && !/thumb|cover/i.test(f)).map(f => path.join(p, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null; };
-const film = k === 'edit' ? newest('edit') : newest('out');
+const film = filmFor(d, k); // the same film the watchdog looks at
 const pj = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8'));
 
 // the frame sheet a critic reads from when it cannot play the file: one frame a second, 8 across
@@ -62,6 +61,7 @@ if (['brief', 'run'].includes(cmd) && !o.again) { const { r, refused } = criticS
 if (cmd === 'brief') { const b = brief(); console.log(`Critic's brief written: ${sf}${b.sh ? '\nFrame sheet: ' + b.sh : ''}\nGive it to a reviewer who has seen nothing else, or run it through another model: node scripts/critic.mjs run ${k} ${d} --with codex`); process.exit(0); }
 
 if (cmd === 'run') {
+  const saw = film ? criticSaw(d, film) : null; // what the critic is about to be shown
   const b = brief(), text = fs.readFileSync(sf, 'utf8').split('## Notes')[0];
   const has = c => { const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }); return r.status === 0; };
   const want = o.with && o.with !== true ? String(o.with) : has('codex') ? 'codex' : has('claude') ? 'claude' : null;
@@ -88,7 +88,10 @@ if (cmd === 'run') {
   if (!m) { fs.appendFileSync(sf, `\n## What ${who} wrote (no verdict line, so nothing is signed)\n${out.trim()}\n`); console.error(`${who} gave no SECOND VERDICT line; its text is saved in ${sf}. Run again, or have a person give the verdict.`); process.exit(1); }
   const review = out.trim().replace(/^\s*SECOND VERDICT:.*$/gim, '').replace(/^\s*Signed:.*$/gim, '').trim();
   const page = fs.readFileSync(sf, 'utf8').replace(/## Notes[\s\S]*$/, `## Notes\n\n${review}\n\nSECOND VERDICT: ${m[1].toLowerCase()}\nSigned: ${who} (critic.mjs run, ${new Date().toISOString().slice(0, 16).replace('T', ' ')})\n`);
-  fs.writeFileSync(sf, page); if (film && m[1].toLowerCase() === 'agree') criticKeep(d, film, page, false);
+  if (film && (!fs.existsSync(film) || moved(saw, criticSaw(d, film)).length)) { // the verdict is about a version that is gone: nobody may use it for the new one
+    fs.appendFileSync(sf, `\n## What ${who} wrote about the version before this one (not a verdict on it)\n${review}\n`);
+    console.error(`${path.basename(film)} or its script changed while the critic was reading, so this verdict is about a version that is gone and does not count. Wait until the export is finished, then run it again: node scripts/critic.mjs run ${k} ${d}`); process.exit(1); }
+  fs.writeFileSync(sf, page); if (film) criticKeep(d, film, page, false, saw);
   console.log(`The critic (${who}) says: SECOND VERDICT: ${m[1].toLowerCase()}. Review in ${sf}.`);
   process.exit(m[1].toLowerCase() === 'agree' ? 0 : 2);
 }

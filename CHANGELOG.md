@@ -6,6 +6,8 @@
 - **No check runs from an old installed copy.** Every script whose code can refuse (exit 2) stops when started from an older copy and prints the current path; `status`, `next` and the rest are answered by the current copy, so finished work reads as finished. A copy released before this rule cannot stop itself (guides/faults.md).
 - **The watchdog looks three times, not twenty.** Its checks still run on every stage; its own look comes at Stop 1, the cut and the finish. Results are kept by the hash of the files and of the checks (`reviews.mjs`, `watchdog/results/`), so an unchanged film is never reviewed twice and a changed byte always is.
 - **Only what changed re-opens.** `touches.js` says what a line, a shot or a file touches; `agents.mjs go` re-opens those stages and names what it kept. `--redo` takes back one stage and no longer lets the same version through, and publish keeps its yes.
+- **Kept reviews, repaired.** A changed film keeps no old yes whatever it is called (`short_FINAL.mp4`) and also behind a linked folder; the critic's newest verdict counts, a no as much as a yes; a look approves only the versions it listed; a stage sent back stays back until its own work changes; a file saved during its review is refused. A blank line, a comment or a note re-opens nothing. Cut-downs go in `out/cut-downs/`.
+- **Is it interesting, repaired.** One `[HOLD: why]` excuses only its own shot, or its own line in a script of spoken words; a film with no script is measured on its picture and the words are said to be unjudged; flags that overlap count once against real viewers; every number can be corrected after 3 films; the export in `out/` is measured too; a bare `[HOLD]` is never spoken.
 
 ## 3.131.0
 

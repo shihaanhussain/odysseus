@@ -10,17 +10,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { touches, isRecord, ROAD } from './touches.js';
+import { touches, isRecord, isOwn, roadOf, ROAD } from './touches.js';
+import { BRAIN } from './brain-store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), sha = x => crypto.createHash('sha256').update(x).digest('hex');
 const VIDEO = /\.(mp4|mov|mkv|webm)$/i, SOUND = /\.(wav|mp3|m4a|aac|flac|ogg)$/i, CAPS = /\.(ass|srt|vtt)$/i;
 const rd = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } }, js = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 export const CRAFT_HOST = { director: 'board', showrunner: 'script', safety: 'schedule', performance: 'make', stunts: 'board', costume: 'look', makeup: 'look', vfx: 'make', score: 'sound', voice: 'sound', choreography: 'board', song: 'sound' };
 
-const OFF = ['finance', 'crew', 'locations', 'schedule', 'deliver'], once = {}; // film-set stages: on the road only when project.mjs road adds them; once: a film's hash inside one run
+const once = {}; // a film's hash inside one run
 
 // a file of any size, in pieces: a long master does not fit in memory
 export function fileSha(f) { const h = crypto.createHash('sha256'), fd = fs.openSync(f, 'r'), b = Buffer.allocUnsafe(1 << 22); try { for (let n; (n = fs.readSync(fd, b, 0, b.length, null)) > 0;) h.update(b.subarray(0, n)); } finally { fs.closeSync(fd); } return h.digest('hex'); }
+
+// the film a stage is about: the newest video in edit/ for the edit, in out/ for every stage after it, whatever it is called
+export function filmFor(d, k) { const p = path.join(d, k === 'edit' ? 'edit' : 'out'); if (!fs.existsSync(p)) return null; const L = fs.readdirSync(p).filter(f => VIDEO.test(f)).map(f => path.join(p, f)).map(f => ({ f, s: fs.statSync(f, { throwIfNoEntry: false }) })).filter(x => x.s?.isFile()); return L.sort((a, b) => b.s.mtimeMs - a.s.mtimeMs)[0]?.f || null; }
 
 // ---- the project as it is now
 const BRIEF = [['for', /^(who|where|after watching they will|length and shape|what we already have)$/i], ['idea', /^(the idea in one sentence|the promise)$/i], ['titles', /^three titles$/i], ['plan', /^(way of making|budget|test first|backup)$/i], ['post', /^post date$/i], ['look', /^(look|style)$/i], ['direction', /^(direction|the vision)$/i], ['method', /^(story method|method|viral style)$/i]];
@@ -33,30 +37,41 @@ function script(text) {
     const c = shotPart(s); if (c) cam.push(shot + ' ' + c); lines.push({ line: i + 1, shot, text: s.replace(c && c.length ? c : '\0', '').replace(/\s+/g, ' ').trim() }); });
   return { lines, cam: cam.join('\n') };
 }
+const plain = (t, f) => (/\.md$/i.test(f) ? t.replace(/<!--[\s\S]*?-->/g, '') : t).split(/\r?\n/).map(l => l.trimEnd()).filter(Boolean).join('\n');
 // every file that is somebody's work, by its hash; brief.md, script.txt and project.json by the part each stage owns. Folders inside
-// folders (frames of a render) count as one part. The film itself is always read again; another file only when its date or size moved.
+// folders (frames of a render) count as one part. A folder that is a link is read like any other. In a text file blank lines, spaces at the
+// end of a line and (in .md) comments are nobody's work. The film itself is always read again; another file only when its date or size moved.
 export function survey(d) {
   const parts = {}, p = js(path.join(d, 'project.json')) || {}, cacheF = path.join(d, '.hashes.json'), old = js(cacheF) || {}, memo = {}, deep = {};
-  const hash = (f, rel) => { const s = fs.statSync(f), key = [s.size, s.mtimeMs, s.ctimeMs, s.ino].join(':'); if (VIDEO.test(rel) && /^(edit|out)\//.test(rel)) return (once[f + key] ||= fileSha(f)); const h = old[rel]?.[0] === key ? old[rel][1] : fileSha(f); memo[rel] = [key, h]; return h; };
-  const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const r = rel ? rel + '/' + e.name : e.name, f = path.join(dir, e.name);
+  const hash = (f, rel) => { const s = fs.statSync(f), key = [s.size, s.mtimeMs, s.ctimeMs, s.ino].join(':'); if (VIDEO.test(rel) && /^(edit|out)\//.test(rel)) return (once[f + key] ||= fileSha(f)); const h = old[rel]?.[0] === key ? old[rel][1] : /\.(md|txt)$/i.test(rel) ? sha(plain(rd(f), rel)) : fileSha(f); memo[rel] = [key, h]; return h; };
+  const walk = (dir, rel, up) => { const real = fs.realpathSync(dir); if (up.includes(real)) return; const on = [...up, real]; // a link back to a folder it is in: read once
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const r = rel ? rel + '/' + e.name : e.name, f = path.join(dir, e.name);
     if (isRecord(r) || isRecord(r + '/x')) continue; let dirLike = e.isDirectory(); if (e.isSymbolicLink()) try { dirLike = fs.statSync(f).isDirectory(); } catch { continue; } // a link to nothing
-    if (dirLike) { if (!e.isSymbolicLink()) walk(f, r); continue; }
+    if (dirLike) { walk(f, r, on); continue; }
     if (['brief.md', 'script.txt', 'project.json'].includes(r)) continue; const seg = r.split('/'), h = hash(f, r); if (seg.length > 2) (deep[seg.slice(0, 2).join('/') + '/'] ||= []).push(r + h); else parts[r] = h; } };
-  walk(d, ''); for (const [k, v] of Object.entries(deep)) parts[k] = sha(v.join('\n'));
+  walk(d, '', []); for (const [k, v] of Object.entries(deep)) parts[k] = sha(v.join('\n'));
   if (JSON.stringify(memo) !== JSON.stringify(old)) try { fs.writeFileSync(cacheF, JSON.stringify(memo)); } catch { /* read-only folder: hashed again next time */ }
   const B = {}; let at = 'text'; for (const l of rd(path.join(d, 'brief.md')).replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) { if (!l.trim()) continue; const m = /^\s*\**([^:*]{2,45})\**:/.exec(l), k = m && (BRIEF.find(([, r]) => r.test(m[1].trim())) || [])[0]; at = k || (/^\s*(?:[-*]\s|\d+[.)]\s)/.test(l) ? at : 'text'); (B[at] ||= []).push(l.trim()); } // a list under a line belongs to it
   for (const [k, v] of Object.entries(B)) parts['brief.md#' + k] = sha(v.join('\n'));
-  const sc = script(rd(path.join(d, 'script.txt'))); for (const x of sc.lines) parts['script.txt#line:' + x.line] = sha(x.text); if (sc.cam) parts['script.txt#shots'] = sha(sc.cam);
-  const pk = p.picks || {}, J = { look: [pk.look, pk.style], voice: [pk.voice, pk.music], method: [pk.method || p.method, pk.hook], director: [pk.director], package: [pk.title, pk.thumb], film: [p.seconds, p.shape, p.silent, p.loop, p.musicLed, p.watermark, p.pipeline, p.channel, pk.study || p.study, p.voiceOnly], rights: [p.rights], results: [(p.results || []).length ? p.results : undefined] };
+  const sc = script(rd(path.join(d, 'script.txt'))); for (const x of sc.lines) if (x.text) /* a line that is only a SHOT: is the camera's */ parts['script.txt#line:' + x.line] = sha(x.text); if (sc.cam) parts['script.txt#shots'] = sha(sc.cam);
+  const pk = p.picks || {}, J = { look: [pk.look, pk.style], voice: [pk.voice, pk.music], method: [pk.method || p.method, pk.hook], director: [pk.director], package: [pk.title, pk.thumb], film: [p.seconds, p.shape, p.silent, p.loop, p.musicLed, p.watermark, p.channel, pk.study || p.study, p.voiceOnly], pipeline: [p.pipeline], paid: [p.make], rights: [p.rights, p.money], results: [(p.results || []).length ? p.results : undefined] };
   for (const [k, v] of Object.entries(J)) if (v.some(x => x !== undefined && x !== null && x !== '')) parts['project.json#' + k] = sha(JSON.stringify(v));
   const names = Object.keys(parts), spots = js(path.join(d, 'sound', 'spots.json'))?.spots || [], bound = f => spots.filter(s => s.asset && path.posix.basename(String(s.asset).replace(/\\/g, '/')) === path.posix.basename(f)).map(s => +(s.shot ?? s.n)).filter(Boolean);
   const board = [...rd(path.join(d, 'board', 'shots.md')).matchAll(/^\|\s*(\d+)\s*\|/gm)].map(m => +m[1]);
-  return { d, p, parts, project: { road: ROAD.filter(k => !(p.skip || {})[k] && (!OFF.includes(k) || (p.extras || []).includes(k))), lines: sc.lines.map(({ line, shot }) => ({ line, shot })), shots: [...new Set([...sc.lines.map(x => x.shot), ...board])].sort((a, b) => a - b), sounds: names.filter(f => SOUND.test(f)).map(f => ({ file: f, shots: bound(f) })), captions: names.filter(f => CAPS.test(f)), crafts: CRAFT_HOST } };
+  return { d, p, parts, project: { road: roadOf(p), lines: sc.lines.map(({ line, shot }) => ({ line, shot })), shots: [...new Set([...sc.lines.map(x => x.shot), ...board])].sort((a, b) => a - b), sounds: names.filter(f => SOUND.test(f)).map(f => ({ file: f, shots: bound(f) })), captions: names.filter(f => CAPS.test(f)), crafts: CRAFT_HOST } };
 }
 // what a stage rests on: every part whose change touches it. An unknown file touches every stage, so it is part of every hash.
 export const restsOn = (V, k) => Object.fromEntries(Object.entries(V.parts).filter(([f]) => (V.memo ||= {})[f] ? V.memo[f].includes(k) : (V.memo[f] = touches(V.project, 'file:' + f).stages).includes(k)));
 export const print = o => sha(JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))));
-const show = f => f.replace(/^script\.txt#line:/, 'script.txt line ').replace('script.txt#shots', 'the SHOT lines of script.txt').replace(/^(brief\.md|project\.json)#(.*)$/, '$1 ($2)');
+// two versions side by side, and the parts that differ. The script's lines are held against each other in their order, never by their number
+// in the file: a blank line or a # note above them moves nothing. A line that was taken out is named script.txt#cut:<its old number>.
+const LINE = /^script\.txt#line:(\d+)$/, spoken = o => Object.entries(o).filter(([f]) => LINE.test(f)).map(([f, h]) => ({ n: +LINE.exec(f)[1], h })).sort((a, b) => a.n - b.n);
+export function moved(was, now) {
+  const out = Object.keys({ ...was, ...now }).filter(f => !LINE.test(f) && was[f] !== now[f]), a = spoken(was), b = spoken(now); let i = 0, j = 0;
+  while (i < a.length && i < b.length && a[i].h === b[i].h) i++; while (j < a.length - i && j < b.length - i && a.at(-1 - j).h === b.at(-1 - j).h) j++;
+  const mid = b.slice(i, b.length - j); return [...(mid.length ? mid.map(x => 'script.txt#line:' + x.n) : a.slice(i, a.length - j).map(x => 'script.txt#cut:' + x.n)), ...out];
+}
+const show = f => f.replace(/^script\.txt#cut:(\d+)$/, 'a line taken out of script.txt (it was line $1)').replace('script.txt#shots', 'the SHOT lines of script.txt').replace(/^(brief\.md|project\.json)#(.*)$/, '$1 ($2)');
 
 // ---- what each approved stage rested on, and what changed since: only that re-opens
 const restsFile = d => path.join(d, 'watchdog', 'rests.json');
@@ -67,18 +82,17 @@ export function remember(d, p, ks, V = survey(d)) { // ks: stages approved now; 
 }
 export function changed(d, V = survey(d)) { // -> { stages: { k: [why] }, reach: {what the change touches}, fresh: [approved before records were kept] }
   const all = js(restsFile(d)) || {}, stages = {}, fresh = [], ons = new Set(), reach = { lines: new Set(), shots: new Set(), sounds: new Set(), captions: new Set(), unknown: new Set() };
-  const was = {}; for (const r of Object.values(all)) for (const [f, h] of Object.entries(r)) if (/^script\.txt#line:/.test(f)) was[f] = h;
   for (const k of Object.keys(V.p.approved || {})) {
     const seal = (V.p.rests || {})[k]; if (!seal) { fresh.push(k); continue; }
     if (!all[k] || print(all[k]).slice(0, 16) !== seal) { stages[k] = ['the record of what it was approved on is missing or was changed by hand (watchdog/rests.json)']; continue; }
-    const now = restsOn(V, k), moved = Object.keys({ ...all[k], ...now }).filter(f => all[k][f] !== now[f]);
-    if (moved.length) { stages[k] = moved; for (const f of moved) ons.add(/^script\.txt#line:/.test(f) && !now[f] ? 'script.txt#words' : f); }
+    const why = moved(all[k], restsOn(V, k));
+    if (why.length) { stages[k] = why; for (const f of why) ons.add(f); }
   }
   for (const f of ons) { const t = touches(V.project, 'file:' + f); for (const x of Object.keys(reach)) t[x].forEach(y => reach[x].add(y)); }
   return { stages, fresh, reach: Object.fromEntries(Object.entries(reach).map(([k, v]) => [k, [...v]])) };
 }
 export const sayWhy = why => (/^(a check changed|the record of)/.test(why[0]) ? why[0] : named(why) + ' changed');
-function named(why) { const l = why.filter(f => /^script\.txt#line:/.test(f)).map(f => +f.split(':')[1]).sort((a, b) => a - b), rest = why.filter(f => !/^script\.txt#line:/.test(f)).map(show); if (l.length) rest.unshift(`script.txt line${l.length > 1 ? 's' : ''} ${l.length > 6 ? l.slice(0, 6).join(', ') + ' and ' + (l.length - 6) + ' more' : l.join(', ')}`); return rest.length > 5 ? rest.slice(0, 5).join(', ') + ` and ${rest.length - 5} more` : rest.join(', '); }
+export function named(why) { const l = why.filter(f => /^script\.txt#line:/.test(f)).map(f => +f.split(':')[1]).sort((a, b) => a - b), rest = why.filter(f => !/^script\.txt#line:/.test(f)).map(show); if (l.length) rest.unshift(`script.txt line${l.length > 1 ? 's' : ''} ${l.length > 6 ? l.slice(0, 6).join(', ') + ' and ' + (l.length - 6) + ' more' : l.join(', ')}`); return rest.length > 5 ? rest.slice(0, 5).join(', ') + ` and ${rest.length - 5} more` : rest.join(', '); }
 export function sayReach(r) { const n = (w, a) => a.length ? `${w}${a.length > 1 ? 's' : ''} ${a.length > 8 ? a.slice(0, 8).join(', ') + ' and ' + (a.length - 8) + ' more' : a.join(', ')}` : ''; return [n('line', r.lines), n('shot', r.shots), r.sounds.length ? 'sound: ' + r.sounds.join(', ') : '', r.captions.length ? 'captions: ' + r.captions.join(', ') : ''].filter(Boolean).join('; '); }
 
 // ---- where the Watchdog looks: Stop 1, the cut and the finish. Its scripts still run on every stage; its own look, a chat that costs
@@ -99,11 +113,14 @@ export function newChecks(d, V, road) {
 
 // ---- the kept results
 const dir = d => path.join(d, 'watchdog', 'results'), seal = r => { const { seal: _, ...x } = r; return sha('odysseus review ' + JSON.stringify(x)); };
-// the checks behind a result: every script it ran, what those import, and the scripts and data files the ones it ran name
+// the checks behind a result: every script it ran, what those import, the scripts the first ones name, and every table of numbers any of them reads
+const OWN_NUMBERS = "the maker's own interest-numbers.json", INTEREST = ['script', 'edit', 'finish']; // interest.mjs runs at these, and reads the numbers viewing results corrected (kept outside the skill)
+const where = n => n === OWN_NUMBERS ? path.join(BRAIN, 'interest-numbers.json') : [path.join(here, n), path.join(here, '..', n)].find(f => fs.existsSync(f)), printOf = n => { const f = where(n); return f && fs.existsSync(f) ? sha(fs.readFileSync(f)) : 'none'; };
+export const checksFor = k => ({ ...checkPrints(['watchdog.mjs', 'project.mjs']), ...(INTEREST.includes(k) ? { [OWN_NUMBERS]: printOf(OWN_NUMBERS) } : {}) });
 export function checkPrints(names) {
-  const seen = {}, add = (n, deep) => { if (seen[n] && !(deep && seen[n] === 1)) return; const f = path.join(here, n); if (!fs.existsSync(f)) return; seen[n] = deep ? 2 : 1; const t = rd(f); if (!/\.(mjs|js)$/.test(n)) return;
-    for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([\w-]+\.(?:mjs|js))['"]/g)) add(m[1], false); if (deep) for (const m of t.matchAll(/['"]([\w-]+\.(?:mjs|js|json|py))['"]/g)) add(m[1], false); };
-  names.forEach(n => add(n, true)); return Object.fromEntries(Object.keys(seen).sort().map(n => [n, sha(fs.readFileSync(path.join(here, n)))]));
+  const seen = {}, add = (n, deep) => { if (seen[n] && !(deep && seen[n] === 1)) return; const f = where(n); if (!f) return; seen[n] = deep ? 2 : 1; const t = rd(f); if (!/\.(mjs|js)$/.test(n)) return;
+    for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([\w-]+\.(?:mjs|js))['"]/g)) add(m[1], false); for (const m of t.matchAll(/['"]([\w-]+\.(?:mjs|js|json|py))['"]/g)) if (deep || /\.(json|py)$/.test(m[1])) add(m[1], false); };
+  names.forEach(n => add(n, true)); return Object.fromEntries(Object.keys(seen).sort().map(n => [n, printOf(n)]));
 }
 export function keep(d, r) { // r: { stage, inputs, checks, ... }; the file is named by the stage, its inputs and its checks
   const x = { ...r }; x.inputsHash = print(x.inputs); x.checksHash = print(x.checks); x.seal = seal(x);
@@ -117,26 +134,38 @@ export function results(d, stage) {
     else { const to = f.replace(/\.json$/, '.refused'); try { fs.renameSync(f, to); } catch { /* named all the same */ } refused.push(`REFUSED: watchdog/results/${n} was changed by hand after it was written, so it proves nothing. It is not used, and ${stage === 'critic' ? 'the second opinion is given' : stage + ' is reviewed'} again in full.`); } }
   return { ok: ok.sort((a, b) => b.made - a.made), refused };
 }
-const same = (a, b) => print(a) === print(b), checksNow = r => Object.entries(r.checks).filter(([n, h]) => { const f = path.join(here, n); return !fs.existsSync(f) || sha(fs.readFileSync(f)) !== h; }).map(([n]) => n);
+const same = (a, b) => !moved(a, b).length, checksNow = r => Object.entries(r.checks).filter(([n, h]) => printOf(n) !== h).map(([n]) => n);
 export function find(d, k, V = survey(d)) { // the result for these exact files and these exact checks, or why there is none
-  const { ok, refused } = results(d, k), inputs = restsOn(V, k), hit = ok.filter(r => same(r.inputs, inputs)), r = hit.find(x => !checksNow(x).length);
+  const { ok, refused } = results(d, k), inputs = restsOn(V, k), back = refusedBefore(ok, k, V); if (back) return { r: back, refused, inputs, why: '' };
+  const hit = ok.filter(r => same(r.inputs, inputs)), r = hit.find(x => !checksNow(x).length);
   if (r) return { r, refused, inputs, why: '' };
   if (hit.length) return { refused, inputs, why: `a check changed since the earlier result (${checksNow(hit[0]).slice(0, 4).join(', ')})` };
-  const last = ok[0]; return { refused, inputs, why: last ? `changed since the earlier result: ${named(Object.keys({ ...last.inputs, ...inputs }).filter(f => last.inputs[f] !== inputs[f]))}` : '' };
+  const last = ok[0]; return { refused, inputs, why: last ? `changed since the earlier result: ${named(moved(last.inputs, inputs))}` : '' };
 }
 export const when = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
 export const stands = (k, r, d) => `Not reviewed again: ${k} is unchanged, and so are its checks. The result of ${when(r.decided || r.made)} stands: ${r.verdict}${r.film ? `, ${r.film.file} sha256 ${r.film.sha256.slice(0, 12)}` : ''} (${path.relative(d, r.file).split(path.sep).join('/')}). No check ran twice and no model was called.`;
 // the watchdog's yes on this exact version; a stage between two points is held on its checks until the next one
 export function passed(d, k, p, road, V = survey(d)) { const { r } = find(d, k, V); return !!r && (r.verdict === 'approved' || (r.verdict === 'held' && lookAt(k, { ...V.p, ...p }, road) !== k)); }
-export const allPrint = V => print(Object.fromEntries(Object.entries(V.parts).filter(([f]) => !/^project\.json#results$/.test(f))));
-// sent back, by the watchdog or the maker: the same version is not taken in again until something in the project changed
-export function sendBack(d, k, by, notes) { const V = survey(d), { r, inputs } = find(d, k, V); keep(d, { ...(r ? { ...r, file: undefined } : { stage: k, inputs, checks: {}, made: Date.now() }), verdict: 'sent back', by, notes: String(notes), decided: Date.now(), all: allPrint(V) }); }
-export function stillBack(d, k, p, V = survey(d)) { const { r } = find(d, k, V); return r && r.verdict === 'sent back' && r.all === allPrint(V) && !(((p.ghost || {})[k] || {}).since > r.decided) ? r : null; }
+// sent back, by the watchdog or the maker: the same version is not taken in again until the stage's own work changed (touches.js: isOwn), or the
+// maker decides (oversee.mjs decide). A new clip, a Done line or a changed check does not make a refused script a new one. The watchdog's
+// send-back may be about the department sheet, so there that sheet counts too. A stage with no file of its own: what it rests on.
+const pick = (o, f) => Object.fromEntries(Object.entries(o).filter(([x]) => f(x))), sheets = x => /^departments\//.test(x);
+function ownWork(k, V, by) { const own = pick(V.parts, f => isOwn(k, f)), on = restsOn(V, k); return { ...(Object.keys(own).length ? own : pick(on, f => !sheets(f))), ...(by === 'watchdog' ? pick(on, sheets) : {}) }; }
+function refusedBefore(ok, k, V) { const g = (V.p.ghost || {})[k] || {}, said = g.maker || (g.times ? 0 : g.since) || 0; return ok.find(r => r.verdict === 'sent back' && r.own && !(said > r.decided) && same(r.own, ownWork(k, V, r.by))); }
+export function sendBack(d, k, by, notes) { const V = survey(d), { r, inputs } = find(d, k, V); keep(d, { ...(r ? { ...r, file: undefined } : { stage: k, inputs, checks: {}, made: Date.now() }), verdict: 'sent back', by, notes: String(notes), decided: Date.now(), own: ownWork(k, V, by) }); }
+export function stillBack(d, k, p, V = survey(d)) { const { refused: _, ...x } = results(d, k); return refusedBefore(x.ok, k, { ...V, p: { ...V.p, ghost: p.ghost } }) || null; }
 
-// ---- the critic's second opinion: on the film and its words, whichever stage asks. Only a signed yes is kept; a no is always read again
-const criticInputs = (d, film, V) => ({ film: fileSha(film), words: print(Object.fromEntries(Object.entries(V.parts).filter(([f]) => f.startsWith('script.txt')))), about: sha(JSON.stringify([V.p.title, V.p.for, V.p.shape, V.p.seconds])) });
-export function criticStands(d, film, V = survey(d)) { if (!film) return { r: null, refused: [] }; const { ok, refused } = results(d, 'critic'), i = criticInputs(d, film, V); return { r: ok.find(x => same(x.inputs, i) && !checksNow(x).length) || null, refused }; }
-export const criticKeep = (d, film, text, quoted) => keep(d, { stage: 'critic', inputs: criticInputs(d, film, survey(d)), checks: checkPrints(['critic.mjs']), film: { file: path.relative(d, film).split(path.sep).join('/'), sha256: fileSha(film) }, verdict: 'agree', quoted: !!quoted, text, made: Date.now() });
+// ---- the critic's second opinion: on the film and its words, whichever stage asks. Every signed verdict is kept and the newest one counts: a
+// yes stands only while no later no was given, by a model or by a person who wrote it in watchdog/<stage>-second.md
+export const criticSaw = (d, film, V = survey(d)) => ({ film: fileSha(film), words: sha(JSON.stringify([spoken(V.parts).map(x => x.h), V.parts['script.txt#shots']])), about: sha(JSON.stringify([V.p.title, V.p.for, V.p.shape, V.p.seconds])) });
+export const verdictIn = t => { const all = [...String(t).matchAll(/^[\s*_>#-]*SECOND VERDICT[\s*_]*:[\s*_]*(agree|disagree)\b/gim)]; return all.length ? all.at(-1)[1].toLowerCase() : ''; };
+export function criticStands(d, film, V = survey(d)) {
+  if (!film) return { r: null, refused: [] }; const { ok, refused } = results(d, 'critic'), i = criticSaw(d, film, V), r = ok.find(x => same(x.inputs, i)), wd = path.join(d, 'watchdog');
+  if (!r || r.verdict !== 'agree' || checksNow(r).length) return { r: null, refused };
+  const no = (film.startsWith(path.join(d, 'edit') + path.sep) ? ['edit'] : ['finish', 'package']).map(k => path.join(wd, k + '-second.md')).find(f => { const t = rd(f); return verdictIn(t) === 'disagree' && fs.statSync(f).mtimeMs > r.made && !ok.some(x => x.text === t); });
+  return { r: no ? null : r, refused };
+}
+export const criticKeep = (d, film, text, quoted, saw = criticSaw(d, film)) => keep(d, { stage: 'critic', inputs: saw, checks: checkPrints(['critic.mjs']), film: { file: path.relative(d, film).split(path.sep).join('/'), sha256: saw.film }, verdict: verdictIn(text), quoted: !!quoted, text, made: Date.now() });
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b); } catch { return false; } })(process.argv[1], fileURLToPath(import.meta.url))) {
   const [cmd, d0, on] = process.argv.slice(2), usage = () => { console.error('node scripts/reviews.mjs touches <folder> line:12|shot:3|file:sound/voice.wav | changed <folder> | list <folder>'); process.exit(1); };

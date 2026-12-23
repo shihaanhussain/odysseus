@@ -18,6 +18,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 import { say } from './ways.mjs';
 import { levelFilter } from './levelonce.mjs';
+import { unmarked } from './planned.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), node = process.execPath;
 // words a second: the computer voice measured on Windows 2026-12-16 (856 words in 389.6 s, 726 in 309 s); a person or Kokoro about 2.5
@@ -81,7 +82,7 @@ async function make(dir, a) {
   if (short ? !(want >= 10 && want <= 180) : !(want >= 60 && want <= 3600)) throw Error(short ? '--seconds is the Short\'s asked length: 10 to 180' : '--minutes is the asked length: 1 to 60');
   if (!a.style) throw Error('Pick a style first (find.mjs "<topic> <mood>"), then --style <its name>');
   const script = a.script || path.join(base, short ? 'short.txt' : 'script.txt'); if (!fs.existsSync(script)) throw Error(`No script yet: write it to ${script} (spoken words only, one sentence a line), about ${plan(+a.minutes, a.voice).words} words`);
-  const text = fs.readFileSync(script, 'utf8').replace(/[ \t]*\[(TELL|HOLD):[^\]]*\]/gi, '').trim(), words = text.split(/\s+/).filter(w => /\w/.test(w)).length, shape = a.shape || (short ? '9:16' : '16:9');
+  const text = unmarked(fs.readFileSync(script, 'utf8')).trim(), words = text.split(/\s+/).filter(w => /\w/.test(w)).length, shape = a.shape || (short ? '9:16' : '16:9');
   const P = plan(+a.minutes, a.voice); console.log(P.line);
   // 0. the script against its fact sheet, and topical facts (news, leaks) checked again in the 24 hours before the voice: facts.mjs
   // --before-voice, the same gate as light and full mode. Only the 24 hours can be waived, and only with the maker's words.

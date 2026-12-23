@@ -3,11 +3,13 @@
 // what it cannot know. Never a score: it names each dull stretch by its times, says why, and gives one thing to change.
 //   node scripts/interest.mjs words <project or script.txt>      the script stage: new information, questions, repeats, tension, the moment to tell
 //   node scripts/interest.mjs film <project or film.mp4> [--script script.txt] [--shots shots.json] [--words words.json]     the edit stage: the same on the film, with its pictures
+//       (a project: the newest cut in edit/; with --finish the export in out/, as the finish stage runs it)
 //   node scripts/interest.mjs numbers [--set gap_short=8]        every number it judges by, each a guess until viewing results correct it
 //   node scripts/interest.mjs test
-// Marks it reads in script.txt, beside the ones script.mjs knows:
+// Marks it reads in script.txt, beside the ones script.mjs knows (they are never spoken):
 //   [TELL: the gull steals the ring]   on the line a viewer would tell a friend about. Named by the maker or the writer; one a film.
-//   [HOLD: let the empty chair sink in]   on a shot held on purpose, with the reason. "Hold on ..." in a SEE or SHOT line counts too.
+//   [HOLD: let the empty chair sink in]   on a shot held on purpose, with the reason. "Hold on ..." in a SEE or SHOT line counts too. It
+//       excuses that shot and no other; in a script of spoken words only, the line it follows and the pause after it.
 // Exit 2 only when a slide show is certain: still pictures, all with the same slow move (or none), under a list of facts. Everything else is a
 // warning: taste is the maker's. Exit 1 when it could not measure. pace.mjs keeps frozen pictures, cut rhythm and light; motioncheck.mjs
 // keeps stutter; match.mjs keeps picture against line. None of that is repeated here.
@@ -18,9 +20,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { wordTimes } from './wordtimes.mjs';
+import { wordTimes, ears } from './wordtimes.mjs';
 import { readPlanned } from './planned.mjs'; // a hold needs a real reason, judged by the one place that judges them
 import { BRAIN } from './brain-store.js';
+import { checkPrints, filmFor } from './reviews.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), VIDEO = /\.(mp4|mov|webm|mkv)$/i;
 const J = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -32,7 +35,9 @@ const span = d => mmss(d.from) + ' to ' + mmss(d.to);
 const OWN = path.join(BRAIN, 'interest-numbers.json'), RESULTS = path.join(BRAIN, 'interest-results.json'), ENOUGH = 3;
 export const TABLE = J(path.join(here, 'interest-numbers.json')).numbers;
 export function numbers() { const own = J(OWN) || {}; return Object.fromEntries(Object.entries(TABLE).map(([k, x]) => [k, own[k]?.value ?? x.value])); }
-export function resultsFor(kind) { const R = Object.values(J(RESULTS) || {}), S = R.flatMap(r => r.stretches.filter(s => s.kind === kind)); return { films: R.filter(r => r.stretches.some(s => s.kind === kind)).length, flagged: S.length, left: S.filter(s => s.left).length }; }
+export function resultsFor(kind) { // the films that say something about a number: every film for "all", the ones with a moment for "tell"; for the rest the ones it flagged, and the ones where viewers left and it flagged nothing (a limit too loose never flags)
+  const R = Object.values(J(RESULTS) || {}); if (kind === 'tell') { const F = R.filter(r => r.tell); return { films: F.length, flagged: F.length, left: F.filter(r => r.tell.left).length, missed: 0 }; }
+  const S = R.flatMap(r => r.stretches.filter(s => kind === 'all' || s.kind === kind)), F = R.filter(r => kind === 'all' || r.missed || r.stretches.some(s => s.kind === kind)); return { films: F.length, flagged: S.length, left: S.filter(s => s.left).length, missed: F.reduce((n, r) => n + (r.missed || 0), 0) }; }
 
 // ---- the words
 const STOP = new Set(('a an the and or but so nor of to in on at by for from with without into onto over under up down out off as than that this these those it its is are was were be been being am do does did done doing have has had having will would can could should may might must shall not no yes i you he she we they me him her us them my your his our their mine yours who whom whose which what when where why how if then there here just also too very really quite even still ever never only more most much many some any all both each every other another such own same again about after before because while until though although yet however instead'
@@ -55,32 +60,42 @@ const STEP = /^(?:(?:first|second|third|next|then|now|finally|last|step \w+)\b[,
 const ORDER = /^(first|second|third|next|then|now|finally|last|step \w+)\b/i;
 const STATES = /\b(is|are|was|were|has|have|had|can|weighs?|lives?|costs?|contains?|makes?|eats?|grows?)\b|\d/i, PERSON = /\b(I|we|my|he|she|him|her|his|our)\b/;
 
-const HOLDS = /\b(hold on|holds on|we hold|lingers? on|stays? on|nothing moves)\b[^.;]*/i, HOLDSHOT = /\b(holds?|held|lingers?|stays? on)\b[^.;]*/i; // a camera that holds, never a man holding a cup
+// a camera that holds: "hold on the ring", "the camera stays on her", "held for 6 s". Never a man who holds a cup or holds on to a rope, a lamp that stays on, or a hand-held camera
+const HOLDS = /(?:(?<=^|[.,;:]\s*|\b(?:camera|shot|frame|picture|we|and|then|to|a|long|slow|static|still|locked)\s+)(?:holds?|lingers?|stays?) on\b(?! to\b)|\bwe hold\b|\bnothing moves\b)[^.;]*/i;
+const HOLDSHOT = /(?<!\bhand[- ]?)\b(?:holds?|held|lingers?|stays? on)\b(?!\s+(?:on to|onto|up|out|hands|by|in)\b)(?!\s+(?:an?|the|her|his|their|my|its)\s+(?!frame|shot|wide|close|picture))[^.;]*/i;
+const HOLDMARK = /\[\s*HOLD\b[\s:,-]*([^\]]*)\]/i;
+// stretches of time laid together, so seconds that two of them share count once
+export const union = A => A.map(x => ({ from: x.from, to: x.to })).sort((a, b) => a.from - b.from).reduce((o, x) => { const l = o.at(-1); if (l && x.from <= l.to + .3) l.to = Math.max(l.to, x.to); else o.push(x); return o; }, []);
+const seconds = A => A.reduce((s, x) => s + x.to - x.from, 0);
 // a hold needs a reason a person could check, the same rule as every planned moment
 const reasoned = why => { try { return readPlanned('0-1=' + String(why).replace(/;|,(?=\s*\d)/g, ' ')).length > 0; } catch { return false; } };
 
 // script.txt as blocks (one shot each, as board.mjs reads them) and spoken lines with their times
 export function readScript(text, { pace = 2.5, seconds = 0, heard = null } = {}) {
-  const blocks = [], labelled = /\bHEAR:/i.test(text); let cur = null; const start = () => blocks.push(cur = { see: '', shot: '', hear: '', stamp: null, raw: '' });
+  const blocks = [], labelled = /\bHEAR:/i.test(text); let cur = null; const start = () => blocks.push(cur = { see: '', shot: '', hear: '', stamp: null, raw: '', loose: [] });
   for (const l0 of text.replace(/\r/g, '').split('\n')) {
     let l = l0.trim(); if (!l || l.startsWith('#')) continue;
     const st = l.match(/^\[(\d+):(\d{1,2}(?:\.\d+)?)\]/); if (st || /^\[(?!TELL|HOLD|OPEN|CLOSE|PLANT|PAYOFF|TURN)[^\]:]+\]/i.test(l) || !cur || (/^SEE:/i.test(l) && cur.see)) start();
     if (st) cur.stamp = +st[1] * 60 + +st[2]; cur.raw += l + '\n';
     const f = k => (l.match(new RegExp('\\b' + k + ':\\s*(.*?)(?=\\s+(?:SEE|HEAR|SHOT|TEXT|SOUND|CUT|WHO|AT):|$)', 'i')) || [])[1]?.trim() || '';
     for (const [k, v] of [['see', f('SEE')], ['shot', f('SHOT')]]) if (v) cur[k] += (cur[k] ? ' ' : '') + v;
-    const h = labelled ? f('HEAR') : /^(SEE|SHOT|TEXT|SOUND|CUT|WHO|AT):/i.test(l) ? '' : l; if (h) cur.hear += (cur.hear ? '\n' : '') + h;
+    const h = labelled ? f('HEAR') : /^(?:\[[^\]]*\]\s*)?(SEE|SHOT|TEXT|SOUND|CUT|WHO|AT):/i.test(l) ? '' : l; if (h) cur.hear += (cur.hear ? '\n' : '') + h; else if (HOLDMARK.test(l)) cur.loose.push({ after: cur.hear ? cur.hear.split('\n').length : 0, why: HOLDMARK.exec(l)[1] });
   }
   const lines = [];
   blocks.forEach((b, i) => {
     b.i = i; b.tell = ((b.raw.match(/\[TELL:\s*([^\]]+)\]/i) || [])[1] || '').trim();
-    const mark = b.raw.match(/\[HOLD(?::\s*([^\]]*))?\]/i), said = b.see.match(HOLDS) || b.shot.match(HOLDSHOT);
-    b.hold = mark ? (reasoned(mark[1] || '') ? mark[1].trim() : '') : said && reasoned(said[0]) ? said[0].trim() : ''; b.bareHold = !!mark && !b.hold;
-    for (const part of b.hear.split('\n')) { // sentence by sentence as wordtimes.mjs splits them, each mark on the sentence it follows (or opens)
+    const marked = [...b.raw.matchAll(new RegExp(HOLDMARK, 'gi'))].map(m => m[1].trim()), said = b.see.match(HOLDS) || b.shot.match(HOLDSHOT), first = lines.length;
+    b.hold = marked.length ? marked.find(reasoned) || '' : said && reasoned(said[0]) ? said[0].trim() : ''; b.bareHold = marked.length > 0 && !b.hold;
+    const hold = (l, why) => { const x = l || lines.slice(first).at(-1) || b; (x.marks ||= []).push(why.trim()); }; // on the sentence it follows; before the first one: b, handed to the first below
+    for (const [no, part] of b.hear.split('\n').entries()) {
+      for (const x of b.loose) if (x.after === no) hold(null, x.why); // sentence by sentence as wordtimes.mjs splits them, each mark on the sentence it follows (or opens)
       const marks = []; let bare = ''; part.replace(/\*/g, '').split(/(\[[^\]]*\])/).forEach(x => { if (/^\[/.test(x)) { marks.push({ at: bare.trimEnd().length, x }); bare += ' '; } else bare += x; });
       if (/^\s*none\.?\s*$/i.test(bare)) continue; let pos = 0; const from = lines.length;
       for (const s of bare.split(/((?<=[.!?…]["”’)]?)\s+)/)) { const at = pos; pos += s.length; if (raws(s).length) lines.push({ text: s.replace(/\s+/g, ' ').trim(), block: i, at, tell: '', open: false, pay: false, turnMark: false, n: raws(s).length }); }
-      for (const m of marks) { const l = lines.slice(from).filter(l => l.at < m.at).at(-1) || lines[from]; if (!l) continue; const v = (m.x.match(/^\[TELL:\s*([^\]]+)\]/i) || [])[1]; if (v) l.tell ||= v.trim(); l.open ||= /^\[OPEN:/i.test(m.x); l.pay ||= /^\[(PAYOFF|CLOSE):/i.test(m.x); l.turnMark ||= /^\[TURN:/i.test(m.x); }
+      for (const m of marks) { const l = lines.slice(from).filter(l => l.at < m.at).at(-1) || lines[from], h = HOLDMARK.exec(m.x); if (h) hold(l, h[1]); if (!l) continue; const v = (m.x.match(/^\[TELL:\s*([^\]]+)\]/i) || [])[1]; if (v) l.tell ||= v.trim(); l.open ||= /^\[OPEN:/i.test(m.x); l.pay ||= /^\[(PAYOFF|CLOSE):/i.test(m.x); l.turnMark ||= /^\[TURN:/i.test(m.x); }
     }
+    for (const x of b.loose) if (x.after >= b.hear.split('\n').length || !b.hear) hold(null, x.why);
+    if (b.marks && lines[first]) lines[first].marks = [...b.marks, ...(lines[first].marks || [])];
   });
   // times: the words as heard; else the script's own stamps; else the pace of speech, stretched to the film when its length is known
   let how;
@@ -95,7 +110,11 @@ export function readScript(text, { pace = 2.5, seconds = 0, heard = null } = {})
   blocks.forEach(b => { const L = lines.filter(l => l.block === b.i); if (how === 'heard') b.t = L.length ? L[0].t : undefined; });
   if (how === 'heard') blocks.forEach((b, i) => { if (b.t === undefined) b.t = i ? (lines.filter(l => l.block < i).at(-1)?.to ?? 0) : 0; });
   blocks.forEach((b, i) => { b.to = i + 1 < blocks.length ? Math.max(b.t, blocks[i + 1].t) : Math.max(end, b.t); });
-  return { blocks, lines, how, end };
+  // a hold excuses its own shot. A block with a SEE or SHOT line is one shot; in a script of spoken words alone every line is its own, up to the next line
+  const holds = [], bare = []; for (const b of blocks) { const L = lines.filter(l => l.block === b.i);
+    if (b.see || b.shot || !L.length) { if (b.hold) holds.push({ from: b.t, to: b.to, why: b.hold }); else if (b.bareHold) bare.push(b.t); continue; }
+    L.forEach((l, i) => { if (!l.marks) return; const why = l.marks.find(reasoned); if (why) holds.push({ from: l.t, to: Math.max(l.to, L[i + 1]?.t ?? b.to), why }); else bare.push(l.t); }); }
+  return { blocks, lines, how, end, holds, bare, held: l => holds.some(h => h.from <= l.t + .01 && h.to >= l.to - .01) };
 }
 
 // what each line adds: a new number, name, question or idea; or the line it says again
@@ -212,6 +231,7 @@ function repeatStretch(R, L) {
     change: 'Say it once: keep ' + quote(best) + ' and cut the other ' + (all.length - 1) + '. ' + (next ? 'Go straight to ' + quote(next) + '.' : 'Put a new fact, or the answer to a question, in their place.') };
 }
 function emptyStretch(a, z, L, B, film) {
+  if (!B.length) return { kind: 'empty', from: a, to: z, why: Math.round(z - a) + ' s in which the picture shows nothing it had not shown (the words were not judged: no script).', change: 'At ' + mmss(a + (z - a) / 2) + ' cut to something not seen yet, or end the stretch at ' + mmss(a + 2) + '.' };
   const next = nextNew(L, z), prev = L.filter(l => l.adds.length && l.t < a + .05).at(-1), at = B.filter(b => b.t <= a + .1).at(-1), see = B.find(b => b.t >= z - .1 && b.see);
   return { kind: 'empty', from: a, to: z, why: Math.round(z - a) + ' s with nothing new: no new fact, name, number or question in the words' + (film ? ', and the picture shows nothing it had not shown' : '') + (prev ? ' since ' + quote(prev) : '') + '.',
     change: next && next.t <= z + 6 ? 'Move ' + quote(next) + ' up from ' + mmss(next.t) + ' to ' + mmss(a + 1) + ', and cut what is between.' : film ? 'At ' + mmss(a + (z - a) / 2) + ' cut to something not seen yet' + (see ? ' (the shot list has: "' + short(see.see) + '")' : at?.see ? ' in "' + short(at.see, 50) + '"' : '') + ', or end the stretch at ' + mmss(a + 2) + '.' : 'Cut it, or put one new fact or question at ' + mmss(a + 1) + '.' };
@@ -227,8 +247,8 @@ function table(end, L, E, holds, N, howto) {
     r.tension = r.hold ? 'held on purpose' : pull === 0 ? 'flat' : howto && l.some(x => x.step) ? 'the next step' : pull > was + .1 ? 'rises' : pull < was - .1 ? 'eases' : 'level'; was = pull; }
   return rows;
 }
-function tensionNote(rows, W, holds) { // one line for the whole film: does anything pull the viewer on after the opening
-  if (W.foreign || W.howto || holds.length || rows.length < 2) return null; const from = rows[1].from, later = W.lines.filter(l => l.t >= from), pulls = later.filter(l => l.pull >= 2);
+function tensionNote(rows, W, S, N) { // one line for the whole film: does anything pull the viewer on after the opening
+  if (W.foreign || W.howto || seconds(union(S.holds)) >= N.hold_share * S.end || rows.length < 2) return null; const from = rows[1].from, all = W.lines.filter(l => l.t >= from), pulls = all.filter(l => l.pull >= 2), later = all.filter(l => !S.held(l));
   if (pulls.length || later.length < 3) return null; const fresh = later.filter(l => l.adds.length), target = (fresh.filter(l => l.t > from + 2).length ? fresh.filter(l => l.t > from + 2) : fresh).sort((a, b) => (figures(b.text).length - figures(a.text).length) || b.t - a.t)[0], before = target && W.lines[W.lines.indexOf(target) - 1];
   return { from, to: rows.at(-1).to, text: 'Tension does not rise after ' + mmss(from) + ': no question is left open and nothing turns (no but, until, or answer to wait for).', change: target && before ? 'Before ' + quote(target) + ' at ' + mmss(target.t) + ', ask the question it answers, as early as ' + mmss(from) + '.' : 'Open a question at ' + mmss(from) + ' and answer it near the end.' };
 }
@@ -237,34 +257,35 @@ const merge = D => D.sort((a, b) => a.from - b.from || a.to - b.to).filter((d, i
 const CANNOT = ['whether it is funny, moving or true, or worth this viewer\'s time', 'what a picture is of: only that it changed, and what the shot list says it is', 'a repeat told in wholly different words, and what the music and the voice do to a slow part'];
 export function words(text, { seconds = 0, retell = '', pace } = {}) {
   const N = numbers(), S = readScript(text, { seconds, pace }), W = judgeWords(S, N), L = S.lines, dull = repeats(L, N).map(R => repeatStretch(R, L)), gap = S.end > 90 ? N.gap_long : N.gap_short;
-  const holds = S.blocks.filter(b => b.hold).map(b => ({ from: b.t, to: b.to, why: b.hold })), held = l => !!S.blocks[l.block].hold;
+  const { holds, held } = S;
   for (let i = 0; i < L.length;) { if (L[i].adds.length || held(L[i])) { i++; continue; } let j = i; while (j + 1 < L.length && !L[j + 1].adds.length && !held(L[j + 1])) j++; if (L[j].to - L[i].t > gap) dull.push(emptyStretch(L[i].t, L[j].to, L, S.blocks, false)); i = j + 1; }
   const rows = table(S.end, L, [], holds, N, W.howto).map(r => ({ ...r, picture: undefined })), tell = named(S); let told = null;
   if (tell && retell) { const k = ideas(tell.text), r = ideas(retell); told = k.filter(x => r.includes(x)).length / Math.max(1, k.length) >= .4; }
-  return { stage: 'script', seconds: S.end, how: S.how, rows, dull: merge(dull), tension: tensionNote(rows, W, holds), holds, bare: S.blocks.filter(b => b.bareHold).map(b => b.t), tell: tell && { ...tell, told }, tells: S.tells, list: W.list, howto: W.howto, foreign: W.foreign, spoken: L.length };
+  return { stage: 'script', seconds: S.end, how: S.how, rows, dull: merge(dull), tension: tensionNote(rows, W, S, N), holds, bare: S.bare, tell: tell && { ...tell, told }, tells: S.tells, list: W.list, howto: W.howto, foreign: W.foreign, spoken: L.length };
 }
 function named(S) { // the moment, from the line it sits on; the first when several are marked
   const l = S.lines.find(x => x.tell), b = S.blocks.find(x => x.tell); S.tells = [...new Set((S.lines.map(x => x.tell).concat(S.blocks.map(x => x.tell))).filter(Boolean))]; if (!b) return null;
   return l && l.block <= b.i ? { text: l.tell, t: l.t, to: l.to, line: l.text, said: l.said } : { text: b.tell, t: b.t, to: b.to, line: '', see: b.see };
 }
 export function film(file, text = '', { shots = null, heard = null, hearWhy = '', captions = false, before = null } = {}) {
+  if (!String(text || '').split('\n').some(l => l.trim() && !l.trim().startsWith('#'))) text = ''; // a script with nothing in it is no script
   const N = numbers(), P = look(file, N), end = P.seconds, S = readScript(text || '', { seconds: end, heard }), W = judgeWords(S, N), L = S.lines, gap = end > 90 ? N.gap_long : N.gap_short;
-  const holds = text ? S.blocks.filter(b => b.hold).map(b => ({ from: b.t, to: b.to, why: b.hold })) : [], covered = (a, z) => holds.some(h => h.from <= a + 1 && h.to >= z - 1);
+  const { holds } = S, U = union(holds), covered = (a, z) => U.some(h => h.from <= a + 1 && h.to >= z - 1), heldShot = s => U.reduce((t, h) => t + Math.max(0, Math.min(h.to, s.to) - Math.max(h.from, s.from)), 0) >= (s.to - s.from) * .6;
   // the shot list: a cut whose shot names nothing not named before is a cut, not a change (only when its times are real)
   const plan = shots?.length ? shots.map(s => ({ from: s.from, see: s.action || '' })) : S.how !== 'pace' ? S.blocks.map(b => ({ from: b.t, see: b.see })) : []; const known = new Set();
   plan.forEach(p => { const k = ideas(p.see); p.adds = !k.length || k.some(x => !known.has(x)); k.forEach(x => known.add(x)); });
   let E = P.events.filter(e => { if (!e.cut) return true; const p = plan.filter(x => Math.abs(x.from - e.t) <= 1).at(-1); return !p || p.adds; });
   const R = runs(P, N), dull = repeats(L, N).map(r => repeatStretch(r, L));
-  for (const r of R) if (!r.locked && r.shots.length >= N.same_stills) { const late = r.shots.slice(N.same_stills - 1); if (covered(late[0].from, late.at(-1).to)) continue; E = E.filter(e => !late.some(s => Math.abs(s.from - e.t) < 1));
+  for (const r of R) if (!r.locked && r.shots.length >= N.same_stills) for (const late of r.shots.slice(N.same_stills - 1).reduce((o, s) => { if (heldShot(s)) o.push([]); else o.at(-1).push(s); return o; }, [[]]).filter(g => g.length)) { E = E.filter(e => !late.some(s => Math.abs(s.from - e.t) < 1)); // each shot held on purpose is left out, and only that one
     const s = late[0], b = S.blocks.filter(x => x.t <= s.from + 1).at(-1), l = L.filter(x => x.t <= s.from + 1).at(-1); dull.push({ kind: 'stills', from: late[0].from, to: late.at(-1).to, why: r.shots.length + ' still pictures in a row with the same ' + r.move + '; from the third on the viewer knows what the next will do, and nothing in any of them happens.',
       change: 'Make the shot at ' + mmss(s.from) + ' a clip in which one thing changes in front of us' + (b?.see ? ': "' + short(b.see) + '"' : l ? ', the thing its line names: ' + quote(l) : '') + '.' }); }
   // stretches with nothing new in either; a hold the script asks for is left alone. With no script only the picture is known.
   const fed = [...L.filter(l => l.adds.length).map(l => [l.t, l.to]), ...E.map(e => [e.t, e.t + N.picture_holds_for]), ...holds.map(h => [h.from, h.to]), [end, end]].sort((a, b) => a[0] - b[0]); let at = 0;
-  if (text) for (const [a, z] of fed) { if (a - at > gap) dull.push(emptyStretch(at, a, L, S.blocks, true)); at = Math.max(at, z); }
+  for (const [a, z] of fed) { if (a - at > gap) dull.push(emptyStretch(at, a, L, S.blocks, true)); at = Math.max(at, z); }
   const rows = table(end, L, E, holds, N, W.howto), tell = text ? named(S) : null, real = P.shots.filter(s => !s.brief), stillTime = real.filter(s => s.still).reduce((s, x) => s + x.to - x.from, 0), realTime = real.reduce((s, x) => s + x.to - x.from, 0), one = R.find(r => r.shots.length === real.length);
-  const slide = !!one && real.length >= N.slide_stills && stillTime / realTime >= N.slide_share && realTime / end >= .75, held = holds.reduce((s, h) => s + h.to - h.from, 0) / end >= N.hold_share, sure = slide && W.list && !held && (!P.band || captions);
+  const slide = !!one && real.length >= N.slide_stills && stillTime / realTime >= N.slide_share && realTime / end >= .75, held = seconds(U) / end >= N.hold_share, sure = slide && W.list && !held && (!P.band || captions);
   let found = null; if (tell) { const near = P.events.filter(e => e.t && E.includes(e) && e.t >= tell.t - N.tell_window && e.t <= tell.to + N.tell_window).sort((a, b) => Math.abs(a.t - tell.t) - Math.abs(b.t - tell.t))[0]; found = { picture: near || null, held: covered(tell.t, tell.to), said: heard && tell.line ? tell.said >= .5 : null }; }
-  return { stage: 'edit', film: path.basename(file), seconds: end, how: text ? S.how : 'none', hearWhy, rows, dull: merge(dull), tension: text ? tensionNote(rows, W, holds) : null, holds, bare: S.blocks.filter(b => b.bareHold).map(b => b.t), tell: tell && { ...tell, found }, tells: S.tells, gone: before && !tell ? before : null,
+  return { stage: 'edit', film: path.basename(file), seconds: end, how: text ? S.how : 'none', hearWhy, rows, dull: merge(dull), tension: text ? tensionNote(rows, W, S, N) : null, holds, bare: S.bare, tell: tell && { ...tell, found }, tells: S.tells, gone: before && !tell ? before : null,
     slide: slide ? { sure, stills: real.length, move: one.move, list: W.list, band: P.band && !captions } : null, plan: shots?.length ? 'shots.json' : plan.some(p => p.see) ? 'the SEE lines' : '', howto: W.howto, foreign: W.foreign, spoken: L.length, text: !!text, slideWhy: slide && !sure ? (!text ? 'there is no script to read' : held ? 'the script holds most of it on purpose' : P.band && !captions ? 'part of the frame keeps changing and no caption file says why' : 'the words are more than a list of facts') : '' };
 }
 
@@ -275,7 +296,7 @@ export function report(R) {
   const no = [], refuse = x => no.push('', x); if (R.slide?.sure) refuse('REFUSED: this is a slide show. ' + R.slide.stills + ' still pictures, ' + (R.slide.move === 'no move' ? 'none of them moving' : 'every one with the same ' + R.slide.move) + ', under a list of facts that would read the same in any order. Next step: turn at least one still into a shot where something happens, and join the facts (one asks, a later one answers). If the stillness is meant, write [HOLD: why] on those shots in script.txt.');
   else if (R.slide) O.push('! It looks like a slide show: ' + R.slide.stills + ' still pictures, ' + (R.slide.move === 'no move' ? 'none moving' : 'all with the same ' + R.slide.move) + '. Not refused, because ' + R.slideWhy + '.');
   O.push('', '| Stretch | New in the words | ' + (R.stage === 'script' ? '' : 'New in the picture | ') + 'Longest wait | Tension |', '|---|---|' + (R.stage === 'script' ? '' : '---|') + '---|---|', ...R.rows.map(r => '| ' + span(r) + ' | ' + (R.stage === 'edit' && !R.text ? 'not known' : r.words) + ' | ' + (R.stage === 'script' ? '' : r.picture + ' | ') + r.gap.toFixed(0) + ' s | ' + (R.stage === 'edit' && !R.text ? 'not known' : r.tension) + ' |'), '');
-  if (R.dull.length) R.dull.forEach(d => O.push('! Dull ' + span(d) + ': ' + d.why + ' Change: ' + d.change)); else O.push(R.stage === 'edit' && !R.text ? 'No dull stretch found in the picture alone.' : R.spoken || R.stage === 'edit' ? 'No dull stretch found: something new comes before each wait gets long' + (R.holds.length ? ', or the script holds on purpose' : '') + '.' : 'No spoken words: the cut will be judged on its pictures.');
+  if (R.dull.length) R.dull.forEach(d => O.push('! Dull ' + span(d) + ': ' + d.why + ' Change: ' + d.change)); else O.push(R.stage === 'edit' && !R.text ? 'No dull stretch found in the picture alone; the words were not judged, because there is no script.' : R.spoken || R.stage === 'edit' ? 'No dull stretch found: something new comes before each wait gets long' + (R.holds.length ? ', or the script holds on purpose' : '') + '.' : 'No spoken words: the cut will be judged on its pictures.');
   if (R.tension) O.push('! ' + R.tension.text + ' Change: ' + R.tension.change);
   for (const h of R.holds) O.push('Held on purpose ' + span(h) + ', as the script says: "' + short(h.why) + '".');
   for (const t of R.bare) O.push('! The hold at ' + mmss(t) + ' gives no reason, so it is not counted. Write why: [HOLD: what the viewer should feel or notice].');
@@ -295,32 +316,37 @@ export function brief(R) {
   const w = []; if (R.dull.length) w.push('dull ' + R.dull.slice(0, 3).map(d => span(d) + ' (' + { repeat: 'says the same again', empty: 'nothing new', stills: 'stills with the same move' }[d.kind] + ')').join(', ')); if (R.tension) w.push('tension flat after ' + mmss(R.tension.from));
   if (R.slide) w.push('looks like a slide show');
   if (R.gone) w.push('the moment to tell a friend is gone from the script'); else if (!R.tell) { if (R.text !== false) w.push('no moment to tell a friend named'); } else if (R.tell.found && (R.tell.found.said === false || !R.tell.found.picture && !R.tell.found.held)) w.push('the moment to tell a friend is ' + (R.tell.found.said === false ? 'not heard' : 'said, but the picture does nothing new') + ' at ' + mmss(R.tell.t));
-  return w.length ? 'interest, a warning: ' + w.join('; ') + '; what to change: interest.mjs ' + (R.stage === 'script' ? 'words' : 'film') : 'interest: something new in every stretch' + (R.holds.length ? ', ' + R.holds.length + ' held on purpose' : '');
+  // what was not judged is said on the same line: a pass never covers it
+  const un = R.stage === 'script' ? (R.spoken ? '' : 'no spoken words, so nothing was judged yet: the cut is judged on its pictures') : R.text ? '' : 'the words were not judged: no script.txt', lang = R.foreign ? 'repeats and tension were not judged: the words are not in English' : ''; if (un || lang) w.length && w.push(un || lang);
+  if (!w.length && R.stage === 'script' && un) return 'interest: ' + un;
+  return w.length ? 'interest, a warning: ' + w.join('; ') + '; what to change: interest.mjs ' + (R.stage === 'script' ? 'words' : 'film') : 'interest: something new in every stretch' + (R.stage === 'edit' && !R.text ? ' of the picture' : '') + (R.holds.length ? ', ' + R.holds.length + ' held on purpose' : '') + (un || lang ? '; ' + (un || lang) : '');
 }
 
 // ---- where the numbers are corrected: a real retention line beside what was flagged (measure.mjs --retention curve.csv --interest <project>).
 // lost(a, b) is the audience lost between two seconds. Kept per film in the maker's own folder; the same film again replaces its row.
+export const judged = d => { const C = J(path.join(d, '.interest.json')); return (C?.finish || C?.edit)?.result; }; // the film that went out, else the cut
 export function viewers(d, lost, dips = []) {
-  const R = J(path.join(d, '.interest.json'))?.edit?.result, N = numbers(); if (!R) throw Error('No interest check of a cut in ' + d + ' yet. Run node scripts/interest.mjs film ' + d + ' on the film that was posted, then this again.');
-  const open = Math.min(30, R.seconds * .1), flagged = R.dull.filter(x => x.to > open).map(x => ({ ...x, from: Math.max(open, x.from) })), inside = flagged.reduce((s, x) => s + x.to - x.from, 0), gone = flagged.reduce((s, x) => s + lost(x.from, x.to), 0);
-  const usual = Math.max(.01, (lost(open, R.seconds) - gone) / Math.max(1, R.seconds - open - inside)), O = ['', 'Against the interest check of ' + R.film + ':'], S = flagged.map(x => { const rate = lost(x.from, x.to) / Math.max(.5, x.to - x.from) / usual; return { kind: x.kind, from: x.from, to: x.to, left: rate >= N.viewers_leave }; });
+  const R = judged(d), N = numbers(); if (!R) throw Error('No interest check of a cut in ' + d + ' yet. Run node scripts/interest.mjs film ' + d + ' on the film that was posted, then this again.');
+  const open = Math.min(30, R.seconds * .1), flagged = R.dull.filter(x => x.to > open).map(x => ({ ...x, from: Math.max(open, x.from) })), U = union(flagged), inside = seconds(U), gone = U.reduce((s, x) => s + lost(x.from, x.to), 0), rest = R.seconds - open - inside; // two flags on the same seconds count them once
+  if (flagged.length && rest < Math.max(3, (R.seconds - open) * .15)) return ['', 'Against the interest check of ' + R.film + ':', '- Not judged, and not kept: ' + U.map(span).join(', ') + ' was flagged, which leaves only ' + Math.max(0, rest).toFixed(0) + ' s to compare it with. This film says nothing about the numbers.'].join('\n');
+  const usual = Math.max(.01, (lost(open, R.seconds) - gone) / rest), O = ['', 'Against the interest check of ' + R.film + ':'], S = flagged.map(x => { const rate = lost(x.from, x.to) / Math.max(.5, x.to - x.from) / usual; return { kind: x.kind, from: x.from, to: x.to, left: rate >= N.viewers_leave }; });
   S.forEach(s => O.push('- ' + span(s) + ', flagged as ' + { repeat: 'saying the same again', empty: 'nothing new', stills: 'stills with the same move' }[s.kind] + ': viewers ' + (s.left ? 'left faster here than elsewhere. The flag was right.' : 'stayed as well as elsewhere. The flag was wrong for this film.')));
   if (!S.length) O.push('- No stretch after the opening was flagged.'); const missed = dips.filter(x => !flagged.some(f => f.from <= x.to && f.to >= x.from)); missed.forEach(x => O.push('- ' + span(x) + ': viewers left and nothing was flagged. The numbers missed it.'));
-  if (R.tell) { const t = R.tell.t, rate = lost(t, Math.min(R.seconds, t + 5)) / 5 / usual; O.push('- The moment to tell a friend, "' + R.tell.text + '" at ' + mmss(t) + ': ' + (rate < 0 ? 'viewers went back for it.' : rate <= 1 ? 'viewers stayed for it.' : 'viewers left through it; the next film needs a stronger one, or an earlier one.')); }
-  const all = J(RESULTS) || {}; all[path.resolve(d)] = { film: R.film, stretches: S, missed: missed.length }; fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(RESULTS, JSON.stringify(all, null, 1) + '\n');
-  for (const k of new Set(S.map(s => s.kind))) O.push('  ' + standing(k)); return O.join('\n');
+  let told = null; if (R.tell) { const t = R.tell.t, rate = lost(t, Math.min(R.seconds, t + 5)) / 5 / usual; told = { at: t, left: rate > 1 }; O.push('- The moment to tell a friend, "' + R.tell.text + '" at ' + mmss(t) + ': ' + (rate < 0 ? 'viewers went back for it.' : rate <= 1 ? 'viewers stayed for it.' : 'viewers left through it; the next film needs a stronger one, or an earlier one.')); }
+  const all = J(RESULTS) || {}; all[path.resolve(d)] = { film: R.film, stretches: S, missed: missed.length, ...(told ? { tell: told } : {}) }; fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(RESULTS, JSON.stringify(all, null, 1) + '\n');
+  for (const k of new Set(S.map(s => s.kind))) O.push('  ' + standing(k)); if (missed.length) O.push('  Missed stretches count towards changing a number too: after ' + ENOUGH + ' films, make one stricter (node scripts/interest.mjs numbers --set gap_short=<fewer seconds>).'); return O.join('\n');
 }
 function standing(kind) { const r = resultsFor(kind), ks = Object.keys(TABLE).filter(k => TABLE[k].bears_on === kind).join(', '); if (r.films < ENOUGH) return 'The numbers behind this (' + ks + ') stay guesses: ' + r.films + ' of ' + ENOUGH + ' films have results.'; const s = r.left / r.flagged; return r.films + ' films: viewers left in ' + r.left + ' of ' + r.flagged + ' stretches flagged for this. ' + (s >= 2 / 3 ? 'The numbers (' + ks + ') hold.' : s <= 1 / 3 ? 'Too strict: loosen one of ' + ks + ' (node scripts/interest.mjs numbers --set <name>=<value>).' : 'Mixed: keep the numbers and add films.'); }
 
 // ---- a project: script.txt, shots.json, the newest cut. Measured once for each version (.interest.json)
 export function project(stage, d) {
   const sf = path.join(d, 'script.txt'), text = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '', cf = path.join(d, '.interest.json'), C = J(cf) || {}, h = createHash('sha1'), ans = path.join(d, 'coldread', 'answers.md');
-  const own = fs.existsSync(OWN) ? fs.readFileSync(OWN) : ''; h.update(stage).update(text).update(own).update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.readFileSync(path.join(here, 'interest-numbers.json')));
+  const own = fs.existsSync(OWN) ? fs.readFileSync(OWN) : ''; h.update(stage).update(text).update(own).update(JSON.stringify(checkPrints(['interest.mjs']))); // the check itself, what it imports and its numbers
   const save = R => { const key = h.digest('hex'); if (C[stage]?.key !== key) { C[stage] = { key, result: R() }; if (stage === 'script') { if (C.script.result.tell) C.tell = C.script.result.tell.text; } const tmp = cf + '.' + process.pid; fs.writeFileSync(tmp, JSON.stringify(C, null, 1) + '\n'); fs.renameSync(tmp, cf); } return C[stage].result; };
   if (stage === 'script') { if (!text) throw Error('No script.txt in ' + d + ' yet: write it first.'); const a = fs.existsSync(ans) ? fs.readFileSync(ans, 'utf8') : '', retell = (a.match(/^RETELL:\s*([\s\S]*?)(?=^\w+:|(?![\s\S]))/m) || [])[1] || ''; h.update(retell); return save(() => words(text, { retell })); }
-  const dir = path.join(d, 'edit'), cut = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => VIDEO.test(f)).map(f => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]; if (!cut) throw Error('No film in ' + dir + ' yet: put the cut there first.');
-  const st = fs.statSync(cut), pj = J(path.join(d, 'shots.json')); h.update(cut + st.size + ':' + st.mtimeMs).update(JSON.stringify(pj?.shots || 0)).update(process.env.ODYSSEUS_WHISPER || '');
-  return save(() => filmOf(cut, text, { shots: pj?.shots, before: C.tell, captions: hasCaptions(d) }));
+  const dir = path.join(d, stage === 'edit' ? 'edit' : 'out'), cut = filmFor(d, stage); if (!cut) throw Error('No film in ' + dir + ' yet: put the ' + (stage === 'edit' ? 'cut' : 'export') + ' there first.');
+  const st = fs.statSync(cut), captions = hasCaptions(d), pj = J(path.join(d, 'shots.json')); h.update(cut + st.size + ':' + st.mtimeMs).update(JSON.stringify(pj?.shots || 0)).update(JSON.stringify([captions, ears()])); // a caption file, or whisper.cpp, that came later changes the answer
+  return save(() => filmOf(cut, text, { shots: pj?.shots, before: C.tell, captions }));
 }
 const hasCaptions = d => ['', 'out', 'edit', 'captions'].some(s => { const p = path.join(d, s); return fs.existsSync(p) && fs.readdirSync(p).some(f => /\.(ass|srt|vtt)$/i.test(f)); });
 function filmOf(cut, text, { words: timed = null, ...o }) { // the words as really said, when the film has a voice and whisper.cpp is here
@@ -347,12 +373,12 @@ if (main) {
   const [cmd, what] = pos, stop = m => { console.error(m); process.exit(1); }, need = f => { if (!fs.existsSync(f)) stop('No file ' + f); return f; }, isDir = f => fs.statSync(need(f)).isDirectory(), end = R => { console.log(o.brief ? brief(R) : report(R)); process.exitCode = R.slide?.sure ? 2 : 0; };
   if (cmd === 'test') selfTest();
   else if (cmd === 'words' && what) end(isDir(what) ? project('script', path.resolve(what)) : words(fs.readFileSync(what, 'utf8')));
-  else if (cmd === 'film' && what) end(isDir(what) ? project('edit', path.resolve(what)) : filmOf(what, typeof o.script === 'string' ? fs.readFileSync(need(o.script), 'utf8') : '', { shots: typeof o.shots === 'string' ? J(need(o.shots))?.shots : null, words: typeof o.words === 'string' ? J(need(o.words)) : null, captions: hasCaptions(path.dirname(path.resolve(what))) }));
+  else if (cmd === 'film' && what) end(isDir(what) ? project(o.finish ? 'finish' : 'edit', path.resolve(what)) : filmOf(what, typeof o.script === 'string' ? fs.readFileSync(need(o.script), 'utf8') : '', { shots: typeof o.shots === 'string' ? J(need(o.shots))?.shots : null, words: typeof o.words === 'string' ? J(need(o.words)) : null, captions: hasCaptions(path.dirname(path.resolve(what))) }));
   else if (cmd === 'numbers') {
     if (o.set) { const [k, v] = String(o.set).split('='), x = TABLE[k]; if (!x || !Number.isFinite(+v) || !(+v > 0)) stop('Say which number and its new value: --set gap_short=8. The names: ' + Object.keys(TABLE).join(', '));
       const r = resultsFor(x.bears_on); if (r.films < ENOUGH) stop('Not changed: ' + k + ' stays a guess (' + numbers()[k] + ' ' + x.unit + '). It bears on "' + x.bears_on + '", and ' + r.films + ' film' + (r.films === 1 ? ' has' : 's have') + ' viewing results for that; ' + ENOUGH + ' are needed. Add one: node scripts/measure.mjs --retention curve.csv --interest <project>');
       fs.mkdirSync(BRAIN, { recursive: true }); fs.writeFileSync(OWN, JSON.stringify({ ...(J(OWN) || {}), [k]: { value: +v, was: numbers()[k], films: r.films } }, null, 1) + '\n'); }
-    const own = J(OWN) || {}, N = numbers(); for (const [k, x] of Object.entries(TABLE)) { const r = resultsFor(x.bears_on); console.log(k.padEnd(18) + String(N[k]).padEnd(6) + x.unit + (own[k] ? ', corrected on ' + own[k].films + ' films (was ' + own[k].was + ')' : ', a guess') + (r.films ? '; viewers left in ' + r.left + ' of ' + r.flagged + ' flagged stretches, ' + r.films + ' film' + (r.films > 1 ? 's' : '') : '') + '\n    ' + x.what); }
+    const own = J(OWN) || {}, N = numbers(); for (const [k, x] of Object.entries(TABLE)) { const r = resultsFor(x.bears_on); console.log(k.padEnd(18) + String(N[k]).padEnd(6) + x.unit + (own[k] ? ', corrected on ' + own[k].films + ' films (was ' + own[k].was + ')' : ', a guess') + (r.films ? '; viewers left in ' + r.left + ' of ' + r.flagged + (x.bears_on === 'tell' ? ' moments to tell, ' : ' flagged stretches, ') + (r.missed ? r.missed + ' missed, ' : '') + r.films + ' film' + (r.films > 1 ? 's' : '') : '') + '\n    ' + x.what); }
     console.log('\nCorrected by: node scripts/measure.mjs --retention curve.csv --interest <project>, once for each film. After ' + ENOUGH + ' films: node scripts/interest.mjs numbers --set <name>=<value>');
   } else { console.log('node scripts/interest.mjs words <project or script.txt> | film <project or film.mp4> [--script script.txt] [--shots shots.json] | numbers [--set name=value] | test'); process.exitCode = 1; }
 }

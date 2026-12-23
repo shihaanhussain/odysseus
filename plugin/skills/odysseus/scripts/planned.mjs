@@ -84,6 +84,9 @@ export function readPlanned(spec) {
   });
 }
 
+// the two marks the interest check reads, taken out of whatever a voice, a caption or a blind reader gets, with a reason or without one
+export const unmarked = t => String(t).replace(/[ \t]*\[\s*(?:TELL|HOLD)\b[^\]]*\]/gi, '');
+
 // the entry that covers a flag from a to b (seconds), within tol; or null
 export const plannedFor = (list, a, b = a, tol = 0.15) => list.find(p => p.to >= a - tol && p.from <= b + tol) || null;
 

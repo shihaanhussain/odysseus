@@ -562,7 +562,7 @@ For a rewrite, judge the new draft against the old one blind: `taste.mjs brief s
 `node scripts/interest.mjs words <project>` reads the script as time. For each stretch it says what is new in the words (a fact, a number, a name, a question), how long the viewer waits for it, and whether the tension rises. It names each dull stretch by its times, says why, and gives one thing to change. It never gives a score, and it only warns: taste is the maker's. The script stage runs it by itself. Two marks go in `script.txt`; neither is ever spoken:
 
 - `[TELL: the gull steals the ring]` on the line a viewer would tell a friend about. Ask the maker which moment it is, or let the writer name it. One for each film. The edit looks for it again in the cut.
-- `[HOLD: let the empty chair sink in]` on a shot held on purpose, with the reason. A hold with no reason does not count.
+- `[HOLD: let the empty chair sink in]` on a shot held on purpose, with the reason. It excuses that shot only; in a script of spoken words with no SEE lines, the line it follows and the pause after it. A hold with no reason does not count.
 
 It cannot know if a line is funny, moving or true, and it can miss a repeat told in wholly different words. The cold read and the blind critic judge those.
 
