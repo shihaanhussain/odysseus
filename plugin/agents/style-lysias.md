@@ -16,4 +16,4 @@ Read the .srt files in out/, edit/ and captions/ with a language in their name, 
 
 Captions to Lysias to the publisher.
 
-Proof: agents.mjs gate finish locks studio/languages.json with each language and its master. Fault: A subtitle file with a line nobody translated is refused. Run node scripts/studio-test.mjs. See studio/run.log for Lysias.
+Proof: agents.mjs gate finish locks studio/languages.json with each language and its master. Fault: A subtitle file with a line nobody translated is refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Lysias.

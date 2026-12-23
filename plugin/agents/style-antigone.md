@@ -16,4 +16,4 @@ Read the People table in rights.md and the cast in crew.md. Lock studio/consent.
 
 Casting director and rights clearer to Antigone to the maker.
 
-Proof: agents.mjs gate light locks studio/consent.json with each person and their answer. Fault: Somebody cast with no row, and somebody who said no, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Antigone.
+Proof: agents.mjs gate light locks studio/consent.json with each person and their answer. Fault: Somebody cast with no row, and somebody who said no, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Antigone.

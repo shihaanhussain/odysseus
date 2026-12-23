@@ -16,4 +16,4 @@ Read brief.md (Way of making, Backup), prompts.md, rights.md, project.json spend
 
 Producer to Daedalus to every making stage.
 
-Proof: agents.mjs brief make locks studio/engines.json with the models, this computer and the fallback. Fault: A plan that names a version older than the notes is refused before the make stage starts. Run node scripts/studio-test.mjs. See studio/run.log for Daedalus.
+Proof: agents.mjs brief make locks studio/engines.json with the models, this computer and the fallback. Fault: A plan that names a version older than the notes is refused before the make stage starts. Run node scripts/crewcall-test.mjs. See studio/run.log for Daedalus.

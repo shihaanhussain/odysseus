@@ -22,4 +22,4 @@ Read edit/ and sound/mix.wav. Lock out/.
 
 Odysseus to finisher to Odysseus for watchdog review.
 
-Proof: agents.mjs brief finish <folder> saves studio/handoffs/finish.json naming out/ and a finisher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief finish <folder>. Run node scripts/studio-test.mjs. See studio/run.log for finisher.
+Proof: agents.mjs brief finish <folder> saves studio/handoffs/finish.json naming out/ and a finisher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief finish <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for finisher.

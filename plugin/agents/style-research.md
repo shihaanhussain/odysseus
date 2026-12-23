@@ -22,4 +22,4 @@ Read ideas.txt. Lock facts.md.
 
 Odysseus to head researcher to Odysseus for watchdog review.
 
-Proof: agents.mjs brief research <folder> saves studio/handoffs/research.json naming facts.md and a head researcher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief research <folder>. Run node scripts/studio-test.mjs. See studio/run.log for head researcher.
+Proof: agents.mjs brief research <folder> saves studio/handoffs/research.json naming facts.md and a head researcher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief research <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for head researcher.

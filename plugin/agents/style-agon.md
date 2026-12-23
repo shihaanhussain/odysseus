@@ -16,4 +16,4 @@ Read game/brief.md and game/index.html. Lock studio/play.json.
 
 Maker to Agon to Megamind and back to the maker.
 
-Proof: agents.mjs gate make locks studio/play.json with the promises kept. Fault: A game that does not move when its key is pressed is refused, with the promise it breaks. Run node scripts/studio-test.mjs. See studio/run.log for Agon.
+Proof: agents.mjs gate make locks studio/play.json with the promises kept. Fault: A game that does not move when its key is pressed is refused, with the promise it breaks. Run node scripts/crewcall-test.mjs. See studio/run.log for Agon.

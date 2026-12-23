@@ -22,4 +22,4 @@ Read the submitted stage files and project.json. Lock watchdog/<stage>.md.
 
 Odysseus to studio executive to owner.
 
-Proof: agents.mjs brief watchdog <stage> <folder> saves studio/handoffs/watchdog.json naming watchdog/<stage>.md and a studio executive line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief watchdog <stage> <folder>. Run node scripts/studio-test.mjs. See studio/run.log for studio executive.
+Proof: agents.mjs brief watchdog <stage> <folder> saves studio/handoffs/watchdog.json naming watchdog/<stage>.md and a studio executive line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief watchdog <stage> <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for studio executive.

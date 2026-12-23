@@ -16,4 +16,4 @@ Read runsheet.md and the recording of the test stream, live/test.mp4. Lock studi
 
 Director to Talthybius to the live output and the maker.
 
-Proof: agents.mjs gate finish locks studio/live.json with the cues and the test stream. Fault: A test stream with dropped frames, and a show with no test, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Talthybius.
+Proof: agents.mjs gate finish locks studio/live.json with the cues and the test stream. Fault: A test stream with dropped frames, and a show with no test, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Talthybius.

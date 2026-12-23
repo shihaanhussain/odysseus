@@ -22,4 +22,4 @@ Read script.txt. Lock board/.
 
 Odysseus to storyboard artist to Odysseus for watchdog review.
 
-Proof: agents.mjs brief board <folder> saves studio/handoffs/board.json naming board/ and a storyboard artist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief board <folder>. Run node scripts/studio-test.mjs. See studio/run.log for storyboard artist.
+Proof: agents.mjs brief board <folder> saves studio/handoffs/board.json naming board/ and a storyboard artist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief board <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for storyboard artist.

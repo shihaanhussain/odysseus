@@ -16,4 +16,4 @@ Read restore/original/ and the restored clip of the same name in restore/. Lock 
 
 Researcher to Mnemosyne to the maker and the editor.
 
-Proof: agents.mjs gate make locks studio/restored.json with the frames and flags of both. Fault: A restored clip with a frozen stretch the original did not have, and one that lost frames, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Mnemosyne.
+Proof: agents.mjs gate make locks studio/restored.json with the frames and flags of both. Fault: A restored clip with a frozen stretch the original did not have, and one that lost frames, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Mnemosyne.

@@ -22,4 +22,4 @@ Read brief.md. Lock crew.md.
 
 Odysseus to casting director to Odysseus for watchdog review.
 
-Proof: agents.mjs brief crew <folder> saves studio/handoffs/crew.json naming crew.md and a casting director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief crew <folder>. Run node scripts/studio-test.mjs. See studio/run.log for casting director.
+Proof: agents.mjs brief crew <folder> saves studio/handoffs/crew.json naming crew.md and a casting director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief crew <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for casting director.

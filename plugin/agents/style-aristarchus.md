@@ -16,4 +16,4 @@ Read script.txt, facts.md and say.md for names, the caption files in out/, edit/
 
 Writer and captions to Aristarchus to the finisher.
 
-Proof: agents.mjs gate script locks studio/proof.json with every file read and its word count. Fault: A misspelling, a doubled word, a name unlike facts.md and a caption unlike the script are each refused with the correction. Run node scripts/studio-test.mjs. See studio/run.log for Aristarchus.
+Proof: agents.mjs gate script locks studio/proof.json with every file read and its word count. Fault: A misspelling, a doubled word, a name unlike facts.md and a caption unlike the script are each refused with the correction. Run node scripts/crewcall-test.mjs. See studio/run.log for Aristarchus.

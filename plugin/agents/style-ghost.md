@@ -22,4 +22,4 @@ Read project.json caps, mentes.caps, mentes.notes and open studio notes. Lock st
 
 Owner to Mentes to Agamemnon.
 
-Proof: agents.mjs brief locks studio/limits.json from the maker’s record, and spend.mjs --check 2 passes under a Mentes limit of 2. Fault: spend.mjs --check 3 under a Mentes limit of 2 (maker’s cap 10) is refused with no receipt; an altered limits.json and a limit above the cap are refused. Run node scripts/studio-test.mjs. See studio/run.log for Mentes.
+Proof: agents.mjs brief locks studio/limits.json from the maker’s record, and spend.mjs --check 2 passes under a Mentes limit of 2. Fault: spend.mjs --check 3 under a Mentes limit of 2 (maker’s cap 10) is refused with no receipt; an altered limits.json and a limit above the cap are refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Mentes.

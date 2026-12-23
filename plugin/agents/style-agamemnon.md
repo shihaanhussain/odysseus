@@ -16,4 +16,4 @@ Read studio/limits.json and project.json road, post date, spend and tokens. Lock
 
 Mentes to Agamemnon to Odysseus. Departments report back through Odysseus and Agamemnon to Mentes.
 
-Proof: agents.mjs go writes studio/plan.json: the first open stage first, tokens and credits equal to the sum of their lines, the last day on the maker’s date. Fault: A plan replaced with an unlimited budget is refused; spending over the limit stops the brief. Run node scripts/studio-test.mjs. See studio/run.log for Agamemnon.
+Proof: agents.mjs go writes studio/plan.json: the first open stage first, tokens and credits equal to the sum of their lines, the last day on the maker’s date. Fault: A plan replaced with an unlimited budget is refused; spending over the limit stops the brief. Run node scripts/crewcall-test.mjs. See studio/run.log for Agamemnon.

@@ -16,4 +16,4 @@ Read script.txt, the titles, facts.md, rights.md and money.md. Lock studio/legal
 
 Writer and rights clearer to Solon to the greenlight and the publisher.
 
-Proof: agents.mjs gate script locks studio/legal.json with each accusation beside its primary source. Fault: A named person accused with no proof, music marked "found online" and a deal with holes in it are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Solon.
+Proof: agents.mjs gate script locks studio/legal.json with each accusation beside its primary source. Fault: A named person accused with no proof, music marked "found online" and a deal with holes in it are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Solon.

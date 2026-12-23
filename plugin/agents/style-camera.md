@@ -22,4 +22,4 @@ Read board/shots.md. Lock script.txt.
 
 Odysseus to cinematographer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief camera <folder> saves studio/handoffs/camera.json naming script.txt and a cinematographer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief camera <folder>. Run node scripts/studio-test.mjs. See studio/run.log for cinematographer.
+Proof: agents.mjs brief camera <folder> saves studio/handoffs/camera.json naming script.txt and a cinematographer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief camera <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for cinematographer.

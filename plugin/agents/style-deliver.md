@@ -22,4 +22,4 @@ Read out/. Lock deliver.md.
 
 Odysseus to distribution manager to Odysseus for watchdog review.
 
-Proof: agents.mjs brief deliver <folder> saves studio/handoffs/deliver.json naming deliver.md and a distribution manager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief deliver <folder>. Run node scripts/studio-test.mjs. See studio/run.log for distribution manager.
+Proof: agents.mjs brief deliver <folder> saves studio/handoffs/deliver.json naming deliver.md and a distribution manager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief deliver <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for distribution manager.

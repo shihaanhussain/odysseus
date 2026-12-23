@@ -16,4 +16,4 @@ Read the voice takes in sound/. Lock studio/dialogue.json.
 
 Voice director to Echo to the mixer.
 
-Proof: agents.mjs gate sound locks studio/dialogue.json with each take. Fault: A take with a stuck syllable is refused with its second. Run node scripts/studio-test.mjs. See studio/run.log for Echo.
+Proof: agents.mjs gate sound locks studio/dialogue.json with each take. Fault: A take with a stuck syllable is refused with its second. Run node scripts/crewcall-test.mjs. See studio/run.log for Echo.

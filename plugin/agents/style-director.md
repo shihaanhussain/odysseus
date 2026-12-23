@@ -22,4 +22,4 @@ Read script.txt. Lock departments/director.md.
 
 board lead to director to board lead.
 
-Proof: agents.mjs brief director <folder> saves studio/handoffs/director.json naming departments/director.md and a director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief director <folder>. Run node scripts/studio-test.mjs. See studio/run.log for director.
+Proof: agents.mjs brief director <folder> saves studio/handoffs/director.json naming departments/director.md and a director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief director <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for director.

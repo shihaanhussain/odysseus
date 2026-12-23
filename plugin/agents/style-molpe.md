@@ -16,4 +16,4 @@ Read out/ movies, each named for its platform, and studio/mix.json. Lock studio/
 
 Thelxiepeia to Molpe to Athena and the owner.
 
-Proof: agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock. Fault: A clipped master, one off its platform’s loudness, one that carries another sound than the locked mix, and one whose platform nobody named are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Molpe.
+Proof: agents.mjs gate finish locks studio/master.json: every out/ movie with its platform, loudness and true peak, resting on the mix lock. Fault: A clipped master, one off its platform’s loudness, one that carries another sound than the locked mix, and one whose platform nobody named are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Molpe.

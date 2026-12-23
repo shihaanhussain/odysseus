@@ -22,4 +22,4 @@ Read edit/. Lock departments/score.md.
 
 sound lead to composer to sound lead.
 
-Proof: agents.mjs brief score <folder> saves studio/handoffs/score.json naming departments/score.md and a composer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief score <folder>. Run node scripts/studio-test.mjs. See studio/run.log for composer.
+Proof: agents.mjs brief score <folder> saves studio/handoffs/score.json naming departments/score.md and a composer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief score <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for composer.

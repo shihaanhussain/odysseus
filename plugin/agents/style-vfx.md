@@ -22,4 +22,4 @@ Read board/shots.md. Lock departments/vfx.md.
 
 make lead to VFX supervisor to make lead.
 
-Proof: agents.mjs brief vfx <folder> saves studio/handoffs/vfx.json naming departments/vfx.md and a VFX supervisor line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief vfx <folder>. Run node scripts/studio-test.mjs. See studio/run.log for VFX supervisor.
+Proof: agents.mjs brief vfx <folder> saves studio/handoffs/vfx.json naming departments/vfx.md and a VFX supervisor line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief vfx <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for VFX supervisor.

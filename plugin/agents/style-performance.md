@@ -22,4 +22,4 @@ Read board/shots.md. Lock departments/performance.md.
 
 make lead to lead performance to make lead.
 
-Proof: agents.mjs brief performance <folder> saves studio/handoffs/performance.json naming departments/performance.md and a lead performance line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief performance <folder>. Run node scripts/studio-test.mjs. See studio/run.log for lead performance.
+Proof: agents.mjs brief performance <folder> saves studio/handoffs/performance.json naming departments/performance.md and a lead performance line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief performance <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for lead performance.

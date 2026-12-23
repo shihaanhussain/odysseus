@@ -16,4 +16,4 @@ Read rights.md, brief.md, prompts.md, every local-run.json, tools/ and the proje
 
 Whoever brings a new tool, model, sound or file to Cerberus to the rights clearer and Themis.
 
-Proof: agents.mjs gate rights locks studio/safe.json with every model and its licence. Fault: A non-commercial model on the sheet or in a run’s own record, a key in a text file and a tool that pipes code from the internet are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Cerberus.
+Proof: agents.mjs gate rights locks studio/safe.json with every model and its licence. Fault: A non-commercial model on the sheet or in a run’s own record, a key in a text file and a tool that pipes code from the internet are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Cerberus.

@@ -22,4 +22,4 @@ Read board/shots.md. Lock locations.md.
 
 Odysseus to location manager to Odysseus for watchdog review.
 
-Proof: agents.mjs brief locations <folder> saves studio/handoffs/locations.json naming locations.md and a location manager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief locations <folder>. Run node scripts/studio-test.mjs. See studio/run.log for location manager.
+Proof: agents.mjs brief locations <folder> saves studio/handoffs/locations.json naming locations.md and a location manager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief locations <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for location manager.

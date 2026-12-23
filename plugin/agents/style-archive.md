@@ -22,4 +22,4 @@ Read project.json. Lock archive.json.
 
 Odysseus to archivist to Odysseus for watchdog review.
 
-Proof: agents.mjs brief archive <folder> saves studio/handoffs/archive.json naming archive.json and a archivist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief archive <folder>. Run node scripts/studio-test.mjs. See studio/run.log for archivist.
+Proof: agents.mjs brief archive <folder> saves studio/handoffs/archive.json naming archive.json and a archivist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief archive <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for archivist.

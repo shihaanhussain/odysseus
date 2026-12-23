@@ -22,4 +22,4 @@ Read budget.txt. Lock finance.md.
 
 Odysseus to line producer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief finance <folder> saves studio/handoffs/finance.json naming finance.md and a line producer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief finance <folder>. Run node scripts/studio-test.mjs. See studio/run.log for line producer.
+Proof: agents.mjs brief finance <folder> saves studio/handoffs/finance.json naming finance.md and a line producer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief finance <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for line producer.

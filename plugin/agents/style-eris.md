@@ -16,4 +16,4 @@ Read packtest.md (variant, impressions, clicks, source) and the thumbnails in ou
 
 Packager to Eris to the publisher.
 
-Proof: agents.mjs gate package locks studio/packtest.json with the numbers and the winner. Fault: A winner with no numbers, one the numbers contradict and a lead that can be luck are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Eris.
+Proof: agents.mjs gate package locks studio/packtest.json with the numbers and the winner. Fault: A winner with no numbers, one the numbers contradict and a lead that can be luck are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Eris.

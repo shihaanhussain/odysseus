@@ -16,4 +16,4 @@ Read the laid-out PDF files in out/. Lock studio/book.json.
 
 Writer to Callimachus to Aristarchus and the printer.
 
-Proof: agents.mjs gate finish locks studio/book.json with the pages, the size and the fonts. Fault: A chapter whose font is not inside the file and one with two page sizes are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Callimachus.
+Proof: agents.mjs gate finish locks studio/book.json with the pages, the size and the fonts. Fault: A chapter whose font is not inside the file and one with two page sizes are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Callimachus.

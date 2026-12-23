@@ -22,4 +22,4 @@ Read script.txt. Lock departments/stunts.md.
 
 board lead to stunt coordinator to board lead.
 
-Proof: agents.mjs brief stunts <folder> saves studio/handoffs/stunts.json naming departments/stunts.md and a stunt coordinator line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief stunts <folder>. Run node scripts/studio-test.mjs. See studio/run.log for stunt coordinator.
+Proof: agents.mjs brief stunts <folder> saves studio/handoffs/stunts.json naming departments/stunts.md and a stunt coordinator line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief stunts <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for stunt coordinator.

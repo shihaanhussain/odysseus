@@ -22,4 +22,4 @@ Read the blind screening sheet. Lock watchdog/<stage>-second.md.
 
 Blind screener to early-screening critic to watchdog.
 
-Proof: agents.mjs brief critic <stage> <folder> saves studio/handoffs/critic.json naming watchdog/<stage>-second.md and a early-screening critic line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief critic <stage> <folder>. Run node scripts/studio-test.mjs. See studio/run.log for early-screening critic.
+Proof: agents.mjs brief critic <stage> <folder> saves studio/handoffs/critic.json naming watchdog/<stage>-second.md and a early-screening critic line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief critic <stage> <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for early-screening critic.

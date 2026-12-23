@@ -19,7 +19,7 @@ export function agentFolder(project) {
   if (path.basename(path.resolve(here, '../..')) === 'skills' && fs.existsSync(shipped)
     && ['.claude-plugin', '.codex-plugin'].some(m => fs.existsSync(path.join(root, m, 'plugin.json')))) return shipped;
   const made = createHash('sha256');
-  for (const f of ['studio.mjs', 'roles.mjs', 'agents.mjs', 'departments.json', 'models.json']) if (fs.existsSync(path.join(here, f))) made.update(fs.readFileSync(path.join(here, f)));
+  for (const f of ['crewcall.mjs', 'roles.mjs', 'agents.mjs', 'departments.json', 'models.json']) if (fs.existsSync(path.join(here, f))) made.update(fs.readFileSync(path.join(here, f)));
   const dir = project ? path.join(project, 'studio/agents', made.digest('hex').slice(0, 12)) : fs.mkdtempSync(path.join(os.tmpdir(), 'crew-cards-'));
   if (!project || !fs.existsSync(dir)) {
     // Publish a complete directory at once. A simultaneous brief may win.
@@ -36,7 +36,7 @@ export function agentFolder(project) {
 }
 // A coverage row is also the source for the printed rule card.
 function row(name, call, inputs, output, handoff, rule, pass, fault) {
-  return { name, call, inputs, output, handoff, card: rule, pass, fault, test: 'studio-test.mjs' };
+  return { name, call, inputs, output, handoff, card: rule, pass, fault, test: 'crewcall-test.mjs' };
 }
 export const rows = {
   ghost: row('Mentes', 'Every project, all platforms, before planning', 'project.json caps, mentes.caps, mentes.notes and open studio notes', 'studio/limits.json', 'Owner to Mentes to Agamemnon',
@@ -106,7 +106,7 @@ export function checkOriginal(k, text) {
 }
 export function handoff(k,d,r,files) {
   // a stage agent's row must name what the stage really hands in (project.mjs stage <k>: files)
-  if (files && handins[k] !== files.join(', ')) throw Error('The '+k+' hand-in list changed in project.mjs ('+files.join(', ')+'): update its row in studio.mjs');
+  if (files && handins[k] !== files.join(', ')) throw Error('The '+k+' hand-in list changed in project.mjs ('+files.join(', ')+'): update its row in crewcall.mjs');
   if (r.output !== rows[k].output || r.inputs !== rows[k].inputs || r.handoff !== rows[k].handoff)
     throw Error('Invalid handoff for '+k);
   const job = {inputs:r.inputs,output:r.output,handoff:r.handoff};
@@ -132,7 +132,7 @@ export function checkCoverage(map = rows, folder = agentFolder()) {
     const f = path.join(folder, 'style-' + k + '.md');
     if (r.original && fs.existsSync(f)) checkOriginal(k,fs.readFileSync(f,'utf8').replaceAll('\r',''));
     if (!r.card?.trim() || !fs.existsSync(f) || !fs.readFileSync(f, 'utf8').replaceAll('\r','').includes(card(k))) throw Error(k + ' missing or stale card');
-    if (r.test !== 'studio-test.mjs' || !fs.existsSync(path.join(here,r.test))) throw Error(k + ' missing test');
+    if (r.test !== 'crewcall-test.mjs' || !fs.existsSync(path.join(here,r.test))) throw Error(k + ' missing test');
     for (const field of ['name','inputs','output','handoff','call','pass','fault']) if (!r[field]?.trim()) throw Error(k + ' missing ' + field);
   }
   checkTable(undefined, k => Object.hasOwn(map, k)); // who is called when: a format that lost somebody it needs stops here, by name

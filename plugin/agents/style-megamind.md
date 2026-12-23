@@ -16,4 +16,4 @@ Read Approved lessons in brain-store.js and the current stage. Lock studio/lesso
 
 Owner and past projects to Megamind to each department.
 
-Proof: The approved lesson is named in the next brief and the second delivery beats the first on the measured marker, both passing delivercheck.mjs. Fault: A lesson still waiting for the maker’s yes stays out of the brief. Run node scripts/studio-test.mjs. See studio/run.log for Megamind.
+Proof: The approved lesson is named in the next brief and the second delivery beats the first on the measured marker, both passing delivercheck.mjs. Fault: A lesson still waiting for the maker’s yes stays out of the brief. Run node scripts/crewcall-test.mjs. See studio/run.log for Megamind.

@@ -22,4 +22,4 @@ Read board/shots.md. Lock departments/makeup.md.
 
 look lead to makeup artist to look lead.
 
-Proof: agents.mjs brief makeup <folder> saves studio/handoffs/makeup.json naming departments/makeup.md and a makeup artist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief makeup <folder>. Run node scripts/studio-test.mjs. See studio/run.log for makeup artist.
+Proof: agents.mjs brief makeup <folder> saves studio/handoffs/makeup.json naming departments/makeup.md and a makeup artist line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief makeup <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for makeup artist.

@@ -22,4 +22,4 @@ Read brief.md and facts.md. Lock departments/showrunner.md.
 
 script lead to showrunner to script lead.
 
-Proof: agents.mjs brief showrunner <folder> saves studio/handoffs/showrunner.json naming departments/showrunner.md and a showrunner line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief showrunner <folder>. Run node scripts/studio-test.mjs. See studio/run.log for showrunner.
+Proof: agents.mjs brief showrunner <folder> saves studio/handoffs/showrunner.json naming departments/showrunner.md and a showrunner line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief showrunner <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for showrunner.

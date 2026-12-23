@@ -22,4 +22,4 @@ Read project.json. Lock brief.md.
 
 Odysseus to producer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief purpose <folder> saves studio/handoffs/purpose.json naming brief.md and a producer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief purpose <folder>. Run node scripts/studio-test.mjs. See studio/run.log for producer.
+Proof: agents.mjs brief purpose <folder> saves studio/handoffs/purpose.json naming brief.md and a producer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief purpose <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for producer.

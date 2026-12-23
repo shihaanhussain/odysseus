@@ -22,4 +22,4 @@ Read out/. Lock out/.
 
 Odysseus to packager to Odysseus for watchdog review.
 
-Proof: agents.mjs brief package <folder> saves studio/handoffs/package.json naming out/ and a packager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief package <folder>. Run node scripts/studio-test.mjs. See studio/run.log for packager.
+Proof: agents.mjs brief package <folder> saves studio/handoffs/package.json naming out/ and a packager line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief package <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for packager.

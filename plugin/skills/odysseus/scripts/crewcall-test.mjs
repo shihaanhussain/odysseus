@@ -7,7 +7,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing, callCrew } from './studio.mjs';
+import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing, callCrew } from './crewcall.mjs';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
 process.env.ODYSSEUS_BRAIN = path.join(temp, 'memory');
@@ -781,7 +781,7 @@ assert.equal(isolated.status, 0, (isolated.stdout + isolated.stderr).slice(-1500
   fs.writeFileSync(file, source);
 }
 for (const [source, code] of [['// empty', 2], ['process.exitCode=1', 1]]) {
-  fs.writeFileSync(path.join(standalone, 'studio-test.mjs'), source);
+  fs.writeFileSync(path.join(standalone, 'crewcall-test.mjs'), source);
   for (const cmd of ['test', 'coverage']) {
     const result = alone(cmd);
     assert.equal(result.status, code, result.stdout + result.stderr);

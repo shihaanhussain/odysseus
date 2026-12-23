@@ -22,4 +22,4 @@ Read board/shots.md. Lock brief.md.
 
 Odysseus to art director to Odysseus for watchdog review.
 
-Proof: agents.mjs brief look <folder> saves studio/handoffs/look.json naming brief.md and a art director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief look <folder>. Run node scripts/studio-test.mjs. See studio/run.log for art director.
+Proof: agents.mjs brief look <folder> saves studio/handoffs/look.json naming brief.md and a art director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief look <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for art director.

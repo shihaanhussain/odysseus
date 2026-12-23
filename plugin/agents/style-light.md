@@ -22,4 +22,4 @@ Read script.txt. Lock lights.md.
 
 Odysseus to gaffer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief light <folder> saves studio/handoffs/light.json naming lights.md and a gaffer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief light <folder>. Run node scripts/studio-test.mjs. See studio/run.log for gaffer.
+Proof: agents.mjs brief light <folder> saves studio/handoffs/light.json naming lights.md and a gaffer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief light <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for gaffer.

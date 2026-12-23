@@ -16,4 +16,4 @@ Read the finished tracks in out/. Lock studio/track.json.
 
 Composer and songwriter to Apollo to the shops and the maker.
 
-Proof: agents.mjs gate finish locks studio/track.json with the level, the peak and the format. Fault: A track mastered too loud, and one exported from an MP3, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Apollo.
+Proof: agents.mjs gate finish locks studio/track.json with the level, the peak and the format. Fault: A track mastered too loud, and one exported from an MP3, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Apollo.

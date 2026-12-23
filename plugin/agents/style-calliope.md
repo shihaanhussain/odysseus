@@ -16,4 +16,4 @@ Read sound/voice.wav, and the telling the maker loves in sound/reference.wav or 
 
 Writer to Calliope to the voice director and the sound designer.
 
-Proof: agents.mjs gate sound locks studio/telling.json with the take and the reference side by side. Fault: A telling with its pauses gone, and one with no reference, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Calliope.
+Proof: agents.mjs gate sound locks studio/telling.json with the take and the reference side by side. Fault: A telling with its pauses gone, and one with no reference, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Calliope.

@@ -1,7 +1,7 @@
 // The crew called only when a job needs it: Solon (legal), Cerberus (licences and secrets), Daedalus (model versions), Ariadne (cut-outs),
 // Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand), Themis (release), and the second half below them.
 // Who is needed for which format is one table, TABLE, near the end: agents.mjs casts from it. No command of its own: agents.mjs calls it at every gate and at the make brief, through
-// callCrew in studio.mjs. Each role reads the project, runs the check the skill already has, and gives back one of three answers:
+// callCrew in crewcall.mjs. Each role reads the project, runs the check the skill already has, and gives back one of three answers:
 //   { idle: why }                    this job does not need it: "not called: why" in studio/run.log
 //   { faults: [...] }                refused, in plain words with the next step
 //   { value, say }                   locked in the role's own file under studio/
@@ -675,7 +675,7 @@ function prometheus(d, p, { format }) {
   return { faults: ['"' + format.unknown + '" is a format the crew table does not know, so nobody can say who it needs. Pick the nearest one it has (node scripts/agents.mjs cast <folder> --format <name>; with no name it lists them all), or, for something truly new, add its row to TABLE in scripts/roles.mjs with its crew, and run node scripts/agents.mjs coverage.'] };
 }
 
-const row = (name, call, inputs, output, handoff, rule, pass, fault) => ({ name, call, inputs, output, handoff, card: rule, pass, fault, test: 'studio-test.mjs' });
+const row = (name, call, inputs, output, handoff, rule, pass, fault) => ({ name, call, inputs, output, handoff, card: rule, pass, fault, test: 'crewcall-test.mjs' });
 const LANE = ' You are called only when the job needs you: studio/run.log says why you were or were not. The maker switches you off for one project with "KEY": {"off": "why"} in project.json, and back on by taking that line out.';
 const lane = (k, r) => ({ ...r, card: r.card + LANE.replace('KEY', k) });
 export const roleRows = {
@@ -802,7 +802,7 @@ export const castGaps = c => c.missing.map(k => 'The table says ' + (/^[aeiou]/i
 // ---- built and never called: every check in scripts/ that no gate, brief or agent file names, and everyone cast on a job who left no line
 export function uncalled(dir = here) {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.mjs')).sort(), text = Object.fromEntries(files.map(f => [f, load(path.join(dir, f))])), bare = t => t.split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l)).join('\n');
-  const root = ['agents.mjs', 'project.mjs', 'roles.mjs', 'studio.mjs', 'watchdog.mjs', 'light.mjs', 'critic.mjs', 'oversee.mjs', 'ask.mjs'], named = new Set(root), say = f => { for (const m of f.matchAll(/([\w-]+)\.mjs/g)) named.add(m[1] + '.mjs'); };
+  const root = ['agents.mjs', 'project.mjs', 'roles.mjs', 'crewcall.mjs', 'watchdog.mjs', 'light.mjs', 'critic.mjs', 'oversee.mjs', 'ask.mjs'], named = new Set(root), say = f => { for (const m of f.matchAll(/([\w-]+)\.mjs/g)) named.add(m[1] + '.mjs'); };
   for (const f of root) say(bare(text[f] || '')); say(load(path.join(dir, 'departments.json')));
   for (const f of [...named]) if (!root.includes(f) && text[f]) for (const m of bare(text[f]).matchAll(/(?:from|import\(|here\(|run\(|node\(|tool\(|join\(here,)\s*['"](?:\.\/)?([\w-]+\.mjs)['"]/g)) named.add(m[1]); // a check run by a check that is called
   return files.filter(f => !named.has(f) && !/-test\.mjs$/.test(f) && (/exit(?:s)? 2\b|\brefuse[sd]?\b|REFUSED/i.test(text[f].split(/\r?\n/).slice(0, 45).filter(l => /^\s*\/\//.test(l)).join('\n')) || /\b[A-Z]{4,} FAIL\b/.test(bare(text[f])))); // a check says so at its top, or prints its verdict (STUCK FAIL)
@@ -819,7 +819,7 @@ const AT = { solon: ['script', 'light', 'package'], cerberus: ['rights', 'make',
 const WORK = { solon, cerberus, daedalus, ariadne, aristarchus, pheme, eris, eunomia, prometheus, calliope, echo, thamyris, callimachus, mnemosyne, thespis, talthybius, agon, apollo, arges, antigone, lysias, rhadamanthus, melampus, zeuxis, dike, themis };
 // these belong to one kind of work: on any other they are not cast, and nobody asks them (studio/cast.json says so)
 const ONLY = { calliope: 'oral', callimachus: 'book', thespis: 'stage', talthybius: 'live', agon: 'play', apollo: 'track' };
-// desk: { lock(k, value, detail), idle(k, detail), refuse(k, detail), off(k), hash(file), rows() } from studio.mjs
+// desk: { lock(k, value, detail), idle(k, detail), refuse(k, detail), off(k), hash(file), rows() } from crewcall.mjs
 export async function callRoles(d, p, stage, when, desk) {
   const who = when === 'brief' ? BEFORE[stage] || [] : stage === 'publish' ? Object.keys(WORK).filter(k => k !== 'themis') : Object.keys(AT).filter(k => AT[k].includes(stage)), others = [], idle = [], format = formatOf(p);
   const one = async k => {

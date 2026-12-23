@@ -16,4 +16,4 @@ Read the format in project.json and the crew table in scripts/roles.mjs. Lock st
 
 Trend researcher and analyst to Prometheus to the crew table.
 
-Proof: agents.mjs gate purpose lets a format with its row through, and the cast shows the row it used. Fault: A project in a format with no row is stopped at its first gate. Run node scripts/studio-test.mjs. See studio/run.log for Prometheus.
+Proof: agents.mjs gate purpose lets a format with its row through, and the cast shows the row it used. Fault: A project in a format with no row is stopped at its first gate. Run node scripts/crewcall-test.mjs. See studio/run.log for Prometheus.

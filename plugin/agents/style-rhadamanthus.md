@@ -16,4 +16,4 @@ Read every film in out/. Lock studio/qc.json.
 
 Finisher to Rhadamanthus to Themis.
 
-Proof: agents.mjs gate publish locks studio/qc.json with every film in out/. Fault: A second version with a stray picture in it is refused beside a clean first one. Run node scripts/studio-test.mjs. See studio/run.log for Rhadamanthus.
+Proof: agents.mjs gate publish locks studio/qc.json with every film in out/. Fault: A second version with a stray picture in it is refused beside a clean first one. Run node scripts/crewcall-test.mjs. See studio/run.log for Rhadamanthus.

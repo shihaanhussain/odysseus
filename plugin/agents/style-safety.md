@@ -22,4 +22,4 @@ Read script.txt. Lock departments/safety.md.
 
 schedule lead to safety coordinator to schedule lead.
 
-Proof: agents.mjs brief safety <folder> saves studio/handoffs/safety.json naming departments/safety.md and a safety coordinator line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief safety <folder>. Run node scripts/studio-test.mjs. See studio/run.log for safety coordinator.
+Proof: agents.mjs brief safety <folder> saves studio/handoffs/safety.json naming departments/safety.md and a safety coordinator line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief safety <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for safety coordinator.

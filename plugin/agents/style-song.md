@@ -22,4 +22,4 @@ Read edit/. Lock departments/song.md.
 
 sound lead to songwriter to sound lead.
 
-Proof: agents.mjs brief song <folder> saves studio/handoffs/song.json naming departments/song.md and a songwriter line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief song <folder>. Run node scripts/studio-test.mjs. See studio/run.log for songwriter.
+Proof: agents.mjs brief song <folder> saves studio/handoffs/song.json naming departments/song.md and a songwriter line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief song <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for songwriter.

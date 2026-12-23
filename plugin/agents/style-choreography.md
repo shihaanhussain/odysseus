@@ -22,4 +22,4 @@ Read script.txt. Lock departments/choreography.md.
 
 board lead to choreographer to board lead.
 
-Proof: agents.mjs brief choreography <folder> saves studio/handoffs/choreography.json naming departments/choreography.md and a choreographer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief choreography <folder>. Run node scripts/studio-test.mjs. See studio/run.log for choreographer.
+Proof: agents.mjs brief choreography <folder> saves studio/handoffs/choreography.json naming departments/choreography.md and a choreographer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief choreography <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for choreographer.

@@ -16,4 +16,4 @@ Read the PNGs with a clear background in make/, assets/ and cutouts/, and the pi
 
 Art director and maker to Ariadne to the compositor and the render.
 
-Proof: agents.mjs gate make locks studio/cutouts.json with each cut-out and its numbers. Fault: A cut-out with a white rim and one that keeps its old green are each refused by name. Run node scripts/studio-test.mjs. See studio/run.log for Ariadne.
+Proof: agents.mjs gate make locks studio/cutouts.json with each cut-out and its numbers. Fault: A cut-out with a white rim and one that keeps its old green are each refused by name. Run node scripts/crewcall-test.mjs. See studio/run.log for Ariadne.

@@ -22,7 +22,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { seal } from './studio.mjs';
+import { seal } from './crewcall.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const LEDGER = 'studio/asks.json', KINDS = ['number', 'fact', 'file', 'picture', 'reference', 'taste'];
@@ -260,7 +260,7 @@ async function test() {
   assert.match(run('ask', ['check', a, 'measure']), /switched off for this project by the maker \(numbers come next week\)/); assert.match(log(a), /Ask measure .*off by the maker: numbers come next week/);
   ok('the off switch is the maker\'s line in project.json and every use is logged');
   // 12. every agent's rule card carries the rule, craft briefs too
-  const { card, rows } = await import('./studio.mjs');
+  const { card, rows } = await import('./crewcall.mjs');
   for (const k of Object.keys(rows)) assert.match(card(k), /stop, name exactly what is missing and why, and ask the maker/, k);
   assert.match(run('agents', ['brief', 'voice', g, '--force']), /## Ask, never guess/);
   ok(`all ${Object.keys(rows).length} rule cards carry the rule; a craft brief prints it`);

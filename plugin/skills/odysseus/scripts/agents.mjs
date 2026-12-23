@@ -16,7 +16,7 @@
 //   node scripts/agents.mjs lesson [folder] --note "..."  Megamind stores a finding; it reaches the next brief after the maker's yes
 //   node scripts/agents.mjs cast [folder] [--format <name>]   who is called for this project, who is not, and why (the crew table in roles.mjs); --format says what it is, with no name it lists them all
 //   node scripts/agents.mjs uncalled [folder]            every check in scripts/ that no gate, brief or agent calls, by name; with a folder, also who was cast there and left no line in its run log
-//   node scripts/agents.mjs coverage | test              every agent has a card, a row and a hand-off that its own brief leaves (coverage); test adds the two-run bench (studio-test.mjs)
+//   node scripts/agents.mjs coverage | test              every agent has a card, a row and a hand-off that its own brief leaves (coverage); test adds the two-run bench (crewcall-test.mjs)
 //   node scripts/agents.mjs show [folder]                the live progress page: progress.html in the project, reloads itself; every "go" rewrites it
 //   node scripts/agents.mjs write <dir>                  write one Claude Code agent file per stage into <dir> (the plugin ships them in agents/)
 //   node scripts/agents.mjs write <dir> [--heavy fable] [--light opus]   the model per agent: heavy work (judgment, taste, craft) on the strongest model, light work (lists, logistics, paperwork) on a lighter one; 'inherit' uses the chat's model
@@ -35,7 +35,7 @@ import { briefLines as askBrief, gate as askGate, gateText as askText } from './
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the cheapest model that passed every pressure test of a stage (tools/sweep.mjs writes scripts/models.json); a stage it did not
 // pick gets the heavy/light default of agents.mjs write (--heavy, --light)
-import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, takeBack, released, handoff, handin, casting, castLine, castGaps, uncalled, idleCast, TABLE } from './studio.mjs';
+import { card as studioCard, rows as studioRows, checkCoverage, agentFolder, production, memory, taste, finishing, callCrew, takeBack, released, handoff, handin, casting, castLine, castGaps, uncalled, idleCast, TABLE } from './crewcall.mjs';
 // who is called for this project: the crew table, the road and what the film shows (studio/cast.json)
 const castNow = (s, k) => casting(s, KEYS, CRAFTS.map(c => [c[0], c[2], !!c[5](s.folder)]), k);
 async function studio(s, k, brief = false, role = k) {
@@ -221,7 +221,7 @@ const LOCK_MS = 2 * 3600000, newKey = () => Math.random().toString(36).slice(2, 
 
 if (cmd === 'test' || cmd === 'coverage') {
   try { checkCoverage(); } catch (e) { console.error(e.message); process.exit(2); }
-  const run=spawnSync(process.execPath,[path.join(here,'studio-test.mjs'),...(cmd==='coverage'?['--rows-only']:[])],{encoding:'utf8'});
+  const run=spawnSync(process.execPath,[path.join(here,'crewcall-test.mjs'),...(cmd==='coverage'?['--rows-only']:[])],{encoding:'utf8'});
   process.stdout.write(run.stdout || '');
   process.stderr.write(run.stderr || '');
   if (run.status!==0) process.exit(run.status || 2);

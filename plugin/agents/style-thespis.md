@@ -16,4 +16,4 @@ Read runsheet.md and the WHO lines of script.txt. Lock studio/runsheet.json.
 
 Writer to Thespis to the director, the gaffer, costume and sound.
 
-Proof: agents.mjs gate light locks studio/runsheet.json with every cue and the cast. Fault: A run sheet with an empty cue, and an actor nobody calls on, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Thespis.
+Proof: agents.mjs gate light locks studio/runsheet.json with every cue and the cast. Fault: A run sheet with an empty cue, and an actor nobody calls on, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Thespis.

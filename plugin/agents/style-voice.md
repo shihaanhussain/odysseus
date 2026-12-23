@@ -22,4 +22,4 @@ Read edit/. Lock departments/voice.md.
 
 sound lead to voice director (performance) to sound lead.
 
-Proof: agents.mjs brief voice <folder> saves studio/handoffs/voice.json naming departments/voice.md and a voice director (performance) line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief voice <folder>. Run node scripts/studio-test.mjs. See studio/run.log for voice director (performance).
+Proof: agents.mjs brief voice <folder> saves studio/handoffs/voice.json naming departments/voice.md and a voice director (performance) line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief voice <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for voice director (performance).

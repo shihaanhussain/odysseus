@@ -16,4 +16,4 @@ Read make/ shots, the hero shot (project.json "hero", or the one shot with hero 
 
 Finisher to Chloris to Thelxiepeia.
 
-Proof: agents.mjs gate finish locks studio/grade.json: every shot in make/ within 12 levels of the hero, each with its hash, and a Chloris line in studio/run.log. Fault: One shot graded off the hero is refused by name until grade.mjs --match brings it back; several shots with no hero named are asked about; a named night scene is held to its own hero; a grade.json written by hand is refused. Run node scripts/studio-test.mjs. See studio/run.log for Chloris.
+Proof: agents.mjs gate finish locks studio/grade.json: every shot in make/ within 12 levels of the hero, each with its hash, and a Chloris line in studio/run.log. Fault: One shot graded off the hero is refused by name until grade.mjs --match brings it back; several shots with no hero named are asked about; a named night scene is held to its own hero; a grade.json written by hand is refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Chloris.

@@ -16,4 +16,4 @@ Read the thumbnails in out/ and the thumb.json that thumb.mjs leaves beside them
 
 Packager to Zeuxis to Eris and the publisher.
 
-Proof: agents.mjs gate package locks studio/thumbs.json with the height and contrast of the words at phone size. Fault: A project with no thumbnail, one whose words are too small on a phone and one whose words melt into the picture are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Zeuxis.
+Proof: agents.mjs gate package locks studio/thumbs.json with the height and contrast of the words at phone size. Fault: A project with no thumbnail, one whose words are too small on a phone and one whose words melt into the picture are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Zeuxis.

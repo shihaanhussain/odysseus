@@ -16,4 +16,4 @@ Read the music in sound/, assets/ and music/, and rights.md. Lock studio/music.j
 
 Composer to Thamyris to the mixer and the rights clearer.
 
-Proof: agents.mjs gate sound locks studio/music.json with each track and its licence. Fault: A track added after the rights stage, with no row on the sheet, is refused. Run node scripts/studio-test.mjs. See studio/run.log for Thamyris.
+Proof: agents.mjs gate sound locks studio/music.json with each track and its licence. Fault: A track added after the rights stage, with no row on the sheet, is refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Thamyris.

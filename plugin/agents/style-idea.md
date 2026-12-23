@@ -22,4 +22,4 @@ Read brief.md. Lock ideas.txt, brief.md.
 
 Odysseus to head of development to Odysseus for watchdog review.
 
-Proof: agents.mjs brief idea <folder> saves studio/handoffs/idea.json naming ideas.txt, brief.md and a head of development line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief idea <folder>. Run node scripts/studio-test.mjs. See studio/run.log for head of development.
+Proof: agents.mjs brief idea <folder> saves studio/handoffs/idea.json naming ideas.txt, brief.md and a head of development line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief idea <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for head of development.

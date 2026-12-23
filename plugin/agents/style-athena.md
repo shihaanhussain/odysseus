@@ -16,4 +16,4 @@ Read out/ movies with their sound, and the review her engine keeps for that exac
 
 Odysseus to Athena to Odysseus and the owner.
 
-Proof: agents.mjs gate finish passes Athena once the engine says it reviewed picture and audio of that file, and a film silent on purpose is not blocked. Fault: No engine, no review, a changed movie, or a missing or silent sound track with no "silent": true each stop the gate. Run node scripts/studio-test.mjs. See studio/run.log for Athena.
+Proof: agents.mjs gate finish passes Athena once the engine says it reviewed picture and audio of that file, and a film silent on purpose is not blocked. Fault: No engine, no review, a changed movie, or a missing or silent sound track with no "silent": true each stop the gate. Run node scripts/crewcall-test.mjs. See studio/run.log for Athena.

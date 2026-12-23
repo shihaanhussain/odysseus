@@ -1,5 +1,5 @@
 // The crew roles held to the ways they were once fooled, and to honest work they once refused. Each case: the fault first, then more of the
-// same kind, then an everyday input that must pass. Run by studio-test.mjs; alone: node scripts/roles-test.mjs [words of a case].
+// same kind, then an everyday input that must pass. Run by crewcall-test.mjs; alone: node scripts/roles-test.mjs [words of a case].
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), temp = fs.mkdtempSync(path.join(os.tmpdir(), 'roles-')), only = process.argv.slice(2).join(' ');
 process.env.ODYSSEUS_BRAIN = path.join(temp, 'memory');
 delete process.env.ODYSSEUS_ATHENA;
-const R = await import('./roles.mjs'), { rows, callCrew } = await import('./studio.mjs');
+const R = await import('./roles.mjs'), { rows, callCrew } = await import('./crewcall.mjs');
 let bad = 0, n = 0;
 const test = async (name, work) => { if (only && !name.includes(only)) return; n++; try { await work(); console.log('ok   ' + name); } catch (e) { bad++; console.log('FAIL ' + name + ': ' + String(e.message).split('\n').filter(Boolean).slice(0, 12).join(" ").slice(0, 900)); } };
 const ff = (...args) => { const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], { maxBuffer: 2 ** 26 }); assert.equal(r.status, 0, String(r.stderr)); };

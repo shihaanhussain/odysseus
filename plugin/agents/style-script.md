@@ -22,4 +22,4 @@ Read brief.md and facts.md. Lock script.txt.
 
 Odysseus to writer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief script <folder> saves studio/handoffs/script.json naming script.txt and a writer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief script <folder>. Run node scripts/studio-test.mjs. See studio/run.log for writer.
+Proof: agents.mjs brief script <folder> saves studio/handoffs/script.json naming script.txt and a writer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief script <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for writer.

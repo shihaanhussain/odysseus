@@ -16,4 +16,4 @@ Read every stage’s own check read again (project.mjs status), the answers of t
 
 Every stage’s checks to Themis to the publisher.
 
-Proof: agents.mjs gate publish locks studio/release.json with every row and its note. Fault: One failing row, or a locked file changed by hand, stops the release and is named. Run node scripts/studio-test.mjs. See studio/run.log for Themis.
+Proof: agents.mjs gate publish locks studio/release.json with every row and its note. Fault: One failing row, or a locked file changed by hand, stops the release and is named. Run node scripts/crewcall-test.mjs. See studio/run.log for Themis.

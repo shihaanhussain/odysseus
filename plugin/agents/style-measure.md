@@ -22,4 +22,4 @@ Read project.json. Lock project.json.
 
 Odysseus to analyst to Odysseus for watchdog review.
 
-Proof: agents.mjs brief measure <folder> saves studio/handoffs/measure.json naming project.json and a analyst line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief measure <folder>. Run node scripts/studio-test.mjs. See studio/run.log for analyst.
+Proof: agents.mjs brief measure <folder> saves studio/handoffs/measure.json naming project.json and a analyst line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief measure <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for analyst.

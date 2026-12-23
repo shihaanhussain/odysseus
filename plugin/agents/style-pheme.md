@@ -16,4 +16,4 @@ Read the Trend line in brief.md or ideas.txt, from demand.mjs, scroll.md or the 
 
 Platform trends and the analyst to Pheme to the ideas agent.
 
-Proof: agents.mjs gate idea locks studio/trend.json with the trend, its dates and its mark. Fault: A trend with no dates is refused, and a brief that names none is marked as a guess. Run node scripts/studio-test.mjs. See studio/run.log for Pheme.
+Proof: agents.mjs gate idea locks studio/trend.json with the trend, its dates and its mark. Fault: A trend with no dates is refused, and a brief that names none is marked as a guess. Run node scripts/crewcall-test.mjs. See studio/run.log for Pheme.

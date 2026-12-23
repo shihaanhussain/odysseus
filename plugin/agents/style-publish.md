@@ -22,4 +22,4 @@ Read out/ and rights.md. Lock project.json.
 
 Odysseus to publisher to Odysseus for watchdog review.
 
-Proof: agents.mjs brief publish <folder> saves studio/handoffs/publish.json naming project.json and a publisher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief publish <folder>. Run node scripts/studio-test.mjs. See studio/run.log for publisher.
+Proof: agents.mjs brief publish <folder> saves studio/handoffs/publish.json naming project.json and a publisher line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief publish <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for publisher.

@@ -16,4 +16,4 @@ Read package.txt, title.txt or the title in brief.md. Lock studio/platform.json.
 
 Packager to Dike to the publisher.
 
-Proof: agents.mjs gate package locks studio/platform.json with the title and the platform. Fault: A post with no title, and one longer than the platform allows, are each refused. Run node scripts/studio-test.mjs. See studio/run.log for Dike.
+Proof: agents.mjs gate package locks studio/platform.json with the title and the platform. Fault: A post with no title, and one longer than the platform allows, are each refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Dike.

@@ -22,4 +22,4 @@ Read brief.md. Lock rights.md.
 
 Odysseus to rights clearer to Odysseus for watchdog review.
 
-Proof: agents.mjs brief rights <folder> saves studio/handoffs/rights.json naming rights.md and a rights clearer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief rights <folder>. Run node scripts/studio-test.mjs. See studio/run.log for rights clearer.
+Proof: agents.mjs brief rights <folder> saves studio/handoffs/rights.json naming rights.md and a rights clearer line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief rights <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for rights clearer.

@@ -16,4 +16,4 @@ Read the films in out/ and the captions in out/, edit/ and captions/. Lock studi
 
 Finisher to Melampus to the publisher.
 
-Proof: agents.mjs gate publish locks studio/access.json with the films and their captions. Fault: A film with speech and no captions is refused. Run node scripts/studio-test.mjs. See studio/run.log for Melampus.
+Proof: agents.mjs gate publish locks studio/access.json with the films and their captions. Fault: A film with speech and no captions is refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Melampus.

@@ -16,4 +16,4 @@ Read .agents/brand.md, the client line in project.json, and every film and pictu
 
 Client to Eunomia to the producer and change control.
 
-Proof: agents.mjs gate package locks studio/brand.json with the frames held to the sheet. Fault: A frame in a colour that is not on the brand sheet is named with its time, and a sheet nobody approved stops the gate. Run node scripts/studio-test.mjs. See studio/run.log for Eunomia.
+Proof: agents.mjs gate package locks studio/brand.json with the frames held to the sheet. Fault: A frame in a colour that is not on the brand sheet is named with its time, and a sheet nobody approved stops the gate. Run node scripts/crewcall-test.mjs. See studio/run.log for Eunomia.

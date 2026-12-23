@@ -16,4 +16,4 @@ Read board/continuity.md. Lock studio/continuity.json.
 
 Board artist to Arges to the maker and the editor.
 
-Proof: agents.mjs gate board locks studio/continuity.json with the ledger. Fault: A coat that changes between two scenes with no Note is refused. Run node scripts/studio-test.mjs. See studio/run.log for Arges.
+Proof: agents.mjs gate board locks studio/continuity.json with the ledger. Fault: A coat that changes between two scenes with no Note is refused. Run node scripts/crewcall-test.mjs. See studio/run.log for Arges.

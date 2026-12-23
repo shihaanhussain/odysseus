@@ -22,4 +22,4 @@ Read script.txt. Lock schedule.md, callsheets/.
 
 Odysseus to 1st assistant director to Odysseus for watchdog review.
 
-Proof: agents.mjs brief schedule <folder> saves studio/handoffs/schedule.json naming schedule.md, callsheets/ and a 1st assistant director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief schedule <folder>. Run node scripts/studio-test.mjs. See studio/run.log for 1st assistant director.
+Proof: agents.mjs brief schedule <folder> saves studio/handoffs/schedule.json naming schedule.md, callsheets/ and a 1st assistant director line in studio/run.log. Fault: A receipt altered after the brief stops the next agents.mjs brief schedule <folder>. Run node scripts/crewcall-test.mjs. See studio/run.log for 1st assistant director.
