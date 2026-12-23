@@ -30,22 +30,26 @@ const saveJobs = j => { fs.mkdirSync(path.dirname(jobsPath()), { recursive: true
 const killTree = pid => { try { if (WIN) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']); else process.kill(-pid, 'SIGKILL'); } catch { } };
 // newest change and file count in the output folder, a few levels deep
 function scan(d, depth = 3) { let last = 0, n = 0; if (!fs.existsSync(d)) return { last, n }; const st = fs.statSync(d); if (!st.isDirectory()) return { last: st.mtimeMs, n: 1 };
-  for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) { const s = scan(p, depth - 1); last = Math.max(last, s.last); n += s.n; } } else { try { last = Math.max(last, fs.statSync(p).mtimeMs); n++; } catch { } } } return { last, n }; }
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) { const s = scan(p, depth - 1); last = Math.max(last, s.last); n += s.n; } } else { try { const f = fs.statSync(p); last = Math.max(last, f.mtimeMs); if (f.size) n++; } catch { } /* an empty file is a frame Blender has only begun (use_placeholder) */ } } return { last, n }; }
 
 // free space on the drive the job writes to, in GB (the nearest folder that exists)
 export const freeGB = d => { d = path.resolve(d); while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize / 1073741824; } catch { return Infinity; } };
+// empty files left since the job began get ".empty" on their name, so the next try draws those frames
+const setAside = (d, since, depth = 3) => { if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (depth) setAside(p, since, depth - 1); } else try { const f = fs.statSync(p); if (!f.size && f.mtimeMs >= since - 2000 && !p.endsWith(".empty")) fs.renameSync(p, p + ".empty"); } catch { } } };
 export async function watch(command, out, { idleMs, tries, done, pollMs, minFree = 5, log = console.log }) {
   const old = full(path.resolve(out), done); if (old) { log(`Not started: ${old}`); return 2; }
+  const first = Date.now();
   for (let t = 1; t <= tries; t++) {
     const gb = freeGB(out); // a full drive fails a render halfway and can stall the whole machine: stop before it starts
     if (gb < minFree) { log(`Not started: only ${gb.toFixed(1)} GB free where it writes (${path.resolve(out)}); it needs ${minFree} GB. Free space first: move finished videos to another drive, or let archive.mjs list the heavy files to back up or delete, then run it again.`); return 2; }
+    if (t > 1) setAside(out, first); // a frame a closed try had only begun: Blender would skip it for ever
     const started = Date.now(), child = command.length === 1 && /\s/.test(command[0]) ? spawn(command[0], [], { stdio: 'inherit', detached: !WIN, shell: true }) : spawnArgs(command[0], command.slice(1), { stdio: 'inherit', detached: !WIN }); // portable-ok: one element is a whole command line the maker wrote
     saveJobs([...jobs().filter(j => j.pid !== child.pid), { pid: child.pid, cmd: command.join(' ').slice(0, 200), out: path.resolve(out), started: new Date(started).toISOString() }]);
     const r = await new Promise(res => {
       let seen = Math.max(started, scan(out).last);
       const tick = setInterval(() => { const s = scan(out); if (s.last > seen) seen = s.last;
         try { fs.writeFileSync(path.join(path.dirname(jobsPath()), 'progress.json'), JSON.stringify({ out: path.resolve(out), files: s.n, done: done || null, try: t, at: Date.now() })) } catch { } // hud.mjs shows it
-        if (done && s.n >= done) { clearInterval(tick); killTree(child.pid); res('done'); }
+        if (done && s.n >= done && Date.now() - s.last >= Math.min(2000, pollMs)) { /* the last frame is written, not being written */ clearInterval(tick); killTree(child.pid); res('done'); }
         else if (Date.now() - seen > idleMs) { clearInterval(tick); killTree(child.pid); res('stalled'); } }, pollMs);
       child.on('exit', code => { clearInterval(tick); res(code === 0 ? 'done' : 'failed ' + code); });
       child.on('error', e => { clearInterval(tick); res('failed ' + e.message); });
@@ -89,6 +93,11 @@ if (pos[0] === 'test') {
   // a job that reaches the frame count is finished even if it would keep running
   const d2 = fs.mkdtempSync(path.join(tmp, 'b')), r2 = await watch([process.execPath, '-e', hang, d2], d2, { idleMs: 5000, tries: 1, done: 3, pollMs: 100, log: quiet });
   ok(r2 === 0, 'reaching --done finishes it');
+  { // Blender puts an empty file down, then draws the frame: the job is not finished until the last one is filled
+    const slow = `const fs=require('fs'),p=process.argv[1]+'/f';fs.writeFileSync(p+'0.png','x');fs.writeFileSync(p+'1.png','');setTimeout(()=>{fs.writeFileSync(p+'1.png','x')},900);setInterval(()=>{},1e6)`, d3 = fs.mkdtempSync(path.join(tmp, 'c')), r = await watch([process.execPath, '-e', slow, d3], d3, { idleMs: 5000, tries: 1, done: 2, pollMs: 100, log: quiet });
+    ok(r === 0 && fs.statSync(path.join(d3, 'f1.png')).size === 1, 'a last frame that is only begun is waited for');
+    const skip = `const fs=require('fs'),p=process.argv[1]+'/f0.png';if(!fs.existsSync(p)){const first=!fs.existsSync(p+'.empty');fs.writeFileSync(p,first?'':'x')}setInterval(()=>{},1e6)`, d4 = fs.mkdtempSync(path.join(tmp, 'd'));
+    ok(await watch([process.execPath, '-e', skip, d4], d4, { idleMs: 600, tries: 2, done: 1, pollMs: 100, log: quiet }) === 0 && fs.statSync(path.join(d4, 'f0.png')).size === 1, 'a frame a closed try had only begun is drawn by the next try'); }
   const r3 = await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, log: quiet }); ok(r3 === 0, 'a job that ends well is finished');
   ok(await watch([process.execPath, '-e', 'process.exit(0)'], tmp, { idleMs: 5000, tries: 1, pollMs: 100, minFree: 1e9, log: quiet }) === 2, 'a full drive stops the job before it starts');
   ok(Array.isArray(running()), 'the tidy-up list reads');
