@@ -13,7 +13,7 @@ The rules come from a channel that made these reels for weeks; the ones that hel
 | The payoff on its own card | exactly one card has `"payoff": true`, never card 1 |
 | A licence row for every photo | `photos/<key>.jpg` must have a row in rights.md (the photos step writes it) |
 | One look, locked once | no build before the maker's yes is locked into a template; a reel that drifts from its template is refused |
-| At most two renders | a render counts the moment it starts; a third is refused; `--keep-picture` remakes the sound, cover and caption only, and only for a voice timed the same as the picture |
+| At most two renders | a render counts the moment it starts; a third is refused; `--keep-picture` remakes the sound, cover and caption only, and only for a voice timed the same as the picture, in the same style, look, words, marks and photos |
 
 Routing: `node scripts/ways.mjs --ask "a card reel about ..."` names it; a tips or list reel is `listreel` ("Tips and lists" below).
 
@@ -36,14 +36,16 @@ Extras for a pro card in reel.json, all optional; plain leaves them out:
 | `"tag": "the kitchen"` | a label slides in over the photo |
 | `"circle": { "u": 0.5, "v": 0.4, "r": 0.16 }` | a hand-drawn ring; `u` and `v` say where on the photo, 0 to 1 |
 | `"stamp": { "text": "FOUND", "x": 0.5, "y": 0.4 }` | a word stamped on |
-| `"count": { "from": 0, "to": 12, "label": "days" }` | a number that counts up; it needs a source like any fact |
+| `"count": { "from": 0, "to": 12, "label": "days" }` | a number that counts up; it needs a source like any fact (next lines) |
 | `"hit": true` | a flash, a shake and a thump on the cut |
 | `"move"` | push, pull, panL, panR, tiltUp or zoomFace |
 | `"trans"` | wipe, slide, zoom, flash or glitch |
 
-Fonts: the pages ask the internet for their fonts. With no internet the pro page draws in a font the computer has, and the preview and the build say which ("Fonts: headlines in Georgia (in place of ...)"). Read that line: when it names a spare, tell the maker, or build again online.
+A number on a card needs a source like a spoken one: in the count, the line, the small line, a tag, a stamp or the title. Put it in `"sources"` (or the reel's facts.md); without it the build stops before the voice. A place in the list ("Tip 3"), a clock time and a count up to 10 ("8 glasses") pass; the build reads out a small `"count"` so you can check it.
 
-To leave a sound out of a build: `--no-fx` (no sound effects), and for pro `--no-beds` (no heartbeat or pads) or `--no-dip` (the voice does not dip before a cut).
+Fonts: the pages ask the internet for their fonts. With no internet both draw in a font the computer has, and the preview and the build say which ("Fonts: headlines in Georgia (in place of ...)"). Read that line: when it names a spare, tell the maker, or build again online.
+
+To leave a sound out of a build: `--no-fx` (no sound effects; the heartbeat and pads stay), and for pro `--no-beds` (no heartbeat or pads) or `--no-dip` (the voice does not dip before a cut).
 
 ## The steps
 
@@ -53,7 +55,7 @@ To leave a sound out of a build: `--no-fx` (no sound effects), and for pro `--no
 4. `cardreel.mjs check <reel>`: every rule above, before anything is made.
 5. `cardreel.mjs preview <reel>` writes preview.jpg, one still a card. It is free and not a render. Show it; on the maker's yes, `cardreel.mjs lock <reel> --to <template.json> --yes "<their words>"`. Every later reel starts from that template and keeps its look, style, mood, accent and channel name.
 6. The voice: sound/script.txt is written by the build (or write the lines yourself); the maker's voice tool reads it into sound/voice.wav or voice.mp3.
-7. `cardreel.mjs build <reel>` hears the voice (`transcript.mjs`, whisper.cpp; or `--words` with a whisperX or `{word, start, end}` list), starts each card just before its first words, checks every rule again on the real timing, renders the picture (render 1 of 2), mixes the voice over a ducked piano bed with room tone and the style's sounds, gives each sound it wrote in code its row in rights.md, and writes out/<reel>.mp4, out/cover.jpg (the first card: a face and a question) and out/caption.txt with every photo credited. qc.mjs runs on the result.
+7. `cardreel.mjs build <reel>` hears the voice (`transcript.mjs`, whisper.cpp; or `--words` with a whisperX or `{word, start, end}` list), starts each card just before its first words, checks every rule again on the real timing, renders the picture (render 1 of 2), mixes the voice over a ducked piano bed with room tone and the style's sounds, writes a build record beside each sound it made in code, and writes out/<reel>.mp4, out/cover.jpg (the first card: a face and a question) and out/caption.txt with every photo credited. qc.mjs runs on the result. The build record is what allows the reel's own music, never a row in rights.md: a song put in its place no longer matches the record, so the rights check asks for its licence.
 8. The send check (card-reel mode), the maker's eye, then the maker posts. Nothing here posts.
 
 ## The looks

@@ -12,7 +12,7 @@
 //
 // The current copy: the plugin manager leaves every old version beside the new one (<home>/.claude/plugins/cache/odysseus/odysseus/<version>),
 // and a remembered path keeps starting the old one. oops.js loads this file first in every script: a script of an older copy says so in one line
-// with the right path, and a check stops. Every printed next command goes through SCRIPTS below. A git folder or a project copy is never looked at.
+// with the right path; one that can refuse stops, and any other is answered by the current copy. Every printed next command goes through SCRIPTS below. A git folder or a project copy is never looked at.
 //   node scripts/skillpin.mjs old <folder>                        lists the old paths in a folder's settings, hooks and project files, with the exact
 //                                                                 replacement for each; reads only
 //   node scripts/skillpin.mjs run <script> [its words]            starts that script of the newest installed copy (the plugin's hooks use it)
@@ -65,15 +65,19 @@ const chosen = p => { const g = p && p.pin, l = g && (g.log || []).at(-1); retur
 const projectAt = d => { for (let i = 0; i < 6; i++, d = path.dirname(d)) if (fs.existsSync(pj(d))) return d; return ''; };
 const keeps = (d, mine) => { try { const p = readP(d); return chosen(p) && !refusal(d, mine) ? p : null; } catch { return null; } };
 
-// What stops from an old copy: anything that can pass or refuse a film. A script here is a check whatever its words are; any other script is one
-// when its first word or a flag is a check word, or a word named in PART. The self-test finds a script that can refuse and is in none of the three.
+// What stops from an old copy: every script whose own code can end with exit 2 (REFUSES), so a new one is found by what it does and nobody has to
+// name it. Reading words (READS) go on, answered by the current copy. The lists add what refuses in another way (exit 1, a child's answer) and a
+// word that judges though it reads like one that does not (PART).
 const CHECKS = new Set('adcheck assemble bandcheck captime cardreel coldread colourmatch critic cues cycles dailies delivercheck face flight framecite framegate frames gate hands levelonce light logic longform lookgate match motioncheck ocr pace pathcheck physics picturecheck popin publish purecheck qc real review rigidcheck say score screen shopcheck slopcheck soundcheck sources sync taste textfit transcript upload voicecheck voiceclear voicestuck watchdog wobblecheck worldcheck'.split(' '));
 const PART = { agents: ['go', 'run', 'gate', 'brief'], project: ['stage', 'done'], oversee: ['close', 'decide'], framestudy: ['compare'], lab: ['test', 'better'], play: ['test'], bench: ['score', 'open'], multicam: ['measure'], lookbook: ['fit'], rights: ['--scan'], shoot: ['--dcp'], translate: ['--dub'] };
-const WORD = /^(--)?(check|verify|verdict|audit|gate|approve|handover|release|sign|judge)$/, READS = /^(--)?(status|list|show|log|test|test-self|help)$|^-h$/;
+const WORD = /^(--)?(check|verify|verdict|audit|gate|approve|handover|release|sign|judge)$/, READS = /^(--)?(status|list|show|log|next|recall|due|ask|questions|card|road|pin|old|specs|styles|test|test-self|help)$|^-h$/;
+// an exit 2, written out or handed on as a code; a line that is only a comment does not count
+const REFUSES = /exit(Code ?= ?|\()[^;\n]*\b2\b|\breturn 2 ?[;}]|[)'"`], 2\) ?[;}]|\b(code|exit): [^,;{}\n]*\b2 ?\}/;
+const canRefuse = n => { try { return fs.readFileSync(path.join(here, n + '.mjs'), 'utf8').split('\n').some(l => REFUSES.test(l) && !/^\s*\/\//.test(l)); } catch { return false; } };
 export function isCheck(file, args) {
   const n = String(file).replace(/\.m?js$/, ''), first = args[0] || '', part = PART[n] || [];
   if (part.includes(first) || args.some(a => a.startsWith('--') && (WORD.test(a) || part.includes(a)))) return true;
-  return !READS.test(first) && (CHECKS.has(n) || WORD.test(first));
+  return !READS.test(first) && (CHECKS.has(n) || WORD.test(first) || canRefuse(n));
 }
 
 const AT = here.match(/^(.*[\\/]plugins[\\/]cache[\\/][^\\/]+[\\/]odysseus)[\\/](\d+\.\d+\.\d+)[\\/]skills[\\/]odysseus[\\/]scripts$/); // null outside the plugin manager's folder: all it costs there is this match
@@ -85,10 +89,12 @@ if (STALE) {
   const args = process.argv.slice(2), b = args.indexOf('--brain'); if (b >= 0) args.splice(b, 2);
   const proj = args.filter(a => !a.startsWith('-') && fs.existsSync(a)).map(a => projectAt(path.resolve(a))).find(Boolean) || projectAt(process.cwd());
   KEPT = proj ? keeps(proj, AT[2]) : null;
-  const target = path.join(NEW.scripts, file), right = 'node "' + fwd(fs.existsSync(target) ? target : NEW.scripts) + '"', two = `Odysseus ${AT[2]}, and ${NEW.version} is installed beside it`;
-  if (!KEPT && isCheck(file, args)) { console.error(`REFUSED: this check did not run. It was started from an old copy, ${two}. Run it from the current copy, with the same words after it: ${right}`); process.exit(2); }
-  if (!process.env.ODYSSEUS_OLD_SAID && !(file === 'skillpin.mjs' && args[0] === 'run')) console.error(`Old copy: this is ${two}. ${KEPT ? `"${KEPT.title}" is ${KEPT.pin.off ? 'open to any copy' : 'kept on Odysseus ' + KEPT.pin.skill} on purpose, so the work goes on here.` : 'Use the current copy: ' + right}`);
+  const target = path.join(NEW.scripts, file), handing = file === 'skillpin.mjs' && args[0] === 'run', instead = !KEPT && !handing && file && fs.existsSync(target), right = 'node "' + fwd(fs.existsSync(target) ? target : NEW.scripts) + '"', two = `Odysseus ${AT[2]}, and ${NEW.version} is installed beside it`;
+  if (!KEPT && !handing && isCheck(file, args)) { console.error(`REFUSED: ${file} did not run. It was started from an old copy, ${two}. Run it from the current copy, with the same words after it: ${right}`); process.exit(2); }
+  if (!process.env.ODYSSEUS_OLD_SAID && !handing) console.error(`Old copy: this is ${two}. ${KEPT ? `"${KEPT.title}" is ${KEPT.pin.off ? 'open to any copy' : 'kept on Odysseus ' + KEPT.pin.skill} on purpose, so the work goes on here.` : (instead ? 'The current copy answers instead; start that one next time: ' : 'Use the current copy: ') + right}`);
   process.env.ODYSSEUS_OLD_SAID = '1'; // the scripts this one starts do not say it again; their checks still stop
+  // the answer comes from the current copy: this one would start its own old checks, be refused by them, and call finished work unfinished
+  if (instead) { const r = spawnSync(process.execPath, [...process.execArgv, target, ...process.argv.slice(2)], { stdio: 'inherit' }); if (!r.error) process.exit(r.status ?? 1); }
 }
 // the scripts folder for every command this copy prints or saves: the newest installed copy's, or its own (the newest one, a git folder, a project kept here on purpose)
 export const SCRIPTS = STALE && !KEPT ? NEW.scripts : here;
@@ -205,6 +211,8 @@ if (MAIN) {
       const NO_FILM = 'adsets archive cutboard cutout diagram distill earthdata engines estimate facefix fit grainhold load make pick rebuild scroll stock sun vet watch wordtimes'.split(' ');
       for (const f of fs.readdirSync(here).filter(f => f.endsWith('.mjs'))) { const n = f.slice(0, -4), src = fs.readFileSync(path.join(here, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
         ok(!/(exit\([^;\n]{0,60}\b2\b[^;\n]{0,20}\)|exitCode ?= ?[^;\n]*\b2\b)/.test(src) || CHECKS.has(n) || PART[n] || NO_FILM.includes(n) || /\b(check|verify|verdict|audit|gate|approve|handover|release|sign|judge)\b/.test(src), `${f} can refuse (exit 2) but is in none of CHECKS, PART or NO_FILM in skillpin.mjs: add its name to the one that fits`); }
+      { const free = fs.readdirSync(here).filter(f => f.endsWith('.mjs') && canRefuse(f.slice(0, -4)) && !isCheck(f, ['film.mp4'])); ok(!free.length && canRefuse('facts') && !canRefuse('grade'), 'every script whose code can end with exit 2 stops from an old copy, in a list or not: ' + free.join(' ')); }
+      ok(isCheck('facts.mjs', ['--before-voice', 'script.txt']) && isCheck('fit.mjs', ['ghosts', 'film.mp4']) && isCheck('agents.mjs', ['tree', 'costume', '.']) && !isCheck('megamind.mjs', ['recall', 'x']), 'the gate before the voice, the blended frames and the proof tree stop; recalling does not');
       ok([...CHECKS, ...Object.keys(PART), ...NO_FILM].every(n => fs.existsSync(path.join(here, n + '.mjs'))), 'every name in the lists is a script');
       ok(isCheck('qc.mjs', ['film.mp4']) && isCheck('grade.mjs', ['film.mp4', '--check']) && isCheck('lab.mjs', ['test', 'x']) && !isCheck('qc.mjs', ['test']) && !isCheck('grade.mjs', ['film.mp4', '--cube', 'x']) && !isCheck('project.mjs', ['status']) && !isCheck('project.mjs', ['next']), 'a check is told from reading and making');
     } finally { fs.rmSync(t, { recursive: true, force: true }); }

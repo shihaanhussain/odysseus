@@ -18,6 +18,7 @@
 // send check uses its card-reel mode), out/. At most two renders a reel; stills and --keep-picture are not renders.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -35,6 +36,8 @@ export const CLAIM = /\d|%|\bper ?cent\b|\b(stud(y|ies)|research|scientists?|doc
 export const STYLES = { plain: 'cardreel.html', pro: 'cardreel-pro.html' }, styleOf = R => R.style || (R.pro ? 'pro' : 'plain');
 // pro: the camera move and the cut a card gets when it names none
 export const MOVES = ['push', 'panR', 'pull', 'panL', 'tiltUp', 'push', 'panR', 'pull', 'zoomFace'], TRANS = ['wipe', 'zoom', 'slide', 'glitch', 'flash', 'zoom', 'slide', 'wipe', 'flash'];
+// how long each cut lasts, as the pages draw it (plain: LOOKS[look].cut; pro: TDUR; tools/cardreel-test.mjs holds them together)
+export const CUT_LEN = { plain: { journal: 0, newspaper: 0.38, scrapbook: 0.42, film: 0.34, letter: 0.45, museum: 0.5, ledger: 0.32 }, pro: { wipe: 0.32, slide: 0.34, zoom: 0.3, flash: 0.16, glitch: 0.26 } };
 const wordKey = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}']/gu, ''); // a word as "hl" names it (the pro page does the same)
 const LOCKED = ['look', 'style', 'mood', 'accent', 'channel'], held = (O, k) => k === 'style' ? styleOf(O) : O[k] || null; // what a template fixes for every reel after it
 // CC BY and BY-SA only: "(?![-\w])" so BY-NC, BY-ND and BY-NC-SA never pass
@@ -75,8 +78,17 @@ export function newReel(dir, o = {}) {
 // seconds each card speaks: measured (from the voice) or estimated at 2.6 words a second plus a breath
 export function seconds(R) { if (R.timing && R.timing.starts.length !== R.cards.length + 1) delete R.timing; // the cards changed since the voice was timed
   return R.timing ? R.cards.map((_, i) => +(R.timing.starts[i + 1] - R.timing.starts[i]).toFixed(2)) : R.cards.map(c => +(spoken(c) / wpsOf(R) + RULES.gap).toFixed(2)) }
-// the lines that state a fact (a number, a study, "most people"): each needs a source before the voice is made
-export const claims = R => (R.cards || []).map((c, i) => CLAIM.test(c.say || '') && !/^</.test(c.say || '') ? i : -1).filter(i => i >= 0);
+// what is written on a card and states a fact. A number that only counts needs no source: a place in the list ("Tip 3", "11. ", "12 ways"),
+// a clock time, 24/7, "in 60 seconds", and a whole number up to 10 of something (facts.mjs reads those out before the voice and stops none)
+const COUNTS = [/^\s*#?\d{1,2}\s*[.):](?!\d)/, /\b(?:tip|step|part|day|week|rule|point|number|no\.?|chapter|lesson|mistake|reason)\s*#?\d+\b(?!\s*%)/gi, /\b\d+\s+(?:[\w-]+\s+){0,2}(?:tips|ways|reasons|things|steps|rules|facts|ideas|mistakes|lessons|signs|tricks|questions|habits|myths|secrets)\b/gi, /\b\d{1,2}:\d\d\b|\b24\/7\b/g, /\b(?:in|under|next|last)\s+\d+\s+(?:sec|min)\w*/gi,
+  /(?<![\d.,])(?:\d|10)(?!\d|[.,]\d|\s*(?:%|per ?cent|x\b|times\b|in (?:\d|two|three|four|five|six|seven|eight|nine|ten|twenty|a )|out of|of (?:\d+|every|ten|five) +[a-z]|(?:hundred|thousand|million|billion|trillion|bn|k|m)\b))/gi];
+const SHOWN = /\d|%|\bper ?cent\b|\b(studies|scientists|doctors|experts|proven|statistics|survey|according to|most people|on average|(more|less|higher|lower) than (half|most)|half of (all|the)|times (more|less|higher|lower))\b/i;
+// the texts the reel's style draws on a card (the marks are drawn in pro only)
+const onCard = (R, c) => [c.big, c.small, ...(styleOf(R) === 'pro' ? [c.tag, c.stamp?.text, ...(c.count ? [[c.count.to, c.count.label], ...(c.count.from ? [[c.count.from, c.count.label]] : [])].map(x => x.join(' ')) : [])] : [])].filter(t => t && !/^</.test(t));
+// every line that states a fact (a number, a study, "most people"), spoken or shown: [card, or -1 for the title; the words; shown]. Each needs a source before the voice is made
+const stated = R => { const shows = t => SHOWN.test(COUNTS.reduce((s, re) => s.replace(re, ' '), String(t)));
+  return [...(R.kind === 'points' && R.title && !/^</.test(R.title) && shows(R.title) ? [[-1, R.title, true]] : []), ...(R.cards || []).flatMap((c, i) => [...(CLAIM.test(c.say || '') && !/^</.test(c.say || '') ? [[i, c.say, false]] : []), ...[...new Set(onCard(R, c))].filter(shows).map(t => [i, String(t), true])])] };
+export const claims = R => [...new Set(stated(R).map(x => x[0]))].filter(i => i >= 0);
 // a look, a style, a camera move, a cut or a mark on the photo that cannot be drawn is refused by its name, never swapped for another
 function looksOf(R, bad) {
   const s = styleOf(R); if (!LOOKS.includes(R.look)) bad.push(`look "${R.look}" is not one of ${LOOKS.join(', ')}${Object.hasOwn(STYLES, String(R.look)) ? ` (${R.look} is a style: use --style ${R.look}, or "style" in reel.json)` : ''}`);
@@ -99,7 +111,7 @@ function checkPoints(R, dir) {
   if (est) { const raw = C.map(c => spoken(c) / wpsOf(R)), P = fitPlan(raw, want, true), aim = want - C.length * RULES.gap - RULES.tail;
     if (!P.fits) bad.push(`the lines take about ${P.sum.toFixed(1)} s to say (at ${wpsOf(R)} words a second), asked ${want} s: write about ${Math.round(Math.abs(P.sum - aim) * wpsOf(R))} words ${P.sum > aim ? 'fewer' : 'more'}`) }
   else { const total = R.timing.starts[R.timing.starts.length - 1]; if (Math.abs(total - want) / want > RULES.fit) bad.push(`the reel runs ${total.toFixed(1)} s, asked ${want} s: more than 10 % off`) }
-  const cl = claims(R); if (cl.length && !String(R.sources || '').trim()) bad.push(`card${cl.length > 1 ? 's' : ''} ${cl.map(i => i + 1).join(', ')} state${cl.length > 1 ? '' : 's'} a fact or a number ("${C[cl[0]].say.slice(0, 60)}"): ask the maker where it comes from and put the link or book in "sources" (or reword it as plain advice)`);
+  const st = stated(R), cl = claims(R), who = [st[0]?.[0] === -1 && 'the title', cl.length && `card${cl.length > 1 ? 's' : ''} ${cl.map(i => i + 1).join(', ')}`].filter(Boolean).join(' and '); if (st.length && !String(R.sources || '').trim()) bad.push(`${who} state${cl.length > 1 || who.includes(' and ') ? '' : 's'} a fact or a number ("${st[0][1].slice(0, 60)}"${st[0][2] ? ', shown on the card' : ''}): ask the maker where it comes from and put the link or book in "sources" (or reword it as plain advice)`);
   const imgs = C.map(c => c.img).filter(Boolean), dup = imgs.filter((k, i) => imgs.indexOf(k) !== i); if (dup.length) bad.push(`photo ${[...new Set(dup)].join(', ')} is on more than one card`);
   rightsAndTemplate(R, dir, imgs, bad); return bad;
 }
@@ -184,13 +196,36 @@ function photosThere(dir, R) {
     const q = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', path.join(dir, f)], { encoding: 'utf8' }); if (q.error) throw Error('ffprobe is not installed (it comes with ffmpeg). Run doctor.mjs to see how to get it');
     if (!(parseInt(q.stdout) > 0)) bad.push(`card ${i + 1}: ${f} is not a picture that can be opened: delete it and fetch it again`) }); return bad;
 }
-export function pageData(dir, R, timing) {
-  const pro = styleOf(R) === 'pro', bad = []; looksOf(R, bad); bad.push(...photosThere(dir, R)); if (bad.length) throw Error(bad.join('; ') + '. Nothing was drawn');
+// what the page is given to draw, with every default filled in
+function drawing(R, timing) {
+  const pro = styleOf(R) === 'pro';
   const starts = timing ? timing.starts : (() => { const a = [0]; seconds(R).forEach(s => a.push(+(a[a.length - 1] + s).toFixed(2))); a[a.length - 1] += 2; return a })();
   const cards = R.cards.map((c, i) => ({ ...c, ...(pro ? { move: c.move || MOVES[i % MOVES.length], trans: c.trans || TRANS[i % TRANS.length] } : {}), ...(R.kind === 'points' ? { num: i + 1, of: R.cards.length } : {}), credit: R.credits?.[c.img] ? `Photo: ${/^unknown/i.test(R.credits[c.img].author) ? '' : R.credits[c.img].author + ', '}${R.credits[c.img].licence}` : '' }));
-  fs.copyFileSync(path.join(HERE, STYLES[styleOf(R)]), path.join(dir, 'film.html'));
-  fs.writeFileSync(path.join(dir, 'cardreel.data.js'), 'window.REEL = ' + JSON.stringify({ title: R.kind === 'points' ? R.title : '', look: R.look, accent: R.accent, channel: R.channel, cards, starts, words: timing ? timing.words : [] }) + ';\n');
-  return starts;
+  return { title: R.kind === 'points' ? R.title : '', look: R.look, accent: R.accent, channel: R.channel, cards, starts, words: timing ? timing.words : [] };
+}
+export function pageData(dir, R, timing) {
+  const bad = []; looksOf(R, bad); bad.push(...photosThere(dir, R)); if (bad.length) throw Error(bad.join('; ') + '. Nothing was drawn');
+  const D = drawing(R, timing);
+  fs.copyFileSync(path.join(HERE, STYLES[styleOf(R)]), path.join(dir, 'film.html')); fs.copyFileSync(path.join(HERE, 'cardreel-fonts.js'), path.join(dir, 'cardreel-fonts.js'));
+  fs.writeFileSync(path.join(dir, 'cardreel.data.js'), 'window.REEL = ' + JSON.stringify(D) + ';\n');
+  return D.starts;
+}
+// what a picture was drawn from, part by part, kept beside it: a card counts by the fields its page really draws ("c.stamp") and by its photo's own
+// bytes, so a field the page learns to draw later is held too, and a note, a source or the spoken line never is
+const drawnFrom = (dir, style, D) => {
+  const page = fs.readFileSync(path.join(HERE, STYLES[style]), 'utf8'), uses = new Set([...page.matchAll(/\bc\.(\w+)/g)].map(m => m[1])), sha = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 16);
+  const flat = v => Array.isArray(v) ? v.map(flat) : v && typeof v === 'object' ? Object.keys(v).sort().map(k => [k, flat(v[k])]) : v, set = v => v !== undefined && v !== null && v !== '' && v !== false && !(Array.isArray(v) && !v.length);
+  const photo = k => { try { return sha(fs.readFileSync(path.join(dir, 'photos', k + '.jpg'))) } catch { return '' } };
+  return { style, look: D.look, accent: D.accent || '', channel: D.channel || '', title: D.title || '', cards: D.cards.map(c => sha(JSON.stringify([flat(Object.fromEntries(Object.entries(c).filter(([k, v]) => uses.has(k) && set(v)))), c.img ? photo(c.img) : '']))) };
+};
+// what the kept picture shows that this reel no longer says: [] when it is still the picture of this reel
+function notThePicture(dir, R, T) {
+  let was = R.pictureOf; // a picture made before this was noted: the page data beside it is what drew it, when its times are the picture's own
+  if (!was) try { const D = JSON.parse(fs.readFileSync(path.join(dir, 'cardreel.data.js'), 'utf8').replace(/^window\.REEL = |;\s*$/g, '')); if (D.words.length && JSON.stringify(D.starts) === JSON.stringify(R.pictureTiming)) was = drawnFrom(dir, /<title>[^<]*pro/.test(fs.readFileSync(path.join(dir, 'film.html'), 'utf8')) ? 'pro' : 'plain', D) } catch { }
+  if (!was) return ['nothing written down says what it was drawn from'];
+  const now = drawnFrom(dir, styleOf(R), drawing(R, T)), other = was.cards.flatMap((h, i) => h === now.cards[i] ? [] : [i + 1]);
+  // another style draws every card in another way, so the cards are named only when the style is the same
+  return [...['style', 'look', 'accent', 'channel', 'title'].filter(k => was[k] !== now[k]).map(k => `its ${k} is "${was[k]}" and the reel now says "${now[k]}"`), ...(was.style === now.style && other.length ? [`card${other.length > 1 ? 's' : ''} ${other.join(', ')} ${other.length > 1 ? 'have' : 'has'} other words, marks or another photo now`] : [])];
 }
 
 // an original piano bed, written in code: a chord on every card, the key by mood, home at the end
@@ -277,11 +312,13 @@ function build(dir, o) {
   // the rules on the written lines first, so nothing is voiced that would be refused (a claim with no source, the wrong count)
   { const pre = check({ ...R, timing: undefined }, dir); if (pre.length) { console.log('Before the voice:\n- ' + pre.join('\n- ')); throw Error(`The reel breaks ${pre.length} of its rules (listed above); nothing was voiced or made`) } }
   fs.writeFileSync(path.join(dir, 'sound', 'script.txt'), R.cards.map(c => 'HEAR: ' + c.say).join('\n') + '\n');
+  const shown = [...new Set([...stated(R).filter(x => x[2]).map(x => x[1]), ...(styleOf(R) === 'pro' ? R.cards.filter(c => c.count).map(c => `${c.count.to} ${c.count.label || ''}`.trim()) : [])])], read = path.join(dir, 'sound', shown.length ? 'card-lines.txt' : 'script.txt'); // the facts gate reads the numbers on the cards too; the voice never does
+  if (shown.length) fs.writeFileSync(read, '# Written by cardreel.mjs from reel.json: the spoken lines, and what the cards show. Change reel.json, not this.\n' + R.cards.map(c => 'HEAR: ' + c.say).join('\n') + '\n' + shown.map(t => 'TEXT: ' + t.replace(/\s+/g, ' ')).join('\n') + '\n');
   // a reel with no facts.md of its own keeps its sources in reel.json ("sources"): the lines that state something become its fact sheet
-  let fm = path.join(dir, 'facts.md'); if (!fs.existsSync(fm)) { const cell = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim(), L = R.cards.filter(c => CLAIM.test(c.say || '') || /\b(?:first|only|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/i.test(c.say || '')).map(c => `| ${cell(c.say)} | ${cell(c.sources || R.sources || '')} | |`);
+  let fm = path.join(dir, 'facts.md'); if (!fs.existsSync(fm)) { const cell = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim(), L = [...R.cards.filter(c => CLAIM.test(c.say || '') || /\b(?:first|only|biggest|largest|smallest|oldest|deadliest|fastest|richest|invented|discovered)\b/i.test(c.say || '')), ...stated(R).filter(x => x[2]).map(([i, say]) => ({ say, sources: R.cards[i]?.sources }))].map(c => `| ${cell(c.say)} | ${cell(c.sources || R.sources || '')} | |`);
     if (L.length && L.some(l => !/\|  \| \|$/.test(l))) { fm = path.join(dir, 'sound', 'card-facts.md'); fs.writeFileSync(fm, `Written by cardreel.mjs from reel.json. Change reel.json, not this.\n\n| Claim | Source | Kind |\n|---|---|---|\n${L.join('\n')}\n`); } }
-  { const f = spawnSync(process.execPath, [path.join(HERE, 'facts.mjs'), '--before-voice', path.join(dir, 'sound', 'script.txt'), '--facts', fm], { encoding: 'utf8' }); // the same facts gate as every other road to a voice
-    if (f.status) { console.log((f.stdout + f.stderr).trim() + `\nIn a card reel: the line is the card\'s "say" in ${path.join(dir, 'reel.json')}, and its link or book goes in "sources" there (or in facts.md, when the reel has one).`); throw Error('STOPPED before the voice: a line of the reel is not backed by its source (listed above); nothing was voiced or made'); } console.log(f.stdout.trim()); }
+  { const f = spawnSync(process.execPath, [path.join(HERE, 'facts.mjs'), '--before-voice', read, '--facts', fm], { encoding: 'utf8' }); // the same facts gate as every other road to a voice
+    if (f.status) { console.log((f.stdout + f.stderr).trim() + `\nIn a card reel: the line is the card\'s "say", or what it shows ("big", "small", "tag", "stamp", "count"), in ${path.join(dir, 'reel.json')}, and its link or book goes in "sources" there (or in facts.md, when the reel has one).`); throw Error('STOPPED before the voice: a line of the reel is not backed by its source (listed above); nothing was voiced or made'); } console.log(f.stdout.trim()); }
   if (o.voice && o.voice !== true) R.voice = o.voice; const comp = R.voice === 'computer';
   if (R.voice && !comp) throw Error(`--voice is "computer" (the free voice built into the computer), or leave it out and put the maker's own voice file in ${path.join(dir, 'sound')}`);
   let voice, W, tail = pts ? RULES.tail : 2.0;
@@ -293,7 +330,8 @@ function build(dir, o) {
   const T = timeCards(R, W, tail); R.timing = { starts: T.starts, speechEnd: T.speechEnd };
   const bad = check(R, dir); if (bad.length) { console.log("On the voice's real timing:\n- " + bad.join('\n- ')); throw Error(`The reel breaks ${bad.length} of its rules on the voice's real timing (listed above); nothing was rendered`) }
   // the kept picture has the old cuts and captions burned in: it only fits a voice timed the same, to the frame
-  if (keep) { const P = R.pictureTiming; if (!P || P.length !== T.starts.length || P.some((t, i) => Math.abs(t - T.starts[i]) > 1 / 24)) throw Error('The voice is timed differently from the kept picture (its cards and captions would be out of step): a new picture needs a render, or the old voice back') }
+  if (keep) { const P = R.pictureTiming; if (!P || P.length !== T.starts.length || P.some((t, i) => Math.abs(t - T.starts[i]) > 1 / 24)) throw Error('The voice is timed differently from the kept picture (its cards and captions would be out of step): a new picture needs a render, or the old voice back');
+    const off = notThePicture(dir, R, T); if (off.length) throw Error(`The kept picture is not the picture of this reel: ${off.join('; ')}. Its sounds would be for things it does not show, so nothing was made. Put reel.json back as it was, or build without --keep-picture for a new picture (${R.renders.length} of ${RULES.renders} renders used)`) }
   pageData(dir, R, T); const pro = styleOf(R) === 'pro', off = k => !!o['no-' + k] || !!process.env['NO' + k.toUpperCase()], fx = off('fx') ? [] : effects(R, T.starts);
   { const lost = [...new Set([ROOM, ...fx.map(f => f[0])])].filter(f => !fs.existsSync(inPack(f))); if (lost.length) throw Error(`The sound pack is not complete, so nothing was rendered. Missing from ${SFX}: ${lost.join(', ')}. Update or reinstall Odysseus, then build again`) }
   const OUT = path.join(dir, 'out'); fs.mkdirSync(OUT, { recursive: true });
@@ -304,12 +342,12 @@ function build(dir, o) {
     const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), pic, '--shape', '9:16', '--fps', '24'], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status) throw Error('render.mjs failed (it still counts as a render): ' + ((r.stderr || r.stdout || '').trim().split('\n').filter(l => !/^\s+at /.test(l)).slice(-1)[0] || ''));
     R.fonts = (r.stdout.match(/^Fonts: .*$/m) || [''])[0]; if (R.fonts) console.log('  ' + R.fonts);
     console.log(`  the pictures: done (${Math.round((Date.now() - t0) / 1000)} s).`);
-    R.pictureTiming = T.starts; wr(path.join(dir, 'reel.json'), R) }
+    R.pictureTiming = T.starts; R.pictureOf = drawnFrom(dir, styleOf(R), drawing(R, T)); wr(path.join(dir, 'reel.json'), R) }
   // 3. sound: the voice on top, an original piano bed ducked under it, room tone, and the CC0 sounds of effects() (pro: its beds too)
   const END = T.starts[T.starts.length - 1], SND = path.join(dir, 'sound'), A = 'aformat=sample_rates=48000:channel_layouts=mono';
   const own = path.join(dir, 'reel.json'); score(path.join(SND, 'music.wav'), T.starts, R.mood, own);
-  if (off('fx')) console.log('  no sound effects in this mix (--no-fx)'); else if (off('beds') && pro) console.log('  no heartbeat or pads in this mix (--no-beds)');
-  const beds = pro && !off('fx') ? proBeds(SND, R, T.starts) : [], cues = [...fx, ...(off('beds') ? [] : beds)], dips = pro && !off('dip') ? dipsOf(R, T.starts) : [];
+  if (off('fx')) console.log('  no sound effects in this mix (--no-fx)'); if (off('beds') && pro) console.log('  no heartbeat or pads in this mix (--no-beds)');
+  const beds = pro ? proBeds(SND, R, T.starts) : [], cues = [...fx, ...(off('beds') ? [] : beds)], dips = pro && !off('dip') ? dipsOf(R, T.starts) : [];
   for (const b of beds) record(b[0], [own], 'cardreel.mjs'); // written in code here: a build record, never a licence row, so a song put in its place is still caught (rights.mjs)
   // each sound file goes in once and is split to its cues, so a reel full of marks stays inside the command length Windows allows
   const files = [...new Set(cues.map(f => f[0]))], ins = ['-i', voice, '-i', path.join(SND, 'music.wav'), '-stream_loop', '-1', '-i', path.join(SFX, ROOM), ...files.flatMap(f => ['-i', inPack(f)])];
@@ -338,10 +376,12 @@ function build(dir, o) {
   // 5. the checks, run here and not left to anyone: qc (flashing, frames), the delivered file measured (it plays to the end, the
   // length, the size, the sound level), and the build record that shows the file comes from its sources and was not patched after
   const run = (s, a) => spawnSync(process.execPath, [path.join(HERE, s), ...a], { encoding: 'utf8' }), last = r => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').filter(Boolean).slice(-1)[0] || '';
-  const qc = run('qc.mjs', [fin, '--project', dir]), dc = run('delivercheck.mjs', [fin, '--seconds', END.toFixed(3), '--fps', '24', '--lufs', '-14']);
-  const pv = run('provenance.mjs', ['record', fin, '--from', ['reel.json', 'film.html', 'cardreel.data.js', path.join('sound', 'mix.wav'), 'photos'].map(f => path.join(dir, f)).join(','), '--by', 'cardreel.mjs']);
+  // the cuts the page draws are wanted: the frame audit is told each one's own moment and length, and any other skip or flash still fails
+  const cutsAt = path.join(OUT, 'planned.json'); fs.writeFileSync(cutsAt, JSON.stringify(R.cards.map((c, i) => { const k = pro ? c.trans || TRANS[i % TRANS.length] : R.look, len = i ? CUT_LEN[styleOf(R)][k] : 0; return len && { from: T.starts[i], to: +(T.starts[i] + len).toFixed(3), why: `the ${k} cut into card ${i + 1}, drawn by the ${styleOf(R)} page for ${len} s` } }).filter(Boolean), null, 1) + '\n');
+  const qc = run('qc.mjs', [fin, '--project', dir, '--planned', cutsAt]), dc = run('delivercheck.mjs', [fin, '--seconds', END.toFixed(3), '--fps', '24', '--lufs', '-14']);
+  const pv = run('provenance.mjs', ['record', fin, '--from', ['reel.json', 'film.html', 'cardreel-fonts.js', 'cardreel.data.js', path.join('sound', 'mix.wav'), 'photos'].map(f => path.join(dir, f)).join(','), '--by', 'cardreel.mjs']);
   // R2: the hand-over gate runs here, on this exact file, after qc and the build record: "ready" is printed only when it passes
-  const fa = run('framegate.mjs', ['audit', fin]), ho = run('framegate.mjs', ['handover', fin, '--project', dir]);
+  const fa = run('framegate.mjs', ['audit', fin, '--planned', cutsAt]), ho = run('framegate.mjs', ['handover', fin, '--project', dir]);
   const want = +R.seconds || +R.asked, lenOk = !want || Math.abs(END - want) / want <= RULES.fit;
   fs.writeFileSync(path.join(OUT, 'checks.txt'), [...(R.fonts ? [R.fonts] : []), `qc exit ${qc.status}`, qc.stdout, `delivercheck exit ${dc.status}`, dc.stdout, dc.stderr, `provenance exit ${pv.status}`, pv.stdout, `framegate audit exit ${fa.status}`, fa.stdout, `handover exit ${ho.status}`, ho.stdout].join('\n'));
   console.log(`Card reel ${name}: ${END.toFixed(1)} s${pts ? ` (asked ${want} s)` : ''}, ${R.cards.length} cards, look ${R.look} (${styleOf(R)}), picture ${R.renders.length} of ${RULES.renders}. qc ${qc.status === 0 ? 'PASS' : 'FAIL'}, delivered file ${dc.status === 0 ? 'PASS' : 'FAIL'}, build record ${pv.status === 0 ? 'written' : 'FAILED'}, hand-over ${ho.status === 0 ? 'PASS' : 'FAIL'}.\n  ${fin}\n  ${path.join(OUT, 'cover.jpg')}\n  ${path.join(OUT, 'caption.txt')}\n  checks: ${path.join(OUT, 'checks.txt')}`);
