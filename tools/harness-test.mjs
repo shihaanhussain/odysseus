@@ -129,6 +129,15 @@ run('humanize: every AI tell caught, clean lines pass, hook contrast and dialogu
 run('rebuild: only changed steps and what follows them run, hand patches and failures caught', /rebuild self-test: ok/, S('rebuild.mjs'), 'test');
 run('blender kit: the tools load and planted faults are caught (or Blender is absent)', /bkit self-test: ok/, S('bkit.mjs'), 'test');
 run('planned lists: a bare time or a vague reason is refused, checked moments are read', /planned self-test: ok/, S('planned.mjs'), 'test');
+{ const ST = k => [fileURLToPath(new URL('./steady-test.mjs', import.meta.url)), k];
+  run('rates: every style is delivered at a rate the master check takes, each drawing held a whole number of frames', /rates self-test: ok/, S('rates.mjs'), 'test');
+  run('voicestuck: a held syllable is named with its time and only warns, read to the last sample', /voicestuck self-test: ok/, S('voicestuck.mjs'), 'test');
+  run('steady: a ten-minute single shot from the real renderer has no wobble; the old boil put back is seen', /steady-test: ok/, ...ST('shot'));
+  run('steady: fifteen minutes checked to the last frame, a fault in the last two seconds refused, memory level', /steady-test: ok/, ...ST('long'));
+  run('steady: a style drawn 12 times a second passes, a drawing stuck in it does not', /steady-test: ok/, ...ST('step'));
+  run('render: pieces of one film join with no hole and no lost frame, a piece made another way is refused', /steady-test: ok/, ...ST('join'));
+  run('steady: a film that breaks off or a missing ffmpeg is never a pass', /steady-test: ok/, ...ST('broken'));
+  run('steady: taking away the caller of any check is noticed', /steady-test: ok/, ...ST('callers')); }
 run('pathcheck --source: a misread is proven against the source, a real slip and a source fault are not', /pathcheck self-test: ok/, S('pathcheck.mjs'), 'test');
 run('grain hold: held on slow runs, moving on mid-film freezes, held on the end card', /grainhold self-test: ok/, S('grainhold.mjs'), 'test');
 run('rigid check: a steady pan passes, a one-frame kick fails', /rigidcheck self-test: ok/, S('rigidcheck.mjs'), 'test');

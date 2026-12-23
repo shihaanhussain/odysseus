@@ -16,9 +16,9 @@ export function findBrowser() {
 }
 const HELP = 'It needs Chrome, Edge or Chromium. Set CHROME to its path, or run: npx playwright install chromium';
 // talks to the browser over a pipe, so it also works where the network is blocked
-async function start(exe, w, h, extra, listen) {
+async function start(exe, w, h, extra, listen, card = env.FILM_GPU === '1') {
   const dir = temp();
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-pipe', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-dev-shm-usage', '--disable-accelerated-2d-canvas', ...(env.FILM_GPU === '1' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${w},${h}`, ...extra, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const proc = spawn(exe, ['--headless=new', '--remote-debugging-pipe', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-dev-shm-usage', '--disable-accelerated-2d-canvas', ...(card ? ['--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${w},${h}`, ...extra, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const [tx, rx] = [proc.stdio[3], proc.stdio[4]]; tx.on('error', () => { }); rx.on('error', () => { });
   const gone = new Promise(r => { proc.once('exit', r); proc.once('error', r) });
   const close = async () => { proc.kill(); await Promise.race([gone, new Promise(r => setTimeout(r, 5000))]); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { } };
@@ -38,12 +38,23 @@ async function start(exe, w, h, extra, listen) {
   } catch (e) { await close(); throw e }
   return { send, capture, errors, close };
 }
-export async function open(url, w, h) {
+// is there a graphics card to try? Linux shows one as a device file; Windows and macOS are asked through the browser itself
+const cardLikely = () => { if (process.platform !== 'linux') return true; try { return fs.readdirSync('/dev/dri').some(f => /^renderD/.test(f)) } catch { return fs.existsSync('/dev/nvidia0') } };
+export const software = name => !name || /swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(name);
+const NAME = "(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),x=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)):''}catch(e){return ''}})()";
+// card: 'auto' (render.mjs) uses the graphics card where there is one and the processor where there is none, and says which.
+// FILM_GPU=1 asks for the card, FILM_GPU=0 for the processor (the same picture byte for byte on every computer).
+export async function open(url, w, h, { card = null } = {}) {
   // no working browser: play 2D pages with @napi-rs/canvas instead (FILM_ENGINE=canvas forces it)
   const exe = env.FILM_ENGINE === 'canvas' ? null : findBrowser();
   if (!exe) { const { openCanvas, canvasLib, INSTALL } = await import('./canvas.mjs'); if (canvasLib() || env.FILM_ENGINE === 'canvas') return openCanvas(url, w, h); throw Error('No browser found. ' + HELP + '. Or, for films drawn with kit.js, run: ' + INSTALL) }
   // inside a container or another program's sandbox the browser cannot start its own; it only opens the local film page
-  const st = await start(exe, w, h, []).catch(() => start(exe, w, h, ['--no-sandbox'])).catch(async e => { const { openCanvas, canvasLib } = await import('./canvas.mjs'); if (canvasLib()) return { canvas: await openCanvas(url, w, h) }; throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
+  const asked = env.FILM_GPU === '1' ? true : env.FILM_GPU === '0' || card !== 'auto' ? false : null, up = on => start(exe, w, h, [], undefined, on).catch(() => start(exe, w, h, ['--no-sandbox'], undefined, on));
+  let drawn = asked === false ? 'Drawn on the processor' + (env.FILM_GPU === '0' ? ', as FILM_GPU=0 asks' : '') : 'No graphics card was found on this computer: drawn on the processor, the same picture but slower';
+  const first = async () => { if (asked === false || (asked === null && !cardLikely())) return up(false);
+    const s = await up(true).catch(e => { if (asked) throw e; return null }), name = s && (await s.send('Runtime.evaluate', { expression: NAME, returnByValue: true }).catch(() => null))?.result?.value;
+    if (s && !software(name)) { drawn = 'Drawn on the graphics card: ' + name; return s } if (asked && s) { drawn = `FILM_GPU=1 asks for the graphics card, but the browser draws with ${name || 'none'}: no card was used`; return s } if (s) await s.close(); return up(false) };
+  const st = await first().catch(async e => { const { openCanvas, canvasLib } = await import('./canvas.mjs'); if (canvasLib()) return { canvas: await openCanvas(url, w, h) }; throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
   if (st.canvas) return st.canvas; const { send, capture, errors, close } = st;
   const run = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value };
   await send('Page.enable'); await send('Runtime.enable');
@@ -53,7 +64,8 @@ export async function open(url, w, h) {
   await run('Promise.all([document.fonts.ready, window.film.ready]).then(()=>1)');
   // wait until the drawing has reached the screen, otherwise the shot can be the frame before
   await run('window.paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1)))),1');
-  return { run, errors, close, shot: async () => Buffer.from((await capture({ format: 'jpeg', quality: 95 })).data, 'base64') };
+  // shot: a small JPEG for sheets and looks; frame: every pixel as drawn, for the film itself (a JPEG first was one encode too many)
+  return { run, errors, close, drawn, shot: async () => Buffer.from((await capture({ format: 'jpeg', quality: 95 })).data, 'base64'), frame: async () => Buffer.from((await capture({ format: 'png', optimizeForSpeed: true })).data, 'base64') };
 }
 // any web page (not a film page): init scripts run before the page's own, busy() counts requests still loading,
 // shot(clip) takes a PNG of part of the page. Used by framestudy.mjs capture.

@@ -3,7 +3,7 @@
 // the other (guides/master.md). Found on the Odyssey and Dune long forms (2026-12-17): stretching the Short's camera to long lines gave
 // cadence judder and dead scenes, stream-copy joins gave timestamp gaps, a spliced voice and stems levelled one by one gave squashed,
 // distorted sound, and every fault was waived film by film. This check measures the delivered file and reads no waiver.
-//   node scripts/master.mjs check film.mp4 [--cut short|long] [--fps 30]   exit 2 on any fault, with the time of each
+//   node scripts/master.mjs check film.mp4 [--cut short|long] [--fps 30] [--hold 2]   exit 2 on any fault, with the time of each
 //   node scripts/master.mjs spec        the spec, in plain words
 //   node scripts/master.mjs test        self-test on made files
 // The spec: 30 fps constant, one timebase, 48 kHz sound. Each cut has its own voice take (made whole, never spliced) and its own
@@ -15,8 +15,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { RATES } from './rates.mjs'; import { drawings } from './framestream.mjs';
 
-export const SPEC = { rates: [24, 25, 30, 60], rate: 48000, lufs: [-15, -13], tp: -1.0, lra: 3, flash: 0.4, dead: { short: 2.5, long: 4 }, stutter: 0.005 };
+export const SPEC = { rates: RATES, rate: 48000, lufs: [-15, -13], tp: -1.0, lra: 3, flash: 0.4, dead: { short: 2.5, long: 4 }, stutter: 0.005 };
 const run = (c, a) => spawnSync(c, a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 
 // per-frame change (YDIF: mean absolute difference from the frame before, on a small copy) and the frame times
@@ -28,7 +29,10 @@ export function frameChange(file) {
 }
 
 // the picture faults, from the change series alone (pure, so the self-test can feed it)
-export function pictureFaults(T, Y, cut = 'long', fps = 30) {
+// hold: a style drawn on twos or threes (rates.mjs): its own step is not judder, a drawing held longer than that is
+export function pictureFaults(T, Y, cut = 'long', fps = 30, hold = 1) {
+  if (hold > 1) { const D = drawings(hold), k = Y.map((y, i) => D.keep(i, y)), n0 = Y.length; T = T.filter((_, i) => k[i]); Y = Y.filter((_, i) => k[i]); fps = Math.max(4, Math.round(fps * Y.length / n0)) }
+  const span = (i, j) => hold > 1 ? (T[Math.min(j, T.length - 1)] || 0) - (T[Math.min(i, T.length - 1)] || 0) : (j - i) / fps;
   const bad = [], n = Y.length, med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] || 0 };
   // cuts: a frame whose change towers over the frames on BOTH sides of it (skipping its next-door frames, which a two-frame flash
   // shares). A fast move, a whip, a fade or an end card raises its neighbours too, so it is not a cut; a flash inside a fast shot
@@ -40,7 +44,7 @@ export function pictureFaults(T, Y, cut = 'long', fps = 30) {
   const again = i => Y.slice(Math.max(1, i - 12), i + 13).filter((y, j) => j !== i - Math.max(1, i - 12) && Math.abs(y - Y[i]) <= Math.max(0.15, 0.08 * Y[i])).length >= 2;
   const cuts = []; for (let i = 1; i < n; i++) { const m = around(i); if (Y[i] > 4 * m && Y[i] - m > 5 && !again(i)) cuts.push(i) }
   // a flash cut: a shot shorter than 0.4 s between two cuts
-  for (let k = 1; k < cuts.length; k++) { const d = (cuts[k] - cuts[k - 1]) / fps; if (d < SPEC.flash) bad.push(`a flash cut at ${T[cuts[k - 1]].toFixed(2)} s: a shot of ${(d * fps).toFixed(0)} frames (${d.toFixed(2)} s), too short to read`) }
+  for (let k = 1; k < cuts.length; k++) { const d = span(cuts[k - 1], cuts[k]); if (d < SPEC.flash) bad.push(`a flash cut at ${T[cuts[k - 1]].toFixed(2)} s: a shot of ${(d * fps).toFixed(0)} frames (${d.toFixed(2)} s), too short to read`) }
   // stutter and cadence: inside a moving stretch, a frame that barely changes (a held or repeated frame, or a layer stepping on 3s)
   const isCut = new Set(cuts); let st = 0; const stAt = [];
   for (let i = 4; i < n - 4; i++) { if (isCut.has(i) || isCut.has(i + 1)) continue;
@@ -53,7 +57,7 @@ export function pictureFaults(T, Y, cut = 'long', fps = 30) {
     // calm shots too (O4: judder under captions at 21 to 24.5 s, steps of 0.35): a window counts when something moves in it; a phase
     // is a step when it is well above the others by ratio AND by amount, so a natural ripple (0.65 against 0.70) is not one
     const w = Y.slice(a0, a0 + fps); if (Math.max(...w) < 0.15) continue; win++;
-    let hit = 0; for (const p of [2, 3, 4]) { const ph = Array.from({ length: p }, (_, q) => med(w.filter((_, i) => i % p === q))), hi = Math.max(...ph), lo = Math.min(...ph); if (hi > 1.45 * lo && hi - lo > 0.15) hit = p }
+    let hit = 0; for (const p of fps >= 48 ? [2, 3, 4, 5] : [2, 3, 4]) { const ph = Array.from({ length: p }, (_, q) => med(w.filter((_, i) => i % p === q))), hi = Math.max(...ph), lo = Math.min(...ph); if (hi > 1.45 * lo && hi - lo > 0.15) { hit = p === hold ? 0 : p; if (p === hold) break } }
     if (hit) { cad++; if (cadAt.length < 6) cadAt.push(`${T[a0].toFixed(1)} s (every ${hit}${hit === 2 ? 'nd' : hit === 3 ? 'rd' : 'th'} frame)`) } }
   if (cad > Math.max(1, 0.02 * win)) bad.push(`${cad} seconds of cadence judder (a layer steps instead of moving every frame), at ${cadAt.join(', ')}`);
   if (st > Math.max(2, SPEC.stutter * n)) bad.push(`${st} stuttering frames (a frame that does not move inside a moving shot: held, repeated or a layer stepping), first at ${stAt.join(', ')} s`);
@@ -62,7 +66,7 @@ export function pictureFaults(T, Y, cut = 'long', fps = 30) {
   const lim = SPEC.dead[cut] || SPEC.dead.long, same = (x, y) => Math.abs(x - y) <= Math.max(0.15, 0.03 * y);
   const still = i => !isCut.has(i) && (Y[i] < 0.05 || (Y.slice(Math.max(1, i - 4), i).some(y => y < 0.05) && [2, 4].some(k => i - k >= 1 && same(Y[i], Y[i - k]))));
   let a = 1, worst = [0, 1];
-  for (let i = 1; i <= n; i++) { if (i < n && still(i)) continue; const d = (i - a) / fps; if (d > worst[0]) worst = [d, a]; a = i + 1 }
+  for (let i = 1; i <= n; i++) { if (i < n && still(i)) continue; const d = span(a, i); if (d > worst[0]) worst = [d, a]; a = i + 1 }
   if (worst[0] > lim) bad.push(`a dead stretch of ${worst[0].toFixed(1)} s at ${(T[worst[1]] || 0).toFixed(1)} s: nothing moves (the limit for a ${cut} is ${lim} s)`);
   return { bad, cuts: cuts.length, stutter: st, cadence: cad, dead: +worst[0].toFixed(2) };
 }
@@ -99,7 +103,7 @@ export function check(file, o = {}) {
     L.push(`Sound: ${au.sample_rate} Hz, ${au.channels} ch, ${ad.toFixed(2)} s, ${ag} gaps, ${I} LUFS, range ${LRA} LU, peak ${TP} dB`);
   }
   // 3. the picture's own faults: flash cuts, stutter and cadence, dead stretches
-  const { T, Y } = frameChange(file), pf = pictureFaults(T, Y, cut, fps); bad.push(...pf.bad);
+  const { T, Y } = frameChange(file), pf = pictureFaults(T, Y, cut, fps, Math.max(1, Math.round(+o.hold || 1))); bad.push(...pf.bad);
   L.push(`Motion (${cut}): ${pf.cuts} cuts, ${pf.stutter} stuttering frames, ${pf.cadence} seconds of cadence judder, longest still stretch ${pf.dead} s`);
   return { bad, L };
 }
@@ -112,6 +116,7 @@ function selfTest() {
   const moving = n => Array.from({ length: n }, () => 2 + Math.random());
   { const Y = moving(300); Y[100] = 40; Y[200] = 40; const r = pictureFaults(T(300), Y, 'short'); ok(!r.bad.length && r.cuts === 2, 'a clean moving film with two cuts passes: ' + r.bad.join('; ')); }
   { const Y = moving(300); Y[100] = 40; Y[106] = 40; const r = pictureFaults(T(300), Y, 'short'); ok(r.bad.some(b => /flash cut/.test(b)), 'a 6-frame shot is a flash cut'); }
+  { const Y = moving(300).map((y, i) => i % 2 ? 0.01 : 2 * y), f = (Z, h) => pictureFaults(T(300), Z, 'long', 24, h).bad; ok(!f(Y, 2).length, 'a style drawn on twos (12 a second in a 24 file) passes: ' + f(Y, 2).join('; ')); ok(f(Y, 1).length, 'the same steps in a film that says nothing of the kind do not pass'); const Z = [...Y]; for (let i = 100; i < 240; i++) Z[i] = 0.01; ok(f(Z, 2).some(b => /dead stretch/.test(b)), 'a drawing on twos that then hangs for 5 s fails: ' + f(Z, 2).join('; ')); const S = moving(300).map((y, i) => i % 2 ? y * .5 : y * 1.4); ok(!f(S, 2).length, 'a stepped drawing under a smooth camera passes: ' + f(S, 2).join('; ')) }
   { const Y = moving(300); for (let i = 10; i < 290; i += 3) Y[i] = 0.05; const r = pictureFaults(T(300), Y, 'long'); ok(r.bad.some(b => /stuttering/.test(b)), 'a layer stepping on 3s is stutter'); }
   { const Y = moving(300).map((y, i) => i % 3 ? y * 0.5 : y * 1.6); const r = pictureFaults(T(300), Y, 'long'); ok(r.bad.some(b => /cadence judder/.test(b)), 'a layer stepping on 3s inside moving shots is cadence judder'); }
   { const Y = moving(400); for (let i = 50; i < 200; i++) Y[i] = 0.01; const r = pictureFaults(T(400), Y, 'short'); ok(r.bad.some(b => /dead stretch of 5\.0/.test(b)), 'five still seconds are a dead stretch in a Short'); }

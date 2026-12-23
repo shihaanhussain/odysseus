@@ -14,7 +14,7 @@
 //     whooshes 12 under, impacts 8 under, one joke hit 3 under. Levels from kurbaitaev/ghost-editor (MIT).
 // Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
+import fs from 'node:fs'; import { sound } from './framestream.mjs';
 
 const argv = process.argv.slice(2);
 const file = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--words' && argv[argv.indexOf(a) - 1] !== '--for' && argv[argv.indexOf(a) - 1] !== '--json');
@@ -42,13 +42,26 @@ const I = num(/I:\s+(-?[\d.]+) LUFS/), LRA = num(/LRA:\s+(-?[\d.]+) LU/), TP = n
 const mom = [];
 for (const m of log.matchAll(/t:\s*([\d.]+)\s+TARGET:[^M]*M:\s*(-?[\d.]+|-inf)/g)) mom.push([+m[1], m[2] === '-inf' ? -120 : +m[2]]);
 
-// 2. raw samples (mono, 8 kHz is enough for level, silence and hits) for silence, clipping and onsets
-const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout;
-const S = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.length / 4)), SR = 8000, dur = S.length / SR;
-const full = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vn', '-af', 'aresample=async=1:first_pts=0', '-f', 's16le', '-'], { maxBuffer: 1 << 30 }).stdout;
-let clipped = 0; for (let i = 0; i + 1 < full.length; i += 2) { const v = full.readInt16LE(i); if (v >= 32766 || v <= -32767) clipped++; }
-const hop = 400;   // 50 ms
-const env = []; for (let i = 0; i + hop <= S.length; i += hop) { let s = 0; for (let k = 0; k < hop; k++) s += S[i + k] * S[i + k]; env.push(10 * Math.log10(s / hop + 1e-12)); }
+// the word times, wanted before the samples go by
+let words = null; const wf = opt('words') || (fs.existsSync(file + '.transcript.json') ? file + '.transcript.json' : null);
+// word times: transcript.mjs JSON ({words:[{start,end}]}), whisper-style [{start,end}], or a words.js (window.WORDS=[{w,s,e}])
+if (wf) { try { const t = fs.readFileSync(wf, 'utf8'); const j = JSON.parse(t.slice(t.search(/[[{]/)).replace(/;s*$/, '')); words = (j.words || j.WORDS || j).map(w => [+(w.start ?? w.s), +(w.end ?? w.e)]).filter(([a, b]) => isFinite(a) && isFinite(b)); } catch { words = null; } }
+// 2. samples (mono, 8 kHz is enough for level, silence and hits) for silence, clipping and onsets, read in blocks to the last one
+const SR = 8000, hop = 400, env = [];   // 50 ms
+// level in 25 ms steps straight from the samples: a word's loudest part, a gap's quietest middle. Each stretch is measured as it goes by
+const STEP = Math.floor(0.025 * SR), stretches = [];
+for (const [i, [a, b]] of (words || []).entries()) { stretches.push({ a, b, word: true }); if (i) { const g0 = words[i - 1][1] + 0.06, g1 = a - 0.06; if (g1 - g0 >= 0.1) stretches.push({ a: g0, b: g1 }); } }
+for (const s of stretches) { s.steps = 0; for (let t = s.a; t + 0.025 <= s.b; t += 0.025) s.steps++; s.k = 0; s.e = 0; s.n = 0; } stretches.sort((x, y) => x.a - y.a);
+let total = 0, acc = 0, open = [], nx = 0;
+for await (const [n0, x] of sound(file, { rate: SR, af: 'aresample=async=1:first_pts=0' })) {
+  for (let i = 0; i < x.length; i++) { acc += x[i] * x[i]; if ((n0 + i + 1) % hop === 0) { env.push(10 * Math.log10(acc / hop + 1e-12)); acc = 0; } }
+  while (nx < stretches.length && stretches[nx].a * SR < n0 + x.length) open.push(stretches[nx++]);
+  for (const s of open) while (s.k < s.steps) {
+    let i = Math.floor((s.a + s.k * 0.025) * SR) + s.n; for (; s.n < STEP && i < n0 + x.length; s.n++, i++) { const v = i >= n0 ? x[i - n0] : 0; s.e += v * v; } if (s.n < STEP) break;
+    const lv = 10 * Math.log10(s.e / STEP + 1e-12); s.best = s.best === undefined ? lv : s.word ? Math.max(s.best, lv) : Math.min(s.best, lv); s.k++; s.n = 0; s.e = 0; }
+  open = open.filter(s => s.k < s.steps); total = n0 + x.length;
+}
+const dur = total / SR; let clipped = 0; for await (const [, x] of sound(file, { rate: 0, channels: 0, af: 'aresample=async=1:first_pts=0,aformat=sample_fmts=s16' })) for (const v of x) if (v >= 32766 / 32768 || v <= -32767 / 32768) clipped++;
 let run = 0, worstSilence = 0, silenceAt = 0;
 env.forEach((v, i) => { if (v < -60) { run++; if (run > worstSilence) { worstSilence = run; silenceAt = (i - run + 1) * hop / SR; } } else run = 0; });
 worstSilence *= hop / SR;
@@ -57,9 +70,6 @@ const hits = []; for (let i = 3; i < env.length; i++) { const before = Math.max(
 const hitsPer10 = hits.length / dur * 10;
 
 // 3. the bed against the voice: momentary loudness inside words versus inside the gaps between words
-let words = null; const wf = opt('words') || (fs.existsSync(file + '.transcript.json') ? file + '.transcript.json' : null);
-// word times: transcript.mjs JSON ({words:[{start,end}]}), whisper-style [{start,end}], or a words.js (window.WORDS=[{w,s,e}])
-if (wf) { try { const t = fs.readFileSync(wf, 'utf8'); const j = JSON.parse(t.slice(t.search(/[[{]/)).replace(/;s*$/, '')); words = (j.words || j.WORDS || j).map(w => [+(w.start ?? w.s), +(w.end ?? w.e)]).filter(([a, b]) => isFinite(a) && isFinite(b)); } catch { words = null; } }
 const voiced = argv.includes('--no-voice') ? false : argv.includes('--voice') || !!(words && words.length);
 const res = [];
 const add = (name, ok, val, want) => res.push({ name, ok, val, want });
@@ -72,11 +82,7 @@ const at = t => { let lo = 0, hi = mom.length - 1; while (lo < hi) { const m = (
 if (voiced) {
   if (!words || words.length < 5) add('bed under the voice dB', false, null, 'needs word times: run transcript.mjs film.mp4 script.txt first, or pass --words');
   else {
-    // level in 25 ms steps straight from the samples: a word's loudest part against the quietest middle of each gap
-    const lv = (t0, t1) => { const out = []; for (let t = t0; t + 0.025 <= t1; t += 0.025) { const i0 = Math.floor(t * SR), n = Math.floor(0.025 * SR); let e = 0; for (let k = 0; k < n; k++) e += (S[i0 + k] || 0) ** 2; out.push(10 * Math.log10(e / n + 1e-12)); } return out; };
-    const inWord = [], inGap = [];
-    words.forEach(([a, b]) => { const l = lv(a, b); if (l.length) inWord.push(Math.max(...l)); });
-    for (let i = 1; i < words.length; i++) { const g0 = words[i - 1][1] + 0.06, g1 = words[i][0] - 0.06; if (g1 - g0 >= 0.1) { const l = lv(g0, g1); if (l.length) inGap.push(Math.min(...l)); } }
+    const inWord = stretches.filter(s => s.word && s.best !== undefined).map(s => s.best), inGap = stretches.filter(s => !s.word && s.best !== undefined).map(s => s.best);
     const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
     if (inGap.length < 3) add('bed under the voice dB', true, null, 'too few gaps between words to measure (the bed is never alone)');
     else { const d = med(inWord) - med(inGap); add('bed under the voice dB', d >= 12 && d <= 26, +d.toFixed(1), '12 to 26 (blended: heard, never fighting the words)'); }

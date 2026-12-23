@@ -1,17 +1,23 @@
 // node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still 3.5,8] [--parts <folder> [--chunk 5]]
 // --blur 8 [--shutter 180]: real motion blur. Each frame is drawn 8 times across the time the shutter is open (180 = half a frame, as a film camera)
 //   and the drawings are averaged, so fast moves smear the way a camera sees them. It costs 8 drawings a frame (estimate.mjs --blur 8 says how long).
-// --parts renders in pieces of --chunk seconds and skips pieces already made: a restart (watch.mjs) carries on where it stopped;
+// --subs captions.ass: the captions burned in as the frames are encoded, so the picture is encoded once, not once more for the captions
+// --parts renders in pieces of --chunk seconds and skips pieces already made: a restart (watch.mjs) carries on where it stopped. A film of
+//   a minute or more does this by itself (in picture.mp4.parts, gone when the film is whole; --parts no turns it off);
+//   the pieces are joined and the join is measured: every frame there, every frame time even.
+//   --ranges 0-48,96-120: only these frames (from, up to), as pieces in --parts, not joined (assemble.mjs, around clips)
 //   pieces made before the page or the settings changed are moved to old-<stamp>/ and made again
 import './oops.js'; // plain-English errors
-import { spawn } from 'child_process'; import fs from 'fs'; import { open, sizes, args, fileUrl } from './browser.mjs';
+import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { open, sizes, args, fileUrl } from './browser.mjs'; import { encode as settings, COLOUR } from './rates.mjs'; import { joinPieces } from './lossless.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._;
 if (!page || !out) { console.error('node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still seconds,seconds]'); process.exit(1) }
 const fps = +(a.fps || 24), hold = +(a.hold || 1), blur = Math.round(+(a.blur || 1)), shutter = +(a.shutter || 180), [w, h] = sizes[a.shape || '16:9'] || a.shape.split('x').map(Number);
 if (!(blur >= 1 && blur <= 64)) { console.error('--blur is how many drawings make one frame: a whole number from 2 to 64 (8 is usual).'); process.exit(1) }
 if (!(shutter > 0 && shutter <= 360)) { console.error('--shutter is how long the shutter is open, in degrees of one frame: more than 0, at most 360 (180 is usual).'); process.exit(1) }
 if (blur > 1 && hold > 1) { console.error('--blur with --hold: a drawing held for several frames has no motion to blur. Use one or the other.'); process.exit(1) }
-const b = await open(fileUrl(page), w, h);
+if (a.subs && !fs.existsSync(a.subs)) { console.error('No captions file at ' + a.subs); process.exit(1) }
+if (a.ranges && !a.parts) { console.error('--ranges needs --parts <folder> to put the pieces in'); process.exit(1) }
+const b = await open(fileUrl(page), w, h, { card: 'auto' }); console.log(b.drawn + '.');
 try {
   if (a.still) { // one or many: --still 1,4.5,9 joins them in one sheet
     const ts = a.still.split(','), cols = Math.min(3, ts.length), ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', ts.length > 1 ? `scale=640:-2,tile=${cols}x${Math.ceil(ts.length / cols)}` : 'null', '-frames:v', '1', '-q:v', '3', out], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -20,41 +26,48 @@ try {
   }
   else {
     const secs = await b.run('film.seconds'), n = Math.round(secs * fps), smooth = await b.run('!!film.smooth');
-    const encode = async (from, to, file) => { // frames [from, to) into one mp4
+    const subs = a.subs ? path.resolve(a.subs) : null, auto = !a.parts && !a.still && secs >= 60; if (auto) a.parts = out + '.parts'; if (a.parts === 'no') a.parts = null;
+    const encode = async (from, to, file) => { // frames [from, to) into one mp4, straight from the drawn pixels: the only lossy encode the picture gets
       // with --blur N the pipe carries N drawings a frame; tmix averages each run of N and select keeps the one that closes it
-      const avg = blur > 1 ? ['-vf', `tmix=frames=${blur},select='eq(mod(n\,${blur})\,${blur - 1})',setpts=N/${fps}/TB`, '-r', String(fps)] : [];
-      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps * blur), '-i', '-', ...avg, '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-f', 'mp4', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+      const vf = [...(blur > 1 ? [`tmix=frames=${blur},select='eq(mod(n\,${blur})\,${blur - 1})',setpts=N/${fps}/TB`] : []), COLOUR, ...(subs ? [`setpts=PTS+${from}/${fps}/TB`, 'subtitles=' + path.basename(subs), `setpts=PTS-${from}/${fps}/TB`] : [])].join(',');
+      // run in the captions' own folder, so no folder name has to be spelled inside the filter
+      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps * blur), '-i', '-', '-vf', vf, ...settings(fps), '-f', 'mp4', path.resolve(file)], { stdio: ['pipe', 'inherit', 'inherit'], cwd: subs ? path.dirname(subs) : undefined });
       let last = -1, buf;
       for (let f = from; f < to; f++) {
         // film.smooth: the camera may move every frame while drawings are held (the page handles it)
         const g = hold > 1 && !smooth ? Math.floor(f / hold) * hold : f;
         if (blur > 1) for (let k = 0; k < blur; k++) { // the shutter opens at the frame's time and stays open shutter/360 of a frame
-          await b.run(`Promise.resolve(film.draw(${(f + k / blur * shutter / 360) / fps})).then(paint)`); buf = await b.shot();
+          await b.run(`Promise.resolve(film.draw(${(f + k / blur * shutter / 360) / fps})).then(paint)`); buf = await b.frame();
           if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
-        else { if (g !== last) { await b.run(`Promise.resolve(film.draw(${g / fps})).then(paint)`); buf = await b.shot(); last = g }
+        else { if (g !== last) { await b.run(`Promise.resolve(film.draw(${g / fps})).then(paint)`); buf = await b.frame(); last = g }
         if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
         if (f % (fps * 5) === 0) console.log(`${(f / fps).toFixed(0)} of ${secs} s`);
       }
       ff.stdin.end(); const code = await new Promise(r => ff.once('exit', r)); if (code) throw Error('ffmpeg failed');
     };
     if (a.parts) { // --parts <folder>: render in pieces and skip the ones already made, so a restart carries on where it stopped
-      fs.mkdirSync(a.parts, { recursive: true }); const per = Math.round(+(a.chunk || 5) * fps), list = [];
+      fs.mkdirSync(a.parts, { recursive: true }); const per = Math.max(1, Math.round(+(a.chunk || (auto ? 10 : 5)) * fps)), list = [];
       // pieces made from an older page or other settings are moved aside, never stitched into the new film (idea from cinecode's capture.mjs)
       // shortcut: hashes the page and the .js/.css/.json beside it, not pictures or fonts; delete the parts folder after swapping those
-      const { createHash } = await import('crypto'), dir = page.replace(/[^\\/]+$/, '') || './', hash = createHash('sha1');
-      for (const f of [page, ...fs.readdirSync(dir).filter(f => /\.(js|css|json)$/i.test(f) && !/\.(build|estimate)\.json$|^project\.json$/i.test(f) && fs.statSync(dir + f).isFile()).sort().map(f => dir + f)]) hash.update(fs.readFileSync(f));
-      hash.update(JSON.stringify([fps, hold, blur, shutter, w, h, per])); const stamp = hash.digest('hex').slice(0, 12), sf = `${a.parts}/stamp.txt`;
-      const old = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8').trim() : null, made = fs.readdirSync(a.parts).filter(f => /^part_\d+\.mp4$/.test(f));
+      // the page, the code beside it, the pictures and fonts it names, the captions and the settings; not this project's own logs, which change every run
+      const { createHash } = await import('crypto'), dir = path.dirname(page), hash = createHash('sha1'), text = fs.readFileSync(page, 'utf8'), OURS = /\.(build|estimate|captime|planned|heard|transcript)\.json$|^(project|times|mix|master|rate|words|shots|film-shots|rights)\.json$/i;
+      const files = fs.readdirSync(dir).filter(f => (/\.(js|css|json)$/i.test(f) && !OURS.test(f) || /\.(png|jpe?g|webp|gif|svg|avif|woff2?|ttf|otf|glb|hdr)$/i.test(f) && text.includes(f)) && fs.statSync(path.join(dir, f)).isFile()).sort();
+      for (const f of [page, ...files.map(f => path.join(dir, f)), ...(subs ? [subs] : [])]) hash.update(fs.readFileSync(f));
+      hash.update(JSON.stringify([fps, hold, blur, shutter, w, h, b.drawn, 2])); const stamp = hash.digest('hex').slice(0, 12), sf = `${a.parts}/stamp.txt`;
+      const old = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8').trim() : null, made = fs.readdirSync(a.parts).filter(f => /^part_[\d_]+\.mp4$/.test(f));
       if (made.length && old !== stamp) { const aside = `${a.parts}/old-${old || 'unknown'}-${Date.now()}`; fs.mkdirSync(aside); for (const f of made) fs.renameSync(`${a.parts}/${f}`, `${aside}/${f}`); console.log(`the page or the settings changed since ${made.length} pieces were made: moved them to ${aside}, rendering again`) }
       fs.writeFileSync(sf, stamp);
-      for (let i = 0, f = 0; f < n; i++, f += per) {
-        const p = `${a.parts}/part_${String(i).padStart(4, '0')}.mp4`; list.push(p);
-        if (fs.existsSync(p) && fs.statSync(p).size > 0) continue;
-        await encode(f, Math.min(n, f + per), p + '.tmp'); fs.renameSync(p + '.tmp', p); // a half-written piece never counts as done
+      const spans = a.ranges ? String(a.ranges).split(',').map(r => r.split('-').map(Number)) : Array.from({ length: Math.ceil(n / per) }, (_, i) => [i * per, Math.min(n, (i + 1) * per)]);
+      for (const [f, to] of spans) if (!(Number.isInteger(f) && to > f && to <= n)) throw Error(`--ranges ${f}-${to} is not inside the film's ${n} frames`);
+      let kept = 0; for (const [f, to] of spans) {
+        const p = `${a.parts}/part_${String(f).padStart(7, '0')}_${String(to).padStart(7, '0')}.mp4`; list.push(p);
+        if (fs.existsSync(p) && fs.statSync(p).size > 0) { kept++; continue }
+        await encode(f, to, p + '.tmp'); fs.renameSync(p + '.tmp', p); // a half-written piece never counts as done
       }
-      fs.writeFileSync(`${a.parts}/list.txt`, list.map(p => `file '${fs.realpathSync(p).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-      const cat = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${a.parts}/list.txt`, '-c', 'copy', out], { stdio: 'inherit' });
-      if (await new Promise(r => cat.once('exit', r))) throw Error('ffmpeg could not join the pieces');
+      if (kept) console.log(`${kept} of ${list.length} pieces were already made and were kept`);
+      if (a.ranges) { console.log(`${list.length} pieces in ${a.parts}`); if (b.errors.length) throw Error('page errors: ' + b.errors.slice(0, 3).join(' | ')); await b.close(); process.exit(0) }
+      const s = joinPieces(list, out); console.log(`${list.length} pieces joined: ${s.frames} frames, every frame time even, no seam`);
+      if (auto) fs.rmSync(a.parts, { recursive: true, force: true });
     } else await encode(0, n, out);
     console.log('wrote', out, secs + ' s');
     // the build record: what this file was rendered from, so provenance.mjs check can refuse a hand-patched or stale export

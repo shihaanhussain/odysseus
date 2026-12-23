@@ -46,6 +46,11 @@ node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
 Since 3.45.0 the scanner also flags JITTER (the frame rocks back and forth for 4 frames or more), DUP (one frame repeated inside motion: a dropped or doubled frame) and LAZY (a shot held over 2.5 s with nothing moving). Each is a place to look; the watchdog's verdict needs each named as meant, or the cut goes back.
 
 ### 1b. Too small to see: measure it (motioncheck.mjs, every cut and the final)
+Light mode, long form, `assemble.mjs` and the watchdog run this section's checks by themselves, on every frame of a film of any length. By hand, all at once:
+```sh
+node scripts/steady.mjs film.mp4 --folder <project>     # exit 2 = a fault, 1 = a check could not run (not a pass)
+```
+A style drawn 12 times a second is known from the `rate.json` that `film.mjs` writes beside the film. Its step is not a fault; a drawing stuck longer than its step is. Planned moments go in the project's `planned.json`, each with its reason.
 A one-frame fault does not show on a sheet, a strip or a few spot frames, and a full-frame flash check misses a fault that changes only part of the picture. So numbers decide, never the eye alone:
 ```sh
 node scripts/motioncheck.mjs film.mp4 --planned film.planned.json     # exit 2 = an unplanned fault

@@ -19,6 +19,7 @@ import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked be
 import { pictures, CLIP, PIC } from './shotplan.mjs';
 import { wordSrt } from './wordtimes.mjs';
 import { build, check as underCheck, UNDER } from './mixplan.mjs';
+import { encode, COLOUR } from './rates.mjs'; import { joinPieces } from './lossless.mjs'; import { voiceOf } from './steady.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), node = process.execPath, read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const run = (cmd, list) => { const r = spawnSync(cmd, list, { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.error || r.status) throw Error(`${path.basename(list[0] || cmd)} failed: ${(r.stderr || r.error?.message || r.stdout || '').trim().split('\n').slice(-4).join('\n')}`); return r.stdout };
@@ -27,40 +28,48 @@ const probe = (f, s, e) => run('ffprobe', ['-v', 'error', '-select_streams', s, 
 
 // a clip must be readable and as long as its shot: said before the mix and the render, not after them
 const clipsFit = (plan, shots) => { for (const s of shots.filter(s => CLIP.test(s.file))) { const n = +spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', s.file], { encoding: 'utf8' }).stdout, need = s.frames / plan.fps; if (!n) throw Error(`The clip for shot ${s.id} cannot be read: ${s.file}`); if (n < need - .5 / plan.fps) throw Error(`The clip for shot ${s.id} is ${n.toFixed(2)} s and its line needs ${need.toFixed(2)} s: make it longer or cut the line's shot in two. A clip is never slowed to fit`) } };
-// the picture: stills drawn in the style by film.html, clips cut to their shot's exact number of frames, joined once
-export function picture(dir, plan, shots, slug, shape) {
-  const l = look(slug), pic = path.join(dir, 'picture.mp4'), [w, h] = sizes[shape], stills = shots.filter(s => PIC.test(s.file)), clips = shots.filter(s => CLIP.test(s.file));
+// the picture, captions and all, encoded once: stills drawn in the style by film.html, clips cut to their shot's exact number of frames.
+// With clips, the drawn shots and the clips are pieces made with the same settings (rates.mjs), joined without another encode and measured.
+export function picture(dir, plan, shots, slug, shape, ass = null) {
+  const l = look(slug), pic = path.join(dir, 'picture.mp4'), [w, h] = sizes[shape], stills = shots.filter(s => PIC.test(s.file)), clips = shots.filter(s => CLIP.test(s.file)), parts = path.join(dir, 'parts');
   clipsFit(plan, shots);
-  const drawn = clips.length ? path.join(dir, 'stills.mp4') : pic;
-  if (stills.length) { // a clip's place on the drawn track holds a still nobody sees: it is replaced below
+  const render = (out, ...x) => { const o = run(node, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), out, '--fps', String(plan.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape, ...(ass ? ['--subs', ass] : []), ...x]); console.log(o.split('\n').filter(x => /^(Drawn|No graphics|FILM_GPU|.*pieces )/.test(x)).join('\n')) };
+  if (stills.length) { // a clip's place on the drawn track holds a still nobody sees: it is not drawn
     const f = path.join(dir, 'film-shots.json'); fs.writeFileSync(f, JSON.stringify({ shots: shots.map(s => ({ ...s, file: PIC.test(s.file) ? s.file : stills[0].file })) }));
-    console.log(run(node, [path.join(HERE, 'film.mjs'), slug, dir, '--seconds', String(plan.seconds), '--shots', f]).trim().split('\n')[0]); run(node, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), drawn, '--fps', String(plan.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape]) }
-  if (!clips.length) return pic;
-  const td = fs.mkdtempSync(path.join(dir, 'cut-')), enc = ['-an', '-r', String(plan.fps), '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-video_track_timescale', '90000'];
-  try { const list = shots.map((s, i) => { const o = path.join(td, String(i).padStart(4, '0') + '.mp4'), clip = CLIP.test(s.file);
-      run('ffmpeg', ['-v', 'error', '-y', ...(clip ? ['-i', s.file] : ['-ss', String((s.start / plan.fps - .25 / plan.fps > 0 ? s.start / plan.fps - .25 / plan.fps : 0).toFixed(5)), '-i', drawn]), '-vf', `${clip ? `fps=${plan.fps},tpad=stop_mode=clone:stop=1,` : ''}scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1`, '-frames:v', String(s.frames), ...enc, o]); const n = +probe(o, 'v:0', 'nb_read_packets'); if (n !== s.frames) throw Error(`Shot ${s.id} came out at ${n} frames, not ${s.frames}`); return `file '${path.basename(o)}'` });
-    fs.writeFileSync(path.join(td, 'list.txt'), list.join('\n')); run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(td, 'list.txt'), '-c', 'copy', pic]) } finally { fs.rmSync(td, { recursive: true, force: true }) }
-  return pic;
+    console.log(run(node, [path.join(HERE, 'film.mjs'), slug, dir, '--seconds', String(plan.seconds), '--shots', f]).trim().split('\n')[0]); if (!clips.length) { render(pic); return pic } render(pic, '--parts', parts, '--ranges', stills.map(s => `${s.start}-${s.start + s.frames}`).join(',')) }
+  fs.mkdirSync(parts, { recursive: true }); const pad = n => String(n).padStart(7, '0');
+  const list = shots.map(s => { const o = path.resolve(parts, `${CLIP.test(s.file) ? 'clip' : 'part'}_${pad(s.start)}_${pad(s.start + s.frames)}.mp4`); if (!CLIP.test(s.file)) return o;
+    const t0 = `${s.start}/${plan.fps}/TB`, vf = `fps=${plan.fps},tpad=stop_mode=clone:stop=1,scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},${COLOUR}${ass ? `,setpts=PTS-STARTPTS+${t0},subtitles=${path.basename(ass)},setpts=PTS-${t0}` : ''}`;
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.resolve(s.file), '-vf', vf, '-frames:v', String(s.frames), ...encode(plan.fps), o], { encoding: 'utf8', cwd: ass ? path.dirname(ass) : undefined }); if (r.error || r.status) throw Error(`The clip for shot ${s.id} could not be cut in: ${(r.stderr || r.error?.message || '').trim().split('\n').pop()}`);
+    const n = +probe(o, 'v:0', 'nb_read_packets'); if (n !== s.frames) throw Error(`Shot ${s.id} came out at ${n} frames, not ${s.frames}`); return o });
+  joinPieces(list, pic); fs.rmSync(parts, { recursive: true, force: true }); return pic;
 }
 export const captionStyle = shape => shape === '16:9' ? 'doc' : 'bold'; // wide film: sentences on a soft box, low; upright: big words in the safe area
-// the timed words burned in as captions, and captions.srt to upload; returns the file to put the sound on
-export function caption(dir, pic, words, shape, style) {
-  if (style === 'none') return pic; if (!ffmpegHas('subtitles')) throw Error('REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). To make it with no captions on purpose: --captions none');
-  const f = path.join(dir, 'words.srt'); fs.writeFileSync(f, wordSrt(words)); run(node, [path.join(HERE, 'captions.mjs'), f, path.join(dir, 'captions'), '--style', style, '--shape', shape, '--video', pic]); return path.join(dir, 'captions.mp4');
+// the timed words as captions: words.srt, captions.ass (burned in by the one encode) and captions.srt to upload. null: none asked for
+export function caption(dir, words, shape, style) {
+  if (style === 'none') return null; if (!ffmpegHas('subtitles')) throw Error('REFUSED: the captions cannot be burned in: this ffmpeg has no subtitles filter (install one built with libass). To make it with no captions on purpose: --captions none');
+  const f = path.join(dir, 'words.srt'); fs.writeFileSync(f, wordSrt(words)); run(node, [path.join(HERE, 'captions.mjs'), f, path.join(dir, 'captions'), '--style', style, '--shape', shape]); return path.resolve(dir, 'captions.ass');
 }
 export async function assemble(dir, { voice, style, shape = '16:9', still = null, captions, music = [], out = path.join(dir, 'video.mp4') }) {
   for (const f of ['shots.json', 'words.json']) if (!fs.existsSync(path.join(dir, f))) throw Error(`No ${f} in ${dir}: node scripts/shotplan.mjs plan ${dir} --voice ${voice}`);
   const plan = read(path.join(dir, 'shots.json')), W = read(path.join(dir, 'words.json')), P = pictures(plan, dir, still); if (P.why.length) throw Error(`REFUSED before the film: ${P.why.join('; ')}. The list to make is in ${path.join(dir, 'pictures.md')}`);
   clipsFit(plan, P.shots);
   const mix = await build(dir, voice, { style, music, look: look(style) }); // first: a planned sound with no file stops here, before the long render
-  const pic = picture(dir, plan, P.shots, style, shape), cap = caption(dir, pic, W.words, shape, captions || captionStyle(shape));
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); run('ffmpeg', ['-v', 'error', '-y', '-i', cap, '-i', mix.mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', '-t', plan.seconds.toFixed(3), out]); // already levelled once: no filter here
+  const ass = caption(dir, W.words, shape, captions || captionStyle(shape)); if (!ass) fs.rmSync(path.join(dir, 'captions.ass'), { force: true }); // an older film's captions are not this one's
+  const pic = picture(dir, plan, P.shots, style, shape, ass);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); run('ffmpeg', ['-v', 'error', '-y', '-i', pic, '-i', mix.mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', '-t', plan.seconds.toFixed(3), out]); // already levelled once: no filter here
   const n = +probe(out, 'v:0', 'nb_read_packets'), want = Math.round(plan.seconds * plan.fps); if (Math.abs(n - want) > 1) throw Error(`The film has ${n} frames and the plan ${want}: a cut lost or gained time`);
-  return { out, plan, mix, captions: cap === pic ? null : path.join(dir, 'captions.ass') };
+  fs.writeFileSync(path.join(dir, 'live.json'), JSON.stringify(P.shots.filter(s => CLIP.test(s.file)).map(s => [+s.from.toFixed(3), +s.to.toFixed(3)]))); // where camera footage plays: a hand-held move there is real
+  return { out, plan, mix, shots: P.shots, captions: ass };
+}
+// is it steady to its last frame: the camera's path, stutter, each part, dead stretches, the voice (steady.mjs), on the finished file
+export function steadyLines(film, dir) {
+  const lf = path.join(dir, 'live.json'), live = fs.existsSync(lf) ? read(lf).map(x => x.join('-')).join(',') : '', vo = voiceOf(dir), r = sh('steady.mjs', film, '--folder', dir, ...(vo ? ['--voice', vo] : []), ...(live ? ['--live', live] : [])), L = (r.stdout || '').split('\n'), rows = L.map(l => l.match(/^(ok|FAIL|NOT RUN): (.*)$/)).filter(Boolean).map(m => [m[1] === 'NOT RUN' ? null : m[1] === 'ok', m[2]]);
+  fs.writeFileSync(film + '.steady.txt', r.stdout || r.stderr || ''); if (rows.length) rows.at(-1)[1] += `. Every place to look at: ${film}.steady.txt`; return rows.length ? rows : [[null, 'steady.mjs did not run: ' + ((r.stderr || '').trim().split('\n').pop() || 'no reason given')]];
 }
 // what a viewer hears and reads, measured on the finished file. Each line: [ok true/false/null = could not run, what it says]
 export function judge(film, dir) {
-  const L = [], add = (r, re) => L.push([r.status === 0, ((r.stdout || '').split('\n').filter(l => re.test(l)).join('; ') || (r.stderr || r.stdout || '').trim().split('\n').pop()).trim()]), sd = path.join(dir, 'sound'), wf = path.join(dir, 'words.json'), ass = path.join(dir, 'captions.ass');
+  const L = steadyLines(film, dir), add = (r, re) => L.push([r.status === 0, ((r.stdout || '').split('\n').filter(l => re.test(l)).join('; ') || (r.stderr || r.stdout || '').trim().split('\n').pop()).trim()]), sd = path.join(dir, 'sound'), wf = path.join(dir, 'words.json'), ass = path.join(dir, 'captions.ass');
   const u = underCheck(film, dir); L.push([u.ok, u.say]);
   if (fs.existsSync(path.join(sd, 'music-bed.wav'))) { add(sh('voiceclear.mjs', '--voice', path.join(sd, 'voice-stem.wav'), '--music', path.join(sd, 'music-bed.wav'), '--lead', String(UNDER.least), '--words', wf), /^(REFUSED|Voice over)/); add(sh('soundcheck.mjs', film, '--voice', '--words', wf), /^FAIL|Loudness range/) }
   if (fs.existsSync(ass)) { const c = sh('captime.mjs', ass, film); L.push([c.status === 1 ? null : c.status === 0, (c.stdout.split('\n').filter(l => /^(REFUSED|Caption timing)/.test(l)).join('; ') || c.stderr || c.stdout).trim().split('\n')[0]]) }

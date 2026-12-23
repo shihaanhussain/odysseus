@@ -8,6 +8,8 @@
 //   --at: the flagged seconds (default: every unplanned flag of the final). --offset: source frame = final frame + offset.
 //   Learned on Ramayana Part 1 (2026-12-10): flags at 27.8 s (a pan during a dusk light change) and 71.4 s (a 0.3 px push)
 //   cost hours; both were the checker, proven only once every final frame was matched to its source frame.
+//   --skip 0.8-0.95: leave out this band of the height (burned-in captions). --hold 2: a style drawn on twos, each drawing judged once
+//   (steady.mjs reads both from the film's own folder). The film is read to its last frame, one frame at a time.
 // node scripts/pathcheck.mjs test
 // The camera's path, measured to a tenth of a pixel, for the one-frame faults no sheet shows and no size-of-change check sees:
 //   STOP   the camera stops for one frame in a move (a frame shown twice), even in a fast, busy shot
@@ -20,39 +22,35 @@
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
-import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js';
+import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js'; import { probe as facts, grayFrames, drawings, band } from './framestream.mjs';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 if (argv[0] === 'test') await selfTest();
 if (opt('source')) sourceMode();
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/pathcheck.mjs film.mp4 [--planned planned.json] [--trace]'); process.exit(1); }
-const pr = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', src], { encoding: 'utf8' });
-const [FW, FH, fr] = (pr.stdout || '1080,1920,30/1').trim().split(','), [fa, fb] = (fr || '30/1').split('/');
-const FPS = +(opt('fps') || (+fa / (+fb || 1)) || 30), from = +(opt('from') || 0);
-const pre = from ? ['-ss', String(from)] : [], len = opt('to') ? ['-t', String(+opt('to') - from)] : [];
-const MW = 240, MH = Math.max(2, Math.round(MW * +FH / +FW / 2) * 2), mp = MW * MH, K = +FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
-const r = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', ...pre, ...len, '-i', src, '-vf', `scale=${MW}:${MH}:flags=area,gblur=sigma=1.2,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
-const M = r.stdout, n = Math.floor((M ? M.length : 0) / mp); if (!n) { console.error('ffmpeg could not read', src, (r.stderr || '').toString()); process.exit(1); }
-const t = i => +(from + i / FPS).toFixed(2);
-// change and changed area per frame; a cut is a big change over a quarter of the frame or more
-const d = new Float64Array(n), area = new Float64Array(n);
-for (let i = 1; i < n; i++) { let s = 0, c = 0; for (let k = 0; k < mp; k++) { const a = Math.abs(M[i * mp + k] - M[(i - 1) * mp + k]); s += a; if (a > 24) c++; } d[i] = s / mp; area[i] = c / mp; }
-const cuts = [0]; for (let i = 1; i < n; i++) if (d[i] > 14 && area[i] > 0.25) cuts.push(i); cuts.push(n);
+const stop = e => { console.error(e.message); process.exit(1); };
+let P0; try { P0 = facts(src); } catch (e) { stop(e); }
+const FW = P0.w, FH = P0.h, FPS = +(opt('fps') || P0.fps), from = +(opt('from') || 0), to = opt('to') ? +opt('to') : null, HOLD = Math.max(1, Math.round(+(opt('hold') || 1)));
+const MW = 240, MH = Math.max(2, Math.round(MW * FH / FW / 2) * 2), mp = MW * MH, K = FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
+const out = band(opt('skip')), rows = Array.from({ length: MH }, (_, y) => y).filter(y => !out((y + .5) / MH)), fitRows = rows.filter(y => y >= 3 && y < MH - 3);
 // motion from frame i-1 to i: [x, y, zoom at the frame edge], full-frame px. Gauss-Newton: frame i is sampled where the
 // current guess says each pixel went, the leftover difference refines the guess, 6 rounds; so moves of several px stay exact
-const bil = (o, x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, k = o + y0 * MW + x0;
-  return (M[k] * (1 - fx) + M[k + 1] * fx) * (1 - fy) + (M[k + MW] * (1 - fx) + M[k + MW + 1] * fx) * fy; };
-const fit = i => {
-  const oa = (i - 1) * mp, ob = i * mp; let p = [0, 0, 0];
+// the slopes of a frame, worked out once and used by every round of every fit on it
+let of = null, seen = -1; const GXs = new Float32Array(mp), GYs = new Float32Array(mp);
+const slopes = (M, id) => { if (of === M && seen === id) return; of = M; seen = id; for (let k = MW; k < mp - MW; k++) { GXs[k] = (M[k + 1] - M[k - 1]) / 2; GYs[k] = (M[k + MW] - M[k - MW]) / 2; } };
+const fit = (M, B, id) => { // M: the frame before, B: this one
+  slopes(M, id);
+  let p = [0, 0, 0];
   for (let it = 0; it < 6; it++) {
     let A11 = 0, A12 = 0, A13 = 0, A22 = 0, A23 = 0, A33 = 0, r1 = 0, r2 = 0, r3 = 0, used = 0;
-    for (let y = 3; y < MH - 3; y += 1) for (let x = 3; x < MW - 3; x += 1) {
-      const X = x + p[0] + p[2] * (x - cx), Y = y + p[1] + p[2] * (y - cy);
-      if (X < 1 || Y < 1 || X > MW - 2 || Y > MH - 2) continue;          // gone out of frame: no evidence
-      const k = oa + y * MW + x, gx = (M[k + 1] - M[k - 1]) / 2, gy = (M[k + MW] - M[k - MW]) / 2;
-      const res = bil(ob, X, Y) - M[k], gz = gx * (x - cx) + gy * (y - cy), w = it > 1 ? 1 / (1 + (res / 4) ** 2) : 1;
-      A11 += w * gx * gx; A12 += w * gx * gy; A13 += w * gx * gz; A22 += w * gy * gy; A23 += w * gy * gz; A33 += w * gz * gz; r1 -= w * gx * res; r2 -= w * gy * res; r3 -= w * gz * res; used++;
+    const p0 = p[0], p1 = p[1], p2 = p[2], w0 = MW, xe = MW - 2, ye = MH - 2, mx = cx, my = cy, gX = GXs, gY = GYs, soft = it > 1;
+    for (const y of fitRows) for (let x = 3, k = y * w0 + 3; x < w0 - 3; x++, k++) {
+      const X = x + p0 + p2 * (x - mx), Y = y + p1 + p2 * (y - my);
+      if (X < 1 || Y < 1 || X > xe || Y > ye) continue;          // gone out of frame: no evidence
+      const gx = gX[k], gy = gY[k];
+      const x0i = X | 0, y0i = Y | 0, fx = X - x0i, fy = Y - y0i, q0 = y0i * w0 + x0i, res = (B[q0] * (1 - fx) + B[q0 + 1] * fx) * (1 - fy) + (B[q0 + w0] * (1 - fx) + B[q0 + w0 + 1] * fx) * fy - M[k], gz = gx * (x - mx) + gy * (y - my), w = soft ? 1 / (1 + res * res / 16) : 1, wx = w * gx, wy = w * gy, wz = w * gz;
+      A11 += wx * gx; A12 += wx * gy; A13 += wx * gz; A22 += wy * gy; A23 += wy * gz; A33 += wz * gz; r1 -= wx * res; r2 -= wy * res; r3 -= wz * res; used++;
     }
-    const det = A11 * (A22 * A33 - A23 * A23) - A12 * (A12 * A33 - A23 * A13) + A13 * (A12 * A23 - A22 * A13); if (!det || used < mp / 4) return null;
+    const det = A11 * (A22 * A33 - A23 * A23) - A12 * (A12 * A33 - A23 * A13) + A13 * (A12 * A23 - A22 * A13); if (!det || used < MW * rows.length / 4) return null;
     const q = [(r1 * (A22 * A33 - A23 * A23) - A12 * (r2 * A33 - A23 * r3) + A13 * (r2 * A23 - A22 * r3)) / det,
                (A11 * (r2 * A33 - A23 * r3) - r1 * (A12 * A33 - A23 * A13) + A13 * (A12 * r3 - r2 * A13)) / det,
                (A11 * (A22 * r3 - r2 * A23) - A12 * (A12 * r3 - r2 * A13) + r1 * (A12 * A23 - A22 * A13)) / det];
@@ -61,8 +59,18 @@ const fit = i => {
   }
   return [p[0] * K, p[1] * K, p[2] * cx * K];
 };
-const cutAt = new Set(cuts), V = new Array(n).fill(null);
-for (let i = 1; i < n; i++) if (!cutAt.has(i) && d[i] < 30) V[i] = fit(i);   // a cut or a whip is not a camera path
+// change and changed area per frame; a cut is a big change over a quarter of the frame or more. Only two frames are held at a time.
+const d = [], area = [], V = [], cuts = [0], prev = Buffer.alloc(mp), D = drawings(HOLD); let n = 0, read = 0;
+try {
+  for await (const [i, at] of grayFrames(src, { w: MW, h: MH, vf: 'gblur=sigma=1.2', from, to, expect: from || to ? null : P0.frames })) {
+    const B = at(i); let s = 0, c = 0; read = i + 1;
+    if (i) for (const y of rows) for (let k = y * MW, e = k + MW; k < e; k++) { const a = Math.abs(B[k] - prev[k]); s += a; if (a > 24) c++; }
+    s /= MW * rows.length; if (!D.keep(i, s)) continue;
+    d[n] = s; area[n] = c / (MW * rows.length); const cut = n > 0 && s > 14 && area[n] > 0.25; if (cut) cuts.push(n);
+    V[n] = n && !cut && s < 30 ? fit(prev, B, n) : null; B.copy(prev); n++;   // a cut or a whip is not a camera path
+  }
+} catch (e) { stop(e); }
+cuts.push(n); const cutAt = new Set(cuts), t = i => +(from + (D.at[i] ?? read) / FPS).toFixed(2);
 if (argv.includes('--trace')) for (let i = 1; i < n; i++) console.log('trace', t(i), 'change', d[i].toFixed(2), V[i] ? 'x y zoom ' + V[i].map(x => x.toFixed(2)).join(' ') : cutAt.has(i) ? 'cut' : 'not measured');
 const L = v => Math.hypot(...v), mid = vs => [0, 1, 2].map(j => { const s = vs.map(v => v[j]).sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; });
 const flags = [], shots = [];
@@ -74,7 +82,7 @@ for (let c = 0; c + 1 < cuts.length; c++) {
       : ok(i - 1) && ok(i - 2) ? V[i - 1].map((x, j) => 2 * x - V[i - 2][j]) : ok(i + 1) && ok(i + 2) ? V[i + 1].map((x, j) => 2 * x - V[i + 2][j]) : null;
     if (!e) continue;
     const s = L(e), off = L(V[i].map((x, j) => x - e[j])); worst = Math.max(worst, off);
-    if (off > Math.max(0.35, 0.1 * s) && i - last > 1) {
+    if (off > Math.max(0.35, 0.1 * HOLD * s) && i - last > 1) { // on twos an ease changes twice as much from drawing to drawing
       last = i; const along = s > 0.35 ? V[i].reduce((q, x, j) => q + x * e[j], 0) / (s * s) : 1;
       flags.push({ kind: along < .4 ? 'STOP' : along > 1.6 ? 'JUMP' : 'KICK', t: t(i), off, s });
     }
@@ -84,7 +92,7 @@ for (let c = 0; c + 1 < cuts.length; c++) {
 const pf = opt('planned'), planned = plannedOrExit(pf);
 const isPlanned = f => !!plannedFor(planned, f.t), bad = flags.filter(f => !isPlanned(f));
 console.log(`Camera path, worst one-frame break per shot (px of the full frame; flagged above 0.35 or 10 % of the speed): ${shots.join(', ')}`);
-console.log(`${n} frames, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
+console.log(`${read} frames${n < read ? ` (${n} drawings)` : ''}, read to ${(from + read / FPS).toFixed(2)} s, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
 for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame`);
 if (bad.length) console.log('\nFix the move, never hide it with speed or a blend: find what changes course on that frame (a clamp, two eases meeting, a dropped or doubled frame) and render it again. --trace prints every frame\'s measured move.');
 process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)
