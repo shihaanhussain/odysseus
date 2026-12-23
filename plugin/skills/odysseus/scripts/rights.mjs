@@ -17,6 +17,10 @@
 //        their numbers; it holds no platform's rule text, and a clean result is not a platform's yes. exit 0 clean, 2 lines to read.
 //        --check runs it by itself on the script.txt beside the sheet. To keep a line on purpose, with the maker's reason, add
 //        "## Risky lines kept" to the sheet: | the whole line | why it is fine |
+//   node scripts/rights.mjs --documentary <project>           writes documentary.md: the consent log (what each person agreed to, where
+//        the paper is, whether they were shown their part) and the archive log (what each clip really shows, where and when, until
+//        when it is licensed, real or made). --check reads it by itself when the film is a documentary (its brief says so, or
+//        project.mjs pick kind documentary; any other kind says it is not one)
 //   node scripts/rights.mjs test                              self-check
 //   node scripts/rights.mjs --credits rights.md [--out out/credits.md]   ready-to-paste credit lines for every CC BY or
 //        credit-required asset (and every bound cue in sound/spots.json with a credit), with the edit notice CC BY asks for
@@ -25,7 +29,9 @@
 import './oops.js'; // plain-English errors
 import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chose } from './makersaid.mjs'; // did the maker really type it: yes or no, never their words
 import { readSaid, writeSaid } from './makernotes.mjs'; // the maker's own file, which no assistant may write
@@ -36,6 +42,7 @@ const shaOf = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex')
 import { peopleIn, readAnswer, WRITE } from './lora.mjs'; // the one reader of the People table and its Consent cell, the same one the face and voice gates use
 import { ASK, describe, isOwn, licenceFaults, needsCredit, pickPolicy, savedRights, setRights } from './rightspolicy.mjs'; // the one place the choice is kept, and the one judge of a licence
 export { licenceFaults, OPEN_LICENCE } from './rightspolicy.mjs';
+import { tables } from './specs.mjs';
 
 const argv = process.argv.slice(2), o = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
@@ -67,6 +74,51 @@ Kinds: ${KINDS.join(', ')}.
 
 **Made for kids:** no
 `;
+
+const DOC = `# Documentary: consent and archive
+
+A real person's yes and a real picture's truth, written down while they are fresh. Keep the signed papers out of any public folder.
+
+## Consent log
+| Who | Release signed | Agreed to | Paper | Shown their part |
+|---|---|---|---|---|
+<!-- | Ana Ruiz | yes, 2026-12-01 | this film, festivals and online, any language | releases/ana.pdf | not asked, promised, or yes, 2026-12-10 | -->
+
+Someone who changes their mind: write "withdrawn" and the date in Release signed. They come out of the film.
+
+## Archive log
+| Clip | What it shows, where and when | From | Licence until | Real or made | In the film at |
+|---|---|---|---|---|---|
+<!-- | harbour-1931.mp4 | the harbour at low tide, Lisbon, 1931 | City Archive, item 4411 | no end | real | 0:40 | -->
+<!-- Real or made: real; reconstruction, labelled; illustration, labelled; AI, labelled. Only "real" may pass without a label on screen. -->
+`;
+// is this film a documentary: the maker's own pick wins, else the brief says so (a "documentary look" is not one)
+function isDoc(d) {
+  const rd = f => fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8') : '', P = (() => { try { return JSON.parse(rd('project.json') || '{}') } catch { return {} } })(), kind = String((P.picks || {}).kind || '').toLowerCase(); if (kind) return /documentary/.test(kind);
+  return /\b(?:an?|the|our|my|this|short|mini|feature)[ -](?:\w+ )?documentary\b(?!\s+(?:look|style|feel|photo|camera|tone))|\bdocumentary (?:film|series|short|about|on)\b(?!\s+(?:look|style|feel))/i.test(P.title + '\n' + rd('brief.md').replace(/<!--[\s\S]*?-->/g, '').replace(/^\*\*Look:.*$/gm, ''));
+}
+function docCheck(d) {
+  const f = path.join(d, 'documentary.md'), has = fs.existsSync(f); if (!has && !isDoc(d)) return { on: false, probs: [] };
+  if (!has) return { on: true, probs: [`this film is a documentary and there is no documentary.md: node scripts/rights.mjs --documentary "${d}" writes the consent log and the archive log to fill in. Not a documentary? node scripts/project.mjs pick kind explainer "${d}"`] };
+  const probs = [], sheet = fs.readFileSync(path.join(d, 'documentary.md'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''), rt = fs.existsSync(path.join(d, 'rights.md')) ? fs.readFileSync(path.join(d, 'rights.md'), 'utf8') : '', T = tables(sheet), get = h => (T.tables.find(t => t.h.toLowerCase().startsWith(h))?.rows || []).filter(r => r[0]), none = c => !c || /^(-|\?|tbd|todo)$/i.test(c), key = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim(), today = new Date().toISOString().slice(0, 10);
+  const log = get('consent'), people = peopleIn(rt).filter(r => r.name && r.name !== '-' && readAnswer(r.answer, r.name) !== 'invented');
+  for (const [who, yes = '', to = '', paper = '', shown = ''] of log) {
+    if (/withdr[ae]w|revoked|took it back/i.test(yes)) { probs.push(`${who}: consent withdrawn (${yes}): take them out of every version, and out of the archive copies you may still publish`); continue }
+    if (readAnswer(yes, who) !== 'yes') probs.push(`${who}: no signed release ("${yes}"): write it as ${WRITE}, the day they signed`); if (none(to)) probs.push(`${who}: what did they agree to? This film only, festivals, online, other languages: a yes to nothing in particular protects nobody`);
+    if (none(paper)) probs.push(`${who}: where is the paper?`); else if (/^[\w./ \\-]+\.\w{2,4}$/.test(paper) && !fs.existsSync(path.resolve(d, paper))) probs.push(`${who}: ${paper} is not there: a release nobody can find is no release`);
+    if (/promis/i.test(shown) && !/\d{4}-\d{2}-\d{2}/.test(shown)) probs.push(`${who}: you promised to show them their part before it is out: show them, then write the date`); if (!people.some(p => key(p.name) === key(who))) probs.push(`${who} is in the consent log and not under People and voices in rights.md: add the row, the face and voice checks read it there`);
+  }
+  for (const p of people) if (!log.some(r => key(r[0]) === key(p.name))) probs.push(`${p.name} is on the rights sheet and not in the consent log (documentary.md)`);
+  const clips = get('archive'), all = ['assets', 'make', 'edit'].flatMap(s => walk(path.join(d, s))).map(x => path.basename(x).toLowerCase());
+  for (const [clip, what = '', from = '', until = '', real = '', at = ''] of clips) {
+    if (/^not used$/i.test(at)) continue; if (!all.includes(path.basename(clip.replace(/`/g, '')).toLowerCase())) probs.push(`${clip}: no file of that name in assets/, make/ or edit/`);
+    if (!/\b(1[789]\d\d|20\d\d)\b|\b(date|year) (is )?(not known|unknown)\b/i.test(what)) probs.push(`${clip}: what does it show, where and when? Write the year, or "date unknown" (and say so in the film if it matters)`); if (none(from)) probs.push(`${clip}: from which archive, and its number there?`);
+    const end = (until.match(/\d{4}-\d{2}-\d{2}/) || [])[0]; if (end ? end < today : !/no end|public domain|forever|perpetual|own/i.test(until)) probs.push(end ? `${clip}: its licence ran out on ${end}: renew it or cut the clip` : `${clip}: until when is it licensed? A date, or "no end"`);
+    if (!/^real\b/i.test(real) && !/label/i.test(real)) probs.push(`${clip}: ${real || 'real or made?'}: a made scene in a documentary says so on screen. Add the label, then write "${real || 'reconstruction'}, labelled"`); if (!/\d+:\d\d/.test(at)) probs.push(`${clip}: where in the film is it (m:ss)? Or "not used"`);
+  }
+  for (const [a, kind = '', , lic = '', , , dec = ''] of table(rt, '| Asset')) if (/^footage$/i.test(kind) && !/^(my own|own|mine)\b/i.test(lic) && !/^(rejected|not used)$/i.test(dec) && !clips.some(r => key(r[0]) === key(a))) probs.push(`${a} is footage on the rights sheet and not in the archive log (documentary.md)`);
+  return { on: true, probs, n: `${log.length} people, ${clips.length} clips` };
+}
 
 const DISCLOSE = {
   youtube: ['AI: tick "altered or synthetic content" when realistic people, places or events were made or changed by AI (a real person saying what they did not, a real place changed, a made-up real-looking event). Not needed for clearly unreal, animated or stylised work, colour, captions or script help.', 'Paid promotion: tick "includes paid promotion" in Details for any sponsor, free product or paid mention, and say it in the video.', 'Made for kids: answer truthfully in Audience; it turns off comments and personalised ads.', 'Music: use YouTube Audio Library or a licence you can prove; Content ID claims can take the ad money.'],
@@ -309,7 +361,20 @@ if (!isMain) { /* used by another script: only its functions */ } else if (o.cho
   ok(check(sheet('| a calm opening | fine |'), false, P, scr).probs.length === 1, 'sheet: a reason given for another line keeps nothing');
   ok(check(sheet('| In 1850 a salesman said his tonic cures cancer. | a quoted false claim from 1850 |'), false, P, scr + '\nThis new tea cures cancer too.').probs.length === 1, 'sheet: keeping one line does not keep a second line with the same words');
   { const p = check(sheet(), false, null, scr).probs; const q = check(sheet(), false, { rights: 'copyright-free', chosen: false }, scr).ok; ok(p.length === 1 && q.includes(ASK) && /script\.txt line 2/.test(p[0]), 'sheet: a project with no rights choice and a risky line is told both, and only the line stops it: ' + JSON.stringify(p)); }
+  { // a documentary: the consent log and the archive log, one planted fault each
+    const dd = fs.mkdtempSync(path.join(os.tmpdir(), 'doc test ')), W = (f, t) => { fs.mkdirSync(path.dirname(path.join(dd, f)), { recursive: true }); fs.writeFileSync(path.join(dd, f), t) }, R = (people = '| Ana Ruiz | 0:12 | yes, 2026-12-01 | releases/ana.pdf |', assets = '| harbour-1931.mp4 | footage | City Archive | public domain, 1931 | letter.pdf | - |') => W('rights.md', '# Rights\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n' + assets + '\n\n## People and voices\n\n| Who | In which shot | Consent | Where it is kept |\n|---|---|---|---|\n' + people + '\n');
+    const D = (c, a) => W('documentary.md', DOC.replace(/<!--[\s\S]*?-->\n/g, '').replace(/(\| Who \|.*\n\|[-|]+\n)/, '$1' + c + '\n').replace(/(\| Clip \|.*\n\|[-|]+\n)/, '$1' + a + '\n')), C = '| Ana Ruiz | yes, 2026-12-01 | this film, festivals and online | releases/ana.pdf | yes, 2026-12-10 |', A = '| harbour-1931.mp4 | the harbour, 1931 | City Archive | no end | real | 0:40 |', one = (re, m) => { const p = docCheck(dd).probs; ok(p.length === 1 && re.test(p[0]), m + ' (got ' + p.length + ': ' + p.join(' / ') + ')') };
+    W('project.json', '{"title":"A knife explainer"}'); W('brief.md', '# Brief\n**Look:** documentary-photography\n'); ok(!docCheck(dd).on, 'doc: a film that only looks like a documentary is not asked for the logs');
+    W('brief.md', '# Brief\n\nA short documentary about the harbour.\n'); R(); one(/no documentary\.md/, 'doc: a documentary with no logs is told how to start them'); W('project.json', '{"title":"T","picks":{"kind":"explainer"}}'); ok(!docCheck(dd).on, 'doc: the maker can say it is not one'); W('project.json', '{"title":"T","picks":{"kind":"documentary"}}');
+    W('releases/ana.pdf', 'x'); W('assets/harbour-1931.mp4', 'x'); D(C, A); ok(docCheck(dd).on && !docCheck(dd).probs.length, 'doc: sound logs pass untouched: ' + docCheck(dd).probs.join(' / '));
+    D(C.replace('yes, 2026-12-01', 'withdrawn 2026-12-12'), A); one(/Ana Ruiz.*take them out of every version/, 'doc: a consent taken back is named'); { const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--check', path.join(dd, 'rights.md')], { encoding: 'utf8' }); ok(q.status === 2 && /READ the documentary logs/.test(q.stdout) && /take them out of every version/.test(q.stdout), 'doc: rights.mjs --check reads the logs by itself: ' + q.stdout.slice(0, 200)); } D(C.replace('releases/ana.pdf', 'releases/anna.pdf'), A); one(/releases\/anna\.pdf is not there/, 'doc: a release that is not on the disk is named'); D(C.replace('yes, 2026-12-10', 'promised'), A); one(/promised to show/, 'doc: a promise to show them their part, not kept, is named'); D(C.replace('this film, festivals and online', ''), A); one(/what did they agree to/, 'doc: a consent to nothing in particular is named');
+    R('| Ana Ruiz | 0:12 | yes, 2026-12-01 | releases/ana.pdf |\n| Ben Oyelaran | 1:10 | yes, 2026-12-02 | releases/ben.pdf |'); D(C, A); one(/Ben Oyelaran.*not in the consent log/, 'doc: a person on the rights sheet and not in the log is named'); R(); D(C + '\n| Cy Lund | yes, 2026-12-03 | this film | paper, in the office folder | not asked |', A); one(/Cy Lund.*not under People/, 'doc: a person in the log and not on the rights sheet is named');
+    D(C, A.replace('the harbour, 1931', 'the harbour')); one(/harbour-1931\.mp4.*when/, 'doc: archive with no date is named'); D(C, A.replace('no end', '2020-01-01')); one(/ran out on 2020-01-01/, 'doc: a licence that has run out is named'); D(C, A.replace('| real |', '| reconstruction |')); one(/reconstruction.*says so on screen/, 'doc: a made scene passed off as archive is named'); D(C, A.replace('| real |', '| reconstruction, labelled |')); ok(!docCheck(dd).probs.length, 'doc: a labelled reconstruction passes'); D(C, ''); one(/harbour-1931\.mp4.*not in the archive log/, 'doc: footage on the rights sheet and not in the log is named'); D(C, A.replace('| 0:40 |', '| |')); one(/where in the film/, 'doc: archive with no time in the film is named'); D(C, A.replace('harbour-1931.mp4', 'harbor.mp4') + '\n' + A); one(/harbor\.mp4.*no file/, 'doc: a logged clip with no file is named');
+    fs.rmSync(dd, { recursive: true, force: true });
+  }
   console.log(bad ? 'rights self-test: ' + bad + ' failed' : 'rights self-test: ok'); process.exit(bad ? 1 : 0);
+} else if (o.documentary) {
+  const f = path.join(o.documentary === true ? '.' : String(o.documentary), 'documentary.md'); if (!fs.existsSync(path.dirname(f))) { console.error(`No folder ${path.dirname(f)}`); process.exit(1) } if (fs.existsSync(f)) console.log(`${f} already exists: fill it in, then rights.mjs --check.`); else { fs.writeFileSync(f, DOC); console.log(`Wrote ${f}: a row for every person and every clip that is not yours, then rights.mjs --check ${path.join(path.dirname(f), 'rights.md')}`) }
 } else if (o.sheet) {
   const f = o.sheet === true ? 'rights.md' : o.sheet;
   if (fs.existsSync(f)) { console.error(`${f} already exists.`); process.exit(1); }
@@ -327,8 +392,10 @@ if (!isMain) { /* used by another script: only its functions */ } else if (o.cho
   const C0 = choiceOf(path.dirname(path.resolve(f))), flag = pickPolicy(o.policy, o['credit-ok'], C0.dir && C0.chosen ? C0 : null), C = flag && flag !== C0 ? { ...C0, rights: flag.rights, creditOk: flag.creditOk, chosen: true } : C0;
   const r = check(fs.readFileSync(f, 'utf8'), o.money === undefined ? C.money : /^(y|yes|true)$/i.test(String(o.money)), C, fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8') : '', { china });
   console.log(C === C0 ? rightsLine(C0.dir || path.dirname(path.resolve(f))) : `Rights: ${describe(C)}.`);
+  const doc = docCheck(path.dirname(path.resolve(f))); r.probs.push(...doc.probs);
   console.log(`${r.n} assets, ${r.probs.length} problems`);
   console.log(`Rights policy: ${describe(C)}`);
+  if (doc.on) console.log(`  READ the documentary logs (documentary.md): ${doc.n || 'none yet'}, ${doc.probs.length} to fix`);
   if (fs.existsSync(sf)) console.log(`  READ script.txt against the Safety lines (rights.mjs --risk): ${r.probs.filter(p => p.startsWith('script.txt line')).length} line(s) to read`);
   for (const p of r.probs) console.log('  FIX  ' + p);
   for (const p of r.ok) console.log('  NOTE ' + p);

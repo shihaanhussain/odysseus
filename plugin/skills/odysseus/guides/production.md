@@ -41,9 +41,31 @@ Each stage has a sheet to fill in and a check. `node scripts/shoot.mjs --sheet <
 
 ## Cinemas and festivals
 
-`node scripts/shoot.mjs --dcp master.mp4` checks the master against a 2K cinema package: 24 fps (or 25, 48), 1998x1080 flat or 2048x858 scope, 48 kHz sound. Then `node scripts/masters.mjs dcp master.mov --title "Name" --type SHR` makes the package through DCP-o-matic (free, open source, installed once). Play it in its player, and test it on a real projector before a festival. For a buyer or a dub, send the stems too (guides/sound.md, "Stems").
+`node scripts/shoot.mjs --dcp master.mp4` checks the master against a 2K cinema package: 24 fps (or 25, 48), 1998x1080 flat or 2048x858 scope, 48 kHz sound. Then `node scripts/masters.mjs dcp master.mov --title "Name" --type SHR` makes the package through DCP-o-matic (free, open source, installed once). Play it in its player, and test it on a real projector before a festival. For a buyer or a dub, send the stems too (guides/sound.md, "Stems"). Then check the package itself, a folder: `shoot.mjs --dcp <folder>` reads its three lists against each other and against every file (size, SHA-1, JPEG 2000 in XYZ, 24-bit sound, picture and sound the same length). A package that lost one byte on a USB stick is named before the cinema finds it.
+
+**Festivals.** `deliver.md` has a row per festival: the deadline, the premiere rule, the longest running time and the subtitles, read on the festival's own page. The check refuses a world premiere for a film that is already public, a film over the length, a missed deadline, and a festival that wants subtitles when none are ready. It cannot read a festival's page for you.
 
 The press kit: a one-line logline, a short and a long synopsis, a director's statement, the cast and crew list, five stills, a poster, the trailer link and a contact. Read `guides/promote.md` for where each version goes.
+
+## Every version against its spec
+
+A file named "HDR", "360" or "5.1" that is not one passes every ordinary check and fails on the screen it was made for. So each version in `deliver.md` that says ready is held to the spec its name says, by `shoot.mjs --check deliver`, and so is any file in `out/` that is one of these by its own nature, at the finish stage, with nobody asking: by its 360 or HDR tags, its six channels, its restoration record, or its ending (`film.hdr.mp4`, `film.360.mp4`, `film.dome.mp4`, `film.5.1.mp4`, `film.restored.mp4`). A word in a film's title is not read as a version ("knife restoration"), so give a special version its ending or its row in `deliver.md`. `node scripts/specs.mjs list` prints each spec; `specs.mjs check <file> --as hdr` checks one file. Runs are kept in `logs/specs.md`.
+
+| Version | Make it | What the check measures |
+|---|---|---|
+| HDR10 | `masters.mjs hdr` | 10 bits, BT.2020, PQ, the tags there, and the film's real brightest pixel against its tag. The master is encoded twice: the tag is what was measured in the finished file |
+| 360 film | `masters.mjs 360tag` (the tag players need) | 2:1, 3840 wide or more, tagged, the left and right edges meet, the poles are one point |
+| Dome | `masters.mjs dome film.360.mp4` | square, 2048 or more, one circle, black outside it |
+| 5.1 | `masters.mjs surround --voice --music --sfx --ambience` | six channels in order, none dead, only bass in the LFE, no clipping when a TV folds it to stereo, the talking in the centre |
+| Spatial sound | `masters.mjs spatial --at voice.wav@0,0 --at birds.wav@90,30` | four AmbiX channels, W whole, the levels right |
+| Restored film | `masters.mjs restore old.mp4` | every frame kept, framing, light and edges the original's, no more flicker, the original untouched |
+| Subtitles, SDH, audio description | `translate.mjs`, by hand | every line translated and readable; in the film's own language (SDH always, unless its row or name says another) every line there and on time; sounds written; descriptions only in the gaps between speech |
+
+- **A fault kept on purpose:** `specs.mjs keep <project> <file> --because "the maker's reason"`. It is still printed every time, as a note.
+- **A film made from ordinary pictures is not HDR** because it is in an HDR file: the check says so. Tell whoever ordered it.
+- **Restoration invents nothing.** The light is evened and dust and grain calmed, lightly. Scratches, tears, missing frames, colour and smooth motion are not added; a coloured or smoothed copy is another version, said to be one.
+- **Not written here:** the package itself (DCP-o-matic, free, GPL), Dolby Vision, Dolby Atmos, and the spatial-sound tag inside a film file (Google's Spatial Media Metadata Injector, Apache-2.0).
+- **Not measured:** how it looks and sounds in the room. Play each version once on its own screen: a cinema, a dome, a headset, an HDR TV, six speakers.
 
 ## Short output, long logs
 

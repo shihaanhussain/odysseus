@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Special masters, beyond the flat web exports of export.mjs: a VR side-by-side copy, a flat shot cut from a 360 clip,
-// an HDR10 master with its SDR copy, and linear EXR or ACES frames to a Rec. 709 film. guides/captions.md, "Special masters". Needs ffmpeg.
+// an HDR10 master with its SDR copy, linear EXR or ACES frames to a Rec. 709 film, a 360 tag, a dome master, 5.1 and spatial sound from
+// the stems, and a cleaned copy of an old film. guides/captions.md, "Special masters". Each is checked by specs.mjs. Needs ffmpeg.
 //   node scripts/masters.mjs vr film.mp4 --depth depth.mp4 [--strength 12] [--half] --out film.vr.mp4
 //        a depth clip (white near, black far) from any depth model, e.g. a depth template: node scripts/local.mjs run --template depth --video film.mp4
 //   node scripts/masters.mjs 360 pano.mp4 --view yaw,pitch,fov [--size 1080x1920] --out shot.mp4     equirectangular (2:1) in, a flat shot out
@@ -16,6 +17,11 @@
 //   node scripts/masters.mjs dcp master.mov --title "Name" [--type FTR|SHR|TLR] [--out folder]     a cinema package, through DCP-o-matic when it is installed
 //   node scripts/masters.mjs imf <package folder>       an IMF package checked with Netflix Photon when it is installed (making one is not offered)
 //   node scripts/masters.mjs test
+//   node scripts/masters.mjs 360tag film.mp4 --out film.360.mp4                      the note players need to show a 360 film as one
+//   node scripts/masters.mjs dome film.360.mp4 [--size 4096] [--tilt 0] --out film.dome.mp4          a 360 film as a dome master
+//   node scripts/masters.mjs surround --voice v.wav --music m.wav --sfx s.wav --ambience a.wav [--lufs -24] --out mix.5.1.wav
+//   node scripts/masters.mjs spatial --at voice.wav@0,0 --at birds.wav@90,30 --out space.wav     first-order AmbiX; angle (90 is left), height
+//   node scripts/masters.mjs restore old.mp4 [--steps flicker,dust,grain,comb] --out old.restored.mp4     never touches the original
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +31,7 @@ import { once } from 'node:events';
 import { audio, lossless, sha, source, spectrum } from './stems.mjs';
 import { ffmpegHas } from './drawtext.mjs'; // optional ffmpeg filters, asked before use (Homebrew's ffmpeg has none)
 import { fileURLToPath } from 'node:url';
+import { checkFile, hash, loud, pqLight } from './specs.mjs'; // what the copies are checked with afterwards
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[i + 1]; if (v === undefined || v.startsWith('--')) o[k.slice(2)] = true; else { o[k.slice(2)] = v; i++ } } return o };
 const ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (r.error) throw Error('ffmpeg is needed and was not found'); if (r.status) throw Error('ffmpeg stopped: ' + (r.stderr || '').trim().split('\n').pop()) };
@@ -65,12 +72,16 @@ async function hdr(o) {
   if (!['sdr', 'pq', 'hlg', 'linear'].includes(from)) throw Error('--from is sdr, pq, hlg or linear');
   const toPQ = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=2020:t=smpte2084:m=2020_ncl:r=tv:npl=203,format=yuv420p10le' /* npl on both: without it on the way out white landed at 100 nits, half as bright as it should be (measured 21 Dec 2026) */;
   const to = from === 'pq' ? 'format=yuv420p10le' : from === 'hlg' ? 'setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc:range=tv,' + toPQ : from === 'linear' ? 'setparams=color_primaries=bt709:color_trc=linear,' + toPQ : 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,' + toPQ;
-  const light = await lightLevels(s.args, to), nits = `${Math.round(light.peak)},${Math.round(light.average)}`;
-  ff(...s.args, '-vf', to, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx265', '-crf', '16', '-tag:v', 'hvc1', '-x265-params', 'hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=' + nits + ':log-level=error',
-    '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-c:a', 'copy', out);
+  const light = await lightLevels(s.args, to);
+  // the encoder overshoots beside sharp lines, so the light is measured in a finished draft; the tags change no pixel, so the same encode
+  // with those numbers is the master, and that one is measured again before it is called made
+  const make = (g, file) => ff(...s.args, '-vf', to, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx265', '-crf', '16', '-tag:v', 'hvc1', '-x265-params', `hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(${g.cll > 4605 ? 10000 : g.cll > 1155 ? 4000 : 1000}0000,1):max-cll=${Math.max(1, g.cll)},${Math.max(1, g.fall)}:log-level=error`,
+    '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-c:a', 'copy', file);
+  const draft = own(film, out).replace(/(\.\w+)?$/, `.draft-${process.pid}$1`); let g; try { make({ cll: 1000, fall: 400 }, draft); g = pqLight(draft) } finally { fs.rmSync(draft, { force: true }) }
+  make(g, out); const fit = checkFile('hdr', out).bad; if (fit.length) { fs.rmSync(out, { force: true }); throw Error(`the HDR master was not kept, it does not fit its own spec: ${fit.join('; ')}`) }
   record(out, s);
   const q = probe(out); if (q.frames !== p.frames) throw Error(`The HDR master has ${q.frames} frames where the film has ${p.frames}`);
-  console.log(`HDR10 master: ${q.w}x${q.h}, ${q.frames} frames, HEVC 10-bit, BT.2020, PQ, brightest point ${light.peak.toFixed(0)} nits, brightest frame ${light.average.toFixed(0)} nits on average: ${path.resolve(out)}${!isHdr(light) ? '\nNOT HDR in the picture: nothing in it is clearly brighter than ordinary white (203 nits). Do not call it HDR.' : ''}${from === 'sdr' ? '\nFrom an SDR film the master looks the same as the film, not brighter. Real HDR needs a source with more range: linear EXR or ACES renders (the aces command keeps them) or camera log.' : ''}`);
+  console.log(`HDR10 master: ${q.w}x${q.h}, ${q.frames} frames, HEVC 10-bit, BT.2020, PQ, brightest point ${light.peak.toFixed(0)} nits, brightest frame ${light.average.toFixed(0)} nits on average; brightest pixel ${g.cll} nits (measured in the finished file and tagged): ${path.resolve(out)}${!isHdr(light) ? '\nNOT HDR in the picture: nothing in it is clearly brighter than ordinary white (203 nits). Do not call it HDR.' : ''}${from === 'sdr' ? '\nFrom an SDR film the master looks the same as the film, not brighter. Real HDR needs a source with more range: linear EXR or ACES renders (the aces command keeps them) or camera log.' : ''}`);
   if (o.sdr && o.sdr !== true) {
     // an ordinary picture goes back as it was; light over white is folded in under it, and everything up to 80% is left alone
     ff('-i', out, '-vf', `setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc:range=tv,zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=709,${isHdr(light) ? `tonemap=mobius:param=0.8:desat=0:peak=${(light.peak / 203).toFixed(2)},` : ''}zscale=t=709:m=709:r=tv,format=yuv420p`, '-map', '0:v', '-map', '0:a?', '-c:v', 'libx264', '-crf', '16', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', o.sdr);
@@ -263,7 +274,7 @@ async function selfTest() {
     // light: 1.0 in a linear render is ordinary white (203 nits), 4.0 is four times that
     fs.mkdirSync(p('exr')); ff('-f', 'lavfi', '-i', "nullsrc=size=640x360:rate=24,format=gbrpf32le,geq=r='if(lt(X,64),4,X/640)':g='if(lt(X,64),4,X/640)':b='if(lt(X,64),4,X/640)'", '-frames:v', '3', p('exr', 'f%03d.exr'));
     const r = me('hdr', p('exr'), '--fps', '24', '--out', p('hdr.mp4')), n = +(/brightest point (\d+) nits/.exec(r.t) || [])[1]; ok(r.status === 0 && n > 780 && n < 845 && !/NOT HDR/.test(r.t), 'a render with light over white makes a real HDR master, 812 nits by the sum 4 x 203: ' + r.t); ok(/HDR: yes/.test(me('check', p('hdr.mp4')).t), 'and the file itself measures as HDR: ' + me('check', p('hdr.mp4')).t);
-    const side = spawnSync('ffprobe', ['-v', 'error', '-read_intervals', '%+#1', '-show_frames', '-select_streams', 'v:0', p('hdr.mp4')], { encoding: 'utf8' }).stdout, cll = +(/max_content=(\d+)/.exec(side) || [])[1]; ok(Math.abs(cll - n) < 2, `the light level written in the file is the measured one: ${cll} against ${n}`);
+    const side = spawnSync('ffprobe', ['-v', 'error', '-read_intervals', '%+#1', '-show_frames', '-select_streams', 'v:0', p('hdr.mp4')], { encoding: 'utf8' }).stdout, cll = +(/max_content=(\d+)/.exec(side) || [])[1]; ok(cll >= n - 2 && cll <= n * 1.15 + 5, `the light level written in the file covers the brightest pixel the encoder made of it: ${cll} against ${n}`);
     const s = me('hdr', p('web.mp4'), '--out', p('sdr in hdr.mp4')); ok(s.status === 0 && /NOT HDR in the picture/.test(s.t), 'an ordinary film in an HDR file is called what it is: ' + s.t); const c = proj('c4', 'Watch it in HDR', 'sdr in hdr.mp4'); ok(c.status === 2, 'and cannot be sold as HDR: ' + c.t); ok(proj('c5', 'Watch it in HDR', 'hdr.mp4').status === 0, 'the real one can');
     const a = me('aces', p('exr'), '--out', p('look.mov')); ok(a.status === 0 && /10-bit/.test(a.t) && /10le|12le/.test(video(p('look.mov')).pix_fmt), 'EXR frames go to a 10-bit master, not only an 8-bit film: ' + a.t);
   } else { ok(/zscale/.test(me('hdr', p('web.mp4')).t), 'no zscale: HDR is refused by name');
@@ -273,12 +284,69 @@ async function selfTest() {
   console.log(`masters self-test: ok (10-bit masters, 8-bit and enlarged work named, records tied to their file, claims held to the files, DCP and IMF tools asked for${zs ? ', HDR light measured' : '; HDR NOT RUN, no zscale'})`);
 }
 
+// ---- the 360 tag: players read it from a small note inside the film's video track (Google's Spherical Video V1 note, a public layout)
+const SPHERE = Buffer.from('ffcc8263f8554a938814587a02521fdd', 'hex');
+const NOTE = '<?xml version="1.0"?><rdf:SphericalVideo xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:GSpherical="http://ns.google.com/videos/1.0/spherical/"><GSpherical:Spherical>true</GSpherical:Spherical><GSpherical:Stitched>true</GSpherical:Stitched><GSpherical:StitchingSoftware>Odysseus</GSpherical:StitchingSoftware><GSpherical:ProjectionType>equirectangular</GSpherical:ProjectionType></rdf:SphericalVideo>';
+function boxes(b, from = 0, to = b.length) { const L = []; for (let i = from; i + 8 <= to;) { let n = b.readUInt32BE(i), h = 8; if (n === 1) { n = Number(b.readBigUInt64BE(i + 8)); h = 16 } else if (n === 0) n = to - i; if (n < h || i + n > to) throw Error('the film file is damaged or not an mp4'); L.push({ type: b.toString('latin1', i + 4, i + 8), at: i, size: n, head: h }); i += n } return L }
+export function tag360(src, out) {
+  if (fs.statSync(src).size > 2 ** 31 - 1) throw Error('the film is over 2 GB: tag it with Google\'s Spatial Media Metadata Injector (Apache-2.0) instead');
+  const b = fs.readFileSync(src), top = boxes(b), moov = top.find(x => x.type === 'moov'), kids = (x, t) => boxes(b, x.at + x.head, x.at + x.size).filter(y => y.type === t); if (!moov) throw Error(`${path.basename(src)} is not an mp4 or mov: export it as mp4 first`);
+  const video = kids(moov, 'trak').find(t => kids(t, 'mdia').some(m => kids(m, 'hdlr').some(h => b.toString('latin1', h.at + 16, h.at + 20) === 'vide'))); if (!video) throw Error('no picture track in it');
+  if (kids(video, 'uuid').some(u => b.subarray(u.at + 8, u.at + 24).equals(SPHERE))) throw Error(`${path.basename(src)} is already tagged as 360`); if (moov.head !== 8 || video.head !== 8) throw Error('its index is written in the long form, which this does not edit');
+  const body = Buffer.concat([SPHERE, Buffer.from(NOTE)]), box = Buffer.alloc(8 + body.length); box.writeUInt32BE(box.length, 0); box.write('uuid', 4, 'latin1'); body.copy(box, 8);
+  // every frame after the index moves by the note's length, so its address in the index moves too
+  for (const t of kids(moov, 'trak')) for (const m of kids(t, 'mdia')) for (const i of kids(m, 'minf')) for (const s of kids(i, 'stbl')) for (const c of [...kids(s, 'stco'), ...kids(s, 'co64')]) { const n = b.readUInt32BE(c.at + 12), w = c.type === 'co64' ? 8 : 4; for (let k = 0; k < n; k++) { const p = c.at + 16 + k * w, v = w === 8 ? Number(b.readBigUInt64BE(p)) : b.readUInt32BE(p); if (v < moov.at) continue; if (w === 8) b.writeBigUInt64BE(BigInt(v + box.length), p); else { if (v + box.length > 0xffffffff) throw Error('the film is too long for this tag: use Google\'s Spatial Media Metadata Injector (Apache-2.0)'); b.writeUInt32BE(v + box.length, p) } } }
+  b.writeUInt32BE(moov.size + box.length, moov.at); b.writeUInt32BE(video.size + box.length, video.at); const end = video.at + video.size; fs.writeFileSync(out, Buffer.concat([b.subarray(0, end), box, b.subarray(end)]));
+}
+const own = (src, out) => { if (path.resolve(src) === path.resolve(out)) throw Error('the copy cannot have the original\'s own name: give another --out'); return out };
+function t360(o) {
+  const f = o._[1]; need(f, 'Film'); const p = probe(f); if (Math.abs(p.w - 2 * p.h) > 2) throw Error(`${path.basename(f)} is ${p.w}x${p.h}, not a 360 (equirectangular) film: those are twice as wide as tall. A flat film with a 360 tag plays bent`);
+  const out = own(f, o.out || f.replace(/(\.\w+)$/, '.360$1')); tag360(f, out); const q = probe(out); if (q.frames !== p.frames) { fs.rmSync(out, { force: true }); throw Error('the tagged copy lost frames, so it was not kept: use Google\'s Spatial Media Metadata Injector (Apache-2.0)') }
+  console.log(`tagged as 360: ${q.w}x${q.h}, ${q.frames} frames, the picture untouched: ${path.resolve(out)}\nCheck it: node scripts/specs.mjs check "${out}" --as 360`);
+}
+function dome(o) {
+  const f = o._[1]; need(f, 'Film'); const p = probe(f), S = Number(o.size || 4096), tilt = Number(o.tilt || 0), out = own(f, o.out || f.replace(/(\.\w+)$/, '.dome.mp4')); if (Math.abs(p.w - 2 * p.h) > 2) throw Error(`${path.basename(f)} is ${p.w}x${p.h}: a dome master is made from a 360 (equirectangular) film, twice as wide as tall. A flat film has nothing to put behind the audience`);
+  if (!(S >= 256 && S <= 8192 && S % 2 === 0)) throw Error('--size is an even number up to 8192 (4096 is usual)');
+  const mask = path.join(path.dirname(path.resolve(out)), `.dome-mask-${process.pid}.pgm`), px = Buffer.alloc(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2) < S / 2 - 0.5) px[y * S + x] = 255; fs.writeFileSync(mask, Buffer.concat([Buffer.from(`P5\n${S} ${S}\n255\n`), px]));
+  try { ff('-i', f, '-loop', '1', '-i', mask, '-filter_complex', `[0:v]v360=e:fisheye:pitch=${90 - tilt}:h_fov=180:v_fov=180:w=${S}:h=${S},format=gbrp[a];[1:v]format=gbrp[m];[a][m]blend=all_mode=multiply:shortest=1,scale=out_color_matrix=bt709,format=yuv420p[v]`, '-map', '[v]', '-map', '0:a?', '-frames:v', String(p.frames), '-c:v', 'libx264', '-crf', '14', '-c:a', 'copy', out) } finally { fs.rmSync(mask, { force: true }) }
+  const q = probe(out); if (q.frames !== p.frames) throw Error(`the dome master has ${q.frames} frames where the film has ${p.frames}`);
+  console.log(`dome master: ${S}x${S}, the zenith in the middle${tilt ? `, tilted ${tilt} degrees towards the audience` : ''}, ${q.frames} frames: ${path.resolve(out)}\nA dome often asks for numbered PNG frames and its own tilt: ask before the long render. Check it: node scripts/specs.mjs check "${out}" --as dome`);
+}
+// 5.1 from the stems, each where a cinema puts it: the voice in the centre, music in front with a little behind, effects in front with their
+// low end in the LFE, the room all round. Loudness set once, on the whole mix
+function surround(o) {
+  const parts = [['voice', 'pan=5.1|c0=0*c0|c1=0*c0|c2=c0|c3=0*c0|c4=0*c0|c5=0*c0', 1], ['music', 'pan=5.1|c0=c0|c1=c1|c2=0*c0|c3=0*c0|c4=0.25*c0|c5=0.25*c1', 2], ['sfx', '', 2], ['ambience', 'pan=5.1|c0=0.5*c0|c1=0.5*c1|c2=0*c0|c3=0*c0|c4=0.8*c0|c5=0.8*c1', 2]].filter(([k]) => o[k] && o[k] !== true); if (parts.length < 2) throw Error('5.1 is built from the stems: give at least two of --voice, --music, --sfx, --ambience. A finished stereo mix cannot be taken apart into 5.1');
+  if (!o.ambience) console.log('No --ambience: the speakers behind get only a little of the music. A room or outdoor sound there is what makes 5.1 worth it.'); for (const [k] of parts) need(o[k], `--${k}`);
+  const out = own(o[parts[0][0]], o.out || path.join(path.dirname(o[parts[0][0]]), 'mix.5.1.wav')), T = Number(o.lufs || -24), g = [];
+  parts.forEach(([k, pan, n], i) => { g.push(`[${i}:a]aformat=sample_rates=48000:channel_layouts=${n === 1 ? 'mono' : 'stereo'}${k === 'sfx' ? `,asplit[a${i}][b${i}];[a${i}]pan=5.1|c0=c0|c1=c1|c2=0*c0|c3=0*c0|c4=0.15*c0|c5=0.15*c1[f${i}];[b${i}]lowpass=f=100,lowpass=f=100,pan=5.1|c0=0*c0|c1=0*c0|c2=0*c0|c3=0.5*c0+0.5*c1|c4=0*c0|c5=0*c0[l${i}];[f${i}][l${i}]amix=inputs=2:normalize=0[s${i}]` : `,${pan}[s${i}]`}`) });
+  const mix = g.join(';') + ';' + parts.map((_, i) => `[s${i}]`).join('') + `amix=inputs=${parts.length}:normalize=0:duration=longest`, ins = parts.flatMap(([k]) => ['-i', o[k]]), raw = out.replace(/(\.\w+)?$/, `.raw-${process.pid}.wav`);
+  try { ff(...ins, '-filter_complex', mix + '[m]', '-map', '[m]', '-ar', '48000', '-c:a', 'pcm_f32le', raw); const L = loud(raw), F = loud(raw, 'pan=stereo|c0=c0+0.707*c2+0.707*c4|c1=c1+0.707*c2+0.707*c5'); if (!isFinite(L.lufs)) throw Error('the stems are silent'); const G = Math.min(T - L.lufs, -1 - Math.max(L.peak, F.peak)); ff('-i', raw, '-af', `volume=${G.toFixed(2)}dB`, '-c:a', 'pcm_s24le', '-ar', '48000', out);
+    console.log(`5.1 mix: ${parts.map(x => x[0]).join(', ')}, ${(L.lufs + G).toFixed(1)} LUFS${L.lufs + G < T - 0.5 ? ` (quieter than the ${T} asked for, so that it does not clip when a TV folds it to stereo)` : ''}, order L R C LFE Ls Rs, 48 kHz 24-bit: ${path.resolve(out)}\nHear it on six speakers before it goes out. Check it: node scripts/specs.mjs check "${out}" --as surround${o.voice ? ` --voice "${o.voice}"` : ''}`) } finally { fs.rmSync(raw, { force: true }) }
+}
+// first-order AmbiX (W Y Z X, SN3D): each sound placed by its angle round the listener (0 ahead, 90 left, 180 behind) and its height
+function spatial(o, list) {
+  const at = list.flatMap((x, i) => x === '--at' ? [list[i + 1]] : []).map(x => { const m = /^(.*)@(-?[\d.]+),(-?[\d.]+)$/.exec(x || ''); if (!m) throw Error(`--at "${x}" is written file@angle,height: voice.wav@0,0 is straight ahead, birds.wav@90,30 is left and up`); need(m[1], 'Sound'); return { f: m[1], a: +m[2] * Math.PI / 180, e: +m[3] * Math.PI / 180 } }); if (!at.length) throw Error('spatial needs placed sounds: --at voice.wav@0,0 --at birds.wav@90,30 --out space.wav');
+  const out = own(at[0].f, o.out || 'space.ambix.wav'), n = x => (Math.abs(x) < 1e-6 ? 0 : x).toFixed(5), g = at.map((s, i) => `[${i}:a]aformat=sample_rates=48000:channel_layouts=mono,pan=4c|c0=c0|c1=${n(Math.sin(s.a) * Math.cos(s.e))}*c0|c2=${n(Math.sin(s.e))}*c0|c3=${n(Math.cos(s.a) * Math.cos(s.e))}*c0[s${i}]`).join(';') + ';' + at.map((_, i) => `[s${i}]`).join('') + `amix=inputs=${at.length}:normalize=0:duration=longest`, raw = out.replace(/(\.\w+)?$/, `.raw-${process.pid}.wav`);
+  try { ff(...at.flatMap(s => ['-i', s.f]), '-filter_complex', g + '[m]', '-map', '[m]', '-c:a', 'pcm_f32le', raw); const pk = loud(raw).peak; ff('-i', raw, '-af', `volume=${Math.min(0, -1 - pk).toFixed(2)}dB`, '-c:a', 'pcm_s24le', '-ar', '48000', out) } finally { fs.rmSync(raw, { force: true }) }
+  console.log(`spatial sound: ${at.length} placed sound(s), AmbiX first order (W Y Z X), 48 kHz 24-bit: ${path.resolve(out)}\nThe sounds stand still: a moving one is cut into pieces, or mixed in Reaper. Hear it on headphones with head tracking. Check it: node scripts/specs.mjs check "${out}" --as spatial`);
+}
+// a gentle clean of an old film: the light evened, dust and grain calmed, frame for frame, and a record of what was done to which original
+const CLEAN = { flicker: 'deflicker=size=7:mode=pm', dust: 'tpad=start=1:stop=1:start_mode=clone:stop_mode=clone,tmedian=radius=1,setpts=N/FR/TB', grain: 'hqdn3d=2:1.5:3:3', comb: 'bwdif=mode=send_frame' };
+function restore(o) {
+  const f = o._[1]; need(f, 'Film'); const steps = String(o.steps && o.steps !== true ? o.steps : 'flicker,grain').split(',').map(s => s.trim()).filter(Boolean), no = steps.filter(s => !CLEAN[s]); if (no.length || !steps.length) throw Error(`no step called ${no.join(', ')}: ${Object.keys(CLEAN).join(', ')}`);
+  const p = probe(f), out = own(f, o.out || f.replace(/\.\w+$/, '.restored.mp4')), sha = hash(f); { const q = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate,avg_frame_rate', '-of', 'json', f], { encoding: 'utf8' }).stdout).streams[0], n = s => { const [x, y] = s.split('/').map(Number); return x / y }; if (steps.includes('dust') && Math.abs(n(q.r_frame_rate) - n(q.avg_frame_rate)) > 0.05) throw Error(`the frames of ${path.basename(f)} are not evenly spaced, and the dust step needs them to be: leave dust out (--steps flicker,grain), or have the scan made again at one frame a picture`) }
+  ff('-i', f, '-vf', Object.keys(CLEAN).reverse().filter(k => steps.includes(k)).map(k => CLEAN[k]).join(',') + ',format=yuv420p', '-map', '0:v:0', '-map', '0:a?', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '14', '-c:a', 'aac', '-b:a', '256k', out);
+  const q = probe(out); if (q.frames !== p.frames) fs.rmSync(out, { force: true }); if (q.frames !== p.frames) throw Error(`the copy was not kept: it has ${q.frames} frames where the original has ${p.frames}`); fs.writeFileSync(out + '.restore.json', JSON.stringify({ from: path.relative(path.dirname(path.resolve(out)), path.resolve(f)).split(path.sep).join('/'), sha256: sha, steps, made: new Date().toISOString().slice(0, 10) }, null, 2) + '\n');
+  console.log(`restored copy: ${q.frames} frames, steps ${steps.join(', ')}: ${path.resolve(out)}\nThe original was not touched; its fingerprint and the steps are in ${path.basename(out)}.restore.json. Scratches, tears and missing frames are not mended here. Watch the two side by side, then: node scripts/specs.mjs check "${out}" --as restored`);
+}
+
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const o = opts(process.argv.slice(2)), c = o._[0];
     if (c === 'vr') vr(o); else if (c === '360') v360(o); else if (c === 'hdr') await hdr(o); else if (c === 'aces') aces(o); else if (c === 'master') master(o); else if (c === 'check') await check(o); else if (c === 'dcp') await dcp(o); else if (c === 'imf') imf(o);
     else if (c === 'claims') { need(o._[1], 'Project'); const r = await claims(o._[1], o['made-4k']), said = r.spoken && r.found.some(x => x.kind === '4k') ? r.spoken : null, held = r.found.filter(x => !said || x.kind !== '4k'); console.log(r.bad.length ? 'Claims: FAIL\n- ' + r.bad.join('\n- ') : `Claims: ok, ${r.found.length ? [held.length && held.map(x => '"' + x.said + '"').join(', ') + ' held up by a file in out/', said && `4K in the maker's words, not measured: "${said.why}" (${said.file}${said.enlarged ? ', which LOOKS ENLARGED, or soft all through: look at it full size' : ''})`].filter(Boolean).join('; ') : 'no promise of 4K, HDR, 10-bit, Atmos or cinema grade'}`); if (r.bad.length) process.exitCode = 2 }
     else if (c === 'test') await selfTest();
-    else throw Error('Use vr, 360, hdr, aces, master, check, claims, dcp or imf (node scripts/masters.mjs check film.master.mov)');
+    else if (c === '360tag') t360(o); else if (c === 'dome') dome(o); else if (c === 'surround') surround(o); else if (c === 'spatial') spatial(o, process.argv.slice(2)); else if (c === 'restore') restore(o);
+    else throw Error('Use vr, 360, 360tag, dome, hdr, aces, surround, spatial, restore, master, check, claims, dcp or imf (node scripts/masters.mjs check film.master.mov)');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }

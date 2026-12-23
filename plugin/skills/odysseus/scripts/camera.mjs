@@ -41,6 +41,7 @@ if (o.test) {
   if (r2(z.d1) !== 5.83) bad.push('24mm@2m to 70mm should end at 5.83 m, got ' + z.d1);
   if (Math.round(y.f1) !== 24) bad.push('70mm@5.833m to 2m should end near 24 mm, got ' + y.f1);
   if (!dollyZoom('24@2', '70mm').err || !dollyZoom('24mm@2m', 'far').err) bad.push('bad dolly-zoom input was not refused');
+  { const { spawnSync } = await import('node:child_process'), t = spawnSync(process.execPath, [process.argv[1], '--shot', 'list'], { encoding: 'utf8' }).stdout, lost = Object.keys(SHOTS).filter(k => !new RegExp('^  ' + k + '( \\(big\\))?: ', 'm').test(t)); if (lost.length) bad.push('moves the list never shows: ' + lost.join(', ')); }
   if (findShot('vertigo') !== 'dolly-zoom' || findShot('Bullet Time') !== 'bullet-time' || findShot('nonsense-shot')) bad.push('shot names or aliases not found right');
   for (const [k, e] of Object.entries(SHOTS)) for (const f of ['group', 'says', 'use', 'not', 'frame', 'fps', 'lens', 'light', 'move', 'reject', 'dept']) if (e[f] === undefined) bad.push(`${k}: no ${f}`);
   const p = plannedShots('[1] SHOT: MCU, dolly zoom, sig: vertigo\n[2] SHOT: WS, sig: bullet time SEE: x\n[3] SHOT: CU, sig: moonwalk-cam');
@@ -84,7 +85,7 @@ if (o.route || o.layout) {
 if (o.shot) {
   const q = String(o.shot).toLowerCase();
   if (q === 'list' || q === true || q === 'true') {
-    const G = { time: 'Time', optical: 'Optical and lens', movement: 'Movement', framing: 'Framing and angle', edit: 'Edit', light: 'Light' };
+    const G = { time: 'Time', optical: 'Optical and lens', movement: 'Movement', framing: 'Framing and angle', edit: 'Edit', light: 'Light', interface: 'Interface (a page or an app)' };
     for (const [g, t] of Object.entries(G)) { const ks = Object.keys(SHOTS).filter(k => SHOTS[k].group === g); if (ks.length) console.log(`${t}:\n` + ks.map(k => `  ${k}${SHOTS[k].big ? ' (big)' : ''}: ${SHOTS[k].says}`).join('\n')); }
     console.log(`\n${Object.keys(SHOTS).length} shots. (big) = a trick the viewer notices: one per video unless the style is built on it. Name one in a SHOT line with sig: <name>.`); process.exit(0);
   }

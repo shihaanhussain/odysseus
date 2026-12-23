@@ -193,6 +193,8 @@ function review(k, dir) {
   // a title or thumbnail panel the maker started (coldread.mjs panel) is held to its vote: no clear winner goes back, and an option two
   // viewers call misleading cannot win (the title promises only what the film delivers). ODYSSEUS_PANEL=off skips it.
   if (k === 'package' && process.env.ODYSSEUS_PANEL !== 'off' && fs.existsSync(path.join(d, 'panel', 'key.json'))) { const pc = run('coldread.mjs', ['panelcheck', path.join(d, 'panel')]); say('the viewer panel on the title or thumbnail (coldread.mjs panelcheck)', pc); L.push((pc.stdout.match(/^Panel:.*$/m) || [''])[0]); }
+  // a special version (cinema, HDR, 360, dome, 5.1, restored, another language) against its own spec, and a live show against its rehearsal
+  if (['finish', 'package', 'deliver', 'publish'].includes(k)) { const sp = run('specs.mjs', ['project', d]); say('every special version against its spec (specs.mjs project)', sp); L.push((sp.stdout.match(/^Specs:.*$/m) || [''])[0]); if (k === 'publish' && fs.existsSync(path.join(d, 'live.md'))) say('the live show rehearsed, and nothing changed since (live.mjs check)', run('live.mjs', ['check', d])); }
   if (k === 'package') { const th = newest(d, 'out', /thumb|cover/i); if (!th) bad.push('no thumbnail in out/'); else ran.push('thumbnail: ' + path.basename(th)); }
   // the plan is the audit's yardstick (3.66.0): pins, cast sheets and the strict order are checked at the board, and every cut and
   // export is measured against them, never against an opinion: verify against order.json, the graded numbers, no blended frames,

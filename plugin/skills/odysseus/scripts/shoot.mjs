@@ -5,12 +5,13 @@
 //   node scripts/shoot.mjs --check <finance|crew|locations|schedule|deliver> <project>   0 = every row filled and safe, 2 = problems listed, 1 = no sheet
 //   node scripts/shoot.mjs --callsheet <project> --day 1        the call sheet for one shooting day, from schedule.md, crew.md and locations.md
 //   node scripts/shoot.mjs --offload <card folder> --to <copy 1>,<copy 2> [--project <project>]   copy the day's cards to two places, checked file by file
-//   node scripts/shoot.mjs --dcp <film.mp4>                      does the master fit a cinema package (DCP), and how to make one free
+//        deliver also measures every version marked ready against its spec, the press kit's files and the festivals' rules (specs.mjs)
+//   node scripts/shoot.mjs --dcp <film.mp4 or package folder>    does the master fit a cinema package (DCP), and how to make one free; or is a finished package whole
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { tables as rows, checkFile, projectCheck } from './specs.mjs'; // every version is measured against its own spec
 import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -81,34 +82,29 @@ One row per scene. Group scenes by place, then by actor, so nobody waits and nob
 ## Versions
 | Version | For | File | Status |
 |---|---|---|---|
-<!-- online master, cinema package (DCP: shoot.mjs --dcp), festival screener, subtitled, trailer -->
+<!-- online master, cinema master and cinema package (a folder: shoot.mjs --dcp), festival screener, HDR master, 360 film, dome master, 5.1 mix,
+     spatial sound, restored print (File: "restored.mp4 (from original.mp4)"), subtitled, trailer. Status: ready, sent, done or not needed.
+     The name says which spec the file is held to: node scripts/specs.mjs list -->
+
+## Languages and access
+| Piece | Language | File | Status |
+|---|---|---|---|
+<!-- subtitles per language; SDH captions (the sounds written too, for deaf viewers); audio description (for blind viewers) -->
 
 ## Festivals and buyers
-| Where | Deadline | Fee | Sent |
-|---|---|---|---|
+| Where | Deadline | Fee | Premiere rule | Longest running time | Subtitles | Sent |
+|---|---|---|---|---|---|---|
+<!-- read each festival's own page. Premiere rule: world premiere, not online before, none. A film already public is refused where the rule forbids it -->
 
 ## Press kit
 | Piece | File | Status |
 |---|---|---|
 <!-- one-line logline, short and long synopsis, director's statement, cast and crew list, 5 stills, poster, trailer link, contact -->
-`, { Status: /ready|sent|done|not needed/i, Sent: /yes|no|sent|not yet|\d/i }],
+`, { Status: /^(ready|sent|done|not needed)/i, Sent: /yes|no|sent|not yet|\d/i }],
 };
 const blank = c => !c || /^(_+|\?|tbd|todo|-)$/i.test(c) || /<!--/.test(c);
 
-function rows(text) {
-  // every markdown table under a heading: { heading, cols, rows: [cells] }; a heading that says "not needed" has no table to fill
-  const out = []; let h = '', cols = null;
-  for (const line of text.split(/\r?\n/)) {
-    if (/^#+ /.test(line)) { h = line.replace(/^#+ /, ''); cols = null; continue; }
-    if (!line.trim().startsWith('|')) { if (cols && line.trim()) cols = null; continue; }
-    const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-    if (cells.every(c => /^-+$/.test(c))) continue;
-    if (!cols) { cols = cells; out.push({ h, cols, rows: [] }); continue; }
-    out[out.length - 1].rows.push(cells);
-  }
-  return { tables: out, skipped: [...text.matchAll(/^#+ (.+)\n+not needed/gim)].map(m => m[1].trim()) };
-}
-
+// rows(text): every table under a heading; a heading that says "not needed" has no table to fill (specs.mjs tables)
 function check(kind, dir) {
   const [file, , rules] = SHEETS[kind], f = path.join(dir, file);
   if (!fs.existsSync(f)) return { status: 1, problems: [`no ${file}: node scripts/shoot.mjs --sheet ${kind} ${dir}`] };
@@ -123,6 +119,7 @@ function check(kind, dir) {
       else if (rules[c] && !rules[c].test(v)) problems.push(`${t.h}, "${name}": ${c} says "${v}"`);
     });
   }
+  if (kind === 'deliver') { const s = projectCheck(dir); problems.push(...s.bad); if (s.ran.length) console.log(`Specs: ${s.ran.join('; ')}`); for (const n of s.notes) console.log('NOTE  ' + n); }
   return { status: problems.length ? 2 : 0, problems, rows: tables.reduce((n, t) => n + t.rows.length, 0) };
 }
 
@@ -178,17 +175,11 @@ if (o.offload) {
 }
 
 if (o.dcp) {
-  const f = path.resolve(o.dcp), r = spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', f], { encoding: 'utf8' });
-  if (r.status) { console.error(`ffprobe could not read ${f}.`); process.exit(1); }
-  const s = JSON.parse(r.stdout).streams, v = s.find(x => x.codec_type === 'video'), a = s.find(x => x.codec_type === 'audio'), P = [];
-  const [n, dd] = (v.r_frame_rate || '0/1').split('/').map(Number), fps = +(n / dd).toFixed(3);
-  if (![24, 25, 48].includes(fps)) P.push(`${fps} fps: cinemas play 24 (or 25, 48). Conform it, do not just relabel it.`);
-  const flat = v.width === 1998 && v.height === 1080, scope = v.width === 2048 && v.height === 858, full = v.width === 2048 && v.height === 1080;
-  if (!flat && !scope && !full) P.push(`${v.width}x${v.height}: a 2K cinema frame is 1998x1080 (flat, 1.85) or 2048x858 (scope, 2.39). DCP-o-matic pads or scales it; check nothing important is cut.`);
-  if (!a) P.push('no sound: a cinema package needs at least stereo, 48 kHz.'); else if (+a.sample_rate !== 48000) P.push(`sound at ${a.sample_rate} Hz: cinema sound is 48 kHz, 24-bit.`);
-  console.log(`${path.basename(f)}: ${v.width}x${v.height}, ${fps} fps, ${a ? a.channels + ' channels at ' + a.sample_rate + ' Hz' : 'no sound'}.`);
-  console.log(P.length ? P.map(p => '- ' + p).join('\n') : 'Fits a 2K cinema package.');
-  console.log(`\nMake the package with DCP-o-matic (free, open source, https://dcpomatic.com): add the master, set the container (Flat or Scope), the content type (FTR for a film, SHR for a short, TLR for a trailer), the title in the naming convention, then Make DCP. Play it in its own player before sending, and test it on a real cinema projector before a festival. This skill checks the master; it does not make the DCP itself.`);
+  const f = path.resolve(String(o.dcp)), pack = fs.existsSync(f) && fs.statSync(f).isDirectory(); if (!fs.existsSync(f)) { console.error(`${f} is not there.`); process.exit(1); }
+  const r = checkFile(pack ? 'dcp' : 'cinema', f), P = r.bad; if (r.say) console.log(r.say);
+  if (pack) { console.log(P.length ? P.map(p => '- ' + p).join('\n') : `The package is whole: ${r.notes.join('; ')}. Test it on a real cinema projector before a festival.`); process.exit(P.length ? 2 : 0); }
+  console.log(P.length ? P.map(p => '- ' + p).join('\n') : 'Fits a 2K cinema package.'.replace('2K', r.notes[0]?.slice(0, 2) || '2K'));
+  console.log(`\nMake the package with DCP-o-matic (free, open source, https://dcpomatic.com): add the master, set the container (Flat or Scope), the content type (FTR for a film, SHR for a short, TLR for a trailer), the title in the naming convention, then Make DCP. Play it in its own player before sending, and test it on a real cinema projector before a festival. This skill checks the master and the finished package (--dcp <its folder>); it does not make the package itself.`);
   process.exit(P.length ? 2 : 0);
 }
 
