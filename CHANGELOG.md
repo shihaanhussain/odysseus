@@ -13,6 +13,7 @@
 - **Shots on the words** (`shotplan.mjs`, `assemble.mjs`) and a pro look for card reels.
 - **Old installed copies** say so and stop their checks.
 - **Letters that learn to move** (`learn.mjs`). Each letter tries, fails and finds its own way to hop, roll or crawl, then they race. The attempt numbers and the order are real.
+- **Smaller 3D files** (`glb.mjs pack`, with gltfpack): about 70% smaller for web pages and phone games, refused when a part name or shape is lost.
 - **A real lens** (`render.mjs --blur 24` with `film.sample`): true depth of field, soft shadows and smooth edges in 3D code films.
 - **What the newer code films teach** (guides/code-film.md), read from 173 real prompts.
 - **Tokens** are counted for each review and each model.
