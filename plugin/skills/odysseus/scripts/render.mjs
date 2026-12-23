@@ -8,6 +8,7 @@
 //   the pieces are joined and the join is measured: every frame there, every frame time even.
 //   --ranges 0-48,96-120: only these frames (from, up to), as pieces in --parts, not joined (assemble.mjs, around clips)
 //   pieces made before the page or the settings changed are moved to old-<stamp>/ and made again
+import { ffmpegHas } from './drawtext.mjs';
 import './oops.js'; // plain-English errors
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { open, sizes, args, fileUrl } from './browser.mjs'; import { encode as settings, COLOUR } from './rates.mjs'; import { joinPieces } from './lossless.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._;
@@ -18,6 +19,7 @@ if (!(crf >= 0 && crf <= 51)) { console.error('--crf is how hard the picture is 
 if (!(shutter > 0 && shutter <= 360)) { console.error('--shutter is how long the shutter is open, in degrees of one frame: more than 0, at most 360 (180 is usual).'); process.exit(1) }
 if (blur > 1 && hold > 1) { console.error('--blur with --hold: a drawing held for several frames has no motion to blur. Use one or the other.'); process.exit(1) }
 if (a.subs && !fs.existsSync(a.subs)) { console.error('No captions file at ' + a.subs); process.exit(1) }
+if (a.subs && !ffmpegHas('subtitles')) { console.error('The captions cannot be burned in: this ffmpeg has no subtitles filter (libass). Leave out --subs and upload the captions file beside the video, or install an ffmpeg built with libass (on a Mac: brew install ffmpeg-full)'); process.exit(1) }
 if (a.ranges && !a.parts) { console.error('--ranges needs --parts <folder> to put the pieces in'); process.exit(1) }
 const b = await open(fileUrl(page), w, h, { card: 'auto' }); console.log(b.drawn + '.');
 try {

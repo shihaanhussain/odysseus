@@ -2,6 +2,7 @@
 // Finds a "frozen" voice (the same spectrum held while loud, a stuck or buzzing syllable) and stutters (an 80 to 250 ms slice that
 // repeats right after itself). It points, it does not judge: a held vowel in a clean take looks the same in these numbers (its own test
 // shows it), so nothing is refused on it alone. Listen at each time it names. The sound is read in blocks, to its last sample.
+import { ffmpegHas } from './drawtext.mjs';
 import './oops.js'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { sound } from './framestream.mjs';
 const SR = 16000, H = 160, N = 512, NB = 48, M = N / 2, KEEP = 64; // 10 ms hop, 32 ms window, 48 log bands
 const bands = Array.from({ length: NB }, (_, i) => [Math.floor(2 * Math.pow(128, i / NB)), Math.min(M, Math.floor(2 * Math.pow(128, (i + 1) / NB)) + 1)]);
@@ -41,7 +42,7 @@ if (main && process.argv[2] === 'test') {
     ff('-f', 'lavfi', '-i', `aevalsrc='if(between(t,40,40.3),0.3*sin(2*PI*180*t)+0.2*sin(2*PI*900*t),${tone('t')})':s=16000:d=60`, f('stuck.wav'));
     const c = await stuck(f('clean.wav')), s = await stuck(f('stuck.wav')); ok(!c.at.some(x => /FROZEN/.test(x)), 'a moving voice is not frozen: ' + c.at[0]); ok(s.at.some(x => /FROZEN  (39\.9|40\.[0-3])/.test(x)), 'a syllable held for 300 ms is named with its time: ' + s.at.join('; ')); ok(s.seconds > 59.9, 'read to the end: ' + s.seconds);
     // why it only warns: a clean take from ffmpeg's own free voice, where there is one, is flagged too
-    if (/ flite /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '')) { ff('-f', 'lavfi', '-i', "flite=text='The old bridge held for a hundred years. Then one small crack grew slowly in the cold and nobody saw it.':voice=slt", f('take.wav')); const v = await stuck(f('take.wav')); console.log(`a clean computer take: ${v.at.length} place(s) named in it (${v.at[0] || 'none'}), so this check warns and never refuses`) }
+    if (ffmpegHas('flite')) { ff('-f', 'lavfi', '-i', "flite=text='The old bridge held for a hundred years. Then one small crack grew slowly in the cold and nobody saw it.':voice=slt", f('take.wav')); const v = await stuck(f('take.wav')); console.log(`a clean computer take: ${v.at.length} place(s) named in it (${v.at[0] || 'none'}), so this check warns and never refuses`) }
   } finally { fs.rmSync(d, { recursive: true, force: true }) }
   if (bad.length) { console.log('voicestuck self-test: FAILED\n' + bad.join('\n')); process.exit(2) } console.log('voicestuck self-test: ok (a held syllable is named with its time, a moving voice is not, read to the last sample)');
 } else if (main) {
