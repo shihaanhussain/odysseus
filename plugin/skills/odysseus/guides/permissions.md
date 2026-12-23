@@ -73,7 +73,7 @@ The plugin ships two more hooks, both read only and silent when they have nothin
 - **Harvest, at the end of each reply** (`scripts/harvest.mjs`): in a chat that worked on Odysseus, the maker's corrections and decisions ("no, slower", "use the Fish voice, not Kokoro") become proposed lessons. Nothing is used until the maker says yes (`brain.mjs status`). Only the new part of the chat log is read; nothing leaves the machine. `node scripts/harvest.mjs <session.jsonl>` lists them by hand. `ODYSSEUS_HARVEST=off` turns it off.
 - **Recap, when a chat starts, and again after it is compacted** (`scripts/recap.mjs`): inside an Odysseus project folder, the stage and the next command come back into the chat from the project files. `ODYSSEUS_RECAP=off` turns it off.
 
-**A status line, if the maker wants one:** `node scripts/hud.mjs setup` prints the line to add to Claude Code's settings (project, stage, render progress, tokens so far). It changes nothing: adding it is the maker's choice.
+**A status line, if the maker wants one:** `node scripts/hud.mjs setup` prints the line to add to Claude Code's settings (project, stage, render progress, tokens so far). It changes no setting: adding the line is the maker's choice. An installed copy also keeps a small starter, `run.mjs`, in the brain folder, so the line still works after an update.
 
 Built from: [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (Apache-2.0) and [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) (MIT) for the harvest; [OthmanAdi/planning-with-files](https://github.com/OthmanAdi/planning-with-files) (MIT) for the recap; [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude-hud) (MIT) for the status line.
 

@@ -65,6 +65,7 @@ run('paid yes: a yes opens one tool for one shot, a later no or stop ends it, a 
 run('interest: dull stretches named by their times, a certain slide show refused, holds and how-tos left alone, on the normal road', /interest: ok/, fileURLToPath(new URL('./interest-test.mjs', import.meta.url)), S('.'));
 run('interest: the self-test', /interest self-test: ok/, S('interest.mjs'), 'test');
 run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
+run('old copies: a check from an older installed copy stops with the right path, reading goes on, every remembered path finds the current copy', /old copies: all passed/, fileURLToPath(new URL('./old-copies.mjs', import.meta.url)));
 run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
 run('bench: the maker\'s loved and sent-back films scored blind on real timecodes; text-only, part-watched and self-judged scores refused', /bench self-test: ok/, S('bench.mjs'), 'test');
 run('contract: every brief carries the channel rules, a broken contract refuses the brief, the Greenlight copies it', /contract self-test: ok/, S('contract.mjs'), 'test');

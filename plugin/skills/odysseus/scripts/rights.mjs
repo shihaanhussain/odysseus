@@ -15,6 +15,7 @@
 // An optional last column, Decision, says what happened to each asset: cleared, rejected, unresolved or not used.
 // Unresolved fails --check (and so the rights and publish stages); rejected and not used are out of the film.
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -146,7 +147,7 @@ export function choose(dir, what, words, { env = process.env, tty = !!process.st
   if (fs.existsSync(path.join(d, 'project.json')) && !readP(d)) return { ok: false, say: `Nothing recorded and nothing changed: ${path.join(d, 'project.json')} cannot be read (a missing bracket, or a comma too many). Mend that file, or put back its last good copy, then run this again.` };
   if (/^(copyright[ -]?)?free$/i.test(what)) { p.rights = { choice: 'copyright free', date: today }; save(); return { ok: true, say: `Recorded. ${rightsLine(d)}` }; }
   if (!/^copyrighted$/i.test(what)) return { ok: false, say: 'The choice is free or copyrighted: rights.mjs --choose free --project <folder>' };
-  const w = String(words || '').trim(), no = unclear(w), id = env.CLAUDE_CODE_SESSION_ID || '', at = new Date().toISOString(), not = 'Not recorded, the project stays copyright free: ', terminal = `The maker runs this line in their own terminal: node ${path.join(HERE, 'rights.mjs')} --choose copyrighted --project "${d}" --words "${w}"`;
+  const w = String(words || '').trim(), no = unclear(w), id = env.CLAUDE_CODE_SESSION_ID || '', at = new Date().toISOString(), not = 'Not recorded, the project stays copyright free: ', terminal = `The maker runs this line in their own terminal: node ${path.join(SCRIPTS, 'rights.mjs')} --choose copyrighted --project "${d}" --words "${w}"`;
   if (no) return { ok: false, say: `${not}${no}. ${ASK}: rights.mjs --choose copyrighted --project ${d} --words "<their own words>"` };
   let how = 'typed in a terminal';
   if (id || env.CLAUDECODE) {
@@ -214,7 +215,7 @@ export function release(dir, { uses = [] } = {}) {
   // "unresolved" is the maker's own open question about one asset: it holds in both choices
   const bad = [...held, ...(C.copyrighted ? [] : wrong)].map(([a, f]) => `${a}: ${f.join('; ')}`), show = bad.length > 8 ? [...bad.slice(0, 8), `and ${bad.length - 8} more (rights.mjs --release ${d} lists what is left once these are fixed)`] : bad;
   const line = C.copyrighted ? `${rightsLine(d)}${wrong.length ? ` Not cleared: ${wrong.map(([a]) => a).slice(0, 12).join(', ')}.` : ''}` : `Rights: copyright free, ${found.size ? `${found.size} item${found.size === 1 ? '' : 's'}${bad.length ? '' : ', each with a clean licence'}` : 'nothing here that needs a licence row'}.`;
-  const fix = `Give each a row in ${sf} with its true licence and proof (one row can cover a folder: "make/"), or replace it. Only if the maker knowingly chooses copyrighted material: ask them, then node ${path.join(HERE, 'rights.mjs')} --choose copyrighted --project ${d} --words "<their own words>"`;
+  const fix = `Give each a row in ${sf} with its true licence and proof (one row can cover a folder: "make/"), or replace it. Only if the maker knowingly chooses copyrighted material: ask them, then node ${path.join(SCRIPTS, 'rights.mjs')} --choose copyrighted --project ${d} --words "<their own words>"`;
   return { bad, line, fix, say: bad.length ? `this project is ${C.copyrighted ? 'open to copyrighted material, but' : 'copyright free and'} ${bad.length === 1 ? 'one item stops' : bad.length + ' items stop'} its release: ${show.join(' | ')}. ${C.note ? C.note + '. ' : ''}${fix}` : '' };
 }
 

@@ -20,6 +20,7 @@
 //   | Claim | Source 1 | Source 2 | Kind | Note |
 //   | 21 people died | https://www.boston.gov/... | Puleo, Dark Tide, 2003 | primary | death records |
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -268,7 +269,7 @@ if (o['before-voice']) {
   if (stop.length) {
     const by = new Map(); for (const [k, v, , , why, line] of stop) by.set(line, [...(by.get(line) || []), `${k} ${v}: ${why}`]);
     console.log(`NOT BACKED: ${by.size} line${by.size === 1 ? '' : 's'} of the script claim${by.size === 1 ? 's' : ''} what no source here says. No voice is made on ${by.size === 1 ? 'it' : 'them'}:\n` + [...by].map(([l, w]) => `- "${l}"\n    ${[...new Set(w)].slice(0, 3).join('\n    ')}`).join('\n')
-      + `\nNext: correct the line in ${sf}, or ${has ? 'add the claim to' : 'write the claim in a fact sheet at'} ${ff} with where it comes from${has ? '' : ` (node ${fileURLToPath(import.meta.url)} --sheet "the topic" ${ff})`}. The maker's own figure counts: write "the maker" and the day they said it as the source. A made-up story: write "made up for this film".`);
+      + `\nNext: correct the line in ${sf}, or ${has ? 'add the claim to' : 'write the claim in a fact sheet at'} ${ff} with where it comes from${has ? '' : ` (node ${path.join(SCRIPTS, 'facts.mjs')} --sheet "the topic" ${ff})`}. The maker's own figure counts: write "the maker" and the day they said it as the source. A made-up story: write "made up for this film".`);
     process.exit(2);
   }
   const top = rows.filter(topical), at = o.voice && o.voice !== true && fs.existsSync(o.voice) ? fs.statSync(o.voice).mtime : new Date(), old = o.timeless ? [] : stale(rows, at);

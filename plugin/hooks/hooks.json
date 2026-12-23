@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/toolguard.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/skillpin.mjs\" run toolguard.mjs",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/harvest.mjs\" --hook",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/skillpin.mjs\" run harvest.mjs --hook",
             "timeout": 10
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/recap.mjs\" --hook",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/odysseus/scripts/skillpin.mjs\" run recap.mjs --hook",
             "timeout": 10
           }
         ]

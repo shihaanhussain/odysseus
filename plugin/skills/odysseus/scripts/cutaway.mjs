@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // Cutaway films: detailed isometric technical illustrations of real machines and systems that come together, open
 // their casing and show every part, with labels on leader lines timed to cues and flow arrows for air, fuel, current
 // or blood. Drawn in code (no AI, no credits, no network): every part is a solid mesh built from a JSON spec, shaded
@@ -148,7 +149,7 @@ function make(rest) {
     `wrote ${film} (${width}x${height}, ${r.seconds} s at ${fps} fps, ${r.parts} parts, ${r.labels} labels, ${r.flows} flows, theme ${theme}, seed ${seed})`,
     `wrote ${path.join(out, 'poster.svg')} (the frame at ${r.busiest.toFixed(2)} s)`,
     report(r),
-    `render: node "${posix(path.join(here, 'render.mjs'))}" "${posix(film)}" "${posix(mp4)}" --fps ${fps} --shape ${width}x${height}`,
+    `render: node "${posix(path.join(SCRIPTS, 'render.mjs'))}" "${posix(film)}" "${posix(mp4)}" --fps ${fps} --shape ${width}x${height}`,
   ].join('\n');
 }
 
@@ -169,7 +170,7 @@ function example(rest) {
   const names = name === 'all' ? Object.keys(EXAMPLES) : [name];
   for (const n of names) if (!EXAMPLES[n]) fail(`no example "${n}": use ${Object.keys(EXAMPLES).join(', ')}, all or list`);
   const out = path.resolve(a.out || '.'); fs.mkdirSync(out, { recursive: true });
-  return names.map(n => { const f = path.join(out, n + '.json'); fs.writeFileSync(f, JSON.stringify(EXAMPLES[n], null, 2) + '\n'); return `wrote ${f}\nnext: node "${posix(path.join(here, 'cutaway.mjs'))}" make "${posix(f)}" --out "${posix(path.join(out, n))}"` }).join('\n');
+  return names.map(n => { const f = path.join(out, n + '.json'); fs.writeFileSync(f, JSON.stringify(EXAMPLES[n], null, 2) + '\n'); return `wrote ${f}\nnext: node "${posix(path.join(SCRIPTS, 'cutaway.mjs'))}" make "${posix(f)}" --out "${posix(path.join(out, n))}"` }).join('\n');
 }
 
 // ---------- self-test ----------

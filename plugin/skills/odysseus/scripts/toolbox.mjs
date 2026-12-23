@@ -22,6 +22,7 @@
 //   node scripts/toolbox.mjs test
 // Extra skill folders: TOOLBOX_PATHS (separated by ; on Windows, : elsewhere).
 import './oops.js'; // plain-English errors
+import { newestCopy } from './skillpin.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'fs';
 import os from 'os';
@@ -66,7 +67,8 @@ function roots() {
   for (let d = process.cwd(); ; d = path.dirname(d)) { r.push(path.join(d, '.claude', 'skills'), path.join(d, '.opencode', 'skills'), path.join(d, '.agents', 'skills')); if (path.dirname(d) === d) break }
   const plug = path.join(os.homedir(), '.claude', 'plugins', 'cache');
   if (fs.existsSync(plug)) (function walk(d, depth) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) {
+    const now = newestCopy(d); // old versions of Odysseus stay beside the new one: only the current copy is a skill to use
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && (!now || e.name === now.version)) {
       const p = path.join(d, e.name); if (e.name === 'skills') r.push(p); else if (depth < 5 && e.name !== 'node_modules') walk(p, depth + 1);
     }
   })(plug, 0);

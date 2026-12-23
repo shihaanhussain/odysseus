@@ -20,6 +20,7 @@
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 if (argv[0] === 'test') await selfTest();

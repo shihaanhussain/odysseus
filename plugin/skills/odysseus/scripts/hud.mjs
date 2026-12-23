@@ -7,6 +7,7 @@
 // The project: the nearest project.json in the folder Claude works in or above it. The stage: the one a chat is working on,
 // else the first not done. Render progress: watch.mjs's last report in the brain, while it is under two minutes old.
 // Built from: jarrodwatts/claude-hud (MIT): the session's state in the status line instead of in the chat.
+import { lasting } from './skillpin.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,8 +35,8 @@ export function line(input) {
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   if (process.argv[2] === 'setup') {
-    const me = fileURLToPath(import.meta.url).replace(/\\/g, '/');
-    console.log(`To show Odysseus's line under the chat, add this to your Claude Code settings (~/.claude/settings.json), only if you say yes:\n\n  "statusLine": { "type": "command", "command": "node \\"${me}\\"" }\n\nNothing was changed. Remove the line to turn it off.`);
+    const [file, ...words] = lasting('hud.mjs'), me = [`\\"${file.replace(/\\/g, '/')}\\"`, ...words].join(' '); // never a version folder: this line outlives the version that prints it
+    console.log(`To show Odysseus's line under the chat, add this to your Claude Code settings (~/.claude/settings.json), only if you say yes:\n\n  "statusLine": { "type": "command", "command": "node ${me}" }\n\nYour settings were not changed. Remove the line to turn it off.`);
     process.exit(0);
   }
   let input = {}; try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}') } catch {}

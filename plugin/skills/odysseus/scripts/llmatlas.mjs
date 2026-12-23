@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // How a language model works, as a film: LLM Atlas (one HTML file, Canvas 2D, no libraries) shows tokens flowing through
 // six weight layers, multi-head attention links, quantization from FP32 to INT4 and temperature sampling. This makes a
 // film page of it that steps through those stages on a timeline, using the page's own guided tour for the camera and
@@ -106,7 +107,7 @@ export function make(list) {
   const s = r.opts;
   return [`wrote ${file} (stage ${s.stage}, ${w}x${h}, ${s.seconds} s at ${o.fps || 24} fps, ${s.precision}, temp ${s.temp}, seed ${s.seed}${live ? ', interactive: own clock and controls' : ''})`,
     `text: "${s.text}"`,
-    `render: node "${posix(path.relative(process.cwd(), here) || '.')}/render.mjs" "${posix(file)}" "${posix(path.join(a.out, 'llmatlas.mp4'))}" --fps ${o.fps || 24} --shape ${w}x${h}`].join('\n');
+    `render: node "${posix(path.relative(process.cwd(), SCRIPTS) || '.')}/render.mjs" "${posix(file)}" "${posix(path.join(a.out, 'llmatlas.mp4'))}" --fps ${o.fps || 24} --shape ${w}x${h}`].join('\n');
 }
 
 async function selfTest() {

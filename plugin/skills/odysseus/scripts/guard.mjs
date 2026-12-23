@@ -8,6 +8,7 @@
 //   node scripts/guard.mjs card <folder> [--loop <name>]                                      the recovery card, with the lease line read live
 //   node scripts/guard.mjs fingerprint <folder>                                               what the heartbeat compares (files and project.json)
 //   node scripts/guard.mjs --test
+import { freshen } from './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -90,9 +91,10 @@ export function writeCard(file, title, f) {
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, L.join('\n') + '\n'); return L.length;
 }
 // the card as saved, with its lease line read live (a lease taken or released since the card was written shows as it is now)
+// and a path to an older installed copy read as the current one
 export function cardText(file, dir, names) {
   if (!fs.existsSync(file)) return '';
-  return fs.readFileSync(file, 'utf8').trim().replace(/^- \*\*Lease:\*\* .*$/m, `- **Lease:** ${leaseLine(dir, names)}`);
+  return freshen(fs.readFileSync(file, 'utf8').trim(), dir).replace(/^- \*\*Lease:\*\* .*$/m, `- **Lease:** ${leaseLine(dir, names)}`);
 }
 
 // ---- the self-test and the command line

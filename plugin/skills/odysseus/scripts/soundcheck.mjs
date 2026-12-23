@@ -13,6 +13,7 @@
 //     refused at over 1.5 dB above the voice (it shouts) or over 22 dB below it (nobody hears it). Aim: clicks and foley 14 under,
 //     whooshes 12 under, impacts 8 under, one joke hit 3 under. Levels from kurbaitaev/ghost-editor (MIT).
 // Exit 2 on any failure, a file with no sound track included (--silent-ok: silent on purpose, exit 0). Exit 1: no file. Needs ffmpeg.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 

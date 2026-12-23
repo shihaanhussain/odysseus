@@ -25,6 +25,7 @@
 // and uses nothing r170 lacks), read from disk through the page's import map.
 // Built from: squall01337/abyssal-ocean (MIT), bundled at vendor/abyssal-ocean
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -361,7 +362,7 @@ function make(f) {
   if (!fs.existsSync(OCEAN_FILE)) fail(`the ocean page is missing at ${OCEAN_FILE}; the vendor/abyssal-ocean folder must be complete`);
   const { html, cfg } = page(o);
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);
-  const scripts = posix(path.relative(process.cwd(), here) || '.'), Tp = peakPeriod(cfg.P);
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.'), Tp = peakPeriod(cfg.P);
   const lines = [`wrote ${file} (${o.sea} sea, ${o.time}, camera ${o.camera}, ${o.w}x${o.h}, ${o.seconds} s, seed ${o.seed}, fft ${o.fft}, loop ${o.loop ? 'yes' : 'no'}, ui ${o.ui ? 'yes' : 'no'})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'ocean.mp4'))}" --shape ${o.w}x${o.h} --fps 30`,
     'each frame replays the foam warm-up, so it is slow: FILM_GPU=1 renders on the graphics card (about 1 s a frame at 720p there; the software renderer takes tens of seconds)'];

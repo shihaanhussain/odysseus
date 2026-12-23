@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // A glacier you can film: one glacier flowline run with OGGM's ice physics, seen side-on. The bed profile, the ice that
 // grows on it and flows down it, the snowline set by the equilibrium line altitude (ELA), and the snow layers carried
 // through the ice. The whole run is computed in Node at make time and saved in the page, so every frame is exact and a
@@ -485,7 +486,7 @@ function make(f) {
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html');
   fs.writeFileSync(file, page(r, { ...ph, seconds, w, h, palette, stripes, counter, fill, caption, every, saves }));
   const last = r.timeline.at(-1), posix = p => p.replace(/\\/g, '/');
-  const scripts = posix(path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   return [`wrote ${file} (${ph.years} model years in ${seconds} s, ${w}x${h}${stripes ? `, a stripe every ${every} years` : ''}; at the end: length ${km(last.length_m)}, thickest ${last.max_thickness_m} m${ph.dig ? `, hole ${r.fillYear === null ? 'not full yet' : `full in year ${r.fillYear}`}` : ''})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'glacier.mp4'))}" --shape ${w}x${h} --fps 30`].join('\n');
 }

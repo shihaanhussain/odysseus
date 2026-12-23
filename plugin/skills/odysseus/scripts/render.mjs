@@ -4,8 +4,11 @@
 // --parts renders in pieces of --chunk seconds and skips pieces already made: a restart (watch.mjs) carries on where it stopped;
 //   pieces made before the page or the settings changed are moved to old-<stamp>/ and made again
 import './oops.js'; // plain-English errors
-import { spawn } from 'child_process'; import fs from 'fs'; import { open, sizes, args, fileUrl } from './browser.mjs';
+import { freshen, SCRIPTS } from './skillpin.mjs';
+import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { open, sizes, args, fileUrl } from './browser.mjs';
 const a = args(process.argv.slice(2)), [page, out] = a._;
+// a saved film page can load three.js and models straight from the copy that made it: say so before that folder is gone
+if (page && fs.existsSync(page) && fs.statSync(page).isFile()) { const t = fs.readFileSync(page, 'utf8'); if (freshen(t, path.dirname(path.resolve(page))) !== t) console.error(`${path.basename(page)} loads parts from an older copy of Odysseus. The exact replacements: node "${path.join(SCRIPTS, 'skillpin.mjs').replace(/\\/g, '/')}" old "${path.dirname(path.resolve(page)).replace(/\\/g, '/')}"`); }
 if (!page || !out) { console.error('node render.mjs film.html picture.mp4 [--fps 24] [--hold 2] [--shape 16:9] [--still seconds,seconds]'); process.exit(1) }
 const fps = +(a.fps || 24), hold = +(a.hold || 1), blur = Math.round(+(a.blur || 1)), shutter = +(a.shutter || 180), [w, h] = sizes[a.shape || '16:9'] || a.shape.split('x').map(Number);
 if (!(blur >= 1 && blur <= 64)) { console.error('--blur is how many drawings make one frame: a whole number from 2 to 64 (8 is usual).'); process.exit(1) }

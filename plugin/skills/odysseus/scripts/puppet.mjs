@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // A drawn 2D character that talks: five ready characters drawn in code, your own layers, or one flat drawing. The mouth
 // follows mouth.json (from mouth.mjs), and the rest is acted: blinks, breath, a head that turns in depth, hair, ears and
 // cloth on springs, brows and nods on the stressed words, hands, poses and feelings on cue. Free: no AI, no network.
@@ -88,7 +89,7 @@ import { puppetRig } from './puppet-rig.js';
 import { puppetMascot } from './puppet-mascot.js';
 import { puppetStage, puppetControls, puppetSheet } from './puppet-live.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url)), posix = p => p.replace(/\\/g, '/'), script = n => { const p = `${posix(path.relative(process.cwd(), here) || '.')}/${n}`; return /\s/.test(p) ? `"${p}"` : p };
+const here = path.dirname(fileURLToPath(import.meta.url)), posix = p => p.replace(/\\/g, '/'), script = n => { const p = `${posix(path.relative(process.cwd(), SCRIPTS) || '.')}/${n}`; return /\s/.test(p) ? `"${p}"` : p };
 export const M = puppetMotion(), D = puppetDraw(M);
 const ASK = { who: Object.keys(D.CAST), looks: D.LOOKS, emotions: Object.keys(M.EMOTIONS), poses: Object.keys(M.POSES) };
 const own = Object.hasOwn, obj = v => !!v && typeof v === 'object' && !Array.isArray(v);

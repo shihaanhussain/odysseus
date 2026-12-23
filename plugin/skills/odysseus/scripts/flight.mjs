@@ -6,6 +6,7 @@
 // Our measurement is block matching in plain JavaScript, not the study's optical flow, so a value near its target is a
 // borderline, not a pass. Caption band (57-77 % of the height) is left out, so caption pops do not count as motion.
 // Exit 1 when a target fails. Needs ffmpeg.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 

@@ -10,6 +10,7 @@
 //   timing      with --order: every planned cut within 2 frames (pins.mjs verify does the full check)
 //   position    with --order: where the movement is at each pin whose Cast says left, centre or right, in the right third
 // Prints each number, its threshold and PASS or FAIL, then a grade out of 100. Exit 2 on any FAIL. Needs ffmpeg.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

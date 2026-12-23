@@ -11,6 +11,7 @@
 //   place: wide, reverse, details. A sheet on white is refused: white kills the light (guides/characters.md, "The sheet rules").
 //   Older projects' front.png and three-quarter.png still count for sheet and face.
 // The sheet's Look line is pasted word for word into every prompt the character is in (guides/characters.md).
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

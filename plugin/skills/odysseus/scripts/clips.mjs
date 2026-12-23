@@ -9,6 +9,7 @@
 //       cuts clip 2 frame-accurately (re-encoded, no blended frames), and with --vertical crops 9:16 around --center (0 left, 1 right).
 //       Then: captions, soundcheck.mjs, score.mjs, as for any film.
 // Words: transcript.mjs JSON, whisper.cpp -oj JSON, [{word,start,end}] or a words.js. Make them free with transcript.mjs or whisper-cli.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

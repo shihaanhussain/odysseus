@@ -36,6 +36,7 @@
 //   node scripts/sounddesign.mjs verify spots.json film.mp4 [--tol 2] [--rise 8]
 //       every bound hit is heard in the final mix within --tol frames of its time (the same rise test as cues.mjs).
 //       Prints present or missing per cue; exit 2 on any missing.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

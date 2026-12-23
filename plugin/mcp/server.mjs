@@ -7,8 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { SCRIPTS as scripts } from '../skills/odysseus/scripts/skillpin.mjs'; // a server kept in a host's settings runs the current copy's scripts
 
-const here = path.dirname(fileURLToPath(import.meta.url)), scripts = path.resolve(here, '../skills/odysseus/scripts');
+const here = path.dirname(fileURLToPath(import.meta.url));
 if (!fs.existsSync(path.join(here, 'node_modules/@modelcontextprotocol/sdk'))) {
   console.error(`The MCP SDK is missing: run npm install in plugin/mcp first (${here}).`);
   process.exit(1);

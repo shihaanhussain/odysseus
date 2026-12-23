@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { refusal as pinRefusal, setPin, skillVersion } from './skillpin.mjs';
+import { refusal as pinRefusal, setPin, skillVersion, SCRIPTS } from './skillpin.mjs';
 import { choose, rightsLine } from './rights.mjs';
 import { points } from './reviews.mjs';
 import { paidState } from './spend.mjs'; // paid tries with no record, or never judged
@@ -37,7 +37,7 @@ const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [cmd, ...rest] = pos;
 const rel = p => { let r = path.relative(process.cwd(), p) || '.'; if (r.startsWith('..') || path.isAbsolute(r)) r = path.resolve(p); r = r.split(path.sep).join('/'); return /\s/.test(r) ? `"${r}"` : r; }; // outside this folder: the full path, never ..\..\; forward slashes, which node takes everywhere and "always allow" rules match
-const S = n => `node ${rel(path.join(here, n))}`;
+const S = n => `node ${rel(path.join(SCRIPTS, n))}`;
 const run = (n, args) => spawnSync(process.execPath, [path.join(here, n), ...args], { encoding: 'utf8' });
 const exists = (d, f) => fs.existsSync(path.join(d, f));
 const read = (d, f) => exists(d, f) ? fs.readFileSync(path.join(d, f), 'utf8') : '';
