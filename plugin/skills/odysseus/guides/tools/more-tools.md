@@ -72,7 +72,7 @@ Most need paid keys for the models behind them. State the price first (`spend.mj
 | wrong-nebula/hullyeah | Other | Lighter meshes, levels of detail and collision shapes; for one simple collision shape the built-in way is `glb.mjs collide` |
 | TiElixir/blender-anything | MIT | A place filmed on a phone rebuilt in Blender at real size |
 | Prithvi-Web/cinematic-city-blender | MIT | A city flight built in code; read it for how it stays detailed |
-| maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns |
+| maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns. The author's older Garment-Pattern-Generator (needs Maya) and Garment-Pattern-Estimation (guesses a pattern from a 3D garment) are research code: read, not run |
 | jpcy/xatlas | MIT | Unwrapping models inside your own C++ or Python program; in Blender its own Smart UV Project does the job |
 | zeux/meshoptimizer (gltfpack) | MIT | Smaller GLB files for a web page or a phone game; the page needs three.js's meshopt decoder for the `-c` files |
 | DLR-RM/BlenderProc | GPL-3.0 | Many photoreal pictures made by script, mostly for training models |
