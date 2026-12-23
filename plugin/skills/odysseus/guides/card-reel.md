@@ -1,6 +1,6 @@
 # Card reel: a true story as photo cards
 
-A 25 to 35 s vertical reel for a true story: eight to eleven cards, each its own real photo in the top 60 % with a slow push-in, the line under it, the spoken words three at a time, and the payoff on its own card. Free from end to end: the photos come from Wikimedia Commons with their licence checked, the cards are drawn in code, the score is written in code, and the sounds are CC0 from the skill's own sound pack. The voice comes from whichever voice tool the maker picks.
+A 25 to 35 s vertical reel for a true story: eight to eleven cards, each its own real photo in the top 68 % with a slow push-in, the line under it, the spoken words three at a time, and the payoff on its own card. Free from end to end: the photos come from Wikimedia Commons with their licence checked, the cards are drawn in code, the score is written in code, and the sounds are CC0 from the skill's own sound pack. The voice comes from whichever voice tool the maker picks.
 
 The rules come from a channel that made these reels for weeks; the ones that held up are now checks that refuse (`cardreel.mjs check`, exit 2):
 
@@ -17,20 +17,48 @@ The rules come from a channel that made these reels for weeks; the ones that hel
 
 Routing: `node scripts/ways.mjs --ask "a card reel about ..."` names it; a tips or list reel is `listreel` ("Tips and lists" below).
 
+## Plain or pro
+
+The maker picks one; nobody picks means plain. Both have the same rules, the same steps and the same seven looks (below).
+
+| Style | What it looks like | The one command |
+|---|---|---|
+| plain (the default) | a slow push-in and drift on each photo, the line rises in with a rule drawn under it, the cut belongs to the look, a progress bar along the foot | `node scripts/cardreel.mjs new <reel> --style plain` |
+| pro | a different camera move on each photo, the line pops in word by word, marks on the photo, a different cut each time, a sound on each of these, a soft heartbeat and a pad that rises into the payoff | `node scripts/cardreel.mjs new <reel> --style pro` |
+
+To show the maker both on their own cards, once the photos are in: `node scripts/cardreel.mjs preview <reel> --style plain`, then `node scripts/cardreel.mjs preview <reel> --style pro` (preview-plain.jpg and preview-pro.jpg, free, not renders). Put their pick in reel.json as `"style"`, then lock. A style or a look that does not exist is refused by name, and so is a photo that is missing.
+
+Extras for a pro card in reel.json, all optional; plain leaves them out:
+
+| Key | What it does |
+|---|---|
+| `"hl": ["dark"]` | these words of the line in the accent |
+| `"tag": "the kitchen"` | a label slides in over the photo |
+| `"circle": { "u": 0.5, "v": 0.4, "r": 0.16 }` | a hand-drawn ring; `u` and `v` say where on the photo, 0 to 1 |
+| `"stamp": { "text": "FOUND", "x": 0.5, "y": 0.4 }` | a word stamped on |
+| `"count": { "from": 0, "to": 12, "label": "days" }` | a number that counts up; it needs a source like any fact |
+| `"hit": true` | a flash, a shake and a thump on the cut |
+| `"move"` | push, pull, panL, panR, tiltUp or zoomFace |
+| `"trans"` | wipe, slide, zoom, flash or glitch |
+
+Fonts: the pages ask the internet for their fonts. With no internet the pro page draws in a font the computer has, and the preview and the build say which ("Fonts: headlines in Georgia (in place of ...)"). Read that line: when it names a spare, tell the maker, or build again online.
+
+To leave a sound out of a build: `--no-fx` (no sound effects), and for pro `--no-beds` (no heartbeat or pads) or `--no-dip` (the voice does not dip before a cut).
+
 ## The steps
 
-1. `node scripts/cardreel.mjs new <reel> --look journal --channel "Name"` makes the folder: reel.json (the cards), photos/, sound/, rights.md and project.json with `"format": "card-reel"`, so the send check runs in its card-reel mode. With a locked template, `--template <template.json>` instead of `--look`.
+1. Ask the maker: plain or pro? `node scripts/cardreel.mjs new <reel> --style plain --look journal --channel "Name"` makes the folder: reel.json (the cards), photos/, sound/, rights.md and project.json with `"format": "card-reel"`, so the send check runs in its card-reel mode. With a locked template, `--template <template.json>` instead of `--style` and `--look`.
 2. Fill reel.json. Each card: `say` (the spoken line, 8 to 10 words), `big` (the line on the card), `img` (a photo key), optional `small` (a second line). `photos` maps each key to its Commons file name ("File:....jpg"). Facts go through `facts.mjs` as on any video (each number and claim in the reel's facts.md; the build stops before the voice on one with no source), and the words through `humanize.mjs check`.
 3. `cardreel.mjs photos <reel>` fetches every photo from Commons, refuses any licence that is not CC0, public domain, CC BY or CC BY-SA, and writes the author and licence into rights.md and the caption.
 4. `cardreel.mjs check <reel>`: every rule above, before anything is made.
-5. `cardreel.mjs preview <reel>` writes preview.jpg, one still a card. It is free and not a render. Show it; on the maker's yes, `cardreel.mjs lock <reel> --to <template.json> --yes "<their words>"`. Every later reel starts from that template and keeps its look, mood, accent and channel name.
+5. `cardreel.mjs preview <reel>` writes preview.jpg, one still a card. It is free and not a render. Show it; on the maker's yes, `cardreel.mjs lock <reel> --to <template.json> --yes "<their words>"`. Every later reel starts from that template and keeps its look, style, mood, accent and channel name.
 6. The voice: sound/script.txt is written by the build (or write the lines yourself); the maker's voice tool reads it into sound/voice.wav or voice.mp3.
-7. `cardreel.mjs build <reel>` hears the voice (`transcript.mjs`, whisper.cpp; or `--words` with a whisperX or `{word, start, end}` list), starts each card just before its first words, checks every rule again on the real timing, renders the picture (render 1 of 2), mixes the voice over a ducked piano bed with room tone and a sound on each cut, and writes out/<reel>.mp4, out/cover.jpg (the first card: a face and a question) and out/caption.txt with every photo credited. qc.mjs runs on the result.
+7. `cardreel.mjs build <reel>` hears the voice (`transcript.mjs`, whisper.cpp; or `--words` with a whisperX or `{word, start, end}` list), starts each card just before its first words, checks every rule again on the real timing, renders the picture (render 1 of 2), mixes the voice over a ducked piano bed with room tone and the style's sounds, gives each sound it wrote in code its row in rights.md, and writes out/<reel>.mp4, out/cover.jpg (the first card: a face and a question) and out/caption.txt with every photo credited. qc.mjs runs on the result.
 8. The send check (card-reel mode), the maker's eye, then the maker posts. Nothing here posts.
 
 ## The looks
 
-journal (dark, Cormorant, hard cuts), newspaper (paper, halftone grey, a slide), scrapbook (warm paper, Caveat, a page lift), film (sepia, Oswald, a roll), letter (sepia paper, a dissolve), museum (dark wall, Bodoni, a pan), ledger (black and white with a red wipe). The layout is the same in all seven: the rules decide where things go, the look only changes paper, ink, type, the photo treatment, the cut and the grain.
+journal (dark, Cormorant, hard cuts), newspaper (paper, halftone grey, a slide), scrapbook (warm paper, Caveat, a page lift), film (sepia, Oswald, a roll), letter (sepia paper, a dissolve), museum (dark wall, Bodoni, a pan), ledger (black and white with a red wipe). The layout is the same in all seven: the rules decide where things go, the look only changes paper, ink, type, the photo treatment, the cut (in plain; pro has its own) and the grain. A line too long for its space is set smaller.
 
 ## Tips and lists
 
@@ -45,7 +73,7 @@ A tips or list reel ("5 money mistakes", "3 reasons to learn Spanish", "card sty
 | At least 2 s a card | enough to read it |
 | Photos are optional | a card with no photo shows its number large in the look's accent; a card with a photo follows the photo rules above |
 
-1. `node scripts/cardreel.mjs new <reel> --points 5 --seconds 20 --voice computer`. It says how many words a spoken line can have.
+1. `node scripts/cardreel.mjs new <reel> --points 5 --seconds 20 --voice computer` (add `--style pro` when the maker picks pro). It says how many words a spoken line can have.
 2. Fill reel.json: `title`, then each card's `say` (the spoken line) and `big` (the few words on the card); `sources` when a line states a fact.
 3. `cardreel.mjs build <reel> --voice computer`. The free computer voice reads each card; the pauses between cards, then the pace (0.85 to 1.2 times), fit it to the asked length, and it stops with a word count when it cannot. Then the picture (one of two), the sound, the cover and the caption, then qc, `delivercheck.mjs` (it plays to the end, the length, the size, the loudness) and the build record (`provenance.mjs record`), all run by the build. Any failure prints REFUSED and nothing goes to the maker. A reel that passes prints one plain line for the maker, beginning "For the maker:".
 4. The maker's own voice instead: put it in `sound/voice.wav` and build without `--voice`; it is timed by ear (`transcript.mjs`) and refused when it is more than 10 % off the asked length.

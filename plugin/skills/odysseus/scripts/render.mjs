@@ -62,5 +62,6 @@ try {
     const { spawnSync } = await import('child_process');
     spawnSync(process.execPath, [new URL('./provenance.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1').replace(/%20/g, ' '), 'record', out, '--from', [page, ...kit].join(','), '--by', 'render.mjs'], { stdio: 'inherit' });
   }
+  { const note = await b.run('window.film.note||""'); if (note) console.log(note) } // one line a page leaves for the log, such as the fonts it used
   if (b.errors.length) throw Error('page errors: ' + b.errors.slice(0, 3).join(' | '));
 } finally { await b.close() }

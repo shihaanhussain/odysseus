@@ -2,15 +2,17 @@
 // The card reel: a true story as 25 to 35 s of photo cards, lines and real photos in, the video, cover and caption out.
 // guides/card-reel.md. Rewritten for Odysseus from a reel engine the maker used on a channel (seven looks, Commons photos,
 // word-by-word captions, CC0 sound); the rules are the ones that held up there.
-//   node scripts/cardreel.mjs new <reel> [--look journal] [--template <template.json>] [--channel "Name"] [--mood warm]
+//   node scripts/cardreel.mjs new <reel> [--style plain|pro] [--look journal] [--template <template.json>] [--channel "Name"] [--mood warm]
+//        --style: plain (the default) or pro (camera moves, words that pop, marks on the photo); --look: its paper, ink and type
 //   node scripts/cardreel.mjs photos <reel>       every card's photo from Wikimedia Commons, licence checked, a rights row each
 //   node scripts/cardreel.mjs check <reel>        the rules, exit 2 on any break (build runs it too)
-//   node scripts/cardreel.mjs preview <reel>      a sheet of stills, free and not counted as a render: what the maker says yes to
+//   node scripts/cardreel.mjs preview <reel> [--style pro]   a sheet of stills, free and not counted as a render: what the maker says yes to
 //   node scripts/cardreel.mjs lock <reel> --to <template.json> --yes "<the maker's words>"   the look, locked once, reused after
 //   node scripts/cardreel.mjs new <reel> --points 5 --seconds 20 [--look journal]   a tips or list reel: one card a point, the asked
 //        length within 10 %, photos optional (a card with none shows its number), a source for every claim
-//   node scripts/cardreel.mjs build <reel> [--voice computer] [--words words.json] [--keep-picture]   time to the voice, render, sound,
-//        cover, caption; then qc.mjs, delivercheck.mjs and the build record (provenance.mjs), all run here
+//   node scripts/cardreel.mjs build <reel> [--voice computer] [--words words.json] [--keep-picture] [--no-fx] [--no-beds] [--no-dip]
+//        time to the voice, render, sound (--no-fx: no sound effects; pro only, --no-beds: no heartbeat or pads, --no-dip: the voice
+//        does not dip before a cut), cover, caption; then qc.mjs, delivercheck.mjs and the build record (provenance.mjs), all run here
 //   node scripts/cardreel.mjs test
 // A reel folder: reel.json (the cards), photos/, sound/voice.(mp3|wav), rights.md, project.json ("format": "card-reel", so the
 // send check uses its card-reel mode), out/. At most two renders a reel; stills and --keep-picture are not renders.
@@ -29,7 +31,12 @@ export const LOOKS = ['journal', 'newspaper', 'scrapbook', 'film', 'letter', 'mu
 export const RULES = { total: [25, 35], card: [3, 4], wps: 2.6, gap: 0.35, renders: 2, fit: 0.1, pointMin: 2, tail: 1.0 };
 // a line that states a fact needs a source: numbers, percentages, studies, experts, "most people" (guides/card-reel.md, points)
 export const CLAIM = /\d|%|\bper ?cent\b|\b(stud(y|ies)|research|scientists?|doctors?|experts?|proven|statistics?|survey|according to|most people|on average|times (more|less|higher|lower))\b/i;
-const LOCKED = ['look', 'mood', 'accent', 'channel']; // what a template fixes for every reel after it
+// the two styles of card, each its own page; a reel that names none is plain ("pro": true is how reels made by hand asked for it)
+export const STYLES = { plain: 'cardreel.html', pro: 'cardreel-pro.html' }, styleOf = R => R.style || (R.pro ? 'pro' : 'plain');
+// pro: the camera move and the cut a card gets when it names none
+export const MOVES = ['push', 'panR', 'pull', 'panL', 'tiltUp', 'push', 'panR', 'pull', 'zoomFace'], TRANS = ['wipe', 'zoom', 'slide', 'glitch', 'flash', 'zoom', 'slide', 'wipe', 'flash'];
+const wordKey = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}']/gu, ''); // a word as "hl" names it (the pro page does the same)
+const LOCKED = ['look', 'style', 'mood', 'accent', 'channel'], held = (O, k) => k === 'style' ? styleOf(O) : O[k] || null; // what a template fixes for every reel after it
 // CC BY and BY-SA only: "(?![-\w])" so BY-NC, BY-ND and BY-NC-SA never pass
 export const OK_LICENCE = OPEN_LICENCE;
 const rd = f => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')), wr = (f, o) => fs.writeFileSync(f, JSON.stringify(o, null, 1) + '\n');
@@ -46,9 +53,10 @@ const norm = w => String(w).toLowerCase().replace(/[^a-z0-9]/g, '');
 export function newReel(dir, o = {}) {
   if (fs.existsSync(path.join(dir, 'reel.json'))) throw Error(`${dir} already has a reel`);
   const T = o.template ? rd(o.template) : null; if (T && !T.locked) throw Error(`${o.template} is not locked: lock it with the maker's yes first`);
-  const look = T ? T.look : (o.look || 'journal'); if (!LOOKS.includes(look)) throw Error(`--look is one of ${LOOKS.join(', ')}`);
+  const look = T ? T.look : (o.look || 'journal'), style = T ? styleOf(T) : o.style ?? 'plain', bad = []; looksOf({ look, style }, bad); if (bad.length) throw Error(bad.join('; ') + '. Nothing was made');
+  if (T && o.style && o.style !== style) throw Error(`${o.template} is locked to the ${style} style, so --style ${o.style} cannot be used with it. Leave --style out, or start without --template and let the maker say yes to a new look`);
   fs.mkdirSync(path.join(dir, 'photos'), { recursive: true }); fs.mkdirSync(path.join(dir, 'sound'), { recursive: true });
-  const R = { look, mood: T ? T.mood : (o.mood || 'warm'), accent: T ? T.accent || null : null, channel: T ? T.channel : (o.channel || ''), template: o.template ? path.resolve(o.template) : null, renders: [], caption: '', sources: '',
+  const R = { look, style, mood: T ? T.mood : (o.mood || 'warm'), accent: T ? T.accent || null : null, channel: T ? T.channel : (o.channel || ''), template: o.template ? path.resolve(o.template) : null, renders: [], caption: '', sources: '',
     ...(+o.seconds > 0 && !o.points ? { asked: +o.seconds } : {}), // the length the maker asked for: the story reel is held to it (±10 %) instead of 25 to 35 s
     photos: { face: 'File:<the Commons file of the person, face visible>.jpg' },
     cards: [{ say: '<the hook, a question, about 3 s spoken>', big: '<the question on the card>?', img: 'face', face: true, fx: 0.5, fy: 0.35 },
@@ -69,10 +77,18 @@ export function seconds(R) { if (R.timing && R.timing.starts.length !== R.cards.
   return R.timing ? R.cards.map((_, i) => +(R.timing.starts[i + 1] - R.timing.starts[i]).toFixed(2)) : R.cards.map(c => +(spoken(c) / wpsOf(R) + RULES.gap).toFixed(2)) }
 // the lines that state a fact (a number, a study, "most people"): each needs a source before the voice is made
 export const claims = R => (R.cards || []).map((c, i) => CLAIM.test(c.say || '') && !/^</.test(c.say || '') ? i : -1).filter(i => i >= 0);
+// a look, a style, a camera move, a cut or a mark on the photo that cannot be drawn is refused by its name, never swapped for another
+function looksOf(R, bad) {
+  const s = styleOf(R); if (!LOOKS.includes(R.look)) bad.push(`look "${R.look}" is not one of ${LOOKS.join(', ')}${Object.hasOwn(STYLES, String(R.look)) ? ` (${R.look} is a style: use --style ${R.look}, or "style" in reel.json)` : ''}`);
+  if (!Object.hasOwn(STYLES, String(s))) bad.push(`style "${s}" is not one of ${Object.keys(STYLES).join(', ')}`); else if (s === 'pro') (R.cards || []).forEach((c, i) => {
+    for (const [k, L] of [['move', MOVES], ['trans', TRANS]]) if (c[k] !== undefined && !L.includes(c[k])) bad.push(`card ${i + 1}: ${k} "${c[k]}" is not one of ${[...new Set(L)].join(', ')}`);
+    for (const [k, need] of [['circle', ['u', 'v']], ['count', ['to']]]) if (c[k] && !need.every(x => Number.isFinite(c[k][x]))) bad.push(`card ${i + 1}: "${k}" needs ${need.map(x => `"${x}"`).join(' and ')} as a number`);
+    if (c.stamp && !c.stamp.text) bad.push(`card ${i + 1}: "stamp" needs "text", the word it prints`) });
+}
 // a tips or list reel: one card a point, the asked length within 10 %, at least 2 s a card, a source for every claim
 function checkPoints(R, dir) {
   const bad = [], C = R.cards || [], S = seconds(R), est = !R.timing, want = +R.seconds || 30;
-  if (!LOOKS.includes(R.look)) bad.push(`look "${R.look}" is not one of ${LOOKS.join(', ')}`);
+  looksOf(R, bad);
   if (!R.title || /^</.test(R.title)) bad.push('the reel has no title: the hook shown on every card and the cover ("title", e.g. "5 money mistakes")');
   if (C.length !== R.points) bad.push(`${C.length} cards, but the reel makes ${R.points} points: one card a point`);
   C.forEach((c, i) => { if (!c.say || /^</.test(c.say)) bad.push(`card ${i + 1} has no spoken line yet`); if (!c.big || /^</.test(c.big)) bad.push(`card ${i + 1} has no line on it`);
@@ -90,7 +106,7 @@ function checkPoints(R, dir) {
 export function check(R, dir) {
   if (R.kind === 'points') return checkPoints(R, dir);
   const bad = [], C = R.cards || [], S = seconds(R), est = !R.timing, slack = est ? 0.3 : 0;
-  if (!LOOKS.includes(R.look)) bad.push(`look "${R.look}" is not one of ${LOOKS.join(', ')}`);
+  looksOf(R, bad);
   const total = R.timing ? R.timing.speechEnd : S.reduce((a, b) => a + b, 0);
   const win = R.asked ? [R.asked * .9, R.asked * 1.1] : RULES.total;
   if (total < win[0] - slack || total > win[1] + slack) bad.push(`the reel speaks ${total.toFixed(1)} s${est ? ' (estimated at 2.6 words a second)' : ''}; ${R.asked ? `the maker asked for ${R.asked} s (${win[0].toFixed(0)} to ${win[1].toFixed(0)}): ${total > win[1] ? 'cut' : 'add'} a few words` : 'a card reel is 25 to 35 s'}`);
@@ -112,7 +128,7 @@ function rightsAndTemplate(R, dir, imgs, bad) {
     for (const k of new Set(imgs)) { if (/^</.test(k)) continue; if (!fs.existsSync(path.join(dir, 'photos', k + '.jpg'))) bad.push(`photos/${k}.jpg is missing: node scripts/cardreel.mjs photos ${dir}`); else { const row = rights.split(/\r?\n/).find(l => l.startsWith(`| photos/${k}.jpg |`)), cols = row ? row.split('|').map(x => x.trim()) : [];
         if (!row) bad.push(`photos/${k}.jpg has no licence row in rights.md`);
         else if (!/commons\.wikimedia\.org/i.test(cols[3] || '') || !OK_LICENCE.test(cols[4] || '')) bad.push(`photos/${k}.jpg: its rights row needs a Wikimedia Commons source and a CC0, public domain, CC BY or CC BY-SA licence (has "${cols[3]}", "${cols[4]}")`) } } }
-  if (R.template) { if (!fs.existsSync(R.template)) bad.push(`the template ${R.template} is gone`); else { const T = rd(R.template); for (const k of LOCKED) if ((T[k] || null) !== (R[k] || null)) bad.push(`${k} is "${R[k] || ''}", the locked template says "${T[k] || ''}": the template is changed only with the maker's yes (lock again)`) } }
+  if (R.template) { if (!fs.existsSync(R.template)) bad.push(`the template ${R.template} is gone`); else { const T = rd(R.template); for (const k of LOCKED) if (held(T, k) !== held(R, k)) bad.push(`${k} is "${held(R, k) || ''}", the locked template says "${held(T, k) || ''}": the template is changed only with the maker's yes (lock again)`) } }
 }
 
 async function photos(dir) {
@@ -161,10 +177,18 @@ export function timeCards(R, W, tail = 2.0, lead = 0.15) {
   return { starts, speechEnd, words, found };
 }
 
-function pageData(dir, R, timing) {
+// every photo a card asks for must be there and be a picture: named here, before anything is drawn
+function photosThere(dir, R) {
+  const bad = []; R.cards.forEach((c, i) => { const f = `photos/${c.img}.jpg`; if (!c.img || /^</.test(c.img)) { if (R.kind !== 'points') bad.push(`card ${i + 1} has no photo yet: put its photo key in "img"`); return }
+    if (!fs.existsSync(path.join(dir, f))) return bad.push(`card ${i + 1}: ${f} is missing: node scripts/cardreel.mjs photos ${dir}`);
+    const q = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', path.join(dir, f)], { encoding: 'utf8' }); if (q.error) throw Error('ffprobe is not installed (it comes with ffmpeg). Run doctor.mjs to see how to get it');
+    if (!(parseInt(q.stdout) > 0)) bad.push(`card ${i + 1}: ${f} is not a picture that can be opened: delete it and fetch it again`) }); return bad;
+}
+export function pageData(dir, R, timing) {
+  const pro = styleOf(R) === 'pro', bad = []; looksOf(R, bad); bad.push(...photosThere(dir, R)); if (bad.length) throw Error(bad.join('; ') + '. Nothing was drawn');
   const starts = timing ? timing.starts : (() => { const a = [0]; seconds(R).forEach(s => a.push(+(a[a.length - 1] + s).toFixed(2))); a[a.length - 1] += 2; return a })();
-  const cards = R.cards.map((c, i) => ({ ...c, ...(R.kind === 'points' ? { num: i + 1, of: R.cards.length } : {}), credit: R.credits?.[c.img] ? `Photo: ${/^unknown/i.test(R.credits[c.img].author) ? '' : R.credits[c.img].author + ', '}${R.credits[c.img].licence}` : '' }));
-  fs.copyFileSync(path.join(HERE, 'cardreel.html'), path.join(dir, 'film.html'));
+  const cards = R.cards.map((c, i) => ({ ...c, ...(pro ? { move: c.move || MOVES[i % MOVES.length], trans: c.trans || TRANS[i % TRANS.length] } : {}), ...(R.kind === 'points' ? { num: i + 1, of: R.cards.length } : {}), credit: R.credits?.[c.img] ? `Photo: ${/^unknown/i.test(R.credits[c.img].author) ? '' : R.credits[c.img].author + ', '}${R.credits[c.img].licence}` : '' }));
+  fs.copyFileSync(path.join(HERE, STYLES[styleOf(R)]), path.join(dir, 'film.html'));
   fs.writeFileSync(path.join(dir, 'cardreel.data.js'), 'window.REEL = ' + JSON.stringify({ title: R.kind === 'points' ? R.title : '', look: R.look, accent: R.accent, channel: R.channel, cards, starts, words: timing ? timing.words : [] }) + ';\n');
   return starts;
 }
@@ -182,6 +206,40 @@ export function score(file, starts, mood, from) {
   for (let i = 0; i < N; i++) d.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(mus[i] * 32767))), 44 + i * 2); fs.writeFileSync(file, d); if (from) record(file, [from], 'cardreel.mjs'); // its build record: the reel's own music needs no licence row (rights.mjs)
 }
 const CUT_SOUND = { journal: ['tick/fs528561.ogg', 0.5], newspaper: ['transition/fs-702773-swipe-wav.ogg', 0.35], scrapbook: ['transition/fs-786514-swoosh-v2.ogg', 0.3], film: ['whoosh/fs393811.ogg', 0.4], letter: ['transition/fs-816262-broomstick-whoosh-3-quiet-okm1.ogg', 0.5], museum: ['whoosh/fs-683101-quick-woosh.ogg', 0.3], ledger: ['transition/fs-702773-swipe-wav.ogg', 0.3] };
+
+const TRANS_SOUND = { wipe: 'whoosh/fs393811.ogg', slide: 'whoosh/fs-683101-quick-woosh.ogg', zoom: 'whoosh/fs-683101-quick-woosh.ogg', flash: 'impact/fs745291.ogg', glitch: 'glitch/kenney-interface-glitch-002.ogg' };
+const ROOM = path.join('ambience', 'fs-329533-room-tone-in-an-apartment-livi.ogg'), inPack = f => path.isAbsolute(f) ? f : path.join(SFX, f), payoffOf = R => R.cards.findIndex(c => c.payoff);
+// the reel's sound effects from the pack: [file, seconds, volume]. Plain: the cuts, the payoff, a quoted line. Pro: every cut, word and mark too.
+export function effects(R, S) {
+  const fx = [['impact/kenney-impact-impactsoft-heavy-000.ogg', 0, 0.45]], pi = payoffOf(R), add = (f, t, v) => fx.push([f, Math.max(0, t), v]);
+  if (styleOf(R) !== 'pro') { S.slice(1, -1).forEach(t => add(CUT_SOUND[R.look][0], t - 0.06, CUT_SOUND[R.look][1]));
+    if (pi >= 0) { add('pop/kenney-interface-pluck-001.ogg', S[pi] + 0.4, 0.4); add('riser/fs-685256-riser-sound-effect-short-wav.ogg', S[pi] - 1.3, 0.35); add('impact/kenney-sci-lowfrequency-explosion-000.ogg', S[pi], 0.3) }
+    R.cards.forEach((c, i) => { if (i > 0 && i !== pi) add('ui-blip/kenney-digital-pepsound1.ogg', S[i] + 0.12, 0.16); if (/^[\u201c"]/.test(c.big || '')) add('impact/kenney-impact-impactsoft-heavy-001.ogg', S[i], 0.5) });
+    return fx }
+  R.cards.forEach((c, i) => { const t = S[i], hl = (c.hl || []).map(wordKey);
+    if (i > 0) { add(TRANS_SOUND[c.trans || TRANS[i % TRANS.length]], t - 0.12, 0.55); add('impact/kenney-impact-impactsoft-heavy-000.ogg', t - 0.05, 0.55); add('ui-blip/kenney-digital-pepsound1.ogg', t + 0.14, 0.3) }
+    (c.big || '').split(' ').forEach((w, k) => { if (hl.includes(wordKey(w))) add('pop/kenney-interface-pluck-002.ogg', t + 0.11 + k * 0.085, 0.8) });
+    if (c.tag) { add('transition/kenney-interface-scroll-001.ogg', t + 0.2, 0.6); add('click/kenney-interface-click-001.ogg', t + 0.55, 0.55) }
+    if (c.circle) { add('transition/kenney-interface-scroll-002.ogg', t + 0.5, 0.6); add('click/kenney-interface-select-002.ogg', t + 1.05, 0.55) }
+    if (c.stamp) add('impact/kenney-impact-impactpunch-heavy-000.ogg', t + (c.stamp.at ?? 0.45) + 0.12, 0.75);
+    if (c.count) add('ding/' + ((fs.existsSync(path.join(SFX, 'ding')) ? fs.readdirSync(path.join(SFX, 'ding')) : []).filter(f => /\.(ogg|wav|mp3)$/i.test(f)).sort()[0] || 'any bell'), t + 1.45, 0.5);
+    if (c.hit) add('impact/kenney-impact-impactpunch-heavy-001.ogg', t - 0.1, 0.9) });
+  if (pi >= 0) { add('pop/kenney-interface-pluck-001.ogg', S[pi] + 0.5, 0.4); add('impact/kenney-sci-lowfrequency-explosion-000.ogg', S[pi], 0.45) }
+  return fx;
+}
+// pro: the voice dips for a moment before each cut, deeper before a hit
+const dipsOf = (R, S) => R.cards.flatMap((c, i) => i ? [[S[i] - 0.2, S[i] - 0.02], ...(c.hit ? [[S[i] - 0.2, S[i] + 0.02]] : [])] : []);
+// pro: a quiet heartbeat up to the payoff, a pad that rises into it and one that opens after it, all written in code
+function proBeds(SND, R, S) {
+  const END = S[S.length - 1], pi = payoffOf(R), at = f => path.resolve(SND, f), beds = [], pos = x => Math.max(0.05, x).toFixed(2);
+  const hb = at('heartbeat.wav'), hend = Math.max(2, (pi >= 0 ? S[pi] : END) - 0.12); beds.push([hb, 0, 0.08]);
+  ff('-f', 'lavfi', '-i', `aevalsrc=0.9*sin(2*PI*52*mod(t\\,1))*exp(-11*mod(t\\,1))+0.6*sin(2*PI*48*mod(t+0.72\\,1))*exp(-13*mod(t+0.72\\,1)):d=${hend}:s=48000`, '-af', `afade=t=in:d=1.5,afade=t=out:st=${pos(hend - 0.35)}:d=0.35`, hb);
+  if (pi < 0) return beds;
+  const ps = S[pi], from = Math.max(0, S[Math.max(1, pi - 2)] - 0.3), up = Math.max(0.6, ps - from + 0.25), down = END - ps + 0.6, pad = (f, notes, d, af) => ff('-f', 'lavfi', '-i', `aevalsrc=0.10*(${notes.map(h => `sin(2*PI*${h}*t)`).join('+')}):d=${d.toFixed(3)}:s=48000`, '-af', af, f);
+  pad(at('pad_a.wav'), [220, 220.7, 261.63, 329.63, 493.88, 110], up, `tremolo=f=0.35:d=0.35,afade=t=in:st=0:d=${pos(up - 0.6)},afade=t=out:st=${pos(up - 0.25)}:d=0.25`);
+  pad(at('pad_b.wav'), [261.63, 262.3, 329.63, 392, 523.25, 130.81], down, `tremolo=f=0.3:d=0.3,afade=t=in:st=0:d=0.5,afade=t=out:st=${pos(down - 2.2)}:d=2.2`);
+  return [...beds, [at('pad_a.wav'), from, 0.38], [at('pad_b.wav'), ps, 0.42]];
+}
 
 // the free computer voice, one card at a time, fitted to the asked length: the pauses between cards first (0.2 to 0.9 s, the end
 // 0.6 to 2 s), then the pace (0.85 to 1.2 times) when pauses alone cannot; past that it stops and says how many words to change.
@@ -236,29 +294,35 @@ function build(dir, o) {
   const bad = check(R, dir); if (bad.length) { console.log("On the voice's real timing:\n- " + bad.join('\n- ')); throw Error(`The reel breaks ${bad.length} of its rules on the voice's real timing (listed above); nothing was rendered`) }
   // the kept picture has the old cuts and captions burned in: it only fits a voice timed the same, to the frame
   if (keep) { const P = R.pictureTiming; if (!P || P.length !== T.starts.length || P.some((t, i) => Math.abs(t - T.starts[i]) > 1 / 24)) throw Error('The voice is timed differently from the kept picture (its cards and captions would be out of step): a new picture needs a render, or the old voice back') }
-  pageData(dir, R, T); const OUT = path.join(dir, 'out'); fs.mkdirSync(OUT, { recursive: true });
+  pageData(dir, R, T); const pro = styleOf(R) === 'pro', off = k => !!o['no-' + k] || !!process.env['NO' + k.toUpperCase()], fx = off('fx') ? [] : effects(R, T.starts);
+  { const lost = [...new Set([ROOM, ...fx.map(f => f[0])])].filter(f => !fs.existsSync(inPack(f))); if (lost.length) throw Error(`The sound pack is not complete, so nothing was rendered. Missing from ${SFX}: ${lost.join(', ')}. Update or reinstall Odysseus, then build again`) }
+  const OUT = path.join(dir, 'out'); fs.mkdirSync(OUT, { recursive: true });
   // 2. the picture (one of two), counted the moment it is made
   const pic = path.join(OUT, 'picture.mp4');
   if (!keep) { R.renders = [...(R.renders || []), new Date().toISOString()]; wr(path.join(dir, 'reel.json'), R);
     const n = Math.max(1, Math.ceil((T.starts[T.starts.length - 1] || 30) * 2.5 / 60)), t0 = Date.now(); console.log(`Working on the pictures, about ${n} minute${n > 1 ? 's' : ''}.`);
-    const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), pic, '--shape', '9:16', '--fps', '24'], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status) throw Error('render.mjs failed (it still counts as a render): ' + ((r.stderr || r.stdout || '').trim().split('\n').slice(-1)[0] || ''));
+    const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), pic, '--shape', '9:16', '--fps', '24'], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status) throw Error('render.mjs failed (it still counts as a render): ' + ((r.stderr || r.stdout || '').trim().split('\n').filter(l => !/^\s+at /.test(l)).slice(-1)[0] || ''));
+    R.fonts = (r.stdout.match(/^Fonts: .*$/m) || [''])[0]; if (R.fonts) console.log('  ' + R.fonts);
     console.log(`  the pictures: done (${Math.round((Date.now() - t0) / 1000)} s).`);
     R.pictureTiming = T.starts; wr(path.join(dir, 'reel.json'), R) }
-  // 3. sound: the voice on top, an original piano bed ducked under it, room tone, a CC0 sound on each cut and on the payoff
+  // 3. sound: the voice on top, an original piano bed ducked under it, room tone, and the CC0 sounds of effects() (pro: its beds too)
   const END = T.starts[T.starts.length - 1], SND = path.join(dir, 'sound'), A = 'aformat=sample_rates=48000:channel_layouts=mono';
-  score(path.join(SND, 'music.wav'), T.starts, R.mood, path.join(dir, 'reel.json'));
-  const fx = [['impact/kenney-impact-impactsoft-heavy-000.ogg', 0, 0.45], ...T.starts.slice(1, -1).map(t => [CUT_SOUND[R.look][0], Math.max(0, t - 0.06), CUT_SOUND[R.look][1]])];
-  const pi = R.cards.findIndex(c => c.payoff); if (pi >= 0) fx.push(['pop/kenney-interface-pluck-001.ogg', T.starts[pi] + 0.4, 0.4]);
-  const ins = ['-i', voice, '-i', path.join(SND, 'music.wav'), '-stream_loop', '-1', '-i', path.join(SFX, 'ambience', 'fs-329533-room-tone-in-an-apartment-livi.ogg'), ...fx.flatMap(f => ['-i', path.join(SFX, f[0])])];
-  let fg = `[0:a]${A},adelay=150:all=1,apad=whole_dur=${END}[v];[v]asplit=2[v1][vs];[1:a]${A},volume=0.9[m0];[m0][vs]sidechaincompress=threshold=0.04:ratio=5:attack=30:release=400[m];[2:a]${A},atrim=0:${END},volume=0.5[r];`;
-  const labs = ['[v1]', '[m]', '[r]']; fx.forEach((f, k) => { fg += `[${k + 3}:a]${A},adelay=${Math.round(f[1] * 1000)}:all=1,volume=${f[2]}[s${k}];`; labs.push(`[s${k}]`) });
+  const own = path.join(dir, 'reel.json'); score(path.join(SND, 'music.wav'), T.starts, R.mood, own);
+  if (off('fx')) console.log('  no sound effects in this mix (--no-fx)'); else if (off('beds') && pro) console.log('  no heartbeat or pads in this mix (--no-beds)');
+  const beds = pro && !off('fx') ? proBeds(SND, R, T.starts) : [], cues = [...fx, ...(off('beds') ? [] : beds)], dips = pro && !off('dip') ? dipsOf(R, T.starts) : [];
+  for (const b of beds) record(b[0], [own], 'cardreel.mjs'); // written in code here: a build record, never a licence row, so a song put in its place is still caught (rights.mjs)
+  // each sound file goes in once and is split to its cues, so a reel full of marks stays inside the command length Windows allows
+  const files = [...new Set(cues.map(f => f[0]))], ins = ['-i', voice, '-i', path.join(SND, 'music.wav'), '-stream_loop', '-1', '-i', path.join(SFX, ROOM), ...files.flatMap(f => ['-i', inPack(f)])];
+  let fg = `[0:a]${A},adelay=150:all=1,apad=whole_dur=${END}${dips.length ? ",volume='" + dips.map(d => `if(between(t,${d[0].toFixed(2)},${d[1].toFixed(2)}),0.18,1)`).join('*') + "':eval=frame" : ''}[v];[v]asplit=2[v1][vs];[1:a]${A},volume=0.9[m0];[m0][vs]sidechaincompress=threshold=0.04:ratio=5:attack=30:release=400[m];[2:a]${A},atrim=0:${END},volume=0.5[r];`;
+  files.forEach((f, j) => { const mine = cues.map((c, k) => c[0] === f ? k : -1).filter(k => k >= 0); fg += `[${j + 3}:a]${A}${pro && !path.isAbsolute(f) ? ',atrim=0:1.3,afade=t=out:st=1.0:d=0.3' : ''},asplit=${mine.length}${mine.map(k => `[c${k}]`).join('')};` });
+  const labs = ['[v1]', '[m]', '[r]']; cues.forEach((f, k) => { fg += `[c${k}]adelay=${Math.round(f[1] * 1000)}:all=1,volume=${f[2].toFixed(3)}[s${k}];`; labs.push(`[s${k}]`) });
   fg += `${labs.join('')}amix=inputs=${labs.length}:normalize=0:duration=first,atrim=0:${END}[out]`;
-  const raw = path.join(SND, 'mixraw.wav'), mix = path.join(SND, 'mix.wav'); ff(...ins, '-filter_complex', fg, '-map', '[out]', '-ar', '48000', raw);
+  const raw = path.join(SND, 'mixraw.wav'), mix = path.join(SND, 'mix.wav'); ff(...ins, '-filter_complex', fg, '-map', '[out]', '-ar', '48000', '-c:a', 'pcm_f32le', raw);
   const mI = +((ffLog('-i', raw, '-af', 'ebur128', '-f', 'null', '-').match(/I:\s+(-?[\d.]+) LUFS/g) || ['I: -20']).pop().split(/\s+/)[1]);
-  // the loudness phones expect (-14): the gain, the peaks held under -1.5 by a limiter, measured again and the shortfall added, up
+  // the loudness phones expect (-14): the gain, the peaks held by a limiter (0.6, about -4.4 dB; pro 0.65 and -14.3), measured again and the shortfall added, up
   // to four times (one gain then the limiter left speech-heavy mixes near -17; loudnorm on a 20 s clip landed near -18)
   const lufs = f => +((ffLog('-i', f, '-af', 'ebur128', '-f', 'null', '-').match(/I:\s+(-?[\d.]+) LUFS/g) || ['I: -70']).pop().split(/\s+/)[1]);
-  for (let k = 0, gain = -14 - mI; k < 4; k++) { ff('-i', raw, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:attack=2:release=60:level=disabled`, '-ar', '48000', mix); const m = lufs(mix); if (Math.abs(m + 14) < 0.4) break; gain += -14 - m }
+  const TL = pro ? -14.3 : -14, LIM = pro ? 0.65 : 0.6; for (let k = 0, gain = TL - mI; k < 4; k++) { ff('-i', raw, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=${LIM}:attack=2:release=60:level=disabled`, '-ar', '48000', mix); const m = lufs(mix); if (Math.abs(m - TL) < 0.4) break; gain += TL - m }
   // 4. the reel, its cover (the first card: a face and a question) and the caption with every photo credited
   const name = path.basename(path.resolve(dir)), fin = path.join(OUT, name + '.mp4');
   ff('-i', pic, '-i', mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(END), '-movflags', '+faststart', fin);
@@ -279,8 +343,8 @@ function build(dir, o) {
   // R2: the hand-over gate runs here, on this exact file, after qc and the build record: "ready" is printed only when it passes
   const fa = run('framegate.mjs', ['audit', fin]), ho = run('framegate.mjs', ['handover', fin, '--project', dir]);
   const want = +R.seconds || +R.asked, lenOk = !want || Math.abs(END - want) / want <= RULES.fit;
-  fs.writeFileSync(path.join(OUT, 'checks.txt'), [`qc exit ${qc.status}`, qc.stdout, `delivercheck exit ${dc.status}`, dc.stdout, dc.stderr, `provenance exit ${pv.status}`, pv.stdout, `framegate audit exit ${fa.status}`, fa.stdout, `handover exit ${ho.status}`, ho.stdout].join('\n'));
-  console.log(`Card reel ${name}: ${END.toFixed(1)} s${pts ? ` (asked ${want} s)` : ''}, ${R.cards.length} cards, look ${R.look}, picture ${R.renders.length} of ${RULES.renders}. qc ${qc.status === 0 ? 'PASS' : 'FAIL'}, delivered file ${dc.status === 0 ? 'PASS' : 'FAIL'}, build record ${pv.status === 0 ? 'written' : 'FAILED'}, hand-over ${ho.status === 0 ? 'PASS' : 'FAIL'}.\n  ${fin}\n  ${path.join(OUT, 'cover.jpg')}\n  ${path.join(OUT, 'caption.txt')}\n  checks: ${path.join(OUT, 'checks.txt')}`);
+  fs.writeFileSync(path.join(OUT, 'checks.txt'), [...(R.fonts ? [R.fonts] : []), `qc exit ${qc.status}`, qc.stdout, `delivercheck exit ${dc.status}`, dc.stdout, dc.stderr, `provenance exit ${pv.status}`, pv.stdout, `framegate audit exit ${fa.status}`, fa.stdout, `handover exit ${ho.status}`, ho.stdout].join('\n'));
+  console.log(`Card reel ${name}: ${END.toFixed(1)} s${pts ? ` (asked ${want} s)` : ''}, ${R.cards.length} cards, look ${R.look} (${styleOf(R)}), picture ${R.renders.length} of ${RULES.renders}. qc ${qc.status === 0 ? 'PASS' : 'FAIL'}, delivered file ${dc.status === 0 ? 'PASS' : 'FAIL'}, build record ${pv.status === 0 ? 'written' : 'FAILED'}, hand-over ${ho.status === 0 ? 'PASS' : 'FAIL'}.\n  ${fin}\n  ${path.join(OUT, 'cover.jpg')}\n  ${path.join(OUT, 'caption.txt')}\n  checks: ${path.join(OUT, 'checks.txt')}`);
   if (qc.status || dc.status || pv.status || ho.status || !lenOk) { console.log(`REFUSED, not to be sent: ${[qc.status && 'qc: ' + last(qc), dc.status && 'delivered file: ' + last(dc), pv.status && 'build record: ' + last(pv), ho.status && 'hand-over: ' + ((ho.stdout.match(/NOT READY TO SEND: (.*)/) || [])[1] || last(ho)), !lenOk && `${END.toFixed(1)} s is more than 10 % from the asked ${want} s`].filter(Boolean).join('; ')}`); process.exitCode = 2; return }
   console.log(`For the maker: your reel is ready, ${END.toFixed(0)} seconds, ${R.cards.length} cards, upright for phones. It was checked before showing you: it plays clean to the end, the length${pts ? ' matches what you asked' : ' is right'}, the sound level suits phones and nothing flashes. Free: nothing was paid for or uploaded.${pts ? ` Next to it: the title, a description (its last line is a "Made with Odysseus" credit, yours to keep or delete), the caption and a cover picture.` : ' The caption to post with it is next to it.'} Nothing was posted; you post it.`);
 }
@@ -345,7 +409,8 @@ function selfTest() {
 
 export function lock(dir, to, yes) {
   if (!yes || String(yes).trim().split(/\s+/).length < 2) throw Error("--yes takes the maker's own words agreeing to this look (at least two words), after they saw the preview");
-  const R = reelOf(dir), T = { look: R.look, mood: R.mood, accent: R.accent || null, channel: R.channel || '', locked: { yes: String(yes).trim(), on: new Date().toISOString().slice(0, 10), from: path.resolve(dir) } };
+  const R = reelOf(dir), bad = []; looksOf(R, bad); if (bad.length) throw Error(bad.join('; ') + '. Nothing was locked');
+  const T = { look: R.look, style: styleOf(R), mood: R.mood, accent: R.accent || null, channel: R.channel || '', locked: { yes: String(yes).trim(), on: new Date().toISOString().slice(0, 10), from: path.resolve(dir) } };
   wr(to, T); R.template = path.resolve(to); wr(path.join(dir, 'reel.json'), R); return T;
 }
 
@@ -354,11 +419,11 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
   const [cmd, dir] = pos, use = 'node scripts/cardreel.mjs new|photos|check|preview|lock|build <reel> | test   (see the top of this file)';
   if (cmd === 'test') selfTest();
   else if (!dir) { console.error(use); process.exit(1) }
-  else if (cmd === 'new') { const R = newReel(dir, o); if (R.kind === 'points') console.log(`New ${R.points}-point reel of ${R.seconds} s in ${dir}: fill reel.json, one card a point ("say": the spoken line, about ${R.cards[0].say.match(/about (\d+)/)[1]} words; "big": the few words on the card); a fact or a number needs "sources". Then: node scripts/cardreel.mjs build ${dir} --voice computer (or the maker's own voice file in sound/)`); else console.log(`New card reel in ${dir}: fill reel.json (8 to 11 cards, 8 to 10 words each, a face and a question first, the payoff on its own card), then: node scripts/cardreel.mjs photos ${dir}`) }
+  else if (cmd === 'new') { const R = newReel(dir, o); console.log(`Card style: ${R.style}${o.template ? ' (from the locked template)' : R.style === 'plain' ? '. The other one is pro: new <reel> --style pro, or "style": "pro" in reel.json. The maker picks' : ''}.`); if (R.kind === 'points') console.log(`New ${R.points}-point reel of ${R.seconds} s in ${dir}: fill reel.json, one card a point ("say": the spoken line, about ${R.cards[0].say.match(/about (\d+)/)[1]} words; "big": the few words on the card); a fact or a number needs "sources". Then: node scripts/cardreel.mjs build ${dir} --voice computer (or the maker's own voice file in sound/)`); else console.log(`New card reel in ${dir}: fill reel.json (8 to 11 cards, 8 to 10 words each, a face and a question first, the payoff on its own card), then: node scripts/cardreel.mjs photos ${dir}`) }
   else if (cmd === 'photos') await photos(dir);
   else if (cmd === 'check') { const bad = check(reelOf(dir), dir); console.log(bad.length ? 'Card reel: ' + bad.length + ' to fix\n- ' + bad.join('\n- ') : 'Card reel: within the rules (' + (seconds(reelOf(dir)).reduce((x, y) => x + y, 0) + (reelOf(dir).kind === 'points' ? RULES.tail : 0)).toFixed(1) + ' s, estimated)'); process.exitCode = bad.length ? 2 : 0 }
-  else if (cmd === 'preview') { const R = reelOf(dir), st = pageData(dir, R, null), at = st.slice(0, -1).map((t, i) => (t + Math.min(1.5, (st[i + 1] - t) / 2)).toFixed(2)).join(','); const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), path.join(dir, 'preview.jpg'), '--shape', '9:16', '--still', at], { stdio: 'inherit' }); if (!r.status) console.log(`Preview: ${path.join(dir, 'preview.jpg')} (free, not a render). Show it to the maker; on their yes: node scripts/cardreel.mjs lock ${dir} --to <template.json> --yes "<their words>"`); process.exitCode = r.status }
-  else if (cmd === 'lock') { if (!o.to) { console.error(use); process.exit(1) } const T = lock(dir, o.to, o.yes); console.log(`Locked: look ${T.look}, mood ${T.mood}${T.channel ? ', channel ' + T.channel : ''} in ${o.to}. Every reel made with --template ${o.to} keeps it.`) }
+  else if (cmd === 'preview') { const R = reelOf(dir), was = styleOf(R); if (o.style) R.style = o.style; const jpg = path.join(dir, o.style ? `preview-${o.style}.jpg` : 'preview.jpg'), st = pageData(dir, R, null), at = st.slice(0, -1).map((t, i) => (t + Math.min(1.5, (st[i + 1] - t) / 2)).toFixed(2)).join(','); const r = spawnSync(process.execPath, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), jpg, '--shape', '9:16', '--still', at], { stdio: 'inherit' }); if (!r.status) console.log(`Preview, ${styleOf(R)}: ${jpg} (free, not a render). Show it to the maker; ${styleOf(R) === was ? '' : `if they pick it, set "style": "${o.style}" in reel.json (it is ${was} now); `}on their yes: node scripts/cardreel.mjs lock ${dir} --to <template.json> --yes "<their words>"`); process.exitCode = r.status }
+  else if (cmd === 'lock') { if (!o.to) { console.error(use); process.exit(1) } const T = lock(dir, o.to, o.yes); console.log(`Locked: look ${T.look} (${T.style}), mood ${T.mood}${T.channel ? ', channel ' + T.channel : ''} in ${o.to}. Every reel made with --template ${o.to} keeps it.`) }
   else if (cmd === 'build') build(dir, o);
   else { console.error(use); process.exit(1) }
 }

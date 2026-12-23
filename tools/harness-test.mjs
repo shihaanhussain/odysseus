@@ -162,6 +162,8 @@ run('scroll plan: time words left out of the searches', /searches: +blender anim
 { // 3.85.0: one take, four methods (guides/talking-head-ai.md)
   run('multicam: planner rules, refusals, supers, collage, prompts, free render and measure', /multicam self-test: ok/, S('multicam.mjs'), 'test');
   run('cardreel: the rules, the locked template, timing to the voice and two renders at most', /cardreel self-test: ok/, S('cardreel.mjs'), 'test');
+  run('cardreel looks: plain and pro picked by name, the same picture for the same moment, named fonts offline, a missing photo named, a small reel built in both', /cardreel looks: all \d+ ok/, fileURLToPath(new URL('./cardreel-test.mjs', import.meta.url)), S('.'));
+  run('routing: a card reel request says there are two looks', /--style plain \(or --style pro/, S('ways.mjs'), '--ask', 'a card reel about a true story with old photos');
   run('routing: a card reel request reaches the card reel', /\[cardreel\]/, S('ways.mjs'), '--ask', 'a card reel about a true story with old photos');
   run('routing: a tips reel in card style reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', '5 money mistakes, card style, ~20 s, free');
   run('routing: a first-time maker\'s tips reel reaches the list reel', /\[listreel\]/, S('ways.mjs'), '--ask', 'ody can you make an Instagram reel with 5 quick tips for sleeping better');

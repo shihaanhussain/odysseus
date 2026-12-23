@@ -1,0 +1,70 @@
+// node tools/cardreel-test.mjs [scripts folder]   the card reel's two looks, plain and pro: picked by name, drawn the same every time,
+// named fonts offline, a missing photo named, and a small made-up reel built in both. Run by harness-test.mjs. No internet needed.
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), FROM = path.resolve(process.argv[2] || path.join(here, '..', 'plugin', 'skills', 'odysseus', 'scripts')), SKILL = path.dirname(FROM);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'card reel ')), skill = path.join(tmp, 'odysseus'), SC = path.join(skill, 'scripts'), SFX = path.join(skill, 'vendor', 'sound-effects', 'sfx');
+process.env.ODYSSEUS_BRAIN = path.join(tmp, 'brain');
+fs.cpSync(SKILL, skill, { recursive: true, filter: f => { const p = path.relative(SKILL, f).split(path.sep); return p[0] !== 'vendor' || p.length < 2 || p[1] === 'sound-effects' } });
+let bad = 0, n = 0; const T = (name, ok, r) => { n++; if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + name + (ok ? '' : '\n' + (typeof r === 'string' ? r : r ? `exit ${r.s}\n${r.t}` : '').slice(0, 1500))) };
+const run = (...a) => { const q = spawnSync(process.execPath, [path.join(SC, 'cardreel.mjs'), ...a], { cwd: tmp, encoding: 'utf8', timeout: 600000 }); return { s: q.status, t: (q.stdout || '') + (q.stderr || '') } };
+const ff = (...a) => { const q = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.error) { console.error('This test needs ffmpeg, and it is not installed. Run doctor.mjs to see how to get it.'); process.exit(1) } if (q.status) throw Error(q.stderr) };
+const J = f => JSON.parse(fs.readFileSync(f, 'utf8')), put = (d, f) => { const p = path.join(d, 'reel.json'), R = J(p); f(R); fs.writeFileSync(p, JSON.stringify(R, null, 1)) };
+const sha = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
+
+// a made-up reel of two points in ten seconds: pictures from ffmpeg, the "voice" a tone with its word times
+const LINES = [['Open the curtains wide before you touch the phone today', 'Open the curtains'], ['Drink one tall glass of water while the kettle warms', 'Drink some water']];
+const reel = (name, ...x) => { const d = path.join(tmp, name), r = run('new', d, '--points', '2', '--seconds', '8', ...x); if (r.s) return { d, r };
+  put(d, R => { R.title = 'Two calm mornings'; R.photos = { a: 'File:Made up a.jpg', b: 'File:Made up b.jpg' }; R.cards = LINES.map(([say, big], i) => ({ say, big, img: 'ab'[i] })) });
+  ['testsrc2', 'smptebars'].forEach((s, i) => ff('-f', 'lavfi', '-i', s + '=s=900x1200', '-frames:v', '1', path.join(d, 'photos', 'ab'[i] + '.jpg')));
+  fs.appendFileSync(path.join(d, 'rights.md'), ['a', 'b'].map(k => `| photos/${k}.jpg | image | https://commons.wikimedia.org/wiki/File:Made_up_${k}.jpg | CC0 | https://commons.wikimedia.org/wiki/File:Made_up_${k}.jpg | - |\n`).join(''));
+  const W = []; let t = 0.1; LINES.forEach(([say]) => { say.split(' ').forEach(w => { W.push({ word: w, start: +t.toFixed(2), end: +(t + 0.27).toFixed(2) }); t += 0.31 }); t += 0.3 });
+  fs.writeFileSync(path.join(d, 'words.json'), JSON.stringify(W)); ff('-f', 'lavfi', '-i', 'aevalsrc=0.3*sin(2*PI*190*t)*(0.5+0.5*sin(2*PI*3*t)):s=48000:d=' + t.toFixed(2), path.join(d, 'sound', 'voice.wav'));
+  return { d, r } };
+const build = d => run('build', d, '--words', path.join(d, 'words.json'));
+try {
+  const M = await import(pathToFileURL(path.join(SC, 'cardreel.mjs')).href);
+  // ---- A. the maker picks the look by name
+  const plain = reel('plain'), pro = reel('pro', '--style', 'pro');
+  T('good: a new reel is plain when nobody picks, and says how to get pro', J(path.join(plain.d, 'reel.json')).style === 'plain' && /--style pro/.test(plain.r.t), plain.r);
+  T('good: --style pro starts a pro reel within the rules', J(path.join(pro.d, 'reel.json')).style === 'pro' && run('check', pro.d).s === 0, run('check', pro.d));
+  for (const [flag, w] of [['--style', 'sparkle'], ['--look', 'sparkle'], ['--style', 'constructor']]) { const r = reel('no ' + flag.slice(2) + w, flag, w); T(`planted: new ${flag} ${w} is refused by name, nothing made`, r.r.s !== 0 && r.r.t.includes('"' + w + '"') && /plain, pro|journal/.test(r.r.t) && !fs.existsSync(r.d), r.r) }
+  { const r = reel('look pro', '--look', 'pro'); T('planted: --look pro is refused and points to --style pro', r.r.s !== 0 && /--style pro/.test(r.r.t), r.r) }
+  { const { d } = reel('bad look'); for (const k of ['style', 'look']) { put(d, R => { R.style = 'plain'; R.look = 'ledger'; R[k] = 'sparkle' }); for (const c of ['check', 'preview', 'build']) { const r = c === 'build' ? build(d) : run(c, d); T(`planted: ${c} refuses ${k} "sparkle" in reel.json by name`, r.s !== 0 && r.t.includes(k + ' "sparkle"') && !fs.existsSync(path.join(d, 'film.html')), r) } }
+    put(d, R => { R.look = 'ledger'; R.style = 'pro'; R.cards[0].move = 'spin'; R.cards[1].trans = 'melt'; R.cards[1].circle = { r: 0.1 }; R.cards[1].count = { label: 'days' } }); const r = run('check', d); T('planted: a camera move, a cut or a mark that cannot be drawn is refused by name', /card 1: move "spin"/.test(r.t) && /card 2: trans "melt"/.test(r.t) && /card 2: "circle" needs/.test(r.t) && /card 2: "count" needs/.test(r.t), r) }
+  { const { d } = reel('hand made'); put(d, R => { delete R.style; R.pro = true }); T('good: a reel made by hand with "pro": true stays pro', M.styleOf?.(J(path.join(d, 'reel.json'))) === 'pro' && run('check', d).s === 0) }
+  { const tpl = path.join(tmp, 'template.json'); run('lock', pro.d, '--to', tpl, '--yes', 'yes, keep this'); const d = path.join(tmp, 'next'), r = run('new', d, '--template', tpl);
+    T('good: a template locked on pro starts the next reel in pro', J(tpl).style === 'pro' && J(path.join(d, 'reel.json')).style === 'pro', r); put(d, R => { R.style = 'plain' }); T('planted: leaving the locked style is refused', /style is "plain", the locked template says "pro"/.test(run('check', d).t), run('check', d));
+    const old = J(tpl); delete old.style; fs.writeFileSync(tpl, JSON.stringify(old)); T('good: a template locked before there were two looks still holds a plain reel', !/style is/.test(run('check', d).t)); put(d, R => { R.style = 'pro' }); T('planted: such a template is no yes to pro', /style is "pro", the locked template says "plain"/.test(run('check', d).t), run('check', d));
+    const c = run('new', path.join(tmp, 'clash'), '--template', tpl, '--style', 'pro'); T('planted: --style against the locked template is refused, not ignored', c.s !== 0 && /locked/.test(c.t), c); put(pro.d, R => { R.template = null }) }
+  // ---- B. a missing or broken photo is named
+  for (const s of ['plain', 'pro']) { const { d } = reel('lost ' + s, '--style', s), p = path.join(d, 'photos', 'b.jpg'); fs.rmSync(p); for (const c of ['check', 'preview', 'build']) { const r = c === 'build' ? build(d) : run(c, d); T(`planted, ${s}: ${c} names the missing photo and draws nothing`, r.s !== 0 && /photos\/b\.jpg is missing/.test(r.t) && !fs.existsSync(path.join(d, 'preview.jpg')) && !fs.existsSync(path.join(d, 'out')), r) }
+    fs.writeFileSync(p, 'not a picture'); const r = run('preview', d); T(`planted, ${s}: a file that is not a picture is named before a render is spent`, r.s !== 0 && /photos\/b\.jpg is not a picture/.test(r.t), r) }
+  // ---- C. the pages: one table of looks, and the drawing
+  const looks = f => (fs.readFileSync(path.join(SC, f), 'utf8').match(/const LOOKS = \{[\s\S]*?\n\};/) || [f])[0]; T('both pages hold the same seven looks', looks('cardreel.html') === looks('cardreel-pro.html') && M.LOOKS.every(l => new RegExp('^\\s+' + l + ':', 'm').test(looks('cardreel.html'))));
+  const { open, openPage, findBrowser, fileUrl } = await import(pathToFileURL(path.join(SC, 'browser.mjs')).href), exe = process.env.FILM_ENGINE === 'canvas' ? null : findBrowser();
+  { const { canvasLib } = await import(pathToFileURL(path.join(SC, 'canvas.mjs')).href); if (!exe && !canvasLib()) throw Error('No browser and no @napi-rs/canvas on this computer, so the drawing was NOT tested. Install Chrome, Edge or Chromium, then run this again') }
+  const page = (name, style, more = () => { }) => { const { d } = reel(name, '--style', style, '--look', 'ledger'), R = J(path.join(d, 'reel.json')); R.cards = [0, 1, 2, 3, 4, 5].map(i => ({ say: 'One two three', big: 'Line number ' + 'abcdef'[i], ...(i % 3 === 2 ? {} : { img: 'ab'[i % 3] }) })); more(R);
+    M.pageData(d, R, { starts: [0, 2, 4, 6, 8, 10, 12], words: [{ w: 'One', s: 0.2, e: 0.6, g: 0, c: 0 }, { w: 'two', s: 0.7, e: 1, g: 0, c: 1 }, { w: 'Három', s: 2.1, e: 2.6, g: 1, c: 0 }] }); return d };
+  const marks = R => { Object.assign(R.cards[1], { hit: true, tag: 'the kitchen', circle: { u: 0.5, v: 0.4, r: 0.15 }, hl: ['Number'] }); Object.assign(R.cards[3], { count: { to: 4.5, label: 'litres' }, stamp: { text: 'DONE' } }); Object.assign(R.cards[2], { circle: { u: 0.5, v: 0.4, r: 0.15 }, small: 'a second line' }) };
+  if (M.pageData) for (const style of ['plain', 'pro']) { const d = page('draw ' + style, style, style === 'pro' ? marks : undefined), at = [0, 1.3, 2.05, 2.12, 2.9, 4.1, 5.2, 6.1, 6.12, 7.4, 8.1, 9, 10.08, 11.9, 12, 99, -1], shots = async order => { const b = await open(fileUrl(path.join(d, 'film.html')), 1080, 1920), out = {}; try { for (const t of order) { await b.run(`Promise.resolve(film.draw(${t})).then(paint)`); const h = sha(await b.shot()); (out[t] = out[t] || new Set()).add(h) } } finally { await b.close() } return out };
+    const one = await shots([...at, ...at.slice().reverse(), 5.2, 5.2]), two = await shots([11.9, 5.2, 2.12, ...at.slice().reverse()]), off = at.filter(t => one[t].size !== 1 || two[t].size !== 1 || [...one[t]][0] !== [...two[t]][0]);
+    T(`${style}: the same t draws the same picture, in order, backwards, twice and in a fresh page (${at.length} times)`, !off.length, 'different at ' + off.join(', ')); T(`${style}: and different times draw different pictures`, new Set(at.slice(0, 14).map(t => [...one[t]][0])).size === 14) }
+  if (M.pageData && exe) { // offline, then an internet that takes the call and never answers
+    const d = page('fonts', 'pro', R => { R.look = 'newspaper'; R.cards[1].big = 'A long line that a wider spare font would push down over the spoken words below it' }), dead = net.createServer(() => { }); await new Promise(r => dead.listen(0, '127.0.0.1', r));
+    for (const [what, rule] of [['with no internet', 'MAP * ~NOTFOUND'], ['when the internet never answers', `MAP * 127.0.0.1:${dead.address().port}`]]) { let note = '', ms = 0; const b = await openPage(fileUrl(path.join(d, 'film.html')), 1080, 1920, { args: ['--host-resolver-rules=' + rule] });
+      try { ms = await b.run('(async()=>{const a=performance.now();await film.draw(3);return performance.now()-a})()'); note = await b.run('film.note||""') } finally { await b.close() }
+      T(`pro, ${what}: it draws within 20 s and names the font used (${note})`, ms < 20000 && /^Fonts: headlines in [A-Z][\w ]+ \((in place of Playfair Display|installed)[^)]*\), captions in [A-Z][\w ]+/.test(note), note + ' ' + ms) }
+    dead.close();
+    for (const f of ['plain', 'pro']) { const d2 = page('gone ' + f, f); fs.rmSync(path.join(d2, 'photos', 'b.jpg')); const b = await open(fileUrl(path.join(d2, 'film.html')), 1080, 1920); let e = ''; try { await b.run('film.draw(3).then(()=>1)') } catch (x) { e = x.message } finally { await b.close() } T(`planted, ${f}: the page itself names a photo it cannot load`, /photos\/b\.jpg/.test(e), e || 'it drew an empty card') } }
+  else if (!exe) console.log('NOT TESTED here: the fonts offline and a photo lost after the check (both need a real browser)');
+  T('the page can be drawn on its own (pageData)', !!M.pageData);
+  // ---- D. the good case: the same small reel built in both looks, all the way to the hand-over
+  const src = fs.readFileSync(path.join(SC, 'cardreel.mjs'), 'utf8'), named = [...new Set([...src.matchAll(/'((?:[a-z-]+)\/[\w-]+\.ogg)'/g)].map(m => m[1]).concat('ambience/fs-329533-room-tone-in-an-apartment-livi.ogg'))];
+  if (fs.existsSync(SFX)) T('every sound the reels name is in the sound pack', named.every(f => fs.existsSync(path.join(SFX, f))), named.filter(f => !fs.existsSync(path.join(SFX, f))).join('\n'));
+  else { const r = build(plain.d); T('planted: a missing sound pack is said in plain words before a render is spent', r.s !== 0 && /sound pack/.test(r.t) && !J(path.join(plain.d, 'reel.json')).renders.length, r); console.log('NOTE  the sound pack (vendor/sound-effects) is not in this copy: short tones stand in for its sounds'); put(plain.d, R => { R.renders = [] });
+    for (const f of [...named, 'ding/stand-in.ogg']) { fs.mkdirSync(path.dirname(path.join(SFX, f)), { recursive: true }); ff('-f', 'lavfi', '-i', 'sine=600:d=0.4,volume=0.2', path.join(SFX, f)) } }
+  put(pro.d, R => { Object.assign(R.cards[1], { payoff: true, hit: true, tag: 'the kitchen', hl: ['Water'], stamp: { text: 'DONE' }, count: { to: 8, label: 'glasses' }, circle: { u: 0.5, v: 0.4, r: 0.15 } }) });
+  for (const { d } of [plain, pro]) { const s = path.basename(d), r = build(d); T(`good: the ${s} reel builds, passes every check and is ready for the maker`, r.s === 0 && r.t.includes(`(${s})`) && /For the maker: your reel is ready/.test(r.t) && fs.existsSync(path.join(d, 'out', s + '.mp4')) && (s === 'plain' || /Fonts: headlines in/.test(r.t)), r); console.log(r.t.split('\n').filter(l => /^Card reel|Fonts:|^For the maker/.test(l)).map(l => '      ' + l.slice(0, 230)).join('\n')) }
+} catch (e) { bad++; console.log('FAIL  ' + (e?.message || e)) } finally { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
+console.log(bad ? `cardreel looks: ${bad} of ${n} FAILED` : `cardreel looks: all ${n} ok`); process.exit(bad ? 1 : 0);

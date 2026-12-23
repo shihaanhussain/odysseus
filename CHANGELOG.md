@@ -7,6 +7,7 @@
 
 ## 3.131.0
 
+- **Card reels in two styles, plain and pro** (`cardreel.mjs new <reel> --style pro`, guides/card-reel.md, "Plain or pro"). Pro moves the camera on every photo, pops the line in word by word, can mark the photo (ring, stamp, tag, count) and has its own sounds; plain stays the default. `preview --style` shows the maker either one on their own cards, and the lock holds the style they said yes to. A look, style, move or cut that does not exist, and a photo that is missing or broken, is refused by name before a render is spent. Offline, the pro page uses a named spare font and says which. The plain page has a taller photo with a gentle drift, a rule under the line and a progress bar. The music the script writes gets its own row in rights.md, which the hand-over's rights check asked for.
 - **Inked stop motion** adds a hand-inked courier, a two-pose [motion sample](docs/films/inked-stop-motion.mp4) and a guide to swapping drawings while the camera and effects glide.
 
 ## 3.130.0
