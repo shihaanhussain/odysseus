@@ -29,6 +29,8 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
 run('studio: stills lane, moved sound cues and the client review page', /studio timeline self-test: ok/, S('studio.mjs'), 'test', 'timeline');
 run('studio: the film tree on a finished film, a bare plan and a half-written project', /studio tree self-test: ok/, S('studio.mjs'), 'test', 'tree');
+for (const [part, what] of [['file', 'the cut file, its checker, versions and exact undo'], ['propose', 'the best try of each line, edges in quiet, no good try said'], ['page', 'the words, the picture and the wave in the browser'], ['check', 'planted faults caught, only a real play counts as heard'], ['handover', 'approved by the maker only, frame exact, captions, EDL and OTIO'], ['record', 'takes, flubs and tries from the teleprompter']])
+  run('talk editor: ' + what, /studio talk self-test: ok/, S('talkcut.mjs'), 'test', part);
 run('search', /warli/i, S('find.mjs'), 'warli');
 run('misspelt search', /clay/i, S('find.mjs'), 'claymaton');
 run('prompt', /NEGATIVE/, S('find.mjs'), '--prompt', 'warli', '--subject', 'a "quoted" lighthouse & the sea');

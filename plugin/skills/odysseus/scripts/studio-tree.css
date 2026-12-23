@@ -1,4 +1,4 @@
-body:is([data-view="Film tree"],[data-view=Board],[data-view="All stills"],[data-view=Timeline]){
+body:is([data-view="Film tree"],[data-view=Board],[data-view="All stills"],[data-view=Timeline],[data-view=Talk]){
  color-scheme:light;--ink:#1a2546;--accent:#a0193c;--panel:#fff;--line:#cbcbd0;--muted:#50546a;--paper:#eaeae4;
  background:var(--paper);color:var(--ink);font-family:Arial,sans-serif;
  & header,& main{background:var(--paper);border:0}

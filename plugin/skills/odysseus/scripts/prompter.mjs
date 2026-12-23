@@ -9,7 +9,9 @@
 //        SAY: lines, every other line is a stage line, shown small and dim; without any, every line is spoken except
 //        lines in [brackets] or (brackets).
 //        On the page: space play/pause, up/down speed, left/right line, M mirror, R start/stop a take of the current line
-//        (camera and microphone); takes are listed under their line, download as line-03-take-2.webm and can be marked keep.
+//        (camera and microphone); F marks a flub while recording; takes are listed and counted under their line, download as
+//        line-03-take-2.webm and can be marked keep. Opened from Studio's Talk page, each take is saved in the project instead.
+//        "Follow my voice" is off until ticked: the browser's speech recognition may send the sound to the browser's maker.
 //   node scripts/prompter.mjs test        self-check
 // Built from: sirioberati/YouTube-AI-Video-Editing-System (MIT), the idea of a script-line teleprompter that records takes
 // per line for the edit; our own code.
@@ -53,6 +55,7 @@ body.mirror #text{transform:scaleX(-1)}
 
 const JS = `(function(){
 var lines=[].slice.call(document.querySelectorAll('.line')),cur=0,playing=false,timer=null,data=JSON.parse(document.getElementById('cfg').textContent);
+var flubs=[],began=0,ear=null,heardAt=0;
 var speed=data.speed,body=document.body,box=document.getElementById('scroll'),takes={},stream=null,rec=null,chunks=[];
 if(data.mirror)body.classList.add('mirror');
 function words(el){return (el.getAttribute('data-text')||'').split(/\\s+/).filter(Boolean).length}
@@ -62,36 +65,47 @@ function tick(){clearTimeout(timer);if(!playing)return;var el=lines[cur];timer=s
 function go(d){cur=Math.max(0,Math.min(lines.length-1,cur+d));show();tick()}
 function pick(){var t=['video/webm;codecs=vp9,opus','video/webm','video/mp4'];for(var i=0;i<t.length;i++)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t[i]))return t[i];return ''}
 function note(m){document.getElementById('msg').textContent=m}
-function list(n){var el=document.querySelector('.takes[data-n="'+n+'"]'),a=takes[n]||[];el.innerHTML='';a.forEach(function(t){var d=document.createElement('a');d.href=t.url;d.download=t.name;d.textContent=t.name;var lb=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=t.keep;c.onchange=function(){t.keep=c.checked};lb.appendChild(c);lb.appendChild(document.createTextNode(' keep'));el.appendChild(d);el.appendChild(lb)})}
-function startRec(){var n=+lines[cur].getAttribute('data-n'),type=pick();rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
+function list(n){var el=document.querySelector('.takes[data-n="'+n+'"]'),a=takes[n]||[];el.innerHTML='';if(a.length){var c0=document.createElement('b'),fl=a.filter(function(t){return (t.flubs||[]).length}).length;c0.className='count';c0.textContent=a.length+(a.length===1?' try':' tries')+(fl?', '+fl+' with a flub':'')+'  ';el.appendChild(c0)}a.forEach(function(t){var d=document.createElement('a');if(t.url){d.href=t.url;d.download=t.name}d.textContent=t.name;var lb=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=t.keep;c.onchange=function(){t.keep=c.checked;if(data.save)send('/talk',JSON.stringify({'do':'keep',file:t.name,keep:t.keep}),'application/json').catch(function(e){note(e.message)})};lb.appendChild(c);lb.appendChild(document.createTextNode(' keep'));el.appendChild(d);el.appendChild(lb)})}
+function send(url,body,type){return fetch(url,{method:'POST',headers:{'content-type':type,'x-studio':data.save},body:body}).then(function(r){return r.text().then(function(t){if(!r.ok)throw Error(t);return JSON.parse(t)})})}
+function flub(){if(!rec){note('F marks a flub while a take is recording');return}flubs.push(+((performance.now()-began)/1000).toFixed(2));note('Flub marked at '+flubs[flubs.length-1]+' s. Say the line again, or press R to stop')}
+function startRec(){flubs=[];var n=+lines[cur].getAttribute('data-n'),type=pick();rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
 rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-rec.onstop=function(){var ext=/mp4/.test(rec.mimeType||type)?'mp4':'webm',b=new Blob(chunks,{type:rec.mimeType||type||'video/webm'}),a=takes[n]=takes[n]||[];a.push({name:data.names(n,a.length+1,ext),url:URL.createObjectURL(b),keep:false});list(n);rec=null;document.getElementById('rec').classList.remove('on')};
-rec.start(250);document.getElementById('rec').classList.add('on');document.getElementById('rec').textContent='REC line '+n;playing=true;show();tick()}
+rec.onstop=function(){var ext=/mp4/.test(rec.mimeType||type)?'mp4':'webm',b=new Blob(chunks,{type:rec.mimeType||type||'video/webm'}),a=takes[n]=takes[n]||[],t={name:data.names(n,a.length+1,ext),url:URL.createObjectURL(b),keep:false,flubs:flubs};rec=null;if(data.save){note('Saving the take');send('/talk/take?line='+n+'&ext='+ext+'&flubs='+flubs.join(','),b,b.type||'video/webm').then(function(r){t.name=r.file;a.push(t);list(n);note('Saved in the project: '+r.file)}).catch(function(e){a.push(t);list(n);note('Not saved: '+e.message+'. Download it from the list')})}else{a.push(t);list(n)}document.getElementById('rec').classList.remove('on')};
+rec.start(250);began=performance.now();document.getElementById('rec').classList.add('on');document.getElementById('rec').textContent='REC line '+n;playing=true;show();tick()}
 function toggleRec(){if(rec){rec.stop();playing=false;clearTimeout(timer);show();return}
 if(stream){startRec();return}
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){note('This browser cannot record here: open the page in Chrome, Edge or Firefox');return}
 navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(function(s){stream=s;var v=document.getElementById('cam');v.srcObject=s;v.classList.add('on');startRec()}).catch(function(e){note('No camera or microphone: '+(e&&e.name||e)+'. Allow them for this page and press R again')})}
-function saveList(){var out={script:data.script,lines:data.lines.map(function(l){return {n:l.n,text:l.text,takes:(takes[l.n]||[]).map(function(t){return {file:t.name,keep:t.keep}})}})};
+function saveList(){var out={script:data.script,lines:data.lines.map(function(l){return {n:l.n,text:l.text,takes:(takes[l.n]||[]).map(function(t){return {file:t.name,keep:t.keep,flubs:t.flubs||[]}})}})};
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='takes.json';a.click()}
+// follow the voice: only after the maker ticks the box, because the browser may send the sound to its maker
+function follow(on){if(ear){var old=ear;ear=null;old.onend=null;try{old.stop()}catch(e){}}if(!on)return;var R=window.SpeechRecognition||window.webkitSpeechRecognition,box=document.getElementById('follow');
+if(!R){box.checked=false;note('This browser cannot follow a voice. The speed keys still work');return}
+ear=new R();ear.continuous=true;ear.interimResults=true;playing=false;clearTimeout(timer);show();
+ear.onresult=function(e){if(!lines[cur])return;var clean=function(s){return s.toLowerCase().replace(/[^\\p{L}\\p{N} ]/gu,'').split(/\\s+/).filter(Boolean)},said=[],i;for(i=heardAt;i<e.results.length;i++)said=said.concat(clean(e.results[i][0].transcript));
+var want=clean(lines[cur].getAttribute('data-text')),got=want.filter(function(w){return said.indexOf(w)>=0}).length;if(want.length&&got/want.length>=.7&&said.indexOf(want[want.length-1])>=0){heardAt=e.results.length;if(cur<lines.length-1){cur++;show()}}};
+ear.onerror=function(e){if(e.error!=='no-speech'){box.checked=false;follow(false);note('The voice could not be followed: '+e.error)}};ear.onend=function(){if(ear){heardAt=0;try{ear.start()}catch(e){}}};heardAt=0;ear.start()}
+document.getElementById('follow').onchange=function(){follow(this.checked);this.blur()};
+lines.forEach(function(l){var n=+l.getAttribute('data-n');if(data.had&&data.had[n]){takes[n]=data.had[n].map(function(t){return {name:t.file,url:'',keep:!!t.keep,flubs:t.flubs||[]}});list(n)}});
 data.names=function(n,k,ext){return 'line-'+(n<10?'0':'')+n+'-take-'+k+'.'+ext};
 document.addEventListener('keydown',function(e){var k=e.key;
 if(k===' '){playing=!playing;show();tick()}else if(k==='ArrowUp'){speed=Math.min(8,speed+0.25);show()}else if(k==='ArrowDown'){speed=Math.max(0.5,speed-0.25);show()}
-else if(k==='ArrowRight'){go(1)}else if(k==='ArrowLeft'){go(-1)}else if(k==='m'||k==='M'){body.classList.toggle('mirror')}else if(k==='r'||k==='R'){toggleRec()}else if(k==='s'||k==='S'){saveList()}else return;e.preventDefault()});
+else if(k==='ArrowRight'){go(1)}else if(k==='ArrowLeft'){go(-1)}else if(k==='m'||k==='M'){body.classList.toggle('mirror')}else if(k==='r'||k==='R'){if(!e.repeat)toggleRec()}else if(k==='f'||k==='F'){if(!e.repeat)flub()}else if(k==='s'||k==='S'){saveList()}else return;e.preventDefault()});
 lines.forEach(function(l,i){l.addEventListener('click',function(){cur=i;show();tick()})});
 show()})();`;
 
-export function buildPage(beats, { speed = 2.5, mirror = false, title = 'script' } = {}) {
+export function buildPage(beats, { speed = 2.5, mirror = false, title = 'script', save = '', had = null } = {}) {
   const lines = spoken(beats).map(x => ({ n: x.n, text: x.text }));
   const body = beats.map(b => `<div class="beat">${b.map(x => x.kind === 'stage' ? `<p class="stage">${esc(x.text)}</p>`
     : `<p class="line" data-n="${x.n}" data-text="${esc(x.text)}"><span class="n">${x.n}</span>${esc(x.text)}</p><div class="takes" data-n="${x.n}"></div>`).join('')}</div>`).join('\n');
-  const cfg = JSON.stringify({ speed, mirror, script: title, lines }).replace(/</g, '\\u003c');
+  const cfg = JSON.stringify({ speed, mirror, script: title, lines, save, had }).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prompter: ${esc(title)}</title><style>${CSS}</style></head><body>
-<div id="bar"><b>Prompter</b><span>line <b id="lineno"></b></span><span><b id="speed"></b> words/s</span><span id="state"></span><span id="rec">REC</span><span id="msg"></span></div>
+<div id="bar"><b>Prompter</b><span>line <b id="lineno"></b></span><span><b id="speed"></b> words/s</span><span id="state"></span><span id="rec">REC</span><span id="msg"></span><label><input type="checkbox" id="follow"> Follow my voice. This may send your sound to the maker of this browser.</label></div>
 <div id="scroll"><div id="text">
 ${body}
 </div></div><video id="cam" autoplay muted playsinline></video>
-<div id="help">space play/pause, up/down speed, left/right line, M mirror, R record a take of this line, S save the takes list</div>
+<div id="help">space play/pause, up/down speed, left/right line, M mirror, R record a take of this line, F mark a flub, S save the takes list</div>
 <script type="application/json" id="cfg">${cfg}</script>
 <script>${JS}</script></body></html>
 `;
@@ -118,6 +132,7 @@ function selfTest() {
   const page = buildPage(b, { speed: 2.5 });
   ok('escaped', page.includes('Second &lt;line&gt; &amp; more.') && !page.includes('<line>'));
   ok('offline', !/https?:\/\//i.test(page));
+  ok('flubs and voice off', /id="follow">/.test(page) && !/id="follow"[^>]*checked/.test(page) && /F mark a flub/.test(page));
   const js = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   ok('script found', js.length === 1); new Function(js[0][1]);
   JSON.parse(/<script type="application\/json" id="cfg">([\s\S]*?)<\/script>/.exec(page)[1]);
@@ -138,7 +153,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const speed = opt('--speed') === undefined ? 2.5 : Number(opt('--speed'));
       if (!(speed >= 0.5 && speed <= 8)) throw new Use('--speed is words per second, between 0.5 and 8 (2.5 is a calm talking pace)');
       const r = make(pos[0], { out: opt('--out'), speed, mirror: a.includes('--mirror') });
-      console.log(`Prompter page: ${r.page}\n${r.lines} lines in ${r.beats} beats; takes list: ${r.takes}\nOpen the page in Chrome or Edge beside the lens. Keys: space play/pause, up/down speed, R record a take of the current line.`);
+      console.log(`Prompter page: ${r.page}\n${r.lines} lines in ${r.beats} beats; takes list: ${r.takes}\nOpen the page in Chrome or Edge beside the lens. Keys: space play/pause, up/down speed, R record a take of the current line, F mark a flub.`);
     }
   } catch (e) {
     if (!(e instanceof Use)) throw e;

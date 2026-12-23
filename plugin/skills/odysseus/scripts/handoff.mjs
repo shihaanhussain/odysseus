@@ -11,6 +11,8 @@
 //   node scripts/handoff.mjs <project> [--format edl|fcpxml|otio|mlt|all|opencut] [--from make] [--fps 24] [--sound sound/mix.wav] [--secs 4]
 //     takes the shots in <project>/<from> in name order (shot01_v02.mp4: the newest version of each shot); --fps takes 23.976,
 //     29.97 and 59.94 as the exact NTSC rates; a shot ffprobe cannot read counts as --secs long (4 s) and is named in the output
+//     --from talk hands over the talking cut the maker approved in Studio (talkcut.mjs): each part of each take in place, at its own
+//     start in the full take, so every edge can still be opened in the editor; the joined sound lies under them
 //   node scripts/handoff.mjs test
 // In the editor: import the shot files and the sound first, then the EDL (Resolve: File > Import > Timeline; Premiere: File > Import).
 // FCPXML and OTIO point at the files themselves (file:// links), so the editor finds them without a relink while they stay put.
@@ -31,8 +33,8 @@ export const latest = files => { const by = {}; for (const f of files.sort()) { 
 export function edl(title, clips, fps, sound) {
   const L = [`TITLE: ${title}`, 'FCM: NON-DROP FRAME', ''];
   let rec = 0;
-  clips.forEach(({ name, frames }, i) => {
-    L.push(`${String(i + 1).padStart(3, '0')}  AX       V     C        ${tc(0, fps)} ${tc(frames, fps)} ${tc(rec, fps)} ${tc(rec + frames, fps)}`, `* FROM CLIP NAME: ${name}`, '');
+  clips.forEach(({ name, frames, start = 0 }, i) => {
+    L.push(`${String(i + 1).padStart(3, '0')}  AX       V     C        ${tc(start, fps)} ${tc(start + frames, fps)} ${tc(rec, fps)} ${tc(rec + frames, fps)}`, `* FROM CLIP NAME: ${name}`, '');
     rec += frames;
   });
   if (sound) L.push(`${String(clips.length + 1).padStart(3, '0')}  AX       A     C        ${tc(0, fps)} ${tc(rec, fps)} ${tc(0, fps)} ${tc(rec, fps)}`, `* FROM CLIP NAME: ${sound}`, '');
@@ -54,18 +56,18 @@ export const ftime = (n, r) => { if (!n) return '0s'; if (r.den === 1) { const g
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const url = f => pathToFileURL(path.resolve(f)).href;
 
-// clips: [{ name, file, frames, width, height }]; sound: { name, file } or null
+// clips: [{ name, file, frames, width, height }], and for a part of a longer file start (its first frame) and total (the file's length); sound: { name, file } or null
 export function fcpxml(title, clips, r, sound) {
   const fmts = [], fmtId = c => { const k = `${c.width || 1920}x${c.height || 1080}`; let i = fmts.indexOf(k); if (i < 0) { fmts.push(k); i = fmts.length - 1; } return 'f' + (i + 1); };
   const ids = clips.map(fmtId), total = clips.reduce((a, c) => a + c.frames, 0), fd = ftime(1, r);
   const L = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE fcpxml>', '<fcpxml version="1.10">', '  <resources>'];
   fmts.forEach((k, i) => { const [w, h] = k.split('x'); L.push(`    <format id="f${i + 1}" frameDuration="${fd}" width="${w}" height="${h}" colorSpace="1-1-1 (Rec. 709)"/>`); });
-  clips.forEach((c, i) => L.push(`    <asset id="a${i + 1}" name="${esc(path.parse(c.name).name)}" start="0s" duration="${ftime(c.frames, r)}" hasVideo="1" format="${ids[i]}" hasAudio="0">`, `      <media-rep kind="original-media" src="${esc(url(c.file))}"/>`, '    </asset>'));
+  clips.forEach((c, i) => L.push(`    <asset id="a${i + 1}" name="${esc(path.parse(c.name).name)}" start="0s" duration="${ftime(c.total || c.frames, r)}" hasVideo="1" format="${ids[i]}" hasAudio="0">`, `      <media-rep kind="original-media" src="${esc(url(c.file))}"/>`, '    </asset>'));
   if (sound) L.push(`    <asset id="s1" name="${esc(path.parse(sound.name).name)}" start="0s" duration="${ftime(total, r)}" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">`, `      <media-rep kind="original-media" src="${esc(url(sound.file))}"/>`, '    </asset>');
   L.push('  </resources>', '  <library>', `    <event name="${esc(title)}">`, `      <project name="${esc(title)}">`, `        <sequence format="${ids[0]}" duration="${ftime(total, r)}" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">`, '          <spine>');
   let off = 0;
   clips.forEach((c, i) => {
-    const open = `            <asset-clip ref="a${i + 1}" name="${esc(path.parse(c.name).name)}" offset="${ftime(off, r)}" start="0s" duration="${ftime(c.frames, r)}" format="${ids[i]}" tcFormat="NDF"`;
+    const open = `            <asset-clip ref="a${i + 1}" name="${esc(path.parse(c.name).name)}" offset="${ftime(off, r)}" start="${ftime(c.start || 0, r)}" duration="${ftime(c.frames, r)}" format="${ids[i]}" tcFormat="NDF"`;
     if (i === 0 && sound) L.push(open + '>', `              <asset-clip ref="s1" lane="-1" name="${esc(path.parse(sound.name).name)}" offset="0s" start="0s" duration="${ftime(total, r)}" audioRole="dialogue"/>`, '            </asset-clip>');
     else L.push(open + '/>');
     off += c.frames;
@@ -79,7 +81,7 @@ const xq = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/
 export function mlt(title, clips, r, sound) {
   const w = clips.find(c => c.width)?.width || 1920, h = clips.find(c => c.height)?.height || 1080, total = clips.reduce((a, c) => a + c.frames, 0);
   const prod = (id, file, frames) => `  <producer id="${id}" in="0" out="${Math.max(0, frames - 1)}">\n    <property name="resource">${xq(path.resolve(file))}</property>\n    <property name="length">${frames}</property>\n  </producer>`;
-  const P = clips.map((c, i) => prod('shot' + i, c.file, c.frames));
+  const P = clips.map((c, i) => prod('shot' + i, c.file, c.total || c.frames));
   if (sound) P.push(prod('mix', sound.file, total));
   return `<?xml version="1.0" encoding="utf-8"?>
 <mlt LC_NUMERIC="C" version="7.0.0" title="${xq(title)}">
@@ -87,7 +89,7 @@ export function mlt(title, clips, r, sound) {
 ${P.join('\n')}
   <playlist id="playlist0">
     <property name="shotcut:name">V1</property>
-${clips.map((c, i) => `    <entry producer="shot${i}" in="0" out="${Math.max(0, c.frames - 1)}"/>`).join('\n')}
+${clips.map((c, i) => `    <entry producer="shot${i}" in="${c.start || 0}" out="${(c.start || 0) + Math.max(0, c.frames - 1)}"/>`).join('\n')}
   </playlist>
   <playlist id="playlist1">
     <property name="shotcut:name">A1</property>
@@ -110,9 +112,9 @@ export function cutsheet(title, clips, fps, sound) {
 }
 export function otio(title, clips, r, sound) {
   const fps = r.num / r.den, RT = v => ({ OTIO_SCHEMA: 'RationalTime.1', rate: fps, value: v }), TR = (s, d) => ({ OTIO_SCHEMA: 'TimeRange.1', start_time: RT(s), duration: RT(d) });
-  const clip = (name, file, frames) => ({ OTIO_SCHEMA: 'Clip.2', name, source_range: TR(0, frames), effects: [], markers: [], enabled: true, metadata: {}, media_references: { DEFAULT_MEDIA: { OTIO_SCHEMA: 'ExternalReference.1', name, target_url: url(file), available_range: TR(0, frames), available_image_bounds: null, metadata: {} } }, active_media_reference_key: 'DEFAULT_MEDIA' });
+  const clip = (name, file, frames, start = 0, total = frames) => ({ OTIO_SCHEMA: 'Clip.2', name, source_range: TR(start, frames), effects: [], markers: [], enabled: true, metadata: {}, media_references: { DEFAULT_MEDIA: { OTIO_SCHEMA: 'ExternalReference.1', name, target_url: url(file), available_range: TR(0, total), available_image_bounds: null, metadata: {} } }, active_media_reference_key: 'DEFAULT_MEDIA' });
   const track = (name, kind, children) => ({ OTIO_SCHEMA: 'Track.1', name, kind, children, source_range: null, effects: [], markers: [], enabled: true, metadata: {} });
-  const total = clips.reduce((a, c) => a + c.frames, 0), tracks = [track('V1', 'Video', clips.map(c => clip(c.name, c.file, c.frames)))];
+  const total = clips.reduce((a, c) => a + c.frames, 0), tracks = [track('V1', 'Video', clips.map(c => clip(c.name, c.file, c.frames, c.start, c.total)))];
   if (sound) tracks.push(track('A1', 'Audio', [clip(sound.name, sound.file, total)]));
   return JSON.stringify({ OTIO_SCHEMA: 'Timeline.1', name: title, global_start_time: RT(0), metadata: {}, tracks: { OTIO_SCHEMA: 'Stack.1', name: 'tracks', children: tracks, source_range: null, effects: [], markers: [], enabled: true, metadata: {} } }, null, 2) + '\n';
 }
@@ -141,16 +143,19 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   const d = pos[0]; if (!d || !fs.existsSync(path.join(d, 'project.json'))) { console.error(USE); process.exit(1); }
   const format = (o.format || 'edl').toLowerCase(), want = format === 'all' ? ['edl', 'fcpxml', 'otio'] : [format];
   if (!want.every(f => ['edl', 'fcpxml', 'otio', 'mlt', 'opencut'].includes(f))) { console.error(`No format "${o.format}": use edl, fcpxml, otio, mlt, all or opencut (CapCut's draft format is private, so it is not offered)`); process.exit(1); }
-  const r = rate(o.fps || 24); if (!r) { console.error(`--fps ${o.fps} is not a frame rate: use 24, 25, 30, 23.976 or 30000/1001`); process.exit(1); }
+  const talk = o.from === 'talk' ? await import('./talkcut-render.mjs').then(m => m.handover(d)).catch(e => { console.error(e.message); process.exit(1) }) : null; // refuses a cut the maker did not approve
+  if (talk && want.includes('opencut')) { console.error('OpenCut takes whole files, and a talking cut is parts of long takes: make the film with talkcut.mjs render and drop that in'); process.exit(1); }
+  if (talk && o.fps) { console.error('A talking cut keeps its own frame rate: leave --fps out'); process.exit(1); }
+  const r = talk ? talk.rate : rate(o.fps || 24); if (!r) { console.error(`--fps ${o.fps} is not a frame rate: use 24, 25, 30, 23.976 or 30000/1001`); process.exit(1); }
   const fps = r.num / r.den, dflt = +(o.secs || 4);
   if (!(dflt > 0)) { console.error('--secs is the length in seconds of a shot ffprobe cannot read, so it must be above 0'); process.exit(1); }
   const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')), title = p.title || path.basename(path.resolve(d)), src = path.join(d, o.from || 'make');
-  const files = latest(fs.existsSync(src) ? fs.readdirSync(src).filter(f => /\.(mp4|mov|mkv|webm)$/i.test(f)) : []);
+  const files = talk ? talk.clips : latest(fs.existsSync(src) ? fs.readdirSync(src).filter(f => /\.(mp4|mov|mkv|webm)$/i.test(f)) : []);
   if (!files.length) { console.error(`No shots in ${src}: name them shot01_v01.mp4 and so on, or point --from at the folder that has them`); process.exit(1); }
   const probe = f => { const q = spawnSync(process.env.ODYSSEUS_FFPROBE || 'ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', f], { encoding: 'utf8' }); try { const j = JSON.parse(q.stdout); return { secs: +j.format.duration || 0, width: +(j.streams?.[0]?.width) || 0, height: +(j.streams?.[0]?.height) || 0 }; } catch { return { secs: 0 }; } };
   const guessed = [];
-  const clips = files.map(f => { const file = path.join(src, f), q = probe(file); if (!(q.secs > 0)) guessed.push(f); return { name: f, file, frames: Math.round((q.secs > 0 ? q.secs : dflt) * fps), width: q.width, height: q.height }; });
-  const soundRel = o.sound || (fs.existsSync(path.join(d, 'sound/mix.wav')) ? 'sound/mix.wav' : '');
+  const clips = talk ? talk.clips : files.map(f => { const file = path.join(src, f), q = probe(file); if (!(q.secs > 0)) guessed.push(f); return { name: f, file, frames: Math.round((q.secs > 0 ? q.secs : dflt) * fps), width: q.width, height: q.height }; });
+  const soundRel = o.sound || (talk ? talk.sound : '') || (fs.existsSync(path.join(d, 'sound/mix.wav')) ? 'sound/mix.wav' : '');
   const sound = soundRel ? { name: path.basename(soundRel), file: path.isAbsolute(soundRel) ? soundRel : path.join(d, soundRel) } : null;
   fs.mkdirSync(path.join(d, 'edit'), { recursive: true });
   const wrote = [];

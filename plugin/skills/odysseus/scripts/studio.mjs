@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { localRequest, openLocal, safeName, sendLocal } from './pick.mjs';
+import { talkAct, talkGet, talkSummary } from './studio-talk.mjs';
+import { prompterPage, saveTake } from './studio-talk-record.mjs';
 import { add, atomic, change, empty, forget, inbox, preference, read, revise, studio, take } from './studio-store.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), agents = path.join(here, 'agents.mjs');
@@ -193,8 +195,8 @@ export function serve(root, open, port = 0, { review = false } = {}) {
   const reviewKey = review ? randomBytes(16).toString('hex') : '', base = '/review/' + reviewKey;
   change(box, empty(), () => true);
   const page = fs.readFileSync(path.join(here,'studio.html'),'utf8').replace('STUDIO_TOKEN',token)
-    .replace('/* TREE_STYLE */',()=>fs.readFileSync(path.join(here,'studio-tree.css'),'utf8'))
-    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+touches.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8'));
+    .replace('/* TREE_STYLE */',()=>fs.readFileSync(path.join(here,'studio-tree.css'),'utf8')+fs.readFileSync(path.join(here,'studio-talk.css'),'utf8'))
+    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+touches.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8')+'\n'+fs.readFileSync(path.join(here,'studio-talk.js'),'utf8').replaceAll('STUDIO_TOKEN',token));
   let listed = new Map(), stamp, progress, tree, treeKey, busy = false;
   function snapshot() {
     const { files, drafts, links, stamp:key } = scan(root), data = read(inbox(root), empty());
@@ -240,7 +242,7 @@ export function serve(root, open, port = 0, { review = false } = {}) {
     const { stale, ...mix } = timeline(root,files,data.cards,tree,data.cues);
     if (stale.length && forget(root,stale)) data.cues = Object.fromEntries(Object.entries(data.cues).filter(([c])=>!stale.includes(c)));
     const answered=tree.waiting&&data.messages.some(m=>m.who==='maker'&&m.review===tree.waiting&&!m.undone);
-    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, lock, ...mix, ...data, history:data.history.length,
+    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, lock, talk:talkSummary(root), ...mix, ...data, history:data.history.length,
       reviewNotes:(project.notes || []).filter(n=>!n.done && Number.isFinite(n.at)).concat(data.client || []) };
   }
   async function json(req) {
@@ -277,8 +279,18 @@ export function serve(root, open, port = 0, { review = false } = {}) {
           return send(200,page,'text/html; charset=utf-8');
         }
         if (req.url === '/state') return send(200,JSON.stringify(snapshot()),'application/json');
+        if (req.url === '/talk/prompter') {
+          res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+          return send(200,prompterPage(root,token),'text/html; charset=utf-8');
+        }
+        if (/^\/talk(?:$|[/?])/.test(req.url)) return talkGet(root,req,res,send);
         const f = listed.get(safeName(req.url,[...listed.keys()]));
         if (f) return media(req,res,f.real || inside(root,f.name),f);
+      }
+      if (req.method === 'POST' && /^\/talk(?:$|\/take\?)/.test(req.url)) {
+        const held = lockOf(root), a = req.url === '/talk' ? await json(req) : null;
+        if (held) throw Error('Read only: '+held.holder+' is working on this film until '+held.until+'.');
+        return send(200,JSON.stringify(a ? talkAct(root,a) : await saveTake(root,req)),'application/json');
       }
       if (req.method !== 'POST' || req.url !== '/change') return send(404,'Not listed.');
       const a = await json(req);
@@ -310,6 +322,7 @@ export function syncTiming(root) {
 }
 async function main([cmd,folder,...args]) {
   if (cmd === 'test' && folder === 'tree') return (await import('./studio-tree-test.mjs')).treeTest();
+  if (cmd === 'test' && folder === 'talk') return (await import('./studio-talk-test.mjs')).talkTest();
   if (cmd === 'test' && folder === 'timeline') return (await import('./studio-timeline-test.mjs')).timelineTest();
   if (cmd === 'test') return (await import('./studio-test.mjs')).test();
   if (cmd === 'setting') {

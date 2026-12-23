@@ -115,13 +115,14 @@ $('dismiss').onclick=()=>$('modal').close();
 const tell=text=>$('notice').textContent=text;
 let data,last='',tab='Film tree',filter='All',zoom=1,selected=[],reply,playing=false,clockId,serial=0;
 let assets=[],byName=new Map(),draft='',pending=false;
-const labels={cue:'Moved sound',mark:'Board',read:'My read',question:'Questions',done:'Done:',note:'Note',pin:'Pinned note',timing:'Timing',gate:'Review answer',message:'Message',state:'Choice',parent:'Branch',undo:'Undo'};
+const labels={cue:'Moved sound',mark:'Board',read:'My read',question:'Questions',done:'Done:',note:'Note',pin:'Pinned note',timing:'Timing',gate:'Review answer',talk:'Talking cut approved',message:'Message',state:'Choice',parent:'Branch',undo:'Undo'};
 const messages=()=>data.messages.filter(m=>!m.undone);
 const questions=()=>messages().filter(m=>m.kind==='question'&&!messages().some(x=>x.reply===m.id));
 const status=f=>data.cards[f.name]?.state||'Open';
 const stopPlay=()=>{haltAudio?.();playing=false;cancelAnimationFrame(clockId);document.querySelectorAll('audio,video').forEach(v=>v.pause())};
 function go(name){stopPlay();tab=name;draw();window.scrollTo(0,0)}
-for(const name of ['Film tree','Board','All stills','Timeline','Timing'])$('nav').append(button(name,()=>go(name)));
+for(const name of ['Film tree','Board','All stills','Timeline','Timing','Talk'])$('nav').append(button(name,()=>go(name)));
+$('nav').lastChild.hidden=true; // Talk shows by itself when the project has takes (studio-talk.js)
 async function refresh(force=false){
  const request=++serial;
  try{
@@ -136,7 +137,8 @@ async function refresh(force=false){
   const stops=data.progress.stages.filter(s=>s.stop);
   $('waiting').textContent=(stops.length+questions().length+Number(!!data.tree.waiting))+' waiting for you';
   if(JSON.stringify(old?.progress.stages.map(s=>s.stop).filter(Boolean))!==JSON.stringify(stops.map(s=>s.stop)))drawStops(stops);
-  if(force||!old||tab==='Film tree'||tab==='Board'||tab==='All stills'||(tab==='Timeline'&&!playing)||(!editor&&tab==='Timing'))draw();
+  const talkFirst=talkSeen();
+  if(force||!old||talkFirst||tab==='Film tree'||tab==='Board'||tab==='All stills'||(tab==='Timeline'&&!playing)||(!editor&&tab==='Timing'))draw();
   else if(tab==='Timing'&&$('source'))fillSources();
  }catch(e){tell('Studio could not refresh. '+e.message)}
 }
@@ -181,6 +183,7 @@ function draw(){
  if(tab==='Film tree')return filmWall(view);
  if(tab==='Timeline')return timeline(view);
  if(tab==='Timing')return timing(view);
+ if(tab==='Talk')return talk(view);
  board(view);
 
  if(typing){$('draft').focus({preventScroll:true});$('draft').setSelectionRange(caret,caret)}

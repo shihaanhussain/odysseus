@@ -3,7 +3,7 @@
 Studio shows one project on this computer. It works offline. Start with a folder dedicated to the film, since every supported picture, clip and animation inside it can appear. Use **Stop Studio** when finished. Closing the tab alone leaves the page available.
 
 <!-- contents -->
-**Contents:** Turn it on · Review a round · Put a film on the timeline · Let a client leave timed notes · Read the film tree · Change things in the tree · Work with the maker · Choose a lens for one shot
+**Contents:** Turn it on · Review a round · Cut a talk by its words · Put a film on the timeline · Let a client leave timed notes · Read the film tree · Change things in the tree · Work with the maker · Choose a lens for one shot
 <!-- /contents -->
 
 ## Turn it on
@@ -26,6 +26,10 @@ To open one folder without changing that preference, run `node scripts/studio.mj
 - **All stills** filters the same cards. Reject keeps the file and any reason you give. Restore reopens it. Mention two tries and press **Compare** for a split view or a sliding reveal. Undo works across reloads, including Ctrl or Command plus Z on the board. A message already read gets a withdrawal. A stage decision goes through the gate and needs a new review to change it.
 - **Timeline** shows the shots and sound on one ruler. Tap the ruler or drag the playhead slider to seek. Use **+** and **−** for detail and scroll sideways to follow a long film. **M** mutes a lane. **S** solos it. Solo several lanes to hear them together. These buttons also hide or show captions. **Pin note here** places a diamond on the ruler. Select a diamond to read the note. Studio sends your notes to the agent through the inbox. The source edit stays unchanged.
 - **Timing** edits one browser-playable clip, a numbered image sequence or a self-contained HTML page with `draw(t)` in seconds. Inline the animation’s code and artwork. It runs in isolation. Confirm the frame rate and original length first. Select a phase, change its name or easing and drag its right edge. Split and merge to change the motion sections. Compare before and after, loop one phase, or use left and right arrows for one frame. **Save timing** adds a board card and writes studio/timing.json. The original stays intact.
+
+## Cut a talk by its words
+
+When the project has recordings in `takes`, the **Talk** page shows by itself: the words of the cut beside the picture and the sound wave, the joins to hear, and the maker's approval. See `guides/talk-cut.md`.
 
 ## Put a film on the timeline
 

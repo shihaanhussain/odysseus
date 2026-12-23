@@ -8,7 +8,7 @@
 //       gap: a silence over --gap seconds inside the speech, kept when the next word is a number (the pause before a number) or the
 //            script marks a beat there ([beat] or (beat) after the word)
 //       each cut keeps 0.15 s of air after the last kept word on a vertical film, 0.30 s on a wide one, and 0.05 s before the next word,
-//       so no first word is ever clipped. Prints the cut list and writes film.mp4.tighten.json.
+//       so no first word is ever clipped. Prints the cut list and writes film.mp4.tighten.json (its drops name every word that goes).
 //       --check: exit 2 when anything is left to cut in talking footage (a project whose pipeline is talk, footage or film, or no
 //       project given). Another kind of film is listed but "not judged".
 //   Word times: --words (whisperX JSON or a list of {word, start, end}), else film.mp4.words.json when newer than the film, else
@@ -145,7 +145,7 @@ if (!kept.length) add(Math.max(0, W[0].start - PRE), W[W.length - 1].end, [...wh
 const count = k => cuts.flatMap(c => c.why.split('; ')).filter(r => r.startsWith(k)).length, total = cuts.reduce((s, c) => s + c.seconds, 0);
 for (const c of cuts) console.log(`CUT ${fmt(c.from)} to ${fmt(c.to)} (${c.seconds.toFixed(2)} s): ${c.why}`);
 const out = o.out && o.out !== true ? String(o.out) : film + '.tighten.json';
-fs.writeFileSync(out, JSON.stringify({ film: path.resolve(film), shape, air: AIR, talking, why, source, words: W.length, cuts, keptPauses: kept_, ran: new Date().toISOString() }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ film: path.resolve(film), shape, air: AIR, talking, why, source, words: W.length, cuts, gap: GAP, drops: [...why_].map(([i, r]) => ({ word: W[i].raw, start: W[i].start, end: W[i].end, why: r })), keptPauses: kept_, ran: new Date().toISOString() }, null, 1));
 const summary = `${count('retake')} retake${count('retake') === 1 ? '' : 's'}, ${count('filler') + count('restart')} filler${count('filler') + count('restart') === 1 ? '' : 's'} or restart${count('filler') + count('restart') === 1 ? '' : 's'}, ${count('gap')} gap${count('gap') === 1 ? '' : 's'} over ${GAP} s`;
 const keptNote = kept_.numbers + kept_.beats ? ` Kept: ${kept_.numbers} pause${kept_.numbers === 1 ? '' : 's'} before a number, ${kept_.beats} beat${kept_.beats === 1 ? '' : 's'} the script marks.` : '';
 if (o.check && talking && cuts.length) console.log(`REFUSED ${cuts.length} thing${cuts.length > 1 ? 's' : ''} left to cut in talking footage (${summary}): make the cuts above, ${AIR.toFixed(2)} s of air each (${shape}), or mark a meant pause in the script with [beat] after its word.`);

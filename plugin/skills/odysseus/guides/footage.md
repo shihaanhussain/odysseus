@@ -19,6 +19,10 @@ Then `node scripts/footage.mjs describe footage/` makes one contact sheet per cl
 
 `node scripts/footage.mjs pick script.txt footage/ --edl edit/cut.edl` gives each line of the script the clip that matches it best, cut to the line's length from that clip's best usable stretch, and a clip is used twice only when nothing else fits. Check `picks.json` (each pick says why) and open the EDL in the editor as the rough cut.
 
+## Someone talking, in several takes
+
+Put the recordings in `takes`, the lines in `script.txt`, and run `node scripts/talkcut.mjs propose "project folder"`. It picks the best try of each line, says why, and says which line has no good try. Then `node scripts/studio.mjs open "project folder"` shows the **Talk** page by itself: the maker edits the cut by its words, hears every join and approves it. The whole way is in `guides/talk-cut.md`.
+
 ## Hand the cut to an editor
 
 `node scripts/handoff.mjs <project> --format all` writes the cut three ways: an EDL (any editor), Final Cut XML (`cut.fcpxml`: Final Cut Pro and DaVinci Resolve) and OpenTimelineIO (`cut.otio`: Resolve, Kdenlive and others). Fix the last details there by hand; the free DaVinci Resolve is enough.
