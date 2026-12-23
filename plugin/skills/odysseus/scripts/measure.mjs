@@ -6,6 +6,7 @@
 //   node scripts/measure.mjs --retention curve.csv [--seconds 600] [--script script.txt]
 //       a retention line (time or percent of the video, and the audience left): the opening drop, the worst dips,
 //       the rewatched parts and the ending, matched to the script lines at those times
+//       --interest <project>: beside the dull stretches interest.mjs flagged in that film; this is what corrects its numbers
 //   node scripts/measure.mjs --turns daily.csv [--videos table.csv]
 //       daily channel views (date,views): the weeks the channel rose or fell against the four before, and what was published just before
 //   node scripts/measure.mjs --log new > experiments.csv
@@ -16,6 +17,7 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import { viewers } from './interest.mjs'; // what was flagged as dull, against where viewers really left
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -179,6 +181,11 @@ if (o.retention) {
   else console.log('\nNo sharp dips after the opening: the middle held at a steady rate.');
   if (bumps.length) { console.log('\nRewatched or skipped-to parts (the line goes up):'); for (const b of bumps) console.log(`- ${label(b.t)}: +${f1(-b.d)} points${at(b.t2)}`); console.log('  People went back for these. Make more moments like them, and use one as a cut-down.'); }
   if (pre - end > 8) console.log(`\nThe end: ${Math.round(pre - end)} points left in the last part. People felt it was over; end faster or tease the next video before the ending.`);
+  if (typeof o.interest === 'string') { // seconds of the film, whatever the export counted in
+    let R; try { R = JSON.parse(fs.readFileSync(path.join(o.interest, '.interest.json'), 'utf8')).edit.result; } catch { console.error('\nNo interest check of a cut in ' + o.interest + ' yet: node scripts/interest.mjs film ' + o.interest + ' on the film that was posted, then this again.'); process.exit(1); }
+    const S = t => asPct ? t / 100 * R.seconds : t, kept = t => { const i = pts.findIndex(p => S(p[0]) >= t); if (i < 0) return pts.at(-1)[1]; if (!i) return pts[0][1]; const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (t - S(a[0])) / Math.max(1e-6, S(b[0]) - S(a[0])); };
+    console.log(viewers(path.resolve(o.interest), (a, b) => kept(a) - kept(b), dips.map(d => ({ from: S(d.t), to: S(d.t2) }))));
+  }
   process.exit(0);
 }
 

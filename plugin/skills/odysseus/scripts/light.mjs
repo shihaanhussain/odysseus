@@ -49,7 +49,7 @@ if (!dir || !l) { console.error('node light.mjs <folder> --style <slug> [--scrip
 fs.mkdirSync(dir, { recursive: true });
 const scriptFile = a.script || path.join(dir, 'script.txt');
 if (!fs.existsSync(scriptFile)) { console.error(`No script yet. Write it to ${scriptFile} (spoken words only, one sentence a line), then run this again.`); process.exit(1) }
-const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').trim(), shape = a.shape || '9:16';
+const text = fs.readFileSync(scriptFile, 'utf8').replace(/\r/g, '').replace(/[ \t]*\[(TELL|HOLD):[^\]]*\]/gi, '').trim(), shape = a.shape || '9:16';
 if (!sizes[shape]) { console.error('--shape is one of ' + Object.keys(sizes).join(', ')); process.exit(1) }
 const vo = path.join(dir, 'vo.wav'); let used = 'none';
 
@@ -67,6 +67,9 @@ const vo = path.join(dir, 'vo.wav'); let used = 'none';
   if (old && a['stale-facts'] && a['stale-facts'] !== true) console.log(`Topical facts are older than 24 hours, and the maker said to go on: "${a['stale-facts']}".`), fr = gate('--timeless');
   if (fr.status === 3) { console.error(`STOPPED before the voice: ${fr.stdout.trim()}\nCheck them again today and write the new date in facts.md. To go on anyway, only on the maker's word: --stale-facts "<what they said>".`); process.exit(2) }
   if (fr.status) { console.error(`STOPPED before the voice: ${(fr.stdout + fr.stderr).trim()}`); process.exit(2) } console.log(fr.stdout.trim()); }
+// is it interesting, on the words, before a voice is made: warnings only, taste is the maker's (interest.mjs)
+const interest = (...x) => { const r = spawnSync(node, [here('interest.mjs'), ...x], { encoding: 'utf8' }), t = (r.stdout + r.stderr).trim(), l = t.split('\n').filter(s => /^(! |REFUSED|No dull stretch|The moment)/.test(s)); console.log(`Interest, ${x[0] === 'words' ? 'the words' : 'the film'}:\n${l.join('\n') || t}`); return r.status; };
+if (interest('words', scriptFile)) process.exit(2);
 const want = a.voice || 'ask';
 if (!a.vo && want === 'ask') { console.error(`Which voice? Ask the maker, every video, and never pick for them:
   their own voice tool (Fish Audio, ElevenLabs): voice script.txt there, quote the credits first, then --vo voice.mp3
@@ -156,6 +159,8 @@ try {
   // any non-zero is a refusal: a frame audit that could not run (ffprobe failed) has not passed
   if (fa.status !== 0) { console.log(`REFUSED by the watchdog: ${fa.status === 2 ? 'the film has a skip or a flash (see above)' : 'the frame audit could not run (' + ((fa.stderr || '').trim().split('\n')[0] || 'no reason given').slice(0, 120) + ')'}. It is written at ${path.resolve(out)} but is not to be sent; run again, or fix the stills and run again.`); process.exit(2); }
   if (qc.status !== 0) { console.log(`REFUSED by the watchdog: qc.mjs fails (flashing that can cause seizures, or its frame audit): ${line(qc, /^(FLASHING|Flashing):.*$/m)}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
+  // the same on the film: a certain slide show is refused, every other finding is a warning; a look test is not a film
+  if (!test && interest('film', out, '--script', scriptFile, ...(made ? ['--shots', path.join(dir, 'shots.json'), '--words', path.join(dir, 'words.json')] : [])) !== 0) { console.log(`REFUSED by the watchdog: see the line above. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
   // what is heard and read, measured: something under the voice, the voice clear of it, every caption on its word. A long film is refused on any of them.
   if (made) { const J = judge(out, dir), bad = J.filter(x => !x[0]); for (const [k, t] of J) console.log(`${k === null ? 'NOT RUN' : k ? 'ok' : 'FAIL'}: ${t}`);
     if (bad.length && T >= 60) { console.log(`REFUSED by the watchdog: ${bad.map(x => x[1]).join('; ')}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); } }

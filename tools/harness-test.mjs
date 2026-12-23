@@ -62,6 +62,8 @@ run('reviews: the watchdog looks at three points, an unchanged film is reviewed 
 run('rights and facts: one rights choice per project read by every item, only the maker makes it; a claim with no source or a wrong number stops before the voice in every mode', /rights and facts: ok/, fileURLToPath(new URL('./rights-facts-test.mjs', import.meta.url)), S('.'));
 run('rights and facts, the second reader\'s claims: a refusal is no choice, a later no ends it, every item is looked at; a wrong year or small number stops, right ones pass', /rights and facts claims: ok/, fileURLToPath(new URL('./rights-facts-claims-test.mjs', import.meta.url)), S('.'));
 run('paid yes: a yes opens one tool for one shot, a later no or stop ends it, a doubtful yes is asked again', /paid yes: ok/, fileURLToPath(new URL('./paid-yes-test.mjs', import.meta.url)), S('.'));
+run('interest: dull stretches named by their times, a certain slide show refused, holds and how-tos left alone, on the normal road', /interest: ok/, fileURLToPath(new URL('./interest-test.mjs', import.meta.url)), S('.'));
+run('interest: the self-test', /interest self-test: ok/, S('interest.mjs'), 'test');
 run('facts: a stale leak blocks the voice, a fresh one passes, a sheet with no topical facts is untouched', /facts self-test: ok/, S('facts.mjs'), 'test');
 run('skillpin: a copy older than the project\'s pin is refused at every stage command; down or off only with words', /skillpin self-test: ok/, S('skillpin.mjs'), 'test');
 run('bench: the maker\'s loved and sent-back films scored blind on real timecodes; text-only, part-watched and self-judged scores refused', /bench self-test: ok/, S('bench.mjs'), 'test');
@@ -346,7 +348,7 @@ run('study frame grid (labelled, or unlabelled where ffmpeg has no drawtext)', /
   run('the purpose check catches an audience named in the first sentence while Who is a guess', /first sentence/, S('project.mjs'), 'stage', 'purpose', (cat || 'none').trim());
 }
 fs.mkdirSync(path.join(root, 'light one'), { recursive: true }); fs.writeFileSync(path.join(root, 'light one', 'script.txt'), 'Bridges rarely fall.\nOne small crack does it.\n');
-if (ffmpegHas('subtitles')) run('light mode', /Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
+if (ffmpegHas('subtitles')) run('light mode', /Interest, the words:[\s\S]*Interest, the film:[\s\S]*Done:[\s\S]*captions: bold[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1');
 else { refuse('light mode refuses to ship without the captions it promised (no libass)', /captions cannot be burned in/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1'); run('light mode, no captions on purpose', /Done:[\s\S]*captions: none[\s\S]*Package: title\.txt/, S('light.mjs'), 'light one', '--style', 'warli', '--voice', 'none', '--shape', '1:1', '--captions', 'none'); }
 fs.writeFileSync(path.join(root, 'logic ok.md'), '0-2 s: a hand lifts the cup | pass\n3 s: the cup lands on the table | pass\n');
 fs.writeFileSync(path.join(root, 'logic bad.md'), '0 s: a switch | pass\n1 s: the switch turns into a chair | fail: cut before it\n');

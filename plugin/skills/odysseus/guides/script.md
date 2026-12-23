@@ -557,6 +557,15 @@ They also name the line where they would swipe away, the best line, the weakest 
 
 For a rewrite, judge the new draft against the old one blind: `taste.mjs brief script.txt --against old.txt` shows them as A and B in a shuffled order, and the check passes only if the new draft wins the hook and at least four of the six. If the rewrite keeps the opening (the same first two sentences), the hook is a tie and the new draft needs three of the other five. Critics are far better at "which is better" than at a score out of 5, so this is the strongest test of whether a rewrite helped.
 
+### Check that it stays interesting
+
+`node scripts/interest.mjs words <project>` reads the script as time. For each stretch it says what is new in the words (a fact, a number, a name, a question), how long the viewer waits for it, and whether the tension rises. It names each dull stretch by its times, says why, and gives one thing to change. It never gives a score, and it only warns: taste is the maker's. The script stage runs it by itself. Two marks go in `script.txt`; neither is ever spoken:
+
+- `[TELL: the gull steals the ring]` on the line a viewer would tell a friend about. Ask the maker which moment it is, or let the writer name it. One for each film. The edit looks for it again in the cut.
+- `[HOLD: let the empty chair sink in]` on a shot held on purpose, with the reason. A hold with no reason does not count.
+
+It cannot know if a line is funny, moving or true, and it can miss a repeat told in wholly different words. The cold read and the blind critic judge those.
+
 ### Check it against a writer
 
 Add `--writer <id>` to hold the script to one writer's working rules: `node scripts/script.mjs --check script.txt --writer chekhov`. `node scripts/crew.mjs --writer list` shows the 18 (Chekhov, Hemingway, Vonnegut, Orwell, Elmore Leonard, Twain, Carver, Le Guin, Saunders, Didion, Ephron, Billy Wilder, Sorkin, McKee, the Pixar story rules, Poe, Aristotle, Rod Serling). Each rule is either measured (it can fail the check) or an eye rule (listed for you to read against). Examples:

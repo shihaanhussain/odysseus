@@ -90,6 +90,17 @@ Compare the cartoon and the podcast clip: the cartoon has no caption, zoom or b-
 - **One picture per line, in story order,** each locked to the word that strikes. A line over about 4 seconds becomes two shots.
 - **Re-render only what changed.** Back up the timings, rebuild, move only the changed frames out and render those. And when a film has been patched for days, one clean rebuild on the template usually beats more patches.
 
+### Is it interesting?
+
+`node scripts/interest.mjs film <project>` measures the newest cut in `edit/` against `script.txt` and the shot list; the edit stage runs it by itself. A picture counts as new when it shows a thing, place, size or state not shown yet. A cut back, or another still with the same slow zoom, does not count.
+
+- Each dull stretch comes with its times, why it is dull, and one thing to change. Fix it, or tell the maker why it stays.
+- It refuses only a certain slide show: still pictures, all with the same slow move, under a list of facts. Make one of them a shot where something happens.
+- A shot held on purpose needs `[HOLD: why]` in `script.txt`. The hold is then named, not flagged.
+- It looks for the `[TELL: ...]` moment again, and says when the picture does nothing there.
+
+`pace.mjs` still checks frozen pictures, cut rhythm and light.
+
 ## Cuts
 
 | Cut | What it is | Use it for |

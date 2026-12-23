@@ -94,6 +94,7 @@ Each row says what to measure, the line, and what runs it today: a script of thi
 | A code film's end | A loop closes 1.2 s after the last word; nothing is still moving when a scene ends | eye |
 | A guide track before the voice | A silent track at about 2.6 words a second; each clause gets time by its share of the letters. Build on it, then re-time everything to the real voice once it exists (the voice is never re-timed to the guide). From stickman-video-director (MIT) | `sounddesign.mjs script` (times "pending alignment"); `pace.mjs` |
 | Tension in a suspense film | Every 1 to 2 minutes a new question or threat, and a payoff for an old one | eye (writer); `coldread.mjs` |
+| The longest wait for something new | 6 s in a film up to 90 s, 12 s in a longer one, in the words or the picture; 2 repeated lines in a row are dull. Guesses, until viewing results correct them (`scripts/interest-numbers.json` holds them all) | `interest.mjs`; corrected by `measure.mjs --retention --interest` |
 | Facts | Two sources for every fact in a history or science piece, opened on the day, with a "left out" list for what could not be backed | `facts.mjs --check`; `sources.mjs` |
 
 ## Make (AI pictures and clips)
