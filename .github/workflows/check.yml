@@ -44,7 +44,7 @@ jobs:
         include:
           - {os: ubuntu-latest, node: 18, ffmpeg: mac}
           - {os: ubuntu-latest, node: 24}
-          - {os: macos-15-intel, node: 22}
+          - {os: macos-15, node: 22}
           - {os: windows-latest, node: 22}
     runs-on: ${{ matrix.os }}
     # Linux runs the whole harness twice (normal, then offline as root); with
