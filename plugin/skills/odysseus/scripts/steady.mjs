@@ -4,9 +4,10 @@
 //   node scripts/steady.mjs film.mp4 [--folder <project>] [--voice voice.wav] [--live 12.5-18,40-44] [--sound yes] [--json out.json]
 // pathcheck (the camera's path), motioncheck (stutter, freeze, steps), pace (dead stretches, 15 s with nothing new): FAIL refuses.
 // wobblecheck (one thing shaking) and voicestuck only point: people moving and held vowels look the same to them. LOOK names the place.
-// What the folder says about the film is read there: rate.json (a style on twos), captions.ass (the band to leave out), and what is
-// planned in film.planned.json and planned.json, each with its reason (planned.mjs). --live: camera footage, where a
-// hand-held move is real, so the path only points there (a project whose pipeline is talk or footage is live all through).
+// What the folder says about the film is read there: rate.json (a style on twos), captions.ass (the band to leave out), live.json
+// (where assemble.mjs put camera clips), and what is planned: the maker's planned.json and film.planned.json, and build.planned.json, which
+// film.mjs writes, each with its reason (planned.mjs). --live: camera footage, where a hand-held move is real, so the path only points
+// there (a project whose pipeline is talk or footage is live all through).
 // Exit 0 steady, 2 a fault, 1 a check could not run (never read that as a pass).
 import './oops.js';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -24,17 +25,22 @@ export async function steady(film, { folder = null, voice = null, live = [], sou
   const dir = folder || path.dirname(film), rows = [], look = [], faults = []; let P; try { P = probe(film) } catch (e) { return { rows: [[null, e.message]], look, faults } }
   // someone filming by hand (project.json says so): the camera's own shake is real, so its path is only pointed at
   try { if (['talk', 'footage'].includes(JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).pipeline)) live = [[0, 1e9]] } catch { }
-  const step = await stepOf(dir), band = captionBand(path.join(dir, 'captions.ass')), long = P.frames / P.fps >= 60, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'steady '));
+  // what film.mjs, finish.mjs and assemble.mjs wrote about this film: beside the film first, then in the project's folder
+  const near = f => [path.dirname(film), dir].map(d => path.join(d, f)).find(f => fs.existsSync(f)), lf = near('live.json');
+  if (!live.length && lf) try { live = JSON.parse(fs.readFileSync(lf, 'utf8')).map(([a, b]) => [+a, +b]) } catch { return { rows: [[null, `${lf} cannot be read, so where the camera footage plays is not known: run assemble.mjs again, or give the times with --live`]], look, faults } }
+  const rate = near('rate.json'), step = rate ? await stepOf(path.dirname(rate)) : null, band = captionBand(path.join(dir, 'captions.ass')), long = P.frames / P.fps >= 60, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'steady '));
   try {
-    const list = ['film.planned.json', 'planned.json'].map(f => path.join(dir, f)).filter(f => fs.existsSync(f)).flatMap(f => readPlanned(f)), pf = path.join(tmp, 'planned.json'); fs.writeFileSync(pf, JSON.stringify(list));
-    const hold = step && Math.round(P.fps) === step.fps ? step.hold : 1, common = [...(list.length ? ['--planned', pf] : []), ...(hold > 1 ? ['--hold', String(hold)] : []), ...(band ? ['--skip', band] : [])], isLive = t => live.some(([a, b]) => t >= a - .1 && t <= b + .1);
-    const [path_, motion, wobble, pace, stuck, heard] = await Promise.all([node('pathcheck.mjs', [film, ...common]), node('motioncheck.mjs', [film, ...common]), node('wobblecheck.mjs', [film, ...common]), node('pace.mjs', [film]),
+    const list = ['build.planned.json', 'film.planned.json', 'planned.json'].map(f => path.join(dir, f)).filter(f => fs.existsSync(f)).flatMap(f => readPlanned(f)), pf = path.join(tmp, 'planned.json'); fs.writeFileSync(pf, JSON.stringify(list));
+    const hold = step && Math.round(P.fps) === step.fps ? step.hold : 1, held = !step?.smooth, twos = hold > 1 && !held ? ['--step', String(hold)] : [], common = [...(list.length ? ['--planned', pf] : []), ...(hold > 1 && held ? ['--hold', String(hold)] : []), ...(band ? ['--skip', band] : [])];
+    // a clip ends on the frame its next shot starts on: that frame is the next shot's
+    const half = .5 / P.fps, isLive = t => live.some(([a, b]) => t >= a - half && t <= b - half);
+    const [path_, motion, wobble, pace, stuck, heard] = await Promise.all([node('pathcheck.mjs', [film, ...common, ...twos]), node('motioncheck.mjs', [film, ...common, ...twos]), node('wobblecheck.mjs', [film, ...common]), node('pace.mjs', [film]),
       voice ? node('voicestuck.mjs', [voice]) : null, sound ? node('soundcheck.mjs', [film, ...(fs.existsSync(path.join(dir, 'words.json')) ? ['--voice', '--words', path.join(dir, 'words.json')] : [])]) : null]);
     const flagged = (r, name, what, blocks, live = false) => {
       const read = (r.out.match(/(\d+) frames.*?, read to ([\d.]+) s/) || []); if (!read[1] || ![0, 2].includes(r.code)) { rows.push([null, `${name} did not run: ${one(r.err || r.out)}`]); return }
       if (+read[1] < P.frames - 1) { rows.push([null, `${name} read ${read[1]} of ${P.frames} frames: the end of the film was not checked`]); return }
-      const F = []; for (const l of r.out.split('\n')) { const m = l.match(/^([A-Z]+(?:-[A-Z]+)?)  ([\d.]+)(?:-([\d.]+))? s:? ?(.*)$/); if (!m) continue; const p = F.findLast(f => f.kind === m[1]); if (p && +m[2] - p.to <= 1) { p.to = +(m[3] || m[2]); p.n++ } else F.push({ kind: m[1], t: +m[2], to: +(m[3] || m[2]), n: 1, txt: m[4].replace(/^: /, '') }) } // the same fault within a second is one place
-      const bad = blocks ? F.filter(f => !(live && isLive(f.t))) : [], soft = F.filter(f => !bad.includes(f)), say = f => `${name} ${f.kind} at ${f.t.toFixed(2)} s (${clock(f.t)}${f.n > 1 ? `, ${f.n} times` : ''}): ${f.txt}`;
+      const F = []; for (const l of r.out.split('\n')) { const m = l.match(/^([A-Z]+(?:-[A-Z]+)?)  ([\d.]+)(?:-([\d.]+))? s:? ?(.*)$/); if (!m) continue; const own = live && isLive(+m[2]), p = F.findLast(f => f.kind === m[1] && f.own === own); if (p && +m[2] - p.to <= 1) { p.to = +(m[3] || m[2]); p.n++ } else F.push({ kind: m[1], own, t: +m[2], to: +(m[3] || m[2]), n: 1, txt: m[4].replace(/^: /, '') }) } // the same fault within a second is one place, but never a clip's own shake and a fault in the drawn shot beside it
+      const bad = blocks ? F.filter(f => !f.own) : [], soft = F.filter(f => !bad.includes(f)), say = f => `${name} ${f.kind} at ${f.t.toFixed(2)} s (${clock(f.t)}${f.n > 1 ? `, ${f.n} times` : ''}): ${f.txt}`;
       faults.push(...bad.map(say)); look.push(...soft.slice(0, 8).map(say));
       const end = `read to the last frame (${read[1]}, ${clock(+read[2])})`; rows.push([!bad.length, bad.length ? `${what}: ${bad.length} fault${bad.length > 1 ? 's' : ''}, first ${say(bad[0])}. Fix the move or the frame and render again (${end})` : `${what}: steady, ${end}${soft.length ? `, ${soft.length} place${soft.length > 1 ? 's' : ''} to look at, first at ${clock(soft[0].t)}` : ''}`]);
     };

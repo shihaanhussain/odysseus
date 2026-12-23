@@ -50,7 +50,7 @@ Light mode, long form, `assemble.mjs` and the watchdog run this section's checks
 ```sh
 node scripts/steady.mjs film.mp4 --folder <project>     # exit 2 = a fault, 1 = a check could not run (not a pass)
 ```
-A style drawn 12 times a second is known from the `rate.json` that `film.mjs` writes beside the film. Its step is not a fault; a drawing stuck longer than its step is. Planned moments go in the project's `planned.json`, each with its reason.
+A style drawn 12 times a second is known from the `rate.json` that `film.mjs` and `finish.mjs --style` write beside the film. Its step is not a fault; a drawing stuck longer than its step is. Planned moments go in the project's `planned.json` or `film.planned.json`, each with its reason: no script writes over them (the build-on's own times are in `build.planned.json`).
 A one-frame fault does not show on a sheet, a strip or a few spot frames, and a full-frame flash check misses a fault that changes only part of the picture. So numbers decide, never the eye alone:
 ```sh
 node scripts/motioncheck.mjs film.mp4 --planned film.planned.json     # exit 2 = an unplanned fault

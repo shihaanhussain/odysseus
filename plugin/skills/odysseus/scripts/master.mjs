@@ -3,7 +3,7 @@
 // the other (guides/master.md). Found on the Odyssey and Dune long forms (2026-12-17): stretching the Short's camera to long lines gave
 // cadence judder and dead scenes, stream-copy joins gave timestamp gaps, a spliced voice and stems levelled one by one gave squashed,
 // distorted sound, and every fault was waived film by film. This check measures the delivered file and reads no waiver.
-//   node scripts/master.mjs check film.mp4 [--cut short|long] [--fps 30] [--hold 2]   exit 2 on any fault, with the time of each
+//   node scripts/master.mjs check film.mp4 [--cut short|long] [--fps 30] [--hold 2 | --step 2]   exit 2 on any fault, with the time of each
 //   node scripts/master.mjs spec        the spec, in plain words
 //   node scripts/master.mjs test        self-test on made files
 // The spec: 30 fps constant, one timebase, 48 kHz sound. Each cut has its own voice take (made whole, never spliced) and its own
@@ -29,8 +29,9 @@ export function frameChange(file) {
 }
 
 // the picture faults, from the change series alone (pure, so the self-test can feed it)
-// hold: a style drawn on twos or threes (rates.mjs): its own step is not judder, a drawing held longer than that is
-export function pictureFaults(T, Y, cut = 'long', fps = 30, hold = 1) {
+// hold: a style drawn on twos or threes (rates.mjs): its own step is not judder, a drawing held longer than that is.
+// step: the same style under a camera that moves on every frame: the step is not judder, and every frame is judged
+export function pictureFaults(T, Y, cut = 'long', fps = 30, hold = 1, step = hold) {
   if (hold > 1) { const D = drawings(hold), k = Y.map((y, i) => D.keep(i, y)), n0 = Y.length; T = T.filter((_, i) => k[i]); Y = Y.filter((_, i) => k[i]); fps = Math.max(4, Math.round(fps * Y.length / n0)) }
   const span = (i, j) => hold > 1 ? (T[Math.min(j, T.length - 1)] || 0) - (T[Math.min(i, T.length - 1)] || 0) : (j - i) / fps;
   const bad = [], n = Y.length, med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] || 0 };
@@ -57,7 +58,7 @@ export function pictureFaults(T, Y, cut = 'long', fps = 30, hold = 1) {
     // calm shots too (O4: judder under captions at 21 to 24.5 s, steps of 0.35): a window counts when something moves in it; a phase
     // is a step when it is well above the others by ratio AND by amount, so a natural ripple (0.65 against 0.70) is not one
     const w = Y.slice(a0, a0 + fps); if (Math.max(...w) < 0.15) continue; win++;
-    let hit = 0; for (const p of fps >= 48 ? [2, 3, 4, 5] : [2, 3, 4]) { const ph = Array.from({ length: p }, (_, q) => med(w.filter((_, i) => i % p === q))), hi = Math.max(...ph), lo = Math.min(...ph); if (hi > 1.45 * lo && hi - lo > 0.15) { hit = p === hold ? 0 : p; if (p === hold) break } }
+    let hit = 0; for (const p of fps >= 48 ? [2, 3, 4, 5] : [2, 3, 4]) { const ph = Array.from({ length: p }, (_, q) => med(w.filter((_, i) => i % p === q))), hi = Math.max(...ph), lo = Math.min(...ph); if (hi > 1.45 * lo && hi - lo > 0.15) { hit = p === step ? 0 : p; if (p === step) break } }
     if (hit) { cad++; if (cadAt.length < 6) cadAt.push(`${T[a0].toFixed(1)} s (every ${hit}${hit === 2 ? 'nd' : hit === 3 ? 'rd' : 'th'} frame)`) } }
   if (cad > Math.max(1, 0.02 * win)) bad.push(`${cad} seconds of cadence judder (a layer steps instead of moving every frame), at ${cadAt.join(', ')}`);
   if (st > Math.max(2, SPEC.stutter * n)) bad.push(`${st} stuttering frames (a frame that does not move inside a moving shot: held, repeated or a layer stepping), first at ${stAt.join(', ')} s`);
@@ -103,7 +104,7 @@ export function check(file, o = {}) {
     L.push(`Sound: ${au.sample_rate} Hz, ${au.channels} ch, ${ad.toFixed(2)} s, ${ag} gaps, ${I} LUFS, range ${LRA} LU, peak ${TP} dB`);
   }
   // 3. the picture's own faults: flash cuts, stutter and cadence, dead stretches
-  const { T, Y } = frameChange(file), pf = pictureFaults(T, Y, cut, fps, Math.max(1, Math.round(+o.hold || 1))); bad.push(...pf.bad);
+  const { T, Y } = frameChange(file), pf = pictureFaults(T, Y, cut, fps, Math.max(1, Math.round(+o.hold || 1)), Math.max(1, Math.round(+o.step || +o.hold || 1))); bad.push(...pf.bad);
   L.push(`Motion (${cut}): ${pf.cuts} cuts, ${pf.stutter} stuttering frames, ${pf.cadence} seconds of cadence judder, longest still stretch ${pf.dead} s`);
   return { bad, L };
 }

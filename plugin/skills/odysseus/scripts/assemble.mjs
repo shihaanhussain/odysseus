@@ -31,7 +31,7 @@ const clipsFit = (plan, shots) => { for (const s of shots.filter(s => CLIP.test(
 // the picture, captions and all, encoded once: stills drawn in the style by film.html, clips cut to their shot's exact number of frames.
 // With clips, the drawn shots and the clips are pieces made with the same settings (rates.mjs), joined without another encode and measured.
 export function picture(dir, plan, shots, slug, shape, ass = null) {
-  const l = look(slug), pic = path.join(dir, 'picture.mp4'), [w, h] = sizes[shape], stills = shots.filter(s => PIC.test(s.file)), clips = shots.filter(s => CLIP.test(s.file)), parts = path.join(dir, 'parts');
+  const l = look(slug), pic = path.join(dir, 'picture.mp4'), [w, h] = sizes[shape], stills = shots.filter(s => PIC.test(s.file)), clips = shots.filter(s => CLIP.test(s.file)), parts = pic + '.parts'; // a name only this tool uses: it is deleted when the film is whole
   clipsFit(plan, shots);
   const render = (out, ...x) => { const o = run(node, [path.join(HERE, 'render.mjs'), path.join(dir, 'film.html'), out, '--fps', String(plan.fps), '--hold', String(l.boil ? 1 : l.hold), '--shape', shape, ...(ass ? ['--subs', ass] : []), ...x]); console.log(o.split('\n').filter(x => /^(Drawn|No graphics|FILM_GPU|.*pieces )/.test(x)).join('\n')) };
   if (stills.length) { // a clip's place on the drawn track holds a still nobody sees: it is not drawn
@@ -64,7 +64,7 @@ export async function assemble(dir, { voice, style, shape = '16:9', still = null
 }
 // is it steady to its last frame: the camera's path, stutter, each part, dead stretches, the voice (steady.mjs), on the finished file
 export function steadyLines(film, dir) {
-  const lf = path.join(dir, 'live.json'), live = fs.existsSync(lf) ? read(lf).map(x => x.join('-')).join(',') : '', vo = voiceOf(dir), r = sh('steady.mjs', film, '--folder', dir, ...(vo ? ['--voice', vo] : []), ...(live ? ['--live', live] : [])), L = (r.stdout || '').split('\n'), rows = L.map(l => l.match(/^(ok|FAIL|NOT RUN): (.*)$/)).filter(Boolean).map(m => [m[1] === 'NOT RUN' ? null : m[1] === 'ok', m[2]]);
+  const vo = voiceOf(dir), r = sh('steady.mjs', film, '--folder', dir, ...(vo ? ['--voice', vo] : [])), L = (r.stdout || '').split('\n'), rows = L.map(l => l.match(/^(ok|FAIL|NOT RUN): (.*)$/)).filter(Boolean).map(m => [m[1] === 'NOT RUN' ? null : m[1] === 'ok', m[2]]);
   fs.writeFileSync(film + '.steady.txt', r.stdout || r.stderr || ''); if (rows.length) rows.at(-1)[1] += `. Every place to look at: ${film}.steady.txt`; return rows.length ? rows : [[null, 'steady.mjs did not run: ' + ((r.stderr || '').trim().split('\n').pop() || 'no reason given')]];
 }
 // what a viewer hears and reads, measured on the finished file. Each line: [ok true/false/null = could not run, what it says]

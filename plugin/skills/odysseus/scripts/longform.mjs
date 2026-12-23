@@ -120,7 +120,7 @@ async function make(dir, a) {
   // one frame rate for the whole project: the first cut made records it (master.json), and every later cut is held to it
   const mj = path.join(base, 'master.json'), M = fs.existsSync(mj) ? JSON.parse(fs.readFileSync(mj, 'utf8')) : {};
   const rate = M.fps || Math.round((([x, y]) => x / (y || 1))(String(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout.trim() || '0').split('/').map(Number)));
-  const own = await stepOf(dir), ho = handover(out, dir), mc = spawnSync(node, [path.join(HERE, 'master.mjs'), 'check', out, '--cut', short ? 'short' : 'long', '--fps', String(rate), '--hold', String(own?.hold || 1)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const own = await stepOf(dir), ho = handover(out, dir), mc = spawnSync(node, [path.join(HERE, 'master.mjs'), 'check', out, '--cut', short ? 'short' : 'long', '--fps', String(rate), own?.smooth ? '--step' : '--hold', String(own?.hold || 1)], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (!M.fps && mc.status === 0) fs.writeFileSync(mj, JSON.stringify({ fps: rate, rate: 48000, cuts: { [short ? 'short' : 'long']: path.relative(base, out) } }, null, 1) + '\n');
   else if (mc.status === 0) fs.writeFileSync(mj, JSON.stringify({ ...M, cuts: { ...(M.cuts || {}), [short ? 'short' : 'long']: path.relative(base, out) } }, null, 1) + '\n');
   lap('checks', s); times.total = +((Date.now() - t0) / 60000).toFixed(2); times.seconds = +got.toFixed(1); times.planned = +P.minutes.toFixed(1);

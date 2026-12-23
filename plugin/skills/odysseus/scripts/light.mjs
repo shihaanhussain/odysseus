@@ -160,8 +160,10 @@ try {
   if (fa.status !== 0) { console.log(`REFUSED by the watchdog: ${fa.status === 2 ? 'the film has a skip or a flash (see above)' : 'the frame audit could not run (' + ((fa.stderr || '').trim().split('\n')[0] || 'no reason given').slice(0, 120) + ')'}. It is written at ${path.resolve(out)} but is not to be sent; run again, or fix the stills and run again.`); process.exit(2); }
   if (qc.status !== 0) { console.log(`REFUSED by the watchdog: qc.mjs fails (flashing that can cause seizures, or its frame audit): ${line(qc, /^(FLASHING|Flashing):.*$/m)}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); }
   // what is heard and read, measured: something under the voice, the voice clear of it, every caption on its word. A long film is refused on any of them.
+  // At any length: a check that could not run, a camera that kicks and a motion that stutters are refused.
   { const J = made ? judge(out, dir) : steadyLines(out, dir), bad = J.filter(x => !x[0]); for (const [k, t] of J) console.log(`${k === null ? 'NOT RUN' : k ? 'ok' : 'FAIL'}: ${t}`);
-    if (bad.length && T >= 60) { console.log(`REFUSED by the watchdog: ${bad.map(x => x[1]).join('; ')}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); } }
+    const no = T >= 60 ? bad : bad.filter(([k, t]) => k === null || /^The (camera's path|motion):/.test(t));
+    if (no.length) { console.log(`REFUSED by the watchdog: ${no.map(x => (x[0] === null ? 'a check could not run: ' : '') + x[1]).join('; ')}. It is written at ${path.resolve(out)} but is not to be sent.`); process.exit(2); } }
   // a film made with a voice carries its sound track; only --voice none is silent on purpose
   if (used !== 'none' && !/audio/.test(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', out], { encoding: 'utf8' }).stdout || '')) { console.log(`REFUSED by the watchdog: ${path.resolve(out)} has no sound track, but a voice was made (${used}). It is not to be sent.`); process.exit(2); } }
 console.log(`\nDone: ${path.resolve(out)}\n${T} s, ${shape}, style ${l.name}, voice: ${used}, captions: ${capNote}${made ? `, ${made.plan.shots.length} shots cut on the words, the sound mixed once` : ''}. Free: nothing was paid for or uploaded.`);

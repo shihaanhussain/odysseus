@@ -5,7 +5,8 @@
 // unseen; this splits the frame into a grid of tiles and checks each one alone, at 480 px wide:
 //   TILE-KICK  a tile's own move leaves its smooth path for one frame (off the median of its 2 neighbours each side)
 //   TILE-TWOS  after the tile is moved back into place, what is left over (its shape changing) is bigger every second frame:
-//              lines or texture redrawn on twos against a camera on ones. Reads as jitter on rigid things.
+//              lines or texture redrawn on twos against a camera on ones. Reads as jitter on rigid things. A redraw keeps its beat:
+//              the encoder also favours every second frame for a few frames, then loses the beat and picks it up on the other one.
 // Zero tolerance (user rule 2026-12-09: "even the tiniest should be fixed"): default limit 0.25 px of the full frame, and a
 // two-frame residual pattern of 1.3x or more held for 8+ frames. Tiles with too little texture (flat sky) are skipped.
 // Calibrated on Ramayana P1 0:38 (kings' stools, outline boil on twos) against the same frames rendered without the boil.
@@ -46,15 +47,17 @@ const fit = (M, B, id, tx, ty, sub) => {   // sub = [sx, sy] fits one quarter of
 };
 // Six frames are held at a time: every tile's move is measured as the frame comes in, and a kick is confirmed in the tile's quarters
 // while its neighbours are still at hand. What stays is a few numbers a tile and frame.
-const tiles = []; for (let ty = 0; ty < GY; ty++) for (let tx = 0; tx < GX; tx++) if (!(SKIP && (ty + .5) / GY >= SKIP[0] && (ty + .5) / GY <= SKIP[1])) tiles.push({ tx, ty, x: [], y: [], res: [], kind: new Map() });   // --skip: the caption band of a final
-const d = [], area = [], cuts = [0], keep = Array.from({ length: 6 }, () => Buffer.alloc(mp)), fr = i => keep[i % 6], D = drawings(HOLD); let n = 0, read = 0;
+let room = P0.frames + 8; const col = () => new Float32Array(room), grown = A => { const B = new Float32Array(room); B.set(A); return B; }; // plain numbers, so an hour of film stays small
+const tiles = []; for (let ty = 0; ty < GY; ty++) for (let tx = 0; tx < GX; tx++) if (!(SKIP && (ty + .5) / GY >= SKIP[0] && (ty + .5) / GY <= SKIP[1])) tiles.push({ tx, ty, x: col(), y: col(), res: col(), kind: new Map() });   // --skip: the caption band of a final
+const cuts = [0], keep = Array.from({ length: 6 }, () => Buffer.alloc(mp)), fr = i => keep[i % 6], D = drawings(HOLD); let n = 0, read = 0;
 const away = (T, i) => { const S = [i - 2, i - 1, i + 1, i + 2], m = A => { const s = S.map(k => A[k]).sort((x, y) => x - y); return (s[1] + s[2]) / 2; }, e = [m(T.x), m(T.y)]; return { off: Math.hypot(T.x[i] - e[0], T.y[i] - e[1]), sp: Math.hypot(...e) }; };
 try {
   for await (const [f, at] of grayFrames(src, { w: MW, h: MH, vf: 'gblur=sigma=0.8', from, to, expect: from || to ? null : P0.frames })) {
     const B = at(f), A = n ? fr(n - 1) : B; let s = 0, c = 0; read = f + 1;
     if (f) for (let k = 0; k < mp; k += 2) { const a = Math.abs(B[k] - A[k]); s += a; if (a > 24) c++; }
     s /= mp / 2; if (!D.keep(f, s)) continue;
-    const j = n++; d[j] = s; area[j] = c / (mp / 2); const cut = j > 0 && s > 14 && area[j] > 0.25; if (cut) cuts.push(j); B.copy(fr(j));
+    const j = n++, cut = j > 0 && s > 14 && c / (mp / 2) > 0.25; if (j >= room) { room *= 2; for (const T of tiles) for (const k of ['x', 'y', 'res']) T[k] = grown(T[k]); }
+    if (cut) cuts.push(j); B.copy(fr(j));
     for (const T of tiles) {
       const v = j && !cut && s < 30 ? fit(A, B, j, T.tx, T.ty) : null; T.x[j] = v ? v.v[0] : NaN; T.y[j] = v ? v.v[1] : NaN; T.res[j] = v ? v.res : NaN;
       const i = j - 2; if (i < 3 || [i - 2, i - 1, i, i + 1, i + 2].some(k => Number.isNaN(T.x[k]))) continue;
@@ -85,13 +88,17 @@ for (let c = 0; c + 1 < cuts.length; c++) {
         if (kind) { last = i; flags.push({ kind, t: t(i), tile: key, txt: `${off.toFixed(2)} px off a move of ${sp.toFixed(2)} px a frame` + (kind === 'TILE-EDGE' ? ' (quarters too plain to confirm: step through these frames by eye)' : ` (all ${quarters} quarters agree)`) }); }
       }
     }
-    let run = 0, start = 0;                       // TILE-TWOS: residual high on alternate frames, held
-    for (let i = a + 1; i <= z - 1; i++) {
-      if (!ok(i) || !ok(i - 1) || !ok(i + 1)) { run = 0; continue; }
-      const R = T.res, nb = (R[i - 1] + R[i + 1]) / 2, hi = R[i] > 1.3 * nb && R[i] - nb > 0.25, lo = R[i] * 1.3 < nb && nb - R[i] > 0.25;
-      const sign = hi ? 1 : lo ? -1 : 0, prev = run ? (run % 2 ? 1 : -1) * start : 0;
-      if (sign && (!run || sign === -prev)) { if (!run) start = sign; run++; } else run = sign ? 1 : 0, start = sign;
-      if (run === 8) flags.push({ kind: 'TILE-TWOS', t: t(i - 7), tile: `${tx},${ty}`, txt: `what is left after the move flips high/low every frame for 8+ frames: lines or texture redrawn on twos` });
+    // TILE-TWOS: residual high on alternate frames, held. beat: 1 when the odd frames are the high ones, -1 the even ones, 0 neither
+    const R = T.res, beat = i => {
+      if (i <= a || i >= z || !ok(i) || !ok(i - 1) || !ok(i + 1)) return 0;
+      const nb = (R[i - 1] + R[i + 1]) / 2, sign = R[i] > 1.3 * nb && R[i] - nb > 0.25 ? 1 : R[i] * 1.3 < nb && nb - R[i] > 0.25 ? -1 : 0; return i % 2 ? sign : -sign;
+    };
+    for (let i = a + 1; i < z; i++) {
+      const b = beat(i); if (!b) continue;
+      const i0 = i; while (beat(i + 1) === b) i++; const run = i - i0 + 1; if (run < 8) continue;
+      // a second either side: a redraw is on this beat or still. Off the beat for a quarter of the hits is the encoder; twice the run needs no second look
+      let on = run, off = 0; if (run < 16) for (let k = Math.round(FPS); k > 0; k--) for (const q of [beat(i0 - k), beat(i + k)]) if (q === b) on++; else if (q) off++;
+      if (off * 3 <= on) flags.push({ kind: 'TILE-TWOS', t: t(i0), tile: `${tx},${ty}`, txt: `what is left after the move flips high/low every frame for 8+ frames: lines or texture redrawn on twos` });
     }
   }
 }

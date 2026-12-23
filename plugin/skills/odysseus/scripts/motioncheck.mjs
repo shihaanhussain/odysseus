@@ -7,7 +7,8 @@
 //   POP      1-4 frames after a cut, part of the frame (1-60 %) changes 4x+ the shot's normal and stays: the cast or a prop
 //            appears after the set (an empty set flashes first).
 //   FREEZE   3+ identical frames inside a moving stretch.
-// --hold 2: a style drawn on twos (its step is not a fault, a longer hold is). --skip 0.8-0.95: the caption band left out. The film's own
+// --hold 2: a style drawn on twos (its step is not a fault, a longer hold is). --step 2: the same style under a camera that moves on every
+// frame: its rhythm is not a fault, and every frame is judged. --skip 0.8-0.95: the caption band left out. The film's own
 // frame rate is read from the file, and it is read to the last frame, one frame at a time.
 // Planned moments (a flash or light change on a strike word, a slow-motion hold) go in planned.json, each with what was
 // checked (planned.mjs; a bare time is refused); a flag within 0.15 s of one is accepted. Exit 2 when anything unplanned is found. Needs ffmpeg. Learned on Ramayana Part 1 (2026-12-09):
@@ -17,7 +18,7 @@ const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/motioncheck.mjs film.mp4 [--planned planned.json] [--json out.json]'); process.exit(1); }
 const stop = e => { console.error(e.message); process.exit(1); };
 let P0; try { P0 = probe(src); } catch (e) { stop(e); }
-const W = 216, H = 384, N = W * H, FPS = +(opt('fps') || P0.fps), from = +(opt('from') || 0), to = opt('to') ? +opt('to') : null, HOLD = Math.max(1, Math.round(+(opt('hold') || 1)));
+const W = 216, H = 384, N = W * H, FPS = +(opt('fps') || P0.fps), from = +(opt('from') || 0), to = opt('to') ? +opt('to') : null, HOLD = Math.max(1, Math.round(+(opt('hold') || 1))), STEP = Math.max(HOLD, Math.round(+(opt('step') || 1)));
 const out = band(opt('skip')), rows = Array.from({ length: H }, (_, y) => y).filter(y => !out((y + .5) / H)), px = rows.length * W;
 // four frames are held at a time. near[k]: how far frame k is from the ones two and three before it, kept for the first frames of a shot
 const d = [], area = [], cuts = [0], two = [], three = [], keep = Array.from({ length: 4 }, () => Buffer.alloc(N)), fr = i => keep[i % 4], D = drawings(HOLD); let n = 0, read = 0;
@@ -54,7 +55,7 @@ for (let c = 0; c + 1 < cuts.length; c++) {
     for (const p of RATE >= 48 ? [2, 3, 4, 5] : [2, 3, 4]) {
       const ph = Array.from({ length: p }, (_, q) => med(seg.filter((_, i) => (i % p) === q)));
       const hi = Math.max(...ph), rest = med(ph.filter(x => x !== hi).concat(ph.length === 2 ? [Math.min(...ph)] : []));
-      if (rest > 0 && hi > rest * 1.5 && hi - rest > 0.4) { if (p === HOLD) break; /* the style's own step under a smooth camera */ flags.push({ kind: 'CADENCE', t: t(w), note: `every ${p}th frame changes ${(hi / rest).toFixed(1)}x the others (${hi.toFixed(2)} vs ${rest.toFixed(2)}): a layer steps on ${p}s` }); break; }
+      if (rest > 0 && hi > rest * 1.5 && hi - rest > 0.4) { if (p === STEP) break; /* the style's own step under a smooth camera */ flags.push({ kind: 'CADENCE', t: t(w), note: `every ${p}th frame changes ${(hi / rest).toFixed(1)}x the others (${hi.toFixed(2)} vs ${rest.toFixed(2)}): a layer steps on ${p}s` }); break; }
     }
   }
 }

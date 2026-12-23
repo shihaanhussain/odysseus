@@ -1,6 +1,6 @@
 // node finish.mjs picture.mp4 film.mp4 --style stick-figure [--audio sound.wav]
 import './oops.js'; // plain-English errors
-import { spawnSync } from 'child_process'; import fs from 'fs'; import { args, need } from './browser.mjs'; import { show } from './rates.mjs';
+import { spawnSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { args, need } from './browser.mjs'; import { show } from './rates.mjs';
 const a = args(process.argv.slice(2)), [src, out] = a._, here = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
 const P = here('../plans.json'), F = here('./finishes.json');
 if (!src || !out || (a.style && !P.styles[a.style])) { console.error('node finish.mjs in.mp4 out.mp4 --style <slug> [--audio sound.wav]'); process.exit(1) }
@@ -11,4 +11,7 @@ const on = show(r.fps / r.hold), step = on.fps / on.hold, base = a.keepmotion ? 
 const vf = base + (F[r.finish] ? F[r.finish] + ',' : '') + `fps=${on.fps},format=yuv420p`;
 const cmd = ['-v', 'error', '-y', '-i', src, ...(a.audio ? ['-i', a.audio] : []), '-filter_complex', `[0:v]${vf}[v]`, '-map', '[v]', ...(a.audio ? ['-map', '1:a', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : ['-map', '0:a?']), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-movflags', '+faststart', out];
 const q = spawnSync('ffmpeg', cmd, { stdio: ['ignore', 'inherit', 'inherit'] }); if (q.error) throw q.error; if (q.status) process.exit(1);
+// the style's step, beside the film for steady.mjs, as film.mjs writes it. Kept as it was when the page keeps its own frame rate
+if (a.style) { let was = {}; for (const d of [src, out]) if (!was.style) try { was = JSON.parse(fs.readFileSync(path.join(path.dirname(d), 'rate.json'), 'utf8')) } catch { }
+  fs.writeFileSync(path.join(path.dirname(out), 'rate.json'), JSON.stringify({ style: a.style, ...(a.keepmotion && was.style === a.style && was.smooth ? { smooth: true } : {}), says: `${step} drawings a second in a ${on.fps} file (rates.mjs)` }) + '\n') }
 console.log('wrote', out, '| finish', r.finish, '|', step, 'drawings a second');

@@ -8,7 +8,8 @@
 //   --at: the flagged seconds (default: every unplanned flag of the final). --offset: source frame = final frame + offset.
 //   Learned on Ramayana Part 1 (2026-12-10): flags at 27.8 s (a pan during a dusk light change) and 71.4 s (a 0.3 px push)
 //   cost hours; both were the checker, proven only once every final frame was matched to its source frame.
-//   --skip 0.8-0.95: leave out this band of the height (burned-in captions). --hold 2: a style drawn on twos, each drawing judged once
+//   --skip 0.8-0.95: leave out this band of the height (burned-in captions). --hold 2: a style drawn on twos, each drawing judged once. --step 2: the same style
+//   under a camera that moves on every frame: every frame is judged, a held one too
 //   (steady.mjs reads both from the film's own folder). The film is read to its last frame, one frame at a time.
 // node scripts/pathcheck.mjs test
 // The camera's path, measured to a tenth of a pixel, for the one-frame faults no sheet shows and no size-of-change check sees:
@@ -17,9 +18,10 @@
 //   KICK   the camera nudges off its path for one frame (a clamp letting go, two eases meeting, a 1 px pop)
 // How: per frame pair inside a shot, shift x, y and zoom are fitted by least squares on the image gradients (Lucas-Kanade,
 // 240 px wide, blurred, a second pass that down-weights type and flicker), in pixels of the full frame. A smooth move changes
-// speed gradually, so each frame is compared with the median of its two neighbours each side (carried on in a line at a shot's
-// first and last frames, so an ease to a stop at a cut is fine). Flagged when off by more than max(0.35 px, 10 % of the speed):
+// speed gradually, so each frame is compared with the median of its two neighbours each side (at a shot's first and
+// last frames: carried on in a line, or the middle of the nearest three, so an ease to a stop at a cut is fine). Flagged when off by more than max(0.35 px, 10 % of the speed):
 // a smooth ease is off by under 0.1 px. Every shot's worst break is printed, so a pass is a number, not a look.
+// A faint flag is looked at again at 640 px, so a flat drawing's own measuring noise is not a kick.
 // Learned on the BTK Short (2026-12-09): a 1-frame hitch at 0.65 s passed frames.mjs and motioncheck.mjs; a planted repeat in a
 // fast zoom and a planted 1 px kick passed motioncheck too. Exit 2 when anything unplanned is found. Needs ffmpeg and ffprobe.
 import fs from 'node:fs'; import { plannedOrExit, plannedFor } from './planned.mjs'; import { spawnSync } from 'node:child_process'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { spectrum, shift } from './phase.js'; import { probe as facts, grayFrames, drawings, band } from './framestream.mjs';
@@ -29,8 +31,8 @@ if (opt('source')) sourceMode();
 const src = argv[0]; if (!src || !fs.existsSync(src)) { console.error('usage: node scripts/pathcheck.mjs film.mp4 [--planned planned.json] [--trace]'); process.exit(1); }
 const stop = e => { console.error(e.message); process.exit(1); };
 let P0; try { P0 = facts(src); } catch (e) { stop(e); }
-const FW = P0.w, FH = P0.h, FPS = +(opt('fps') || P0.fps), from = +(opt('from') || 0), to = opt('to') ? +opt('to') : null, HOLD = Math.max(1, Math.round(+(opt('hold') || 1)));
-const MW = 240, MH = Math.max(2, Math.round(MW * FH / FW / 2) * 2), mp = MW * MH, K = FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
+const FW = P0.w, FH = P0.h, FPS = +(opt('fps') || P0.fps), from = +(opt('from') || 0), to = opt('to') ? +opt('to') : null, HOLD = Math.max(1, Math.round(+(opt('hold') || 1))), STEP = Math.max(HOLD, Math.round(+(opt('step') || 1)));
+const MW = +(opt('wide') || 240), MH = Math.max(2, Math.round(MW * FH / FW / 2) * 2), mp = MW * MH, K = FW / MW, cx = (MW - 1) / 2, cy = (MH - 1) / 2;
 const out = band(opt('skip')), rows = Array.from({ length: MH }, (_, y) => y).filter(y => !out((y + .5) / MH)), fitRows = rows.filter(y => y >= 3 && y < MH - 3);
 // motion from frame i-1 to i: [x, y, zoom at the frame edge], full-frame px. Gauss-Newton: frame i is sampled where the
 // current guess says each pixel went, the leftover difference refines the guess, 6 rounds; so moves of several px stay exact
@@ -76,13 +78,16 @@ const L = v => Math.hypot(...v), mid = vs => [0, 1, 2].map(j => { const s = vs.m
 const flags = [], shots = [];
 for (let c = 0; c + 1 < cuts.length; c++) {
   const a = cuts[c] + 1, z = cuts[c + 1] - 1, ok = j => j >= a && j <= z && V[j]; let worst = 0, last = -9;
+  // at a shot's first or last frame: the line carried on, or the middle of the nearest three, whichever this frame fits. The line alone
+  // doubles the noise of a slow zoom and flagged clean films there; a real kick or stop fits neither
+  const edge = (i, d) => { const p = V[i + d], q = V[i + 2 * d], line = p.map((x, j) => 2 * x - q[j]); if (!ok(i + 3 * d)) return line; const m = mid([p, q, V[i + 3 * d]]), far = e => L(V[i].map((x, j) => x - e[j])); return far(m) < far(line) ? m : line; };
   for (let i = a; i <= z; i++) {
     if (!V[i]) continue;
     const e = ok(i - 1) && ok(i + 1) ? mid(ok(i - 2) && ok(i + 2) ? [V[i - 2], V[i - 1], V[i + 1], V[i + 2]] : [V[i - 1], V[i + 1]])
-      : ok(i - 1) && ok(i - 2) ? V[i - 1].map((x, j) => 2 * x - V[i - 2][j]) : ok(i + 1) && ok(i + 2) ? V[i + 1].map((x, j) => 2 * x - V[i + 2][j]) : null;
+      : ok(i - 1) && ok(i - 2) ? edge(i, -1) : ok(i + 1) && ok(i + 2) ? edge(i, 1) : null;
     if (!e) continue;
     const s = L(e), off = L(V[i].map((x, j) => x - e[j])); worst = Math.max(worst, off);
-    if (off > Math.max(0.35, 0.1 * HOLD * s) && i - last > 1) { // on twos an ease changes twice as much from drawing to drawing
+    if (off > Math.max(0.35, 0.1 * STEP * s) && i - last > 1) { // on twos an ease changes twice as much from drawing to drawing
       last = i; const along = s > 0.35 ? V[i].reduce((q, x, j) => q + x * e[j], 0) / (s * s) : 1;
       flags.push({ kind: along < .4 ? 'STOP' : along > 1.6 ? 'JUMP' : 'KICK', t: t(i), off, s });
     }
@@ -90,9 +95,22 @@ for (let c = 0; c + 1 < cuts.length; c++) {
   if (z > a) shots.push(`${t(a)}s ${worst.toFixed(2)}`);
 }
 const pf = opt('planned'), planned = plannedOrExit(pf);
-const isPlanned = f => !!plannedFor(planned, f.t), bad = flags.filter(f => !isPlanned(f));
+const isPlanned = f => !!plannedFor(planned, f.t);
+// a flag of under 0.15 px as measured here (over a pixel of a 1920 film) is near what this small picture can tell: flat drawings read up to
+// 0.1 px wrong. Each is looked at again 640 px wide, against the same limit, and stays unless the finer look finds nothing. Three minutes
+// at most are looked at again; past that every flag stays
+let unseen = 0; if (!opt('wide') && FW > 2 * MW) {
+  const faint = flags.filter(f => !isPlanned(f) && f.off < 0.15 * K), spans = []; for (const f of faint) { const l = spans.at(-1); if (l && f.t - l.at(-1).t <= 1) l.push(f); else spans.push([f]); }
+  let left = 180; for (const l of spans) {
+    const a = Math.max(0, Math.round((l[0].t - 0.6) * FPS) / FPS), z = l.at(-1).t + 0.6; left -= z - a; if (left < 0) break;
+    const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), src, '--wide', '640', '--from', String(a), '--to', String(z), ...['fps', 'hold', 'step', 'skip'].flatMap(k => opt(k) ? ['--' + k, opt(k)] : [])], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (![0, 2].includes(q.status) || !/path flags/.test(q.stdout)) continue;
+    const seen = [...q.stdout.matchAll(/^(?:STOP|JUMP|KICK)  ([\d.]+) s/gm)].map(m => +m[1]); for (const f of l) if (!seen.some(t => Math.abs(t - f.t) <= 1.6 / FPS)) { flags.splice(flags.indexOf(f), 1); unseen++; }
+  }
+}
+const bad = flags.filter(f => !isPlanned(f));
 console.log(`Camera path, worst one-frame break per shot (px of the full frame; flagged above 0.35 or 10 % of the speed): ${shots.join(', ')}`);
-console.log(`${read} frames${n < read ? ` (${n} drawings)` : ''}, read to ${(from + read / FPS).toFixed(2)} s, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.`);
+console.log(`${read} frames${n < read ? ` (${n} drawings)` : ''}, read to ${(from + read / FPS).toFixed(2)} s, ${cuts.length - 2} cuts. ${flags.length} path flags, ${bad.length} unplanned.${unseen ? ` ${unseen} more were looked at again 640 px wide and are not there.` : ''}`);
 for (const f of flags) console.log(`${isPlanned(f) ? 'planned ' : ''}${f.kind}  ${f.t} s: ${f.off.toFixed(2)} px off a move of ${f.s.toFixed(2)} px a frame`);
 if (bad.length) console.log('\nFix the move, never hide it with speed or a blend: find what changes course on that frame (a clamp, two eases meeting, a dropped or doubled frame) and render it again. --trace prints every frame\'s measured move.');
 process.exitCode = bad.length ? 2 : 0; // not process.exit(): exiting at once with output still in a pipe can hang the process (seen nested under rigidcheck)

@@ -23,10 +23,11 @@ export const encode = (fps, crf = 16) => ['-an', '-r', String(fps), '-c:v', 'lib
 export const COLOUR = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1';
 
 // the style's own step, written beside the film by film.mjs as the style's name and read back from the style list: a number typed into
-// the file by hand changes nothing, so a stuttering film cannot excuse itself
+// the file by hand changes nothing, so a stuttering film cannot excuse itself. smooth: the camera moves on every frame while the drawings
+// step, so every frame is judged; it can only make the check stricter
 export async function stepOf(dir) {
   const f = path.join(dir || '.', 'rate.json'); if (!fs.existsSync(f)) return null; let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')) } catch { throw Error(f + ' cannot be read: run film.mjs again to write it') }
-  const { look } = await import('./looks.mjs'), l = j.style && look(j.style); return l ? { style: l.slug, fps: l.fps, hold: l.hold, drawn: l.fps / l.hold } : null;
+  const { look } = await import('./looks.mjs'), l = j.style && look(j.style); return l ? { style: l.slug, fps: l.fps, hold: l.hold, drawn: l.fps / l.hold, smooth: j.smooth === true } : null;
 }
 const main = (() => { try { return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })();
 async function run() { // not awaited at the top: looks.mjs reads this file too
