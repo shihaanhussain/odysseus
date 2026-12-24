@@ -5,7 +5,7 @@ Checks that keep Odysseus itself healthy, safe and lean: one script, `scripts/up
 It reuses what exists: `toolbox.mjs` for the installed skills, `vet.mjs` for skill scans, `see.mjs` for captions, and `tools/check.mjs` still checks styles and file links before a push. Nothing here posts, installs or spends.
 
 <!-- contents -->
-**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · A diary from the chats · One part of a guide · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · What a connector costs · Runs kept as cases · When the app or the model changes · Jobs for another assistant · Testing the tests · Cheap stages on a cheaper model · Where a chat's tokens went · Rules that contradict each other · Watching a run live · Testing the skill itself · Self-test · Agent tests on the skill itself
+**Contents:** Lint the skill · Are the instructions clear? · Find the one place that answers · Code nobody uses · A better setting, measured · Look back after a hard job · A diary from the chats · One part of a guide · Skills and their context cost · Leaks: secrets and personal data · Search past chats · Prompt-injection checks · Read-only browsing · Planted-defect benchmark · Big CSV exports · GitHub code search · Release check · What a connector costs · Runs kept as cases · When the app or the model changes · Jobs for another assistant · Testing the tests · Cheap stages on a cheaper model · Where a chat's tokens went · Rules that contradict each other · Watching a run live · Testing the skill itself · Self-test · Agent tests on the skill itself
 <!-- /contents -->
 
 ## Lint the skill
@@ -31,6 +31,18 @@ Prints the token weight of SKILL.md, every guide and every part (characters / 4)
 ## A better setting, measured
 
 `node scripts/tune.mjs run plan.json` tries settings one at a time (a preset, a sample count, a thread count) and keeps one only when it beats the noise and everything that must stay true still is, such as a picture at least 0.985 alike; the winner is measured against the start once more. `tune.mjs start` and `try --tried "..."` do the same for a prompt, a script or a page edited by hand: better is kept, worse is put back and saved in `tries/`, three losses in a row say change the idea. Keep some examples out of the score and hold them back. Never a paid tool in a plan. `tune.mjs example` prints one.
+
+## Look back after a hard job
+
+When a stage was sent back twice, a check missed something or a tool had to be worked around, spend five minutes on the cause before the next film. Ask in this order, and keep the first answer that fits:
+
+1. **Could a script have caught it?** A fixed pattern (a file name, a number, a missing part) becomes a check that refuses. First see if that check exists and nobody runs it.
+2. **Did the reviewer miss it?** Then the watchdog gets one sharper question. A rule for judging belongs with the reviewer, not in the maker's brief, which is already full.
+3. **Was something hard to find?** Add one line that points to it where the agent looked first.
+4. **Is an instruction doing nothing?** Take it out: a line that changes nobody's behaviour hides the ones that matter.
+5. **Was a fact out of reach?** Say which log, file or number would have settled it.
+
+Bring the maker the list, worst first. A lesson still counts only after their yes. Idea from Matt Pocock's retro skill (MIT), written fresh.
 
 ## A diary from the chats
 

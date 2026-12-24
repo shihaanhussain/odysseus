@@ -71,7 +71,7 @@ if (cmd === 'test') {
   console.log('coldread self-test: ok'); process.exit(0);
 }
 if (!cmd || !file || !fs.existsSync(file)) usage();
-const Q = ['LOST: the seconds where you did not know what was going on, or why (timestamps from the [m:ss] marks; "none" if none)', 'BORED: the seconds where you would have swiped away, and why', 'PROMISE: what the first ten seconds promised you, in your words', 'PAID: did the ending pay that promise? yes or no, and what you got', 'RETELL: the whole video in three lines, as you would tell a friend', 'LEARNED: one thing you did not know before', 'DOUBT: one claim you did not believe', 'ASK: the question you still have at the end'];
+const Q = ['LOST: the seconds where you did not know what was going on, or why, and every word or idea used before anyone explained it (timestamps from the [m:ss] marks; "none" if none)', 'BORED: the seconds where you would have swiped away, and why', 'PROMISE: what the first ten seconds promised you, in your words', 'PAID: did the ending pay that promise? yes or no, and what you got', 'RETELL: the whole video in three lines, as you would tell a friend', 'LEARNED: one thing you did not know before', 'DOUBT: one claim you did not believe', 'ASK: the question you still have at the end'];
 const dir = path.dirname(file), words = fs.statSync(file).isDirectory() ? '' : fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\s*HEAR:|^\[/.test(l)).map(l => unmarked(l).replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '')).join('\n');
 
 if (cmd === 'panel') {

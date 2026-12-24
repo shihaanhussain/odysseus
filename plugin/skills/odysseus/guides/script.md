@@ -19,7 +19,7 @@ The first lists the methods. The second prints the beats with their times and ho
 ## Before you write: five answers
 
 1. **The promise.** What will the viewer get? One sentence. The title and thumbnail make this promise; the script must keep it.
-2. **The viewer.** Who exactly, and what do they already know?
+2. **The viewer.** Who exactly, and what do they already know? List the words and ideas they walk in with. Everything else gets explained before a line leans on it.
 3. **The feeling.** One word: wonder, fear, laughter, anger, calm, hope.
 4. **The surprise.** The one fact or turn they will not expect. Without one, find one before writing.
 5. **The length.** From the platform (see `guides/lifecycle.md`). Then words: about 2.5 spoken words per second, so 60 seconds is about 150 words. Fast shorts reach 3 per second; calm documentaries 2.
@@ -276,6 +276,17 @@ Read your beats with "and then" between them. If that sounds right, the story is
 - **Mark them in the script.** Put `[PLANT: rope]` on the line that sets it up and `[PAYOFF: rope]` on the line where it matters. The marks are not spoken. `script.mjs --check` flags a plant that never pays off and a payoff that was never planted.
 
 Most scripts need two or three: one for the hook's question, one for the headfake, one for the ending.
+
+### Explain it before you use it
+
+A viewer who meets an idea nobody explained is lost, often with no hard word in sight. So each beat does two jobs: it uses only what the viewer knows by now, and it adds something the next beat can use.
+
+- **Known or explained.** Before writing, split the words and ideas in two: what this viewer brings (answer 2 above) and what the video must explain. Too many of the second kind makes a slow opening: cut the idea, or pick a viewer who has it.
+- **Name and meaning together.** Land the idea and its word in the same line: "the ship bends like a ruler, and that bending is called hogging".
+- **Mark it.** Put `[TERM: hogging]` on the line that explains it. The mark is not spoken. `script.mjs --check --story` refuses a script that says the word on an earlier line. A teasing hook may still use it: then say it in plain words there and name it later.
+- **An idea without a word** cannot be checked by a script. The cold read asks its stranger for those.
+
+Idea from Matt Pocock's writing-beats skill (MIT), written fresh.
 
 ### Story logic marks
 

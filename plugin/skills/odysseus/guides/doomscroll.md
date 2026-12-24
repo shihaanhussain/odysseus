@@ -31,6 +31,16 @@ Read this when the maker asks what is happening on a topic, wants fresh ideas fr
 
 The scroll is meant to run as a weekly loop per channel or topic: the seen-links file makes each week show only what is new.
 
+## When Reddit refuses
+
+Tried on 2026-12-23: Reddit answered 403 on a home connection, and its robots.txt tells every automated reader to stay out. Take one of these, in this order, and never a tool that hides what it is to get past the refusal:
+
+1. **vidIQ, when connected.** `vidiq_reddit_trending_post_search` finds posts that stand out in their subreddit over the last 90 days, by meaning, subreddit and upvotes. It costs 5 credits a call: say so first. One call of 25 posts per topic is enough. It has no comments and nothing from the last few hours. Save the posts in the common shape (upvotes as `likes`) and pass them with `--add`.
+2. **The maker's own browser.** They open the subreddit, sorted by top of the month, and the agent reads what is on screen, under the browser rules in the next section.
+3. **Reddit's official API**, once Reddit has approved the maker's own app.
+
+**Scrapling** (Python, BSD-3-Clause) is a scraping library people often suggest for this. Its plain mode, with `robots_txt_obey` on, suits a site that allows it: a public archive, a shop's own product list, a blog without a feed. Its stealth browser, captcha solver and proxies exist to get past sites that said no, so Odysseus does not use them. For one page, the assistant's own web reader is enough; for a blog, use its feed (`listen.mjs feeds`).
+
 ## TikTok, Instagram and X: the routes
 
 None of the three has a free official search, and the script never scrapes them. `scroll.mjs plan` tries these in order and prints the pick and why each other route is not ready. When the pick is not the browser, ask the maker once, in one plain question, which route they want (browser after the warning, vidIQ, treg.to, their own keys, or skip); `--route tiktok=treg,x=skip` sets their answer.

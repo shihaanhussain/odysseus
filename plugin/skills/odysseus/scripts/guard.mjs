@@ -93,7 +93,7 @@ export function decide({ force, held, waiting, same }) {
 export const FIELDS = [['goal', 'Goal'], ['done', 'Done when'], ['evidence', 'Last evidence'], ['next', 'Next step'], ['waiting', 'Waiting on'], ['lease', 'Lease']];
 export function writeCard(file, title, f) {
   const one = x => String(x ?? '-').replace(/\s+/g, ' ').trim().slice(0, 240) || '-';
-  const L = [`# ${title}`, `Rewritten ${local(Date.now())} by ${f.by || 'a run'}; read this first to pick the work up.`, '', ...FIELDS.map(([k, n]) => `- **${n}:** ${one(f[k])}`)];
+  const L = [`# ${title}`, `Rewritten ${local(Date.now())} by ${f.by || 'a run'}; read this first to pick the work up. True at that time: check a file, a price or a stage before you act on it.`, '', ...FIELDS.map(([k, n]) => `- **${n}:** ${one(f[k])}`)];
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, L.join('\n') + '\n'); return L.length;
 }
 // the card as saved, with its lease line read live (a lease taken or released since the card was written shows as it is now)

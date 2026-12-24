@@ -146,7 +146,7 @@ if (o.code) {
   let design = ((r.stdout || '').match(/Visual style:[^]*?(?=Make the style|$)/) || [st.look])[0].trim();
   // the film settings know more than a thin library line: the palette measured from the style's own picture, its signature move and what it avoids
   try { const L = (await import('./looks.mjs')).look(o.style); if (L) { const pl = L.plan || {}; design += `${pl.move ? ` Signature move: ${pl.move}${pl.own ? ' (' + pl.own + ')' : ''}.` : ''}${!/Palette:/.test(design) && L.palette?.length ? ` Palette, measured from the style's own picture: ${L.palette.slice(0, 5).join(', ')}.` : ''}${pl.avoid && !/Avoid:/.test(design) ? ` Avoid: ${pl.avoid}.` : ''}`; } } catch { /* the library line alone */ }
-  const unmark = x => String(x || '').replace(/\s*\[(PLANT|PAYOFF):[^\]]*\]/gi, '').trim();
+  const unmark = x => String(x || '').replace(/\s*\[(PLANT|PAYOFF|TERM):[^\]]*\]/gi, '').trim();
   shots.forEach(s => { s.hear = unmark(s.hear); s.see = unmark(s.see); s.text = unmark(s.text).replace(/[.\s]+$/, ''); });
   let t = 0; const beat = bpm ? 60 / bpm : 0;
   const rows = shots.map((s, i) => { let secs = Math.max(2, Math.round(words(s.hear) / 2.5 + 0.5)); if (beat) secs = Math.max(beat * 4, Math.round(secs / (beat * 4)) * beat * 4); const a = t; t += secs; return `${i + 1}. ${a.toFixed(1)}–${t.toFixed(1)} s. Shows: ${(s.see || s.hear || '').replace(/[.\s]+$/, '')}.${s.text ? ` On-screen text, exactly: "${s.text}".` : ''}${s.hear ? ` Voice line: "${s.hear}"` : ''}\n   The one idea of this scene: [YOU: one visual idea${i ? "" : ", e.g. the numbers stack into the glass"}].${i ? ' It is built out of the last frame of scene ' + i + ' (a shape grows, a mask wipes, a mark becomes the next object), never a crossfade or a cut to black.' : ''}`; });
