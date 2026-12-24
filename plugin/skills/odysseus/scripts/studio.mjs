@@ -2,16 +2,19 @@
 // node scripts/studio.mjs open|wait|say <folder> | test. See guides/studio.md.
 import { optics, lensFields, lensOptions, latestLenses, lensSentence } from './studio-lens.js';
 import './oops.js';
-import { filmTree, layoutTree, credit } from './studio-tree.mjs';
+import { filmTree, touches, credit } from './studio-tree.mjs';
+import { filmFiles, lockOf, madeFromScript, shotStills, treeChange, treeKinds, treeRecord, wordsReader } from './studio-tree-store.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { spawnSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { localRequest, openLocal, safeName, sendLocal } from './pick.mjs';
-import { add, atomic, change, empty, inbox, preference, read, revise, studio, take } from './studio-store.mjs';
+import { talkAct, talkGet, talkSummary } from './studio-talk.mjs';
+import { prompterPage, saveTake } from './studio-talk-record.mjs';
+import { add, atomic, change, empty, forget, inbox, preference, read, revise, studio, take } from './studio-store.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), agents = path.join(here, 'agents.mjs');
 const formats = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', gif:'image/gif', avif:'image/avif',
@@ -48,11 +51,38 @@ export function scan(root) {
     }
   }
   walk('');
+  for (const f of filmFiles(root)) { files.push(f); stamp.push(f.url) } // tree: a film the maker keeps elsewhere
   files.sort((a,b) => a.name.localeCompare(b.name, 'en', { numeric:true }));
   return { files, drafts, links, stamp: hash(JSON.stringify(stamp)) };
 }
-export function timeline(root, files, cards, tree) {
-  const lanes = {}, order = optional(root, 'order.json', {});
+// The most voice files in one folder that differ only by a running number (line01/line02, part-one/part-two, voice_01/voice_02).
+// Processed copies, retakes, sample rates, dates and anything old, backed up or archived are never pieces.
+function numberedPieces(names) {
+  const groups=new Map(),words=['one','two','three','four','five','six','seven','eight','nine','ten'];
+  for(const name of names){
+    const full=name.toLowerCase(),dir=path.posix.dirname(full),numbers=[];
+    if(dir.split('/').some(p=>/^(old|backup|archive|_)/.test(p)))continue;
+    let base=path.posix.basename(full).replace(/\.[^.]+$/,'');
+    if(/^old(?![a-z])|[-_. ]old\d*$/.test(base))continue;
+    base=base.replace(/\(\d+\)/g,'').replace(/\d{4}[-_.]\d\d[-_.]\d\d|\d{4,}|\d+(\.\d+)?(khz|k|x)(?![a-z])|\d+\.\d+/g,'')
+      .replace(/(?<![a-z])(v|ver|version|take|retake|draft|alt|option)[-_. ]?\d+/g,'')
+      .replace(/(?<![a-z])(tight|raw|clean|fit|slow|dry|final)\d*(?![a-z])/g,'')
+      .replace(/(?<![a-z])(line|part)([-_. ]?)(one|two|three|four|five|six|seven|eight|nine|ten)(?![a-z])/g,(_,w,gap,n)=>w+gap+(words.indexOf(n)+1));
+    // A numbered Short or episode is its own cut with its own take: its number stays part of the name.
+    const key=base.replace(/(?<![a-z])(short|long|reel|cut|ep|episode)[-_. ]?\d+|\d+/g,(m,cut)=>cut?m:(numbers.push(+m),'#')).replace(/[-_. ]+/g,' ').trim();
+    if(!numbers.length)continue;
+    const id=dir+'/'+key;
+    if(!groups.has(id))groups.set(id,new Set());
+    groups.get(id).add(numbers.join());
+  }
+  // voice16 beside voice48 is one take at two sample rates; line_16 beside line_24 is two lines.
+  const rates=(id,set)=>!/(line|part) ?#/.test(id)&&[...set].every(n=>['8','11','16','22','24','32','44','48','96'].includes(n));
+  return Math.max(0,...[...groups].map(([id,set])=>rates(id,set)?0:set.size));
+}
+export function timeline(root, files, cards, tree, moves = {}) {
+  let lanes = {};
+  const stale = [];
+  const order = optional(root, 'order.json', {});
   const edit=optional(root,'edit/edit.json',{});
   const entries=[order.audio,edit.audio].filter(Array.isArray).flat();
   for (const f of files) {
@@ -62,12 +92,23 @@ export function timeline(root, files, cards, tree) {
        /voice|narrat|speech|(^|\/)vo[._-]/i.test(f.name) ? 'Voice' : /sfx|foley|effect/i.test(f.name) ? 'SFX' : '');
     if (!['audio','captions'].includes(f.kind)) continue;
     const placements=entries.filter(e=>e?.file===f.name);
-    for(const e of placements.length?placements:[{}]){
+    // Each placement is one cue with its own name. A move made in Studio sits over the plan and never edits it.
+    (placements.length?placements:[{}]).forEach((e,i)=>{
       const name=f.kind==='audio'&&['Voice','Music','Ambience','SFX'].find(k=>k.toLowerCase()===String(e.lane).toLowerCase())||lane;
-      const start=e.start??e.at??0;
-      if(name)(lanes[name] ||= []).push({...f,start:Number.isFinite(start)&&start>=0&&start<=86400?start:0});
-    }
+      const start=e.start??e.at??0,planned=Number.isFinite(start)&&start>=0&&start<=86400?start:0;
+      // A move counts only against the plan it was made on. Once the plan changes (the agent applied it, re-timed the
+      // sound or put another in its place) the move is out of date: the plan is shown and the move is named for dropping.
+      const cue=f.name+'#'+i,move=f.kind==='audio'&&Object.hasOwn(moves||{},cue)?moves[cue]:null,live=move?.planned===planned&&Number.isFinite(move.to);
+      if(move&&!live)stale.push(cue);
+      const to=live?move.to:planned,moved=to!==planned;
+      if(name)(lanes[name] ||= []).push({...f,cue,start:moved?to:planned,...(moved?{planned}:{}),...(placements.length?{placed:true}:{})});
+    });
   }
+  lanes=Object.fromEntries(['Voice','Music','SFX','Ambience','Captions'].filter(k=>lanes[k]).map(k=>[k,lanes[k]]));
+  // The owner's voice rule (21 Dec): one whole take, never line by line or spliced.
+  // Pieces are what the edit places on the Voice lane; with nothing placed, what the file names show.
+  const voice=lanes.Voice||[],pieces=voice.filter(c=>c.placed).length||numberedPieces(voice.map(c=>c.name));
+  const warnings=pieces>1?['The voice is in '+pieces+' pieces. The rule is one whole take, never line by line or spliced. Ask for one voice file.']:[];
   let shots = Array.isArray(order.shots) ? order.shots.filter(s => s.b > s.a).map(s => ({ n:s.n, start:+s.a, seconds:s.b-s.a, label:s.id })) : [];
   let t = 0;
   if (!shots.length) for (const line of optional(root, 'board/shots.md', '').split('\n')) {
@@ -80,7 +121,7 @@ export function timeline(root, files, cards, tree) {
     const m=/^(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)/.exec(s.time);
     if(m&&+m[2]>+m[1])shots.push({n:s.n,start:+m[1],seconds:m[2]-m[1],label:s.see,file:files.find(f=>f.name===s.preview)});
   }
-  const groups = new Map();
+  const groups = new Map(), stills = new Map();
   const placements=new Map((Array.isArray(order.shots)?order.shots:[]).filter(s=>s?.file&&Number.isInteger(s.n)).map(s=>[s.file,s.n]));
   for (const f of files) {
     const m = /(?:^|\/)shot[-_ ]?(\d+)(?:\D|$)/i.exec(f.name);
@@ -88,10 +129,16 @@ export function timeline(root, files, cards, tree) {
     if (!number || !['image','video'].includes(f.kind) || f.name.startsWith('refs/') || cards[f.name]?.state === 'Rejected') continue;
     const score = (cards[f.name]?.state === 'Picked' ? 2 : 0) + Number(f.kind === 'video');
     if ((groups.get(number)?.score ?? -1) <= score) groups.set(number, { score, f });
+    if (f.kind === 'image' && (stills.get(number)?.score ?? -1) <= score) stills.set(number, { score, f });
   }
   if (!shots.length) shots = [...groups.keys()].sort((a,b)=>a-b).map((n,i)=>({ n, start:i*3, seconds:3, estimate:true }));
-  for (const s of shots) s.file = groups.get(+s.n)?.f||s.file;
-  return { shots, lanes, fps:order.fps || 24 };
+  for (const s of shots) {
+    s.file = groups.get(+s.n)?.f||s.file;
+    // The still stays reachable once a clip takes the shot.
+    s.still = stills.get(+s.n)?.f || (s.file?.kind === 'image' ? s.file : undefined);
+  }
+  for(const cue of Object.keys(moves||{}))if(!stale.includes(cue)&&!Object.values(lanes).flat().some(c=>c.cue===cue))stale.push(cue);
+  return { shots, lanes, warnings, stale, fps:order.fps || 24 };
 }
 export function answer(root, a) {
   const p = read(path.join(root, 'project.json'), {}), stop = p.makerStop;
@@ -101,6 +148,29 @@ export function answer(root, a) {
   const r = spawnSync(process.execPath, [agents, 'gate', a.stage, root, '--studioAnswer', encoded], { encoding:'utf8', timeout:120000 });
   if (r.status !== 0) throw Error((r.stderr || r.stdout || 'The review could not finish.').trim());
   change(inbox(root), empty(), d => add(d, 'maker', 'gate', a.text, { stage:a.stage, choice:a.choice }));
+}
+const clientName = /^[\p{L}\p{N}][\p{L}\p{N} .'-]{0,59}$/u, clientBy = n => typeof n?.by === 'string' && n.by.startsWith('client (');
+// A client's timed note goes into the production record (notes.mjs) when the folder is a project, else into Studio's own record.
+export function clientNote(root, a) {
+  const tidy = v => typeof v === 'string' ? v.replace(/\s+/g,' ').trim() : '';
+  const text = tidy(a?.text), name = tidy(a?.by), at = Math.round(a?.at * 10) / 10;
+  if (typeof a?.at !== 'number' || !(at >= 0 && at <= 86400) || !text || text.length > 2000 || !clientName.test(name) || /^(maker|owner)$/i.test(name))
+    throw Error('Give your name, a time in the film and a note of up to 2,000 characters.');
+  const by = 'client (' + name + ')', full = 'Too many notes here. Ask the maker to clear some first.';
+  if (fs.existsSync(path.join(root,'project.json'))) {
+    if ((optional(root,'project.json',{}).notes || []).filter(clientBy).length >= 500) throw Error(full);
+    const r = spawnSync(process.execPath, [path.join(here,'notes.mjs'), root, 'add', at + 's ' + text, '--by', by], { encoding:'utf8', timeout:30000 });
+    if (r.status !== 0) throw Error('The note could not be saved.');
+  } else change(inbox(root), empty(), d => {
+    if ((d.client ||= []).length >= 500) throw Error(full);
+    d.client.push({ id:randomUUID(), at, note:text, by, date:new Date().toISOString().slice(0,10) });
+    return true;
+  });
+}
+export function clientNotes(root) {
+  const strip = s => String(s).replace(/^\s*\d+(\.\d+)?\s*s\s+/,'');
+  return [...(optional(root,'project.json',{}).notes || []).filter(n => clientBy(n) && !n.done && Number.isFinite(n.at)), ...(read(inbox(root), empty()).client || [])]
+    .map(n => ({ at:n.at, text:strip(n.note), by:n.by })).sort((a,b) => a.at - b.at);
 }
 function media(req, res, file, f) {
   const send = (...args) => sendLocal(res, ...args);
@@ -119,17 +189,20 @@ function media(req, res, file, f) {
   res.on('close', () => stream.destroy());
   stream.on('error', () => res.destroy()).pipe(res);
 }
-export function serve(root, open, port = 0) {
+export function serve(root, open, port = 0, { review = false } = {}) {
   const token = randomBytes(32).toString('hex'), box = inbox(root);
+  // The client page is off unless asked for. Its key reaches that page only: it cannot answer a stop or change the board.
+  const reviewKey = review ? randomBytes(16).toString('hex') : '', base = '/review/' + reviewKey;
   change(box, empty(), () => true);
   const page = fs.readFileSync(path.join(here,'studio.html'),'utf8').replace('STUDIO_TOKEN',token)
-    .replace('/* TREE_STYLE */',()=>fs.readFileSync(path.join(here,'studio-tree.css'),'utf8'))
-    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+layoutTree.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8'));
-  let listed = new Map(), stamp, progress, tree, busy = false;
+    .replace('/* TREE_STYLE */',()=>fs.readFileSync(path.join(here,'studio-tree.css'),'utf8')+fs.readFileSync(path.join(here,'studio-talk.css'),'utf8'))
+    .replace('/* TREE_VIEW */',()=>[optics,lensFields,lensOptions,latestLenses,lensSentence].join('\n')+'\n'+fs.readFileSync(path.join(here,'studio-picker.js'),'utf8')+'\n'+credit.toString()+'\n'+touches.toString()+'\n'+fs.readFileSync(path.join(here,'studio-tree.js'),'utf8')+'\n'+fs.readFileSync(path.join(here,'studio-talk.js'),'utf8').replaceAll('STUDIO_TOKEN',token));
+  let listed = new Map(), stamp, progress, tree, treeKey, busy = false;
   function snapshot() {
     const { files, drafts, links, stamp:key } = scan(root), data = read(inbox(root), empty());
     listed = new Map(files.map(f => [f.url.slice(3),f]));
     const project = optional(root,'project.json',{}), stages = [];
+    if (treeKey !== key) { treeKey = key; tree = null } // tree: his saved words show at once, also while the road is read
     if (stamp !== key && !busy) {
       stamp = key; tree = null;
       progress = { title:project.title || path.basename(root), stages: !links.length && project.title ? progress?.stages || stages : stages };
@@ -160,9 +233,23 @@ export function serve(root, open, port = 0) {
       return typeof value==='string'||name==='order.json'?value:JSON.stringify(value,null,2);
     }, name=>inside(root,name),drafts);
     if (!project.title && tree.title) progress.title=tree.title;
+    // tree: words that can be changed, pictures for shots without any, the maker's changes and notes, another chat's lease
+    if (!tree.raw) { const raw = wordsReader(root); tree.raw = Object.fromEntries(['idea','look'].map(k=>[k,raw(k) ?? ''])); for (const s of tree.shots) s.raw = raw('shot:'+s.n); tree.recipe = madeFromScript(root) }
+    tree.stills = {};
+    for (const [n,f] of Object.entries(shotStills(root,tree,files))) { listed.set(f.url.slice(3),f); tree.stills[n] = f.url }
+    const lock = lockOf(root);
+    Object.assign(data,treeRecord(root,data));
+    const { stale, ...mix } = timeline(root,files,data.cards,tree,data.cues);
+    if (stale.length && forget(root,stale)) data.cues = Object.fromEntries(Object.entries(data.cues).filter(([c])=>!stale.includes(c)));
     const answered=tree.waiting&&data.messages.some(m=>m.who==='maker'&&m.review===tree.waiting&&!m.undone);
-    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, ...timeline(root,files,data.cards,tree), ...data, history:data.history.length,
-      reviewNotes:(project.notes || []).filter(n=>!n.done && Number.isFinite(n.at)) };
+    return { progress, tree:answered?{...tree,waiting:undefined}:tree, busy, files, series, refs:rows, lock, talk:talkSummary(root), ...mix, ...data, history:data.history.length,
+      reviewNotes:(project.notes || []).filter(n=>!n.done && Number.isFinite(n.at)).concat(data.client || []) };
+  }
+  async function json(req) {
+    if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) throw Object.assign(Error('Send JSON.'),{status:415});
+    const chunks = []; let size = 0;
+    for await (const c of req) { if ((size += c.length) > 1000000) throw Object.assign(Error('Message too long.'),{status:413}); chunks.push(c) }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
   const server = http.createServer(async (req,res)=>{
     const send = (...args)=>sendLocal(res,...args);
@@ -170,34 +257,60 @@ export function serve(root, open, port = 0) {
       res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Cross-Origin-Resource-Policy','same-origin');
       res.setHeader('Referrer-Policy','no-referrer');
-      if (!localRequest(req,server.address().port,token)) return send(403,'Refused.');
+      const client = review && (req.url === base || req.url.startsWith(base + '/'));
+      if (!localRequest(req,server.address().port,client ? reviewKey : token)) return send(403,'Refused.');
+      if (client) {
+        const part = req.url.slice(base.length);
+        if (req.method === 'GET' && !part) {
+          res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+          return send(200,fs.readFileSync(path.join(here,'studio-review.html'),'utf8'),'text/html; charset=utf-8');
+        }
+        if (req.method === 'GET' && part === '/state') {
+          const s = snapshot(), film = s.files.find(f => f.name === s.tree.final);
+          return send(200,JSON.stringify({ title:s.progress.title, film:film ? { name:film.name, url:film.url } : null, notes:clientNotes(root) }),'application/json');
+        }
+        if (req.method !== 'POST' || part !== '/note') return send(404,'Not listed.');
+        clientNote(root, await json(req));
+        return send(200,'Saved.');
+      }
       if (req.method === 'GET') {
         if (req.url === '/') {
           res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
           return send(200,page,'text/html; charset=utf-8');
         }
         if (req.url === '/state') return send(200,JSON.stringify(snapshot()),'application/json');
+        if (req.url === '/talk/prompter') {
+          res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+          return send(200,prompterPage(root,token),'text/html; charset=utf-8');
+        }
+        if (/^\/talk(?:$|[/?])/.test(req.url)) return talkGet(root,req,res,send);
         const f = listed.get(safeName(req.url,[...listed.keys()]));
-        if (f) return media(req,res,inside(root,f.name),f);
+        if (f) return media(req,res,f.real || inside(root,f.name),f);
+      }
+      if (req.method === 'POST' && /^\/talk(?:$|\/take\?)/.test(req.url)) {
+        const held = lockOf(root), a = req.url === '/talk' ? await json(req) : null;
+        if (held) throw Error('Read only: '+held.holder+' is working on this film until '+held.until+'.');
+        return send(200,JSON.stringify(a ? talkAct(root,a) : await saveTake(root,req)),'application/json');
       }
       if (req.method !== 'POST' || req.url !== '/change') return send(404,'Not listed.');
-      if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return send(415,'Send JSON.');
-      const chunks = []; let size = 0;
-      for await (const c of req) { if ((size += c.length) > 1000000) return send(413,'Message too long.'); chunks.push(c) }
-      const a = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const a = await json(req);
       if (a.kind === 'close') { send(200,'Closed.'); server.close(); server.closeIdleConnections?.(); setTimeout(()=>server.closeAllConnections?.(),500).unref(); return }
-      if (a.kind === 'gate') answer(root,a);
-      else revise(root,a,[...listed.values()],a.kind==='lens'?snapshot().tree:undefined);
+      if (lockOf(root) && !['gate','message'].includes(a.kind)) throw Error('Read only: '+lockOf(root).holder+' is working on this film until '+lockOf(root).until+'.');
+      if (treeKinds.has(a.kind)) { const s = snapshot(); treeChange(root,a,on=>touches(s,on)) }
+      else if (a.kind === 'gate') answer(root,a);
+      else revise(root,a,[...listed.values()],a.kind==='lens'?snapshot().tree:a.kind==='cue'?snapshot():undefined);
       if (['timing','undo'].includes(a.kind)) syncTiming(root);
       send(200,'Saved.');
-    } catch(e) { if (!res.headersSent) send(400,e.message); else res.destroy() }
+    } catch(e) { if (!res.headersSent) send(e.status || 400,e.message); else res.destroy() }
   });
   syncTiming(root);
   server.listen(port,'127.0.0.1',()=>{
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     console.log(url);
+    if (review) console.log('Client review (this computer only): ' + url.slice(0,-1) + base);
     if (open) openLocal(url);
   });
+  if (review) server.review = base;
   return server;
 }
 export function syncTiming(root) {
@@ -208,6 +321,9 @@ export function syncTiming(root) {
   });
 }
 async function main([cmd,folder,...args]) {
+  if (cmd === 'test' && folder === 'tree') return (await import('./studio-tree-test.mjs')).treeTest();
+  if (cmd === 'test' && folder === 'talk') return (await import('./studio-talk-test.mjs')).talkTest();
+  if (cmd === 'test' && folder === 'timeline') return (await import('./studio-timeline-test.mjs')).timelineTest();
   if (cmd === 'test') return (await import('./studio-test.mjs')).test();
   if (cmd === 'setting') {
     console.log(preference(folder) ? 'Studio on' : 'Studio off');
@@ -217,12 +333,12 @@ async function main([cmd,folder,...args]) {
   if (!folder) throw Error('Use studio.mjs open, wait or say followed by the project folder.');
   const root = fs.realpathSync(folder);
   const opt = (k,def) => args.includes('--'+k) ? args[args.indexOf('--'+k)+1] : def;
-  if (cmd === 'open') return serve(root,opt('open') !== 'no',+opt('port',0));
+  if (cmd === 'open') return serve(root,opt('open') !== 'no',+opt('port',0),{ review:opt('review') === 'yes' });
   if (cmd === 'say') {
     const kind = opt('kind'), text = args.at(-1);
     if (!['read','question','done','note'].includes(kind) || args.length < 3) throw Error('Use --kind read|question|done|note followed by your words.');
     const cards = args.flatMap((s,i)=>s==='--card' ? [args[i+1]] : []);
-    change(inbox(root), empty(), d=>add(d,'agent',kind,text,{cards,author:opt('by','')}));
+    change(inbox(root), empty(), d=>add(d,'agent',kind,text,{cards,author:opt('by',''),about:opt('about')}));
     console.log('On the board.'); return;
   }
   if (cmd === 'wait') {

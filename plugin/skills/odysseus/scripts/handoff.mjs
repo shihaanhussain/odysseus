@@ -14,6 +14,8 @@
 //     writes edit/cut.otio by itself. Without an edit list, or with --from, it
 //     takes the shots in <project>/<from> in name order (shot01_v02.mp4: the newest version of each shot); --fps takes 23.976,
 //     29.97 and 59.94 as the exact NTSC rates; a shot ffprobe cannot read counts as --secs long (4 s) and is named in the output
+//     --from talk hands over the talking cut the maker approved in Studio (talkcut.mjs): each part of each take in place, at its own
+//     start in the full take, so every edge can still be opened in the editor; the joined sound lies under them
 //   node scripts/handoff.mjs <project> --back [file.otio] [--cut-only]
 //     the cut as someone changed it in their editor, exported as OpenTimelineIO, read back into edit/edit.json (with no name: every new
 //     file in edit/back/). Untouched pieces keep their exact times and shot numbers; every trim, move, new and missing shot is named, and the
@@ -233,24 +235,27 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     ok(/not an OpenTimelineIO/.test(readOtio({}).stop[0]) && /not an OpenTimelineIO/.test(readOtio(null).stop[0]), 'something else is refused');
     console.log('handoff self-test: ok'); process.exit(0);
   }
-  const d = pos[0]; if (!d || !fs.existsSync(path.join(d, 'project.json'))) { console.error(USE); process.exit(1); }
+  const d = pos[0]; if (!d || !fs.existsSync(path.join(d, 'project.json')) && !(o.from === 'talk' && fs.existsSync(path.join(d, 'talk')))) { console.error(USE); process.exit(1); }
   const pf = path.join(d, 'project.json'), ej = path.join(d, 'edit', 'edit.json');
   const remember = (f, what) => { const q = JSON.parse(fs.readFileSync(pf, 'utf8')); q.handback = [...(q.handback || []), { file: path.basename(f), hash: hash(f), date: new Date().toISOString().slice(0, 10), what }]; fs.writeFileSync(pf, JSON.stringify(q, null, 2) + '\n'); };
   if (o.ignore) { if (!fs.existsSync(o.ignore)) { console.error('No file ' + o.ignore); process.exit(1); } if (!o.because) { console.error('Say why: --because "sent by mistake"'); process.exit(1); } remember(o.ignore, 'put aside: ' + o.because); console.log(`Put aside: ${path.basename(o.ignore)} (${o.because}).`); process.exit(0); }
   if (o.back) { process.exit(readBack(o.back === true ? unread(d) : [o.back])); }
   const format = (o.format || 'edl').toLowerCase(), want = format === 'all' ? ['edl', 'fcpxml', 'otio'] : [format];
   if (!want.every(f => ['edl', 'fcpxml', 'otio', 'mlt', 'opencut'].includes(f))) { console.error(`No format "${o.format}": use edl, fcpxml, otio, mlt, all or opencut (CapCut's draft format is private, so it is not offered)`); process.exit(1); }
-  const r = rate(o.fps || 24); if (!r) { console.error(`--fps ${o.fps} is not a frame rate: use 24, 25, 30, 23.976 or 30000/1001`); process.exit(1); }
+  const talk = o.from === 'talk' ? await import('./talkcut-render.mjs').then(m => m.handover(d)).catch(e => { console.error(e.message); process.exit(1) }) : null; // refuses a cut the maker did not approve
+  if (talk && want.includes('opencut')) { console.error('OpenCut takes whole files, and a talking cut is parts of long takes: make the film with talkcut.mjs render and drop that in'); process.exit(1); }
+  if (talk && o.fps) { console.error('A talking cut keeps its own frame rate: leave --fps out'); process.exit(1); }
+  const r = talk ? talk.rate : rate(o.fps || 24); if (!r) { console.error(`--fps ${o.fps} is not a frame rate: use 24, 25, 30, 23.976 or 30000/1001`); process.exit(1); }
   const fps = r.num / r.den, dflt = +(o.secs || 4);
   if (!(dflt > 0)) { console.error('--secs is the length in seconds of a shot ffprobe cannot read, so it must be above 0'); process.exit(1); }
-  const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')), title = p.title || path.basename(path.resolve(d)), src = path.join(d, o.from || 'make');
+  const p = fs.existsSync(path.join(d, 'project.json')) ? JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')) : {}, title = p.title || path.basename(path.resolve(d)), src = path.join(d, o.from || 'make');
   const probe = f => { const q = spawnSync(process.env.ODYSSEUS_FFPROBE || 'ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', f], { encoding: 'utf8' }); try { const j = JSON.parse(q.stdout); return { secs: +j.format.duration || 0, width: +(j.streams?.[0]?.width) || 0, height: +(j.streams?.[0]?.height) || 0 }; } catch { return { secs: 0 }; } };
   const list = !o.from && fs.existsSync(ej) ? JSON.parse(fs.readFileSync(ej, 'utf8')) : null; if (list && (list.pieces || []).length) process.exit(locked(list));
-  const files = latest(fs.existsSync(src) ? fs.readdirSync(src).filter(f => /\.(mp4|mov|mkv|webm)$/i.test(f)) : []);
+  const files = talk ? talk.clips : latest(fs.existsSync(src) ? fs.readdirSync(src).filter(f => /\.(mp4|mov|mkv|webm)$/i.test(f)) : []);
   if (!files.length) { console.error(`No shots in ${src}: name them shot01_v01.mp4 and so on, or point --from at the folder that has them`); process.exit(1); }
   const guessed = [];
-  const clips = files.map(f => { const file = path.join(src, f), q = probe(file); if (!(q.secs > 0)) guessed.push(f); return { name: f, file, frames: Math.round((q.secs > 0 ? q.secs : dflt) * fps), width: q.width, height: q.height }; });
-  const soundRel = o.sound || (fs.existsSync(path.join(d, 'sound/mix.wav')) ? 'sound/mix.wav' : '');
+  const clips = talk ? talk.clips : files.map(f => { const file = path.join(src, f), q = probe(file); if (!(q.secs > 0)) guessed.push(f); return { name: f, file, frames: Math.round((q.secs > 0 ? q.secs : dflt) * fps), width: q.width, height: q.height }; });
+  const soundRel = o.sound || (talk ? talk.sound : '') || (fs.existsSync(path.join(d, 'sound/mix.wav')) ? 'sound/mix.wav' : '');
   const sound = soundRel ? { name: path.basename(soundRel), file: path.isAbsolute(soundRel) ? soundRel : path.join(d, soundRel) } : null;
   fs.mkdirSync(path.join(d, 'edit'), { recursive: true });
   const wrote = [];
@@ -266,7 +271,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   console.log(`wrote ${wrote.join(', ')}: ${clips.length} shots, ${(total / fps).toFixed(1)} s at ${+fps.toFixed(3)} fps${sound ? ', with the mix' : ''}`);
   if (guessed.length) console.log(`ffprobe could not read ${guessed.join(', ')}: counted as ${dflt} s each (set --secs, or check the files)`);
   if (want.includes('opencut')) console.log('In OpenCut (opencut.app): new project, import everything in edit/opencut, drop the shots on the timeline in name order, the mix under them; cut.txt has each start time');
-  else console.log(`In the editor, import the shot files from ${src}${sound ? ' and the mix' : ''} first, then the cut (Resolve: File > Import > Timeline; Premiere: File > Import; Final Cut: File > Import > XML; Shotcut: File > Open the cut.mlt)`);
+  else console.log(`In the editor, import ${talk ? 'the takes it uses from ' + path.join(d, 'takes') + ' and the sound ' + talk.sound : 'the shot files from ' + src + (sound ? ' and the mix' : '')} first, then the cut (Resolve: File > Import > Timeline; Premiere: File > Import; Final Cut: File > Import > XML; Shotcut: File > Open the cut.mlt)`);
 
   // the locked cut: each piece of edit/edit.json from its in point to its out point, with the sound apart
   function locked(e) {

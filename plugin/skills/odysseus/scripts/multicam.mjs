@@ -50,7 +50,9 @@ export const ANGLES = {
 const MOVE = /\b(zoom\w*|pan|pans|panning|dolly\w*|push(es|ing)?\s+in|pull(s|ing)?\s+out|orbit\w*|track(s|ing)?|crane\w*|sweep\w*|whip\w*|travel\w*|mov(e|es|ing))\b/i;
 const contrast = (a, b) => a !== b && (ANGLES[a]?.axis !== ANGLES[b]?.axis || Math.abs((ANGLES[a]?.scale ?? 1) - (ANGLES[b]?.scale ?? 1)) >= 0.19);
 
-const argv = process.argv.slice(2), o = {}, pos = [];
+// run as a command only when called directly; talkcut.mjs imports loadWords
+const MAIN = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
+const argv = MAIN ? process.argv.slice(2) : [], o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const str = k => (o[k] && o[k] !== true ? String(o[k]) : '');
 const readJSON = f => { if (!f || !fs.existsSync(f)) throw Error('File not found: ' + path.resolve(String(f))); return JSON.parse(fs.readFileSync(f, 'utf8')); };
@@ -351,7 +353,7 @@ const say = (R, okLine) => { for (const w of R.warnings || []) console.log('WARN
 const save = (f, j) => { fs.writeFileSync(f, JSON.stringify(j, null, 1)); console.log('Wrote ' + f); };
 const durationOf = W => +str('duration') || (str('video') ? probe(str('video')).dur : r2(W[W.length - 1].end + 0.5));
 const [cmd, ...rest] = pos;
-if (cmd === 'test') selfTest();
+if (!MAIN) { /* imported */ } else if (cmd === 'test') selfTest();
 else if (cmd === 'plan') {
   const W = wordsFrom(rest[0]), P = plan(W, durationOf(W), { blocks: o.blocks, kinetic: !!o.kinetic }), R = check(P, W);
   console.log(report(P, R)); if (str('out')) save(str('out'), P);

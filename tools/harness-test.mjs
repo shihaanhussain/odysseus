@@ -43,6 +43,10 @@ run('doctor', /MP4 films: yes/, S('doctor.mjs'));
 { // Studio: on a Windows CI runner the test browser is named here; elsewhere on Windows the test asks for CHROME, so it never opens the maker's own browser
   const had = process.env.CHROME; if (process.env.CI && process.platform === 'win32' && !had) process.env.CHROME = (await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url).href)).findBrowser() || '';
   run('studio: local review and maker stops', /studio self-test: ok/, S('studio.mjs'), 'test');
+  run('studio: stills lane, moved sound cues and the client review page', /studio timeline self-test: ok/, S('studio.mjs'), 'test', 'timeline');
+  run('studio: the film tree on a finished film, a bare plan and a half-written project', /studio tree self-test: ok/, S('studio.mjs'), 'test', 'tree');
+  for (const [part, what] of [['file', 'the cut file, its checker, versions and exact undo'], ['propose', 'the best try of each line, edges in quiet, no good try said, any alphabet'], ['page', 'the words, the picture and the wave in the browser'], ['check', 'planted faults caught, only a real play counts as heard'], ['handover', 'approved by the maker only, frame exact, captions, EDL and OTIO'], ['record', 'takes, flubs and tries from the teleprompter'], ['faults', 'the ten faults of the separate review, each planted again']])
+    run('talk editor: ' + what, /studio talk self-test: ok/, S('talkcut.mjs'), 'test', part);
   if (had === undefined) delete process.env.CHROME;
   // a yes pressed on the Studio page needs the same proof as any other (F8): refused until the maker typed the words in the chat
   const d = path.join(root, 'studio yes'), pj = path.join(d, 'project.json'); fs.mkdirSync(d);
