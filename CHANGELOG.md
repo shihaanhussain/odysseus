@@ -19,6 +19,7 @@
 - **Smaller 3D files** (`glb.mjs pack`, with gltfpack): about 70% smaller than a raw file, about half for a game that already packs its models, refused when a part name or shape is lost.
 - **A real lens** (`render.mjs --blur 24` with `film.sample`): true depth of field, soft shadows and smooth edges in 3D code films.
 - **What the newer code films teach** (guides/code-film.md), read from 173 real prompts.
+- **Two new tool guides**: Humanoit (a dressed, rigged person for a game) and OpenGame (small open games to learn from), with what was tried and what was not. **WebGPU, measured**: rigged characters and face shapes draw, old hand-written shaders do not (guides/game.md).
 - **Is the game fair?** (guides/game.md): a good player wins, a weak one gets part of the way, an idle one loses, each a line `play.mjs` plays.
 - **Machines that run on real numbers** (guides/cutaway.md): one input, one formula, gauges that cannot disagree with the motion, learned from Teardown (MIT) after building its V8. **A flat film** (guides/editing.md): the slide test and five ways out. Weight by material in guides/numbers.md; Humanoit, OpenGame and huashu-motion in guides/engines.md with their real terms.
 - **What to do when Reddit refuses** (guides/doomscroll.md): vidIQ's Reddit search with its price, the maker's own browser or the official API, and where Scrapling fits.

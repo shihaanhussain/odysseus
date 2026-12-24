@@ -200,6 +200,10 @@ For a small game that goes with a film (a playable teaser, a web game for a chan
 
 F13 is a key no game uses, so holding it is standing still. If the idle player wins, or the good one cannot, the game is broken however nice it looks. Idea from [OpenGame](https://github.com/nexu-io/opengame) (Apache-2.0), run here with `play.mjs` on 2026-12-23.
 
+**Will it run on WebGPU?** Measured here on 2026-12-23 with three.js r188: a character with a skeleton and 43 movements, a head with 51 face shapes and see-through skin all drew on `WebGPURenderer` at about 55 frames a second. A hand-written `ShaderMaterial` does not draw there: three.js says "not compatible" and leaves the object out. Rewrite those as node materials (TSL), or keep that game on WebGL. A model file is not the problem; old custom shaders are.
+
+**When the people look wrong**, judge them on one sheet at the size the player sees them and close up: the same light, line and colour rule as the world; no torn neckline or gap at the sleeve; hands and feet that touch; at least four faces, builds and haircuts, not one copied; weight in the pose. Fix the look before buying or making more models. A realistic person: `guides/tools/humanoit.md`.
+
 **The playtest remembers.** Every `play.mjs test` adds one line to `game/playtest-log.md`. A line that was built at the last playtest and is not now is marked WORSE and counted at the end, so a new version never quietly loses what the old one had.
 
 Built from: [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT): a game brief whose lines are checked off by playing the build. Ideas only, our own code: [echoo19/hearth](https://github.com/echoo19/hearth) (MIT), [genex-games/genex-desktop](https://github.com/genex-games/genex-desktop) (MIT), [WenyiWU0111/RSIGame](https://github.com/WenyiWU0111/RSIGame) (Apache-2.0): a playtester that remembers between versions.
