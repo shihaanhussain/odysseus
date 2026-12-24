@@ -10,7 +10,7 @@ small precise parts beat a few big ones, every line ends on something, one accen
 disassembly direction, fill about 60% of the frame, the truth goes in the notes. No code was copied from it.
 
 <!-- contents -->
-**Contents:** Commands · Framing, label dots, 9:16 · The spec · Look (guides/no-slop.md applies) · Weak spots
+**Contents:** Commands · Framing, label dots, 9:16 · The spec · Look (guides/no-slop.md applies) · A machine that runs on real numbers · Weak spots
 <!-- /contents -->
 
 ## Commands
@@ -102,6 +102,21 @@ apart), `unlabel`, `highlight` (dims everything else), `flow`, `unflow`, `spin` 
   Leaders draw on, then the text fades in. No pills, no boxes, no glow, no bounce.
 - One flow colour per thing that moves; the key sits bottom right only while a flow runs.
 - Motion eases in and out; explode distances follow the real order of disassembly.
+
+## A machine that runs on real numbers
+
+`cutaway.mjs` draws a machine that opens. When the point is how it works (an engine cycle, a landing gear, a walking linkage), build it so that it runs. The method is from [Teardown](https://github.com/elvarofficial/teardown) (MIT), a skill whose V8, Cessna landing gear and Strandbeest are three.js pages people can drive, and films recorded from the same code. Its V8 was built and pictured here on 2026-12-23: a 670 KB offline page, stills in seconds.
+
+1. **A reference first.** A manual's cutaway drawing, a photo or a clip of the real thing beside every still. A machine made up from a sentence comes out generic.
+2. **One input moves everything.** Crank angle, stroke or wind goes in; every part's place comes out of a formula in real units. Nothing is keyed by hand, so nothing drifts.
+3. **Gauges read the same formula.** A number on screen can then never disagree with the motion. Check one by hand: 32 teeth of module 4 mm is a 128 mm wheel, and half its rim is a 201 mm stroke.
+4. **Open the part that is working.** Pull it out, cut it or turn its wall to glass while it runs. A camera inside is worth ten orbits. A flat linkage is seen from three quarters, never face on.
+5. **Parts that poke through each other are fixed in the numbers,** never hidden by the camera.
+6. **One accent colour, for what is changing now.** Frame 1 already shows the machine.
+
+Look: the ink rules above still hold in a drawn film; take the formulas and leave the grey studio. **Using Teardown itself** needs its own install (esbuild, three.js, Playwright; Python for its sound), so ask first. Its sound is made by code: use recorded sounds instead (`guides/sound.md`).
+
+three.js traps it lists: `smoothstep(a, b, x)` with a above b gives 0 on Windows, so write `1.0 - smoothstep(b, a, x)`; one NaN pixel blacks out the frame through bloom, so clamp every `pow()`; a decal just above the floor needs `polygonOffset`; a cutaway needs the same clipping planes on the ambient occlusion pass, or the cut half comes back as a ghost.
 
 ## Weak spots
 

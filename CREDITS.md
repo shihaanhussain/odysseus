@@ -74,3 +74,5 @@
 - **Designing a voice in words (guides/sound.md):** adapted, rewritten and shortened from voice-design-prompt-guide by 3265807971-cloud (github.com/3265807971-cloud/voice-design-prompt-guide, CC BY 4.0).
 
 **Explaining before using, and question rounds** (3.137.0): ideas from Matt Pocock's skills (github.com/mattpocock/skills, MIT): writing-beats, grilling, retro and handoff. Rewritten in our own words, no text or code copied.
+
+**Running machines, flat films and weight** (3.137.0): ideas from Teardown by elvarofficial (MIT, built on claude-motion by whaleyxbt, MIT), huashu-motion by alchaincyf (MIT) and motion-design-skill by LottieFiles (MIT). Rewritten in our own words, no code included.

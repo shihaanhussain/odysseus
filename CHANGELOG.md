@@ -19,6 +19,7 @@
 - **Smaller 3D files** (`glb.mjs pack`, with gltfpack): about 70% smaller than a raw file, about half for a game that already packs its models, refused when a part name or shape is lost.
 - **A real lens** (`render.mjs --blur 24` with `film.sample`): true depth of field, soft shadows and smooth edges in 3D code films.
 - **What the newer code films teach** (guides/code-film.md), read from 173 real prompts.
+- **Machines that run on real numbers** (guides/cutaway.md): one input, one formula, gauges that cannot disagree with the motion, learned from Teardown (MIT) after building its V8. **A flat film** (guides/editing.md): the slide test and five ways out. Weight by material in guides/numbers.md; Humanoit, OpenGame and huashu-motion in guides/engines.md with their real terms.
 - **What to do when Reddit refuses** (guides/doomscroll.md): vidIQ's Reddit search with its price, the maker's own browser or the official API, and where Scrapling fits.
 - **A word is explained before it is used.** `[TERM: x]` marks the line that explains a word, and the script check refuses it on an earlier line. The cold read asks a stranger for ideas nobody explained. Questions come in rounds, a recovery card says when it was true, and `guides/upkeep.md` has five questions for after a hard job.
 - **Which connectors are worth adding** (guides/mcp.md): the few of 520 official ones a film, a game or a site can use, with what each needs and sends.
