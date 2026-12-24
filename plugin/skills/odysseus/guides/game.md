@@ -192,6 +192,14 @@ For a small game that goes with a film (a playable teaser, a web game for a chan
 4. **Play it.** `node scripts/play.mjs test <project>` opens the page fresh for each line in a headless browser, presses the keys, screenshots the result and marks the line BUILT, BROKEN or MISSING; the brief is ticked and `game/playtest.md` written. It exits 2 while any line is not built.
 5. **Trailer from real play.** `node scripts/play.mjs record <project> --keys "ArrowRight x60, Space, ArrowRight x30"` records real play to `game/play.mp4` for the trailer's edit. Never cut a game trailer from mock-ups.
 
+**Three players, one fair game.** Controls that work do not make a game. Give the brief three more lines, each a whole round:
+
+- [ ] A good player wins | keys: (the winning route) | expect: s.won
+- [ ] A weak player gets part of the way | keys: (the same route, late and with gaps) | expect: !s.won && s.score > 0
+- [ ] Doing nothing loses | keys: F13 x600 | expect: !s.won && s.lives === 0
+
+F13 is a key no game uses, so holding it is standing still. If the idle player wins, or the good one cannot, the game is broken however nice it looks. Idea from [OpenGame](https://github.com/nexu-io/opengame) (Apache-2.0), run here with `play.mjs` on 2026-12-23.
+
 **The playtest remembers.** Every `play.mjs test` adds one line to `game/playtest-log.md`. A line that was built at the last playtest and is not now is marked WORSE and counted at the end, so a new version never quietly loses what the old one had.
 
 Built from: [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT): a game brief whose lines are checked off by playing the build. Ideas only, our own code: [echoo19/hearth](https://github.com/echoo19/hearth) (MIT), [genex-games/genex-desktop](https://github.com/genex-games/genex-desktop) (MIT), [WenyiWU0111/RSIGame](https://github.com/WenyiWU0111/RSIGame) (Apache-2.0): a playtester that remembers between versions.
