@@ -21,6 +21,8 @@ const N=JSON.parse(fs.readFileSync('plugin/skills/odysseus/scripts/names.json','
 for(const k in N)for(const x of N[k].split(' '))if(!seen.has(x))bad.push('names.json '+k+': no style '+x);
 for(const [q,want] of Object.entries({'van gogh':'post-impressionist-swirl',watercolour:'watercolor',claymaton:'claymation-aardman',stickman:'stick-figure',spiderverse:'comic-book-2d-3d-hybrid-spider-verse','make it look like an old map':'portolan-map',warly:'warli',naruto:'masashi-kishimoto-wide-lens','cute kids bedtime story':'bedtime-story'}))if(search(S,q,N,1)[0]?.o.slug!==want)bad.push('search "'+q+'" does not give '+want);
 for(const o of S)if(search(S,o.name,N,5).every(h=>h.o.name!==o.name))bad.push(o.slug+': not found by its own name');
+// no file starts with the hidden byte order mark: Codex refuses a SKILL.md that has one, and 3.130.0 to 3.136.0 shipped it (24 Dec)
+for(const f of fs.readdirSync('plugin',{recursive:true}).map(String).filter(f=>/\.(md|mjs|cjs|js|json|toml|ya?ml|txt)$/.test(f)))if(fs.readFileSync('plugin/'+f).subarray(0,3).toString('hex')==='efbbbf')bad.push('plugin/'+f.replace(/\\/g,'/')+': starts with a hidden character (BOM), save it as plain UTF-8');
 // every relative link in the skill opens (beside the file, or under docs/img where the site serves guide pictures), and no private
 // path or key ships in it (from make-the-film's check_skill.py)
 {const K='plugin/skills/odysseus/',H=[[/[A-Za-z]:[\\/]Users[\\/]/i,'a Windows user folder'],[/gh[pousr]_[A-Za-z0-9]{20,}/,'a GitHub token'],[/\bsk-[A-Za-z0-9_-]{24,}/,'an API key'],[/BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY/,'a private key']];
