@@ -4537,6 +4537,17 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   refuse('room: a wall without "to" and doors that are not a list are refused in plain words', /wall 1 to must be \[x, y\] in metres, not undefined[\s\S]*doors must be a list/, R, 'check', path.join(rd, 'no to.json'));
   refuse('room: --size past 7680 is refused', /--size must be from 16x16 to 7680x7680, not "9000x9000"/, R, 'make', plan, '--out', path.join(rd, 'x'), '--size', '9000x9000');
 }
+{ // gate odds: each shot's risks counted from its brief before a paid try
+  const od = path.join(root, 'odds'); fs.mkdirSync(od, { recursive: true });
+  const shot = (n, o = {}) => '## Shot ' + n + '\n' + Object.entries({ 'Starting state': 'Same towel as the last clip.', 'Visible action': 'Her right hand sets the jar on the shelf.', 'Ending state': 'The jar is on the shelf.', 'Camera and pace': 'Medium, at chest height.', 'Reject if': 'The jar shows in the mirror.', Seconds: '4', References: 'refs/maya.png', ...o }).filter(x => x[1]).map(x => x.join(': ')).join('\n') + '\n\n';
+  const G = S('gate.mjs'), at = (n, t) => { const p = path.join(od, n); fs.writeFileSync(p, t); return p };
+  run('gate odds: a clean pair of shots goes on, never as a sure thing, and "Reject if" is not read as a risk', /Shot 1: 95 in 100\nShot 2: 95 in 100/, G, 'odds', at('good.md', shot(1) + shot(2)));
+  refuse('gate odds: a mirror and words to spell stop the shot, with the fix', /55 in 100, REWORK[\s\S]*-25 reflection[\s\S]*-20 words[\s\S]*Fix: draw the words/, G, 'odds', at('bad.md', shot(1, { 'Visible action': 'She turns to the mirror.', 'Ending state': 'The label reads GLOW.' })));
+  run('gate odds: a wrong guess is set aside with its reason', /95 in 100\n  \(reflection set aside: it is covered\)/, G, 'odds', at('aside.md', shot(1, { 'Visible action': 'She turns to the mirror.', 'Not a risk': 'reflection (it is covered)' })));
+  run('gate odds: a line too long for its seconds is counted', /-10 long-line/, G, 'odds', at('long.md', shot(1, { Seconds: '2', Says: 'one two three four five six seven' })));
+  refuse('gate odds: a misspelt risk is said, not ignored', /no risk is called speakrs/, G, 'odds', at('typo.md', shot(1, { Risks: 'speakrs' })));
+  run('gate odds: Windows line ends read the same', /Shot 1: 95 in 100/, G, 'odds', at('crlf.md', shot(1).replace(/\n/g, '\r\n')));
+}
 { // stickfilm: ready actions for stick figures; captions off faces; one track, one film; the same camera move three times
   const SF = S('stickfilm.mjs'), sd = path.join(root, 'stick film'); fs.mkdirSync(sd, { recursive: true });
   run('stickfilm: self-test', /^\d+ passed$/m, SF, 'test');
