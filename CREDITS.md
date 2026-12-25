@@ -76,3 +76,4 @@
 **Explaining before using, and question rounds** (3.137.0): ideas from Matt Pocock's skills (github.com/mattpocock/skills, MIT): writing-beats, grilling, retro and handoff. Rewritten in our own words, no text or code copied.
 
 **Running machines, flat films and weight** (3.137.0): ideas from Teardown by elvarofficial (MIT, built on claude-motion by whaleyxbt, MIT), huashu-motion by alchaincyf (MIT) and motion-design-skill by LottieFiles (MIT). Rewritten in our own words, no code included.
+- **C++ films (scripts/cppfilm.mjs, scripts/cppstyles.json, guides/cpp-films.md):** the 630 looks, their names, descriptions and search words come from cpp-3d-styles by petergpt and contributors (github.com/petergpt/cpp-3d-styles, MIT, Copyright (c) 2026 petergpt and contributors). Their C++ is fetched from there when a maker asks, checked, and never bundled. The tool and the guide are our own.

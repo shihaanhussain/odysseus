@@ -4536,6 +4536,13 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   refuse('room: a wall without "to" and doors that are not a list are refused in plain words', /wall 1 to must be \[x, y\] in metres, not undefined[\s\S]*doors must be a list/, R, 'check', path.join(rd, 'no to.json'));
   refuse('room: --size past 7680 is refused', /--size must be from 16x16 to 7680x7680, not "9000x9000"/, R, 'make', plan, '--out', path.join(rd, 'x'), '--size', '9000x9000');
 }
+{ // cppfilm: 630 looks drawn by C++ programs; nothing is downloaded here; guides/cpp-films.md
+  const CF = S('cppfilm.mjs');
+  run('cppfilm: self-test', whole(/cppfilm self-test: \d+ passed/), CF, 'test');
+  run('cppfilm find: the wet neon street', /^503 {2}Wet streets at night/m, CF, 'find', 'wet neon street at night in the rain');
+  run('cppfilm get: says the size and asks before downloading', /KB of source code[\s\S]*yes/, CF, 'get', '503', '--out', path.join(root, 'cpp look'));
+  refuse('cppfilm: an unknown flag is refused', /there is no --colour/, CF, 'find', 'rain', '--colour', 'red');
+}
 { // cutaway: isometric cutaway films of real machines from a JSON spec (assemble, open, explode, labels, flow arrows); guides/cutaway.md
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const CW = S('cutaway.mjs'), dir = path.join(root, "cutaway films 'q'");
