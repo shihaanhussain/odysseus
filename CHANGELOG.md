@@ -2,6 +2,7 @@
 
 ## 3.137.0
 
+- **Odysseus is now Odysseus Studio.** The new name is on the gallery, the README, the skill and the Codex listing. Nothing you use changes: the install command, the links, `/odysseus:odysseus`, "Odysseus" and "ody" all work as before, and "ody studio", "studio ody" or just "studio" open it too. The page with the board and the timeline is now called the Studio.
 - **One rights choice.** Copyright-free, licensed, or copyrighted (your own choice, in your words). Asked once; nothing chosen is copyright-free and the work goes on. Music, sound, pictures, fonts, footage, AI models and the hand-over all read it. One item without a clean licence stops the film, by name. CC BY waits for your yes to credit lines.
 - **Free first.** A paid call needs a free try on that shot, what was wrong with it, the price and your own yes. Two rejected results stop the tool. A tool you call unlimited is logged and never blocked.
 - **Your yes counts once.** Whole sentences count, a later no ends a yes, and a question or a condition is no yes. A yes to one thing never opens another. Your messages are never printed or saved. Harvest shows your words only in your own terminal.

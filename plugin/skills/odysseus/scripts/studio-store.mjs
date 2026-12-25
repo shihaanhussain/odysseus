@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const offer = 'Want to switch on Odysseus Studio? It is a page on your own computer where you see every picture, try and timing as it is made.';
+export const offer = 'Want to switch on the Studio? It is a page on your own computer where you see every picture, try and timing as it is made.';
 export function launch(folder) {
   spawn(process.execPath, [fileURLToPath(new URL('./studio.mjs', import.meta.url)), 'open', folder],
     { detached: true, stdio: 'ignore', windowsHide: true }).unref();

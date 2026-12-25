@@ -384,7 +384,7 @@ export async function test() {
     act({kind:'undo'});syncTiming(root);
     assert(!fs.existsSync(path.join(root,'studio','timing.json')));
     ok('timing file and card round trip, undo leaves source alone');
-    const questions=()=>JSON.parse(run('project','questions','--json').stdout).questions.filter(q=>q.q.startsWith('Want to switch on Odysseus Studio?')).length;
+    const questions=()=>JSON.parse(run('project','questions','--json').stdout).questions.filter(q=>q.q.startsWith('Want to switch on the Studio?')).length;
     assert.equal(questions(),1);preference('no');assert.equal(questions(),0);preference('yes');assert.equal(questions(),0);preference('no');
     ok('intake offers once and remembers either answer in a throwaway brain');
     const flow=run('agents','show',root,'--json');

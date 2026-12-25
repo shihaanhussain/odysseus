@@ -2,7 +2,7 @@
   <a href="https://odysseus.click/"><img src="docs/cover.jpg" width="100%" alt="Twelve pictures from the library, each in a different visual style"></a>
 </p>
 
-<h1 align="center">Odysseus</h1>
+<h1 align="center">Odysseus Studio</h1>
 
 <p align="center"><b>5,110 animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
 

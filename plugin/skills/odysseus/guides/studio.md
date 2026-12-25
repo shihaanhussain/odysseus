@@ -1,4 +1,4 @@
-# Odysseus Studio
+# The Studio
 
 Studio shows one project on this computer. It works offline. Start with a folder dedicated to the film, since every supported picture, clip and animation inside it can appear. Use **Stop Studio** when finished. Closing the tab alone leaves the page available.
 
@@ -10,7 +10,7 @@ Studio shows one project on this computer. It works offline. Start with a folder
 
 Studio starts off. In full mode, include this line in the same intake only when `project.mjs questions` lists it.
 
-> Want to switch on Odysseus Studio? It is a page on your own computer where you see every picture, try and timing as it is made.
+> Want to switch on the Studio? It is a page on your own computer where you see every picture, try and timing as it is made.
 
 Pass the maker’s answer to `project.mjs new "Title" --studio yes` or `--studio no`. Leave the option out when there is no answer. A yes opens Studio for this and future projects. Either answer is remembered in config.json in the maker’s existing Odysseus brain folder. Change it with `node scripts/studio.mjs setting yes "project folder"` or `node scripts/studio.mjs setting no`. Stop any open page separately. In light mode show the film first, then give only the one-line offer printed by light.mjs.
 

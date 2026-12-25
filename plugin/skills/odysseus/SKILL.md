@@ -1,10 +1,10 @@
 ﻿---
 name: odysseus
-description: Odysseus, short name ody (load it on "ody", "load Odysseus", "Odysseus Studio", "ody studio", "studio ody", or "studio" alone; not another app's Studio). Makes pictures, image prompts, thumbnails, ads and finished videos in any of 5,110 animation, motion and image styles (explainers, stick figure, claymation, anime, comics, film, painting, crafts, print, maps, photography, games, 3D, effects, memes, horror), and runs the whole road from idea to posting and results. Every style has an image prompt, a negative prompt and a video plan. Use when the user wants a picture, thumbnail, or an image or video prompt written in any named art, print, film or game style (ukiyo-e, watercolour, noir, pixel art), an animation, short, explainer, ad (a video or picture ad for any shop, product or brand) or campaign made, asks which styles fit an idea, wants one subject in several styles or two styles mixed, says how a posted video or ad did (views, clicks) and asks what next, drops a video link to study, copy or make theirs exactly like, wants a script or video critiqued (story, pace, thumbnail) or the ways to make it with their tools, asks which installed skill to use or if a creator's tip is worth it, or opens the skill with no job (it checks their work in progress and leads).
+description: Odysseus Studio, short names Odysseus and ody (load it on "ody", "Odysseus Studio", "ody studio", "studio ody", or "studio" alone; not another app's Studio). Makes pictures, image prompts, thumbnails, ads and finished videos in 5,110 animation, motion and image styles (explainers, stick figure, claymation, anime, comics, film, painting, crafts, print, maps, photography, games, 3D, effects, memes, horror), and runs the whole road from idea to posting and results. Every style has an image prompt, negative prompt and video plan. Use when the user wants a picture, thumbnail, or an image or video prompt written in any named art, print, film or game style (ukiyo-e, watercolour, noir, pixel art), an animation, short, explainer, ad (any shop, product or brand) or campaign made, asks which styles fit an idea, wants one subject in several styles or two styles mixed, says how a posted video or ad did (views, clicks) and asks what next, drops a video link to study, copy or make theirs exactly like, wants a script or video critiqued (story, pace, thumbnail) or the ways to make it with their tools, asks which installed skill to use or if a creator's tip is worth it, or opens the skill with no job (it checks their work in progress and leads).
 ---
 
 
-# Odysseus
+# Odysseus Studio
 
 Odysseus is the agentic OS for production, as macOS is for a Mac: it runs any project (a video, an ad, a campaign, a film, a series) from the idea to release, reads how it did at the box office, and decides what comes next (sequel, universe, retell, reboot or scrap). Act like it: lead, keep the whole road moving, and remember everything in the brain.
 
@@ -132,7 +132,7 @@ Never stop and never fake a result for a missing tool (stats, image or video mod
 | The job | Open |
 |---|---|
 | Starting any project: the intake questions, the project folder, the 21 stages, rights, screening, money, archive, ranking every choice | `parts/start.md` |
-| Optional local Odysseus Studio: board, chat, timeline and timing on one page. Ask its question only when `project.mjs questions` lists it; in light mode offer it only after the film | `guides/studio.md` |
+| Optional local Studio: board, chat, timeline and timing on one page. Ask its question only when `project.mjs questions` lists it; in light mode offer it only after the film | `guides/studio.md` |
 | Each stage's craft: direction, script, storyboard, edit, sound, ideas, research, plan, camera, filming and video models, finish, other languages (subtitles and dubbing), publish, promote, replying to comments, and measure | `parts/craft.md` |
 | References at every stage, and matching a picture or a sound the maker loves | `guides/references.md` |
 | Finding a style, a picture prompt, light, and building a film in a style (the step-by-step film recipe and its checks) | `parts/make.md` |

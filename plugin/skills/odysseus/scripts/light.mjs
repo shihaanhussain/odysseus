@@ -198,5 +198,5 @@ console.log(`Package: title.txt ("${title}"), description.txt${credit ? ' (its l
 console.log('Want it better? Full mode: real pictures per shot, a paid voice, sound design and the gates. Say "full mode".');
 
 import { preference, launch } from './studio-store.mjs';
-if (preference() === undefined) console.log('For the next round, say "switch on Odysseus Studio" to see each try and adjust timing on your computer.');
+if (preference() === undefined) console.log('For the next round, say "switch on the Studio" to see each try and adjust timing on your computer.');
 else if (preference()) launch(path.dirname(path.resolve(out)));
