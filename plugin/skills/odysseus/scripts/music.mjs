@@ -115,7 +115,7 @@ export function used(o) {
   const id = createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16), q = s => '"' + String(s).replace(/[\r\n]+/g, ' ').replace(/"/g, '""') + '"', rows = fs.existsSync(sheet) ? csv(fs.readFileSync(sheet, 'utf8')) : [];
   const old = rows.filter(r => r[2] === id && r[0] !== o.film), here2 = rows.some(r => r[2] === id && r[0] === o.film);
   if (old.length && !o.again) throw Error(`"${old[0][0]}" already used this track (${old[0][1]}). Pick another, or say why it returns: --again "our theme"`);
-  if (!here2) { if (!rows.length) fs.writeFileSync(sheet, 'film,file,id,why again\n'); fs.appendFileSync(sheet, [o.film, path.basename(f), id, o.again || ''].map(q).join(',') + '\n') }
+  if (!here2) { if (!rows.length) fs.writeFileSync(sheet, 'film,file,id,why again\n'); fs.appendFileSync(sheet, (rows.length && !/\n$/.test(fs.readFileSync(sheet, 'utf8')) ? '\n' : '') + [o.film, path.basename(f), id, o.again || ''].map(q).join(',') + '\n') }
   console.log(`${here2 ? 'already listed' : 'listed'}: ${path.basename(f)} for "${o.film}"${old.length ? ` (again: ${o.again})` : ', first use on this channel'}`);
 }
 

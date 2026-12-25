@@ -200,6 +200,7 @@ export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = 
     const B = avoid.filter(b => b.from < t1 && b.to > t0); if (!B.length) return y;
     const L = lines(text, maxLine), w = Math.max(...L.map(l => l.length)) * fs_ * (S.upper ? 0.68 : 0.56) / 2, h = L.length * fs_ * 1.25 / 2, [lo, hi] = vertical ? [H * 0.12, H * 0.68] : [H * 0.05, H * 0.95];
     const free = c => c - h >= lo && c + h <= hi && !B.some(b => x + w > b.box[0] * W && x - w < b.box[2] * W && c + h > b.box[1] * H && c - h < b.box[3] * H);
+    if (!B.some(b => x + w > b.box[0] * W && x - w < b.box[2] * W && y + h > b.box[1] * H && y - h < b.box[3] * H)) return y; // it covers none where it is
     for (let d = 0; d < H; d += Math.round(H / 100)) for (const c of [y + d, y - d]) if (free(c)) { if (d) moved.push({ t: t0, text, y: c / H }); return c }
     stuck.push({ t: t0, text }); return y;
   };

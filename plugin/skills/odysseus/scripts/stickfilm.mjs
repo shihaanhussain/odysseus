@@ -14,7 +14,7 @@ import './oops.js'; // plain-English errors
 // Actions and the way a pose becomes a body: vallahrich/stickman-mcp (MIT), only its author-made ones; no motion-capture data.
 import fs from 'node:fs';
 import path from 'node:path';
-import { Refuse, fail, num, sizeOf, parseFlags, isMain } from './livefilm.js';
+import { Refuse, fail, num, oneOf, sizeOf, parseFlags, isMain } from './livefilm.js';
 import { sampleClipMotion } from './stickpose.js';
 
 const FILE = JSON.parse(fs.readFileSync(new URL('./stickacts.json', import.meta.url), 'utf8'));
@@ -27,6 +27,8 @@ export const ACTS = FILE.acts;
 }
 // The library pins the feet of its celebrate-jump to the floor while the body rises: here they leave it.
 for (const k of ACTS['celebrate-jump'].keys) if (!k.p.anchor && k.p.dy > 8) for (const n of ['lFoot', 'rFoot']) k.p[n].y = Math.round(k.p.dy * 0.8);
+// How far each action really carries the figure, in its own units (a figure is 144 tall), backwards below zero.
+for (const a of Object.values(ACTS)) { const e = a.keys[a.keys.length - 1].p; a.goes = a.loop ? a.stride : ((e.dx || 0) - (a.keys[0].p.dx || 0)) * (e.facing ?? 1); if (!a.travel && Math.abs(a.goes) > 100) a.travel = 1 }
 const HELP = 'Use: stickfilm.mjs find "<what they do>" | list | show <action> --out <folder> | check <plan.json> | make <plan.json> --out <folder> | test';
 const SHAPES = ['box', 'ball', 'cup', 'paper', 'phone', 'stick'];
 
@@ -57,27 +59,29 @@ export function stickStage(sample, acts, plan) {
     if (pose) spans.push({ from: 0, len: 1, origin: x, clip: clipOf('rest', [{ frame: 0, pose }, { frame: 1, pose }], 2), what: 'standing' });
     mine.forEach((b, i) => {
       const a = acts[b.do], at = Math.round(b.at * FPS), next = mine[i + 1], room = next ? Math.round(next.at * FPS) - at : Math.round(plan.seconds * FPS) - at;
-      if (b.to !== undefined) side = b.to * W >= x ? 1 : -1; else if (b.face) side = b.face === 'left' ? -1 : 1;
+      const way = b.to !== undefined ? (b.to * W - x) / unit : 0, far = Math.abs(way); // in the figure's own units
+      if (far) side = Math.sign(way) * (a.goes < 0 ? -1 : 1); else if (b.face) side = b.face === 'left' ? -1 : 1; // an action that backs away faces the other way
       const start = a.keys[0].p.dx || 0, own = a.keys.map(k => { const p = shift(k.p, -start); p.facing = (p.facing ?? 1) * side; return { frame: k.f, ease: k.e, pose: p } });
-      const want = b.seconds ? Math.round(b.seconds * FPS) : a.loop && b.to === undefined ? room : 0;
-      const far = b.to !== undefined ? Math.abs(b.to * W - x) / unit : 0; // a loop that travels takes as many cycles as the way needs
-      const turns = a.loop ? Math.max(1, Math.round(far && a.stride ? far / a.stride : (want || a.frames) / a.frames)) : 1;
+      const want = b.seconds ? Math.round(b.seconds * FPS) : a.loop && !far ? room : 0;
+      // The join: from the pose the figure is in, over 6 to 36 frames, the further the longer; a foot that has to move lifts.
+      let lead = 0, half = null, p0 = null;
+      if (pose) {
+        p0 = shift(pose, -(pose.dx || 0)); const p1 = own[0].pose, d = Math.max(Math.abs(p0.lean - p1.lean), ...['rArm', 'lArm'].flatMap(n => [Math.abs(p0[n].shoulder - p1[n].shoulder), Math.abs(p0[n].elbow - p1[n].elbow), Math.abs((p0[n].spread || 0) - (p1[n].spread || 0)), Math.abs((p0[n].elbowSpread || 0) - (p1[n].elbowSpread || 0))]), ...['rLeg', 'lLeg'].flatMap(n => [Math.abs(p0[n].knee - p1[n].knee), Math.abs(p0[n].hip - p1[n].hip)]),
+          Math.abs((p0.bob || 0) + (p0.dy || 0) - (p1.bob || 0) - (p1.dy || 0)) * 3, ...['lHand', 'rHand'].flatMap(n => [p0[n], p1[n]].map(q => q ? Math.hypot(q.x, q.y - 90) * 1.6 : 0)), Math.abs((p0.facing ?? 1) - (p1.facing ?? 1)) * 60);
+        lead = Math.round(Math.max(6, Math.min(36, 4 + d / 8)));
+        half = between(p0, p1, 0.5); for (const n of ['lFoot', 'rFoot']) if (p0[n] && p1[n] && Math.abs(p0[n].x - p1[n].x) > 2) { half[n].y += n === 'lFoot' ? 5 : 3; half[n[0] + 'Leg'].lift = 3 }
+      }
+      // a loop repeats as often as the way needs, or as often as fits its time
+      const turns = a.loop ? Math.max(1, Math.round(far && a.stride ? far / a.stride : (want ? want - lead : a.frames) / a.frames)) : 1;
       let keys = []; for (let n = 0; n < turns; n++) for (const k of own) keys.push({ ...k, frame: k.frame + n * a.frames, pose: shift(k.pose, n * a.stride) });
       let frames = a.frames * turns; if (a.loop) { keys.push({ frame: frames, ease: 'linear', pose: shift(own[0].pose, turns * a.stride) }); frames++ }
-      // The join: from the pose the figure is in, over 6 to 36 frames, the further the longer; a foot that has to move lifts.
-      let lead = 0;
-      if (pose) {
-        const p0 = shift(pose, -(pose.dx || 0)), p1 = keys[0].pose, d = Math.max(Math.abs(p0.lean - p1.lean), ...['rArm', 'lArm'].flatMap(n => [Math.abs(p0[n].shoulder - p1[n].shoulder), Math.abs(p0[n].elbow - p1[n].elbow)]), ...['rLeg', 'lLeg'].map(n => Math.abs(p0[n].knee - p1[n].knee)), ...['rLeg', 'lLeg'].map(n => Math.abs(p0[n].hip - p1[n].hip)), Math.abs((p0.bob || 0) + (p0.dy || 0) - (p1.bob || 0) - (p1.dy || 0)) * 3, ...['lHand', 'rHand'].map(n => p1[n] ? Math.hypot(p1[n].x, p1[n].y - 90) * 1.6 : 0), Math.abs((p0.facing ?? 1) - (p1.facing ?? 1)) * 60);
-        lead = Math.round(Math.max(6, Math.min(36, 4 + d / 8)));
-        const half = between(p0, p1, 0.5); for (const n of ['lFoot', 'rFoot']) if (p0[n] && p1[n] && Math.abs(p0[n].x - p1[n].x) > 2) { half[n].y += n === 'lFoot' ? 5 : 3; half[n[0] + 'Leg'].lift = 3 }
-        keys = [{ frame: 0, ease: 'in', pose: p0 }, { frame: Math.round(lead / 2), ease: 'out', pose: half }, ...keys.map(k => ({ ...k, frame: k.frame + lead }))]; frames += lead;
-      }
-      const speed = want ? (frames - lead) / Math.max(1, want - lead) : 1; // asked for a length: the action is played faster or slower
-      if (want && !a.loop) { keys = keys.map(k => k.frame <= lead ? k : { ...k, frame: lead + Math.round((k.frame - lead) / speed) }).filter((k, n, l) => !n || k.frame > l[n - 1].frame); frames = keys[keys.length - 1].frame + 1 }
-      if (far && !a.loop) { const own0 = keys[keys.length - 1].pose.dx || 0; if (Math.abs(own0) > 1) keys = keys.map(k => { const p = shift(k.pose, 0), s = far / Math.abs(own0); p.dx *= s; for (const n of POINTS) if (p[n]) p[n].x += p.dx - p.dx / s; return { ...k, pose: p } }) }
+      const speed = want ? frames / Math.max(1, want - lead) : 1; // asked for a length: the action is played faster or slower
+      if (want) { keys = keys.map(k => ({ ...k, frame: Math.round(k.frame / speed) })).filter((k, n, l) => !n || k.frame > l[n - 1].frame); frames = keys[keys.length - 1].frame + 1 }
+      if (half) { keys = [{ frame: 0, ease: 'in', pose: p0 }, { frame: Math.round(lead / 2), ease: 'out', pose: half }, ...keys.map(k => ({ ...k, frame: k.frame + lead }))]; frames += lead }
+      if (far && !a.loop) { const own0 = (keys[keys.length - 1].pose.dx || 0) * (keys[keys.length - 1].pose.facing ?? 1); if (Math.abs(own0) > 1) keys = keys.map(k => { const p = shift(k.pose, 0), s = far / Math.abs(own0); p.dx *= s; for (const n of POINTS) if (p[n]) p[n].x += p.dx - p.dx / s; return { ...k, pose: p } }) }
       if (far && a.loop && a.stride) { const s = far / (turns * a.stride); keys = keys.map(k => { const p = shift(k.pose, 0), x1 = p.dx * s, d = x1 - p.dx; p.dx = x1; for (const n of ['lHand', 'rHand']) if (p[n]) p[n].x += d; for (const n of ['lFoot', 'rFoot']) if (p[n]) p[n].x *= s; return { ...k, pose: p } }) }
-      spans.push({ from: at, len: frames, origin: x, clip: clipOf(b.do + i, keys, frames), what: b.do, speed: a.loop ? 1 : speed, lead, room });
-      pose = keys[keys.length - 1].pose; x += side * (pose.dx || 0) * unit * Math.abs(pose.facing ?? 1);
+      spans.push({ from: at, len: frames, origin: x, clip: clipOf(b.do + i, keys, frames), what: b.do, speed, lead, room, to: b.to, already: b.to !== undefined && far < 3 });
+      pose = keys[keys.length - 1].pose; x += (pose.dx || 0) * unit * (pose.facing ?? 1); spans[spans.length - 1].ends = x / W;
       if (a.loop && a.stride && !a.prop && room - frames > 12) { // nobody freezes in the middle of a step: after a walk or a jog the feet come together
         const p0 = shift(pose, -(pose.dx || 0)), p1 = JSON.parse(JSON.stringify(REST)); p1.facing = side; const half = between(p0, p1, 0.5); half.lFoot.y += 5; half.lLeg.lift = 3;
         const mid = between(p0, p1, 0.8); mid.rFoot.y += 3; mid.rLeg.lift = 3;
@@ -99,18 +103,20 @@ export function readPlan(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) fail('the plan must be one { } object');
   const [w, h] = sizeOf(p.size), near = id => { const f = find(id, 3).map(x => x.id); return f.length ? ` Close: ${f.join(', ')}.` : ' See: stickfilm.mjs list' };
   const part = (v, n, d) => num(v, n, -0.5, 1.5, d);
-  const out = { w, h, seconds: num(p.seconds, 'seconds', 0.2, 600, 10), paper: p.paper || '#f6f1e7', ground: num(p.ground, 'ground', 0.1, 1, 0.82), scale: num(p.scale, 'scale', 0.2, 20, Math.min(w, h) / 450), line: num(p.line, 'line', 1, 20, 6), caption: p.caption };
+  const out = { w, h, seconds: num(p.seconds, 'seconds', 0.2, 600, 10), paper: p.paper || '#f6f1e7', ground: num(p.ground, 'ground', 0.1, 1, 0.82), scale: num(p.scale, 'scale', 0.2, 20, Math.min(w, h) / 450), line: num(p.line, 'line', 1, 20, 6) };
   if (!Array.isArray(p.cast) || !p.cast.length) fail('the plan needs a "cast" list with at least one figure: { "id": "ana", "x": 0.3 }');
   if (!Array.isArray(p.beats)) fail('the plan needs a "beats" list: { "who": "ana", "do": "wave-both", "at": 0 }');
-  out.cast = p.cast.map((c, i) => { if (!c.id) fail(`figure ${i + 1} in the cast has no id`); return { id: String(c.id), x: part(c.x, `x of ${c.id}`, (i + 1) / (p.cast.length + 1)), color: c.color || '#1c1c1c', face: c.face === 'left' ? 'left' : 'right', head: c.head === 'filled' ? 'filled' : 'open' } });
+  const obj = (o, n) => { if (!o || typeof o !== 'object' || Array.isArray(o)) fail(`${n} must be one { } object`); return o }, facing = (v, n) => v === undefined ? undefined : oneOf(String(v).toLowerCase(), `${n} face`, ['left', 'right']);
+  out.cast = p.cast.map((c, i) => { obj(c, `figure ${i + 1}`); if (!c.id || c.id === '__proto__') fail(`figure ${i + 1} in the cast has no usable id`); return { id: String(c.id), x: part(c.x, `x of ${c.id}`, (i + 1) / (p.cast.length + 1)), color: c.color || '#1c1c1c', face: facing(c.face, c.id) || 'right', head: c.head === 'filled' ? 'filled' : 'open' } });
   const ids = new Set(out.cast.map(c => c.id)); if (ids.size !== out.cast.length) fail('two figures in the cast have the same id');
   const who = (b, n) => { if (!ids.has(String(b.who))) fail(`${n}: there is no "${b.who}" in the cast`); return String(b.who) };
   out.beats = p.beats.map((b, i) => {
-    const n = `beat ${i + 1}`; if (!Object.hasOwn(ACTS, b.do)) fail(`${n}: there is no action "${b.do}".${near(String(b.do))}`);
+    const n = `beat ${i + 1}`; obj(b, n); if (b.to !== undefined && typeof b.to !== 'number') fail(`${n} to must be a number, a part of the width such as 0.5`); if (!Object.hasOwn(ACTS, b.do)) fail(`${n}: there is no action "${b.do}".${near(String(b.do))}`);
     if (b.to !== undefined && !ACTS[b.do].travel) fail(`${n}: "${b.do}" stays on the spot, so it cannot go to ${b.to}. Use walk, jog, skip or crawl to get there`);
-    return { who: who(b, n), do: b.do, at: num(b.at, `${n} at`, 0, 600, 0), ...(b.seconds !== undefined && { seconds: num(b.seconds, `${n} seconds`, 0.2, 600) }), ...(b.to !== undefined && { to: part(b.to, `${n} to`) }), ...(b.face && { face: b.face }) };
+    return { who: who(b, n), do: b.do, at: num(b.at, `${n} at`, 0, 600, 0), ...(b.seconds !== undefined && { seconds: num(b.seconds, `${n} seconds`, 0.2, 600) }), ...(b.to !== undefined && { to: part(b.to, `${n} to`) }), ...(b.face !== undefined && { face: facing(b.face, n) }) };
   });
-  out.holds = (p.holds || []).map((o, i) => { if (!SHAPES.includes(o.shape)) fail(`hold ${i + 1}: shape must be ${SHAPES.join(', ')}`); return { who: who(o, `hold ${i + 1}`), hand: o.hand === 'left' ? 'left' : o.hand === 'both' ? 'both' : 'right', shape: o.shape, color: o.color || '#d9622b', at: num(o.at, `hold ${i + 1} at`, 0, 600, 0), until: num(o.until, `hold ${i + 1} until`, 0, 600, out.seconds) } });
+  if (p.holds !== undefined && !Array.isArray(p.holds)) fail('"holds" must be a list: [{ "who": "ana", "hand": "right", "shape": "box" }]');
+  out.holds = (p.holds || []).map((o, i) => { obj(o, `hold ${i + 1}`); if (!SHAPES.includes(o.shape)) fail(`hold ${i + 1}: shape must be ${SHAPES.join(', ')}`); return { who: who(o, `hold ${i + 1}`), hand: o.hand === 'left' ? 'left' : o.hand === 'both' ? 'both' : 'right', shape: o.shape, color: o.color || '#d9622b', at: num(o.at, `hold ${i + 1} at`, 0, 600, 0), until: num(o.until, `hold ${i + 1} until`, 0, 600, out.seconds) } });
   return out;
 }
 
@@ -123,7 +129,12 @@ export function check(plan) {
       if (s.what === 'standing') return; const end = (s.from + s.len) / S.FPS, name = `${id}: ${s.what} at ${(s.from / S.FPS).toFixed(1)} s`;
       if (sp[i + 1] && s.len > s.room + 6) bad.push(`${name} needs ${(s.len / S.FPS).toFixed(1)} s but the next action starts after ${(s.room / S.FPS).toFixed(1)} s: start that one at ${end.toFixed(1)} or give this one "seconds"`);
       else if (!sp[i + 1] && end > plan.seconds + 0.2) notes.push(`${name} is cut off by the end of the film (it ends at ${end.toFixed(1)} s)`);
-      if (s.speed > 2 || s.speed < 0.5) bad.push(`${name} would play at ${s.speed.toFixed(1)} times its speed, which looks wrong: keep it between half and double (${(s.len * s.speed / S.FPS / 2).toFixed(1)} to ${(s.len * s.speed / S.FPS * 2).toFixed(1)} s)`);
+      if (s.speed > 2 || s.speed < 0.5) bad.push(`${name} would play at ${s.speed.toFixed(1)} times its speed, which looks wrong: give it ${((s.lead + (s.len - s.lead) * s.speed / 1.9) / S.FPS).toFixed(1)} to ${((s.lead + (s.len - s.lead) * s.speed / 0.55) / S.FPS).toFixed(1)} s`);
+      if (s.already) bad.push(`${name} is sent to ${s.to}, where it already stands: leave the beat out, or send it somewhere else`);
+      else if (s.to !== undefined && Math.abs(s.ends - s.to) > 0.01) bad.push(`${name} is sent to ${s.to} but ends at ${s.ends.toFixed(2)}`);
+      else if (s.to === undefined && Math.abs(s.ends - s.origin / plan.w) > 0.04) notes.push(`${name} carries the figure from ${(s.origin / plan.w).toFixed(2)} to ${s.ends.toFixed(2)} of the width`);
+      const last = S.joints(id, (s.from + s.len - 1) / S.FPS).joints, up = (gy - Math.max(last.leftAnkle.y, last.rightAnkle.y)) / u;
+      if (sp[i + 1] && up > 12) notes.push(`${name} ends ${up.toFixed(0)} units above the ground, and ${sp[i + 1].what} brings the figure back down to it`);
       const prop = ACTS[s.what]?.prop; if (prop) notes.push(`${name} is acted round a ${prop.replace('-', ' ')}: draw one there (film.joints gives the hands), or the hands work on nothing`);
     });
     let old = null;
@@ -134,7 +145,8 @@ export function check(plan) {
         for (const k in P) { const d = Math.hypot(P[k].x - old.P[k].x, P[k].y - old.P[k].y) / u, lim = j.joining || old.joining ? 22 : 34; if (d > lim) say(bad, 'jump' + j.what, `${id}: the ${k.replace(/([A-Z])/g, ' $1').toLowerCase()} jumps ${d.toFixed(0)} units in one frame at ${t} s, in ${j.what}`) }
         for (const k of ['leftAnkle', 'rightAnkle']) { const d = Math.abs(P[k].x - old.P[k].x) / u, down = p => gy - p.y < 0.6 * u; if (down(P[k]) && down(old.P[k]) && d > 2.5 && Math.abs(j.facing) > 0.95 && Math.abs(old.facing) > 0.95) say(notes, 'slide' + j.what, `${id}: a foot on the ground slides ${d.toFixed(1)} units at ${t} s, in ${j.what}`) }
       }
-      const hx = P.head.x / plan.w; if (f === Math.floor(N / 2) && (hx < 0 || hx > 1)) say(notes, 'out', `${id} is outside the picture in the middle of the film`);
+      if (P.head.x < 0 || P.head.x > plan.w) say(notes, 'out', `${id} is outside the picture at ${t} s`);
+      if (P.head.y - 20 * u < 0) say(notes, 'high', `${id}'s head is cut off by the top of the picture at ${t} s: a smaller "scale" fits`);
       old = { P, joining: j.joining, facing: j.facing };
     }
   }
@@ -188,10 +200,21 @@ const one = id => { const a = ACTS[id], way = a.loop && a.stride ? a.stride * 3 
 
 export function selfTest() {
   const out = []; const ok = (n, v) => out.push([n, !!v]), no = (n, f, re) => { try { f(); ok(n, false) } catch (e) { ok(n, e instanceof Refuse && re.test(e.message)) } };
-  ok('164 actions, none from motion capture', Object.keys(ACTS).length === 164 && !/cmu|bvh|mocap/i.test(JSON.stringify(ACTS)));
+  const CAPTURED = 'balance bow cheer clap climb-ladder crouch hang-swing hop hurdle kick lift-carry look-around open-door present pull push run-start run shrug sidestep sit-down sneak stand-up step-up think turn-90 turn-around walk-backwards walk-turn wave idle jump point static-pose stop throw'.split(' ');
+  ok('164 actions, and none of the ones the library took from motion capture', Object.keys(ACTS).length === 164 && !CAPTURED.some(k => k in ACTS));
   ok('find', find('hammering a nail')[0].id === 'hammer-build' && find('she waves')[0].id === 'wave-both');
   const worst = []; for (const id in ACTS) { const r = check(one(id)); const j = r.bad.filter(x => /jump|no place/.test(x)); if (j.length) worst.push(j[0]) }
   ok('every action plays from standing with no jump' + (worst.length ? ': ' + worst.join('; ') : ''), !worst.length);
+  { const w = [], lost = []; for (const id in ACTS) for (const face of ['right', 'left']) { const a = ACTS[id], len = a.frames / 30 + 2; const r = check(readPlan({ size: '1920x1080', scale: 2, seconds: len + 3, cast: [{ id: 'a', x: 0.5, face }], beats: [{ who: 'a', do: id, at: 0.3, face }, { who: 'a', do: 'nod', at: len }] })); const j = r.bad.find(x => /jumps|no place/.test(x)); if (j) w.push(j);
+      if (a.travel) { const to = face === 'left' ? 0.25 : 0.75, q = readPlan({ size: '1920x1080', scale: 2, seconds: 20, cast: [{ id: 'a', x: 0.5 }], beats: [{ who: 'a', do: id, at: 0, to }] }), S = check(q).S, e = S.joints('a', 19).joints.pelvis.x / 1920; if (Math.abs(e - to) > 0.03) lost.push(`${id} to ${to} ends at ${e.toFixed(2)}`) } }
+    ok('every action, facing both ways, hands over to the next with no jump' + (w.length ? ': ' + w.slice(0, 4).join('; ') : ''), !w.length); ok('every travelling action goes where it is sent, both ways' + (lost.length ? ': ' + lost.join('; ') : ''), !lost.length) }
+  { const miss = []; for (let g = 2; g <= 8; g += 0.5) for (const id of ['type-at-desk', 'walk', 'jog', 'seated-idle']) { const r = check(readPlan({ size: '3840x1080', scale: 1, seconds: 12, cast: [{ id: 'a', x: 0.1 }], beats: [{ who: 'a', do: id, at: 1 }, { who: 'a', do: 'nod', at: 1 + g }] })); if (r.bad.length && ACTS[id].frames / 30 / 1.8 + 1.3 < g) miss.push(id + ' ' + g + ': ' + r.bad[0]) } ok('a repeating action fits the time it has' + (miss.length ? ': ' + miss.slice(0, 3).join('; ') : ''), !miss.length) }
+  const bads = (b, more = {}) => check(readPlan({ size: '1920x1080', scale: 2, seconds: 12, cast: [{ id: 'a', x: 0.3 }], beats: b, ...more }));
+  ok('sent to where it stands is refused', bads([{ who: 'a', do: 'walk', at: 0, to: 0.3 }]).bad.some(x => /already stands/.test(x)));
+  ok('seconds quickens a walk that has a place to reach', Math.abs(bads([{ who: 'a', do: 'walk', at: 0, to: 0.6, seconds: 3 }]).S.joints('a', 3).joints.pelvis.x / 1920 - 0.6) < 0.01);
+  ok('leaving the picture and standing taller than it are both said', bads([{ who: 'a', do: 'walk', at: 0, to: 1.3 }]).notes.some(x => /outside the picture/.test(x)) && bads([], { scale: 9 }).notes.some(x => /cut off by the top/.test(x)));
+  no('a broken cast is refused in words', () => readPlan({ cast: [null], beats: [] }), /figure 1 must be one/);
+  no('a broken place is refused in words', () => readPlan({ cast: [{ id: 'a' }], beats: [{ who: 'a', do: 'walk', to: null }] }), /to must be a number/);
   const walk = readPlan({ size: '1920x1080', seconds: 9, scale: 2.4, cast: [{ id: 'a', x: 0.2 }], beats: [{ who: 'a', do: 'walk', at: 0.2, to: 0.6 }, { who: 'a', do: 'sad-slump', at: 7 }] }), rw = check(walk), S = rw.S;
   ok('walk ends where it was sent', Math.abs(S.joints('a', 6.15).joints.pelvis.x / 1920 - 0.6) < 0.01);
   const end = S.joints('a', 6.9).joints; ok('and stands there, feet together, not in the middle of a step', Math.abs(end.leftAnkle.x - end.rightAnkle.x) / 2.4 < 16);
@@ -215,8 +238,8 @@ async function main(argv) {
   if (cmd === 'find') { const l = find(what || '', num(a.limit, '--limit', 1, 50, 8, true)); if (!l.length) fail('nothing like that. All of them: stickfilm.mjs list'); for (const { id, a: x } of l) console.log(`${id}  ${(x.frames / 30).toFixed(1)} s${x.loop ? ', repeats' : ''}${x.travel ? ', travels' : ''}${x.prop ? ', needs a ' + x.prop : ''}: ${x.what}`); return }
   if (cmd === 'show' || cmd === 'make') {
     if (cmd === 'show' && !Object.hasOwn(ACTS, what)) fail(`there is no action "${what}": stickfilm.mjs find "<what they do>"`);
-    const f = make(cmd === 'show' ? one(what) : load(what), a.out);
-    console.log(`Wrote ${f}\nNext: node scripts/render.mjs "${f}" "${path.join(path.dirname(f), 'film.mp4')}"  (silent; add the voice and sound after)`); return;
+    const plan = cmd === 'show' ? one(what) : load(what), f = make(plan, a.out);
+    console.log(`Wrote ${f}\nNext: node scripts/render.mjs "${f}" "${path.join(path.dirname(f), 'film.mp4')}" --shape ${plan.w}x${plan.h}  (silent; add the voice and sound after)`); return;
   }
   if (cmd === 'check') { const r = check(load(what)); r.notes.forEach(n => console.log('LOOK  ' + n)); r.bad.forEach(n => console.log('FIX   ' + n)); console.log(r.bad.length ? `NOT PASSED: ${r.bad.length} to fix` : 'PASSED: every joint moves smoothly and every action has its time. Now look at the picture.'); process.exitCode = r.bad.length ? 2 : 0; return }
   fail(HELP);
