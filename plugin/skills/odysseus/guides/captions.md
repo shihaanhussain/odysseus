@@ -277,3 +277,11 @@ Built from: [Yari-tuber/mv-director](https://github.com/Yari-tuber/mv-director),
 **Pro.** Caption design as part of the film's look, from the storyboard on. Subtitles made to broadcast rules (timing to shot changes, speaker labels, sound descriptions for the deaf and hard of hearing), versions per language and platform from one master and stems, and every export checked before it goes out.
 
 Caption presets measured from style kits (golden lowercase, block-font one word, phrase captions at y 1330, keyword-only boxes, stream clip seams) are in `guides/style-kits.md`. Block-town, voxel, 2.5D cartoon and stickman-survival caption presets are in `guides/blender-recipes.md`, Story-Short formats.
+
+## Off the face
+
+Captions move, faces do not. List where faces and the action are and when, and the captions step aside by themselves:
+
+`node scripts/captions.mjs words.srt out --style bold --shape 9:16 --avoid boxes.json`
+
+`boxes.json` is `[{ "from": 2, "to": 5, "box": [0.3, 0.5, 0.7, 0.75] }]`: seconds, then left, top, right and bottom as parts of the frame, read off a still. A caption that would cover a box goes to the nearest free height for its whole time. When there is none it stops and names the caption: use fewer words or a smaller style, or reframe. Keep words off the 3 blurred frames on each side of a whip cut too. Idea from the 3D science shorts kit (MIT); our own code.

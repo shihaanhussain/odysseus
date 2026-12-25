@@ -6,6 +6,8 @@
 //        beside the captions or one folder up): a name or number missing or misspelt -> CAPTION "<script word>" shown as "<caption
 //        word>" at t s, exit 2; other words that differ are warnings
 //   node scripts/captions.mjs words.srt out --style bold --shape 9:16 [--video film.mp4] [--font "Arial Black"] [--accent #ffd400] [--words 3]
+//        [--avoid boxes.json]   keep captions off faces and action: [{ "from": 2, "to": 5, "box": [left, top, right, bottom] }], box in parts of the
+//        frame (0 to 1). A caption that would cover one moves to the nearest free height for its whole time; exit 2, nothing written, when none is free
 //        writes out.ass (styled), out.srt (clean subtitles to upload) and, with --video, out.mp4 burned in
 //   node scripts/captions.mjs --demo demo.jpg [--pic frame.jpg] [--shape 9:16]   every style on one frame, to choose
 // Input: .srt, .vtt, or whisper-cli JSON (-oj). Word-level timings (whisper-cli -ml 1) give the best short-form captions.
@@ -181,7 +183,7 @@ const bgr = (hex, alpha = 0) => { const h = hex.replace('#', ''), r = h.slice(0,
 const SHAPES = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] };
 const esc = s => s.replace(/\\/g, '\\\\').replace(/\{/g, '(').replace(/\}/g, ')');
 
-export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = '#ffd400', words: perWords } = {}) {
+export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = '#ffd400', words: perWords, avoid = [] } = {}) {
   const S = STYLES[style]; if (!S) throw new Error('Unknown style ' + style);
   const [W, H] = SHAPES[shape] || SHAPES['16:9'], vertical = H > W, fs_ = Math.round(H * S.size * (vertical ? 1 : 1.1));
   const per = perWords != null ? +perWords : S.words, maxLine = per ? Math.floor(W * 0.78 / (fs_ * (S.upper ? 0.53 : 0.5))) : (vertical ? 22 : 42);
@@ -192,11 +194,19 @@ export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = 
   const text = S.box === 2 ? '&H00141414' : '&H00FFFFFF', back = S.box === 2 ? bgr(accent) : S.box === 1 ? '&H66000000' : '&H96000000';
   const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n` +
     `Style: Main,${font || S.font},${fs_},${text},${bgr(accent)},${S.box ? back : '&H00000000'},${back},${S.bold ? -1 : 0},0,0,0,100,100,${S.upper ? 1 : 0},0,${S.box ? 3 : 1},${Math.round(H * S.outline)},${Math.round(H * S.shadow)},5,${marginLR},${marginLR},0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
-  const ev = [], srt = []; let n = 0;
+  const ev = [], srt = [], moved = [], stuck = []; let n = 0;
+  // the nearest height where a caption covers none of the boxes on screen while it is up; the apps' buttons and the frame's edge stay clear
+  const freeY = (t0, t1, text) => {
+    const B = avoid.filter(b => b.from < t1 && b.to > t0); if (!B.length) return y;
+    const L = lines(text, maxLine), w = Math.max(...L.map(l => l.length)) * fs_ * (S.upper ? 0.68 : 0.56) / 2, h = L.length * fs_ * 1.25 / 2, [lo, hi] = vertical ? [H * 0.12, H * 0.68] : [H * 0.05, H * 0.95];
+    const free = c => c - h >= lo && c + h <= hi && !B.some(b => x + w > b.box[0] * W && x - w < b.box[2] * W && c + h > b.box[1] * H && c - h < b.box[3] * H);
+    for (let d = 0; d < H; d += Math.round(H / 100)) for (const c of [y + d, y - d]) if (free(c)) { if (d) moved.push({ t: t0, text, y: c / H }); return c }
+    stuck.push({ t: t0, text }); return y;
+  };
   const caseOf = t => S.upper ? t.toUpperCase() : S.lower ? t.toLowerCase().replace(/[.!]$/, '') : t;
   caps.forEach((c, k) => {
     const raw = c.words ? c.words.map(w => w.text).join(' ') : c.text, end = Math.min(c.end + (per ? 0.05 : 0.25), caps[k + 1] ? caps[k + 1].start : c.end + 1);
-    const pos = `{\\an5\\pos(${x},${y})}`;
+    const pos = `{\\an5\\pos(${x},${freeY(c.start, end, caseOf(raw))})}`;
     if (S.karaoke && c.words) {
       // one event per spoken word: the whole caption, with the word being said in the accent colour
       c.words.forEach((w, i) => {
@@ -220,7 +230,7 @@ export function buildAss(cues, { style = 'film', shape = '16:9', font, accent = 
     const end = Math.max(c.start + 0.3, Math.min(next, Math.max(c.end, c.start + Math.max(5 / 6, txt.length / 17))));
     srt.push(`${++n}\n${srtTime(c.start)} --> ${srtTime(end)}\n${lines(txt, 42).join('\n')}\n`);
   });
-  return { ass: head + ev.join('\n') + '\n', srt: srt.join('\n'), count: caps.length, W, H };
+  return { ass: head + ev.join('\n') + '\n', srt: srt.join('\n'), count: caps.length, W, H, moved, stuck };
 }
 
 function burn(video, assText, out, extra = []) {
@@ -254,6 +264,14 @@ if (a.demo) {
   process.exit(0);
 }
 
+function readBoxes(f) {
+  need(f); const bad = m => { console.error(`--avoid ${f}: ${m}. It wants [{ "from": 2, "to": 5, "box": [0.3, 0.5, 0.7, 0.75] }]`); process.exit(1) };
+  let l; try { l = JSON.parse(fs.readFileSync(f, 'utf8')) } catch { bad('not valid JSON') }
+  if (!Array.isArray(l)) bad('not a list');
+  l.forEach((b, i) => { const q = b?.box; if (!(b?.to > b?.from) || !Array.isArray(q) || q.length !== 4 || q.some(v => !(v >= 0 && v <= 1)) || q[2] <= q[0] || q[3] <= q[1]) bad(`entry ${i + 1} is not a time and a box`) });
+  return l;
+}
+
 // ---- convert ---------------------------------------------------------------------
 if (MAIN) convert();
 function convert() {
@@ -265,7 +283,9 @@ let shape = a.shape;
 if (!shape && a.video) { const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', a.video], { encoding: 'utf8' }).stdout.trim().split(','); shape = +p[1] > +p[0] ? '9:16' : +p[1] === +p[0] ? '1:1' : '16:9'; }
 const cues = readCues(inp);
 if (STYLES[style].karaoke && !wordLevel(cues)) console.log('Note: no word timings in the input, so word times are guessed from word length. For exact karaoke use whisper-cli with -ml 1.');
-const r = buildAss(cues, { style, shape: shape || '16:9', font: a.font, accent: a.accent, words: a.words });
+const r = buildAss(cues, { style, shape: shape || '16:9', font: a.font, accent: a.accent, words: a.words, avoid: a.avoid ? readBoxes(a.avoid) : [] });
+if (r.stuck.length) { console.error(`No free height for ${r.stuck.length} caption(s): ` + r.stuck.slice(0, 5).map(c => `"${c.text}" at ${c.t.toFixed(1)} s`).join(', ') + '. Nothing was written. Use a smaller style or fewer words (--words 1), or reframe the shot.'); process.exit(2); }
+if (r.moved.length) console.log(`${r.moved.length} caption(s) moved off a face or the action: ` + r.moved.slice(0, 5).map(c => `${c.t.toFixed(1)} s to ${Math.round(c.y * 100)} % of the height`).join(', '));
 fs.writeFileSync(outBase + '.ass', r.ass); fs.writeFileSync(outBase + '.srt', r.srt);
 console.log(`wrote ${outBase}.ass (${style}, ${r.count} captions, ${r.W}x${r.H}) and ${outBase}.srt (to upload as subtitles)`);
 if (a.video) { burn(a.video, r.ass, outBase + '.mp4'); console.log(`wrote ${outBase}.mp4 with the captions burned in`); }

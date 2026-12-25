@@ -4536,6 +4536,24 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   refuse('room: a wall without "to" and doors that are not a list are refused in plain words', /wall 1 to must be \[x, y\] in metres, not undefined[\s\S]*doors must be a list/, R, 'check', path.join(rd, 'no to.json'));
   refuse('room: --size past 7680 is refused', /--size must be from 16x16 to 7680x7680, not "9000x9000"/, R, 'make', plan, '--out', path.join(rd, 'x'), '--size', '9000x9000');
 }
+{ // stickfilm: ready actions for stick figures; captions off faces; one track, one film; the same camera move three times
+  const SF = S('stickfilm.mjs'), sd = path.join(root, 'stick film'); fs.mkdirSync(sd, { recursive: true });
+  run('stickfilm: self-test', /^\d+ passed$/m, SF, 'test');
+  run('stickfilm find: an action by what they do', /^hammer-build /m, SF, 'find', 'hammering a nail');
+  const pl = path.join(sd, 'plan.json'); fs.writeFileSync(pl, JSON.stringify({ seconds: 7, cast: [{ id: 'ana', x: 0.2 }], beats: [{ who: 'ana', do: 'walk', at: 0, to: 0.5 }, { who: 'ana', do: 'nod', at: 1 }] }));
+  refuse('stickfilm: an action cut short by the next is refused', /next action starts/, SF, 'check', pl);
+  const bx = path.join(sd, 'boxes.json'), sr = path.join(sd, 'w.srt'); fs.writeFileSync(sr, '1\n00:00:01,000 --> 00:00:02,000\nhello there\n'); fs.writeFileSync(bx, JSON.stringify([{ from: 0, to: 3, box: [0.2, 0.55, 0.8, 0.7] }]));
+  run('captions --avoid: a caption steps off a face', /1 caption\(s\) moved off/, S('captions.mjs'), sr, path.join(sd, 'c'), '--style', 'bold', '--shape', '9:16', '--avoid', bx);
+  fs.writeFileSync(bx, JSON.stringify([{ from: 0, to: 3, box: [0, 0, 1, 1] }]));
+  refuse('captions --avoid: no free place is said and nothing is written', /No free height/, S('captions.mjs'), sr, path.join(sd, 'none'), '--style', 'bold', '--shape', '9:16', '--avoid', bx);
+  { const ok = !fs.existsSync(path.join(sd, 'none.ass')); if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + 'captions --avoid: nothing is written when it stops') }
+  const tr = path.join(sd, 'song.mp3'), tr2 = path.join(sd, 'other name.mp3'); fs.writeFileSync(tr, 'one tune'); fs.writeFileSync(tr2, 'one tune');
+  run('music used: the first film is listed', /first use on this channel/, S('music.mjs'), 'used', tr, '--film', 'Episode 1, "Dawn"', '--log', sd);
+  refuse('music used: the same track under another name and film is refused', /Dawn"" already used|Dawn" *"? already used/, S('music.mjs'), 'used', tr2, '--film', 'Episode 2', '--log', sd);
+  run('music used: a theme may return with its reason', /again: our theme/, S('music.mjs'), 'used', tr2, '--film', 'Episode 2', '--log', sd, '--again', 'our theme');
+  const bd = path.join(sd, 'board.txt'); fs.writeFileSync(bd, ['wide', 'medium', 'close', 'wide'].map((z, i) => `Line ${i + 1}.\nSEE: a man at a table\nSHOT: ${z}, eye level, slow push in, 35mm\n`).join('\n'));
+  refuse('camera --check: the same move three shots running is named', /same move \(push\) three shots running/, S('camera.mjs'), '--check', bd);
+}
 { // cppfilm: 630 looks drawn by C++ programs; nothing is downloaded here; guides/cpp-films.md
   const CF = S('cppfilm.mjs');
   run('cppfilm: self-test', whole(/cppfilm self-test: \d+ passed/), CF, 'test');
