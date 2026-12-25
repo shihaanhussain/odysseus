@@ -11,6 +11,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { tables as rows, checkFile, projectCheck } from './specs.mjs'; // every version is measured against its own spec
 import { fileURLToPath } from 'node:url';
 

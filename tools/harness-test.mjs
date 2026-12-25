@@ -526,7 +526,7 @@ run('film', /wrote/, S('render.mjs'), 'a film/film.html', 'p.mp4', '--fps', '12'
 }
 refuse('motion blur: --blur with --hold is refused in one line', /held for several frames/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '4', '--hold', '2');
 refuse('motion blur: a --blur that is not a whole number from 2 to 64 is refused', /whole number from 2 to 64/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '500');
-refuse('motion blur: a shutter over 360 degrees is refused', /at most 360/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '4', '--shutter', '720');
+refuse('motion blur: a shutter over 360 degrees is refused', /0 to 360/, S('render.mjs'), 'fast.html', 'x.mp4', '--blur', '4', '--shutter', '720');
 run('sound', /wrote/, S('sound.mjs'), 'a film/film.html', 's.wav');
 run('finish', /wrote/, S('finish.mjs'), 'p.mp4', 'o.mp4', '--style', 'warli', '--audio', 's.wav', '--keepmotion', 'yes');
 run('review', /sound: yes/, S('review.mjs'), 'o.mp4');
@@ -1672,7 +1672,8 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     const fd = path.join(G, (at('project.mjs', 'new', 'Free first film', '--for', 'shorts', '--seconds', '20', '--in', G).t.match(/[^\\/\s]*free-first-film/) || ['none'])[0]);
     const brief = at('agents.mjs', 'brief', 'purpose', fd); T('free first: a new project\'s first brief carries the rule, with the commands', () => /Free first\. Try a free tool on the real shot and log it: node .*spend\.mjs/.test(brief.t));
     fs.writeFileSync(path.join(fd, 'make', 'shot01_v01.png'), 'x'); const clean = at('project.mjs', 'status', fd); at('spend.mjs', fd, '--add', '140', '--tool', 'Kling 720p', '--shot', 'shot 1');
-    const st = at('project.mjs', 'status', fd), gate = at('agents.mjs', 'gate', 'make', fd);
+    const st = at('project.mjs', 'status', fd), poor = at('agents.mjs', 'gate', 'make', fd); at('spend.mjs', fd, '--cap', '200', '--unit', 'credits'); const gate = at('agents.mjs', 'gate', 'make', fd);
+    T('money: spending with no cap stops the hand-in in plain words, with the amount and the command', () => poor.s === 2 && /140 credits spent, and no cap was ever set.*--cap/.test(poor.t));
     T('free first: the status page and the make gate name a paid try with no record; a project with none is untouched', () => !/[Pp]aid work/.test(clean.t) && /Paid work \(free first; spend\.mjs\):[\s\S]*PROBLEM: 1 paid try went out with no free try/.test(st.t) && gate.s === 2 && /Not handed in: the make check is not passed \(started: paid work: 1 paid try/.test(gate.t));
   }
   run('greenlight: sign, one changed word, pilots, early look and asset work, the guard\'s deny, the off switch (self-test)', /greenlight self-test: ok/, fileURLToPath(new URL('./greenlight-test.mjs', import.meta.url)));

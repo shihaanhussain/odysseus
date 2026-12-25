@@ -138,7 +138,7 @@ export function gateText(k, faults, d, S = n => 'node ' + path.join(here, n)) {
 }
 
 // ---- command line
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = (() => { try { return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })();
 if (isMain) {
   const argv = process.argv.slice(2), o = {}, pos = [];
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
