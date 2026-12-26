@@ -130,11 +130,12 @@ export function frameMotion(prev, cur, w, h, ph = halve(prev, w, h), ch = halve(
   };
 }
 
-// one decode, split in ffmpeg: small grey frames for the flow, and join-profile's 32 x 18 colour frames for the cuts
-function readFrames(input, w, h, onGrey, onThumb) {
+// small grey frames for the flow, and join-profile's 32 x 18 colour frames for the cuts. Two decodes side by side: some Windows
+// builds of ffmpeg cannot write to a stream past the first two ("Bad file descriptor")
+const readFrames = (input, w, h, onGrey, onThumb) => Promise.all([readOne(input, `fps=${FPS},scale=${w}:${h}:flags=area,format=gray`, w * h, onGrey), readOne(input, `fps=${FPS},scale=32:18:flags=area,format=rgb24`, 32 * 18 * 3, onThumb)]);
+function readOne(input, graph, bytes, onFrame) {
   return new Promise((done, fail) => {
-    const graph = `[0:v]fps=${FPS},split=2[a][b];[a]scale=${w}:${h}:flags=area,format=gray[g];[b]scale=32:18:flags=area,format=rgb24[c]`;
-    const child = spawn('ffmpeg', ['-v', 'error', '-i', input, '-an', '-filter_complex', graph, '-map', '[g]', '-f', 'rawvideo', 'pipe:1', '-map', '[c]', '-f', 'rawvideo', 'pipe:3'], { stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
+    const child = spawn('ffmpeg', ['-v', 'error', '-i', input, '-an', '-map', '0:v:0', '-vf', graph, '-f', 'rawvideo', 'pipe:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
     const timer = setTimeout(() => child.kill('SIGKILL'), 3600000);
     const reader = (stream, size, cb) => {
       let pending = Buffer.alloc(0);
@@ -143,8 +144,7 @@ function readFrames(input, w, h, onGrey, onThumb) {
         while (pending.length >= size) { cb(Buffer.from(pending.subarray(0, size))); pending = pending.subarray(size); }
       });
     };
-    reader(child.stdout, w * h, onGrey);
-    reader(child.stdio[3], 32 * 18 * 3, onThumb);
+    reader(child.stdout, bytes, onFrame);
     let err = '';
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (d) => (err += d));

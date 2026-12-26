@@ -78,7 +78,7 @@ function page(kind, W, H) {
   } else if (look === 'big-word') {
     shade = 'linear-gradient(0deg,rgba(0,0,0,.7) 0,rgba(0,0,0,0) 55%)';
     body = block(lines.map(l => `<div>${isAcc(l) ? `<b class="ac">${esc(plain(l))}</b>` : accented(l)}</div>`).join(''), v ? '' : `top:${zt + 10}%;height:${zh}%`);
-    css = `.in{-webkit-text-stroke:${(m * .008).toFixed(1)}px #000;paint-order:stroke fill;text-shadow:0 ${m * .01}px ${m * .03}px rgba(0,0,0,.6)}.ac{color:${accent}}`;
+    css = `.in{-webkit-text-stroke:${(m * .012).toFixed(1)}px #000;paint-order:stroke fill;text-shadow:0 ${m * .01}px ${m * .03}px rgba(0,0,0,.6)}.ac{color:${accent}}`;
   } else if (look === 'number') {
     shade = v ? 'linear-gradient(180deg,rgba(0,0,0,.8) 0,rgba(0,0,0,0) 65%)' : 'linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,0) 62%)';
     body = block(lines.map(l => isAcc(l) ? `<div class="num">${esc(plain(l))}</div>` : `<div class="sm">${accented(l)}</div>`).join(''));

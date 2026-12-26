@@ -5,7 +5,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const here = path.dirname(fileURLToPath(import.meta.url)), SC = path.resolve(process.argv[2] || path.join(here, '..', 'plugin', 'skills', 'odysseus', 'scripts'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'interest test ')), ENV = { ...process.env, ODYSSEUS_BRAIN: path.join(tmp, 'brain'), ODYSSEUS_WHISPER: '' };
 const run = (s, a, env = {}) => { const q = spawnSync(process.execPath, [path.join(SC, s), ...a], { cwd: tmp, encoding: 'utf8', timeout: 240000, env: { ...ENV, ...env } }); return { s: q.status, t: (q.stdout || '') + (q.stderr || '') } };
-let bad = 0, n = 0; const T = (name, ok, r) => { n++; if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + name + (ok ? '' : '\n' + (typeof r === 'string' ? r : r ? 'exit ' + r.s + '\n' + r.t : ''|| '').slice(0, 100000).replace(/^\|.*\n/gm, '').slice(-700))) };
+let bad = 0, n = 0; const T = (name, ok, r) => { n++; if (!ok) bad++; console.log((ok ? 'ok    ' : 'FAIL  ') + name + (ok ? '' : '\n' + (typeof r === 'string' ? r : r ? 'exit ' + r.s + '\n' + r.t : ''|| '').slice(0, 100000).replace(/^\|.*\n/gm, '').split('\n').map(l => l.slice(0, 260)).join('\n').slice(0, 1800))) };
 const W = (d, f, t) => { const p = path.join(d, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); return p }, J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const ff = a => { const q = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { encoding: 'utf8' }); if (q.error || q.status) throw Error('ffmpeg: ' + (q.stderr || q.error)); };
 const X264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '24'];

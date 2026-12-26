@@ -7,3 +7,5 @@ Part of Unparalleled Motion Design: 66 ways to join two shots, 25 film direction
 - Licence: MIT (LICENSE in this folder). The colour combinations in `palettes/` are Sanzo Wada's, through Matt DesLauriers' dataset (MIT, `palettes/SOURCES.md`).
 - Changes: none to the files kept. Left upstream: its commands, installer, camera, sound and brand guides, the other checks and the xkcd colour names, because Odysseus has its own.
 - Update: replace this folder with the newer upstream copy, then run `node scripts/toolbox.mjs vet vendor/motion-kit` and the full check.
+
+Changed here: `motion-pulses` reads the film in two decodes instead of one with a third stream, because some Windows builds of ffmpeg cannot write to it.

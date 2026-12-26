@@ -21,7 +21,7 @@ const judge = (name, pass, a) => {
   const listed = FLAKY.find(x => x.name === name && new Date(x.until) >= new Date());
   if (pass(r)) { if (!listed) bad++; return console.log(listed ? 'ok  ' : 'FLAKY', name, listed ? `(flaky, listed until ${listed.until}: ${listed.why})` : '(failed, then passed: fix it, or list it in tools/flaky.json with a reason and a date)\n' + first.t.slice(-600)); }
   if (first !== r && first.t.trim() !== r.t.trim()) console.log('The first try said something else:\n' + first.t.slice(-600));
-  bad++; console.log('FAIL', name, r.late ? `\nTIMEOUT: killed after ${r.secs} s (limit ${TMO / 1000} s; HARNESS_TIMEOUT raises it)` : '\n' + [...new Set(r.t.split('\n').filter((l, i, a) => /\bFAIL|\bError\b|not ok/.test(l) || /\bFAIL/.test(a[i - 1] || '')))].slice(0, 12).map(l => l.slice(0, 700)).join('\n') + '\n...\n' + r.t.slice(-800));
+  bad++; console.log('FAIL', name, r.late ? `\nTIMEOUT: killed after ${r.secs} s (limit ${TMO / 1000} s; HARNESS_TIMEOUT raises it)` : '\n' + [...new Set(r.t.split('\n').filter((l, i, a) => /\bFAIL|\bError\b|not ok/.test(l) || [1, 2, 3, 4, 5, 6].some(k => /\bFAIL/.test(a[i - k] || ''))))].slice(0, 24).map(l => l.slice(0, 700)).join('\n') + '\n...\n' + r.t.slice(-800));
 };
 const run = (name, want, ...a) => judge(name, r => r.q.status === 0 && want.test(r.t), a);
 const refuse = (name, want, ...a) => judge(name, r => r.q.status !== 0 && !r.late && want.test(r.t) && !/\n\s+at /.test(r.t), a);
