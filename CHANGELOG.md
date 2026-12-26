@@ -1,10 +1,5 @@
 # Changelog
 
-## Next
-
-- **Exact parts from real measurements** (guides/tools/exact-parts.md). Ask for a gearbox to scale, a bracket 80 mm wide or something to 3D print, and the route is now code-built parts (CadQuery, OpenSCAD, FreeCAD) checked in numbers. A product for a web page goes to model-viewer. Hunyuan3D is not for makers in the EU, the UK or South Korea, and the guides now say so. From ai-motion-studio (MIT).
-- **The model check understands CAD files.** `glb.mjs` called every CAD part full of holes, because CAD programs save each face as its own surface; it now joins them first, still finds a face that is really missing, and says when a part was saved in millimetres.
-
 ## 3.137.0
 
 - **Odysseus is now Odysseus Studio.** The new name is on the gallery, the README, the skill and the Codex listing. Nothing you use changes: the install command, the links, `/odysseus:odysseus`, "Odysseus" and "ody" all work as before, and "ody studio", "studio ody" or just "studio" open it too. The page with the board and the timeline is now called the Studio.
@@ -44,6 +39,10 @@
 - **The called crew, repaired** (scripts/roles.mjs, roles-test.mjs). Each role was tried with evidence that should not pass and with honest work that should. Solon wants the same person and the same wrong in the record, reads "he" and well-known names, and no longer takes a sum for a year. Cerberus and Daedalus tell a version from a shape, a length or a count. Themis takes her release back when a row or Athena says no. Zeuxis holds the letters against the picture around them. A book, a picture or a podcast passes the finish gate with no film. Aphrodite and Galatea are not built: no lane for them is written down in this repository.
 - **Nine more of the crew, called only when a job needs them** (scripts/roles.mjs, guides/departments.md): Solon (legal), Cerberus (licences and secrets), Daedalus (model versions), Ariadne (cut-outs), Aristarchus (proofreading), Pheme (trends), Eris (packaging tests), Eunomia (client and brand) and Themis (release). agents.mjs calls them at its gates, studio/run.log says why each was or was not called, and each has the maker's own off switch. cutout.mjs check measures a cut-out made anywhere, with ffmpeg only.
 - **Shot odds before a paid try** (`gate.mjs odds shots.md`): each shot's risks counted out of 100 with the free fix beside each; under 70 it stops. New in the guides: holding the same room across parts, a new outfit as its own picture, and when to roll again or rewrite.
+- **Exact parts from real measurements** (guides/tools/exact-parts.md). Ask for a gearbox to scale, a bracket 80 mm wide or something to 3D print, and the route is now code-built parts (CadQuery, OpenSCAD, FreeCAD) checked in numbers. A product for a web page goes to model-viewer. Hunyuan3D is not for makers in the EU, the UK or South Korea, and the guides now say so. From ai-motion-studio (MIT).
+- **The model check understands CAD files.** `glb.mjs` called every CAD part full of holes, because CAD programs save each face as its own surface; it now joins them first, still finds a face that is really missing, and says when a part was saved in millimetres.
+- **Waves are not news.** The interest check sometimes took slow waves for something new and missed a dull stretch. It now knows movement that comes and goes all shot long.
+- **C++ films try every compiler you have**, not only the first one found.
 
 ## 3.136.0
 
