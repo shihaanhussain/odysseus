@@ -221,7 +221,7 @@ Coins into a jar, dominoes, a tower knocked over, letters dropping into a heap: 
 
 ## Other ways to deliver a code film
 
-A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free; its own page format, so the film is written for it from the start). MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
+A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free). Its author says it is over 30 times faster than Remotion; that was not tested here. Every frame is an SVG picture built by a Rust program, so an existing `film.html` or Remotion film has to be written again for it. It fits a new flat film that will be rendered many times: hundreds of versions, or an hour of data graphics. For one film, `render.mjs --parts` costs less trouble. It needs Rust, and on Windows also LLVM and its own ffmpeg build, so ask the maker before installing. MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
 
 ## Kinetic type that moves
 
