@@ -3,6 +3,7 @@
 ## Next
 
 - **Exact parts from real measurements** (guides/tools/exact-parts.md). Ask for a gearbox to scale, a bracket 80 mm wide or something to 3D print, and the route is now code-built parts (CadQuery, OpenSCAD, FreeCAD) checked in numbers. A product for a web page goes to model-viewer. Hunyuan3D is not for makers in the EU, the UK or South Korea, and the guides now say so. From ai-motion-studio (MIT).
+- **The model check understands CAD files.** `glb.mjs` called every CAD part full of holes, because CAD programs save each face as its own surface; it now joins them first, still finds a face that is really missing, and says when a part was saved in millimetres.
 
 ## 3.137.0
 

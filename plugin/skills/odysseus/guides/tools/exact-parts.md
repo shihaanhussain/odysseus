@@ -16,7 +16,7 @@ A model that "looks about right" is the usual failure here. An image-to-3D model
 
 For a film page that already runs in three.js, a simple part (tubes, plates, bores) needs none of them: `cutaway.mjs` and `guides/cutaway.md` draw it.
 
-**Install, only after the maker's yes.** `uv run --with cadquery part.py` runs CadQuery without changing the computer's own Python (about 135 MB the first time on Windows). OpenSCAD: openscad.org. FreeCAD: freecad.org.
+**Install, only after the maker's yes.** `uv run --with cadquery part.py` runs CadQuery without changing the computer's own Python (the first time it downloads several hundred MB and takes about 1.2 GB of disk; say so when you ask). OpenSCAD: openscad.org. FreeCAD: freecad.org.
 
 ## Method
 
@@ -46,7 +46,7 @@ For a film page that already runs in three.js, a simple part (tubes, plates, bor
 
 ## Pitfalls
 
-Millimetres read as metres (a 12 mm plate 12 m thick); parts that touch at an exact plane and flicker (leave a real gap or overlap them); curves exported too coarse for a close-up (lower the tolerance for the hero part only); a part shown working that would jam: turn it through one whole cycle before rendering.
+Millimetres read as metres (a 12 mm plate 12 m thick: CadQuery saves the numbers as they are, `glb.mjs check` names it, and `glb.mjs blender --height` brings it in at real size); parts that touch at an exact plane and flicker (leave a real gap or overlap them); curves exported too coarse for a close-up (lower the tolerance for the hero part only); a part shown working that would jam: turn it through one whole cycle before rendering (`a.intersect(b).Volume()` at twelve steps of one tooth must stay 0).
 
 ## A 3D model from a picture: read the licence first
 
@@ -56,6 +56,6 @@ Millimetres read as metres (a 12 mm plate 12 m thick); parts that touch at an ex
 | **TRELLIS** | MIT itself, but it installs a part (nvdiffrast) that is for research and evaluation only: read that before paid work |
 | **Hunyuan3D-2** | Its own licence. **It gives no rights at all in the European Union, the United Kingdom and South Korea**: do not use it for a maker there |
 
-Checked at each project's own page on 26 December 2026. CadQuery, OpenSCAD, FreeCAD and Manifold are described from their documentation and have not been run by Odysseus yet.
+Checked at each project's own page on 26 December 2026. CadQuery 2.8 was run here that day on Windows: the plate above came out at its exact volume, and a 24 and a 36 tooth gear (module 2, 20° teeth) turned through a whole tooth without cutting into each other, while the same pair set tooth on tooth was caught by the same check. OpenSCAD, FreeCAD and Manifold are described from their documentation and have not been run.
 
 Built from: [gmidave/ai-motion-studio](https://github.com/gmidave/ai-motion-studio) (MIT), which routes a whole studio of 38 open tools and named the exact-parts group and the Hunyuan3D limit; written fresh, no code copied.
