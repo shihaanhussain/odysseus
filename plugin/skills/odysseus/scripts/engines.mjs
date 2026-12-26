@@ -258,18 +258,24 @@ export function pickRender(m, bench, o = {}) {
     if (est.length) {
       measured = est;
       if (fit) { engine = fit.e; reason = `Measured on this machine (${bench.date}): ${LABEL[fit.e]} renders a ${seconds} s film at ${fps} fps in about ${fit.hours.toFixed(1)} h at 1920x1080, within the ${budget} h budget${est[0].e !== fit.e ? `; ${LABEL[est[0].e]} would take about ${est[0].hours.toFixed(1)} h` : ''}.` }
-      else { const f = est[est.length - 1]; engine = f.e; reason = `Measured on this machine (${bench.date}): even ${LABEL[f.e]} needs about ${f.hours.toFixed(1)} h for this film, over the ${budget} h budget: cut the length, the size or the samples, or render overnight.` }
+      else { const f = est[est.length - 1]; engine = f.e; reason = `Measured on this machine (${bench.date}): even ${LABEL[f.e]} needs about ${f.hours.toFixed(1)} h for this film, over the ${budget} h budget: render overnight, on another computer or on a rented card, or ask the maker what they would give up (guides/picture-first.md).` }
     }
   } else if (bench) reason += ` (The saved bench was made on ${bench.machine?.gpu || 'another machine'}, not this one: ignored.)`;
   const stylised = /toon|stylis|styliz|explainer|2d|low.?poly|cartoon|inked/i.test(o.look || '');
   const extra = stylised && engine !== 'three' && engine !== 'three-gpu' ? `For a ${o.look} look the hybrid route (models from Blender, animated and rendered in three.js) is enough and much faster; keep ${LABEL[engine]} for shots that need bounced light, soft shadows or glass.` : null;
   return { cls, engine, label: LABEL[engine], reason, extra, measured };
 }
-// the lines every brief and ways.mjs show
+// the make brief: which program draws it, without the card's name (guides/picture-first.md)
+export function routeLines(o = {}, m = machine(), bench = readBench()) {
+  const p = pickRender(m, bench, o);
+  return [`Draw it with: ${p.label.replace(/ \((no|on the) graphics card\)/i, '')}. This says which program draws the film, never how much detail it may have.`, ...(p.extra ? [p.extra] : []), 'Nothing is installed without the maker\'s yes: print the install line, wait.'];
+}
+// the lines engines.mjs pick and ways.mjs show
 export function suggestLines(o = {}, m = machine(), bench = readBench()) {
   const p = pickRender(m, bench, o), heavy = TOOLS.filter(t => t.needs !== 'any' && !(NEEDS[t.needs].ok(m)));
   return [`Suggested for this machine (${describe(m)}): ${p.label}. ${p.reason}`, ...(p.extra ? [p.extra] : []),
     heavy.length ? `Held back on this machine: ${heavy.map(t => `${t.name} (needs ${NEEDS[t.needs].says})`).join('; ')}.` : 'Every tool in the list fits this machine.',
+    'This picks the program that draws the film, not how good it may look: plan the full picture first (guides/picture-first.md).',
     'Tool per job: node scripts/engines.mjs route "<the job>". Nothing is installed without the maker\'s yes: print the install line, wait.'];
 }
 

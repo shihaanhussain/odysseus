@@ -38,6 +38,7 @@ import { sentBack, stepIn, sheet, report } from './oversee.mjs';
 import { reading } from './load.mjs';
 import * as RV from './reviews.mjs'; // the kept reviews, and what each approved stage rests on
 import { paidState } from './spend.mjs'; // what was paid for, what was thrown away
+import { gate as pictureFirst, LINES as PICTURE, STAGES as PICTURE_STAGES } from './picturefirst.mjs';
 import { briefLines as contractBrief } from './contract.mjs';
 import { rightsLine } from './rights.mjs'; // the project's one rights choice
 // the channel's standing rules (contract.json above the project), in every brief; a broken file refuses the brief: never guessed
@@ -62,6 +63,8 @@ async function studio(s, k, brief = false, role = k) {
     // the crew called only when the job needs it (roles.mjs): legal, licences, engines, cut-outs, proofreading, release
     if (s.stage && k !== 'run' && (!brief || (brief === true && role === k))) { await callCrew(s.folder,s.stage,brief ? 'brief' : 'gate'); castNow(s, k); }
     // colour, mix and master, in that order, each measured and locked before Athena is asked (the finish gate; never skipped for a short piece)
+    // detail given up for speed that the maker never agreed to (guides/picture-first.md)
+    if (!brief && PICTURE_STAGES.includes(k)) pictureFirst(s.folder);
     if (!brief && k === 'finish') finishing(s.folder,k);
     // Athena is asked at the gate and by every later stage; the finisher's own brief is never held up by her
     if (brief !== 'blind' && !(brief && role==='finish') && ['finish','package','deliver','publish'].includes(k)) { try { taste(s.folder,k); } catch (e) { takeBack(s.folder,k,e.message); throw e; } if (!brief && k === 'publish') released(s.folder,k); }
@@ -524,8 +527,9 @@ if (cmd === 'brief') {
     const q = s.brief['The idea in one sentence'] || p.title, f = spawnSync(process.execPath, [path.join(here, 'find.mjs'), ...q.split(/\s+/), '--limit', '30'], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(l => / \| /.test(l) && !/^(Direction|Video editing|Camera and shots|Lighting|Storytelling|Thumbnails)/.test(l.split(' | ')[2] || '')).slice(0, 6).map(l => '- ' + l.split(' | ').slice(0, 4).join(' | ')); // looks only: camera moves, light and editing styles are other stages' picks
     if (f.length) L.push('', `## Close matches in the library for "${q}" (slug | name | section | what it looks like)`, ...f, 'Pick from these or search further with find.mjs; the slug goes into project.mjs pick look.');
   }
-  if (['camera', 'look', 'make'].includes(k)) { // the render route this machine suits, and the tools it cannot run (guides/engines.md, "Pick by machine")
-    try { const E = await import('./engines.mjs'); L.push('', '## Suggested for this machine', ...E.suggestLines({ seconds: p.seconds, look: s.picks.look || s.picks.style || '' }).map(x => '- ' + x), `- A job that needs a special tool (a real place, acting it yourself, hand-drawn frames, glass, maths): ${S('engines.mjs')} route "<the job>".`); } catch (e) { L.push('', '(Machine suggestion not read: ' + e.message + ')'); } }
+  if (PICTURE_STAGES.includes(k)) L.push('', '## The picture first, the machine last (guides/picture-first.md)', ...PICTURE.map(x => '- ' + x), `- The gate refuses a cut for speed without the maker's yes: ${S('picturefirst.mjs')} check ${rel(s.folder)}`);
+  if (k === 'make') { // the render route, never the card: a model that hears a weak card plans a thinner picture (guides/picture-first.md)
+    try { const E = await import('./engines.mjs'); L.push('', '## The render route', ...E.routeLines({ seconds: p.seconds, look: s.picks.look || s.picks.style || '' }).map(x => '- ' + x), `- A job that needs a special tool (a real place, acting it yourself, hand-drawn frames, glass, maths): ${S('engines.mjs')} route "<the job>".`); } catch (e) { L.push('', '(Render route not read: ' + e.message + ')'); } }
   { // the open-source survey: the first free tool for each everyday job of this stage on this machine, with its licence, the date it was read and the
     // install line (engines.mjs STAGE_JOBS). Free first is the producer's rule; nothing is installed without the maker's yes.
     try { const E = await import('./engines.mjs'), T = E.stageLines(k); if (T.length) L.push('', '## Free tools for this stage (guides/engines.md, "The open-source survey")', ...T.map(x => '- ' + x), `- Any other job: ${S('engines.mjs')} route "<the job in words>" names the tool, its licence and its install line.`); } catch (e) { L.push('', '(Free tools not read: ' + e.message + ')'); } }

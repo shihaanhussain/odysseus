@@ -71,9 +71,11 @@ For a **golden frame**, run `node scripts/render.mjs film.html shot.png --still 
 
 ## Pick by machine and the timing test
 
+**This picks the program, never the level of detail.** Plan the full picture first, then read the machine (`guides/picture-first.md`).
+
 `node scripts/engines.mjs pick [--seconds 60 --fps 24 --budget 8 --look toon]` reads the graphics card and its memory (`local.mjs check` reads the same), the CPU and RAM, and suggests a render route with the reason: a strong card (NVIDIA, 12 GB or more) gets Cycles for finals; a mid card (6 GB or more, other discrete cards, Apple silicon) gets Eevee; a weak machine or none gets three.js (the hybrid route). A stylised look points to the hybrid route on any machine. It also says which heavy tools this machine cannot run (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB of video memory).
 
-`node scripts/engines.mjs bench [--seconds 60 --fps 24 --frames 3 --size 960x540]` renders the same small scene (ground, twelve objects, a sun with shadows, a moving camera) a few frames in Blender Cycles, Blender Eevee, three.js in software (how `render.mjs` renders by default) and three.js on the graphics card (`FILM_GPU=1`). It prints seconds a frame and the projected time for the film, skips any engine that is not installed and says so (never a made-up number), throws the frames away and saves the timings to `bench.json` in the brain folder. Measured numbers override the guess: `pick` then suggests the best-looking engine whose projected time fits the budget. The camera, look and make briefs show the suggestion.
+`node scripts/engines.mjs bench [--seconds 60 --fps 24 --frames 3 --size 960x540]` renders the same small scene (ground, twelve objects, a sun with shadows, a moving camera) a few frames in Blender Cycles, Blender Eevee, three.js in software (how `render.mjs` renders by default) and three.js on the graphics card (`FILM_GPU=1`). It prints seconds a frame and the projected time for the film, skips any engine that is not installed and says so (never a made-up number), throws the frames away and saves the timings to `bench.json` in the brain folder. Measured numbers override the guess: `pick` then suggests the best-looking engine whose projected time fits the budget. The make brief shows the route without naming the card; the design briefs do not show the machine at all.
 
 **Never install for the maker.** Every tool's install line is printed (`engines.mjs route` and `engines.mjs tools`); install only after their yes, from the official link.
 

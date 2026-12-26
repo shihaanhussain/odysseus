@@ -47,9 +47,9 @@ jobs:
           - {os: macos-15, node: 22}
           - {os: windows-latest, node: 22}
     runs-on: ${{ matrix.os }}
-    # Linux runs the whole harness twice (normal, then offline as root); with
-    # the lipsync cases that takes about 28 minutes, so 30 was too tight.
-    timeout-minutes: 50
+    # Linux runs the whole harness twice (normal, then offline as root). In 3.137.0
+    # one run alone passed 50 minutes on every system, so 50 was too tight.
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
         with:

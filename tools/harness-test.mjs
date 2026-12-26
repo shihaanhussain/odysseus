@@ -4585,6 +4585,12 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   const bd = path.join(sd, 'board.txt'); fs.writeFileSync(bd, ['wide', 'medium', 'close', 'wide'].map((z, i) => `Line ${i + 1}.\nSEE: a man at a table\nSHOT: ${z}, eye level, slow push in, 35mm\n`).join('\n'));
   refuse('camera --check: the same move three shots running is named', /same move \(push\) three shots running/, S('camera.mjs'), '--check', bd);
 }
+{ // picturefirst: detail is never cut for speed without the maker's yes; guides/picture-first.md
+  const PF = S('picturefirst.mjs'), plan = (n, t) => { const f = path.join(root, n); fs.writeFileSync(f, t); return f };
+  run('picturefirst: self-test', /picturefirst self-test: \d+ passed/, PF, 'test');
+  judge('picturefirst: a cut list before any timing is refused', r => r.q.status === 2 && /never said so \(1\)/.test(r.t), [PF, 'check', plan('thin plan.md', 'A bee in a flower.\nIf it is too slow, reduce sub-frames, then background bee hair.\n')]);
+  run('picturefirst: a trade the maker agreed to passes', /Picture first: no detail given up/, PF, 'check', plan('agreed plan.md', 'A bee in a flower.\nDetail traded: background hair (maker: "fine, lose the far hair")\n'));
+}
 { // motionkit: directions, joins, lights and measured movement; guides/motion-design.md
   const MK = S('motionkit.mjs'), board = (n, t) => { const f = path.join(root, n); fs.writeFileSync(f, t); return f };
   run('motionkit: self-test, films measured too', /motionkit self-test: \d+ passed/, MK, 'test');

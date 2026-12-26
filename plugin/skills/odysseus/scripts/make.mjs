@@ -165,11 +165,13 @@ Make a ${Math.round(t)}-second ${shape} film as one self-contained HTML file, dr
 **Scenes, in order:**
 ${rows.join('\n')}
 
-${bpm ? `**Music: ${bpm} BPM.** One beat is ${(beat * 1000).toFixed(0)} ms; every scene above is a whole number of bars. Big changes land on a downbeat, the biggest on the drop at [YOU: second of the drop]. Small movements follow the beats in between.\n\n` : ''}**Text and numbers** are typed exactly as written above, never invented. Keep them inside the safe area of a ${shape} frame.
+${bpm ? `**Music: ${bpm} BPM.** One beat is ${(beat * 1000).toFixed(0)} ms; every scene above is a whole number of bars. Big changes land on a downbeat, the biggest on the drop at [YOU: second of the drop]. Small movements follow the beats in between.\n\n` : ''}**Full quality.** This is a video file, not a live page: each frame is drawn once and may take seconds or minutes, and the frame rate is only for playback. Do not guess at the computer, do not save time, and do not write a list of things to cut if it is slow. Give the picture everything the idea can use: smooth edges and motion blur from many drawings a frame, real shadows, rich materials, fine detail near the camera. If a shot is worth a long render, say how long you expect and what a faster one would lose; the maker decides.
+
+**Text and numbers** are typed exactly as written above, never invented. Keep them inside the safe area of a ${shape} frame.
 
 **Avoid** the marks of a generic AI film: soft gradient blobs, glassy cards for no reason, emoji, random particles that mean nothing, a logo spinning in space, everything fading in at once, text that is hard to read.
 
-**When done,** say in a short list which choices you made (timing, typefaces, colours, the idea per scene), and render a strip of one frame every 2 seconds so the whole film can be checked at a glance.
+**When done,** say in a short list which choices you made (timing, typefaces, colours, the idea per scene), give the heaviest moment in numbers (drawings averaged per frame, shapes or triangles, shadow size), and render a strip of one frame every 2 seconds so the whole film can be checked at a glance.
 `;
   if (o.out && o.out !== true) { fs.writeFileSync(o.out, md); console.log(`Wrote ${o.out}: ${shots.length} scenes, ${Math.round(t)} s.`); } else console.log(md);
   process.exit(0);
