@@ -67,6 +67,8 @@ Free unless a row says so; none is tried here yet. Install one only when the fil
 
 ## Local image-to-3D props
 
+**Licence first.** Hunyuan3D-2, which the ComfyUI route can call, gives no rights in the European Union, the United Kingdom and South Korea. Ask where the maker is; there, use TripoSR or InstantMesh (`guides/tools/exact-parts.md`).
+
 A prop or set piece from a picture or a line of text, made on the maker's own graphics card (props only: explainer casts stay 2D drawings).
 
 - **Make it:** a ComfyUI 3D template (`node scripts/local.mjs run --template to3d --image prop.png`) saves the .glb it makes with the other outputs. A multi-view template gives the back of the prop too.

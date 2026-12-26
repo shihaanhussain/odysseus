@@ -187,7 +187,7 @@ For a film about how something moves, or a real product shown exactly. The physi
 | Project | Licence | Use it when |
 |---|---|---|
 | earthtojake/text-to-cad | MIT | An exact product or part from a description |
-| gAmUssA/cadquery-skills | MIT | The same, written as CadQuery code |
+| gAmUssA/cadquery-skills | MIT | The same, written as CadQuery code (`guides/tools/exact-parts.md`) |
 | google-deepmind/mujoco | Apache-2.0 | Accurate joints and contact, such as a walking robot |
 | google-deepmind/mujoco_menagerie | Other | Ready robot models; each has its own licence |
 | Genesis-Embodied-AI/genesis-world | Apache-2.0 | Robots, liquids and soft things simulated together |

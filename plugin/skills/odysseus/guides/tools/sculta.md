@@ -21,7 +21,7 @@ Trusting the clean lint for an assembly (see 3); cutters the same height as the 
 
 `exploded-view`, `exploded-isometric-assembly`, `patent-drawing`, `real-engineering`.
 
-Same job, other ways: `guides/tools/blender.md` (modelled by hand or with the add-on's boolean and kit tools).
+Same job, other ways: `guides/tools/exact-parts.md` (CadQuery and OpenSCAD, from a list of sizes), `guides/tools/blender.md` (modelled by hand or with the add-on's boolean and kit tools).
 
 ## What Odysseus took from it (2026-12-10)
 
