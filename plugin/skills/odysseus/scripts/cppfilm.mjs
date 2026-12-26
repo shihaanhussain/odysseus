@@ -43,17 +43,18 @@ export function sizeFor(s = '1024x576') {
 // Windows also owns the name "access", which four looks use for their own code: theirs gets another name.
 const WINFIX = '#include <io.h>\n#include <fcntl.h>\n#include <cstdio>\nstatic const int raw_output = _setmode(_fileno(stdout), _O_BINARY);\n#define access look_access\n';
 
-export function compiler() {
+export function compilers() {
   const works = c => { const r = spawnSync(c, ['--version'], { encoding: 'utf8', windowsHide: true }); return r.status === 0 ? r.stdout.split('\n')[0] : '' };
   const list = [process.env.ODYSSEUS_CXX, 'clang++'];
   if (WIN) {
     const root = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Packages');
     if (fs.existsSync(root)) for (const d of fs.readdirSync(root).filter(x => /LLVM-MinGW/i.test(x))) for (const e of fs.readdirSync(path.join(root, d))) list.push(path.join(root, d, e, 'bin', 'clang++.exe'));
   }
-  list.push('g++');
-  for (const c of list.filter(Boolean)) { if (path.isAbsolute(c) && !fs.existsSync(c)) continue; const v = works(c); if (v) return { cmd: c, version: v } }
-  return null;
+  list.push('g++'); const found = [];
+  for (const c of list.filter(Boolean)) { if (path.isAbsolute(c) && !fs.existsSync(c)) continue; const v = works(c); if (v) found.push({ cmd: c, version: v }) }
+  return found;
 }
+export const compiler = () => compilers()[0] || null;
 const NOCC = 'No C++ compiler found. ' + (WIN ? 'With the maker\'s yes: winget install MartinStorsjo.LLVM-MinGW.UCRT (free), then run this again.' : process.platform === 'darwin' ? 'With the maker\'s yes: xcode-select --install (free, from Apple), then run this again.' : 'With the maker\'s yes, install clang from your system\'s own package list, then run this again.');
 
 function project(dir) {
@@ -67,11 +68,11 @@ export function buildArgs(p, cmd, out) {
   return [...a, ...p.cpp, '-o', out];
 }
 function build(p) {
-  const cc = compiler(); if (!cc) fail(NOCC);
+  const all = compilers(); if (!all.length) fail(NOCC);
   const cwd = path.join(p.root, p.dir), exe = path.join(p.root, WIN ? 'render.exe' : 'render');
   const src = fs.readdirSync(cwd).filter(f => /\.(cpp|hpp|h|inc)$/.test(f)).map(f => fs.statSync(path.join(cwd, f)).mtimeMs);
   if (fs.existsSync(exe) && fs.statSync(exe).mtimeMs > Math.max(...src)) return exe;
-  const r = spawnSync(cc.cmd, buildArgs(p, cc.cmd, exe), { cwd, encoding: 'utf8', windowsHide: true });
+  let r; for (const cc of all) { r = spawnSync(cc.cmd, buildArgs(p, cc.cmd, exe), { cwd, encoding: 'utf8', windowsHide: true }); if (r.status === 0) break } // a compiler older than the library beside it refuses everything (clang next to a newer Visual Studio): the next one may not
   if (r.status !== 0) { fs.rmSync(exe, { force: true }); const l = (r.stderr || '').split('\n').filter(x => /error/.test(x)).slice(0, 4).join('\n'); fail(`the C++ did not compile:\n${l || (r.stderr || String(r.error || '')).slice(0, 400)}`) }
   return exe;
 }
