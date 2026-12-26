@@ -133,7 +133,7 @@ function settle(root, e, load = open) {
     // His words are gone. The lines that stood before and after them say where they were.
     const [prev, next] = e.beside || [], after = i => (words[i - 1]?.raw ?? null) === prev, before = i => (words[i + 1]?.raw ?? null) === next;
     const all = words.map((_, i) => i), i = !e.beside ? -1 : all.find(i => after(i) && before(i)) ?? all.find(i => prev && after(i)) ?? all.find(i => next && before(i)) ?? -1;
-    const w = words[i] || words.find(w => w.line === old) || words.toSorted((a, b) => Math.abs(a.line - old) - Math.abs(b.line - old))[0];
+    const w = words[i] || words.find(w => w.line === old) || [...words].sort((a, b) => Math.abs(a.line - old) - Math.abs(b.line - old))[0];
     return w ? { on: 'line:' + w.line, now: w.raw } : { on: e.on, now: '' };
   }
   return { on: e.on, now: locate(root, e.on, load)[0]?.raw ?? '' };

@@ -6,6 +6,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)); // import.meta.dirname needs Node 20.11, and Node 18 is promised
 
 import { checkCoverage, agentFolder, checkOriginal, rows, handoff, finishing, callCrew } from './crewcall.mjs';
 
@@ -26,7 +28,7 @@ console.log('Athena reviewed picture and audio on 1 copies. Owner approval is se
 `);
 process.env.ODYSSEUS_ATHENA = stub;
 const run = (script, args, status = 0, env = {}) => {
-  const r = spawnSync(process.execPath, [path.join(import.meta.dirname, script + '.mjs'), ...args], { cwd: temp, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(process.execPath, [path.join(HERE, script + '.mjs'), ...args], { cwd: temp, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 });
   assert.equal(r.status, status, script + ' ' + args.join(' ') + '\n' + (r.stdout + r.stderr).slice(-1500));
   return r.stdout + r.stderr;
 };
@@ -67,7 +69,7 @@ const master = (dir, picture = SCENE, seconds = 11, name = 'cut') => { const cut
 if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only') && !process.argv.includes('--cast-only')) {
   const t = make('Called crew'), T = f => path.join(t, f), put = (f, text) => { fs.mkdirSync(path.dirname(T(f)), { recursive: true }); fs.writeFileSync(T(f), text); };
   const pj0 = json(T('project.json')), set = change => fs.writeFileSync(T('project.json'), JSON.stringify({ ...json(T('project.json')), ...change }));
-  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
+  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(HERE, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
   const gate = k => ask('gate', k, t), log = () => fs.readFileSync(T('studio/run.log'), 'utf8'), last = who => log().trim().split('\n').filter(l => l.split(' ')[1] === who).at(-1) || '';
   const locked = f => sealed(T('studio/' + f + '.json')), ok = k => console.log('PASS + FAULT ' + k);
   const RIGHTS = (assets = '', people = '') => '# Rights\n\n| Asset | Kind | Source | Licence | Proof | Credit |\n|---|---|---|---|---|---|\n| voice.wav | voice | my own recording | my own | - | - |\n' + assets
@@ -251,7 +253,7 @@ if (process.argv.includes('--roles-only')) process.exit(0);
 // made-up project of its own kind. --cast-only runs just this.
 if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only') && !process.argv.includes('--roles-only')) {
   const { TABLE, REVIEWERS, checkTable, castOf, uncalled } = await import('./roles.mjs');
-  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
+  const ask = (...args) => { const r = spawnSync(process.execPath, [path.join(HERE, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status, text: r.stdout + r.stderr }; };
   const ok = k => console.log('PASS + FAULT ' + k), good = 'HEAR: The lamp in the tower went dark at midnight.\nSHOT: the tower, wide\nHEAR: Nobody ever lit it again.\n';
   const job = (title, format) => { const d = make(title), at = f => path.join(d, f); if (format) ask('cast', d, '--format', format);
     return { d, at, put: (f, text) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), text); }, dir: f => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); return at(f); }, gate: k => ask('gate', k, d),
@@ -286,7 +288,7 @@ if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only
   { const f = s1.at('studio/cast.json'), was = read0(f); fs.writeFileSync(f, was.replace('"online": true', '"online": false')); refused(ask('go', s1.d), /Agamemnon output changed outside the workflow/); fs.writeFileSync(f, was); }
 
   // the same faults in a copy of the skill, on the normal road: a role dropped from the table, a role no gate calls, a check nobody calls
-  { const copy = path.join(temp, 'broken table'), at = f => path.join(copy, 'scripts', f), skill = path.join(import.meta.dirname, '..'); for (const f of ['scripts', 'guides']) fs.cpSync(path.join(skill, f), path.join(copy, f), { recursive: true }); for (const f of fs.readdirSync(skill).filter(f => f.endsWith('.json') || f === 'VERSION')) fs.copyFileSync(path.join(skill, f), path.join(copy, f));
+  { const copy = path.join(temp, 'broken table'), at = f => path.join(copy, 'scripts', f), skill = path.join(HERE, '..'); for (const f of ['scripts', 'guides']) fs.cpSync(path.join(skill, f), path.join(copy, f), { recursive: true }); for (const f of fs.readdirSync(skill).filter(f => f.endsWith('.json') || f === 'VERSION')) fs.copyFileSync(path.join(skill, f), path.join(copy, f));
     const src = read0(at('roles.mjs')), go = (...a) => { const x = spawnSync(process.execPath, [at('agents.mjs'), ...a], { cwd: temp, encoding: 'utf8', maxBuffer: 2 ** 26 }); return { code: x.status, text: x.stdout + x.stderr }; };
     const change = (a, b) => { assert.ok(src.includes(a), a); fs.writeFileSync(at('roles.mjs'), src.replace(a, b)); };
     change("NET = ' measure zeuxis dike'", "NET = ' measure dike'"); refused(go('go', s1.d), /YouTube Short \(short\) has lost Zeuxis, and it cannot do without: it goes on the internet[\s\S]*Nothing was cast/);
@@ -363,7 +365,7 @@ if (!process.argv.includes('--rows-only') && !process.argv.includes('--crew-only
     thumb('Pale|words', 'question', white, '--accent', '#1b1b1b'); refused(j.gate('package'), /Zeuxis: .*hardly stands out from the picture behind it/);
     j.put('title.txt', 'The lamp ' + 'that nobody ever lit again '.repeat(5)); refused(j.gate('package'), /Dike: title\.txt: YouTube Shorts: title is \d+ characters; the limit is 100/); j.put('title.txt', 'Who put out the lamp?\n');
     thumb('Who|*DID IT?*', 'yellow-box', dark); r = j.gate('package'); assert.match(r.text, /Zeuxis: 1 thumbnail read at phone size: out\/thumb\/vertical\.jpg \(words \d+(\.\d)? px high, contrast \d+(\.\d)? to 1/, r.text.slice(-600)); assert.match(r.text, /Dike: there is a title \(title\.txt\)/); assert.ok(j.locked('thumbs').thumbs[0].contrast >= 3 && j.locked('platform').site === 'shorts');
-    fs.copyFileSync(dark, j.at('out/cover.png')); { const reads = spawnSync(process.execPath, [path.join(import.meta.dirname, 'ocr.mjs'), j.at('out/cover.png'), '--project', j.at('.')], { encoding: 'utf8' }).status === 0, q = j.gate('package'); // a computer with the reading model judges it (no words: nothing to misread); one without must refuse
+    fs.copyFileSync(dark, j.at('out/cover.png')); { const reads = spawnSync(process.execPath, [path.join(HERE, 'ocr.mjs'), j.at('out/cover.png'), '--project', j.at('.')], { encoding: 'utf8' }).status === 0, q = j.gate('package'); // a computer with the reading model judges it (no words: nothing to misread); one without must refuse
       if (reads) assert.match(q.text, /Zeuxis: 2 thumbnails read at phone size: [^\n]*out\/cover\.png/, q.text.slice(-900)); else refused(q, /Zeuxis: out\/cover\.png was not made by thumb\.mjs|Zeuxis: out\/cover\.png cannot be read/); } fs.rmSync(j.at('out/cover.png'));
     // and the release: Themis names the thumbnail that is gone, or too small, and the version that was never checked
     const film = j.at('out/shorts.mp4'), fine = (f, ...vf) => ff('-f', 'lavfi', '-i', 'testsrc2=size=270x480:rate=30', '-t', '3', ...vf, '-pix_fmt', 'yuv420p', f); fine(film); const release = () => { const lines = [], was = console.log; console.log = (...x) => lines.push(x.join(' ')); return callCrew(j.d, { k: 'publish', state: 'todo' }, 'gate', { rows: () => [] }).then(() => lines.join('\n'), e => e.message).finally(() => { console.log = was; }); };
@@ -385,7 +387,7 @@ if (process.argv.includes('--cast-only')) process.exit(0);
   // whole of agents.mjs gate finish) is run where the order of the agents and the run log are what is proven
   const crew = (dir = t) => { const lines = [], log = console.log; console.log = (...x) => lines.push(x.join(' '));
     try { finishing(dir, 'finish'); } catch (e) { lines.push(e.message); } finally { console.log = log; } return lines.join('\n') + '\n'; };
-  const gate = (dir = t) => { const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'agents.mjs'), 'gate', 'finish', dir], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.stdout + r.stderr; };
+  const gate = (dir = t) => { const r = spawnSync(process.execPath, [path.join(HERE, 'agents.mjs'), 'gate', 'finish', dir], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.stdout + r.stderr; };
   const lockOf = (k, dir = t) => path.join(dir, 'studio', k + '.json');
   set({});
   stems(t);
@@ -777,9 +779,9 @@ console.log('Bench evidence', d);
 // and with the live hand-off call taken out of agents.mjs, coverage goes red
 const standalone = path.join(temp, 'skill alone', 'odysseus', 'scripts');
 fs.mkdirSync(standalone, { recursive: true });
-fs.copyFileSync(path.join(import.meta.dirname, '../VERSION'), path.join(standalone, '../VERSION'));
-for (const name of fs.readdirSync(import.meta.dirname)) {
-  if (/\.(mjs|js|json)$/.test(name)) fs.copyFileSync(path.join(import.meta.dirname, name), path.join(standalone, name));
+fs.copyFileSync(path.join(HERE, '../VERSION'), path.join(standalone, '../VERSION'));
+for (const name of fs.readdirSync(HERE)) {
+  if (/\.(mjs|js|json)$/.test(name)) fs.copyFileSync(path.join(HERE, name), path.join(standalone, name));
 }
 const alone = cmd => spawnSync(process.execPath, [path.join(standalone, 'agents.mjs'), cmd], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const isolated = alone('coverage');
@@ -808,8 +810,8 @@ for (const [source, code] of [['// empty', 2], ['process.exitCode=1', 1]]) {
   const install = (root, ...at) => {
     const scripts = path.join(temp, root, ...at, 'skills', 'odysseus', 'scripts');
     fs.mkdirSync(scripts, { recursive: true });
-    for (const name of fs.readdirSync(import.meta.dirname)) if (/\.(mjs|js|json)$/.test(name)) fs.copyFileSync(path.join(import.meta.dirname, name), path.join(scripts, name));
-    fs.copyFileSync(path.join(import.meta.dirname, '../VERSION'), path.join(scripts, '../VERSION'));
+    for (const name of fs.readdirSync(HERE)) if (/\.(mjs|js|json)$/.test(name)) fs.copyFileSync(path.join(HERE, name), path.join(scripts, name));
+    fs.copyFileSync(path.join(HERE, '../VERSION'), path.join(scripts, '../VERSION'));
     return (args, status = 0) => {
       const r = spawnSync(process.execPath, [path.join(scripts, 'agents.mjs'), ...args], { cwd: temp, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
       assert.equal(r.status, status, root + ': agents ' + args.join(' ') + '\n' + (r.stdout + r.stderr).slice(-1500));
