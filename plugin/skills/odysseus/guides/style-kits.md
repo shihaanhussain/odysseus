@@ -5,7 +5,7 @@ Creators share and sell small kits for one look each. This page keeps what they 
 The Ricks Clips continuous-flight look has its own page: `guides/flight.md`.
 
 <!-- contents -->
-**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Second-person diorama chain story ("If you…") · Picture-book science Short (living stills and matched pairs) · Clipping someone else's stream · Faceless stick-figure reels · Pixel stick theater, live whiteboard and minimal line art (code-drawn stick figures) · Hand-inked caricature story (five pictures per clip) · Vox-like map explainer (five looks) · Journal story Shorts (The Bringer Journal)
+**Contents:** Flat-ink 2D world, 3D camera (pinned keyframes for AI video) · Pixel science explainer (the Science in 8-bit look) · Zack D. Films look: the measured numbers · Blocky game-world story Shorts (Minecraft-like) · Night toy-world explainer (three.js) · Block diorama story reel (built in Blender) · Second-person diorama chain story ("If you…") · Picture-book science Short (living stills and matched pairs) · Clipping someone else's stream · Faceless stick-figure reels · Ready actions for stick figures (code, free) · Pixel stick theater, live whiteboard and minimal line art (code-drawn stick figures) · Hand-inked caricature story (five pictures per clip) · Vox-like map explainer (five looks) · Journal story Shorts (The Bringer Journal)
 <!-- /contents -->
 
 ## Flat-ink 2D world, 3D camera (pinned keyframes for AI video)
@@ -149,6 +149,20 @@ Nearest library styles: `stick-figure`, `isolated-in-a-crowd`. Plan line: a blin
 - **Text cards.** One big key phrase every 8 to 10 s in voiced videos, 0.6 to 1.4 s, only in pauses.
 - **Effects.** 4 to 8 per video, at most one impact and four pops, never on the first word of a line.
 - **On video models.** The figure card says: hollow round head, no face, no clothes, uniform medium lines, exactly two arms and two legs, each limb only in its current pose, figure one colour, accents only on props. Paste it word for word into every clip. For the light version: flat pure white, no texture, gradient or depth. From stickman-video-director (MIT).
+
+## Ready actions for stick figures (code, free)
+
+`stickfilm.mjs` plays 164 ready actions (walk, crawl, climb, sit, type, hammer, bow, high five, slump, celebrate) on one or more figures and writes a film page. The actions and the way a pose becomes a body come from vallahrich/stickman-mcp (MIT), its author-made ones only: the ones taken from motion capture have terms of their own and are left out.
+
+1. `node scripts/stickfilm.mjs find "carries something heavy"` names the actions that fit; `show <action> --out <folder>` films one so you can look before using it.
+2. Write `plan.json`: the cast (id, place, colour, facing) and the beats (who, do, at). `to` sends a travelling action somewhere, `seconds` stretches one, `holds` puts a simple object in a hand. The header of the script shows a whole plan.
+3. `check plan.json` measures every frame: an action cut short by the next, one played too fast or slow, a joint that jumps, a foot that slides.
+4. `make plan.json --out <folder>`, then `render.mjs`. Set the beats' times from the voice's word times (`wordtimes.mjs`), so the action lands on its word.
+
+- **One action a line, on its verb.** A figure that nods through three lines is a still picture. Pick the action the sentence names, not the mood round it.
+- **Joins are made for you** (6 to 36 frames, longer when the body has further to go). Start the next action when the last one ends, not on top of it. A figure that gets up first has to lie down.
+- **Actions with an object** (a ladder, a desk, a door) act round something that is not drawn: `film.under` and `film.over` draw your set, and `film.joints(id, t)` says where the hands are.
+- **The look is yours.** The page draws a plain figure. For the pixel, whiteboard and minimal looks below, keep the actions and draw the lines the way that section says.
 
 ## Pixel stick theater, live whiteboard and minimal line art (code-drawn stick figures)
 

@@ -11,11 +11,15 @@
 //   node scripts/glb.mjs check prop.glb [--height 0.9] [--width 0.5] [--depth 0.5] [--tris 100000] [--floor no]
 //        would it pass on a set: parts hanging in the air (touching nothing), pieces lost far away, not standing on its floor, too heavy, and its real size within 10 % of the prop card. Exit 2 with what and where (--floor no: a rider, a lamp), so a prop made in code or by
 //        an agent is measured, not only looked at. Idea from gaoypeng/3dcodebench (Apache-2.0), written fresh.
+//   node scripts/glb.mjs pack prop.glb [--out prop.small.glb] [--gltfpack <path>]
+//        a smaller copy for a web page or a phone game, made by gltfpack (zeux/meshoptimizer, MIT; not bundled, ask before downloading it).
+//        The original is never changed. Exit 2, and no copy left, when a part or material name went missing, triangles changed, or it saved too little.
 //   node scripts/glb.mjs test
 // --height is the prop's real height in metres, from its prop card. glTF is Y-up, 1 unit = 1 metre.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +48,8 @@ export function readGlb(file) {
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], roots = (json.scenes?.[json.scene ?? 0]?.nodes) || nodes.map((_, i) => i).filter(i => !nodes.some(n => (n.children || []).includes(i)));
   roots.forEach(i => visit(i, I)); if (!uses.length) (json.meshes || []).forEach((_, i) => uses.push([i, I]));
   const meshes = json.meshes || [], mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; let tris = 0, open = 0, vol = 0; const pts = [];
-  for (const [mi, W] of uses) for (const p of meshes[mi]?.primitives || []) {
+  // a CAD program saves every face of a part as its own surface: a surface with open edges is closed when the others of its mesh finish it
+  for (const [mi, W] of uses) { const whole = new Map(); let alone = 0; for (const p of meshes[mi]?.primitives || []) {
     if ((p.mode ?? 4) !== 4) continue; const pa = json.accessors[p.attributes.POSITION];
     if (pa.bufferView === undefined) throw Error(`${path.basename(file)} stores its shapes compressed: export it again as a plain GLB`);
     const pos = read(p.attributes.POSITION), at = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
@@ -54,8 +59,8 @@ export function readGlb(file) {
     const wp = k => { const [x, y, z] = at(k); return [0, 1, 2].map(d => W[d] * x + W[4 + d] * y + W[8 + d] * z + W[12 + d]) }; for (let k = 0; k < pa.count; k++) pts.push(wp(k)); // volume inside the surface: the sum of the little pyramids from the origin to each triangle
     for (let i = 0; i + 2 < idx.length; i += 3) { const [a, b, c] = [wp(idx[i]), wp(idx[i + 1]), wp(idx[i + 2])]; vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 }
     for (let i = 0; i + 2 < idx.length; i += 3) { tris++; const c = [key(idx[i]), key(idx[i + 1]), key(idx[i + 2])]; for (const [x, y] of [[c[0], c[1]], [c[1], c[2]], [c[2], c[0]]]) { const e = x < y ? x + '|' + y : y + '|' + x; edges.set(e, (edges.get(e) || 0) + 1) } }
-    for (const n of edges.values()) if (n !== 2) open++;
-  }
+    for (const [e, n] of edges) { if (n !== 2) alone++; whole.set(e, (whole.get(e) || 0) + n) }
+  } open += Math.min(alone, [...whole.values()].filter(n => n % 2).length) }
   // how round it is, from where its corners sit (this works on a surface with holes too): seen from above, how far the farthest corner is
   // from the upright axis against half the width (a round post 1, a square one 1.41); and how evenly far every corner is from the middle (a ball)
   const c = mn.map((v, k) => (v + mx[k]) / 2), dist = pts.map(q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2])), mean = dist.reduce((a, b) => a + b, 0) / (dist.length || 1);
@@ -130,8 +135,25 @@ export function check(g, o = {}) {
   const lost = I.filter(p => p !== big && I.length > 2 && I.filter(q => q !== p).every(q => apart(p, q) > 1.5 * Math.max(...q.max.map((v, d) => v - q.min[d]), 0.05))); for (const p of lost.slice(0, 4)) bad.push(`a piece of ${p.tris} triangles lies far away from the rest, ${at(p)}: delete it, or join it on`);
   const air = left.filter(p => !lost.includes(p)); if (air.length) { const d = Math.min(...air.flatMap(p => [...held].map(h => apart(p, h)))); bad.push(`${air.length} of ${I.length} pieces ${air.length > 1 ? 'hang' : 'hangs'} in the air (${air.slice(0, 3).map(at).join('; ')}): the nearest gap is ${mm(d)}m. Pieces must touch, or go slightly into each other`) }
   if (o.floor !== 'no' && Math.abs(low) > Math.max(0.002, g.size[1] * 0.02)) bad.push(`not on the floor: its lowest point is at ${mm(low)}m, so it floats or sinks where it is put`);
-  for (const [k, d, up, down] of [['height', 1, 'taller', 'shorter'], ['width', 0, 'wider', 'narrower'], ['depth', 2, 'deeper', 'shallower']]) if (o[k] !== undefined) { const want = Number(o[k]); if (!(want > 0)) throw Error(`--${k} is its real size in metres`); if (Math.abs(g.size[d] - want) / want > 0.1) bad.push(`${g.size[d] > want ? up : down} than its card: ${mm(g.size[d])}m, the real one is ${want} m`) }
+  for (const [k, d, up, down] of [['height', 1, 'taller', 'shorter'], ['width', 0, 'wider', 'narrower'], ['depth', 2, 'deeper', 'shallower']]) if (o[k] !== undefined) { const want = Number(o[k]); if (!(want > 0)) throw Error(`--${k} is its real size in metres`); if (Math.abs(g.size[d] - want) / want > 0.1) bad.push(`${g.size[d] > want ? up : down} than its card: ${mm(g.size[d])}m, the real one is ${want} m${Math.abs(g.size[d] / 1000 - want) / want <= 0.1 ? '. It was saved in millimetres (CAD programs do that) and glTF is read in metres: bring it in at a thousandth of the size (glb.mjs blender --height writes that)' : ''}`) }
   const most = Number(o.tris || 100000); if (g.tris > most) bad.push(`${g.tris} triangles, ${most} at most: decimate it (guides/game.md, "Budgets")`); if (Math.min(...g.size) < size * 0.002) notes.push('it is flat: fine for a poster or a leaf, not for a thing seen from the side'); if (g.open) notes.push(`${g.open} open edges: holes, fine when nobody sees inside`); return { bad, notes, parts: I.length };
+}
+// what a page looks things up by: the names of parts, materials and clips, and how many triangles there are
+const jsonOf = f => { const b = fs.readFileSync(f); if (b.length < 20 || b.toString('latin1', 0, 4) !== 'glTF') throw Error(`${path.basename(f)} is not a GLB (binary glTF) file`); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) };
+const namesOf = j => ({ part: (j.nodes || []).map(n => n.name), material: (j.materials || []).map(m => m.name), clip: (j.animations || []).map(a => a.name) });
+const trisOf = j => { const seen = m => (j.meshes[m].primitives || []).reduce((s, p) => s + ((p.mode ?? 4) === 4 ? j.accessors[p.indices ?? p.attributes.POSITION].count / 3 : 0), 0); return (j.nodes || []).reduce((s, n) => s + (n.mesh === undefined ? 0 : seen(n.mesh)), 0) };
+export function pack(file, o = {}, run = (exe, args) => spawnSync(exe, args, { encoding: 'utf8', timeout: 300000 })) {
+  const out = path.resolve(o.out || file.replace(/\.glb$/i, '') + '.small.glb'), exe = o.gltfpack || process.env.ODYSSEUS_GLTFPACK || 'gltfpack', A = jsonOf(file);
+  if (path.resolve(file).toLowerCase() === out.toLowerCase()) throw Error('--out is the original itself: the original is never replaced, give the copy another name');
+  if (fs.existsSync(out)) throw Error(`${path.basename(out)} is already there; nothing was changed. Move it or give another --out`);
+  const r = run(exe, ['-i', path.resolve(file), '-o', out, '-c', '-kn', '-km']);
+  if (r.error?.code === 'ENOENT') throw Error('gltfpack is not on this computer. It is free (MIT, about 1.5 MB, github.com/zeux/meshoptimizer/releases). Download it with the maker\'s yes, then add --gltfpack <path to the program>');
+  if (r.error || r.status || !fs.existsSync(out) || !fs.statSync(out).size) { fs.rmSync(out, { force: true }); throw Error(`gltfpack made nothing from ${path.basename(file)}: ${(r.error?.message || r.stderr || r.stdout || 'no reason given').trim().slice(0, 200)}`) }
+  const bad = [], a = fs.statSync(file).size, b = fs.statSync(out).size; let B; try { B = jsonOf(out) } catch (e) { fs.rmSync(out, { force: true }); throw e }
+  const before = namesOf(A), after = namesOf(B); for (const k of ['part', 'material', 'clip']) { const gone = [...new Set(before[k].filter(n => n && !after[k].includes(n)))]; if (gone.length) bad.push(`lost the ${k} name${gone.length > 1 ? 's' : ''} ${gone.join(', ')}: a page that looks for ${gone.length > 1 ? 'them' : 'it'} breaks`) }
+  const ta = trisOf(A), tb = trisOf(B); if (Math.abs(ta - tb) > ta * 0.01) bad.push(`triangles went from ${Math.round(ta)} to ${Math.round(tb)}: its shape changed`);
+  if (b > a * 0.9) bad.push(`it only went from ${Math.round(a / 1024)} to ${Math.round(b / 1024)} KB: keep the original`);
+  if (bad.length) fs.rmSync(out, { force: true }); return { out, before: a, after: b, bad };
 }
 // a GLB from boxes, for the self-test: [x, y, z, w, h, d] each its own mesh
 function boxes(list) { const pos = [], idx = []; for (const [x, y, z, w, h, d] of list) { const b = pos.length / 3; for (const a of [0, 1]) for (const c of [0, 1]) for (const e of [0, 1]) pos.push(x + (a - 0.5) * w, y + c * h, z + (e - 0.5) * d); for (const f of [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]) idx.push(...f.map(i => i + b)) }
@@ -142,8 +164,18 @@ function selfTest() {
   try {
     const stool = [[0, 0.4, 0, 0.4, 0.05, 0.4], [-0.15, 0, -0.15, 0.04, 0.4, 0.04], [0.15, 0, -0.15, 0.04, 0.4, 0.04], [0.15, 0, 0.15, 0.04, 0.4, 0.04], [-0.15, 0, 0.15, 0.04, 0.4, 0.04]], s = go(stool, { height: 0.45 }); T(!s.bad.length && s.parts === 5, 'a stool whose legs touch the seat passes: ' + JSON.stringify(s));
     T(/hangs? in the air/.test(go([...stool, [0, 0.7, 0, 0.1, 0.1, 0.1]]).bad.join()), 'planted fault: a piece hanging over the seat'); T(/hangs? in the air/.test(go(stool.map((b, i) => i ? [b[0], b[1], b[2], b[3], 0.33, b[5]] : b)).bad.join()), 'planted fault: legs that stop 7 cm short of the seat');
-    T(/far away/.test(go([...stool, [6, 0, 0, 0.1, 0.1, 0.1]]).bad.join()), 'planted fault: a piece lost 6 m away'); T(/taller|shorter|high/.test(go(stool, { height: 0.9 }).bad.join()), 'planted fault: half the size of its card'); T(/not on the floor/.test(go(stool.map(b => [b[0], b[1] + 0.3, ...b.slice(2)])).bad.join()), 'planted fault: the whole prop floats');
+    T(/far away/.test(go([...stool, [6, 0, 0, 0.1, 0.1, 0.1]]).bad.join()), 'planted fault: a piece lost 6 m away'); T(/taller|shorter|high/.test(go(stool, { height: 0.9 }).bad.join()), 'planted fault: half the size of its card'); T(/saved in millimetres/.test(go(stool.map(b => b.map(v => v * 1000)), { width: 0.4 }).bad.join()) && !/millimetres/.test(go(stool, { height: 0.9 }).bad.join()), 'planted fault: a CAD part saved in millimetres is named, a wrong size is not called that'); T(/not on the floor/.test(go(stool.map(b => [b[0], b[1] + 0.3, ...b.slice(2)])).bad.join()), 'planted fault: the whole prop floats');
+    // a CAD file: one part, each face its own surface. The same file with a face left out must still be called open
+    const faces = list => { const b = boxes([[0, 0, 0, 1, 1, 1]]), n = b.readUInt32LE(12), j = JSON.parse(b.toString('utf8', 20, 20 + n)), [v, i] = j.accessors; j.accessors = [v, ...list.map(k => ({ ...i, byteOffset: k * 24, count: 6 }))]; j.meshes[0].primitives = list.map((_, k) => ({ attributes: { POSITION: 0 }, indices: k + 1 })); let t = JSON.stringify(j); t += ' '.repeat((4 - t.length % 4) % 4); const h = Buffer.alloc(20); b.copy(h, 0, 0, 20); h.writeUInt32LE(b.length - n + t.length, 8); h.writeUInt32LE(t.length, 12); const f = path.join(tmp, 'cad.glb'); fs.writeFileSync(f, Buffer.concat([h, Buffer.from(t), b.subarray(20 + n)])); return readGlb(f).open };
+    T(faces([0, 1, 2, 3, 4, 5]) === 0, 'a CAD box saved as six surfaces is closed'); T(faces([0, 1, 2, 3, 4]) === 4, 'planted fault: the same box with one side missing has four open edges');
     T(/triangles/.test(go(stool, { tris: 40 }).bad.join()), 'planted fault: over its budget');
+    // pack, with a pretend gltfpack: a good copy, then the ways it can go wrong
+    const src = path.join(tmp, 'bike.glb'), glb = (j, pad) => { let t = JSON.stringify(j); t += ' '.repeat((4 - t.length % 4) % 4); const h = Buffer.alloc(20); h.write('glTF'); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + t.length + pad, 8); h.writeUInt32LE(t.length, 12); h.write('JSON', 16); return Buffer.concat([h, Buffer.from(t), Buffer.alloc(pad)]) };
+    const J = (names, count = 300) => ({ asset: { version: '2.0' }, nodes: names.map(name => ({ name, mesh: 0 })), materials: [{ name: 'paint' }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ count }] });
+    fs.writeFileSync(src, glb(J(['wheel', 'body']), 9000)); const say = (j, pad) => (exe, a) => { fs.writeFileSync(a[a.indexOf('-o') + 1], glb(j, pad)); return { status: 0 } }, why = f => { try { f(); return '' } catch (e) { return e.message } }, small = path.join(tmp, 'bike.small.glb');
+    const good = pack(src, {}, say(J(['wheel', 'body']), 2000)); T(!good.bad.length && good.after < good.before && fs.existsSync(small), 'a good smaller copy is kept'); T(/already there/.test(why(() => pack(src, {}, say(J(['wheel', 'body']), 1)))), 'an old copy is not overwritten'); fs.rmSync(small);
+    for (const [r, re, m] of [[say(J(['body', 'body']), 2000), /part name wheel/, 'a lost part name'], [say(J(['wheel', 'body'], 90), 2000), /shape changed/, 'fewer triangles'], [say(J(['wheel', 'body']), 9000), /keep the original/, 'no saving']]) { const x = pack(src, {}, r); T(re.test(x.bad.join()) && !fs.existsSync(small), 'planted fault: ' + m + ' is refused and the copy removed') }
+    T(/not on this computer/.test(why(() => pack(src, {}, () => ({ error: { code: 'ENOENT' } })))) && /made nothing/.test(why(() => pack(src, {}, () => ({ status: 1, stderr: 'broken' })))) && /never replaced/.test(why(() => pack(src, { out: src }, say(J([]), 1)))), 'no program, a failed run and the original as --out are said plainly'); T(fs.statSync(src).size > 9000, 'the original is untouched');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   console.log(bad ? `glb self-test: ${bad} FAILED` : 'glb self-test: ok'); process.exit(bad ? 1 : 0);
 }
@@ -153,6 +185,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const o = opts(process.argv.slice(2)), c = o._[0];
     if (c === 'test') selfTest(); else if (c === 'check') { const f = o._[1]; if (!f || !fs.existsSync(f)) throw Error('node scripts/glb.mjs check prop.glb [--height 0.9]'); const b = check(readGlb(f), o); for (const x of b.notes) console.log('note ' + x); for (const x of b.bad) console.log('REFUSED ' + x); console.log(b.bad.length ? `${b.bad.length} to fix in ${path.basename(f)}` : `ok ${path.basename(f)}: ${b.parts} part${b.parts === 1 ? '' : 's'}, all joined, standing on the floor`); process.exitCode = b.bad.length ? 2 : 0 }
     else if (c === 'info') info(o); else if (c === 'blender') blender(o); else if (c === 'collide') collide(o);
-    else throw Error('Use info, check, blender or collide (node scripts/glb.mjs info prop.glb)');
+    else if (c === 'pack') { const f = o._[1]; if (!f || !fs.existsSync(f)) throw Error('node scripts/glb.mjs pack prop.glb [--out prop.small.glb]'); const r = pack(f, o), kb = n => Math.round(n / 1024); for (const x of r.bad) console.log('REFUSED ' + x); if (r.bad.length) { console.log('No copy kept; the original is untouched.'); process.exitCode = 2 } else console.log(`${path.basename(r.out)}: ${kb(r.before)} KB down to ${kb(r.after)} KB, every name and triangle still there. The page must load it with a decoder: import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; loader.setMeshoptDecoder(MeshoptDecoder). A named part may now be a group with the mesh inside it. Look at both side by side before it goes live.`) }
+    else throw Error('Use info, check, blender, collide or pack (node scripts/glb.mjs info prop.glb)');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }

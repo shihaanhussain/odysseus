@@ -7,11 +7,11 @@
 //        and --sources vibegif (1,400 small CC0 animated overlays with transparent backgrounds).
 //        --kind audio searches sounds (Openverse: Freesound, Jamendo, ccMixter and more, each with its licence); a take saves the
 //        sound's own preview, and sounddesign.mjs find runs this search for every cue that has no file yet.
-//        Each result: title, author, licence, page. With --money yes a non-commercial (NC) licence is marked; an archive item that
+//        Each result: title, author, licence, page. A licence that does not fit the project's rights choice (rights.mjs) is marked STOP; an archive item that
 //        states no licence is left out. With --project the list is saved for take.
 //        The project's rights policy (rightspolicy.mjs, project.json "rights") marks every result it does not allow as STOP, and take
 //        refuses it: copyright-free keeps only CC0, public domain and NASA (CC BY too when the maker allowed credit). --policy
-//        copyright-free|licensed [--credit-ok yes] sets it for a search with no project. A project with no policy stops every result: ask the maker.
+//        copyright-free|licensed [--credit-ok yes] sets it for a search with no project. Nothing chosen is copyright-free.
 //   node scripts/stock.mjs lines script.txt [--project <folder>] [--kind video|image] [--n 3] [--money yes]
 //        every spoken line searched for the things a camera could film (names first; a {b-roll: words} note on the line wins),
 //        no result offered twice, lines of pure ideas marked "draw it". Saved as stock/lines.md and lines.json; take L<line>.<n>.
@@ -25,7 +25,8 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
+import { describe, pickPolicy } from './rightspolicy.mjs';
+import { choiceOf, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
 
 const FX = process.env.ODYSSEUS_STOCK_FIXTURES; // tests: canned replies in <dir>/<source>.json, nothing fetched
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -114,15 +115,13 @@ export function ovLic(l, v) { const L = String(l || '').toLowerCase(); if (!L) r
 // the Prelinger and newsreel items carry creativecommons.org/licenses/publicdomain/
 export function licOf(u) { const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/?([\d.]+)?/i.exec(u); if (!m) return u; if (m[1] === 'publicdomain' || m[2] === 'publicdomain') return m[2] === 'zero' ? 'CC0' : 'Public domain'; return `CC ${m[2].toUpperCase()}${m[3] ? ' ' + m[3] : ''}` }
 // the licence ladder for one pick: ok, a note, or a stop
-export function judge(lic, money, policy, hasProject) {
+// C: the project's rights choice (choiceOf)
+export function judge(lic, money, C = {}) {
   const L = String(lic || '');
   if (!L) return { stop: 'no licence stated: not usable' };
-  if (policy || hasProject) { const why = allowedBy(policy, L); if (why) return { stop: why }; }
-  if (/\bNC\b|non-?commercial/i.test(L) && money) return { stop: `${L} is non-commercial (NC): not for a film that makes money` };
-  if (/sampling\+/i.test(L) && money) return { stop: `${L} forbids advertising use: not for a film that makes money` };
-  const notes = [];
+  const bad = licenceFaults(L, { ...C, money }); if (bad.length && !C.copyrighted) return { stop: bad.join('; ') };
+  const notes = bad.map(b => `${b} (the maker chose copyrighted material)`);
   if (/sampling\+/i.test(L)) notes.push('credit needed; sampled or remixed only, never used whole, and not in an ad');
-  if (/\bND\b|no-?deriv/i.test(L)) notes.push('ND: no edits allowed (no crop, grade or cut inside it)');
   if (/\bBY\b/i.test(L)) notes.push('credit needed');
   if (/\bSA\b/i.test(L)) notes.push('share-alike: the film may have to carry the same licence for that part');
   return { note: notes.join('; ') };
@@ -149,13 +148,13 @@ export function lineWords(line) {
 }
 const GIBS = {}; // --bbox minLat,minLon,maxLat,maxLon and --date YYYY-MM-DD for the gibs source
 export async function search(words, o) {
-  const policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null), hasProject = !!o.project;
+  const C0 = choiceOf(o.project && o.project !== true ? o.project : '.'), policy = pickPolicy(o.policy, o['credit-ok'], C0.dir && C0.chosen ? C0 : null), C = policy && policy !== C0 ? { ...C0, ...policy } : C0;
   if (o.bbox) GIBS.bbox = String(o.bbox); if (o.date) GIBS.date = String(o.date);
   // gibs (a satellite view) and vibegif (overlays) answer only when named in --sources
-  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = /^y/i.test(o.money || ''), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,prelinger,nasa,openverse,met,cleveland,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
+  const kind = o.kind || 'video', n = Math.min(20, +o.n || 6), money = o.money === undefined ? C.money : /^y/i.test(o.money), want = String(o.sources || (o.kind === 'audio' ? 'openverse' : 'commons,archive,prelinger,nasa,openverse,met,cleveland,pexels,pixabay')).split(',').map(s => s.trim()).filter(s => SOURCES[s]);
   const out = [], needs = [];
   for (const s of want) { if (kind === 'audio' && s !== 'openverse') continue; try { const r = await SOURCES[s](words, kind, n); if (r && r.need) needs.push(r.need); else out.push(...(r || []).filter(x => x.licence && x.title)) } catch (e) { needs.push(`${s}: ${String(e.message || e).slice(0, 80)}`) } }
-  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money, policy, hasProject) })), needs, money, policy: describe(policy) };
+  return { list: out.map((r, i) => ({ n: i + 1, ...r, ...judge(r.licence, money, C) })), needs, money, policy: describe(C) };
 }
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
@@ -168,7 +167,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const r = await search(words, o);
       console.log(r.list.length ? r.list.map(x => `${String(x.n).padStart(2)}. ${x.title} (${x.source}${x.via ? ', ' + x.via : ''}${x.seconds ? ', ' + x.seconds + ' s' : ''})\n    ${x.licence}, by ${x.author}${x.stop ? `\n    STOP ${x.stop}` : x.note ? `\n    ${x.note}` : ''}\n    ${x.page}`).join('\n') : `Nothing with a stated licence for "${words}". Try fewer, plainer words (the thing seen, not the idea).`);
       if (r.needs.length) console.log(`\nNot searched: ${r.needs.join('; ')}`);
-      console.log(`Rights policy: ${r.policy}${r.policy === 'no policy yet' && !o.project ? ' (each result shows its licence; pass --project or --policy to hold them to one)' : ''}`);
+      console.log(`Rights policy: ${r.policy}`);
       if (o.project) { const d = path.join(o.project, 'stock'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'search.json'), JSON.stringify({ words, money: r.money, at: new Date().toISOString(), list: r.list }, null, 2)); console.log(`\nSaved. Take one: node scripts/stock.mjs take ${o.project} <number> --line "the script line it covers"`) }
       process.exit(0);
     }
@@ -199,7 +198,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
         S = JSON.parse(fs.readFileSync(sf, 'utf8')); x = S.list.find(r => r.n === +num); if (!x) throw Error(`no result ${num} in the last search (1 to ${S.list.length})`);
       }
       if (x.stop) { console.error(`Refused: ${x.title}: ${x.stop}. Pick another result.`); process.exit(2) }
-      { const why = allowedBy(policyOf(proj), x.licence); if (why) { console.error(`Refused: ${x.title}: ${why}. Pick another result.`); process.exit(2) } } // the policy now, not when the search ran
+      { const now = choiceOf(proj), why = now.copyrighted ? '' : licenceFaults(x.licence, now).join('; '); if (why) { console.error(`Refused: ${x.title}: ${why}. Pick another result.`); process.exit(2) } } // the policy now, not when the search ran
       const base = (x.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'pick') + '-' + x.source.split(' ').pop().toLowerCase();
       const dir = path.join(proj, 'assets', 'stock'); fs.mkdirSync(dir, { recursive: true });
       let saved = '';

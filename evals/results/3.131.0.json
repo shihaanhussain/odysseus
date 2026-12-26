@@ -1,0 +1,13 @@
+{
+  "version": "3.131.0",
+  "date": "2026-12-22",
+  "rules": "133/133",
+  "commands": "110/114",
+  "requests": 22,
+  "failed": [
+    "command: every one of the 26 agents carries its gate",
+    "command: the look gate refuses an AI plate in the plan, then wants the test still beside the references and the maker's yes",
+    "command: no agent is given more to read or fill in than one agent can hold",
+    "command: every guide is one step from SKILL.md"
+  ]
+}

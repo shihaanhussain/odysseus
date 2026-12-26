@@ -8,27 +8,31 @@ This is practical guidance, not legal advice. For a big client, a lawsuit risk o
 node scripts/rights.mjs --sheet rights.md                 # the rights sheet to fill in: one row per asset
 node scripts/rights.mjs --scan project-folder             # files in assets/, make/ and sound/ that the sheet does not list yet
 node scripts/rights.mjs --check rights.md --money yes     # every row has a licence and proof; consent, AI labels and ads disclosed
+node scripts/rights.mjs --choose free --project project-folder   # the one rights choice (copyright free when nothing is chosen)
+node scripts/rights.mjs --release project-folder          # every item against that choice; runs by itself at the hand-over
 node scripts/rights.mjs --disclose --for youtube          # what this platform asks you to label: AI, paid promotion, made for kids
 ```
 
 <!-- contents -->
-**Contents:** The policy · The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
+**Contents:** One rights choice per project · The rights sheet · The licence ladder · People and voices · Brands, logos and characters · AI labels · Paid promotion · Safety lines · Three levels · No slop
 <!-- /contents -->
 
-## The policy
+## One rights choice per project
 
-Every project has one rights policy, the maker's choice, asked at the purpose stage (never guessed: a project without one stops at purpose, and `rights.mjs --check` fails until it is set):
+Asked once, with the first questions. Music, sounds, pictures, fonts, footage and AI models all read it (`project.json` "rights"), and so do the checks and the hand-over. Nothing chosen is copyright-free, and the work goes on.
 
 ```sh
-node scripts/project.mjs policy <folder> --rights copyright-free              # own work, CC0 and public domain only
-node scripts/project.mjs policy <folder> --rights copyright-free --credit-ok yes   # the same, plus CC BY with its credit line
-node scripts/project.mjs policy <folder> --rights licensed                    # copyrighted material too, with a licence and proof
+node scripts/project.mjs policy <folder> --rights copyright-free                   # what you get when nothing is chosen
+node scripts/project.mjs policy <folder> --rights copyright-free --credit-ok yes   # CC BY too, with its credit line
+node scripts/project.mjs policy <folder> --rights licensed                         # each item with a licence and proof
+node scripts/rights.mjs --choose copyrighted --project <folder> --words "I know the song is copyrighted, I take the risk"
 ```
 
-- **copyright-free** allows only the maker's own work, CC0, public domain (with the year or the reason, such as a US government work), and what is made in Blender or three.js from those. CC BY (credit required) only after the maker also says yes to credit-required licences. Share-alike, non-commercial, no-derivatives, Sampling+, stock-site licences (Pexels, Pixabay) and anything bought or licensed are refused.
-- **licensed** allows copyrighted material with a licence and proof, held to the licence ladder below.
+- **copyright-free** takes the maker's own work, CC0, public domain (with the year or the reason) and licences that are free for any use (an open font). CC BY only after the maker says yes to credit lines. Share-alike, non-commercial, no-derivatives, stock-site licences (Pexels, Pixabay) and anything bought are refused.
+- **licensed** takes copyrighted material with a licence and proof, held to the licence ladder below.
+- **copyrighted** is the maker's own knowing choice. It says the risk once, lists what is not cleared at the next stop and in `project.mjs status`, and release goes on. An assistant never makes this choice: the words must be whole sentences the maker typed in this chat, saying they know it is copyrighted and choose to use it. A question, a condition or a no is asked again. Where the chat cannot be read, the maker runs the line in their own terminal. A later "keep it copyright free" ends it, and so does `--choose copyright-free`.
 
-The same test (`rightspolicy.mjs`) runs everywhere: `rights.mjs --check` holds every asset on rights.md to it (the rights and publish stages, and the watchdog at both), `stock.mjs` and `sounddesign.mjs find` mark every result the policy refuses as STOP and `take` refuses it, and `music.mjs find --project` leaves those tracks out.
+`rights.mjs --choose` and `project.mjs policy` write the same place. One judge (`rightspolicy.mjs`) reads every licence: on rights.md, in `stock.mjs`, `sounddesign.mjs find` and `music.mjs find`, and at the hand-over, where one item without a clean licence stops the film by name. The hand-over looks at the folders, the mix, the sound cues and footage cut in from another folder. A row marked `rejected` or `not used` stops the film when the item is still in it.
 
 ## The rights sheet
 
@@ -40,7 +44,7 @@ One row for every thing you did not make yourself, and for everything you made w
 | harbour.jpg | image | Wikimedia Commons | CC BY 4.0 | file page link | "Photo: J. Smith, CC BY 4.0" |
 | voice.wav | voice | Fish Audio, my own account | paid plan, commercial use | invoice | - |
 
-Kinds: music, sound, footage, image, font, voice, person, brand, ai, code, data.
+Kinds: music, sound, footage, image, font, voice, person, brand, ai, code, data. One row can cover a folder of the same thing: `make/` or `stills/*.png`.
 
 - **Licence** is the exact name: CC BY 4.0, CC0, public domain (with why: US work before 1930, a NASA picture), the stock site's standard licence, "my own", "written permission from ...".
 - **Proof** is something you could show a platform in a dispute: the page link, a screenshot with the date, the invoice, the email. Licences change; the proof shows what it was when you took it.
@@ -54,9 +58,9 @@ From safest to riskiest:
 2. **Public domain:** check why it is free. "Old" is not a reason; the year and the country are.
 3. **CC0 and CC BY:** free with credit (BY). Read the version and the credit rule. Openverse (openverse.org, with a public API) searches millions of openly licensed images and sounds at once and gives the credit line for each.
 4. **Libraries made for creators:** YouTube Audio Library, the platform's own sounds (only on that platform), stock sites with a licence you paid for or that allows your use.
-5. **CC BY-NC (non-commercial):** not for a channel that earns money, sponsored videos or client work.
+5. **CC BY-NC (non-commercial):** not copyright free, and never for a channel that earns money, sponsored videos or client work.
 6. **CC BY-ND (no derivatives):** you may not cut, crop, colour or remix it.
-7. **Fair use or fair dealing:** a defence a court weighs, not a permission. Short clips used to comment, criticise or teach, transformed by your work, and never the heart of the original. Platforms' automated systems do not weigh it; you dispute after the claim.
+7. **Fair use or fair dealing:** a defence a court weighs, not a permission, so it needs the maker's choice above. Short clips used to comment, criticise or teach, transformed by your work, and never the heart of the original. Platforms' automated systems do not weigh it; you dispute after the claim.
 8. **"Found it on Google", "no copyright intended", "credit to the owner":** no permission at all. Saying it does not protect you.
 
 **Music is the most claimed thing.** A few seconds of a commercial song is enough for an automatic claim. Platform sound libraries in TikTok and Instagram are licensed for use inside that app only; the same track in a YouTube upload is not covered.
@@ -76,6 +80,14 @@ From safest to riskiest:
 - **Children:** a parent or guardian signs. YouTube asks whether a video is made for kids; answer it truthfully (`--disclose`).
 - **Cloned voices and faces:** only your own, or a person's who agreed in writing to that use. Never a real person's voice or face made to say what they did not say, even as a joke, unless it is plain parody that no one could take as real, and the platform labels allow it.
 - **Real people in AI pictures:** do not make a real, living person appear to do or say something they did not.
+
+### A documentary: the consent log and the archive log
+
+A documentary carries two more promises: what each person agreed to, and what each old picture really shows. `node scripts/rights.mjs --documentary <project>` writes `documentary.md` with both, and `rights.mjs --check` reads it by itself when the film is a documentary (the brief says so, or `project.mjs pick kind documentary`; any other kind says it is not one).
+
+- **Consent log:** who, the day they signed, what they agreed to (this film, festivals, online, other languages), where the paper is, and whether they were shown their part. Refused: a consent taken back, a release file that is not there, a yes to nothing in particular, a promise to show them that was not kept, and a person on one sheet and not the other.
+- **Archive log:** what each clip shows, where and when, from which archive, licensed until when, real or made, and its time in the film. Refused: no year (write "date unknown" if it is), a licence that ran out, footage missing from the log, and a reconstruction, illustration or AI scene with no label on screen.
+- The check reads the sheets, not the pictures: whether a clip really shows 1931 is for the archive's own record and your eyes.
 
 ## Brands, logos and characters
 

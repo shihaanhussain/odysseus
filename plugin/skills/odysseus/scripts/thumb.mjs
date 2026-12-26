@@ -11,11 +11,13 @@
 //        (--pic: a logo or a face, about a fifth of the width) can sit in its middle. It is read back before it is handed over when this ffmpeg
 //        can read QR codes; if not, it says so: scan it with a phone. Up to 119 characters. A code that does not read back is refused.
 //   node scripts/thumb.mjs test
-// Writes youtube.jpg (1280x720), vertical.jpg (1080x1920, for Shorts, Reels, TikTok and Facebook) and check.jpg.
+// Writes youtube.jpg (1280x720), vertical.jpg (1080x1920, for Shorts, Reels, TikTok and Facebook), check.jpg and thumb.json (where each
+// line of words is and how big, by the picture's hash: the package gate measures from it whether a phone shows them, roles.mjs).
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { open, temp } from './browser.mjs';
 
@@ -76,7 +78,7 @@ function page(kind, W, H) {
   } else if (look === 'big-word') {
     shade = 'linear-gradient(0deg,rgba(0,0,0,.7) 0,rgba(0,0,0,0) 55%)';
     body = block(lines.map(l => `<div>${isAcc(l) ? `<b class="ac">${esc(plain(l))}</b>` : accented(l)}</div>`).join(''), v ? '' : `top:${zt + 10}%;height:${zh}%`);
-    css = `.in{-webkit-text-stroke:${(m * .008).toFixed(1)}px #000;paint-order:stroke fill;text-shadow:0 ${m * .01}px ${m * .03}px rgba(0,0,0,.6)}.ac{color:${accent}}`;
+    css = `.in{-webkit-text-stroke:${(m * .012).toFixed(1)}px #000;paint-order:stroke fill;text-shadow:0 ${m * .01}px ${m * .03}px rgba(0,0,0,.6)}.ac{color:${accent}}`;
   } else if (look === 'number') {
     shade = v ? 'linear-gradient(180deg,rgba(0,0,0,.8) 0,rgba(0,0,0,0) 65%)' : 'linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,0) 62%)';
     body = block(lines.map(l => isAcc(l) ? `<div class="num">${esc(plain(l))}</div>` : `<div class="sm">${accented(l)}</div>`).join(''));
@@ -147,7 +149,7 @@ window.film={seconds:1,ready:document.fonts.ready.then(()=>Promise.all([...docum
 
 const kinds = (a.for || 'youtube,vertical').split(',').map(s => s.trim()).filter(k => ZONE[k]);
 const SZ = { youtube: [1280, 720], vertical: [1080, 1920] };
-const made = {}, sizes = {};
+const made = {}, sizes = {}, notes = [];
 for (const k of kinds) {
   const [W, H] = SZ[k], dir = temp(), f = path.join(dir, 'thumb.html');
   fs.writeFileSync(f, page(k, W, H));
@@ -157,9 +159,18 @@ for (const k of kinds) {
     sizes[k] = await b.run('[...document.querySelectorAll(".fit")].map(f=>+f.dataset.size)');
     made[k] = path.join(out, k + '.jpg');
     fs.writeFileSync(made[k], await b.shot());
+    const words = await b.run('[...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.tagName)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>{const r=document.createRange();r.selectNodeContents(e);const q=r.getBoundingClientRect();return{text:e.textContent.trim(),size:Math.round(parseFloat(getComputedStyle(e).fontSize)),x:Math.round(q.x),y:Math.round(q.y),w:Math.round(q.width),h:Math.round(q.height)}})');
+    notes.push({ file: k + '.jpg', width: W, height: H, sha256: createHash('sha256').update(fs.readFileSync(made[k])).digest('hex'), words, mask: '.words/' + k + '.jpg' });
+    // the letters alone, black on white: the gate holds them against the picture right around them, not against the picture's own light and dark
+    await b.run('(()=>{const s=document.createElement("style");s.textContent="html{background:#fff!important}*,*::before,*::after{background:none!important;color:#000!important;-webkit-text-stroke:0!important;text-shadow:none!important;box-shadow:none!important;border-color:transparent!important}img,svg{visibility:hidden!important}";document.head.append(s);return 1})()');
+    await b.run('paint()'); fs.mkdirSync(path.join(out, '.words'), { recursive: true }); fs.writeFileSync(path.join(out, '.words', k + '.jpg'), await b.shot());
     fs.writeFileSync(path.join(out, k + '.html'), fs.readFileSync(f, 'utf8'));
   } finally { await b.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 }
+
+// a second run into the same folder keeps what the first one measured, for every picture still there
+let before = []; try { before = JSON.parse(fs.readFileSync(path.join(out, 'thumb.json'), 'utf8')).pictures.filter(x => !notes.some(n => n.file === x.file) && fs.existsSync(path.join(out, x.file))); } catch { /* the first run here */ }
+fs.writeFileSync(path.join(out, 'thumb.json'), JSON.stringify({ look, pictures: [...before, ...notes] }, null, 2) + '\n');
 
 // the test sheet: how people really see it
 const ins = [], parts = [];

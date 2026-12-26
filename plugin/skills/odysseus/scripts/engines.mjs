@@ -9,6 +9,8 @@
 //        [--engines cycles,eevee,three,three-gpu] [--blender <path>] [--three <three.module.js>] [--save no]
 //        renders the same scene a few frames in each engine installed, prints seconds a frame and the projected time;
 //        an engine that is not here is skipped and named, never given a number. Saves to <brain>/bench.json for pick.
+//   node scripts/engines.mjs stage <stage> [--machine weak|mid|strong]
+//        the free tool a stage's brief names by itself for each of its everyday jobs (rig a figure, clean a cutout, steady a clip)
 //   node scripts/engines.mjs tools        every tool with its licence, the date it was checked, needs and install line
 //   node scripts/engines.mjs --test       self-test (no Blender, no browser, no network)
 // Never installs anything: it prints the install line and waits for the maker's yes.
@@ -54,11 +56,16 @@ const NEEDS = {
   gpu8: { ok: m => (m.gpu?.vramGB || 0) >= 7.5 || (m.gpu?.apple && m.ramGB >= 16), says: 'a graphics card with 8 GB or more' },
   nvidia8: { ok: m => !!m.gpu?.nvidia && m.gpu.vramGB >= 7.5, says: 'an NVIDIA card with 8 GB or more (CUDA); 12 GB or more for big scenes' },
 };
+// Python 3 on this machine: asked once, and only when a job's tool needs it (a test passes python: true or false)
+let PY_HERE;
+export const hasPython = () => PY_HERE ??= [['python', ['--version']], ['python3', ['--version']], ['py', ['-3', '--version']]].some(([c, a]) => { const r = sh(c, a, 8000); return !r.error && r.status === 0 && /Python 3/.test((r.stdout || '') + (r.stderr || '')) });
+// GPL and AGPL tools are used as separate programs only: run, never copied from (the LGPL allows linking, so it is not caught here)
+const SEP = t => /(^|[^L])A?GPL/.test(t.licence || '') ? ' Run it as its own program: none of its code is copied into Odysseus or the film\'s code.' : '';
 const describe = m => `${m.gpu ? m.gpu.name + (m.gpu.vramGB ? `, ${m.gpu.vramGB} GB` : '') : 'no graphics card found'}; ${m.cpu} (${m.cores} threads); ${m.ramGB} GB RAM`;
 
 // ---------- the tools: licence checked on the official repository or site, the date it was checked ----------
 // verified: false (or no licence) means the tool is never routed to on its own: it is listed as "ask first".
-const C = '2026-12-10';
+const C = '2026-12-10', T = '2026-12-21';
 export const TOOLS = [
   // routes that were already in Odysseus (licences in guides/engines.md, dates in scripts/fresh.json)
   { id: 'remotion', name: 'Remotion', licence: 'Remotion licence (free for people and companies up to 3 people)', checked: 'fresh.json', verified: true, needs: 'any', install: 'npm i remotion @remotion/cli (in the project)', into: 'renders the MP4 itself', guide: 'guides/remotion.md' },
@@ -107,10 +114,45 @@ export const TOOLS = [
   { id: 'anymachine', name: 'AnyMachine', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/apekshik/anymachine', needs: 'any', install: 'git clone the repository (plain Blender Python, no add-on); optional', into: 'its part-by-part hard-surface method and helpers in the builder\'s Blender scripts', guide: 'guides/tools/anymachine.md' },
   { id: 'anypainter', name: 'AnyPainter', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/kenneth705/anypainter', needs: 'any', install: 'git clone, then ./run.sh (macOS or Linux; on Windows through WSL); a fal key only to generate new materials; optional', into: 'baked PBR texture sets from a JSON layer stack (edge wear, dirt, dust, decals) on the finished model', guide: 'guides/tools/anymachine.md' },
   { id: 'materialmaker', name: 'Material Maker', licence: 'MIT', checked: C, verified: true, url: 'https://github.com/RodZill4/material-maker', needs: 'any', install: 'the release from GitHub or rodzilla.itch.io/material-maker', into: 'PBR texture maps (colour, normal, roughness) for Blender or three.js materials', guide: 'guides/engines.md#New open tools and when Odysseus picks them' },
+  // the open-source survey (the owner's list of 17 and 18 Dec 2026): each licence read on its own repository, model card or site on the
+  // date in T. py: needs Python 3. nc: the weights are non-commercial, so it is never picked, only named with the reason.
+  { id: 'ffmpeg', name: 'ffmpeg (deshake, or vid.stab when the build has it)', licence: 'LGPL-2.1-or-later; GPL-2.0-or-later when built with --enable-gpl, as most ready-made builds are (vid.stab itself: LGPL-2.1-or-later)', checked: T, verified: true, url: 'https://github.com/FFmpeg/FFmpeg/blob/master/LICENSE.md', needs: 'any', install: 'winget install Gyan.FFmpeg (Windows), brew install ffmpeg (Mac) or the package manager (Linux)', into: 'ffmpeg -i clip.mp4 -vf deshake steady.mp4; steadier in two passes with vidstabdetect then vidstabtransform when "ffmpeg -filters" lists them. Check the edges: a steadied clip is cropped a little', guide: 'guides/engines.md#The open-source survey' },
+  { id: 'rigify', name: 'Rigify (ships inside Blender)', licence: 'GPL, as part of Blender (the rig and what you render are yours)', checked: T, verified: true, url: 'https://github.com/blender/blender/blob/main/COPYING', needs: 'any', install: 'nothing beyond Blender: Edit > Preferences > Add-ons > Rigify', into: 'a meta-rig fitted to the figure, Generate Rig, then weights; out as glTF or FBX to the film', guide: 'guides/characters.md' },
+  { id: 'rembg', name: 'rembg with BiRefNet', licence: 'MIT (rembg and BiRefNet)', checked: T, verified: true, url: 'https://github.com/danielgatis/rembg', needs: 'any', py: true, install: 'pip install "rembg[cpu,cli]" (rembg[gpu,cli] on an NVIDIA card); the model, about 170 MB, comes on first use', into: 'node scripts/cutout.mjs <picture> --kind person|drawn|thing: the cut-out, with its edge measured for the old background', guide: 'guides/clean.md' },
+  { id: 'whisperx', name: 'WhisperX', licence: 'BSD-2-Clause', checked: T, verified: true, url: 'https://github.com/m-bain/whisperX', needs: 'any', py: true, install: 'pip install whisperx', into: 'word times as JSON, read by captions.mjs, tighten.mjs and mouth.mjs --words', guide: 'guides/captions.md' },
+  { id: 'fasterwhisper', name: 'faster-whisper', licence: 'MIT', checked: T, verified: true, url: 'https://github.com/SYSTRAN/faster-whisper', needs: 'any', py: true, install: 'pip install faster-whisper', into: 'a fast transcript with word times; WhisperX aligns the words more tightly', guide: 'guides/captions.md' },
+  { id: 'whispercpp', name: 'whisper.cpp (one program, no Python; not in the survey, added for machines without Python)', licence: 'MIT', checked: T, verified: true, url: 'https://github.com/ggml-org/whisper.cpp', needs: 'any', install: 'the release from github.com/ggml-org/whisper.cpp and one ggml model file', into: 'word times for captions.mjs and tighten.mjs (--whisper <exe> --model <ggml.bin>)', guide: 'guides/captions.md' },
+  { id: 'realesrgan', name: 'Real-ESRGAN (realesrgan-ncnn-vulkan)', licence: 'BSD-3-Clause (Real-ESRGAN); the ncnn-vulkan program MIT', checked: T, verified: true, url: 'https://github.com/xinntao/Real-ESRGAN', needs: 'any', install: 'the release zip from github.com/xinntao/Real-ESRGAN-ncnn-vulkan (one program, no Python)', into: 'realesrgan-ncnn-vulkan -i small.png -o big.png -s 4, for drafts, textures and stills; faces are checked by eye, and a finished film is upscaled once, last', guide: 'guides/local-ai.md#Upscale last' },
+  { id: 'rife', name: 'RIFE (rife-ncnn-vulkan)', licence: 'MIT (RIFE and the ncnn-vulkan program)', checked: T, verified: true, url: 'https://github.com/hzwer/ECCV2022-RIFE', needs: 'any', install: 'the release zip from github.com/nihui/rife-ncnn-vulkan (one program, no Python)', into: 'frames out with ffmpeg, rife-ncnn-vulkan -i frames -o more, joined again with ffmpeg; fast action can smear, so audit the result', guide: 'guides/engines.md#The open-source survey' },
+  { id: 'autoeditor', name: 'auto-editor', licence: 'Unlicense (public domain)', checked: T, verified: true, url: 'https://github.com/WyattBlue/auto-editor', needs: 'any', install: 'the official binary from its GitHub releases, put on the PATH (auto-editor.com/installing; brew on a Mac)', into: 'auto-editor talk.mp4 cuts the silences; node scripts/tighten.mjs --check then measures what is left', guide: 'guides/editing.md' },
+  { id: 'scenedetect', name: 'PySceneDetect', licence: 'BSD-3-Clause', checked: T, verified: true, url: 'https://github.com/Breakthrough/PySceneDetect', needs: 'any', py: true, install: 'pip install scenedetect --upgrade', into: 'scenedetect -i reference.mp4 detect-adaptive list-scenes: every cut time of a reference, for study', guide: 'guides/frame-study.md' },
+  { id: 'demucs', name: 'Demucs', licence: 'MIT (the maintained fork adefossez/demucs; facebookresearch/demucs is archived)', checked: T, verified: true, url: 'https://github.com/adefossez/demucs', needs: 'any', install: 'uv tool install demucs (uv brings its own Python)', into: 'demucs --two-stems vocals track.wav: voice and the rest as two WAVs. Only on sound you have the right to use', guide: 'guides/sound.md' },
+  { id: 'kokoro', name: 'Kokoro-82M', licence: 'Apache-2.0 (code and weights)', checked: T, verified: true, url: 'https://github.com/hexgrad/kokoro', needs: 'any', py: true, install: 'pip install "kokoro>=0.9.4" soundfile', into: 'a WAV per script on the CPU, fast; one whole take, never line by line', guide: 'guides/sound.md' },
+  { id: 'qwen3tts', name: 'Qwen3-TTS', licence: 'Apache-2.0 (code and weights)', checked: T, verified: true, url: 'https://github.com/QwenLM/Qwen3-TTS', needs: 'gpu8', py: true, install: 'pip install -U qwen-tts', into: 'a WAV with a designed or cloned voice (a clone only of a voice whose owner said yes: rights.mjs)', guide: 'guides/sound.md' },
+  { id: 'chatterbox', name: 'Chatterbox', licence: 'MIT (every file it makes carries an inaudible watermark; retired by its makers in August 2026: no fixes)', checked: T, verified: true, url: 'https://github.com/resemble-ai/chatterbox', needs: 'any', py: true, install: 'pip install chatterbox-tts', into: 'a WAV with a cloned voice (only with that person\'s yes: rights.mjs); slow without a graphics card', guide: 'guides/sound.md' },
+  { id: 'latentsync', name: 'LatentSync', licence: 'code Apache-2.0, weights OpenRAIL++ (within its use rules)', checked: T, verified: true, url: 'https://github.com/bytedance/LatentSync', needs: 'nvidia8', py: true, install: 'its repository and weights inside ComfyUI or on their own (guides/local-ai.md, "Relip a clip")', into: 'node scripts/local.mjs relip: only the mouth box comes from the model, measured after; the person\'s yes to new words first', guide: 'guides/local-ai.md#Relip a clip' },
+  { id: 'ytdlp', name: 'yt-dlp', licence: 'Unlicense (public domain)', checked: T, verified: true, url: 'https://github.com/yt-dlp/yt-dlp', needs: 'any', install: 'winget install yt-dlp.yt-dlp, brew install yt-dlp, or the binary from its GitHub releases', into: 'a reference video on disk for study only (node scripts/brain.mjs study); never cut into a film or uploaded again', guide: 'guides/frame-study.md' },
+  { id: 'polyhaven', name: 'Poly Haven', licence: 'CC0 (every HDRI, texture and model)', checked: T, verified: true, url: 'https://polyhaven.com/license', needs: 'any', install: 'nothing: polyhaven.com, or its API', into: 'an HDRI for the sky and light, PBR textures and models, in Blender or three.js; each one listed in rights.md', guide: 'guides/engines.md#The open-source survey' },
+  { id: 'ambientcg', name: 'ambientCG', licence: 'CC0 1.0', checked: T, verified: true, url: 'https://docs.ambientcg.com/license/', needs: 'any', install: 'nothing: ambientcg.com', into: 'PBR material maps for Blender or three.js; each one listed in rights.md', guide: 'guides/engines.md#The open-source survey' },
+  { id: 'quaternius', name: 'Quaternius', licence: 'CC0', checked: T, verified: true, url: 'https://quaternius.com/faq.html', needs: 'any', install: 'nothing: quaternius.com', into: 'low-poly models and animated characters as glTF or FBX; each pack listed in rights.md', guide: 'guides/engines.md#The open-source survey' },
+  { id: 'wav2lip', name: 'Wav2Lip', licence: 'no licence file; its README allows research, academic and personal use only', nc: 'its open model is for research and personal use only', checked: T, verified: true, url: 'https://github.com/Rudrabha/Wav2Lip', needs: 'any', install: 'not offered', into: 'nothing: never in a film that earns', guide: 'guides/local-ai.md#Licences' },
+  { id: 'mmaudio', name: 'MMAudio', licence: 'code MIT, weights CC-BY-NC 4.0', nc: 'its weights are CC-BY-NC 4.0', checked: T, verified: true, url: 'https://github.com/hkchengrex/MMAudio', needs: 'any', install: 'not offered', into: 'nothing: never in a film that earns', guide: 'guides/local-ai.md#Licences' },
+  { id: 'f5tts', name: 'F5-TTS', licence: 'code MIT, weights CC-BY-NC', nc: 'its trained voices are CC-BY-NC', checked: T, verified: true, url: 'https://github.com/SWivid/F5-TTS', needs: 'any', install: 'not offered', into: 'nothing: never in a film that earns', guide: 'guides/local-ai.md#Licences' },
+  { id: 'xtts', name: 'XTTS-v2', licence: 'Coqui Public Model License (non-commercial; Coqui has closed, so no commercial licence can be bought)', nc: 'its model licence is non-commercial and cannot be bought out', checked: T, verified: true, url: 'https://huggingface.co/coqui/XTTS-v2', needs: 'any', install: 'not offered', into: 'nothing: never in a film that earns', guide: 'guides/local-ai.md#Licences' },
+  { id: 'musicgen', name: 'MusicGen (AudioCraft)', licence: 'code MIT, weights CC-BY-NC 4.0', nc: 'its weights are CC-BY-NC 4.0', checked: T, verified: true, url: 'https://github.com/facebookresearch/audiocraft', needs: 'any', install: 'not offered', into: 'nothing: never in a film that earns', guide: 'guides/local-ai.md#Licences' },
+  // exact parts from measurements, and sound written as code (gmidave/ai-motion-studio named the group; each licence read at its own page)
+  { id: 'cadquery', name: 'CadQuery', licence: 'Apache-2.0', checked: '2026-12-26', verified: true, url: 'https://github.com/CadQuery/cadquery', needs: 'any', install: 'uv run --with cadquery part.py (about 1.2 GB on disk the first time; uv brings its own Python)', into: 'an exact part as glTF for Blender or film.html, and STEP for a workshop', guide: 'guides/tools/exact-parts.md' },
+  { id: 'openscad', name: 'OpenSCAD', licence: 'GPL-2.0 or later', checked: '2026-12-26', verified: true, url: 'https://github.com/openscad/openscad', needs: 'any', install: 'openscad.org', into: 'an exact part as STL from one text file, no Python', guide: 'guides/tools/exact-parts.md' },
+  { id: 'freecad', name: 'FreeCAD', licence: 'LGPL-2.1', checked: '2026-12-26', verified: true, url: 'https://github.com/FreeCAD/FreeCAD', needs: 'any', install: 'freecad.org', into: 'a part opened and changed by hand; reads and writes STEP', guide: 'guides/tools/exact-parts.md' },
+  { id: 'modelviewer', name: 'model-viewer', licence: 'Apache-2.0', checked: '2026-12-26', verified: true, url: 'https://github.com/google/model-viewer', needs: 'any', install: 'npm i @google/model-viewer, or one script tag', into: 'a product a visitor turns by hand on a web page, and sees in their room on a phone; not a film', guide: 'guides/engines.md#New open tools and when Odysseus picks them' },
+  { id: 'tonejs', name: 'Tone.js', licence: 'MIT', checked: '2026-12-26', verified: true, url: 'https://github.com/Tonejs/Tone.js', needs: 'any', install: 'npm i tone', into: 'music and hits written as code on the beat, rendered offline to a WAV; a real sound effect still beats a synth one', guide: 'guides/sound.md' },
 ];
 const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 
 // ---------- routing: the job in words to the tool, in order of preference ----------
+// the job is cleaning a picture's edge or taking its background away. "cut" counts as the verb only with an object after it ("cut out the figure", "cut the background"),
+// never as the "cut" of "cut-out"; a background that is sound (music, noise) is not a picture's; a cut-out film that names its background is still animation.
+const CLEAN = /\b(?:clean\w*|remov\w+|key|strip|cut(?:ting)?(?:[\s-]out)?(?=\s+(?:the|a|an|my|this|that|it|him|her|them|out)\b))\b[^.\n]{0,30}\b(?:cut.?outs?(?!\s+(?:animation|film|short|video|style|look|rig))|backgrounds?(?!\s+(?:music|sound|audio|noise|track|score|song|voices?|hum))|fringe|halo)\b|\bbackground removal\b|\b(?:white|green|dark) (?:rim|fringe|halo)\b|\b(?:rembg|birefnet)\b/i;
 export const RULES = [
   { id: 'asset-from-concept', test: /\b(3d|blender)\b[^.\n]{0,40}\b(models?|characters?|props?|robots?|machines?|vehicles?|creatures?|assets?|mechs?)\b[^.\n]{0,60}\b(concept( art| sheet)?|turnaround|model sheet|character sheet|reference sheet|paint.?over)\b|\b(concept art|concept sheet|turnaround|model sheet)\b[^.\n]{0,40}\b(into|to|as) (an? )?(3d|blender)\b/i, tools: ['assetloop', 'anymachine', 'anypainter'], chain: true, why: 'a 3D model built from concept art: a builder agent, a fresh reviewer each round, the maker steering' },
   { id: 'math', test: /\b(math\w*|equation|proof|theorem|geometry|calculus|algebra|formula|graph of)\b/i, tools: ['manim', 'motion-canvas'], why: 'maths that draws and transforms' },
@@ -121,13 +163,16 @@ export const RULES = [
   { id: 'mocap', test: /\b(act (it )?(myself|yourself|out)|mo.?cap|motion capture|human motion|webcam|pose|my own (moves|movement|body|acting)|dance)\b/i, tools: ['mediapipe', 'freemocap'], why: 'human motion acted by the maker' },
   { id: 'physics-keys', test: /\b(physics.?(weighted|based)|weight(y|ed)? (motion|keyframes)|believable (jump|fall|motion)|stunt keyframes|cascadeur)\b/i, tools: ['cascadeur'], why: 'keyframes with real weight and balance' },
   { id: 'hand-drawn', test: /\b(hand.?drawn|frame.?by.?frame|drawn by hand|traditional (2d|animation)|flipbook|cel animation|paint(ed)? frames)\b/i, tools: ['opentoonz', 'krita', 'pencil2d', 'synfig'], why: 'hand-drawn frame animation' },
-  { id: 'cutout', test: /\b(cut.?out|tween(ed)?|vector rig|2d rig)\b/i, tools: ['synfig', 'opentoonz'], why: 'cut-out and tweened 2D rigs' },
+  { id: 'cutout', test: new RegExp('^(?![\\s\\S]*(?:' + CLEAN.source + '))[\\s\\S]*\\b(cut.?out|tween(ed)?|vector rig|2d rig)\\b', 'i'), tools: ['synfig', 'opentoonz'], why: 'cut-out and tweened 2D rigs' },
   { id: 'exact-light', test: /\b(glass|caustics?|exact light|spectral|prism|gem|diamond|crystal|refraction|optics)\b/i, tools: ['luxcore', 'mitsuba'], why: 'glass, caustics and exact light' },
   { id: 'textures', test: /\b(procedural (texture|material)s?|pbr (maps|textures)|texture maps|tileable)\b/i, tools: ['materialmaker'], why: 'procedural textures' },
   { id: 'big-world', test: /\b(big|huge|open|large) (real.?time )?(world|environment|landscape|city)|near.?real (world|place|people)|photo.?real world|real.?time world\b/i, tools: ['unreal', 'o3de'], why: 'a big real-time world, near-real' },
   { id: 'hybrid', test: /\b(toon|stylis\w+|styliz\w+|low.?poly|cartoon 3d|3d (cartoon|explainer)|many frames|long 3d|fast (3d )?revisions)\b/i, tools: ['hybrid'], why: 'stylised 3D with many frames: Blender models, three.js renders' },
   { id: 'browser-physics', test: /\b(babylon|physics in the browser|browser 3d with physics)\b/i, tools: ['babylon'], why: 'browser 3D with built-in physics and GUI' },
   { id: 'playcanvas', test: /\bplaycanvas\b/i, tools: ['playcanvas'], why: 'the maker builds in PlayCanvas' },
+  { id: 'exact-part', test: /\b(cad|cadquery|openscad|freecad|step file|parametric|to scale|exact (part|size|dimensions|measurements)|real (measurements|dimensions)|engineering (drawing|part)|3d.?print(ed|able|ing)?(?! (look|style|effect|texture))|millimet(re|er)s?|gearbox|gear train|machined)\b|\b\d+(\.\d+)? ?mm\b(?! (lens|film|camera))/i, tools: ['cadquery', 'openscad', 'freecad'], why: 'a part built from its measurements, not modelled by eye' },
+  { id: 'web-product', test: /\bproduct\b[^.\n]{0,40}\b(web ?(page|site)|shop page|online shop|store page)\b|\bmodel.?viewer\b/i, tools: ['modelviewer'], why: 'a product a visitor can turn on a web page' },
+  { id: 'code-music', test: /\btone\.?js\b|\b(music|score|synth|beat)\b[^.\n]{0,20}\b(in|as|with|from) code\b/i, tools: ['tonejs'], why: 'music written as code, on the beat' },
   { id: 'product-viewer', test: /\b(product (turntable|viewer)|android|native app|pbr product)\b/i, tools: ['filament'], why: 'a real-time PBR product in an app' },
   { id: 'mix-by-hand', test: /\b(mix(ed|ing)? (it |the sound |the audio )?by hand|(sound|audio) (mix(ed|ing)?|design(ed)?) by hand|sound design|foley|daw|ardour|mixing studio|(sound|audio) layers?|layer(ed|ing)? (the )?(sound|audio)|(every|each) (footstep|step|hit|sound effect))\b/i, tools: ['ardour'], why: 'the film\'s sound built and mixed by hand in layers' },
   { id: 'own-music', test: /\b(my own (music|score|beat)|write (the |my own )?(music|score)|compose (the |my own )?(music|score)|lmms|piano roll)\b/i, tools: ['lmms'], why: 'a score written by hand, rights yours' },
@@ -136,28 +181,76 @@ export const RULES = [
   { id: 'boards-by-hand', test: /\b(storyboarder|no (ai )?image (tool|maker)|draw (the )?boards?|boards? by hand)\b/i, tools: ['storyboarder', 'krita'], why: 'boards with no AI image tool' },
   { id: 'photos', test: /\b(raw photos?|camera photos?|my (own )?photos?|retouch\w*|gimp|darktable)\b/i, tools: ['darktable', 'gimp'], why: 'real photos edited by hand' },
   { id: 'composite', test: /\b(composit\w*|keying|green ?screen|roto\w*)\b/i, tools: ['natron'], why: 'node compositing' },
+  // the open-source survey: one free tool per everyday job. Non-commercial ones are listed so the answer can say why not.
+  { id: 'rig', test: /\brig(s|ged|ging)?\b(?![^.\n]{0,12}\b(vector|2d)\b)[^.\n]{0,30}\b(figure|character|model|body|biped|humanoid|creature|mesh)\b|\b(figure|character|model|mesh)\b[^.\n]{0,30}\brig(ged|ging)\b|\brigify\b|\barmature\b/i, tools: ['rigify'], why: 'a skeleton and controls for a 3D figure' },
+  { id: 'cutout-clean', test: CLEAN, tools: ['rembg'], why: 'a subject cut cleanly from its background, hair and edges kept' },
+  { id: 'steady', test: /\b(stead(y|ied|ier)|stabili[sz]\w*|shaky|deshake|wobbl(y|ing))\b/i, tools: ['ffmpeg'], why: 'a shaky clip made steady' },
+  { id: 'word-times', test: /\b(word.?tim(ed|ings?|es)|word.?level|transcri(be|bed|bing|pt|ption)|subtitles? from|captions? from|timed captions?|speech.?to.?text)\b/i, tools: ['whisperx', 'fasterwhisper', 'whispercpp'], why: 'the time of every spoken word, for captions and cuts' },
+  { id: 'upscale', test: /\b(upscal\w+|enlarge|low.?res(olution)?)\b/i, tools: ['realesrgan'], why: 'a small picture enlarged' },
+  { id: 'smooth', test: /\b(interpolat\w+|slow.?mo(tion)?|choppy|60 ?fps|in.?between frames)\b/i, tools: ['rife'], why: 'frames added in between, for smooth slow motion or a higher frame rate' },
+  { id: 'silences', test: /\b(cut|remove|trim|strip)\b[^.\n]{0,25}\b(silences?|dead air|pauses)\b|\bauto.?editor\b/i, tools: ['autoeditor'], why: 'the silences cut from a recording' },
+  { id: 'find-cuts', test: /\b(find|detect|list|count)\b[^.\n]{0,30}\b(cuts|shots|scene changes|scenes)\b|\bscene.?detect\w*\b/i, tools: ['scenedetect'], why: 'every cut in a reference video, timed' },
+  { id: 'stems', test: /\b(split|separate|isolate|pull)\b[^.\n]{0,30}\b(vocals?|music|voice|drums|bass|stems?)\b|\bdemucs\b|\bstem (split|separation)\b/i, tools: ['demucs'], why: 'a track split into voice and music' },
+  { id: 'free-voice', test: /\b(free|local|offline|open.?source)\b[^.\n]{0,30}\b(voice|narrat\w+|tts|text.?to.?speech|voiceover)\b|\b(kokoro|chatterbox|qwen.?3?.?tts|f5.?tts|xtts)\b/i, tools: ['kokoro', 'qwen3tts', 'chatterbox', 'f5tts', 'xtts'], why: 'a free voice that runs on this machine: offered with a sample, never chosen, because the maker picks the voice tool' },
+  { id: 'lip-sync', test: /\b(lip.?sync\w*|re.?lip|wav2lip|latentsync)\b/i, tools: ['latentsync', 'wav2lip'], why: 'new words on the mouth of a clip that exists' },
+  { id: 'sound-from-picture', test: /\b(sound|audio) (for|from) (the |a )?(video|clip|picture)\b|\bvideo.?to.?(audio|sound)\b|\bmmaudio\b/i, tools: ['mmaudio'], why: 'sound made from the picture by a model' },
+  { id: 'model-music', test: /\b(musicgen|audiocraft)\b/i, tools: ['musicgen'], why: 'music from a model' },
+  { id: 'reference-video', test: /\b(download|pull|grab|save)\b[^.\n]{0,30}\b(reference|youtube|tiktok|video|reel)\b|\byt.?dlp\b/i, tools: ['ytdlp'], why: 'a reference video on disk, for study only' },
+  { id: 'free-assets', test: /\b(hdris?|free (textures?|materials?|(3d )?models?|assets?)|cc0)\b/i, tools: ['polyhaven', 'ambientcg', 'quaternius'], why: 'free skies, materials and models, CC0' },
 ];
+// the everyday jobs of each stage that a free tool does: every brief names the first pick for this machine by itself (agents.mjs brief)
+export const STAGE_JOBS = {
+  research: [['A reference video to study', 'download a reference video to study']],
+  board: [['Boards with no image tool', 'draw the boards by hand']],
+  look: [['Free skies, materials and models', 'free textures and an HDRI for the set']],
+  make: [['Rig a figure', 'rig a figure'], ['Clean a cutout', 'clean a cutout'], ['Free skies, materials and models', 'free textures and an HDRI for the set']],
+  edit: [['Steady a shaky clip', 'steady a shaky clip'], ['Cut the silences from a recording', 'cut the silences out of a recording'], ['Find the cuts in a reference', 'find the cuts in a reference video']],
+  sound: [['Split a voice from its music', 'split the voice from the music'], ['A free voice (offer it with a sample; the maker picks the voice tool)', 'a free voice on this machine'], ['The mix by hand', 'mix the sound by hand in layers']],
+  finish: [['Word-timed captions', 'word-timed captions'], ['Enlarge a small picture', 'upscale a low-res picture'], ['Smooth a choppy clip', 'smooth a choppy clip']],
+  package: [['Clean a cutout for the thumbnail', 'clean a cutout'], ['Your own photos', 'edit my own photos']],
+};
 
 // the tools for a job on this machine: picks (in order), and held ones with the reason
 export function routeJob(job, m = machine(), tools = TOOLS, rules = RULES) {
   const T = Object.fromEntries(tools.map(t => [t.id, t])), picks = [], held = [], seen = new Set();
+  let py; const pyHere = () => py ??= (m.python ?? hasPython());
   for (const r of rules) {
     if (!r.test.test(String(job))) continue;
-    for (const id of r.tools) {
+    // a tool that needs Python goes after the ones that do not when Python is not on this machine (a chain keeps its order: it is the order of the work)
+    let list = r.tools.map(id => T[id]).filter(Boolean);
+    if (!r.chain && list.some(t => t.py && !t.nc) && !pyHere()) list = [...list.filter(t => !t.py), ...list.filter(t => t.py)];
+    for (const t of list) {
+      const id = t.id;
       if (seen.has(id)) continue; seen.add(id);
-      const t = T[id]; if (!t) continue;
+      if (t.nc) { held.push({ tool: t, rule: r.id, reason: `NOT for a monetised channel: ${t.nc} (${t.licence}, checked ${t.checked}). Never picked; a private test only, and only on the maker's yes.` }); continue }
       if (!t.verified || !t.licence) { held.push({ tool: t, rule: r.id, reason: 'licence not verified: ask the maker before using it, never picked on its own' }); continue }
       const n = NEEDS[t.needs] || NEEDS.any;
       if (!n.ok(m)) { held.push({ tool: t, rule: r.id, reason: `needs ${n.says}; this machine has ${m.gpu ? m.gpu.name + (m.gpu.vramGB ? ' ' + m.gpu.vramGB + ' GB' : '') : 'no graphics card'}. ${id === 'nerfstudio' ? 'Train on a rented GPU, or bring a .ply made elsewhere; SuperSplat and the three.js viewer still work here.' : 'A rented machine, or the next tool in the list.'}` }); continue }
-      picks.push({ tool: t, rule: r.id, why: r.why, chain: !!r.chain });
+      picks.push({ tool: t, rule: r.id, why: r.why, chain: !!r.chain, noPy: !!t.py && !pyHere() });
     }
   }
   return { picks, held };
 }
 
+const NO_PY = ' Python 3 is not on this machine: that comes first (python.org), also on the maker\'s yes.';
+// the answer as the maker reads it: each pick with its licence, the date it was read, the way into the film and the install line
+export function routeText(job, m = machine()) {
+  const { picks, held } = routeJob(job, m), L = [`ROUTE for "${job}" on this machine (${describe(m)})`];
+  if (!picks.length && !held.length) L.push('- No special tool: the usual routes (node scripts/ways.mjs) cover it.');
+  picks.forEach((p, i) => L.push(`${i ? (p.chain ? '  then' : '  or') : '- Picked'}: ${p.tool.name} (${p.why}). Licence: ${p.tool.licence}, checked ${p.tool.checked}.${SEP(p.tool)} Into the film: ${p.tool.into}. Install (after the maker's yes): ${p.tool.install}.${p.noPy ? NO_PY : ''} Guide: ${p.tool.guide}`));
+  held.forEach(h => L.push(`- Held back: ${h.tool.name}: ${h.reason}`));
+  return L.join('\n');
+}
+// the lines a stage's brief shows by itself: the first free tool for each of the stage's everyday jobs on this machine
+export function stageLines(stage, m = machine()) {
+  const L = [];
+  for (const [label, job] of STAGE_JOBS[stage] || []) { const p = routeJob(job, m).picks[0]; if (p) L.push(`${label}: ${p.tool.name}. Licence: ${p.tool.licence}, checked ${p.tool.checked}.${SEP(p.tool)} Install: ${p.tool.install}.${p.noPy ? NO_PY : ''}`) }
+  return L.length ? ['Free tool first: paid only after the free one failed on a real shot, then the price, then the maker\'s yes. Nothing here is installed without that yes.', ...L] : [];
+}
+
 // ---------- the render route for this machine ----------
 const ORDER = ['cycles', 'eevee', 'three-gpu', 'three'];
-const LABEL = { cycles: 'Blender Cycles', eevee: 'Blender Eevee', 'three-gpu': 'three.js on the graphics card (FILM_GPU=1)', three: 'three.js in software (render.mjs default)' };
+const LABEL = { cycles: 'Blender Cycles', eevee: 'Blender Eevee', 'three-gpu': 'three.js on the graphics card (FILM_GPU=1)', three: 'three.js in software (no graphics card)' };
 export function readBench(file = BENCH_FILE) { try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return null } }
 // seconds a frame at full HD, from a bench at a smaller size: assumes time grows with pixel count (close for Cycles and
 // software three.js; Eevee and three.js on the card grow less, so this is an upper bound for them)
@@ -174,18 +267,24 @@ export function pickRender(m, bench, o = {}) {
     if (est.length) {
       measured = est;
       if (fit) { engine = fit.e; reason = `Measured on this machine (${bench.date}): ${LABEL[fit.e]} renders a ${seconds} s film at ${fps} fps in about ${fit.hours.toFixed(1)} h at 1920x1080, within the ${budget} h budget${est[0].e !== fit.e ? `; ${LABEL[est[0].e]} would take about ${est[0].hours.toFixed(1)} h` : ''}.` }
-      else { const f = est[est.length - 1]; engine = f.e; reason = `Measured on this machine (${bench.date}): even ${LABEL[f.e]} needs about ${f.hours.toFixed(1)} h for this film, over the ${budget} h budget: cut the length, the size or the samples, or render overnight.` }
+      else { const f = est[est.length - 1]; engine = f.e; reason = `Measured on this machine (${bench.date}): even ${LABEL[f.e]} needs about ${f.hours.toFixed(1)} h for this film, over the ${budget} h budget: render overnight, on another computer or on a rented card, or ask the maker what they would give up (guides/picture-first.md).` }
     }
   } else if (bench) reason += ` (The saved bench was made on ${bench.machine?.gpu || 'another machine'}, not this one: ignored.)`;
   const stylised = /toon|stylis|styliz|explainer|2d|low.?poly|cartoon|inked/i.test(o.look || '');
   const extra = stylised && engine !== 'three' && engine !== 'three-gpu' ? `For a ${o.look} look the hybrid route (models from Blender, animated and rendered in three.js) is enough and much faster; keep ${LABEL[engine]} for shots that need bounced light, soft shadows or glass.` : null;
   return { cls, engine, label: LABEL[engine], reason, extra, measured };
 }
-// the lines every brief and ways.mjs show
+// the make brief: which program draws it, without the card's name (guides/picture-first.md)
+export function routeLines(o = {}, m = machine(), bench = readBench()) {
+  const p = pickRender(m, bench, o);
+  return [`Draw it with: ${p.label.replace(/ \((no|on the) graphics card\)/i, '')}. This says which program draws the film, never how much detail it may have.`, ...(p.extra ? [p.extra] : []), 'Nothing is installed without the maker\'s yes: print the install line, wait.'];
+}
+// the lines engines.mjs pick and ways.mjs show
 export function suggestLines(o = {}, m = machine(), bench = readBench()) {
   const p = pickRender(m, bench, o), heavy = TOOLS.filter(t => t.needs !== 'any' && !(NEEDS[t.needs].ok(m)));
   return [`Suggested for this machine (${describe(m)}): ${p.label}. ${p.reason}`, ...(p.extra ? [p.extra] : []),
     heavy.length ? `Held back on this machine: ${heavy.map(t => `${t.name} (needs ${NEEDS[t.needs].says})`).join('; ')}.` : 'Every tool in the list fits this machine.',
+    'This picks the program that draws the film, not how good it may look: plan the full picture first (guides/picture-first.md).',
     'Tool per job: node scripts/engines.mjs route "<the job>". Nothing is installed without the maker\'s yes: print the install line, wait.'];
 }
 
@@ -332,6 +431,11 @@ function selfTest() {
   t(ids('act it yourself with a webcam', P.weak)[0] === 'mediapipe', 'act it yourself -> MediaPipe');
   t(ids('hand-drawn frame by frame animation', P.weak)[0] === 'opentoonz', 'hand-drawn -> OpenToonz');
   t(ids('a glass of water with caustics', P.weak)[0] === 'luxcore', 'glass -> LuxCore');
+  t(ids('a gearbox built to scale from its drawing', P.weak)[0] === 'cadquery' && ids('a bracket 80 mm wide with four holes', P.weak)[0] === 'cadquery', 'exact part -> CadQuery');
+  t(!ids('a portrait on a 35mm lens', P.weak).includes('cadquery') && !ids('shot with a 50 mm lens', P.weak).includes('cadquery'), 'a lens in mm is not a part');
+  t(!ids('a 3d printed look for a title', P.weak).includes('cadquery'), 'a printed look is a style, not a part');
+  t(ids('a product visitors can turn on my web page', P.weak)[0] === 'modelviewer', 'product on a web page -> model-viewer');
+  t(ids('a synth score in code', P.weak).includes('tonejs'), 'music as code -> Tone.js');
   t(ids('procedural textures for the walls', P.weak)[0] === 'materialmaker', 'textures -> Material Maker');
   t(ids('a big real-time world', P.strong)[0] === 'unreal' && !ids('a big real-time world', P.weak).includes('unreal'), 'big world -> Unreal, not on a weak machine');
   t(ids('physics-weighted keyframes for a jump', P.weak)[0] === 'cascadeur', 'weighted keyframes -> Cascadeur');
@@ -346,6 +450,46 @@ function selfTest() {
   t(/ignored/.test(pickRender(P.strong, B).reason), 'a bench from another machine is ignored');
   t(/hybrid/.test(pickRender(P.strong, null, { look: 'toon' }).extra || ''), 'a toon look on a strong card points to the hybrid route');
   t(classOf({ gpu: { name: 'AMD Radeon RX 7800 XT', vramGB: null, nvidia: false } }) === 'mid' && classOf({ gpu: { name: 'Intel(R) UHD Graphics', vramGB: null, nvidia: false } }) === 'weak', 'non-NVIDIA cards classed by name');
+  // the open-source survey (21 Dec): real questions give the right tool, its licence, the date it was read and the install line
+  const py = { ...P.weak, python: true }, noPy = { ...P.weak, python: false };
+  for (const [job, id] of [['rig a figure', 'rigify'], ['clean a cutout', 'rembg'], ['steady a clip', 'ffmpeg'], ['word-timed captions from the voice', 'whisperx'],
+    ['upscale a low-res picture', 'realesrgan'], ['smooth a choppy clip to 60 fps', 'rife'], ['cut the silences out of my recording', 'autoeditor'],
+    ['find the cuts in a reference video', 'scenedetect'], ['split the voice from the music', 'demucs'], ['a free voice on this machine for the narration', 'kokoro'],
+    ['free textures and an HDRI for the set', 'polyhaven'], ['download a reference video to study', 'ytdlp'], ['lip sync a clip to a new voice', 'latentsync']]) {
+    const m = id === 'latentsync' ? { ...P.mid, python: true } : py, got = ids(job, m)[0], x = byId[id], text = routeText(job, m);
+    t(got === id, `"${job}" -> ${id} first (got ${got || 'nothing'})`);
+    t(x && text.includes(x.licence) && text.includes('checked ' + x.checked) && text.includes(x.install), `"${job}": the answer prints the tool's licence, the date it was read and its install line`);
+  }
+  for (const x of TOOLS.filter(x => x.checked === T)) t(/^https:\/\//.test(x.url || ''), `survey tool ${x.id} names the page its licence was read on`);
+  t(ids('an interactive or rigged vector character', py).join() === 'rive', 'a rigged vector character is still Rive alone, not Rigify');
+  t(ids('a cut-out animation with tweened limbs', py)[0] === 'synfig' && !ids('a cut-out animation with tweened limbs', py).includes('rembg'), 'cut-out animation is still Synfig, not background removal');
+  t(!ids('clean a cutout', py).includes('synfig'), 'cleaning a cutout does not offer an animation program');
+  // review round 2: a cut-out film that names its background is still animation; "cut" of "cut-out" is not the verb; background music is not a picture background
+  t(ids('a cut-out animation on a paper background', py).join() === 'synfig,opentoonz', 'a cut-out animation on a paper background is Synfig then OpenToonz, not background removal (got ' + (ids('a cut-out animation on a paper background', py).join() || 'nothing') + ')');
+  t(ids('cut-out characters over a painted background', py).join() === 'synfig,opentoonz', 'cut-out characters over a painted background are Synfig then OpenToonz (got ' + (ids('cut-out characters over a painted background', py).join() || 'nothing') + ')');
+  t(!ids('cut the background music', py).includes('rembg'), 'cutting the background music is not background removal');
+  t(ids('clean a cutout', py).join() === 'rembg' && ids('remove the background from a picture', py)[0] === 'rembg' && ids('cut out the character from its background', py)[0] === 'rembg', 'cleaning a cutout, removing a background and cutting a subject out are still rembg');
+  // this machine: a tool that needs Python goes after one that does not when Python is missing, and says so; with Python the survey's order holds
+  t(ids('word-timed captions from the voice', noPy)[0] === 'whispercpp' && ids('word-timed captions from the voice', noPy).includes('whisperx'), 'no Python here: whisper.cpp (one program) first, WhisperX still offered');
+  t(/Python 3 is not on this machine/.test(routeText('clean a cutout', noPy)) && !/Python 3 is not on this machine/.test(routeText('clean a cutout', py)), 'a Python tool on a machine without Python says Python comes first');
+  // non-commercial weights: never picked, held with the reason, on any machine
+  for (const [job, id] of [['lip sync a clip to a new voice', 'wav2lip'], ['sound for the video from the picture', 'mmaudio'], ['a free voice on this machine for the narration', 'f5tts'], ['a free voice on this machine for the narration', 'xtts'], ['a score from musicgen', 'musicgen']]) {
+    const r = routeJob(job, { ...P.strong, python: true });
+    t(!r.picks.some(p => p.tool.id === id) && /NOT for a monetised channel/.test(r.held.find(h => h.tool.id === id)?.reason || ''), `${id}: non-commercial weights are never picked, and the answer says NOT for a monetised channel`);
+  }
+  // GPL and AGPL: a separate program only
+  t(/own program/.test(routeText('rig a figure', py)) && /own program/.test(routeText('act it yourself with two webcams', py)) && !/own program/.test(routeText('clean a cutout', py)), 'a GPL or AGPL tool is offered as its own program; an MIT one carries no such line');
+  t(/maker picks the voice tool/.test(routeText('a free voice on this machine for the narration', py)), 'a voice is offered, never chosen: the maker picks the voice tool');
+  // every stage brief names its best free tool by itself
+  for (const [stage, id] of [['research', 'ytdlp'], ['board', 'storyboarder'], ['look', 'polyhaven'], ['make', 'rigify'], ['make', 'rembg'], ['edit', 'ffmpeg'], ['edit', 'autoeditor'], ['sound', 'demucs'], ['sound', 'kokoro'], ['finish', 'whisperx'], ['finish', 'realesrgan'], ['package', 'rembg']]) {
+    const L = stageLines(stage, py).join('\n'), x = byId[id];
+    t(x && L.includes(x.name) && L.includes(x.licence) && L.includes(x.install), `the ${stage} brief names ${id} with its licence and install line`);
+  }
+  t(/paid only after the free one failed on a real shot/.test(stageLines('make', py)[0] || ''), 'the brief leads with the producer\'s rule: free first, paid only after it failed on a real shot');
+  t(/maker picks the voice tool/.test(stageLines('sound', py).join('\n')), 'the sound brief offers a free voice and leaves the pick to the maker');
+  t(!stageLines('sound', { ...P.strong, python: true }).join('\n').match(/F5-TTS|XTTS/), 'a brief never names non-commercial weights');
+  t(stageLines('money', py).length === 0 && stageLines('purpose', py).length === 0, 'a stage with no craft tool gets no toolbox lines');
+  for (const [s, jobs] of Object.entries(STAGE_JOBS)) for (const [, job] of jobs) t(routeJob(job, { ...P.strong, python: true }).picks.length, `stage ${s}: "${job}" routes to a tool`);
   if (fail.length) { console.error('engines self-test FAILED:\n- ' + fail.join('\n- ')); process.exit(1) }
   console.log(`engines self-test: ok (${TOOLS.length} tools, ${RULES.length} routing rules)`);
 }
@@ -360,17 +504,14 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   else if (cmd === 'pick') console.log(suggestLines(o, m, o.machine ? null : readBench()).join('\n'));
   else if (cmd === 'route') {
     const job = o._.slice(1).join(' '); if (!job) { console.error('node scripts/engines.mjs route "<the job in words>"'); process.exit(2) }
-    const { picks, held } = routeJob(job, m), L = [`ROUTE for "${job}" on this machine (${describe(m)})`];
-    if (!picks.length && !held.length) L.push('- No special tool: the usual routes (node scripts/ways.mjs) cover it.');
-    picks.forEach((p, i) => L.push(`${i ? (p.chain ? '  then' : '  or') : '- Picked'}: ${p.tool.name} (${p.why}). Licence: ${p.tool.licence}, checked ${p.tool.checked}. Into the film: ${p.tool.into}. Install (after the maker's yes): ${p.tool.install}. Guide: ${p.tool.guide}`));
-    held.forEach(h => L.push(`- Held back: ${h.tool.name}: ${h.reason}`));
-    console.log(L.join('\n'));
+    console.log(routeText(job, m));
   }
-  else if (cmd === 'tools') console.log(TOOLS.map(t => `- ${t.name} | ${t.licence} | checked ${t.checked} | needs ${NEEDS[t.needs].says} | ${t.install}`).join('\n'));
+  else if (cmd === 'tools') console.log(TOOLS.map(t => `- ${t.name} | ${t.licence} | checked ${t.checked} | needs ${NEEDS[t.needs].says}${t.py ? ' and Python 3' : ''} | ${t.nc ? 'NOT for a monetised channel: ' + t.nc : t.install}`).join('\n'));
+  else if (cmd === 'stage') { const L = stageLines(o._[1], m); console.log(L.length ? L.join('\n') : `No free craft tool is listed for the ${o._[1] || '?'} stage.`) }
   else if (cmd === 'bench') {
     const B = await bench(o); console.log(benchReport(B, o));
     if (o.save !== 'no' && Object.values(B.results).some(r => r.spf)) { fs.mkdirSync(path.dirname(BENCH_FILE), { recursive: true }); fs.writeFileSync(BENCH_FILE, JSON.stringify(B, null, 1)); console.log(`\nSaved to ${BENCH_FILE}: engines.mjs pick reads it.`) }
     console.log('\n' + suggestLines(o, m, readBench()).slice(0, 2).join('\n'));
   }
-  else { console.error('engines.mjs pick | route "<job>" | bench | tools | --test'); process.exit(2) }
+  else { console.error('engines.mjs pick | route "<job>" | stage <stage> | bench | tools | --test'); process.exit(2) }
 }

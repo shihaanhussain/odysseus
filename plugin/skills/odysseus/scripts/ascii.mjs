@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // ascii.mjs: a photo becomes an animated ASCII portrait, and a black hole bends a page of text, as film pages (window.film = { seconds, ready, draw(t) })
 // that render.mjs records. Every frame is a pure function of t: seekable, the same seed gives the same motion, and with --loop yes frame 0 equals t = seconds.
 // Each page also carries film.params (the settings a viewer can change) and film.set({...}), which applies them and redraws the current t.
@@ -421,7 +422,7 @@ function make(kind, o, src, out) {
   fs.mkdirSync(out, { recursive: true }); const f = path.join(out, 'film.html');
   fs.writeFileSync(f, pageHtml(kind, o, src)); return f;
 }
-const renderCmd = (f, o) => `node "${path.join(here, 'render.mjs')}" "${f}" "${path.join(path.dirname(f), kind2name(f))}" --shape ${o.W}x${o.H} --fps 24`;
+const renderCmd = (f, o) => `node "${path.join(SCRIPTS, 'render.mjs')}" "${f}" "${path.join(path.dirname(f), kind2name(f))}" --shape ${o.W}x${o.H} --fps 24`;
 const kind2name = () => 'film.mp4';
 async function shoot(file, o, t, png) { // one frame to a PNG through Chrome or Edge
   const { openPage, findBrowser } = await import('./browser.mjs'); if (!findBrowser()) fail('the PNG needs Chrome or Edge (or set CHROME); --txt alone needs no browser');

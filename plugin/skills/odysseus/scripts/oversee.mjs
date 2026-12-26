@@ -73,11 +73,11 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   if (cmd === 'close') {
     if (!fs.existsSync(f)) { console.error(`No ghost sheet yet: node scripts/agents.mjs brief ghost ${k} "${d}" writes ${f}`); process.exit(2); }
     const s = readSheet(fs.readFileSync(f, 'utf8')); if (s.bad.length) { console.error(`Not closed: ${s.bad.join('; ')} (${f})`); process.exit(2); }
-    updateProject(d, q => { const g = (q.ghost || {})[k] || {}; q.ghost = { ...(q.ghost || {}), [k]: { times: (g.times || 0) + 1, since: Date.now(), orders: s.orders, done: s['Done when'].trim() } }; });
+    updateProject(d, q => { const g = (q.ghost || {})[k] || {}; q.ghost = { ...(q.ghost || {}), [k]: { times: (g.times || 0) + 1, since: Date.now(), ...(g.maker ? { maker: g.maker } : {}), orders: s.orders, done: s['Done when'].trim() } }; });
     console.log(`The ghost director's ${s.orders.length} order(s) are in the ${k} brief; the stage's own agent carries them out.`); process.exit(0);
   }
   if (!words) { console.error(`Say why in quotes: node scripts/oversee.mjs ${cmd} ${k} "${d}" "..."`); process.exit(1); }
   if (cmd === 'call') updateProject(d, q => { q.ghost = { ...(q.ghost || {}), [k]: { ...((q.ghost || {})[k] || {}), open: true, why: words } }; });
-  else updateProject(d, q => { q.ghost = { ...(q.ghost || {}), [k]: { since: Date.now() } }; q.redo = { ...(q.redo || {}), [k]: 'The maker decided: ' + words }; });
+  else updateProject(d, q => { q.ghost = { ...(q.ghost || {}), [k]: { since: Date.now(), maker: Date.now() } }; q.redo = { ...(q.redo || {}), [k]: 'The maker decided: ' + words }; });
   console.log(cmd === 'call' ? `The ghost director is called in on ${k}: node scripts/agents.mjs brief ghost ${k} "${d}"` : `Decided. The ${k} stage starts again with the maker's words in its brief.`);
 }

@@ -1,4 +1,4 @@
-﻿# Scale journeys: how big things really are
+# Scale journeys: how big things really are
 
 A scale journey lays things side by side from small to huge (a grain of sand to a mountain, an asteroid to the observable universe) and moves the camera out past them. It suits "what if", size comparison and space explainers, Shorts and long form alike. The viewer never sees a size alone: each new thing appears beside the one they just saw.
 

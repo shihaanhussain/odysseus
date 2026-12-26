@@ -115,13 +115,14 @@ $('dismiss').onclick=()=>$('modal').close();
 const tell=text=>$('notice').textContent=text;
 let data,last='',tab='Film tree',filter='All',zoom=1,selected=[],reply,playing=false,clockId,serial=0;
 let assets=[],byName=new Map(),draft='',pending=false;
-const labels={mark:'Board',read:'My read',question:'Questions',done:'Done:',note:'Note',pin:'Pinned note',timing:'Timing',gate:'Review answer',message:'Message',state:'Choice',parent:'Branch',undo:'Undo'};
+const labels={cue:'Moved sound',mark:'Board',read:'My read',question:'Questions',done:'Done:',note:'Note',pin:'Pinned note',timing:'Timing',gate:'Review answer',talk:'Talking cut approved',message:'Message',state:'Choice',parent:'Branch',undo:'Undo'};
 const messages=()=>data.messages.filter(m=>!m.undone);
 const questions=()=>messages().filter(m=>m.kind==='question'&&!messages().some(x=>x.reply===m.id));
 const status=f=>data.cards[f.name]?.state||'Open';
 const stopPlay=()=>{haltAudio?.();playing=false;cancelAnimationFrame(clockId);document.querySelectorAll('audio,video').forEach(v=>v.pause())};
 function go(name){stopPlay();tab=name;draw();window.scrollTo(0,0)}
-for(const name of ['Film tree','Board','All stills','Timeline','Timing'])$('nav').append(button(name,()=>go(name)));
+for(const name of ['Film tree','Board','All stills','Timeline','Timing','Talk'])$('nav').append(button(name,()=>go(name)));
+$('nav').lastChild.hidden=true; // Talk shows by itself when the project has takes (studio-talk.js)
 async function refresh(force=false){
  const request=++serial;
  try{
@@ -136,7 +137,8 @@ async function refresh(force=false){
   const stops=data.progress.stages.filter(s=>s.stop);
   $('waiting').textContent=(stops.length+questions().length+Number(!!data.tree.waiting))+' waiting for you';
   if(JSON.stringify(old?.progress.stages.map(s=>s.stop).filter(Boolean))!==JSON.stringify(stops.map(s=>s.stop)))drawStops(stops);
-  if(force||!old||tab==='Film tree'||tab==='Board'||tab==='All stills'||(tab==='Timeline'&&!playing)||(!editor&&tab==='Timing'))draw();
+  const talkFirst=talkSeen();
+  if(force||!old||talkFirst||tab==='Film tree'||tab==='Board'||tab==='All stills'||(tab==='Timeline'&&!playing)||(!editor&&tab==='Timing'))draw();
   else if(tab==='Timing'&&$('source'))fillSources();
  }catch(e){tell('Studio could not refresh. '+e.message)}
 }
@@ -181,6 +183,7 @@ function draw(){
  if(tab==='Film tree')return filmWall(view);
  if(tab==='Timeline')return timeline(view);
  if(tab==='Timing')return timing(view);
+ if(tab==='Talk')return talk(view);
  board(view);
 
  if(typing){$('draft').focus({preventScroll:true});$('draft').setSelectionRange(caret,caret)}
@@ -661,7 +664,16 @@ function timeline(view){
    const b=button(String(s.n),()=>seek(s.start),'shotBlock');b.title='Shot '+s.n+' · '+(s.label||'');
    if(s.file)b.append(media(s.file));place(strip,b,s.start,s.seconds)
   }
+  // Every shot's still stays one tap away, whatever is playing above.
+  const stills=lane('Stills');
+  for(const s of shots){
+   const f=s.still||(s.file?.kind==='image'?s.file:null),b=button('',()=>{if(f){pause();show(el('h2','','Shot '+s.n+' · '+label(f.name)),media(f,true))}},'shotBlock stillBlock');
+   b.title=b.ariaLabel='Shot '+s.n+' still'+(f?'':' · none yet');
+   if(f)b.append(media(f));else{b.textContent='No still yet';b.disabled=true}
+   place(stills,b,s.start,s.seconds)
+  }
  }else screen.hidden=true;
+ const moveCue=(c,start)=>{start=Math.max(0,+start.toFixed(2));if(start!==c.start)send({kind:'cue',cue:c.cue,start})};
  function resize(){
   if(!box.isConnected)return;
   const room=Math.max(80,viewport.clientWidth-ruler.offsetLeft-3);
@@ -678,6 +690,7 @@ function timeline(view){
    b.title=b.ariaLabel=credit(n).name+' · '+n.time.toFixed(2)+' s · '+n.text;b.style.left=n.time*px+'px';ruler.append(b)
   }
   for(const {node,start,length} of blocks){node.style.left=start*px+'px';node.style.width=length*px+'px'}
+  for(const b of sheet.querySelectorAll('.wave'))b.style.minWidth='14px';
   sheet.style.setProperty('--second',step*px+'px');paint(true)
  }
  function waveform(buffer){
@@ -702,8 +715,24 @@ function timeline(view){
     const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
     if(!box.isConnected)return;
     const start=f.start||0,b=button('',e=>{if(!e.detail)seek(start)},'wave');
-    b.title=b.ariaLabel=f.name+' · '+start+' s · '+buffer.duration.toFixed(3)+' s';
-    b.append(waveform(buffer),el('small','',f.name.split('/').at(-1)));
+    b.title=b.ariaLabel=f.name+' · starts '+start+' s · lasts '+buffer.duration.toFixed(3)+' s · drag, or hold Alt and press an arrow, to move';
+    b.dataset.cue=f.cue;
+    b.append(waveform(buffer),el('small','',f.name.split('/').at(-1)+(f.planned==null?'':' · moved from '+f.planned+' s')+' · '+start+' s'));
+    // Drag to move. The page only asks: the agent makes the change in the real edit.
+    b.style.touchAction='pan-y';
+    b.onpointerdown=e=>{
+     if(e.button)return;
+     const x0=e.clientX;let dx=0;
+     b.setPointerCapture(e.pointerId);
+     b.onpointermove=m=>{dx=m.clientX-x0;if(Math.abs(dx)>4){b.style.left=Math.max(0,start*px+dx)+'px';b.classList.add('dragging')}};
+     b.onpointerup=b.onpointercancel=u=>{
+      b.onpointermove=b.onpointerup=b.onpointercancel=null;
+      if(!b.classList.contains('dragging'))return;
+      b.classList.remove('dragging');skipClick=true;setTimeout(()=>skipClick=false);
+      if(u.type==='pointerup'&&Math.abs(dx)>4)moveCue(f,start+dx/px);else b.style.left=start*px+'px'
+     }
+    };
+    b.onkeydown=e=>{if(e.altKey&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();moveCue(f,start+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:.1))}};
     clips.push({track,buffer,start});place(layer,b,start,buffer.duration)
    }else{
     const raw=await response.text(),seconds=t=>t.replace(',','.').split(':').reduce((n,v)=>n*60+Number(v),0);
@@ -733,7 +762,20 @@ function timeline(view){
   for(const f of lanes[name])load(f,track)
  }
  sheet.append(head);
- sheet.onclick=e=>{if(e.detail&&e.target.closest('.band')&&!e.target.closest('button.marker,.shotBlock,.cue'))seek((e.clientX-ruler.getBoundingClientRect().left)/px)};
+ for(const text of data.warnings||[])box.append(el('p','stop',text));
+ // Every cue in words, so none hides behind another or behind a sound the browser cannot read.
+ const sounds=['Voice','Music','SFX','Ambience'].flatMap(k=>(lanes[k]||[]).map(c=>[k,c]));
+ if(sounds.length){
+  const list=el('details','cueList');list.open=true;list.append(el('summary','','Every sound cue ('+sounds.length+')'));
+  for(const [k,c] of sounds){
+   const r=el('div','row cueRow'),n=num(c.start,v=>moveCue(c,v),.01,0);r.dataset.cue=c.cue;
+   n.ariaLabel='Start of '+c.name+' in seconds';
+   r.append(el('b','',k),el('span','',c.name+(c.planned==null?'':' · moved from '+c.planned+' s')),field('starts at (s)',n),button('Go',()=>seek(c.start)));list.append(r)
+  }
+  box.append(list)
+ }
+ let skipClick=false;
+ sheet.onclick=e=>{if(skipClick)return;if(e.detail&&e.target.closest('.band')&&!e.target.closest('button.marker,.shotBlock,.cue'))seek((e.clientX-ruler.getBoundingClientRect().left)/px)};
  if(shots.some(s=>s.estimate))box.append(el('small','','Previewing three seconds per shot until a shot list arrives.'));
  if(!data.shots.length)roughCut(box,order);
  const observer=new ResizeObserver(resize);observer.observe(viewport);

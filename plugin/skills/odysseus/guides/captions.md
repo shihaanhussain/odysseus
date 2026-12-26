@@ -13,7 +13,7 @@ node scripts/export.mjs --specs                           # sizes, lengths and b
 ```
 
 <!-- contents -->
-**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · A link preview that moves · Sung lyrics · No slop in captions and titles · Check before upload · Levels
+**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · A link preview that moves · Sung lyrics · No slop in captions and titles · Check before upload · Levels · Off the face
 <!-- /contents -->
 
 ## Captions, subtitles and titles
@@ -157,7 +157,7 @@ On-screen cards, not captions (from the free finn-vox-maps kit; no licence state
 - Photo frame: 920 × 590 with a 6 px ivory #f4f1ea edge; the photo drifts in scale 1.02 → 1.10 over the cut. Caption strip: 15 px capitals, 0.08 em tracking, a 4 px #f5d142 rule on the left.
 - Never HUD clocks, fake coordinates or corner data on a map.
 
-Caption timing comes only from measured speech: the voice tool's own timing data, or the voice made one sentence at a time and measured with ffprobe and silencedetect. Never guess the split points inside one long take. Leave captions off where big on-screen words already carry the same line. From OpenMotion (Apache-2.0)
+Caption timing comes only from measured speech: the voice tool's own timing data, or the words of the one whole take timed with whisper (step 1 above). Never guess the split points inside the take, and never make the voice a sentence at a time to get them. Leave captions off where big on-screen words already carry the same line. From OpenMotion (Apache-2.0)
 
 ## Export
 
@@ -205,12 +205,16 @@ Give `export.mjs` the `.srt` (or whisper JSON) with `--subs`, and it makes capti
 
 ### Special masters
 
-Beyond the web exports, `masters.mjs` makes four special copies of a finished film. Each one keeps every frame and is checked after it is made.
+Beyond the web exports, `masters.mjs` makes the special copies of a finished film. Each one keeps every frame and is checked after it is made. The 360 tag, dome, 5.1, spatial and restored copies, and the check every version must pass: guides/production.md, "Every version against its spec".
 
 - **VR (side-by-side 3D):** `node scripts/masters.mjs vr film.mp4 --depth depth.mp4`. Each eye gets its own picture, shifted by a depth clip (white near, black far) from any depth model, for example a depth template in ComfyUI. Watch it in a headset before posting; too much depth strains the eyes (`--strength`).
 - **A flat shot from 360 footage:** `node scripts/masters.mjs 360 pano.mp4 --view 90,0,80 --size 1080x1920` points a virtual camera inside a 360 clip (yaw, pitch, width in degrees). One 360 take gives many framed shots, including vertical ones.
-- **HDR10:** `node scripts/masters.mjs hdr film.mov --sdr film.sdr.mp4` makes a 10-bit BT.2020 PQ master and a normal (SDR) copy, then checks the copy's brightness against the film. From an SDR film the master is not brighter. Real HDR needs a source with more range: linear renders or camera log (`--from pq|hlg`).
-- **Film colour (ACES, EXR):** `node scripts/masters.mjs aces frames/ --fps 24` turns linear EXR renders (Blender, Unreal) into a Rec. 709 film. `--ocio config.ocio` uses a studio's own colour config, so renders, AI clips and camera footage meet in one colour space (guides/colour.md).
+- **HDR10:** `node scripts/masters.mjs hdr film.mov --sdr film.sdr.mp4` makes a 10-bit BT.2020 PQ master and a normal (SDR) copy, then checks the copy's brightness against the film. From an SDR film the master is not brighter, and the command says NOT HDR when it measures nothing over ordinary white. Real HDR needs a source with more range: a folder of linear EXR renders (`masters.mjs hdr frames/ --fps 24`) or camera log (`--from pq|hlg`). The light levels written in the file are measured from its frames.
+- **Film colour (ACES, EXR):** `node scripts/masters.mjs aces frames/ --fps 24` turns linear EXR renders (Blender, Unreal) into a Rec. 709 film, or a 10-bit ProRes 4444 master when `--out` ends in .mov. `--ocio config.ocio` uses a studio's own colour config, so renders, AI clips and camera footage meet in one colour space (guides/colour.md).
+- **The 10-bit master:** `node scripts/masters.mjs master frames/ --fps 24 --sound mix.wav --out out/masters/film.mov` makes the one file every other copy comes from (ProRes 4444, or `--codec dnxhr`), colour written in, sound at 24-bit. Beside it goes a record of what it was made from.
+- **Is it cinema-grade?** `node scripts/masters.mjs check film.mov` measures the file and reads its record. 8-bit work in a 10-bit file, a master made from a web copy, an enlarged picture (found in uncompressed frames made twice the size; 1.5 times can pass as a soft picture, and a compressed film can hide any enlarging, so look), missing colour tags, a frame under 2K or an MP3 underneath: each is named, and none is ever cinema-grade.
+- **What the words promise:** `node scripts/masters.mjs claims <project>` holds "in 4K", "HDR version", "10-bit master", "Atmos" and "cinema-grade" in the title, the description and deliver.md against the files in out/. 4K is never taken from a compressed film's looks: a 1080 film doubled for the upload can measure like a real one. A master made from the 4K frames holds the promise up, or the maker's own words do, kept for that exact file and shown as words: `--made-4k "every shot was rendered at 3840x2160"`. The watchdog runs it at the package, and `shoot.mjs --check deliver` at the delivery.
+- **Cinema package (DCP):** `node scripts/masters.mjs dcp film.mov --title "Name" --type SHR` makes it through DCP-o-matic when that free program is installed, and says DCP NOT MADE when it is not. **IMF:** `masters.mjs imf <folder>` checks a package with Netflix Photon when it is installed; making one is not offered.
 
 Built from: [yushan777/ComfyUI-Y7-SBS-2Dto3D](https://github.com/yushan777/ComfyUI-Y7-SBS-2Dto3D) (MIT), side-by-side from depth; [ProGamerGov/ComfyUI_pytorch360convert](https://github.com/ProGamerGov/ComfyUI_pytorch360convert) (MIT), 360 to flat; [FXTD-Studios/radiance](https://github.com/FXTD-Studios/radiance) (Apache-2.0), HDR masters; [SlavaSexton/ComfyUI-OCIO](https://github.com/SlavaSexton/ComfyUI-OCIO) (Apache-2.0), OCIO and ACES.
 
@@ -273,3 +277,11 @@ Built from: [Yari-tuber/mv-director](https://github.com/Yari-tuber/mv-director),
 **Pro.** Caption design as part of the film's look, from the storyboard on. Subtitles made to broadcast rules (timing to shot changes, speaker labels, sound descriptions for the deaf and hard of hearing), versions per language and platform from one master and stems, and every export checked before it goes out.
 
 Caption presets measured from style kits (golden lowercase, block-font one word, phrase captions at y 1330, keyword-only boxes, stream clip seams) are in `guides/style-kits.md`. Block-town, voxel, 2.5D cartoon and stickman-survival caption presets are in `guides/blender-recipes.md`, Story-Short formats.
+
+## Off the face
+
+Captions move, faces do not. List where faces and the action are and when, and the captions step aside by themselves:
+
+`node scripts/captions.mjs words.srt out --style bold --shape 9:16 --avoid boxes.json`
+
+`boxes.json` is `[{ "from": 2, "to": 5, "box": [0.3, 0.5, 0.7, 0.75] }]`: seconds, then left, top, right and bottom as parts of the frame, read off a still. A caption that would cover a box goes to the nearest free height for its whole time. When there is none it stops and names the caption: use fewer words or a smaller style, or reframe. Keep words off the 3 blurred frames on each side of a whip cut too. Idea from the 3D science shorts kit (MIT); our own code.

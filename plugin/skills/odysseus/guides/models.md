@@ -82,7 +82,7 @@ From scenario-labs/skills (MIT).
 1. **Make the still first** and approve it (`guides/ai-video.md`). The still decides the face, the light and the framing; the model only moves it.
 2. **Run one pilot clip** of the hardest shot before a batch.
 3. **Estimate the whole batch** with the tool's own calculator, times the tries you expect (`brief.mjs --budget`). Check what the same tool really cost before: `spend.mjs --price "seedance 720p"` reads every past spend across projects. A table price can be far off (a video reference doubled a Seedance clip).
-4. **Write down what happened**: `spend.mjs <project> --add <real> --tool "<tool and resolution>" --quoted <what you said>` logs it to the project and to the price memory, and says out loud when the quote missed by more than 20%. Tries per shot go in the project's `budget.txt`.
+4. **Write down what happened**: `spend.mjs <project> --add <real> --tool "<tool and resolution>" --shot "<shot>" --quoted <what you said>` logs it to the project and to the price memory, and says out loud when the quote missed by more than 20%. Tries per shot go in the project's `budget.txt`.
 5. **When a paid step fails**: `spend.mjs <project> --failed timeout|refused|error|bad|charged --tool "..." --what "shot 3"` prints the next steps in order (look in the tool's history first, log what was charged, tell the maker; `--json` for a script). A timed-out call is never sent again unseen, a retake waits for the price and the yes, and the third failed try of one shot says to change the shot.
 
 ## Refreshing this file

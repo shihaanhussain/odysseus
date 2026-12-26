@@ -146,7 +146,7 @@ if (o.code) {
   let design = ((r.stdout || '').match(/Visual style:[^]*?(?=Make the style|$)/) || [st.look])[0].trim();
   // the film settings know more than a thin library line: the palette measured from the style's own picture, its signature move and what it avoids
   try { const L = (await import('./looks.mjs')).look(o.style); if (L) { const pl = L.plan || {}; design += `${pl.move ? ` Signature move: ${pl.move}${pl.own ? ' (' + pl.own + ')' : ''}.` : ''}${!/Palette:/.test(design) && L.palette?.length ? ` Palette, measured from the style's own picture: ${L.palette.slice(0, 5).join(', ')}.` : ''}${pl.avoid && !/Avoid:/.test(design) ? ` Avoid: ${pl.avoid}.` : ''}`; } } catch { /* the library line alone */ }
-  const unmark = x => String(x || '').replace(/\s*\[(PLANT|PAYOFF):[^\]]*\]/gi, '').trim();
+  const unmark = x => String(x || '').replace(/\s*\[(PLANT|PAYOFF|TERM):[^\]]*\]/gi, '').trim();
   shots.forEach(s => { s.hear = unmark(s.hear); s.see = unmark(s.see); s.text = unmark(s.text).replace(/[.\s]+$/, ''); });
   let t = 0; const beat = bpm ? 60 / bpm : 0;
   const rows = shots.map((s, i) => { let secs = Math.max(2, Math.round(words(s.hear) / 2.5 + 0.5)); if (beat) secs = Math.max(beat * 4, Math.round(secs / (beat * 4)) * beat * 4); const a = t; t += secs; return `${i + 1}. ${a.toFixed(1)}–${t.toFixed(1)} s. Shows: ${(s.see || s.hear || '').replace(/[.\s]+$/, '')}.${s.text ? ` On-screen text, exactly: "${s.text}".` : ''}${s.hear ? ` Voice line: "${s.hear}"` : ''}\n   The one idea of this scene: [YOU: one visual idea${i ? "" : ", e.g. the numbers stack into the glass"}].${i ? ' It is built out of the last frame of scene ' + i + ' (a shape grows, a mask wipes, a mark becomes the next object), never a crossfade or a cut to black.' : ''}`; });
@@ -165,11 +165,13 @@ Make a ${Math.round(t)}-second ${shape} film as one self-contained HTML file, dr
 **Scenes, in order:**
 ${rows.join('\n')}
 
-${bpm ? `**Music: ${bpm} BPM.** One beat is ${(beat * 1000).toFixed(0)} ms; every scene above is a whole number of bars. Big changes land on a downbeat, the biggest on the drop at [YOU: second of the drop]. Small movements follow the beats in between.\n\n` : ''}**Text and numbers** are typed exactly as written above, never invented. Keep them inside the safe area of a ${shape} frame.
+${bpm ? `**Music: ${bpm} BPM.** One beat is ${(beat * 1000).toFixed(0)} ms; every scene above is a whole number of bars. Big changes land on a downbeat, the biggest on the drop at [YOU: second of the drop]. Small movements follow the beats in between.\n\n` : ''}**Full quality.** This is a video file, not a live page: each frame is drawn once and may take seconds or minutes, and the frame rate is only for playback. Do not guess at the computer, do not save time, and do not write a list of things to cut if it is slow. Give the picture everything the idea can use: smooth edges and motion blur from many drawings a frame, real shadows, rich materials, fine detail near the camera. If a shot is worth a long render, say how long you expect and what a faster one would lose; the maker decides.
+
+**Text and numbers** are typed exactly as written above, never invented. Keep them inside the safe area of a ${shape} frame.
 
 **Avoid** the marks of a generic AI film: soft gradient blobs, glassy cards for no reason, emoji, random particles that mean nothing, a logo spinning in space, everything fading in at once, text that is hard to read.
 
-**When done,** say in a short list which choices you made (timing, typefaces, colours, the idea per scene), and render a strip of one frame every 2 seconds so the whole film can be checked at a glance.
+**When done,** say in a short list which choices you made (timing, typefaces, colours, the idea per scene), give the heaviest moment in numbers (drawings averaged per frame, shapes or triangles, shadow size), and render a strip of one frame every 2 seconds so the whole film can be checked at a glance.
 `;
   if (o.out && o.out !== true) { fs.writeFileSync(o.out, md); console.log(`Wrote ${o.out}: ${shots.length} scenes, ${Math.round(t)} s.`); } else console.log(md);
   process.exit(0);

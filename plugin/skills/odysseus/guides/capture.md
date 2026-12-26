@@ -77,7 +77,7 @@ Match the light to the hour with `guides/lighting.md` ("The hour is the sun's he
 
 ## Teleprompter
 
-`node scripts/prompter.mjs script.txt` writes `prompter.html`: the lines big near the top of the screen so the eyes stay near the lens, a speed you set, space to pause, a mirror for a glass prompter, and R to record a take of the current line with the camera and microphone. Each take is saved per line (`line-03-take-2.webm`) and the kept ones are marked, so the edit matches takes to lines (`guides/shooting.md`).
+`node scripts/prompter.mjs script.txt` writes `prompter.html`: the lines big near the top of the screen so the eyes stay near the lens, a speed you set, space to pause, a mirror for a glass prompter, and R to record a take of the current line with the camera and microphone. Each take is saved per line (`line-03-take-2.webm`) and the kept ones are marked, so the edit matches takes to lines (`guides/shooting.md`). F marks a flub while recording. Opened from Studio's Talk page, the takes go straight into the project and `talkcut.mjs` proposes a cut from them (`guides/talk-cut.md`).
 
 ## Recording the screen with OBS
 

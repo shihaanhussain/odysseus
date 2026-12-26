@@ -12,10 +12,15 @@
 //        modelled: a piece that floats (touches nothing that reaches the ground), a door or stair too narrow or low for the player,
 //        a door filled by a wall box or with nothing under its sill, stair risers too tall or goings too short, a stair that ends
 //        in the air. "ok: ..." (exit 0) or one line per fault (exit 2). play.mjs test runs it by itself when game/level.json exists
+//        With "start" and "goal" in the level (where the feet begin and end) the way between them is walked on the numbers too
 //   node scripts/play.mjs level example > game/level.json           a small level that passes, to edit
+//   node scripts/play.mjs map <project> [--title "..."] [--bg #1b2230] [--ink #f3efe6] [--accent #f2b134] [--box #8fa0b5]
+//        the checked level as a page to walk (game/index.html) and a brief whose lines walk it from the start to the goal with real
+//        keys: then play.mjs test plays it, and play.mjs record films it
 // The game's contract (guides/game.md, "Make the game"): it sets window.play = { state() { return {...} } } with the numbers the
 // checks read, and window.film = { ready: Promise.resolve() } so Odysseus's browser knows it has loaded. Keys: "Name xN" holds
-// the key for N frames; a bare name taps it. Space, Enter, Escape, ArrowLeft..., or a letter.
+// the key for N frames; a bare name taps it, "Name *N" taps it N times. A game may also give play.tick() (one 1/60 s step of its clock) and
+// skip its own step while play.manual is true: record then films it at true speed on any machine. Space, Enter, Escape, ArrowLeft..., or a letter.
 // Built from: Donchitos/Claude-Code-Game-Studios (MIT): a game brief whose lines are checked off by playing the build.
 //   BlockoutBench (non-commercial: the idea only, no code or data): a level blockout is checked by rule before it is built.
 import './oops.js'; // plain-English errors
@@ -28,9 +33,11 @@ import { open } from './browser.mjs';
 
 const KEY = { Space: [' ', 'Space'], Enter: ['Enter', 'Enter'], Escape: ['Escape', 'Escape'], Shift: ['Shift', 'ShiftLeft'] };
 const keyOf = n => KEY[n] || (/^[a-z]$/i.test(n) ? [n.toLowerCase(), 'Key' + n.toUpperCase()] : [n, n]);
-const seq = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(x => { const m = /^(\S+)(?:\s*x\s*(\d+))?$/i.exec(x); if (!m) throw Error(`cannot read the keys "${x}": write Name or Name xN`); return { name: m[1], frames: m[2] ? +m[2] : 2 } });
+const seq = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).flatMap(x => { const c = /^(\S+)\s*\*\s*(\d+)$/.exec(x); return c ? Array(Math.min(+c[2], 5000)).fill({ name: c[1], frames: 0, after: 2 }) : [x] }).map(x => { if (x.name) return x; const m = /^(\S+)(?:\s*x\s*(\d+))?$/i.exec(x); if (!m) throw Error(`cannot read the keys "${x}": write Name or Name xN`); return { name: m[1], frames: m[2] ? +m[2] : 2 } });
 const ev = (type, name) => { const [key, code] = keyOf(name); return `(()=>{const e=new KeyboardEvent(${JSON.stringify(type)},{key:${JSON.stringify(key)},code:${JSON.stringify(code)},bubbles:true});(document.activeElement||document.body).dispatchEvent(e);return 1})()` };
-async function press(b, steps, each) { for (const k of steps) { await b.run(ev('keydown', k.name)); for (let i = 0; i < k.frames; i++) { await b.run('paint()'); if (each) await each() } await b.run(ev('keyup', k.name)); await b.run('paint()') } }
+// one picture: a game that lends its clock (window.play.tick, with play.manual set while filming) is moved exactly 1/30 s, however slow the machine is
+const PAINT = '(window.play&&play.manual&&play.tick&&(play.tick(),play.tick()),paint())';
+async function press(b, steps, each) { for (const k of steps) { await b.run(ev('keydown', k.name)); for (let i = 0; i < k.frames; i++) { await b.run(PAINT); if (each) await each() } await b.run(ev('keyup', k.name)); for (let i = 0; i < (k.after || 0); i++) { await b.run(PAINT); if (each) await each() } if (!k.after) await b.run('paint()') } }
 const state = b => b.run('JSON.stringify(window.play&&typeof window.play.state==="function"?window.play.state():null)').then(JSON.parse);
 const lines = t => t.split('\n').map((l, i) => { const m = /^- \[[ x!]\]\s+(.*)$/.exec(l), was = /^- \[x\]/.test(l); if (!m) return null; const [what, ...parts] = m[1].split(' | '), f = Object.fromEntries(parts.map(p => { const i = p.indexOf(':'); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] })); return { i, was, what: what.trim(), keys: f.keys || '', expect: f.expect || '' } }).filter(Boolean);
 // what the last playtest had built and this one has not: the game got worse there between two versions
@@ -58,6 +65,92 @@ export const LEVEL_EXAMPLE = {
   doors: [{ name: 'hall door', at: [0, 4, 0], w: 0.9, h: 2.1, along: 'x' }],
   stairs: [{ name: 'upper stair', from: [4, -4.5, 0], to: [4, 0, 3], steps: 15, w: 1.2 }]
 };
+// Where the player can stand and walk, on the grey box's numbers. The route check and the playable map both move by this one rule
+// (it is written into the page as it stands), so a way that is checked is a way that is played. CELL: one key tap, in metres.
+export const CELL = 0.2;
+export function navOf(spec) {
+  const P = { radius: 0.3, height: 1.8, step: 0.3, drop: 1, ...(spec.player || {}) }, B = spec.boxes || [], S = spec.stairs || [];
+  const lim = [0, 1].map(i => [Math.min(...B.map(b => b.at[i] - b.size[i] / 2)), Math.max(...B.map(b => b.at[i] + b.size[i] / 2))]);
+  const inside = (x, y) => x >= lim[0][0] && x <= lim[0][1] && y >= lim[1][0] && y <= lim[1][1];
+  const tread = (t, x, y) => { const dx = t.to[0] - t.from[0], dy = t.to[1] - t.from[1], run = Math.hypot(dx, dy), k = ((x - t.from[0]) * dx + (y - t.from[1]) * dy) / (run * run), off = Math.abs((x - t.from[0]) * dy - (y - t.from[1]) * dx) / run; return k < -1e-9 || k > 1 + 1e-9 || off > t.w / 2 ? null : t.from[2] + (t.to[2] - t.from[2]) * Math.min(t.steps, Math.floor(k * t.steps + 1e-9) + 1) / t.steps };
+  // what the body would be inside of, standing at x, y, z: a box higher than a step and lower than the head
+  const hits = (x, y, z) => B.find(b => Math.abs(x - b.at[0]) < b.size[0] / 2 + P.radius - 1e-6 && Math.abs(y - b.at[1]) < b.size[1] / 2 + P.radius - 1e-6 && b.at[2] + b.size[2] / 2 > z + P.step + 1e-6 && b.at[2] - b.size[2] / 2 < z + P.height - 1e-6) || null;
+  const tops = (x, y) => [0, ...B.filter(b => Math.abs(x - b.at[0]) <= b.size[0] / 2 && Math.abs(y - b.at[1]) <= b.size[1] / 2).map(b => b.at[2] + b.size[2] / 2), ...S.map(t => tread(t, x, y)).filter(z => z !== null)];
+  // the height the player stands at after a move to x, y from height z, or null when it is not a move they can make
+  const stand = (x, y, z) => { if (!inside(x, y)) return null; const up = tops(x, y).filter(h => h <= z + P.step + 1e-6 && h >= z - P.drop - 1e-6); if (!up.length) return null; const h = Math.max(...up); return hits(x, y, h) ? null : h };
+  return { P, stand, hits, tops, lim };
+}
+const DIRS = [['ArrowUp', 0, 1], ['ArrowRight', 1, 0], ['ArrowDown', 0, -1], ['ArrowLeft', -1, 0]];
+// the walk from spec.start to spec.goal: { keys, metres } or { bad: "what is wrong" }
+export function levelRoute(spec) {
+  const v3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), n = x => String(+(+x).toFixed(2)), { start: s, goal: g } = spec;
+  if (!v3(s) || !v3(g)) return { bad: s === undefined ? 'the level has a goal and no start: add "start": [x, y, z], where the player\'s feet begin' : g === undefined ? 'the level has a start and no goal: add "goal": [x, y, z], where the player\'s feet end' : 'start and goal are three numbers each (metres, where the feet are)' };
+  const N = navOf(spec), air = p => { const h = N.tops(p[0], p[1]).sort((a, b) => Math.abs(a - p[2]) - Math.abs(b - p[2]))[0]; return Math.abs(h - p[2]) > N.P.step + 1e-6 ? h : null };
+  for (const [k, p] of [['start', s], ['goal', g]]) { const h = air(p); if (h !== null) return { bad: `the ${k} is in the air: it is at ${n(p[2])} m and the nearest thing to stand on there is at ${n(h)} m` }; const b = N.hits(p[0], p[1], p[2]); if (b) return { bad: `the ${k} is inside ${b.name || 'a box'} for a player ${n(2 * N.P.radius)} m wide and ${n(N.P.height)} m tall` } }
+  const key = (i, j, z) => i + ',' + j + ',' + z.toFixed(2), z0 = N.stand(s[0], s[1], s[2]); if (z0 === null) return { bad: 'the start has nothing to stand on inside the level' };
+  const seen = new Map([[key(0, 0, z0), null]]), Q = [[0, 0, z0]]; let near = [Infinity, 0, 0, 0], end = null;
+  for (let q = 0; q < Q.length && !end; q++) {
+    const [i, j, z] = Q[q], x = s[0] + i * CELL, y = s[1] + j * CELL, d = Math.hypot(x - g[0], y - g[1], z - g[2]); if (d < near[0]) near = [d, x, y, z];
+    if (Math.abs(x - g[0]) <= CELL && Math.abs(y - g[1]) <= CELL && Math.abs(z - g[2]) <= N.P.step + 1e-6) { end = key(i, j, z); break }
+    for (const [k, a, b] of DIRS) { const h = N.stand(x + a * CELL, y + b * CELL, z); if (h === null) continue; const t = key(i + a, j + b, h); if (!seen.has(t)) { seen.set(t, [key(i, j, z), k]); Q.push([i + a, j + b, h]) } }
+  }
+  if (!end) return { bad: `there is no way from the start to the goal at ${n(g[2])} m: the nearest the player gets is ${n(near[1])}, ${n(near[2])} at ${n(near[3])} m, ${n(near[0])} m short. Open the way there (a door, a stair, a lower step), then check again` };
+  const taps = []; for (let k = end; seen.get(k); k = seen.get(k)[0]) taps.unshift(seen.get(k)[1]);
+  const runs = []; for (const k of taps) { if (runs.length && runs[runs.length - 1][0] === k) runs[runs.length - 1][1]++; else runs.push([k, 1]) }
+  return { keys: runs.map(([k, c]) => c > 1 ? `${k} *${c}` : k).join(', '), metres: +(taps.length * CELL).toFixed(1) };
+}
+// the grey box as a page to walk: arrow keys or the four buttons, one CELL a tap, held to run on. Shapes only, drawn in the film's palette
+export function mapPage(spec, { title = 'Map', bg = '#1b2230', ink = '#f3efe6', accent = '#f2b134', box = '#8fa0b5' } = {}) {
+  const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${bg};color:${ink};font:600 17px/1.3 Georgia,serif}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;left:18px;top:14px;right:18px;pointer-events:none}#top b{display:block;font-size:24px}#end{position:fixed;inset:0;display:none;place-items:center;text-align:center;font-size:34px;background:${bg}cc}#end.on{display:grid}
+#pad{position:fixed;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(3,56px);gap:6px}#pad button{height:56px;border:2px solid ${ink};border-radius:10px;background:${bg};color:${ink};font-size:22px;touch-action:none}</style>
+<canvas id="c"></canvas><div id="top"><b>${esc(title)}</b><span id="say">Arrow keys: walk to the light.</span></div>
+<div id="pad"><i></i><button data-k="ArrowUp" aria-label="Up">&#9650;</button><i></i><button data-k="ArrowLeft" aria-label="Left">&#9664;</button><button data-k="ArrowDown" aria-label="Down">&#9660;</button><button data-k="ArrowRight" aria-label="Right">&#9654;</button></div>
+<div id="end" role="status">You made it.</div>
+<script>
+const SPEC=${JSON.stringify(spec).replace(/</g, '\\u003c')},CELL=${CELL};
+${navOf.toString()}
+const N=navOf(SPEC),me={x:SPEC.start[0],y:SPEC.start[1],z:0,fx:0,fy:0,fz:0,steps:0,bumps:0,won:false},DIR={ArrowUp:[0,1],ArrowRight:[1,0],ArrowDown:[0,-1],ArrowLeft:[-1,0]};
+me.z=N.stand(me.x,me.y,SPEC.start[2])??SPEC.start[2];me.fx=me.x;me.fy=me.y;me.fz=me.z;
+const home=[me.x,me.y];let gi=0,gj=0,queue=[],held=null,heldFor=0,move=0,face=[0,1];
+const down=k=>{if(!DIR[k]||me.won)return;queue.push(k);held=k;heldFor=0},up=k=>{if(held===k)held=null};
+addEventListener('keydown',e=>{if(DIR[e.key]){e.preventDefault();if(!e.repeat)down(e.key)}});addEventListener('keyup',e=>up(e.key));addEventListener('blur',()=>{held=null});
+for(const b of document.querySelectorAll('#pad button')){b.addEventListener('pointerdown',e=>{e.preventDefault();down(b.dataset.k)});for(const n of ['pointerup','pointerleave','pointercancel'])b.addEventListener(n,()=>up(b.dataset.k))}
+function step(){ // one frame: a tap is one cell, a key held for a quarter of a second walks on
+  if(held&&++heldFor>14&&!queue.length)queue.push(held);
+  if(move>0){move--;const t=move?1/(move+1):1;me.fx+=(me.x-me.fx)*t;me.fy+=(me.y-me.fy)*t;me.fz+=(me.z-me.fz)*t}
+  if(!move&&queue.length&&!me.won){const d=DIR[queue.shift()];face=d;const x=home[0]+(gi+d[0])*CELL,y=home[1]+(gj+d[1])*CELL,z=N.stand(x,y,me.z);
+    if(z===null)me.bumps++;else{gi+=d[0];gj+=d[1];me.x=x;me.y=y;me.z=z;me.steps++;move=4}}
+  const g=SPEC.goal;if(!me.won&&!move&&Math.abs(me.x-g[0])<=CELL&&Math.abs(me.y-g[1])<=CELL&&Math.abs(me.z-g[2])<=N.P.step+1e-6){me.won=true;queue=[];held=null;document.getElementById('end').className='on'}
+}
+window.play={tick:step,manual:false,state(){return{x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),steps:me.steps,bumps:me.bumps,won:me.won,inside:!!N.hits(me.x,me.y,me.z)}}};
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('this browser has no WebGL: open the map in Chrome, Edge, Firefox or Safari');
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),COL={bg:hex('${bg}'),ink:hex('${ink}'),acc:hex('${accent}'),box:hex('${box}')};
+const V=[],push=(c,s,col,k)=>{const F=[[0,1,2],[1,2,0],[2,0,1]];for(const[a,b,d]of F)for(const g of[-1,1]){const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];for(const[u,w]of q){const p=[0,0,0],n=[0,0,0];p[a]=c[a]+u*s[a]/2;p[b]=c[b]+w*s[b]/2;p[d]=c[d]+g*s[d]/2;n[d]=g;V.push(...p,...n,...col,k)}}};
+{const L=N.lim;push([(L[0][0]+L[0][1])/2,(L[1][0]+L[1][1])/2,-.13],[L[0][1]-L[0][0],L[1][1]-L[1][0],.24],COL.box.map((v,i)=>v*.45+COL.bg[i]*.55),0)}
+for(const b of SPEC.boxes)push(b.at,b.size,COL.box,0);
+for(const t of SPEC.stairs||[]){const n=t.steps,dx=t.to[0]-t.from[0],dy=t.to[1]-t.from[1],al=Math.abs(dx)>Math.abs(dy);for(let i=0;i<n;i++){const m=(i+.5)/n,z=t.from[2]+(t.to[2]-t.from[2])*(i+1)/n,r=Math.abs(t.to[2]-t.from[2])/n;push([t.from[0]+dx*m,t.from[1]+dy*m,z-r/2],al?[Math.abs(dx)/n,t.w,r]:[t.w,Math.abs(dy)/n,r],COL.box.map(v=>Math.min(1,v*1.18)),0)}}
+{const g=SPEC.goal;push([g[0],g[1],g[2]+1.5],[.14,.14,3],COL.acc,1);push([g[0],g[1],g[2]+.03],[.8,.8,.06],COL.acc,1)}
+const fixed=V.length/10,H=N.P.height,R=N.P.radius;push([0,0,H*.42],[R*1.7,R*1.2,H*.84],COL.ink,2);push([0,0,H*.92],[R*1.1,R*1.1,H*.16],COL.acc,2);push([0,.001,.012],[R*2.6,R*2.6,.004],[0,0,0],3);
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o},pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;attribute float k;uniform mat4 m;uniform vec3 me;varying vec3 w,N,C;varying float K;void main(){w=p+(k>1.5?me:vec3(0.));N=n;C=c;K=k;gl_Position=m*vec4(w,1.);}'));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision highp float;varying vec3 w,N,C;varying float K;uniform vec3 me,bg,eye;uniform vec2 see;uniform float px;void main(){if(K>2.5){float r=length(w.xy-me.xy);if(r>.42)discard;gl_FragColor=vec4(bg*.45,1.);return;}'
++'if(K<.5&&w.z>me.z+.35&&dot(eye-w,eye-w)<dot(eye-me,eye-me)&&length(gl_FragCoord.xy-see)<px)discard;'
++'float l=N.z>.5?1.:N.z<-.5?.35:abs(N.y)>.5?.72:.56;vec3 c=C*l;if(K<.5){vec2 q=abs(N.z)>.5?w.xy:abs(N.y)>.5?w.xz:w.yz;vec2 f=abs(fract(q)-.5);float e=smoothstep(.485,.5,max(f.x,f.y));c*=1.-.16*e;}else if(K<1.5)c=C;float d=length(w-eye);gl_FragColor=vec4(mix(c,bg,clamp((d-14.)/40.,0.,.85)),1.);}'));
+gl.linkProgram(pr);gl.useProgram(pr);const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+[['p',3,0],['n',3,12],['c',3,24],['k',1,36]].forEach(([n,s,o])=>{const a=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,40,o)});gl.enable(gl.DEPTH_TEST);
+const U=n=>gl.getUniformLocation(pr,n),mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o.push(s)}return o},cam=[me.fx,me.fy,me.fz];
+function draw(){const W=cv.width=cv.clientWidth,Hh=cv.height=cv.clientHeight;gl.viewport(0,0,W,Hh);gl.clearColor(...COL.bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  for(let i=0;i<3;i++)cam[i]+=([me.fx,me.fy,me.fz][i]-cam[i])*.12;const D=W<Hh?13:10.5,eye=[cam[0],cam[1]-D*.62,cam[2]+D*.8],at=[cam[0],cam[1]+.6,cam[2]+.8];
+  const f=at.map((v,i)=>v-eye[i]),L=Math.hypot(...f),z=f.map(v=>-v/L),x=[1,0,0],y=[0,z[2],-z[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vw=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+  const t=1/Math.tan(.42),n=.1,r=200,pj=[t*Hh/W,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0],M=mul(pj,vw),c=[me.fx,me.fy,me.fz+H/2,1],q=[0,1,3].map(j=>M[j]*c[0]+M[4+j]*c[1]+M[8+j]*c[2]+M[12+j]);
+  gl.uniformMatrix4fv(U('m'),false,M);gl.uniform3f(U('me'),me.fx,me.fy,me.fz);gl.uniform3f(U('bg'),...COL.bg);gl.uniform3f(U('eye'),...eye);gl.uniform2f(U('see'),(q[0]/q[2]*.5+.5)*W,(q[1]/q[2]*.5+.5)*Hh);gl.uniform1f(U('px'),Hh*.17);gl.drawArrays(gl.TRIANGLES,0,V.length/10)}
+(function loop(){if(!play.manual)step();draw();requestAnimationFrame(loop)})();window.film={ready:Promise.resolve()};
+</script></html>
+`;
+}
 export function levelCheck(spec) {
   const T = 0.02, bad = [], v3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), n = x => String(+(+x).toFixed(2));
   const P = { radius: 0.3, height: 1.8, step: 0.3, ...((spec && spec.player) || {}) }, boxes = (spec && spec.boxes) || [], doors = (spec && spec.doors) || [], stairs = (spec && spec.stairs) || [];
@@ -91,6 +184,7 @@ export function levelCheck(spec) {
     if (t.w < need - 1e-9) bad.push(`${name} is ${n(t.w)} m wide: the player is ${n(2 * P.radius)} m across and needs ${n(need)} m`);
     for (const [end, p] of [['foot', t.from], ['top', t.to]]) { const fl = floorAt(p); if (Math.abs(fl - p[2]) > P.step + 1e-9) bad.push(`${name} ends in the air: its ${end} is at ${n(p[2])} m and the nearest thing to stand on there is at ${n(fl)} m`) }
   });
+  if (spec.start !== undefined || spec.goal !== undefined) { const r = levelRoute(spec); if (r.bad) bad.push(r.bad) }
   return bad;
 }
 // a game with a level file (game/level.json) has its grey box checked by itself at every playtest
@@ -141,6 +235,19 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
         ok(one(LV({ stairs: [{ ...ex.stairs[0], w: 0.5 }] }), /upper stair is 0\.5 m wide/), 'level: a 0.5 m stair is too narrow');
         ok(one(LV({ player: { radius: 0.5, height: 1.8, step: 0.3 } }), /hall door is 0\.9 m wide.*needs 1\.2 m/), 'level: a wider player needs a wider door');
         ok(one(levelCheck({ boxes: [] }), /no boxes/) && one(LV({ boxes: [{ name: 'x', at: [0, 0], size: [1, 1, 1] }] }), /x: at and size/), 'level: an empty level and a box with two numbers are refused with a plain line');
+        { // the way through: start to goal, walked on the numbers by the same rule the playable map moves by
+          const W = o => LV({ start: [0, -4, 0], goal: [4, 2, 3], ...o });
+          ok(W().length === 0, 'route: in the example the landing is reached from the floor by the stair (got ' + W()[0] + ')');
+          ok(one(W({ stairs: [] }), /no way from the start to the goal.*3 m/), 'route: with the stair gone the landing cannot be reached: ' + W({ stairs: [] }));
+          ok(one(W({ boxes: [...ex.boxes, { name: 'crate', at: [4, -3, 1], size: [2, 1, 2] }] }).filter(x => /no way/.test(x)), /no way/), 'route: a crate on the stair blocks the way');
+          ok(W({ goal: [0, 4.6, 0] }).length === 0 && one(W({ goal: [0, 4.6, 0], boxes: ex.boxes.map(b => b.name === 'lintel' ? { ...b, at: [0, 4, 2.2], size: [0.9, 0.2, 1.6] } : b) }).filter(x => /no way/.test(x)), /no way/), 'route: the door is walked through, and not when its lintel hangs at 1.4 m');
+          ok(one(W({ goal: [0, 0, 9] }), /the goal is in the air/) && one(W({ start: [0, 4, 0], goal: [2, 0, 0], player: { radius: 0.6, height: 1.8, step: 0.3 }, doors: [] , stairs: [] }), /the start is inside/), 'route: a goal in the air and a start inside a wall are named: ' + W({ goal: [0, 0, 9] }) + ' / ' + W({ start: [0, 4, 0], goal: [2, 0, 0], player: { radius: 0.6, height: 1.8, step: 0.3 }, doors: [], stairs: [] }));
+          ok(one(W({ start: [4, 2, 3], goal: [0, 0, 0], stairs: [] }), /no way from the start to the goal at 0 m/), 'route: a 3 m drop off the landing is not a way down');
+          ok(one(W({ goal: undefined }), /a start and no goal/) && LV({}).length === 0, 'route: a start with no goal is named; a level with neither is not walked');
+          const r = levelRoute({ ...ex, start: [0, -4, 0], goal: [4, 2, 3] }); ok(r.keys && /^Arrow(Up|Down|Left|Right)( \*\d+)?(, Arrow(Up|Down|Left|Right)( \*\d+)?)*$/.test(r.keys) && r.metres > 6 && r.metres < 25, 'route: it comes back as keys and metres: ' + JSON.stringify(r).slice(0, 200));
+          ok(JSON.stringify(seq('ArrowUp *3')) === JSON.stringify(Array(3).fill({ name: 'ArrowUp', frames: 0, after: 2 })), 'keys are read: Name *N taps N times');
+          const pg = mapPage({ ...ex, start: [0, -4, 0], goal: [4, 2, 3] }, { title: 'T' }); ok(/window\.play\s*=/.test(pg) && /window\.film\s*=/.test(pg) && !/https?:\/\//.test(pg), 'the map page keeps the game contract and loads nothing from outside');
+        }
         ok(await levelLine(d) === null, 'a game with no level file gets no level line');
         fs.writeFileSync(path.join(d, 'level.json'), JSON.stringify(LEVEL_EXAMPLE)); let v = await levelLine(d);
         ok(v && v.mark === 'BUILT' && /play\.mjs level/.test(v.what), 'a sound level is checked by itself and named: ' + JSON.stringify(v));
@@ -158,16 +265,30 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       if (!lf || !fs.existsSync(lf)) throw Error(lf ? `no ${lf}: start one with node scripts/play.mjs level example > ${lf}` : 'node scripts/play.mjs level <project | level.json> [--json] | level example');
       let spec; try { spec = JSON.parse(fs.readFileSync(lf, 'utf8').replace(/^\uFEFF/, '')) } catch (e) { throw Error(`${lf} cannot be read as JSON: ${String(e.message).split('\n')[0]}`) }
       const bad = levelCheck(spec), c = (k, one) => { const m = (spec[k] || []).length; return m + ' ' + (m === 1 ? one : k) };
-      console.log(o.json ? JSON.stringify(bad, null, 2) : bad.length ? bad.join('\n') + `\n\n${bad.length} fault${bad.length === 1 ? '' : 's'} in ${lf}. Fix the grey box before anything is modelled on it.` : `ok: ${c('boxes', 'box')}, ${c('doors', 'door')}, ${c('stairs', 'stair')}, no fault (a ${2 * (spec.player?.radius ?? 0.3)} m wide, ${spec.player?.height ?? 1.8} m tall player; the way through, the landmark and the sizes are still judged by eye: guides/game.md)`);
+      console.log(o.json ? JSON.stringify(bad, null, 2) : bad.length ? bad.join('\n') + `\n\n${bad.length} fault${bad.length === 1 ? '' : 's'} in ${lf}. Fix the grey box before anything is modelled on it.` : `ok: ${c('boxes', 'box')}, ${c('doors', 'door')}, ${c('stairs', 'stair')}, no fault (a ${2 * (spec.player?.radius ?? 0.3)} m wide, ${spec.player?.height ?? 1.8} m tall player${spec.start && spec.goal ? `; the goal is ${levelRoute(spec).metres} m on foot from the start` : '; no "start" and "goal", so the way through was not walked'}; the landmark and the sizes are still judged by eye: guides/game.md)`);
       process.exit(bad.length ? 2 : 0);
     }
-    const [cmd, proj] = pos; if (!['brief', 'test', 'record'].includes(cmd) || !proj || !fs.existsSync(proj)) throw Error('node scripts/play.mjs brief <project> --title --genre --goal --controls --lose | test <project> | record <project> --keys "..."');
+    const [cmd, proj] = pos; if (!['brief', 'test', 'record', 'map'].includes(cmd) || !proj || !fs.existsSync(proj)) throw Error('node scripts/play.mjs brief <project> --title --genre --goal --controls --lose | test <project> | record <project> --keys "..." | map <project>');
     const G = path.join(proj, 'game'), B = path.join(G, 'brief.md'), page = path.join(G, 'index.html'); fs.mkdirSync(G, { recursive: true });
     if (cmd === 'brief') {
       const need = ['title', 'genre', 'goal', 'controls', 'lose'].filter(k => !o[k] || o[k] === true); if (need.length) throw Error(`the brief needs --${need.join(', --')}: ask the maker, all at once`);
       if (fs.existsSync(B) && !o.force) throw Error(`${B} exists (--force rewrites it)`);
       fs.writeFileSync(B, `# Game brief: ${o.title}\n\nGenre: ${o.genre}\nGoal: ${o.goal}\nControls: ${o.controls}\nLosing: ${o.lose}\n\n<!-- One line per promise. Give each its check before testing: keys pressed, then expect: a test on s (state after) and s0 (before),\n     both from window.play.state(). A line with no check is MISSING; it counts as not built. -->\n- [ ] The controls work as promised (${o.controls}) | keys:  | expect: \n- [ ] The goal can be reached: ${o.goal} | keys:  | expect: \n- [ ] Losing happens: ${o.lose} | keys:  | expect: \n- [ ] The look is the film's (palette and prompts from the chosen style) | keys:  | expect: \n`);
       console.log(`Wrote ${B}. Build game/index.html as one page in the film's look (guides/game.md, "Make the game"), give each line its keys and expect, then: node scripts/play.mjs test ${proj}`); process.exit(0);
+    }
+    if (cmd === 'map') {
+      const lf = path.join(G, 'level.json'); if (!fs.existsSync(lf)) throw Error(`no ${lf}: start one with node scripts/play.mjs level example > ${lf}, and add "start" and "goal"`);
+      let spec; try { spec = JSON.parse(fs.readFileSync(lf, 'utf8').replace(/^\uFEFF/, '')) } catch (e) { throw Error(`${lf} cannot be read as JSON: ${String(e.message).split('\n')[0]}`) }
+      const bad = levelCheck(spec); if (!spec.start || !spec.goal) bad.push('a map to walk needs "start" and "goal": where the player\'s feet begin and end, three numbers each');
+      if (bad.length) { console.log(`${[...new Set(bad)].join('\n')}\n\nNo map was made: fix the level first, then run this again.`); process.exit(2) }
+      const col = {}; for (const k of ['bg', 'ink', 'accent', 'box']) if (o[k]) { if (!/^#[0-9a-f]{6}$/i.test(String(o[k]))) throw Error(`--${k} is a colour written #rrggbb`); col[k] = o[k] }
+      const MARK = '<!-- play.mjs map -->', old = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : MARK, oldB = fs.existsSync(B) ? fs.readFileSync(B, 'utf8') : ''; if (!old.includes(MARK) && !o.force) throw Error(`${page} is a game made by hand: --force replaces it with the map`);
+      const qp = /\s/.test(proj) ? `"${proj}"` : proj, r = levelRoute(spec), title = o.title && o.title !== true ? String(o.title) : spec.title || 'Map', first = r.keys.split(',')[0].split(' ')[0];
+      fs.writeFileSync(page, mapPage(spec, { title, ...col }) + MARK + '\n');
+      const L = [['The first step is one tap', first + ', Shift x6', 's.steps === 1 && !s.inside'], ['The goal can be reached on foot from the start', r.keys + ', Shift x12', 's.won && !s.inside'], ['The goal is not won by standing still', 'Shift x20', '!s.won && s.steps === 0']];
+      const mine = oldB.split('\n').filter(l => /^- \[[ x!]\]/.test(l) && !L.some(([w]) => l.includes(w))), was = w => /^- \[x\]/.test(oldB.split('\n').find(l => l.includes(w)) || '') ? 'x' : ' ';
+      fs.writeFileSync(B, `# Map brief: ${title}\n\n<!-- The first three lines are written by play.mjs map from game/level.json at each build. Add your own below them: they are kept. -->\n${L.map(([w, k, e]) => `- [${was(w)}] ${w} | keys: ${k} | expect: ${e}`).join('\n')}\n${mine.length ? mine.join('\n') + '\n' : ''}`);
+      console.log(`Wrote ${page} and ${B}: ${r.metres} m on foot from the start to the goal. Play it: node scripts/play.mjs test ${qp}. Film it: node scripts/play.mjs record ${qp} --keys "${r.keys.length > 160 ? '<the keys in game/brief.md>' : r.keys}"`); process.exit(0);
     }
     if (!fs.existsSync(page)) throw Error(`no ${page}: the game is one page, game/index.html`);
     const url = pathToFileURL(path.resolve(page)).href, [W, H] = size(o);
@@ -207,7 +328,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
     const steps = seq(o.keys); if (!steps.length) throw Error('record needs --keys "ArrowRight x60, Space, ..."');
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-play-')), outF = o.out && o.out !== true ? o.out : path.join(G, 'play.mp4'); let f = 0;
     const b = await open(url, W, H);
-    try { const grab = async () => fs.writeFileSync(path.join(tmp, String(f++).padStart(5, '0') + '.jpg'), await b.shot()); await grab(); await press(b, steps, grab); await grab() } finally { await b.close() }
+    try { await b.run('window.play&&window.play.tick&&(window.play.manual=true),1'); const grab = async () => fs.writeFileSync(path.join(tmp, String(f++).padStart(5, '0') + '.jpg'), await b.shot()); await grab(); await press(b, steps, grab); await grab() } finally { await b.close() }
     const q = spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', path.join(tmp, '%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', outF], { encoding: 'utf8' });
     fs.rmSync(tmp, { recursive: true, force: true });
     if (q.error) throw Error('ffmpeg was not found, so no video was made: install ffmpeg (guides/tools/ffmpeg.md) and run it again');

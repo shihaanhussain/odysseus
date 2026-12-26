@@ -2,7 +2,9 @@
 // Harvest: what the maker said outside the gates ("no, slower", "use the Fish voice, not Kokoro", "never a whoosh on every
 // cut") read from a chat log and proposed as lessons. Nothing is used until the maker says yes (brain.mjs status, approve), and until
 // then only they can read the lines, in a terminal: an assistant sees a count (brain-store.js shown).
-//   node scripts/harvest.mjs <session.jsonl> [--propose]   list the corrections and decisions; --propose adds them as proposed lessons
+//   node scripts/harvest.mjs <session.jsonl> [--propose]   count the corrections and decisions; --propose adds them as proposed lessons
+//        Their words are the maker's: shown only in a terminal of their own (an assistant gets the count), and saved only once the maker
+//        has set ODYSSEUS_HARVEST=on or runs it there themselves.
 //   node scripts/harvest.mjs repeats <folder of chat logs> [--min 2] [--projects <folder of videos>] [--propose]
 //        across the chats the maker names: what was said again in --min chats or more (worded differently counts), the same
 //        scripts run in the same order (a candidate for one command), and with --projects the stage sent back in video after
@@ -19,6 +21,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { terminal } from './makernotes.mjs'; // a person at the keys, no assistant around it
 
 const BRAIN = process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus');
 // what a correction or a decision sounds like
@@ -28,7 +31,7 @@ const ODY = /odysseus/i; // every Odysseus chat runs the skill's own scripts by 
 const clean = s => s.replace(/<(system-reminder|command-[\w-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, '').replace(/\s+/g, ' ').trim();
 // one log entry: the maker's correction or decision in it, or nothing
 const heard = e => {
-  if (e.type !== 'user' || e.isMeta || e.toolUseResult) return null;
+  if (!e || e.type !== 'user' || e.isMeta || e.toolUseResult || e.isSidechain || e.isCompactSummary || e.isVisibleInTranscriptOnly || (e.turnOrigin && e.turnOrigin !== 'human') || (e.origin?.kind && e.origin.kind !== 'human')) return null; // a helper, a notice or a summary is not the maker
   const c = e.message?.content, text = clean(typeof c === 'string' ? c : Array.isArray(c) ? c.filter(p => p.type === 'text').map(p => p.text).join(' ') : '');
   return text && text.length <= 400 && text.length >= 6 && SAYS.some(r => r.test(text)) ? text : null;
 };
@@ -82,6 +85,8 @@ async function readChats(dir) {
   }
   return { chats, skipped };
 }
+const ON = () => String(process.env.ODYSSEUS_HARVEST || '').toLowerCase() === 'on', HIDDEN = 'Their words are the maker\'s own, so they are shown only in a terminal the maker opens themselves: run this same line there.';
+const mayKeep = () => { if (!ON() && !terminal()) throw Error('Not saved: these are the maker\'s own words. They are kept only when the maker sets ODYSSEUS_HARVEST=on, or runs this line in a terminal of their own.'); };
 async function propose(list, source) {
   const B = await import('./brain-store.js'), d = await B.open(); let n = 0;
   for (const t of list) { const text = `The maker said: "${t}"`.replace(/\s+/g, ' ').trim(); if (!d.prepare('SELECT 1 FROM lessons WHERE text = ?').get(text)) { B.propose(d, text, source); n++ } }
@@ -93,7 +98,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
   if (a[0] === '--hook') {
     // never stops the chat: any fault is swallowed and the exit is 0
     try {
-      if (String(process.env.ODYSSEUS_HARVEST || '').toLowerCase() === 'on') {
+      if (ON()) {
         const inp = JSON.parse(fs.readFileSync(0, 'utf8')), f = inp.transcript_path;
         if (f && fs.existsSync(f)) {
           const sf = path.join(BRAIN, 'harvest.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(sf, 'utf8')) } catch {}
@@ -122,17 +127,17 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
       const { chats, skipped } = await readChats(dir), r = repeats(chats, min), st = pro ? stuckStages(pro, min) : null, n = x => `${String(x).padStart(3)} chat${x === 1 ? ' ' : 's'}  `;
       console.log(`Read ${chats.length} Odysseus chat${chats.length === 1 ? '' : 's'} in ${dir}${skipped ? ` (${skipped} left out: never ran Odysseus)` : ''}. Nothing left this computer; keys and personal details are masked.`);
       if (!r.sayings.length && !r.steps.length && !st?.stages.length) console.log(`Nothing repeated in ${min} chats or more.`);
-      if (r.sayings.length) console.log(`\nSaid again and again (each a rule Odysseus should already hold):\n${r.sayings.map(g => `${n(g.chats)}"${g.text}"`).join('\n')}`);
+      if (r.sayings.length) console.log(`\nSaid again and again (each a rule Odysseus should already hold):\n${r.sayings.map(g => n(g.chats) + (terminal() ? `"${g.text}"` : 'one saying')).join('\n')}${terminal() ? '' : '\n' + HIDDEN}`);
       if (r.steps.length) console.log(`\nThe same scripts run in the same order (a candidate for one command; the maker decides):\n${r.steps.map(g => n(g.chats) + g.run).join('\n')}`);
       if (st?.stages.length) console.log(`\nStages sent back in video after video (fix the brief or the check, not one video):\n${st.stages.map(g => `  ${g.stage}: sent back in ${g.videos} of ${st.videos} videos (${g.times} times)${g.why ? `; most often "${g.why}"` : ''}`).join('\n')}`);
-      if (a.includes('--propose')) { const k = await propose(r.sayings.map(g => `in ${g.chats} chats: ${g.text}`), 'harvest repeats'); console.log(`\n${k} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
+      if (a.includes('--propose')) { mayKeep(); const k = await propose(r.sayings.map(g => `in ${g.chats} chats: ${g.text}`), 'harvest repeats'); console.log(`\n${k} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
     } catch (e) { console.error(String(e?.message || e).replace(/\.$/, '')); process.exit(1) }
     process.exit(0);
   }
   try {
     const f = a.find(x => !x.startsWith('--')); if (!f || !fs.existsSync(f)) throw Error('node scripts/harvest.mjs <session.jsonl> [--propose]  |  --hook');
     const list = said(fs.readFileSync(f, 'utf8'));
-    console.log(list.length ? `${list.length} correction(s) or decision(s):\n${list.map(t => '  - ' + t).join('\n')}` : 'Nothing that reads as a correction or a decision.');
-    if (a.includes('--propose')) { const n = await propose(list, 'harvest ' + path.basename(f)); console.log(`${n} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
+    console.log(list.length ? `${list.length} correction(s) or decision(s)${terminal() ? ':\n' + list.map(t => '  - ' + t).join('\n') : '. ' + HIDDEN}` : 'Nothing that reads as a correction or a decision.');
+    if (a.includes('--propose')) { mayKeep(); const n = await propose(list, 'harvest ' + path.basename(f)); console.log(`${n} proposed as new lessons (the rest were already in the brain). The maker reads and approves or drops each in a terminal: node scripts/brain.mjs status`) }
   } catch (e) { console.error(String(e?.message || e).replace(/\.$/, '')); process.exit(1) }
 }

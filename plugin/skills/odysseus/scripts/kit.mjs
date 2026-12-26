@@ -473,7 +473,7 @@ export const ROUTES = [
   ['typewriter title', 'typewriter'], ['a typed title', 'typewriter'], ['the Odyssey route by sea', 'route'], ["Troy's voyage by sea", 'route'],
   ['how big is Betelgeuse compared to the sun', 'scale'], ['earthquakes this week on a globe', 'earthdata'], ['a black hole bending text', 'ascii-lens'],
   ['voxel city flyover', 'osm'], ['battle map with troop arrows', 'battle'], ['where is the sun at 5pm in Colombo', 'sun'], ['button click sounds', 'foley'],
-  ['ocean waves underwater', 'ocean'], ['airliner taking off', 'airliner'], ['evolving creatures', 'tidepool'], ['rivers carve mountains', 'terrain-rivers'],
+  ['ocean waves underwater', 'ocean'], ['airliner taking off', 'airliner'], ['evolving creatures', 'tidepool'], ['letters that learn to walk and then race each other', 'learn'], ['rivers carve mountains', 'terrain-rivers'],
   ['planet spinning', 'planet'], ['logo reveal from dots', 'blinkreveal'], ['ascii portrait', 'ascii'], ['koi pond', 'scene'], ['how big is a size comparison', 'scale'],
   ['a looping silk background', 'bgloop'], ['a pop-up paper diorama of a village', 'papercraft'], ['a flowchart of how a bill becomes law', 'diagram'],
   ['visuals that pulse with my track', 'audioviz'], ['a heart beating on a medical monitor', 'heart'], ['a fantasy realm whose history plays out', 'kingdom'],

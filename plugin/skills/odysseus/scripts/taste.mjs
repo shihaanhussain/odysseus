@@ -26,6 +26,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { unmarked } from './planned.mjs';
 
 const [cmd, file, ...rest] = process.argv.slice(2), opt = k => { const i = rest.indexOf('--' + k); return i < 0 ? null : rest[i + 1]; };
 const usage = () => { console.log('node scripts/taste.mjs brief script.txt [--against draft.txt [--both yes]] [--out taste/brief.md] | check script.txt [--answers taste/answers.md] | mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3 | agree | test'); process.exit(1); };
@@ -84,9 +85,9 @@ if (!cmd || !file || !fs.existsSync(file)) usage();
 
 // what is said: HEAR lines, or every non-empty line of a plain script; SHOT/AT notes dropped
 const spokenLines = f => {
-  const all = fs.readFileSync(f, 'utf8').split(/\r?\n/), hear = all.filter(l => /^\s*HEAR:/i.test(l));
+  const all = unmarked(fs.readFileSync(f, 'utf8')).split(/\r?\n/), hear = all.filter(l => /^\s*HEAR:/i.test(l));
   return (hear.length ? hear.map(l => l.replace(/^\s*HEAR:\s*/i, '')) : all.filter(l => l.trim() && !/^\s*(SEE|SHOT|AT|#)\b/i.test(l)))
-    .map(l => l.replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '').replace(/\[(plant|payoff):[^\]]*\]/gi, '').trim()).filter(Boolean)
+    .map(l => l.replace(/\bSHOT:.*$/i, '').replace(/\bAT:.*$/i, '').replace(/\[(plant|payoff|tell|hold):[^\]]*\]/gi, '').trim()).filter(Boolean)
     .flatMap(l => l.split(/(?<=[.!?])\s+(?=["“'‘]?[A-Z0-9])/)).map(l => l.trim()).filter(Boolean); // one sentence per numbered line, so a paragraph script still has a swipe point
 };
 const Q = [

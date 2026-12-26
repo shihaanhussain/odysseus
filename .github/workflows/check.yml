@@ -23,6 +23,8 @@ jobs:
       - name: Built files are up to date (if not, run node tools/ready.mjs and commit)
         run: git diff --exit-code --stat
       - run: node tools/check.mjs
+      - name: Every test is in exactly one share
+        run: node tools/harness-part.mjs check 8 && node tools/harness-part.mjs check 4
   site:
     # the home page (Astro, in site/) must be built and published into docs/
     runs-on: ubuntu-latest
@@ -42,14 +44,40 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, node: 18, ffmpeg: mac}
-          - {os: ubuntu-latest, node: 24}
-          - {os: macos-15, node: 22}
-          - {os: windows-latest, node: 22}
+          - {os: ubuntu-latest, node: 18, share: 1/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 2/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 3/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 4/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 5/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 6/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 7/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 18, share: 8/8, ffmpeg: mac}
+          - {os: ubuntu-latest, node: 24, share: 1/8}
+          - {os: ubuntu-latest, node: 24, share: 2/8}
+          - {os: ubuntu-latest, node: 24, share: 3/8}
+          - {os: ubuntu-latest, node: 24, share: 4/8}
+          - {os: ubuntu-latest, node: 24, share: 5/8}
+          - {os: ubuntu-latest, node: 24, share: 6/8}
+          - {os: ubuntu-latest, node: 24, share: 7/8}
+          - {os: ubuntu-latest, node: 24, share: 8/8}
+          - {os: windows-latest, node: 22, share: 1/8}
+          - {os: windows-latest, node: 22, share: 2/8}
+          - {os: windows-latest, node: 22, share: 3/8}
+          - {os: windows-latest, node: 22, share: 4/8}
+          - {os: windows-latest, node: 22, share: 5/8}
+          - {os: windows-latest, node: 22, share: 6/8}
+          - {os: windows-latest, node: 22, share: 7/8}
+          - {os: windows-latest, node: 22, share: 8/8}
+          - {os: macos-15, node: 22, share: 1/4}
+          - {os: macos-15, node: 22, share: 2/4}
+          - {os: macos-15, node: 22, share: 3/4}
+          - {os: macos-15, node: 22, share: 4/4}
     runs-on: ${{ matrix.os }}
-    # Linux runs the whole harness twice (normal, then offline as root); with
-    # the lipsync cases that takes about 28 minutes, so 30 was too tight.
-    timeout-minutes: 50
+    # One run passed 50 minutes on every system in 3.137.0, so each system shares
+    # the tests over several machines (tools/harness-part.mjs; none lost, none twice).
+    # The Mac gets four: GitHub runs five Mac machines at a time and drops the rest.
+    # Linux runs its share twice (normal, then offline as root).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,11 +93,11 @@ jobs:
         run: brew install ffmpeg
       - if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
-      - run: node tools/harness-test.mjs
+      - run: node tools/harness-part.mjs ${{ matrix.share }}
         env:
           # one Linux job runs as Homebrew's ffmpeg would (no drawtext, libass or zscale), so the Mac road is
           # checked even when no Mac runner is free (LESSONS.md)
           ODYSSEUS_FFMPEG_AS: ${{ matrix.ffmpeg }}
       - name: Again as root with the network off, like a locked sandbox
         if: runner.os == 'Linux' && matrix.ffmpeg != 'mac'
-        run: sudo unshare -n sh -c 'ip link set lo up && env "PATH=$0" node tools/harness-test.mjs' "$PATH"
+        run: sudo unshare -n sh -c 'ip link set lo up && env "PATH=$0" node tools/harness-part.mjs ${{ matrix.share }}' "$PATH"

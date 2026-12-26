@@ -36,6 +36,7 @@
 // colour variants by a stable hash, OSM roof:shape for pitched roofs, trees from OSM nodes, a shadow map redrawn only when
 // the light changes.
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -610,7 +611,7 @@ function flyover(a) {
   fs.writeFileSync(path.join(o.out, 'voxels.js'), `window.ODY_VOXELS = ${JSON.stringify(v)};\n`);
   fs.writeFileSync(file, flyPage(v, P, { w, h, height, made: { folder: path.resolve(o._[0]), path: o.path || 'orbit', voxel: vo.size, seed: vo.seed, trees: vo.trees, roofs: vo.roofs } }));
   fs.writeFileSync(path.join(o.out, 'CREDIT.txt'), `Map data ${SOURCE}.\nOn screen: "${CREDIT}" (the film page draws it in the corner).\nVoxel look and flyover: ideas from stared/warsaw-vibe-voxel (MIT).\n`);
-  const posix = p => p.replace(/\\/g, '/'), scripts = posix(path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))) || '.');
+  const posix = p => p.replace(/\\/g, '/'), scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   console.log([`wrote ${path.resolve(file)} (${vo.look}, ${w}x${h}, ${seconds} s, path ${o.path || 'orbit'}): ${voxTally(v)}`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(o.out, 'flyover.mp4'))}" --shape ${w}x${h} --fps 30`,
     `(FILM_GPU=1 renders much faster on a GPU.) The credit "${CREDIT}" is drawn on screen and written to CREDIT.txt.`,

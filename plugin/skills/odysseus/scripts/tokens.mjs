@@ -3,10 +3,17 @@
 // Read from the chat's own log (Claude Code and Codex each keep one per chat), so the numbers are measured, not guessed.
 //   node scripts/tokens.mjs read <log.jsonl>   any one log, either host: tokens, replies, commands run and how many failed, files written
 //        (Codex logs: ~/.codex/sessions; CODEX_HOME moves it. Reading both hosts: idea from letta-ai/trajectory, Apache-2.0, written fresh)
-//   node scripts/tokens.mjs log <project> --stage <stage> [--tokens <n>]   add the tokens used since the last log to that stage
-//        (agents.mjs gate does this by itself on every hand-in; --tokens when the host has no log: the number from /cost or /usage)
-//   node scripts/tokens.mjs mark <project>               a stage starts here (agents.mjs brief does this by itself)
-//   node scripts/tokens.mjs report <project>              this video, stage by stage
+//   node scripts/tokens.mjs log <project> --stage <stage> [--tokens <n> [--model <name>]] [--session <id>]
+//        adds the tokens used since the last log to that stage. agents.mjs gate does it at every hand-in, yes and send-back, and
+//        watchdog.mjs verdict at every review. The chat's helpers are read too (its subagent logs): a watchdog or critic helper goes
+//        on its own row (watchdog-<stage>, critic-<stage>), any other helper on the stage's row. Every row is split by model.
+//        --tokens when the host has no log (the number from /cost or /usage, or what another tool said it used);
+//        --session counts another chat whole, once (critic.mjs run does this for the model it ran).
+//   node scripts/tokens.mjs mark <project> [--keep]      a stage starts here (agents.mjs brief does this by itself; --keep leaves
+//        this chat's place where it is when it has one: a review started in the chat that made the stage)
+//   node scripts/tokens.mjs report <project>              this video, stage by stage, the reviews in all, and by model
+//   node scripts/tokens.mjs chat [--session <id>]         one whole chat with its helpers, by model: run it before and after a
+//        change (a token-saving skill, a shorter brief) on the same job, and the saving is measured, not guessed
 //   node scripts/tokens.mjs learn [--in <folder of videos>]   across videos: the usual cost per stage, the heavy stages, and how to cut them
 //   node scripts/tokens.mjs tips <project>                 one line for a new video: what the last ones cost and what to do about it
 //   node scripts/tokens.mjs waste <chat log .jsonl | project>   where one chat wasted tokens and time, worst first: the cache lost to an idle
@@ -36,7 +43,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { StringDecoder } from 'node:string_decoder';
+import { eachLine, logFile } from './chatlog.mjs'; // where this chat's log is, and its lines
 import { maskAll } from './keyfind.js'; // a key in a command is masked before the line is cut, so a cut key is never shown either
 
 const MAIN = !!process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url));
@@ -47,21 +54,10 @@ const pj = d => path.join(d, 'project.json'), load = d => JSON.parse(fs.readFile
 const k = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
-// the chat's log: ~/.claude/projects/<folder>/<session id>.jsonl (CLAUDE_CONFIG_DIR moves it)
-export function logFile(id) {
-  if (!id) return '';
-  const cx = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions'); if (process.env.CODEX_THREAD_ID === id && fs.existsSync(cx)) { const f = fs.readdirSync(cx, { recursive: true }).map(String).find(n => n.endsWith(id + '.jsonl')); if (f) return path.join(cx, f); }
-  const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
-  if (!fs.existsSync(base)) return '';
-  for (const d of fs.readdirSync(base)) { const f = path.join(base, d, id + '.jsonl'); if (fs.existsSync(f)) return f; }
-  return '';
-}
-// every line of a file, one at a time, without holding the file: a chat log can be larger than one string may be (one here was 617 MB)
-export function eachLine(file, fn, piece = 1 << 20, from = 0) {
-  const fd = fs.openSync(file, 'r'), buf = Buffer.alloc(piece), dec = new StringDecoder('utf8'); let rest = '', i = 0, n, at = from;
-  try { while ((n = fs.readSync(fd, buf, 0, piece, at)) > 0) { at += n; const parts = (rest + dec.write(buf.subarray(0, n))).split('\n'); rest = parts.pop(); for (const l of parts) fn(l, i++); } } finally { fs.closeSync(fd); }
-  fn(rest + dec.end(), i++); return i;
-}
+const ZERO = () => ({ fresh: 0, reread: 0, out: 0, turns: 0 }), KEYS = ['fresh', 'reread', 'out', 'turns'];
+const plus = (a, b) => { for (const x of KEYS) a[x] = (a[x] || 0) + (b[x] || 0); for (const [m, u] of Object.entries(b.models || {})) { a.models = a.models || {}; plus(a.models[m] ||= ZERO(), u); } return a; };
+export { eachLine, logFile };
+export const lineCount = (file, piece) => eachLine(file, () => {}, piece);
 // where in a log a moment begins (a log grows in time order): a few small reads instead of the whole file. A little early is fine: the caller checks each time
 export function placeOf(file, ts) {
   const size = fs.statSync(file).size, fd = fs.openSync(file, 'r'), buf = Buffer.alloc(1 << 18); let lo = 0, hi = size;
@@ -74,23 +70,50 @@ const isCodexLog = file => { const fd = fs.openSync(file, 'r'), b = Buffer.alloc
 // fresh = what was newly written or read this turn (input, cache writes, output); reread = the cached conversation sent again each turn
 // read = reread, written = cache writes, secs = from the first counted reply to the last
 export function usage(file, fromLine = 0, piece) {
-  const seen = new Set(), t = { fresh: 0, reread: 0, out: 0, turns: 0 }; let first = 0, last = 0, base = 0, codex = false, was = { i: 0, c: 0, o: 0 };
+  const seen = new Set(), t = { ...ZERO(), models: {} }; let first = 0, last = 0, base = 0, codex = false, was = { i: 0, c: 0, o: 0 };
   const lines = eachLine(file, (l, i) => {
     if (i < 40 && !codex) codex = CODEX.test(l);
     if (codex) { // Codex writes the running total after every reply; what counts is what each one added
       if (!l.includes('token_count')) return; let j; try { j = JSON.parse(l); } catch { return; } const u = j.payload?.type === 'token_count' ? j.payload.info?.total_token_usage : null; if (!u) return;
       const now = { i: u.input_tokens || 0, c: u.cached_input_tokens || 0, o: u.output_tokens || 0 }; if (now.i < was.i) was = { i: 0, c: 0, o: 0 }; const d = { i: now.i - was.i, c: now.c - was.c, o: now.o - was.o }; was = now; if (i < fromLine || !(d.i + d.o)) return;
-      const ts = Date.parse(j.timestamp || ''); if (ts) { first ||= ts; last = ts; } t.fresh += d.i - d.c + d.o; t.reread += d.c; t.out += d.o; t.turns++; base += d.i; return;
+      const ts = Date.parse(j.timestamp || ''); if (ts) { first ||= ts; last = ts; } const one = { fresh: d.i - d.c + d.o, reread: d.c, out: d.o, turns: 1 }; plus(t, one); plus(t.models.Codex ||= ZERO(), one); base += d.i; return;
     }
     if (i < fromLine || !l.includes('"usage"')) return;
     let j; try { j = JSON.parse(l); } catch { return; }
     const m = j.message; if (!m || !m.usage || seen.has(m.id)) return; // one reply is logged once per content block: count it once
-    seen.add(m.id); const u = m.usage, ts = Date.parse(j.timestamp || '');
+    seen.add(m.id); const u = m.usage, ts = Date.parse(j.timestamp || ''), one = { fresh: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0), reread: u.cache_read_input_tokens || 0, out: u.output_tokens || 0, turns: 1 };
+    if (!one.fresh && !one.reread) return; // a line the host wrote itself (no model ran)
     if (ts) { first ||= ts; last = ts; }
-    t.fresh += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0); t.reread += u.cache_read_input_tokens || 0; t.out += u.output_tokens || 0; t.turns++;
+    plus(t, one); plus(t.models[m.model || 'model not named'] ||= ZERO(), one);
     base += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
   }, piece);
   return { ...t, lines, ...(last > first ? { secs: Math.round((last - first) / 1000) } : {}), ...(base ? { hit: Math.round(100 * t.reread / base) } : {}) };
+}
+// The chat's helpers keep their own logs beside it (<chat id>/subagents/agent-*.jsonl, with a .meta.json naming the agent). The meter
+// read the main chat only, so a watchdog or critic run as a helper cost nothing on paper (audit fault F12).
+// who: 'watchdog' or 'critic' when the helper is that reviewer (its agent name or description, else what it was first told to do), else ''.
+const firstAsk = f => { let ask = ''; eachLine(f, (l, n) => { if (n >= 40) return false; let j; try { j = JSON.parse(l); } catch { return; } const c = j?.message?.role === 'user' ? j.message.content : null; if (c) { ask = typeof c === 'string' ? c : c.map(x => x.text || '').join(' '); return false; } }); return ask; };
+export function helpers(file) {
+    return subagentLogs(file).filter(f => /^agent-/.test(path.basename(f))).map(f => {
+    const n = path.basename(f); let meta = ''; try { const m = JSON.parse(fs.readFileSync(f.replace(/\.jsonl$/, '.meta.json'), 'utf8')); meta = `${m.agentType || ''} ${m.description || ''}`; } catch {}
+    const ask = /watchdog|critic/i.test(meta) ? '' : firstAsk(f);
+    const who = /watchdog/i.test(meta) ? 'watchdog' : /critic/i.test(meta) ? 'critic' : /brief watchdog\b|\(watchdog\), reviewing|watchdog\.mjs (review|verdict)/i.test(ask) ? 'watchdog' : /brief critic\b|\(critic\), reviewing|critic\.mjs (brief|run|read)/i.test(ask) ? 'critic' : '';
+    return { name: n, file: f, who };
+  });
+}
+// this chat's place in its logs, per chat: two chats on one video (the maker's and a reviewer's) each keep their own
+const markOf = (p, id) => (p.tokensMarks || {})[id] || (p.tokensMark && p.tokensMark.session === id ? { line: p.tokensMark.line, old: true } : null);
+const here = f => ({ line: lineCount(f) - 1, subs: Object.fromEntries(helpers(f).map(h => [h.name, lineCount(h.file) - 1])) });
+// what the chat and its helpers used since that place: { rows: { <row>: totals }, place: the new place }
+export function since(f, at, stage) {
+  const base = stage.replace(/^(watchdog|critic)-/, ''), rows = {}, main = usage(f, at.line), place = { line: main.lines - 1, subs: {} };
+  plus(rows[stage] = ZERO(), main);
+  for (const h of helpers(f)) {
+    // a place saved by an older version did not note the helpers: they are counted from now on, never twice
+    const u = usage(h.file, at.old ? Infinity : (at.subs || {})[h.name] || 0); place.subs[h.name] = u.lines - 1;
+    plus(rows[h.who ? `${h.who}-${base}` : stage] ||= ZERO(), u);
+  }
+  return { rows, place };
 }
 
 // ---- one chat taken apart: every reply and tool call of the main chat, in order
@@ -225,47 +248,57 @@ export function readLog(file) {
   return out;
 }
 
-function add(d, stage, t, mark) {
-  const p = load(d); p.tokens = p.tokens || {}; const s = p.tokens[stage] || { fresh: 0, reread: 0, out: 0, turns: 0 };
-  for (const x of ['fresh', 'reread', 'out', 'turns']) s[x] += t[x] || 0;
-  if (t.secs) s.secs = (s.secs || 0) + t.secs; if (t.hit !== undefined) s.hit = t.hit; // time on the stage, and how much of its last stretch came from the cache
-  p.tokens[stage] = s; if (mark) p.tokensMark = mark; store(d, p); return s;
+function add(d, rows, id, place) {
+  const p = load(d); p.tokens = p.tokens || {};
+  for (const [s, t] of Object.entries(rows)) if (t.turns || p.tokens[s] || s === Object.keys(rows)[0]) { const w = p.tokens[s] = plus(p.tokens[s] || ZERO(), t); if (t.secs) w.secs = (w.secs || 0) + t.secs; if (t.hit !== undefined) w.hit = t.hit; } // time on the stage, and how much of its last stretch came from the cache
+  if (id) { p.tokensMarks = { ...(p.tokensMarks || {}), [id]: place }; if (p.tokensMark && p.tokensMark.session === id) delete p.tokensMark; }
+  store(d, p); return p.tokens;
 }
+const said = (rows, T) => Object.entries(rows).filter(([, t], i) => !i || t.turns).map(([s, t]) => `${s}: ${k(t.fresh)} new tokens and ${k(t.reread)} re-read over ${t.turns} replies (so far: ${k(T[s].fresh)} new)`).join('\n');
 
-const total = t => Object.values(t || {}).reduce((s, x) => s + x.fresh, 0);
+const total = t => Object.values(t || {}).reduce((s, x) => s + x.fresh, 0), REVIEW = /^(watchdog|critic)-/;
 // the maker's token limit for one video: said at every hand-in once it is passed, never a block on a gate
 const overCap = p => p.tokenCap && total(p.tokens) > p.tokenCap ? `OVER the token cap: ${total(p.tokens)} of ${p.tokenCap} tokens. Tell the maker; a fresh chat or a cheaper model for the routine stages is the usual cut (tokens.mjs waste shows where they went).` : '';
 
 if (cmd === 'log') {
   const d = path.resolve(rest[0] || '.'), stage = o.stage && o.stage !== true ? String(o.stage) : 'other';
   if (!fs.existsSync(pj(d))) { console.error(`No project.json in ${d}.`); process.exit(1); }
-  if (o.tokens && o.tokens !== true) { const n = +String(o.tokens).replace(/[,_]/g, ''); add(d, stage, { fresh: n, turns: 1 }); console.log(`${stage}: ${k(n)} tokens logged by hand.`); const oc = overCap(load(d)); if (oc) console.log(oc); process.exit(0); }
+  const over = () => { const oc = overCap(load(d)); if (oc) console.log(oc); }; // a cap already passed is said at every hand-in, counted or not
+  if (o.tokens && o.tokens !== true) { const n = +String(o.tokens).replace(/[,_]/g, ''), one = { fresh: n, turns: 1 }; add(d, { [stage]: { ...one, models: { [o.model && o.model !== true ? String(o.model) : 'logged by hand']: one } } }); console.log(`${stage}: ${k(n)} tokens logged by hand.`); over(); process.exit(0); }
+  if (o.session && o.session !== true) { // another chat, counted whole and once: a review run through a second model
+    const id = String(o.session), f = logFile(id); if (!f) { console.log(`No log found for chat ${id}: nothing counted.`); process.exit(0); }
+    const r = since(f, markOf(load(d), id) || { line: 0 }, stage), T = add(d, r.rows, id, r.place); console.log(said(r.rows, T)); over(); process.exit(0);
+  }
   const id = process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID || '', f = logFile(id);
-  const said = () => { const oc = overCap(load(d)); if (oc) console.log(oc); }; // a cap already passed is said at every hand-in, counted or not
-  if (!f) { console.log(`No chat log found to read. Log it by hand from /cost or /usage: node scripts/tokens.mjs log ${rest[0] || '.'} --stage ${stage} --tokens <n>`); said(); process.exit(0); }
-  const p = load(d); if (!p.tokensMark || p.tokensMark.session !== id) { console.log(`No start mark in this chat, so nothing is counted (the chat may hold other work). Stages started with agents.mjs brief are counted by themselves.`); said(); process.exit(0); }
-  const m = p.tokensMark.line;
-  const t = usage(f, m), s = add(d, stage, t, { session: id, line: t.lines - 1 });
-  try { const w = whereLine(waste(f, m), rest[0] || '.'); if (w) console.log(w); } catch {} // what stood out in this stage, said by itself at every hand-in
+  if (!f) { console.log(`No chat log found to read. Log it by hand from /cost or /usage: node scripts/tokens.mjs log ${rest[0] || '.'} --stage ${stage} --tokens <n>`); over(); process.exit(0); }
+  const p = load(d), at = markOf(p, id); if (!at) { console.log(`No start mark in this chat, so nothing is counted (the chat may hold other work). Stages started with agents.mjs brief are counted by themselves.`); over(); process.exit(0); }
+  const r = since(f, at, stage), T = add(d, r.rows, id, r.place);
+  console.log(said(r.rows, T)); over();
+  try { const w = whereLine(waste(f, at.line), rest[0] || '.'); if (w) console.log(w); } catch {} // what stood out in this stage, said by itself at every hand-in
   process.exit(0);
 }
 
 if (cmd === 'mark') {
   const d = path.resolve(rest[0] || '.'), id = process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID || '', f = logFile(id);
   if (!fs.existsSync(pj(d)) || !f) process.exit(0);
-  const p = load(d); p.tokensMark = { session: id, line: eachLine(f, () => {}) - 1 }; store(d, p); process.exit(0);
+  const p = load(d); if (o.keep && markOf(p, id)) process.exit(0);
+  p.tokensMarks = { ...(p.tokensMarks || {}), [id]: here(f) }; if (p.tokensMark && p.tokensMark.session === id) delete p.tokensMark; store(d, p); process.exit(0);
 }
 
 if (cmd === 'read') {
   const f = rest[0]; if (!f || !fs.existsSync(f)) { console.error('Use: tokens.mjs read <log.jsonl>'); process.exit(1); }
   const u = usage(f), E = readLog(f), R = E.filter(e => e.k === 'run'); console.log(`${isCodexLog(f) ? 'Codex' : 'Claude Code'} log: ${k(u.fresh)} new tokens and ${k(u.reread)} re-read over ${u.turns} replies; ${R.length} commands (${R.filter(e => e.ok === false).length} failed), ${new Set(E.filter(e => e.k === 'write').map(e => e.file)).size} files written.`); process.exit(0);
 }
+const byModel = rows => Object.entries(rows.reduce((a, x) => plus(a, { models: x.models || {} }), ZERO()).models || {}).sort((a, b) => b[1].fresh - a[1].fresh);
 if (cmd === 'report') {
   const d = path.resolve(rest[0] || '.'), p = load(d), t = p.tokens || {};
   if (!Object.keys(t).length) { console.log('No tokens logged for this video yet. They are logged on every hand-in (agents.mjs gate), or by hand: tokens.mjs log <project> --stage <stage>.'); process.exit(0); }
   const all = total(t);
   console.log(`${p.title}: ${k(all)} new tokens${p.seconds ? `, ${k(Math.round(all / (p.seconds / 60)))} per minute of film` : ''}\n`);
-  for (const [s, x] of Object.entries(t).sort((a, b) => b[1].fresh - a[1].fresh)) console.log(`${s.padEnd(10)} ${k(x.fresh).padStart(6)} new  ${k(x.reread).padStart(6)} re-read  ${String(x.turns).padStart(4)} replies  ${Math.round(100 * x.fresh / all)}%${x.secs ? `  ${Math.round(x.secs / 60)} min` : ''}${x.hit !== undefined ? `  ${x.hit}% from cache` : ''}`);
+  for (const [s, x] of Object.entries(t).sort((a, b) => b[1].fresh - a[1].fresh)) console.log(`${s.padEnd(16)} ${k(x.fresh).padStart(6)} new  ${k(x.reread).padStart(6)} re-read  ${String(x.turns).padStart(4)} replies  ${Math.round(100 * x.fresh / all)}%${x.secs ? `  ${Math.round(x.secs / 60)} min` : ''}${x.hit !== undefined ? `  ${x.hit}% from cache` : ''}`);
+  const rev = Object.entries(t).filter(([s]) => REVIEW.test(s)).reduce((n, [, x]) => n + x.fresh, 0), by = byModel(Object.values(t));
+  console.log(`\nReviews (watchdog and critic): ${k(rev)} new, ${Math.round(100 * rev / all)}% of the video${rev ? '' : ' (none logged: a review is counted at watchdog.mjs verdict, or when it ran as a helper of a chat that logged)'}`);
+  if (by.length) console.log('By model: ' + by.map(([m, x]) => `${m} ${k(x.fresh)} new, ${k(x.reread)} re-read`).join('; ') + (by.reduce((n, [, x]) => n + x.fresh, 0) < all ? '; the rest was logged before models were noted' : ''));
   const oc = overCap(p); if (oc) console.log('\n' + oc); else if (p.tokenCap) console.log(`\nToken cap: ${all} of ${p.tokenCap} used.`);
   process.exit(0);
 }
@@ -329,6 +362,14 @@ if (cmd === 'waste' || cmd === 'trace') {
   W.findings.forEach((x, i) => console.log(`${i + 1}. ~${k(x.tokens)}: ${x.what}\n   Fix: ${x.fix}`));
   process.exit(0);
 }
+if (cmd === 'chat') {
+  const id = o.session && o.session !== true ? String(o.session) : process.env.CLAUDE_CODE_SESSION_ID || '', f = logFile(id);
+  if (!f) { console.log(id ? `No log found for chat ${id}.` : 'No chat to read here: name one with --session <id>.'); process.exit(0); }
+  const hs = helpers(f), all = plus(plus(ZERO(), usage(f)), hs.reduce((a, h) => plus(a, usage(h.file)), ZERO())), rv = hs.filter(h => h.who).reduce((a, h) => plus(a, usage(h.file)), ZERO());
+  console.log(`Chat ${id}: ${k(all.fresh)} new tokens, ${k(all.reread)} re-read, ${all.turns} replies, ${hs.length} helpers (${k(all.fresh - usage(f).fresh)} new in them; watchdog and critic helpers ${k(rv.fresh)})`);
+  for (const [m, x] of byModel([all])) console.log(`${m.padEnd(28)} ${String(x.fresh).padStart(10)} new  ${String(x.reread).padStart(11)} re-read  ${String(x.turns).padStart(5)} replies`);
+  process.exit(0);
+}
 
 // across videos: the usual per stage, the heavy ones, and what to do
 export function learn(dir) {
@@ -338,6 +379,7 @@ export function learn(dir) {
   const all = vids.length ? med(vids.map(p => total(p.tokens))) : 0, heavy = Object.entries(usual).sort((a, b) => b[1].fresh - a[1].fresh).slice(0, 3);
   const tips = [];
   for (const [s, u] of heavy) {
+    if (REVIEW.test(s)) { if (all && u.fresh > all / 3) tips.push(`${s}: the review costs a third of the video; give the reviewer the stage's short checklist and the files to open, not whole guides`); continue; }
     if (u.reread > 20 * u.fresh) tips.push(`${s}: the conversation is re-sent ${Math.round(u.reread / Math.max(1, u.fresh))} times over; run it in a fresh chat (agents.mjs brief ${s})`);
     else if (u.turns > 60) tips.push(`${s}: ${Math.round(u.turns)} replies; batch steps into the stage's scripts and read their summaries, not whole files`);
     else if (all && u.fresh > all / 3) tips.push(`${s} is a third of every video; start from the last video's files for it instead of from scratch (archive.mjs --keep)`);
@@ -469,6 +511,52 @@ if (MAIN && (o.test || cmd === 'test')) {
     fs.writeFileSync(tf, good.replace(/\n$/, 'approved\n')); ok('verify: a word added on the key line is refused', go('verify', tf).s === 2);
     for (const [what, more] of [['a line', 'x\n'], ['an empty line', '\n'], ['a second signature', good.slice(good.indexOf('Signature: '))]]) { fs.writeFileSync(tf, good + more); ok(`verify: ${what} added after the key is refused`, (q => q.s === 2 && /changed after it was signed/.test(q.t))(go('verify', tf))); }
     fs.writeFileSync(tf, good.replace(/Fingerprint \w+/, 'Fingerprint 0123456789abcdef').replace('FAILED', 'ok')); ok('verify: a new fingerprint does not help without the key', go('verify', tf).s === 2); fs.writeFileSync(tf, good.replace(/^Signature: .*$/m, '')); ok('verify: an unsigned trace is refused', go('verify', tf).s === 2);
+  }
+  { // the chat's helpers and models: reviews are counted on their own rows (audit fault F12)
+  const fails = bad, ok = (c, t) => { if (!c) fails.push(t); }, line = (id, u, model) => JSON.stringify({ message: { id, model, usage: u } });
+  // a long chat's log is bigger than the longest string Node can hold (this one was 600 MB): it is read in pieces, never whole.
+  // Here the pieces are 64 bytes, so every line, and a letter of several bytes, is cut across two of them.
+  { const big = path.join(tmp, 'big.jsonl'); fs.writeFileSync(big, [JSON.stringify({ note: 'é'.repeat(90) }), line('p', { input_tokens: 3, output_tokens: 4 }, 'modèle-é'), '', line('q', { input_tokens: 5, output_tokens: 0 }, 'modèle-é')].join('\n') + '\n');
+    const whole = usage(big), cut = usage(big, 0, 64), late = usage(big, 2, 64);
+    ok(cut.fresh === 12 && cut.lines === 5 && cut.models['modèle-é'].turns === 2 && JSON.stringify(cut) === JSON.stringify(whole), 'a log read in small pieces counts the same: ' + JSON.stringify(cut));
+    ok(late.fresh === 5 && late.lines === 5 && lineCount(big, 64) === 5, 'and from a line on, with the same line count: ' + JSON.stringify(late)); }
+  // a fixture run (audit fault F12): a chat with a watchdog, a critic and a plain helper as subagents, on two models.
+  // Before the fix the meter read the main chat only: the reviews cost nothing on paper.
+  const cfg = path.join(tmp, 'helpers cfg'), sid = 'sess-1', chats = path.join(cfg, 'projects', 'D--films'), subs = path.join(chats, sid, 'subagents'), d = path.join(tmp, 'helpers film'), main = path.join(chats, sid + '.jsonl');
+  fs.mkdirSync(subs, { recursive: true }); fs.mkdirSync(d); fs.writeFileSync(pj(d), JSON.stringify({ title: 'film', seconds: 60 }));
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg, CLAUDE_CODE_SESSION_ID: sid }, me = fileURLToPath(import.meta.url);
+  const run = (a, e = env) => spawnSync(process.execPath, [me, ...a], { encoding: 'utf8', env: e }), rows = () => load(d).tokens || {};
+  const sub = (name, meta, prompt, ls) => { fs.writeFileSync(path.join(subs, name + '.jsonl'), [JSON.stringify({ type: 'user', message: { role: 'user', content: prompt } }), ...ls].join('\n') + '\n'); if (meta) fs.writeFileSync(path.join(subs, name + '.meta.json'), JSON.stringify(meta)); };
+  fs.writeFileSync(main, line('old', { input_tokens: 999, output_tokens: 1 }, 'claude-opus') + '\n');
+  sub('agent-before', { agentType: 'style-watchdog' }, 'review', [line('w0', { input_tokens: 7000, output_tokens: 0 }, 'claude-haiku')]); // done before this stage started: not this stage's cost
+  run(['mark', d]);
+  fs.appendFileSync(main, [line('m1', { input_tokens: 100, cache_read_input_tokens: 4000, output_tokens: 20 }, 'claude-opus'), line('m1', { input_tokens: 100, cache_read_input_tokens: 4000, output_tokens: 20 }, 'claude-opus'), line('m2', { input_tokens: 30, output_tokens: 0 }, 'claude-opus')].join('\n') + '\n');
+  sub('agent-w', { agentType: 'style-watchdog', description: 'review the edit' }, 'go', [line('w1', { input_tokens: 2000, output_tokens: 500 }, 'claude-opus'), line('w2', { input_tokens: 300, output_tokens: 0 }, 'claude-opus')]);
+  sub('agent-c', null, 'Run node scripts/agents.mjs brief critic edit . and do what it says', [line('c1', { input_tokens: 700, output_tokens: 100 }, 'claude-haiku')]); // no meta file: known by its first prompt
+  sub('agent-g', { agentType: 'general-purpose', description: 'cut the b-roll' }, 'The watchdog reviews this later. Cut the b-roll.', [line('g1', { input_tokens: 40, output_tokens: 10 }, 'claude-haiku')]); // a stage helper that only mentions the watchdog
+  const r1 = run(['log', d, '--stage', 'edit']), t1 = rows();
+  ok(t1.edit && t1.edit.fresh === 200, 'the stage has the main chat and its own helper: ' + JSON.stringify(t1.edit));
+  ok(t1['watchdog-edit'] && t1['watchdog-edit'].fresh === 2800 && t1['watchdog-edit'].turns === 2, 'the watchdog subagent is counted, on its own row: ' + JSON.stringify(t1['watchdog-edit']));
+  ok(t1['critic-edit'] && t1['critic-edit'].fresh === 800, 'the critic subagent is counted, on its own row: ' + JSON.stringify(t1['critic-edit']));
+  ok(t1.edit && t1.edit.models && t1.edit.models['claude-opus'].fresh === 150 && t1.edit.models['claude-haiku'].fresh === 50 && t1['critic-edit'].models['claude-haiku'].fresh === 800, 'each row is split by model');
+  ok(/watchdog-edit/.test(r1.stdout) && /critic-edit/.test(r1.stdout), 'log says what the reviews cost: ' + r1.stdout.trim());
+  run(['log', d, '--stage', 'edit']); ok(rows()['watchdog-edit'].fresh === 2800 && rows().edit.fresh === 200, 'logging twice counts nothing twice');
+  fs.appendFileSync(path.join(subs, 'agent-w.jsonl'), line('w3', { input_tokens: 11, output_tokens: 0 }, 'claude-opus') + '\n');
+  run(['log', d, '--stage', 'watchdog-edit']); ok(rows()['watchdog-edit'].fresh === 2811, 'a helper that went on working is counted from where it stopped');
+  // another chat (the watchdog in a fresh chat) marks and logs without wiping this chat's place
+  const sid2 = 'sess-2', e2 = { ...env, CLAUDE_CODE_SESSION_ID: sid2 }; fs.writeFileSync(path.join(chats, sid2 + '.jsonl'), line('x0', { input_tokens: 5, output_tokens: 0 }, 'claude-sonnet') + '\n');
+  run(['mark', d], e2); fs.appendFileSync(path.join(chats, sid2 + '.jsonl'), line('x1', { input_tokens: 600, output_tokens: 0 }, 'claude-sonnet') + '\n');
+  fs.appendFileSync(main, line('m3', { input_tokens: 9, output_tokens: 0 }, 'claude-opus') + '\n');
+  run(['log', d, '--stage', 'watchdog-edit'], e2); run(['log', d, '--stage', 'edit']);
+  ok(rows()['watchdog-edit'].fresh === 3411 && rows().edit.fresh === 209, 'two chats on one video each keep their own place: ' + JSON.stringify([rows()['watchdog-edit'].fresh, rows().edit.fresh]));
+  run(['mark', d, '--keep']); fs.appendFileSync(main, line('m4', { input_tokens: 4, output_tokens: 0 }, 'claude-opus') + '\n'); run(['mark', d, '--keep']); run(['log', d, '--stage', 'watchdog-edit']);
+  ok(rows()['watchdog-edit'].fresh === 3415, 'mark --keep never skips what the chat did since its last log');
+  // a review run through another model: a whole other chat, counted once (critic.mjs run --with claude), or a number said by the tool (codex)
+  fs.writeFileSync(path.join(chats, 'crit-9.jsonl'), line('k1', { input_tokens: 1200, output_tokens: 300 }, 'claude-sonnet') + '\n');
+  run(['log', d, '--stage', 'critic-edit', '--session', 'crit-9']); run(['log', d, '--stage', 'critic-edit', '--session', 'crit-9']); run(['log', d, '--stage', 'critic-edit', '--tokens', '2,000', '--model', 'codex']);
+  ok(rows()['critic-edit'].fresh === 800 + 1500 + 2000 && rows()['critic-edit'].models.codex.fresh === 2000, 'a second model\'s review is counted once: ' + JSON.stringify(rows()['critic-edit']));
+  const rep = run(['report', d]).stdout; ok(/watchdog-edit/.test(rep) && /Reviews \(watchdog and critic\): 8k/.test(rep) && /claude-opus/.test(rep) && /codex/.test(rep), 'the report shows the reviews and the models:\n' + rep);
+  const chat = run(['chat']).stdout; ok(/sess-1/.test(chat) && /4 helpers/.test(chat) && /claude-haiku/.test(chat), 'chat measures one whole chat with its helpers:\n' + chat);
   }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(bad.length ? 'tokens.mjs: FAILED (' + bad.join('; ') + ')' : 'tokens.mjs: all checks pass'); process.exit(bad.length ? 1 : 0);

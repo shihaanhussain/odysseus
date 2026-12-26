@@ -7,6 +7,7 @@
 //   node scripts/writegate.mjs test
 // Only text checks that finish in seconds. ODYSSEUS_WRITEGATE=off turns it off. A fault in the hook never stops the work.
 // Ideas only, our own code: BULDEE/ai-craftsman-superpowers (Apache-2.0), quality gates run from a hook on every write.
+import './oops.js'; // plain-English errors; a script of an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

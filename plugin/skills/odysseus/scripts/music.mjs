@@ -5,16 +5,21 @@
 //        The engine: a ComfyUI template (ACE-Step, YuE, HeartMuLa: local.mjs templates add song ...), or any music program set in
 //        ODYSSEUS_MUSIC_CMD as a JSON list with {out} {prompt} {lyrics} {seconds} {seed} in it (acestep.cpp, a YuE script, MusicGen)
 //   node scripts/music.mjs stems song.wav            vocals and the rest, with Demucs (or ODYSSEUS_DEMUCS as a JSON list)
-//   node scripts/music.mjs find <library> [--bpm 120] [--seconds 30] [--money yes]   a track the licence sheet allows, nearest the tempo
+//   node scripts/music.mjs find <library> [--project <folder>] [--bpm 120] [--seconds 30] [--money yes]   a track the licence sheet allows, nearest the tempo
 //        <library>/licences.csv: file,licence,source,commercial (yes or no). A track with no row is never picked.
 //        [--project <folder> | --policy copyright-free|licensed --credit-ok yes]: only tracks the project's rights policy allows (rightspolicy.mjs)
+//   node scripts/music.mjs used song.mp3 --film "Episode 4" --log <channel folder> [--again "why"]   one track, one film
+//        refuses (exit 1) a track another film of the channel already used, under any file name, and writes the film down in <folder>/music-used.csv.
+//        --again "our theme" lets a signature tune through and keeps the reason
 import './oops.js'; // plain-English errors
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { policyOf, policyFrom, allowedBy, describe, pickPolicy } from './rightspolicy.mjs';
+import { describe, pickPolicy } from './rightspolicy.mjs';
+import { choiceOf, csv, licenceFaults } from './rights.mjs'; // the one judgement of a licence, and the project's one rights choice
 
 const opts = list => { const o = { _: [] }; for (let i = 0; i < list.length; i++) { const k = list[i]; if (!k.startsWith('--')) { o._.push(k); continue } const v = list[++i]; if (v === undefined) throw Error(`${k} needs a value after it`); o[k.slice(2)] = v } return o };
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -77,23 +82,20 @@ function stems(o) {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`stems: ${found.map(p => path.basename(p).replace(/\.\w+$/, '')).sort((a, b) => a === 'vocals' ? -1 : b === 'vocals' ? 1 : a.localeCompare(b)).join(', ')}\n${path.resolve(out)} (the vocals for lyric timing: lyrics.mjs; the rest as a bed under a voice: mix.mjs)`);
 }
-// a small CSV reader: quoted cells with commas and doubled quotes
-const csv = t => t.split(/\r?\n/).filter(l => l.trim()).map(l => { const c = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++ } else if (ch === '"') q = false; else cur += ch } else if (ch === '"') q = true; else if (ch === ',') { c.push(cur.trim()); cur = '' } else cur += ch } c.push(cur.trim()); return c });
 function find(o) {
-  const lib = o._[1]; if (!lib || !fs.existsSync(lib)) throw Error('node scripts/music.mjs find <library folder> [--bpm 120] [--seconds 30] [--money yes]');
+  const lib = o._[1]; if (!lib || !fs.existsSync(lib)) throw Error('node scripts/music.mjs find <library folder> [--project <folder>] [--bpm 120] [--seconds 30] [--money yes]');
   const sheet = path.join(lib, 'licences.csv'); if (!fs.existsSync(sheet)) throw Error(`${sheet} is missing: list every track as file,licence,source,commercial (yes or no). A track with no row is never used`);
   const [head, ...rows] = csv(fs.readFileSync(sheet, 'utf8')), col = k => head.map(h => h.toLowerCase()).indexOf(k);
   if (col('file') < 0 || col('licence') < 0) throw Error(`${sheet} needs the columns file,licence,source,commercial`);
   const lic = new Map(rows.map(r => [r[col('file')].toLowerCase(), { licence: r[col('licence')] || '', source: r[col('source')] || '', commercial: /^y/i.test(r[col('commercial')] || '') }]));
-  const files = fs.readdirSync(lib).filter(f => AUDIO.test(f)), unlisted = files.filter(f => !lic.has(f.toLowerCase())), want = Number(o.seconds || 0), bpm = o.bpm ? Number(o.bpm) : null, left = [];
-  const cands = [], policy = pickPolicy(o.policy, o['credit-ok'], o.project ? policyOf(o.project) : null);
-  if (o.project && !policy) throw Error(`${o.project} has no rights policy yet: ask the maker (copyright-free or licensed) and record it with project.mjs policy ${o.project} --rights copyright-free|licensed`);
-  if (policy) console.log(`Rights policy: ${describe(policy)}`);
+  const files = fs.readdirSync(lib).filter(f => AUDIO.test(f)), unlisted = files.filter(f => !lic.has(f.toLowerCase())), want = Number(o.seconds || 0), bpm = o.bpm ? Number(o.bpm) : null, left = [], C0 = choiceOf(o.project && o.project !== true ? o.project : '.'), policy = pickPolicy(o.policy, o['credit-ok'], C0.dir && C0.chosen ? C0 : null), C = policy && policy !== C0 ? { ...C0, ...policy } : C0, money = o.money === undefined ? C.money : o.money === 'yes';
+  const cands = [];
+  console.log(`Rights policy: ${describe(C)}`);
   for (const f of files.filter(f => lic.has(f.toLowerCase()))) {
     const L = lic.get(f.toLowerCase()), p = path.join(lib, f);
-    if (policy) { const why = allowedBy(policy, L.licence); if (why) { left.push(`${f}: ${why}`); continue } }
     const d = dur(p);
-    if (o.money === 'yes' && (!L.commercial || /non-?commercial|personal|\bnc\b/i.test(L.licence))) { left.push(`${f}: ${L.licence} does not allow use that earns money`); continue }
+    const no = licenceFaults(L.licence, { ...C, money }); if (!no.length && money && !L.commercial) no.push(`${L.licence} does not allow use that earns money`);
+    if (no.length && !C.copyrighted) { left.push(`${f}: ${no.join('; ')}`); continue }
     if (want && d < want) { left.push(`${f}: ${d.toFixed(1)} s, shorter than ${want} s`); continue }
     let t = null; if (bpm) { const j = path.join(os.tmpdir(), `ody-beats-${process.pid}.json`); spawnSync(process.execPath, [here('./beats.mjs'), p, '--json', j], { encoding: 'utf8', timeout: 120000 }); try { t = JSON.parse(fs.readFileSync(j, 'utf8')).bpm } catch {} fs.rmSync(j, { force: true }) }
     const off = t && bpm ? Math.min(...[t, t * 2, t / 2].map(x => Math.abs(x - bpm))) : 0;
@@ -105,10 +107,22 @@ function find(o) {
   console.log([`pick: ${p.f} (${p.t ? p.t + ' bpm, ' : ''}${p.d.toFixed(1)} s)`, `licence: ${p.licence}, from ${p.source}${/by/i.test(p.licence) ? ' (credit it in the description)' : ''}`, 'Add it to the rights sheet (guides/rights.md, Assets) before it goes in the film', ...left].join('\n'));
 }
 
+// the same track under a series of films tires the ear and ties every film to one claim
+export function used(o) {
+  const [, f] = o._, sheet = o.log && path.join(o.log, 'music-used.csv'); if (!f || !fs.existsSync(f)) throw Error('Give the track: music.mjs used song.mp3 --film "Episode 4" --log <channel folder>');
+  if (!o.film || !o.log) throw Error('Say which film it is for (--film) and the channel folder that keeps the list (--log)');
+  if (!fs.existsSync(o.log)) throw Error(`There is no folder ${o.log}`);
+  const id = createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16), q = s => '"' + String(s).replace(/[\r\n]+/g, ' ').replace(/"/g, '""') + '"', rows = fs.existsSync(sheet) ? csv(fs.readFileSync(sheet, 'utf8')) : [];
+  const old = rows.filter(r => r[2] === id && r[0] !== o.film), here2 = rows.some(r => r[2] === id && r[0] === o.film);
+  if (old.length && !o.again) throw Error(`"${old[0][0]}" already used this track (${old[0][1]}). Pick another, or say why it returns: --again "our theme"`);
+  if (!here2) { if (!rows.length) fs.writeFileSync(sheet, 'film,file,id,why again\n'); fs.appendFileSync(sheet, (rows.length && !/\n$/.test(fs.readFileSync(sheet, 'utf8')) ? '\n' : '') + [o.film, path.basename(f), id, o.again || ''].map(q).join(',') + '\n') }
+  console.log(`${here2 ? 'already listed' : 'listed'}: ${path.basename(f)} for "${o.film}"${old.length ? ` (again: ${o.again})` : ', first use on this channel'}`);
+}
+
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {
   try {
     const o = opts(process.argv.slice(2)), c = o._[0];
-    if (c === 'make') await make(o); else if (c === 'stems') stems(o); else if (c === 'find') find(o);
-    else throw Error('Use make, stems or find (node scripts/music.mjs make --prompt "..." --out folder)');
+    if (c === 'make') await make(o); else if (c === 'stems') stems(o); else if (c === 'find') find(o); else if (c === 'used') used(o);
+    else throw Error('Use make, stems, find or used (node scripts/music.mjs make --prompt "..." --out folder)');
   } catch (e) { if (e?.code) throw e; throw Error(String(e?.message || e).trim().split(/\r?\n/).map(s => s.replace(/\.$/, '')).join('; ')) }
 }

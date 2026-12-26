@@ -18,13 +18,13 @@ Ruled out: frame rate (every piece rendered at 30 fps) and sample rate (48 kHz e
 
 ## The spec
 
-1. **One rate.** 30 fps constant, one timebase. Sound at 48 kHz.
+1. **One rate.** 24, 25, 30 or 60 frames a second, constant, one timebase, the same for both cuts (`node scripts/rates.mjs` prints the rules; no other file sets them). A style drawn 12 times a second is a 24 file with each drawing held two frames. Sound at 48 kHz.
 2. **Its own voice, whole.** Each cut has its own voice take, made in one piece. A changed line means a new take, never a splice. A uniform tempo on the whole take is allowed to land the length.
 3. **Its own timeline.** Each cut's shots are timed from its own voice's words. A shot is never stretched, borrowed or re-timed from the other cut.
-4. **One render.** One render per cut, start to end. Never join finished parts with a stream copy.
+4. **One render, one encode.** One render per cut, start to end. `render.mjs` makes a film of a minute or more in pieces, so a stopped render carries on. It joins only its own pieces, then measures that every frame is there and evenly timed. Never join finished films by hand with a stream copy. Captions go in with `--subs captions.ass` during that one encode, not in a second one. When `finish.mjs` comes next, render with `--crf 0`: that picture loses nothing, and `finish.mjs` makes the one lossy encode.
 5. **Loudness once.** The sound is levelled once, on the final mix: -14 LUFS, peak -1 dB, with a loudness range of at least 3 LU. No loudness pass or limiter on each piece.
 6. **Checked on the delivered file, with no waiver.** Run `master.mjs check <file> --cut short|long`. It fails on any of these:
-   - a frame rate that isn't steady 30, frame-time gaps or doubles;
+   - a frame rate that isn't one of those, or isn't steady, frame-time gaps or doubles;
    - sound that isn't 48 kHz, gaps in the sound, sound and picture of different lengths;
    - loudness off target, a squashed loudness range;
    - a flash cut under 0.4 s;
@@ -39,5 +39,7 @@ Ruled out: frame rate (every piece rendered at 30 fps) and sample rate (48 kHz e
 node scripts/longform.mjs <project> --minutes 5 --style <slug> --voice computer --title "<title>"            # script.txt → video.mp4 (16:9)
 node scripts/longform.mjs <project> --cut short --seconds 40 --style <slug> --voice computer --title "<title>"  # short.txt → short/video.mp4 (9:16)
 ```
+
+The first run stops after the voice with `pictures.md`, the picture each shot needs (`shotplan.mjs`: shots of 4 to 8 s cut on the words as said, or the beats of the approved screenplay). Save them in `stills/` under the names shown and run it again. `assemble.mjs` then puts the film together, the same way for light and full mode: cuts on their frames, captions within 0.3 s of their words (`captime.mjs`), the sound mixed once (`mixplan.mjs`). It needs whisper.cpp (free, local); without it a film of a minute or more stops and says so.
 
 Each command runs the hand-over gate and `master.mjs check` on its own file, and prints "ready" only when both pass.

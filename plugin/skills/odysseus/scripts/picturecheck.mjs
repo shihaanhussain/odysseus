@@ -19,6 +19,7 @@
 // Every flag prints its time and number; numbers say where to look, the eye decides (look at the frame). Exit 2 on any
 // unplanned fault. --planned takes a JSON list of seconds that are meant (a blackout, a dream sky); a flag within 0.5 s of
 // one is shown as planned. Needs ffmpeg and ffprobe; no npm packages.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 

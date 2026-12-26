@@ -463,3 +463,4 @@ dialog { border-radius: 4px; background: #160f14; }
   .page > .wrap.read, .page > article.read { margin-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .head h1, .stext h1 { animation: none; } }
+@media (max-width: 360px) { .nav .marks { font-size: 19px; } .nav .links { gap: 9px; font-size: 14px; } .nav .action { padding: 0 11px; } .nav .action span { display: none; } }

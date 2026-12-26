@@ -32,7 +32,8 @@ The full method for one filmed-looking shot, with the house rules, fixes, timing
 | Commotion | Free | Offsetting the timing of many objects at once: cascades, crowds of icons, a wall of tiles flipping |
 | Wiggle 2 (shteeve3d) | GPL | Secondary motion on bones: tails, ears, antennae, hair, a hanging sign. Bake it to keys before render |
 | Ucupaint | GPL | Layered texture painting inside Blender: dirt, wear, hand-painted marks on a prop |
-| QRemeshify | GPL (free on GitHub) | Clean quads from a messy or generated mesh, so it bends well when rigged. Keep it under 100k triangles |
+| QRemeshify | GPL (free on GitHub) | Clean quads from a messy or generated mesh. Keep it under 100k triangles. The pick for machines and hard-edged props: tried December 2026 in Blender 5.3, a tuk-tuk of 96 parts kept its lights and tyre tread (104 s, sharp angle 35, but 38,000 faces from 19,000 triangles). For a character turn Sharp Detection off, or it can run for minutes with no result; AutoRemesher came out closer to the original and left fewer open edges |
+| AutoRemesher (huxingyi/autoremesher; a separate program, runs without its window) | MIT | Clean quads from a one-piece generated character, also when Blender's QuadriFlow stops with "cancelled" on a few broken edges. Tried December 2026 on a 30,000-triangle character: 99% quads in 34 s, never more than 1.5% of its height off. It makes about a third of the `--target-quads` you ask for, so ask for three times as many. Unwrap it and bake the old colours on (2 s), then look under the chin and collar, where the bake can catch the wrong layer. Not for machines built of many thin parts: a tuk-tuk lost its lights, handles and tyre tread. A knee bent to 85 degrees looked no better than the original, so skip this step when the model already bends well |
 | fSpy | GPL | Matching a Blender camera to a photo's perspective, to set a 3D object into a real picture |
 | NodeToPython | MIT | Turning a node setup that works into a Python script Claude can rebuild in any file |
 | Malt, Goo Engine | MIT, GPL | Anime and painterly render looks beyond Eevee's toon shading |
@@ -65,6 +66,8 @@ Free unless a row says so; none is tried here yet. Install one only when the fil
 | Keys shown on screen in a tutorial; several Blender versions side by side | Screencast Keys (GPL); Blender Launcher V2 (GPL) |
 
 ## Local image-to-3D props
+
+**Licence first.** Hunyuan3D-2, which the ComfyUI route can call, gives no rights in the European Union, the United Kingdom and South Korea. Ask where the maker is; there, use TripoSR or InstantMesh (`guides/tools/exact-parts.md`).
 
 A prop or set piece from a picture or a line of text, made on the maker's own graphics card (props only: explainer casts stay 2D drawings).
 

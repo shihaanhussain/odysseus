@@ -9,7 +9,7 @@ node scripts/make.mjs --code script.txt --style <slug> --shape 9:16 --bpm 120 --
 This writes one prompt from a board script. Each SEE/HEAR/TEXT block becomes a scene with its own times. With `--bpm`, every scene is rounded to whole bars. Fill in each `[YOU: ...]` and paste the prompt to the model in one go. Then record the page frame by frame (HyperFrames, `guides/tools/hyperframes.md`, or a browser recording), and edit, add sound and finish it like any other shot.
 
 <!-- contents -->
-**Contents:** What the good ones have in common · The working loop · Set the project up once · Recording without surprises · A film from a real page · Keep the hand edits · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
+**Contents:** What the good ones have in common · What the newer films add · The working loop · Set the project up once · Recording without surprises · A film from a real page · Keep the hand edits · Tested · Particles · Blur, charts and trails · Spring motion · A bar-chart race · Free icon sets · Scenes that earn their time · Voice takes and script lint · Blender films with several agents · Things that fall, bounce and stack · Shapes that learn to move · A story in text messages · Other ways to deliver a code film · Kinetic type that moves · Letters that move on their own · Fits with the rest of the road
 <!-- /contents -->
 
 ## What the good ones have in common
@@ -30,6 +30,28 @@ This list comes from reading the 703 prompts collected in [awesome-opus5-5-video
 | **Cut to the music** | The tempo is given, scenes are whole bars long, and big changes land on the downbeat and the drop | `--bpm` |
 | **Exact text** | Words and numbers are typed in, never invented | From TEXT: lines |
 | **Decide, then report** | The model makes its own choices without asking, then lists them and shows a strip of frames | The last paragraph |
+
+## What the newer films add
+
+From [awesome-opus5-6-videos](https://github.com/KinGao294/awesome-opus5-6-videos) (MIT, read December 2026): 2,313 films, 173 with the maker's own prompt; the other prompts are the collector's guesses from frames, so only the 173 were used here. How often people saved a film is one site's count: a hint, not proof.
+
+**What was saved most:** a zoom from a forest down to atoms with an honest scale bar, a race in the rain shot like a TV broadcast, letters that learn to walk and then race (`learn.mjs`), an ant colony up close, syrup pouring over pancakes. Each has one thing happening that a viewer wants to see end. The same brief given to two models and shown side by side was also seen about twice as often as the rest (median 120 views against 57).
+
+**Left alone, every model makes the same film.** In the collection's own descriptions, 48% have a gold or amber accent, 36% a cream page, 31% navy or near-black, 27% night, 23% film grain, 22% a sunset; about one in six ends on a title card or runs a ticking counter; only 10% are in bright daylight. The subjects repeat too: whales, one dot that travels, the pull-back to the universe. Name another colour, hour and subject in the brief (guides/no-slop.md).
+
+What the best of the 173 ask for that the list above does not:
+
+- **Hardest thing first.** Four honest stills of the riskiest element, each with a line on what still looks fake, before any scene is built.
+- **Fix the three worst flaws, then record the same take again** and show before and after. Four rounds at most; then list the flaws that are left.
+- **Near, subject, far.** Something close to the lens, one subject, and something huge a long way off, in every wide shot. Speed: a 24 to 28 mm view near the ground. Size: 85 to 105 mm from far away.
+- **One wind.** Grass, cloth, hair, smoke and rain read the same wind from the same function, gusts included. Separate wobbles look like separate stickers.
+- **Weight in acting.** Eyes move first, then lids, then the head; hair and cloth arrive half a beat later. Hold still between moves.
+- **A fight.** Both act at once, screen sides and colours never swap, damage stays, two frames freeze on the hit, and the sound drops out just before it.
+- **A picture that becomes a place.** The wall is a flat plane, the viewer's eye is fixed, and the painted world behind it is drawn through the frame like a window: a character can climb out with no cut. Paint each medium as it is made (raised strokes, print layers slightly out of line, separate stones).
+- **A zoom across sizes.** Constant speed on a log scale, each level already there inside the last one, no flash and no cut, and a scale bar computed from the camera.
+- **A film that turns into a game.** The last tenth hands over the controls in the same scene, with no cut and no reset (guides/game.md).
+- **A loop with a reason.** The end causes the beginning, instead of only matching it.
+- **Real numbers for the post.** How many fish, lines or attempts, counted from the page itself.
 
 ## The working loop
 
@@ -160,7 +182,7 @@ From cinecode (sarpstar, MIT), ideas in our words.
 
 From cinematic-skill (Moh4696, MIT), ideas in our words.
 
-- **Record a section in one take, then split it.** One voice call per line gives each line its own pace and pitch; one call per section keeps the delivery even. Split the take at the pauses (`ffmpeg -af silencedetect`), choosing the cuts in script order by each line's share of the letters, and flag any line spoken more than 35% faster or slower than the median.
+- **Record the whole narration in one take, then find the lines in it.** One voice call per line gives each line its own pace and pitch; one call for the whole cut keeps the delivery even. Find the lines at the pauses (`ffmpeg -af silencedetect`), choosing the cuts in script order by each line's share of the letters, and flag any line spoken more than 35% faster or slower than the median.
 - **Lint the narration before it is voiced:** story time never runs backwards after the cold open (unless the script marks a flashback); numbers are written as words ("nineteen oh three", not 1903); a phrase typed on screen is not also read out word for word; no line over 22 words.
 - **Hits keyed to words, not seconds.** Every on-screen hit points at the spoken word it lands on (its time read from the word timings), so a new voice moves every hit with it.
 - **Workers from memory.** A browser render worker needs about 0.6 GB at 720p and 2 GB at 4K, encoder included: run as many as the free memory allows, at most one per two cores. At 2000 px wide and above, x264 with `-rc-lookahead 10 -threads 2` keeps each worker's memory down.
@@ -169,7 +191,7 @@ From cinematic-skill (Moh4696, MIT), ideas in our words.
 
 From escapement (Leonxlnx, MIT; a 36 s short made by Claude Code driving Blender headless), ideas in our words. Its sounds are not in the repo and some of them may not be passed on.
 
-- **One render at a time on the graphics card.** Building scenes can overlap; rendering cannot. Two Blender renders on one card can crash the machine. Before a render, wait for any other render to finish (`watch.mjs` lists what is running), and never start a second one beside it.
+- **One render at a time on the graphics card.** Building scenes can overlap; rendering cannot. Two Blender renders on one card can crash the machine. `watch.mjs` does this by itself: a Blender, Unreal or Godot job waits for its turn, over every chat on the PC, and for a background render started by hand too (`--card` for a script that starts Blender inside). For several, `queue.mjs add` each one and `queue.mjs run`: one after the other, a failed one never stops the rest, and a program that ends well but wrote nothing counts as failed. Rendering a shot again: a new folder, or move the old frames away first (with `--done`, a folder that is already full is refused; a half-finished one carries on).
 - **Write the hand-off at every cut before the agents start.** When different agents build neighbouring shots, write what the frame looks like on both sides of each cut first ("six spokes, clockwise, 95% of the frame height, the last 12 frames full of dust"), and give it to both agents. Checking a match cut after the render costs a render.
 - **Handles and cues relative to the shot.** Render 6 extra frames on each side of every shot so the cut can move, and store each sound cue as seconds from its shot's start, so the sound follows any retrim.
 - **Exposure on every still.** Beside the mid-grey check (`bkit.mjs`), refuse a still with large clipped whites, lifted blacks, a flat contrast range or saturation far from the look's.
@@ -181,6 +203,14 @@ Coins into a jar, dominoes, a tower knocked over, letters dropping into a heap: 
 - **"metre" sets the size.** 200 pixels to a metre makes a 100-pixel box half a metre tall. Falls look slow when the thing is meant to be small and the number is too low: raise it.
 - **Cut on the hit, not after it.** The loudest cue is the beat; put the word or the cut there.
 
+## Shapes that learn to move
+
+`node scripts/learn.mjs make --word RACE` gives each letter a soft body with muscles and no idea how to use them. It tries, falls over, keeps what went further, and after some hundreds of attempts hops, rolls or crawls in its own way; then all of them race to a line. The film page shows first tries, better tries and the race, with `cues.json` for the landings and `learned.json` for the learning curve. The same word and seed always give the same film. `--shapes shapes.json` takes your own shapes drawn with # marks.
+
+- **The numbers are real.** Every attempt number, distance and finishing place comes from the simulation. Never retouch the order: a letter that never arrives is the best character in the film.
+- **Try several seeds** and keep the race with a change of leader.
+- **Redraw it.** The page is a plain gym; keep the moves in `tracks.json` and draw your own style on them.
+
 ## A story in text messages
 
 `node scripts/textstory.mjs new <folder>` writes a chat as plain lines (THEM, ME, typing dots, a reply typed and deleted, Read, a buzz); `textstory.mjs make chat.txt` turns it into a film page with a sound cue per message, timed so each bubble can be read. It refuses a slow start, a bubble too long to be a text, one side talking six times in a row, and any real-looking number, email or link. The phone is our own plain one: no real app's name, colours or sounds.
@@ -191,7 +221,7 @@ Coins into a jar, dominoes, a tower knocked over, letters dropping into a heap: 
 
 ## Other ways to deliver a code film
 
-A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free; its own page format, so the film is written for it from the start). MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
+A viewer who can pause, click and choose inside the video: [liqvid](https://github.com/liqvidjs/liqvid) (MIT, free) publishes an interactive web page instead of an mp4. Very long code films rendered faster in Rust: [fframes](https://github.com/dmtrKovalenko/fframes) (MIT, free). Its author says it is over 30 times faster than Remotion; that was not tested here. Every frame is an SVG picture built by a Rust program, so an existing `film.html` or Remotion film has to be written again for it. It fits a new flat film that will be rendered many times: hundreds of versions, or an hour of data graphics. For one film, `render.mjs --parts` costs less trouble. It needs Rust, and on Windows also LLVM and its own ffmpeg build, so ask the maker before installing. MP4 made inside the browser with no ffmpeg: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, free; its author now points to Mediabunny).
 
 ## Kinetic type that moves
 

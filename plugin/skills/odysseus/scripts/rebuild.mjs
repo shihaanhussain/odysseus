@@ -18,6 +18,7 @@
 // "refresh": true always rebuilds it (for a step that reads something the recipe cannot fingerprint).
 // Receipts live in .rebuild/receipts.json next to the recipe; each built output also gets the build record provenance.mjs checks.
 import './oops.js'; // plain-English errors
+import { freshen } from './skillpin.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +37,7 @@ export function load(recipe) {
   if (!Object.keys(P).length) throw new Error('The recipe has no products.');
   for (const [n, p] of Object.entries(P)) if (!p.cmd || !p.output) throw new Error(`Product "${n}" needs both "cmd" and "output".`);
   const out = n => path.resolve(dir, P[n].output);
-  const sub = s => s.replace(/\$\{([\w-]+)\}/g, (m, n) => { if (!P[n]) throw new Error(`"${m}" names no product.`); return out(n); });
+  const sub = s => freshen(s, dir).replace(/\$\{([\w-]+)\}/g, (m, n) => { if (!P[n]) throw new Error(`"${m}" names no product.`); return out(n); });
   const deps = n => (P[n].inputs || []).concat(P[n].cmd.match(/\$\{[\w-]+\}/g) || []).map(s => (s.match(/^\$\{([\w-]+)\}$/) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
   const files = n => (P[n].inputs || []).filter(s => !/^\$\{[\w-]+\}$/.test(s)).map(s => path.resolve(dir, sub(s)));
   return { dir, r, P, out, sub, deps, files, rf: path.join(dir, '.rebuild', 'receipts.json') };
@@ -61,7 +62,7 @@ export function plan(recipe, goals) {
     if (!fs.existsSync(o)) W.push('no output yet');
     else if (!c) W.push('never built by this recipe');
     else {
-      if (c.cmd !== sub(p.cmd)) W.push('its command changed');
+      if (freshen(c.cmd, path.dirname(path.resolve(recipe))) !== sub(p.cmd)) W.push('its command changed');
       if (sha(o) !== c.out) W.push('the output was changed by hand after its build');
       for (const f of files(n)) if (c.inputs[f] !== sha(f)) W.push(`${path.relative(R.dir, f)} changed`);
       const gone = Object.keys(c.inputs).filter(f => !files(n).includes(f)); if (gone.length) W.push('its list of inputs changed');
