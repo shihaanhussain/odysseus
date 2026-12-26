@@ -76,13 +76,21 @@ function build(p) {
   return exe;
 }
 // frames first..first+count-1 written to a raw file; refuses a short or long one
-const draw = (exe, p, w, h, first, count, file) => new Promise((ok, no) => {
+const draw = (exe, p, w, h, first, count, file, kids = new Set()) => new Promise((ok, no) => {
   const fd = fs.openSync(file, 'w'), c = spawn(exe, [p.letter, w, h, first, count].map(String), { cwd: path.join(p.root, p.dir), stdio: ['ignore', fd, 'pipe'], windowsHide: true });
-  let err = ''; c.stderr.on('data', d => { err = (err + d).slice(-400) }); c.on('error', no);
-  c.on('close', code => { fs.closeSync(fd); const n = fs.statSync(file).size; code || n !== w * h * 3 * count ? no(new Refuse(`the program stopped or drew the wrong amount at frame ${first} (exit ${code}, ${n} bytes of ${w * h * 3 * count}). ${err.trim()}`)) : ok() });
+  kids.add(c); let err = ''; c.stderr.on('data', d => { err = (err + d).slice(-400) }); c.on('error', no);
+  c.on('close', code => { kids.delete(c); fs.closeSync(fd); const n = fs.statSync(file).size; code || n !== w * h * 3 * count ? no(new Refuse(`the program stopped or drew the wrong amount at frame ${first} (exit ${code}, ${n} bytes of ${w * h * 3 * count}). ${err.trim()}`)) : ok() });
 });
 const ff = (args, input) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args], { input, windowsHide: true, encoding: 'utf8' }); if (r.error) throw r.error; if (r.status !== 0) fail('ffmpeg: ' + r.stderr.split('\n')[0]) };
-const temp = root => fs.mkdtempSync(path.join(root, '.draw-'));
+// raw frames live in a folder of their own; one left by a crash more than three days ago is cleared here
+const temp = root => { for (const f of fs.readdirSync(root)) if (/^\.draw-\w{6}$/.test(f) && Date.now() - fs.statSync(path.join(root, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(root, f), { recursive: true, force: true }); return fs.mkdtempSync(path.join(root, '.draw-')) };
+const wipe = t => fs.rmSync(t, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+// Ctrl-C or a closed window: stop the drawing programs and take the half-made files away before leaving
+async function guarded(kids, clean, work) {
+  const stop = async () => { for (const k of kids) k.kill(); await Promise.all([...kids].map(k => new Promise(r => k.once('close', r)))); try { clean() } catch { } process.exit(130) }, signs = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  for (const s of signs) process.once(s, stop);
+  try { await work() } finally { for (const s of signs) process.off(s, stop) }
+}
 
 async function get(n, o) {
   const s = pick(n), U = DATA.units[s.unit], list = Object.entries(U.files), kb = Math.ceil(list.reduce((t, [, v]) => t + v[1], s.recipe[1]) / 1024);
@@ -95,7 +103,7 @@ async function get(n, o) {
   for (const [f, b] of files) { const t = path.join(root, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, b) }
   fs.writeFileSync(path.join(root, 'recipe.json'), recipe);
   fs.writeFileSync(path.join(root, 'windows-output.hpp'), WINFIX);
-  fs.writeFileSync(path.join(root, 'CREDIT.txt'), `Look and code: ${DATA.repo}, look ${s.n} "${s.name}", commit ${DATA.commit}\nhttps://github.com/${DATA.repo}\n${DATA.licence}. The full MIT licence text is in that repository; keep this note with the code.\n`);
+  fs.writeFileSync(path.join(root, 'CREDIT.txt'), `Look and code: ${DATA.repo}, look ${s.n} "${s.name}", commit ${DATA.commit}\nhttps://github.com/${DATA.repo}\n${DATA.licence}. Keep this note with the code.\n\n` + fs.readFileSync(new URL('./MIT-NOTICES.txt', import.meta.url), 'utf8').replace(/\r/g, '').split('\n\n').slice(-3).join('\n\n'));
   fs.writeFileSync(path.join(root, 'cppfilm.json'), JSON.stringify({ look: s.n, name: s.name, letter: s.id.slice(-1), dir: U.dir || '', cpp: U.cpp, fast: !!U.fast, narrow: !!U.narrow, poster: s.poster }, null, 1));
   console.log(`${root}\n${files.length} code files, all checked. Next: node scripts/cppfilm.mjs still "${root}"`);
 }
@@ -104,26 +112,28 @@ function show(n) {
   console.log(`${s.n}  ${s.name}\n${s.action}\n${[s.group, s.light, s.mood, s.camera && 'camera: ' + s.camera].filter(Boolean).join(', ')}\nWords: ${s.words}\nCode: ${Object.keys(U.files).length} files. After get, recipe.json says what to keep, what to change and where to start.\nNext: node scripts/cppfilm.mjs get ${s.n} --out <folder>`);
 }
 async function still(dir, o) {
-  const p = project(dir), [w, h] = sizeFor(o.size), list = String(o.frames ?? p.poster).split(',').map(x => num(x, '--frames', 0, 1e6, 0, true)), exe = build(p), t = temp(p.root), out = path.join(p.root, 'stills');
+  const p = project(dir), [w, h] = sizeFor(o.size), list = String(o.frames ?? p.poster).split(',').map(x => num(x, '--frames', 0, 1e6, 0, true)), exe = build(p), t = temp(p.root), out = path.join(p.root, 'stills'), kids = new Set();
   fs.mkdirSync(out, { recursive: true });
-  try { for (const f of list) { const raw = path.join(t, 'f.rgb'), png = path.join(out, `${w}x${h}-${String(f).padStart(4, '0')}.png`); await draw(exe, p, w, h, f, 1, raw); ff(['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${w}x${h}`, '-i', raw, '-frames:v', '1', png]); console.log(png) } } finally { fs.rmSync(t, { recursive: true, force: true }) }
+  // a still is never written over: the second one of a frame ends in -2, so before and after sit side by side
+  const free = f => { const name = `${w}x${h}-${String(f).padStart(4, '0')}`; let k = 1, png; do png = path.join(out, name + (k > 1 ? '-' + k : '') + '.png'); while (fs.existsSync(png) && k++); return png };
+  try { await guarded(kids, () => wipe(t), async () => { for (const f of list) { const raw = path.join(t, 'f.rgb'), png = free(f); await draw(exe, p, w, h, f, 1, raw, kids); ff(['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${w}x${h}`, '-i', raw, '-frames:v', '1', png]); console.log(png) } }) } finally { wipe(t) }
 }
 async function film(dir, o) {
   const p = project(dir), [w, h] = sizeFor(o.size), count = num(o.count, '--count', 1, 14400, FRAMES, true); if (!o.out || !/\.mp4$/i.test(o.out)) fail('say where: --out <film.mp4>');
   const out = path.resolve(o.out); if (fs.existsSync(out)) fail('that film already exists: choose a new name, so nothing is overwritten');
   // half the processor by default, so the computer stays usable; a few GB left free for the raw frames
   const jobs = num(o.jobs, '--jobs', 1, 64, Math.max(1, Math.floor(os.cpus().length / 2)), true), need = w * h * 3 * count, free = fs.statfsSync(p.root); if (free.bavail * free.bsize < need + 5e9) fail(`this needs ${(need / 1e9).toFixed(1)} GB for a moment and 5 GB left over on that drive: free some space or use a smaller --size`);
-  const exe = build(p), t = temp(p.root), t0 = Date.now(), n = Math.min(jobs, count), cut = i => Math.floor(i * count / n);
-  try {
+  const exe = build(p), t = temp(p.root), t0 = Date.now(), n = Math.min(jobs, count), cut = i => Math.floor(i * count / n), kids = new Set(); let begun = false;
+  try { await guarded(kids, () => { wipe(t); if (begun) fs.rmSync(out, { force: true }) }, async () => {
     const parts = Array.from({ length: n }, (_, i) => path.join(t, `${String(i).padStart(3, '0')}.rgb`));
-    await Promise.all(parts.map((f, i) => draw(exe, p, w, h, cut(i), cut(i + 1) - cut(i), f)));
-    fs.mkdirSync(path.dirname(out), { recursive: true });
+    let first; await Promise.all(parts.map((f, i) => draw(exe, p, w, h, cut(i), cut(i + 1) - cut(i), f, kids).catch(e => { first ??= e; for (const k of kids) k.kill() }))); if (first) throw first; // one part fails: the others stop too
+    fs.mkdirSync(path.dirname(out), { recursive: true }); begun = true;
     await new Promise((ok, no) => {
       const c = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${w}x${h}`, '-r', String(FPS), '-i', 'pipe:0', '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-tune', 'film', '-crf', '15', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709', '-movflags', '+faststart', out], { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
-      let e = ''; const gone = new Promise(r => c.once('close', r)); c.stderr.on('data', d => { e += d }); c.stdin.on('error', () => { }); c.on('error', no); c.on('close', k => k ? no(new Refuse('ffmpeg: ' + e.split('\n')[0])) : ok());
+      kids.add(c); c.once('close', () => kids.delete(c)); let e = ''; const gone = new Promise(r => c.once('close', r)); c.stderr.on('data', d => { e += d }); c.stdin.on('error', () => { }); c.on('error', no); c.on('close', k => k ? no(new Refuse('ffmpeg: ' + e.split('\n')[0])) : ok());
       (async () => { for (const f of parts) for await (const b of fs.createReadStream(f, { highWaterMark: 1 << 22 })) if (!c.stdin.write(b)) await Promise.race([new Promise(r => c.stdin.once('drain', r)), gone]); c.stdin.end() })().catch(no);
     });
-  } finally { fs.rmSync(t, { recursive: true, force: true }) }
+  }) } catch (e) { if (begun) fs.rmSync(out, { force: true, maxRetries: 10, retryDelay: 100 }); throw e } finally { wipe(t) }
   console.log(`${out}\n${count} frames, ${(count / FPS).toFixed(1)} s, ${w}x${h}, no sound, drawn in ${Math.round((Date.now() - t0) / 1000)} s.${count > FRAMES ? ` The original scene is timed for ${FRAMES} frames: check the end moves as you want.` : ''}\nNext: node scripts/qc.mjs "${out}"`);
 }
 
@@ -144,10 +154,14 @@ async function test() {
     fs.writeFileSync(path.join(dir, 'main.cpp'), TINY); fs.writeFileSync(path.join(dir, 'windows-output.hpp'), WINFIX); fs.writeFileSync(path.join(dir, 'cppfilm.json'), JSON.stringify({ look: 0, letter: 'a', dir: '', cpp: ['main.cpp'], poster: 1 }));
     const log = console.log; console.log = () => { }; try { await still(dir, { size: '64x36' }); await film(dir, { size: '64x36', count: '10', jobs: '3', out: path.join(dir, 'a.mp4') }) } finally { console.log = log }
     is(fs.existsSync(path.join(dir, 'stills', '64x36-0001.png')), 'a still');
+    console.log = () => { }; try { await still(dir, { size: '64x36' }) } finally { console.log = log } is(fs.existsSync(path.join(dir, 'stills', '64x36-0001-2.png')), 'the second still of a frame keeps the first');
     const pr = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames,width', '-of', 'csv=p=0', path.join(dir, 'a.mp4')], { encoding: 'utf8' }); is(pr.stdout.trim() === '64,10', 'the film has every frame: ' + pr.stdout.trim());
     await refuses(() => film(dir, { size: '64x36', out: path.join(dir, 'a.mp4') }), /already exists/, 'writing over a film');
     fs.writeFileSync(path.join(dir, 'main.cpp'), 'int main(){ nonsense }'); fs.utimesSync(path.join(dir, 'main.cpp'), new Date(Date.now() + 5e3), new Date(Date.now() + 5e3)); await refuses(() => still(dir, { size: '64x36' }), /did not compile/, 'broken code');
     fs.writeFileSync(path.join(dir, 'main.cpp'), 'int main(){ return 0; }'); fs.utimesSync(path.join(dir, 'main.cpp'), new Date(Date.now() + 1e4), new Date(Date.now() + 1e4)); await refuses(() => still(dir, { size: '64x36' }), /wrong amount/, 'a program that draws nothing');
+    // part one fails at once, the others would sleep 20 s: the true fault is said, and soon
+    fs.writeFileSync(path.join(dir, 'main.cpp'), '#include <cstdio>\n#include <cstdlib>\n#include <thread>\nint main(int c,char**v){if(atoi(v[4])==0){fprintf(stderr,"BOOM");return 3;}std::this_thread::sleep_for(std::chrono::seconds(20));}\n'); fs.utimesSync(path.join(dir, 'main.cpp'), new Date(Date.now() + 15e3), new Date(Date.now() + 15e3));
+    fs.rmSync(path.join(dir, WIN ? 'render.exe' : 'render'), { force: true }); const t1 = Date.now(); await refuses(() => film(dir, { size: '64x36', count: '9', jobs: '3', out: path.join(dir, 'b.mp4') }), /BOOM/, 'one part of a film fails'); is(Date.now() - t1 < 15e3 && !fs.existsSync(path.join(dir, 'b.mp4')), 'the other parts are stopped and no broken film is left');
     is(!fs.readdirSync(dir).some(f => f.startsWith('.draw-')), 'no temporary files left');
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
   console.log(`cppfilm self-test: ${n} passed`);

@@ -116,7 +116,8 @@ export function readPlan(p) {
     return { who: who(b, n), do: b.do, at: num(b.at, `${n} at`, 0, 600, 0), ...(b.seconds !== undefined && { seconds: num(b.seconds, `${n} seconds`, 0.2, 600) }), ...(b.to !== undefined && { to: part(b.to, `${n} to`) }), ...(b.face !== undefined && { face: facing(b.face, n) }) };
   });
   if (p.holds !== undefined && !Array.isArray(p.holds)) fail('"holds" must be a list: [{ "who": "ana", "hand": "right", "shape": "box" }]');
-  out.holds = (p.holds || []).map((o, i) => { obj(o, `hold ${i + 1}`); if (!SHAPES.includes(o.shape)) fail(`hold ${i + 1}: shape must be ${SHAPES.join(', ')}`); return { who: who(o, `hold ${i + 1}`), hand: o.hand === 'left' ? 'left' : o.hand === 'both' ? 'both' : 'right', shape: o.shape, color: o.color || '#d9622b', at: num(o.at, `hold ${i + 1} at`, 0, 600, 0), until: num(o.until, `hold ${i + 1} until`, 0, 600, out.seconds) } });
+  const seen = (h, n) => { if (h.until <= h.at) fail(`${n} ends at ${h.until} s, before it starts at ${h.at}`); if (h.at >= out.seconds) fail(`${n} starts at ${h.at} s, after the film ends at ${out.seconds}`); return h };
+  out.holds = (p.holds || []).map((o, i) => { obj(o, `hold ${i + 1}`); if (!SHAPES.includes(o.shape)) fail(`hold ${i + 1}: shape must be ${SHAPES.join(', ')}`); return seen({ who: who(o, `hold ${i + 1}`), hand: o.hand === 'left' ? 'left' : o.hand === 'both' ? 'both' : 'right', shape: o.shape, color: o.color || '#d9622b', at: num(o.at, `hold ${i + 1} at`, 0, 600, 0), until: num(o.until, `hold ${i + 1} until`, 0, 600, Math.max(out.seconds, num(o.at, `hold ${i + 1} at`, 0, 600, 0) + 1)) }, `hold ${i + 1}`) });
   return out;
 }
 
@@ -128,6 +129,7 @@ export function check(plan) {
     sp.forEach((s, i) => {
       if (s.what === 'standing') return; const end = (s.from + s.len) / S.FPS, name = `${id}: ${s.what} at ${(s.from / S.FPS).toFixed(1)} s`;
       if (sp[i + 1] && s.len > s.room + 6) bad.push(`${name} needs ${(s.len / S.FPS).toFixed(1)} s but the next action starts after ${(s.room / S.FPS).toFixed(1)} s: start that one at ${end.toFixed(1)} or give this one "seconds"`);
+      else if (s.from >= N) bad.push(`${name} never happens: the film ends at ${plan.seconds} s`);
       else if (!sp[i + 1] && end > plan.seconds + 0.2) notes.push(`${name} is cut off by the end of the film (it ends at ${end.toFixed(1)} s)`);
       if (s.speed > 2 || s.speed < 0.5) bad.push(`${name} would play at ${s.speed.toFixed(1)} times its speed, which looks wrong: give it ${((s.lead + (s.len - s.lead) * s.speed / 1.9) / S.FPS).toFixed(1)} to ${((s.lead + (s.len - s.lead) * s.speed / 0.55) / S.FPS).toFixed(1)} s`);
       if (s.already) bad.push(`${name} is sent to ${s.to}, where it already stands: leave the beat out, or send it somewhere else`);

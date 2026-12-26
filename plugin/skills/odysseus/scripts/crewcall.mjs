@@ -191,7 +191,7 @@ export function production(s, stage) {
   }));
   const plan={limits,road,schedule,post:p.post || null,caps,spent,tokens,over,notes:orders.notes};
   lock(d,'agamemnon',plan,stage,JSON.stringify({schedule,spent,tokens,over}));
-  if (over.length) throw Error('Money: '+over.map(u=>spent[u]+' '+u+' spent, '+(caps[u]===undefined ? 'and no cap was ever set' : 'over the cap of '+caps[u])).join('; ')+'. Ask the maker, then record the cap they give: node scripts/spend.mjs <project> --cap <amount> --unit <unit>');
+  if (over.length) throw Error('Money: '+over.map(u=>spent[u]+' '+u+' spent, '+(caps[u]===undefined ? 'and no cap was ever set' : 'over the cap of '+caps[u])).join('; ')+'. Ask the maker, then record the cap they give: node scripts/spend.mjs <project> --cap <amount> --unit <unit>'+(over.some(u=>u in proposed) ? '. A tighter cap was set for '+over.filter(u=>u in proposed).join(', ')+' and wins until it is changed too: "mentes", "caps" in project.json' : ''));
   return plan;
 }
 // Who is in, who is out and why, from the crew table (roles.mjs) and what this project shows. Written again only when it changed.

@@ -1,6 +1,6 @@
 # C++ films
 
-630 looks, each a small 3D program that draws every frame on the maker's own processor: a wet neon street, claymation, glass, enamel, underwater, paper, smoke. Free, no AI, no credits, no graphics card needed. The looks and their code are petergpt/cpp-3d-styles (MIT); `cppfilm.mjs` finds one, fetches only its code (about 50 KB), and renders it.
+630 looks, each a small 3D program that draws every frame on the maker's own processor: a wet neon street, claymation, glass, enamel, underwater, paper, smoke. Free, no AI, no credits, no graphics card needed. The looks and their code are petergpt/cpp-3d-styles (MIT); `cppfilm.mjs` finds one, fetches only its code (usually about 80 KB, at most 130), and renders it.
 
 **Use it when** the maker wants a rich 3D look with real light and reflections and no AI pictures, and the shot is one strong scene of a few seconds. **Use something else when** the film needs long acting with a recurring cast (Blender), live controls (three.js), or flat graphics.
 
@@ -10,7 +10,7 @@
 3. `get <number> --out <folder>` says the size. Run it again with `--yes` after the maker's yes: it is code that will run on their computer. Every file is checked against the version we read.
 4. `still <folder>` before touching anything. That picture is the proof that the look works here.
 5. Read `recipe.json`: `recipe` says how the look is made, `entry` says what to keep, what to change and the line to start at.
-6. Change one thing, then `still` again with the same frame, and look at it. Keep the earlier picture beside it.
+6. Change one thing, then `still` again with the same frame, and look at it. The new picture ends in -2, so the earlier one stays beside it.
 7. `film <folder> --out <film.mp4>`, then `qc.mjs`, the watchdog and the sound like any other film. It comes out silent, at 24 frames a second.
 
 ## Changing a scene

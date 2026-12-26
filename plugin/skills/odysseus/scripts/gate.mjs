@@ -15,23 +15,33 @@ const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : Str
 const pos = args.filter((a, i) => !a.startsWith('--') && !(i && args[i - 1].startsWith('--')));
 const ff = x => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...x], { encoding: 'utf8' }); if (r.error || r.status) { console.error('ffmpeg failed: ' + ((r.stderr || '').trim() || r.error) + ' (node scripts/doctor.mjs says if ffmpeg is installed)'); process.exit(1); } };
 const need = (...f) => f.forEach(x => { if (!x || !fs.existsSync(x)) { console.error('No file ' + (x || '(missing)')); process.exit(1); } });
-const PARTS = ['Starting state', 'Visible action', 'Ending state', 'Camera and pace', 'Reject if'];
+const PARTS = ['Starting state', 'Visible action', 'Ending state', 'Camera and pace', 'Reject if'], ALL = [...PARTS, 'Seconds', 'References', 'Says', 'Risks', 'Not a risk'].map(x => x.toLowerCase());
+// the shots of a brief file and one line of a shot: a byte order mark, bold labels, a list dash and text on the lines under its label all read the same
+const shotsOf = f => fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').split(/^##\s+/m).slice(1);
+const LABEL = /^[ \t]*(?:[-*][ \t]+)?\*{0,2}([A-Z][\w ]{1,24}?)\*{0,2}[ \t]*:\*{0,2}[ \t]*(.*)$/i;
+const line = (shot, p) => {
+  const ls = shot.split(/\r?\n/).slice(1), at = ls.findIndex(l => l.match(LABEL)?.[1].toLowerCase() === p.toLowerCase()); if (at < 0) return '';
+  const own = [ls[at].match(LABEL)[2].trim()]; for (const l of ls.slice(at + 1)) { const k = l.match(LABEL)?.[1].toLowerCase(); if ((k && ALL.includes(k)) || (!l.trim() && own.some(Boolean))) break; own.push(l.trim()) }
+  return own.filter(Boolean).join(' ');
+};
 const FLAGS = 'Reject or trim if you see: face drift (face, hair or body changes), an extra person or stray hand, melting (objects, walls or fingers warp or merge), a pop-in (a tool or object from nowhere), floating, fake contact (the tool does not touch the surface), a pose snap or a look at the camera, wrong physics (liquid, cloth, debris), a glossy look (plastic skin, over-sharp, over-saturated), or a change before the tool reaches the spot.';
 
 // What usually goes wrong, what it costs out of 100, and the free fix. An estimate from the words of the brief, not a measurement.
-// The risks and their weights: postory-agent (MIT, Copyright (c) 2026 Postory; CREDITS.md). s = { get, all, many }: the brief's lines, its text, more than one shot.
+// The risks and their weights: postory-agent (MIT, Copyright (c) 2026 Postory; CREDITS.md). s = { get, all, many, sec }: the brief's lines, its text without what it says is not there, more than one shot, its seconds.
+// about 2.5 spoken words a second; Chinese, Japanese and Korean have no spaces to count, so two letters stand for a word
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, spoken = t => (t.match(CJK) || []).length / 2 + t.replace(CJK, ' ').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 const RISKS = {
   unlocked: [20, 'no "References:" line, so a person, place or prop in more than one shot has no saved picture', 'make its sheet first (cast.mjs) and name the file on a References: line', s => s.many && s.get('References').length < 4],
   reflection: [25, 'a face or thing and its reflection in one frame', 'let them turn and look instead', s => /\b(mirror|reflection|reflected)\b/i.test(s.all)],
-  words: [20, 'words the model must spell', 'draw the words into a still, or add them in the edit', s => /\b(sign|label|screen|page|banner|title|letters?)\b[^.;]{0,25}\b(reads?|says?|spells?|shows?)\b|\btext on\b/i.test(s.all)],
+  words: [20, 'words the model must spell', 'draw the words into a still, or add them in the edit', s => /\b(sign|label|screen|page|banner|title|letters?)\b[^.;]{0,25}\b((reads?|says?|spells?)\b|shows?\b[^.;]{0,25}(\b(words?|text|names?|numbers?|prices?)\b|["\u201c\u2018]))|\btext on\b/i.test(s.all)],
   logo: [15, 'a logo described in words', 'give its file on the References: line and tie it to one object', s => /\blogo\b/i.test(s.all) && !/logo/i.test(s.get('References'))],
   'two-things': [10, 'more than one main action', 'split it into two shots', s => /\b(and then|then|after that)\b/i.test(s.get('Visible action'))],
-  short: [10, 'under a second', 'fewer, longer shots', s => s.get('Seconds') && parseFloat(s.get('Seconds')) < 1],
+  short: [10, 'under a second', 'fewer, longer shots', s => s.sec !== null && s.sec < 1],
   stunt: [10, 'a stunt in a close shot', 'a wide stunt, then a close reaction', s => /\bclose\b/i.test(s.get('Camera and pace')) && /\b(jumps?|leaps?|flips?|falls?|crash(es)?|tumbles?|fights?)\b/i.test(s.get('Visible action'))],
   hidden: [10, 'it opens with someone hidden', 'open on them in plain view', s => /\b(hidden|unseen|out of (frame|sight)|not yet visible)\b/i.test(s.get('Starting state'))],
   'camera-named': [10, 'a filming device is named, and models draw it', 'describe only the angle and height', s => /\b(phone|tripod|dash ?cam|go ?pro|webcam|selfie stick)\b/i.test(s.get('Camera and pace'))],
   'wide-line': [5, 'a spoken line in a wide shot', 'a medium shot, or the speaker out of frame', s => /\bwide\b/i.test(s.get('Camera and pace')) && s.get('Says')],
-  'long-line': [10, 'more words than the seconds hold (about 2.5 a second)', 'fewer words, or a longer shot', s => s.get('Says') && parseFloat(s.get('Seconds')) > 0 && s.get('Says').split(/\s+/).length > 2.7 * parseFloat(s.get('Seconds'))],
+  'long-line': [10, 'more words than the seconds hold (about 2.5 a second)', 'fewer words, or a longer shot', s => s.get('Says') && s.sec > 0 && spoken(s.get('Says')) > 2.7 * s.sec],
   speakers: [10, 'more than two faces speaking', 'fewer lines, one speaker a shot'],
   clothes: [15, 'clothes that cannot be worn together', 'pick one'],
   change: [10, 'a change or effect with no start and end written', 'its own shot, with both states described'],
@@ -39,16 +49,20 @@ const RISKS = {
   named: [10, 'a film, game, brand or real person is named', 'describe the look instead'],
 };
 
+// "no reflection", "without a logo": said to be absent, so not a risk
+const NOT = /\b(?:no|without(?: any| an?)?)\s+(?:[\w-]+\s+){0,2}?(?=(?:mirror|reflection|text|logo|sign|label|phone|tripod|dash ?cam|go ?pro|webcam|selfie stick)s?\b)[\w-]+(?: (?:cam|pro|stick))?/gi;
 if (cmd === 'odds') {
   const [f] = pos; need(f);
-  const shots = fs.readFileSync(f, 'utf8').split(/^##\s+/m).slice(1);
+  const shots = shotsOf(f);
   if (!shots.length) { console.error('No "## Shot" headings in ' + f + '. Start from: node scripts/gate.mjs brief'); process.exit(1); }
   let low = 0, worst = null, typo = 0;
   for (const t of shots) {
-    const name = t.split('\n')[0].trim(), get = p => ((t.match(new RegExp('^' + p + ':[ \\t]*(.*)$', 'mi')) || [])[1] || '').trim();
-    const s = { get, many: shots.length > 1, all: ['Starting state', 'Visible action', 'Ending state', 'Camera and pace'].map(get).join('. ') };
-    const named = get('Risks').split(/[,;]/).map(x => x.trim().toLowerCase()).filter(x => x && x !== 'none');
-    const cleared = Object.fromEntries(get('Not a risk').split(';').map(x => x.trim().match(/^([\w-]+)\s*\(([^)]{4,})\)$/)).filter(Boolean).map(m => [m[1].toLowerCase(), m[2]]));
+    const name = t.split('\n')[0].trim(), get = p => { const v = line(t, p); return /^(none|no|nobody|nothing|n\/a|-+)\.?$/i.test(v) ? '' : v };
+    if (get('Visible action').length < 4) { typo++; console.log(`${name}: no "Visible action:" to read, so it has no odds. Fill the brief first: node scripts/gate.mjs briefs ${f}`); continue }
+    const s = { get, many: shots.length > 1, sec: get('Seconds').match(/\d+(\.\d+)?|\.\d+/) ? +get('Seconds').match(/\d+(\.\d+)?|\.\d+/)[0] : null, all: ['Starting state', 'Visible action', 'Ending state', 'Camera and pace'].map(get).join('. ').replace(NOT, ' ') }, seen = p => get(p).replace(NOT, ' '); s.get = p => ['Starting state', 'Visible action', 'Camera and pace'].includes(p) ? seen(p) : get(p);
+    const named = get('Risks').split(/[,;]/).map(x => x.trim().toLowerCase().replace(/\.$/, '')).filter(Boolean);
+    const cleared = {}, aside = /([\w-]+)\s*\(([^)]{4,})\)/g, left = get('Not a risk').replace(aside, (_, k, why) => { cleared[k.toLowerCase()] = why; return '' }).replace(/[\s,;.]+/g, ' ').trim();
+    if (left) { typo++; console.log(`${name}: "Not a risk: ${left}" was not read. Write the name and why in brackets: reflection (it is covered); words (added in the edit)`) }
     const wrong = [...named, ...Object.keys(cleared)].filter(k => !Object.hasOwn(RISKS, k)); if (wrong.length) { typo++; console.log(`${name}: no risk is called ${wrong.join(', ')}. The names: ${Object.keys(RISKS).join(', ')}`); }
     const hit = Object.keys(RISKS).filter(k => named.includes(k) || (!cleared[k] && RISKS[k][3]?.(s)));
     const odds = Math.max(5, (hit.length ? 100 : 95) - hit.reduce((n, k) => n + RISKS[k][0], 0));
@@ -57,7 +71,7 @@ if (cmd === 'odds') {
     for (const k in cleared) console.log(`  (${k} set aside: ${cleared[k]})`);
     if (odds < 70) low++; if (!worst || odds < worst[1]) worst = [name, odds];
   }
-  console.log(`\nThe set is as strong as its weakest shot: ${worst[0]}, ${worst[1]} in 100. A guess from the words of the brief, not a measurement.` + (low ? ` ${low} under 70: words are free to fix, tries are not. A shot that cannot get above 70 is told to the maker with the closest version that can.` : ''));
+  console.log(`\n${worst ? `The set is as strong as its weakest shot: ${worst[0]}, ${worst[1]} in 100. ` : ''}A guess from the words of the brief, not a measurement.` + (low ? ` ${low} under 70: words are free to fix, tries are not. A shot that cannot get above 70 is told to the maker with the closest version that can.` : ''));
   process.exit(low || typo ? 2 : 0);
 }
 if (cmd === 'brief') {
@@ -73,11 +87,11 @@ Says: the exact words spoken in this shot (leave the line out when nobody speaks
 Risks: none, or names from "gate.mjs odds" it cannot see for itself: speakers, clothes, change, landing, named`);
 } else if (cmd === 'briefs') {
   const [f] = pos; need(f);
-  const shots = fs.readFileSync(f, 'utf8').split(/^##\s+/m).slice(1);
+  const shots = shotsOf(f);
   if (!shots.length) { console.error('No "## Shot" headings in ' + f + '. Start from: node scripts/gate.mjs brief'); process.exit(1); }
   let bad = 0, lastEnd = '';
   shots.forEach((s, i) => {
-    const name = s.split('\n')[0].trim(), get = p => ((s.match(new RegExp('^' + p + ':\\s*(.*)$', 'mi')) || [])[1] || '').trim();
+    const name = s.split('\n')[0].trim(), get = p => line(s, p);
     const miss = PARTS.filter(p => get(p).length < 4);
     const acts = (get('Visible action').match(/\b(then|after that|and then)\b/gi) || []).length;
     const w = [];

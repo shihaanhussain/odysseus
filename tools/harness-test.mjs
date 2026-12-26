@@ -4547,12 +4547,24 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   run('gate odds: a line too long for its seconds is counted', /-10 long-line/, G, 'odds', at('long.md', shot(1, { Seconds: '2', Says: 'one two three four five six seven' })));
   refuse('gate odds: a misspelt risk is said, not ignored', /no risk is called speakrs/, G, 'odds', at('typo.md', shot(1, { Risks: 'speakrs' })));
   run('gate odds: Windows line ends read the same', /Shot 1: 95 in 100/, G, 'odds', at('crlf.md', shot(1).replace(/\n/g, '\r\n')));
+  const risky = { 'Visible action': 'She turns to the mirror.', 'Ending state': 'The label reads GLOW.' }, wrap = t => t.replace('Visible action: ', 'Visible action:\n  ');
+  refuse('gate odds: text on the line under its label is read', /55 in 100, REWORK/, G, 'odds', at('wrap.md', wrap(shot(1, risky))));
+  refuse('gate odds: bold labels are read', /55 in 100, REWORK/, G, 'odds', at('bold.md', shot(1, risky).replace(/^([A-Z][\w ]+):/gm, '**$1:**')));
+  refuse('gate odds: a shot with nothing in it has no odds', /no "Visible action:" to read/, G, 'odds', at('empty.md', '## Shot 1\n\n'));
+  refuse('gate odds: a file that starts with a byte order mark keeps its first shot', /Shot 1: 55 in 100/, G, 'odds', at('bom.md', '\uFEFF' + shot(1, risky) + shot(2)));
+  refuse('gate briefs: the same mark does not hide the first shot', /Shot 1[\s\S]*missing: Visible action/, G, 'briefs', at('bom2.md', '\uFEFF' + shot(1, { 'Visible action': '' }) + shot(2)));
+  run('gate odds: "References: none" is no reference', /Shot 1: 80 in 100[\s\S]*-20 unlocked/, G, 'odds', at('none.md', shot(1, { References: 'none' }) + shot(2, { References: 'none' })));
+  run('gate odds: what the brief says is not there is no risk', /Shot 1: 95 in 100/, G, 'odds', at('neg.md', shot(1, { 'Visible action': 'She lifts the cup, no reflection. The screen shows a map.', 'Camera and pace': 'eye level, no phone in frame', Says: 'none', Risks: 'none.' })));
+  run('gate odds: set-asides split by a comma are read', /95 in 100/, G, 'odds', at('comma.md', shot(1, { ...risky, 'Not a risk': 'reflection (it is covered), words (added in the edit)' })));
+  refuse('gate odds: a set-aside with no reason is said', /was not read/, G, 'odds', at('noreason.md', shot(1, { ...risky, 'Not a risk': 'reflection' })));
+  run('gate odds: a line in Japanese is counted', /-10 long-line/, G, 'odds', at('ja.md', shot(1, { Seconds: 'about 2', Says: '\u4eca\u65e5\u306f\u3068\u3066\u3082\u826f\u3044\u5929\u6c17\u3067\u3059\u306d' })));
 }
 { // stickfilm: ready actions for stick figures; captions off faces; one track, one film; the same camera move three times
   const SF = S('stickfilm.mjs'), sd = path.join(root, 'stick film'); fs.mkdirSync(sd, { recursive: true });
   run('stickfilm: self-test', /^\d+ passed$/m, SF, 'test');
   run('stickfilm find: an action by what they do', /^hammer-build /m, SF, 'find', 'hammering a nail');
   const pl = path.join(sd, 'plan.json'); fs.writeFileSync(pl, JSON.stringify({ seconds: 7, cast: [{ id: 'ana', x: 0.2 }], beats: [{ who: 'ana', do: 'walk', at: 0, to: 0.5 }, { who: 'ana', do: 'nod', at: 1 }] }));
+  for (const [n, plan, want] of [['beat', { seconds: 6, cast: [{ id: 'ana' }], beats: [{ who: 'ana', do: 'nod', at: 20 }] }, /never happens: the film ends at 6 s/], ['hold', { seconds: 6, cast: [{ id: 'ana' }], beats: [], holds: [{ who: 'ana', shape: 'box', at: 4, until: 2 }] }, /ends at 2 s, before it starts at 4/]]) { const f = path.join(sd, n + '-late.json'); fs.writeFileSync(f, JSON.stringify(plan)); refuse('stickfilm: a ' + n + ' that can never be seen is refused', want, SF, 'check', f) }
   refuse('stickfilm: an action cut short by the next is refused', /next action starts/, SF, 'check', pl);
   const bx = path.join(sd, 'boxes.json'), sr = path.join(sd, 'w.srt'); fs.writeFileSync(sr, '1\n00:00:01,000 --> 00:00:02,000\nhello there\n'); fs.writeFileSync(bx, JSON.stringify([{ from: 0, to: 3, box: [0.2, 0.55, 0.8, 0.7] }]));
   run('captions --avoid: a caption steps off a face', /1 caption\(s\) moved off/, S('captions.mjs'), sr, path.join(sd, 'c'), '--style', 'bold', '--shape', '9:16', '--avoid', bx);
