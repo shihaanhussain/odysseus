@@ -10,7 +10,7 @@ small precise parts beat a few big ones, every line ends on something, one accen
 disassembly direction, fill about 60% of the frame, the truth goes in the notes. No code was copied from it.
 
 <!-- contents -->
-**Contents:** Commands · Framing, label dots, 9:16 · The spec · Look (guides/no-slop.md applies) · A machine that runs on real numbers · Weak spots
+**Contents:** Commands · Framing, label dots, 9:16 · The spec · Look (guides/no-slop.md applies) · A machine that runs on real numbers · An organ, a joint, or anything a stranger must recognise · Weak spots
 <!-- /contents -->
 
 ## Commands
@@ -117,6 +117,23 @@ apart), `unlabel`, `highlight` (dims everything else), `flow`, `unflow`, `spin` 
 Look: the ink rules above still hold in a drawn film; take the formulas and leave the grey studio. **Using Teardown itself** needs its own install (esbuild, three.js, Playwright; Python for its sound), so ask first. Its sound is made by code: use recorded sounds instead (`guides/sound.md`).
 
 three.js traps it lists: `smoothstep(a, b, x)` with a above b gives 0 on Windows, so write `1.0 - smoothstep(b, a, x)`; one NaN pixel blacks out the frame through bloom, so clamp every `pow()`; a decal just above the floor needs `polygonOffset`; a cutaway needs the same clipping planes on the ambient occlusion pass, or the cut half comes back as a ghost.
+
+## An organ, a joint, or anything a stranger must recognise
+
+Learned from reading [illustrate](https://github.com/boraiks/illustrate) (MIT), which makes one web page that cuts a machine or an organ open. For any cutaway, drawn here, in Blender or by hand:
+
+1. **Write the likeness first.** The real width, height and depth as shares, and three to eight parts it is known by. Every one of them shows in the opening frame, or a stranger will not name the thing.
+2. **Take the cut that anatomy books take** (an eye from top to bottom, a heart from the front) and say on screen which side is seen. Left and right are then fixed for every vessel, muscle and nerve.
+3. **Never change an order or a side.** A thin layer may be drawn two or three times too thick so it can be seen; say so. Red is blood from the lungs, blue is blood going back, all through the film.
+4. **Outline, then hollows, then fine structure.** Look at it after each. A large bare surface is a fault: ask what the real one has there (vessels, folds, fibres) and add it.
+5. **What moves is the point.** A chamber squeezes, a pupil narrows. One clock drives the beat or the breath, slow enough to watch, one change to a step.
+6. **Four to six steps, one plain sentence each,** each following from the one before. The working part keeps its colour and the rest steps back. Up to seven full labels, each saying what the part does: "Turbines. The hot gas spins them."
+7. **Nothing hangs in the air.** Everything touches what holds it, and every moving part has a driver you can see.
+8. **Hold it beside a real section drawing before it moves:** outline, proportions, hollow or solid, order of the layers, which way things flow, what is missing. Say on screen what was left out. No health advice.
+
+`cutaway.mjs` draws machines from solid shapes, not soft organs: use Blender for those, or `heart.mjs` for a heart.
+
+**A page people explore themselves** (turn it, open it, a slider, a magnifier on each step) is what illustrate makes, in about 1.6 MB that works offline. It is a separate skill of about 5 MB that needs Python 3: install it only after the maker's yes. Its author says joints are its weakest kind. Its code was read here, never run, and it makes a web page, not a film.
 
 ## Weak spots
 

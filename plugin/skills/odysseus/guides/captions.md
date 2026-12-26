@@ -13,7 +13,7 @@ node scripts/export.mjs --specs                           # sizes, lengths and b
 ```
 
 <!-- contents -->
-**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · A link preview that moves · Sung lyrics · No slop in captions and titles · Check before upload · Levels
+**Contents:** Captions, subtitles and titles · Getting the words · Choosing a caption style · Reading rules · Where captions go · Titles, labels and callouts · Export · A link preview that moves · Sung lyrics · No slop in captions and titles · Check before upload · Levels · Off the face
 <!-- /contents -->
 
 ## Captions, subtitles and titles

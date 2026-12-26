@@ -4585,6 +4585,17 @@ const OFFLINE3D = /--offline\s+yes/.test(process.argv.slice(2).join(' ')), whole
   const bd = path.join(sd, 'board.txt'); fs.writeFileSync(bd, ['wide', 'medium', 'close', 'wide'].map((z, i) => `Line ${i + 1}.\nSEE: a man at a table\nSHOT: ${z}, eye level, slow push in, 35mm\n`).join('\n'));
   refuse('camera --check: the same move three shots running is named', /same move \(push\) three shots running/, S('camera.mjs'), '--check', bd);
 }
+{ // motionkit: directions, joins, lights and measured movement; guides/motion-design.md
+  const MK = S('motionkit.mjs'), board = (n, t) => { const f = path.join(root, n); fs.writeFileSync(f, t); return f };
+  run('motionkit: self-test, films measured too', /motionkit self-test: \d+ passed/, MK, 'test');
+  run('motionkit deal: three directions with their risk', /1\. [\s\S]*2\. [\s\S]*3\. [\s\S]*Its risk:/, MK, 'deal', '--for', 'software');
+  run('motionkit show: a light as Blender positions', /key: soft[^\n]*Blender -1\.5, -1\.5, 2\.12/, MK, 'show', 'rembrandt');
+  run('motionkit palette: Wada combinations', /^Wada \d+: .*#/m, MK, 'palette', '#e8452c');
+  run('motionkit check: straight cuts and one carried join pass', /1 carry something/, MK, 'check', board('good board.md', 'CUT: hard cut\nCUT: match cut on the moon\nCUT: hard cut\n'));
+  judge('motionkit check: all fades and slides is a slideshow', r => r.q.status === 2 && /slideshow/.test(r.t), [MK, 'check', board('slides board.md', 'CUT: fade\nCUT: slide left\nCUT: dissolve\n')]);
+  refuse('motionkit check: a board with no joins is refused', /no "CUT:" lines/, MK, 'check', board('no cuts.md', 'SEE: a cat\n'));
+  refuse('motionkit: an unknown flag is refused', /there is no --colour/, MK, 'deal', '--colour', 'red');
+}
 { // cppfilm: 630 looks drawn by C++ programs; nothing is downloaded here; guides/cpp-films.md
   const CF = S('cppfilm.mjs');
   run('cppfilm: self-test', whole(/cppfilm self-test: \d+ passed/), CF, 'test');
