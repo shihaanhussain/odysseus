@@ -326,7 +326,7 @@ function moduleData(file, ctx, stack) {
   const d = 'data:text/javascript;base64,' + Buffer.from(src).toString('base64'); ctx.memo.set(file, d); return d;
 }
 export function inlineLocal(html, dir) {
-  const may = folders(pathToFileURL(path.join(path.resolve(dir), 'film.html')).href), ctx = { notes: [], memo: new Map(), read(f) { // a file to send holds only what the film may open itself
+  const may = folders(pathToFileURL(path.join(path.resolve(dir), 'film.html')).href, [], true), ctx = { notes: [], memo: new Map(), read(f) { // a file to send holds only what lies in the film's own folders
     if (!readable(pathToFileURL(f).href, may)) fail(`share.html not written: the page asks for a file outside its project, and it would have been sent along: ${f}. If it belongs to the film, copy it beside the page, or name its folder in ODYSSEUS_FILM_FOLDERS and run this again`);
     return fs.readFileSync(f) } };
   html = html.replace(/<script([^>]*?)\ssrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
@@ -524,7 +524,7 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
     fs.writeFileSync(path.join(lib, 'main.js'), "import { two } from './helper.js';\nexport const four = two * 2;\n");
     const url = 'file:///' + path.join(lib, 'main.js').replace(/\\/g, '/').replace(/^\//, '').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:');
     const modPage = fake.replace('<script>', `<script type="module">import { four } from '${url}'; window.four = four;</script><script>`);
-    const md = path.join(dir, 'modfilm'); fs.mkdirSync(md); fs.writeFileSync(path.join(md, 'film.html'), modPage);
+    const md = path.join(dir, 'modfilm'), proj = path.join(dir, 'project.json'); fs.mkdirSync(md); fs.writeFileSync(path.join(md, 'film.html'), modPage); fs.writeFileSync(proj, '{}'); // a project, so its lib folder may be sent along
     ok('export: the fake page links to disk before (so the check would catch it)', diskLinks(modPage).some(l => /^file:/.test(l)));
     const r = inlineLocal(modPage, md);
     ok('export: no file:// or absolute-path import is left, the module and its relative import are data: URLs', () => { if (diskLinks(r.html).length) throw Error(diskLinks(r.html).join()); const d = /from '(data:text\/javascript;base64,[^']+)'/.exec(r.html); const inner = Buffer.from(d[1].split(',')[1], 'base64').toString(); return /from 'data:text\/javascript;base64,/.test(inner) && Buffer.from(/'data:text\/javascript;base64,([^']+)'/.exec(inner)[1], 'base64').toString().includes('export const two = 2') });
@@ -535,7 +535,7 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
     fs.writeFileSync(path.join(md, 'film.html'), modPage.replace('main.js', 'gone.js'));
     one('export refuses a page whose module is missing, and writes nothing', /share\.html not written/, 'interactive', md, '--export', 'yes');
     // the local server: the player, the film folder, the named file, and nothing else (127.0.0.1 only)
-    fs.writeFileSync(path.join(md, 'film.html'), modPage); fs.writeFileSync(path.join(dir, 'secret.txt'), 'no');
+    fs.rmSync(proj); fs.writeFileSync(path.join(md, 'film.html'), modPage); fs.writeFileSync(path.join(dir, 'secret.txt'), 'no');
     const far = fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMPDIR || '/tmp', 'kit far ')), link = f => pathToFileURL(f).href; fs.writeFileSync(path.join(far, 'a.js'), '1'); fs.writeFileSync(path.join(far, 'note.txt'), 'private');
     fs.writeFileSync(path.join(md, 'film.html'), modPage + `<script>const L='${link(path.join(far, 'a.js'))}'</script>`);
     const { server, url: base } = await servePlayer(md, { title: 'Fake film' }), http = await import('node:http');
@@ -546,6 +546,10 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
     // the one-file copy: the same folders as the server, so nothing private is sent along
     const send = (name, html) => { const f = path.join(far, name); fs.mkdirSync(f); fs.writeFileSync(path.join(f, 'project.json'), '{}'); fs.writeFileSync(path.join(f, 'near.js'), 'window.near=1'); fs.writeFileSync(path.join(f, 'film.html'), `<script>window.film={seconds:1,draw(){}}</script>${html}`); const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'interactive', f, '--export', 'yes'], { encoding: 'utf8' }); return { ...q, share: path.join(f, 'share.html') } }, note = path.join(far, 'note.txt');
     for (const [n, html] of [['a script', '<script src="../note.txt"></script>'], ['a link', `<script>const a='${link(note)}'</script>`], ['an import', `<script type="module">import '${link(note)}'</script>`]]) { const q = send(n, html); ok('export: ' + n + ' outside the project stops it, and the file is named', q.status === 1 && q.stderr.includes('note.txt') && /ODYSSEUS_FILM_FOLDERS/.test(q.stderr) && !fs.existsSync(q.share)) }
+    { // no project.json anywhere above: what the page names in the folder above it may be shown here, never sent along
+      const lone = path.join(far, 'lone'), deep = path.join(lone, 'film'), share = path.join(deep, 'share.html'); fs.mkdirSync(deep, { recursive: true }); fs.writeFileSync(path.join(lone, 'private.txt'), 'PRIVATE-WORDS'); fs.writeFileSync(path.join(deep, 'film.html'), '<script type="text/plain" src="../private.txt"></script><script>window.film={seconds:1,draw(){}}</script>');
+      const go = named => spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'interactive', deep, '--export', 'yes'], { encoding: 'utf8', env: { ...process.env, ODYSSEUS_FILM_FOLDERS: named } }), sent = () => fs.existsSync(share) && fs.readFileSync(share, 'utf8').includes('PRIVATE-WORDS'), q = go('');
+      ok('export: with no project, a file in the folder above is not sent along, and the message says how to allow it', q.status === 1 && !sent() && /private\.txt/.test(q.stderr) && /ODYSSEUS_FILM_FOLDERS/.test(q.stderr)); const y = go(lone); ok('export: a folder the maker names is sent along', y.status === 0 && sent()) }
     { const q = send('own', '<script src="near.js"></script>'); ok('export: a film with its own files is written as before', q.status === 0 && fs.readFileSync(q.share, 'utf8').includes('window.near=1')) }
     server.close(); fs.rmSync(far, { recursive: true, force: true });
     ok('serve: a page that names a file elsewhere on the disk opens neither it nor its folder', far1.code === 404 && far2.code === 404);

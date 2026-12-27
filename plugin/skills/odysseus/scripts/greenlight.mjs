@@ -89,7 +89,8 @@ if (isMain) {
   const [cmd, dir] = pos, str = k => (o[k] && o[k] !== true ? String(o[k]).trim() : ''), stop = (m, c = 2) => { console.error(m); process.exit(c); };
   const today = () => new Date().toISOString().slice(0, 10);
   // the words are held against what the maker typed (makersaid.mjs, the one reader): an assistant cannot sign, start a pilot or open the gate by itself
-  const words = (d, what, since = Date.now() - 36e5) => needYes(str('words'), what, { folder: d, since, ask: true, flag: '--words' }).said;
+  // easy: the words that belong to this one question, the only ones a reply may hold beside a plain yes
+  const words = (d, what, easy, since = Date.now() - 36e5) => needYes(str('words'), what, { folder: d, since, ask: easy, flag: '--words' }).said;
   const need = () => { const d = path.resolve(dir || '.'); if (!fs.existsSync(pjf(d))) stop(`No project.json in ${d}.`, 1); return d; };
   const save = (d, fn) => { const p = readJ(pjf(d)); fn(p); fs.writeFileSync(pjf(d), JSON.stringify(p, null, 2) + '\n'); return p; };
 
@@ -105,7 +106,7 @@ if (isMain) {
     const still = hasTest ? fs.readdirSync(path.join(d, 'look')).find(f => /^test-still\./.test(f)) : '';
     const g = { words: '', ...(str('when') ? { when: str('when') } : {}), signed: new Date().toISOString().slice(0, 16).replace('T', ' '), locked, sha256: h, lookSlug: (p.picks || {}).look || p.look || '', look, ...(still ? { testStill: still, testStillSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(d, 'look', still))).digest('hex') } : {}), caps: p.caps || {} };
     try { const c = contractCopy(d); if (c) g.contract = c; } catch (e) { stop('Not signed: ' + e.message + '. The Greenlight names the channel rules it was given under; fix the file or ask the maker.'); }
-    g.words = words(d, ASK.sign(locked, h), fs.statSync(path.join(d, locked)).mtimeMs - 1000); // last, so a refusal above never uses their yes up
+    g.words = words(d, ASK.sign(locked, h), 'sign signed start the greenlight script brief paid work', fs.statSync(path.join(d, locked)).mtimeMs - 1000); // last, so a refusal above never uses their yes up
     const old = readJ(glf(d)); if (old) g.earlier = [...(old.earlier || []), { signed: old.signed, sha256: old.sha256, words: old.words }]; // an earlier yes is kept, never dropped
     fs.writeFileSync(glf(d), JSON.stringify(g, null, 2) + '\n');
     console.log(`Greenlight signed on ${locked} (${h.slice(0, 12)}): "${g.words}". Look: ${look}.${g.contract ? ` Under the channel contract version ${g.contract.version} (${g.contract.rules.length} rule${g.contract.rules.length > 1 ? 's' : ''}, copied in).` : ''}${Object.keys(g.caps).length ? '' : ' No cap is set yet: spend.mjs <project> --cap <n> before the first paid call.'}\nThe price is still said and a yes waited for before every spend (spend.mjs --check). One changed word of ${locked} ends this Greenlight.`);
@@ -117,12 +118,12 @@ if (isMain) {
     if (!mode) stop('Name what could fail: --mode "the voice take" (one pilot per failure mode).');
     if (!(cap > 0)) stop('A pilot has a cap: --cap <n> (the most it may cost).');
     if (pilotOf(readJ(pjf(d)), mode, d)) stop(`There is already a pilot for "${mode}" on this project: one pilot per failure mode. If it failed again, that is a new decision for the maker, not a second pilot.`);
-    const w = words(d, ASK.pilot({ mode, cap, unit })); keepSpent({ mode, unit, spent: 0 }, d);
-    save(d, p => { p.pilots = [...(p.pilots || []).filter(x => x.mode.toLowerCase() !== mode.toLowerCase()), { mode, cap, unit, words: w, date: today(), spent: 0 }]; });
-    console.log(`Pilot allowed: "${mode}", at most ${cap} ${unit} ("${w}"). Before its paid call: node scripts/spend.mjs ${d} --check <n> --pilot "${mode}" --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (its free try and price go on record first: --free, --ask).\nAfter it, log it: node scripts/spend.mjs ${d} --add <n> --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (it counts against this pilot's cap).`); process.exit(0);
+    const w = words(d, ASK.pilot({ mode, cap, unit }), `allow a small paid test at most ${cap} ${unit}`), spent = pilotUsed({ mode, unit }, d).spent; keepSpent({ mode, unit, spent }, d); // allowed again, it goes on from what it has spent
+    save(d, p => { p.pilots = [...(p.pilots || []).filter(x => x.mode.toLowerCase() !== mode.toLowerCase()), { mode, cap, unit, words: w, date: today(), spent }]; });
+    console.log(`Pilot allowed: "${mode}", at most ${cap} ${unit} ("${w}")${spent ? `, of which ${spent} is already spent` : ''}. Before its paid call: node scripts/spend.mjs ${d} --check <n> --pilot "${mode}" --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (its free try and price go on record first: --free, --ask).\nAfter it, log it: node scripts/spend.mjs ${d} --add <n> --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (it counts against this pilot's cap).`); process.exit(0);
   }
-  if (cmd === 'off') { const d = need(), w = words(d, ASK.off); note('off ended', d, false); save(d, p => { p.greenlightOff = { words: w, date: today() }; p.overrides = [...(p.overrides || []), { date: today(), stage: 'greenlight', by: 'greenlight.mjs off', because: w }]; }); console.log(`The Greenlight gate is off for this project ("${w}"). It is listed in project.mjs status. Back on: node scripts/greenlight.mjs on ${d}`); process.exit(0); }
-  if (cmd === 'on') { const d = need(); const kept = note('off ended', d, true); save(d, p => { delete p.greenlightOff; }); if (!kept) stop('The gate is on again, but ~/.odysseus cannot be written, so an old off put back into project.json by hand would count again. Free that folder and run this once more.', 1); const s = state(d); console.log(`The Greenlight gate is on again. ${s.why}`); process.exit(0); }
+  if (cmd === 'off') { const d = need(), w = words(d, ASK.off, 'switch switched turn turned off the greenlight gate', Math.max(Date.now() - 36e5, +noted('off ended', d) || 0)); note('off ended', d, false); /* only a yes typed since the last "on" */ save(d,p => { p.greenlightOff = { words: w, date: today() }; p.overrides = [...(p.overrides || []), { date: today(), stage: 'greenlight', by: 'greenlight.mjs off', because: w }]; }); console.log(`The Greenlight gate is off for this project ("${w}"). It is listed in project.mjs status. Back on: node scripts/greenlight.mjs on ${d}`); process.exit(0); }
+  if (cmd === 'on') { const d = need(); const kept = note('off ended', d, Date.now()); save(d, p => { delete p.greenlightOff; }); if (!kept) stop('The gate is on again, but ~/.odysseus cannot be written, so an old off put back into project.json by hand would count again. Free that folder and run this once more.', 1); const s = state(d); console.log(`The Greenlight gate is on again. ${s.why}`); process.exit(0); }
 
   console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));
 }

@@ -12,7 +12,7 @@
 //   node scripts/upload.mjs dm-drafts comments.json --keyword WORD --reply "Hi {name}, here is the link" [--out dm-drafts.json]
 //       comments with the keyword and a drafted reply each, written to a file; it never sends
 // --yes alone is a word anybody can type: the maker's message is held against what they typed in the chat (makersaid.mjs), after the file and
-// the meta were last changed, and it counts for that one upload or change.
+// the meta were last changed, and it counts for that one upload or change, once: sending the same file again, also after a try that failed, asks again.
 // The token is read from the environment, never printed, never stored. Each real action goes into upload-log.json.
 // Ideas from social-auto-upload, youtube-uploader-mcp, yutu, youtube-marketing-skills, postbase and ig-harness-oss, written fresh.
 //   node scripts/upload.mjs test
@@ -58,7 +58,7 @@ function theirYes(ctx, o, doing, of, files, dry) {
   const since = Math.max(...[o.meta, ...files].map(f => fs.statSync(f).mtimeMs)) - 1000;
   if (ctx.approve) return ctx.approve({ quote: o['maker-said'], what, key, since });
   for (const l of ctx.lines.splice(0)) console.log(l);
-  needYes(o['maker-said'], what, { since, folder: ctx.cwd || process.cwd(), ask: true, key: 'upload|' + key });
+  needYes(o['maker-said'], what, { since, folder: ctx.cwd || process.cwd(), ask: of.up === 'update' ? 'change changing update video youtube' : 'upload uploading to youtube as ' + of.privacy, once: true, key: 'upload|' + key }); // once: a second upload of the same file is a second video
 }
 const mb = n => (n / 1048576).toFixed(1) + ' MB';
 const say = (ctx, s) => ctx.lines.push(s);

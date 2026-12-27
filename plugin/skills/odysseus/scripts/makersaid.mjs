@@ -29,7 +29,7 @@ import path from 'node:path';
 import tty from 'node:tty';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { UN, about, agrees, ends, holds, isNo, isYes, leftOut, plain, refuses, saysUnlimited, sentences, shotKey, takesBack } from './yeswords.mjs'; // what counts as a yes, a no, a choice: rules about words, no reading
+import { UN, about, agrees, askedLast, ends, holds, isNo, isYes, leftOut, plain, refuses, replyYes, saysUnlimited, sentences, shotKey, takesBack } from './yeswords.mjs'; // what counts as a yes, a no, a choice: rules about words, no reading
 
 const HOME = os.userInfo().homedir; // the account's home, not an environment variable
 export const PINNED = path.join(HOME, '.odysseus'); // F8 records live here whatever ODYSSEUS_BRAIN says
@@ -89,7 +89,7 @@ function chatTurns(f, since, withShown = false) {
           const c = r.message?.content, S = [];
           for (const p of typeof c === 'string' ? [{ type: 'text', text: c }] : Array.isArray(c) ? c : []) {
             if (p.type === 'text') S.push(p.text);
-            else if (p.type === 'tool_use' && p.name === 'AskUserQuestion') { S.push(JSON.stringify(p.input).replace(/\\[nt]/g, ' ')); if (boxes.has(p.id)) out.push(boxes.get(p.id)); }
+            else if (p.type === 'tool_use' && p.name === 'AskUserQuestion') { S.push(JSON.stringify(p.input).replace(/\\[nt]/g, ' ')); if (boxes.has(p.id)) out.push(Object.assign(boxes.get(p.id), { box: (Array.isArray(p.input?.questions) ? p.input.questions : []).map(x => String(x?.question || '')) })); }
           }
           if (later && S.length) later.shown = '\n' + S.join('\n') + later.shown;
         }
@@ -119,9 +119,26 @@ function inChats(ids, since = 0) {
 
 // one yes, one thing: which gate a message was the yes to, by a mark that says nothing about its words
 const USED = path.join(PINNED, 'used-yes.json'), mark = id => crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
-const usedMap = () => { try { return JSON.parse(fs.readFileSync(USED, 'utf8')) || {}; } catch { return {}; } };
+// only a missing record is an empty one. One that cannot be read is never taken for empty, and never written over
+const readUsed = () => { let s; try { s = fs.readFileSync(USED, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return {}; throw e; } const m = JSON.parse(s); if (!m || typeof m !== 'object' || Array.isArray(m)) throw Error('not a record'); return m; };
+const usedMap = () => { try { return readUsed(); } catch { console.error(`Stopped: the record of which yes was used for what cannot be read (${USED}). Nothing was done, and the file was left as it is. Put back a good copy of it, or move it away and answer the open questions again.`); process.exit(2); } };
 const usedElsewhere = (id, key) => { const k = usedMap()[mark(id)]; return !!k && k !== mark(key); };
-function use(id, key) { const m = usedMap(); if (m[mark(id)]) return; m[mark(id)] = mark(key); try { fs.mkdirSync(PINNED, { recursive: true }); fs.writeFileSync(USED, JSON.stringify(m) + '\n'); } catch { /* a read-only home only loses this memory */ } }
+const onceFile = id => path.join(PINNED, 'used-once-' + mark(id)), usedAtAll = id => !!usedMap()[mark(id)] || fs.existsSync(onceFile(id));
+const LOCK = USED + '.lock', nap = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), again = (f, ms) => { for (const end = Date.now() + ms; ;) try { return f(); } catch (e) { if (!/^(EEXIST|EPERM|EACCES|EBUSY)$/.test(e.code) || Date.now() > end) throw e; nap(25); } };
+// Writes down that this yes was used: true, 'used' (it was already, for something else, or at all for once), or false when it cannot be written.
+// once: a small file of its own, which only one of two runs at the same moment can make. The shared record is changed by one run at a time, and
+// swapped in whole, so no run loses what another wrote
+function use(id, key, once = false) {
+  const k = mark(id), v = mark(key), part = `${USED}.${process.pid}.tmp`; let held = false;
+  try {
+    fs.mkdirSync(PINNED, { recursive: true });
+    if (once) try { fs.writeFileSync(onceFile(id), v + '\n', { flag: 'wx' }); } catch (e) { return e.code === 'EEXIST' ? 'used' : false; }
+    again(() => fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }), 5000); held = true;
+    const m = readUsed(); if (m[k]) return once || m[k] !== v ? 'used' : true;
+    fs.writeFileSync(part, JSON.stringify({ ...m, [k]: v }) + '\n'); again(() => fs.renameSync(part, USED), 2000); return true;
+  } catch { try { fs.rmSync(part, { force: true }); } catch { } return false; } finally { if (held) try { again(() => fs.rmSync(LOCK, { force: true }), 1000); } catch { } }
+}
+const UNWRITTEN = `that it was used cannot be written down, so it does not count (~/.odysseus cannot be written, or ${path.basename(LOCK)} was left in it by a run that was cut off: then the maker deletes that one file). Free that folder first`;
 
 // was the maker's yes to exactly this, in this folder, taken here before? What a project's own files say is only a claim: this record is the proof
 export function granted(what, folder) {
@@ -138,24 +155,27 @@ function ownChats(folder) {
 }
 // the messages that quote says, each with `no` when it was not their reply to this very question. What was shown to them is read only in the
 // chats that hold the message, and in the one this runs in (an answer picked in a question box is kept with what was shown)
+const putLast = (t, line) => t.picked ? t.box?.length === 1 && askedLast(t.box[0], line) : askedLast(t.shown, line); // a pick answers its own box, never the text above it
 function replies(ask, { since, pick, q }) {
   const out = []; out.unread = 0; const here = process.env.CLAUDE_CODE_SESSION_ID || '-';
   for (const f of logs(pick)) {
     try { if (fs.statSync(f).mtimeMs < since) continue; } catch { continue; } const T = chatTurns(f, since); if (!T) { out.unread++; continue; }
     if (path.basename(f, '.jsonl') !== here && !T.some(t => norm(t.text) === q)) continue;
     const L = (chatTurns(f, since - 864e5, true) || []).sort((a, b) => a.ms - b.ms); // the question may have been put a day before their reply
-    L.forEach((t, i) => { if (t.answered && t.ms >= since) out.push({ ...t, no: !shotKey(t.shown).includes(shotKey(ask)) ? 'the question was not put to them just before it, word for word' : L.slice(i + 1).some(x => ends(x.text)) ? 'something they typed after it takes it back' : '' }); });
+    L.forEach((t, i) => { if (t.answered && t.ms >= since) out.push({ ...t, no: !putLast(t, ask) ? 'the question was not put to them just before it, word for word, as the last thing asked' : L.slice(i + 1).some(x => ends(x.text)) ? 'something they typed after it takes it back' : '' }); });
   }
   return out.sort((a, b) => b.ms - a.ms);
 }
 // is the quote a whole message the maker typed after `since`? This folder's own chats are read first, the others only when it is not there.
 // A no never says how close it was: "part of a message" would let anyone fish for the rest
-export function find(quote, { since = 0, folder = process.cwd(), key = '', fits, ask = '' } = {}) {
+// once: a yes to something that can be done twice (an upload) is used up by the first time, and does not count when that cannot be written down
+export function find(quote, { since = 0, folder = process.cwd(), key = '', fits, ask = '', once = false } = {}) {
   const q = norm(quote);
   if (!words(q)) return { why: 'the quote is empty: quote the maker\'s whole message, as they typed it' };
   if (!roots().length) return { why: 'this assistant keeps no chat record Odysseus can read' };
   const own = ownChats(folder); let unread = 0, taken = false, other = '';
-  for (const pick of [own, d => !own(d)]) { const all = ask ? replies(ask, { since, pick, q }) : said({ since, pick }), here = all.filter(r => norm(r.text) === q), same = here.filter(r => !(r.no ||= fits && !fits(r.text) ? 'it is not a yes: a no, a question, a "wait", a condition or talk about something else' : '')); other ||= here.find(r => r.no)?.no || ''; const hit = same.find(r => !key || !usedElsewhere(r.id, key)); if (hit) { if (key) use(hit.id, key); return { row: { at: hit.at, chat: hit.chat } }; } taken ||= same.length > 0; unread += all.unread; }
+  for (const pick of [own, d => !own(d)]) { const all = ask ? replies(ask, { since, pick, q }) : said({ since, pick }), here = all.filter(r => norm(r.text) === q), same = here.filter(r => !(r.no ||= fits && !fits(r.text) ? 'it is not a yes: a no, a question, a "wait", a condition or talk about something else' : '')); other ||= here.find(r => r.no)?.no || ''; const hit = same.find(r => !key || !(once ? usedAtAll(r.id) : usedElsewhere(r.id, key))); if (hit) { const u = !key || use(hit.id, key, once); if (!u) return { why: 'they said yes, but ' + UNWRITTEN }; if (u === true) return { row: { at: hit.at, chat: hit.chat } }; } taken ||= same.length > 0; unread += all.unread; }
+  if (taken && once) return { why: 'that message was already used as their yes, and one yes counts once, also when the first try failed. Ask them again and quote their new answer' };
   if (taken) return { why: 'that message was already their yes to something else, and one yes counts for one thing. Show them this one and quote their new answer' };
   if (other) return { why: `"${quote}" does not count as their yes, because ${other}. Ask them again; a plain "yes" settles it` };
   if (unread) return { why: `can't read the approval record (the host's transcript format changed: ${unread} file(s) written since then no longer read as one). Ask the maker again` };
@@ -175,24 +195,24 @@ const SESSION = ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID', 'COD
 export const atKeys = () => !SESSION.some(k => process.env[k]) && tty.isatty(0);
 // the question a yes is the reply to, as it has to be put to the maker
 export const askLine = (what, folder) => `Project ${path.basename(path.resolve(folder || '.'))}: do you say yes to ${what.replace(/[.\s]+$/, '')}?`;
-const YESWORDS = ' it right good script words look start sign signed switch turn off gate allow test upload send change'; // words a plain yes to one of these may hold
 
 // the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none. chatOnly: the caller
 // always passes a quote and takes no terminal yes (a check passed by hand, a second opinion from a person), so the refusal offers none.
-// ask: the question itself (askLine) must have been put to them, and a plain yes be their reply. any: their own words are enough (turning a note down)
-export function needYes(quote, what, { since = 0, folder, chatOnly = false, key, ask = false, any = false, flag = '--maker-said' } = {}) {
-  const line = ask ? askLine(what, folder) : '', fits = any ? null : ask ? t => isYes(t, 0, 0, what + YESWORDS) : agrees;
+// ask: the question itself (askLine) must have been put to them, and a plain yes be their reply; its text is the words that belong to this one
+// question ("sign it", "switch it off"), and no other word than those and a yes may stand in the reply. once: one yes, one time. any: their own words are enough (turning a note down)
+export function needYes(quote, what, { since = 0, folder, chatOnly = false, key, ask = '', once = false, any = false, flag = '--maker-said' } = {}) {
+  const line = ask ? askLine(what, folder) : '', fits = any ? null : ask ? t => replyYes(t, ask) : agrees;
   if ((!quote || quote === true) && atKeys()) {
     process.stdout.write(`${line || what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
     const t = b.slice(0, n).toString('utf8').trim(); if (!t || (fits && !fits(t))) { console.error(t ? 'Stopped: that is not a plain yes. Nothing was done.' : 'Stopped: no yes.'); process.exit(2); }
-    const at = new Date().toISOString(); use('terminal ' + at, key || `${what}|${path.resolve(folder || '.')}`);
+    const at = new Date().toISOString(); if (use('terminal ' + at, key || `${what}|${path.resolve(folder || '.')}`, once) !== true) { console.error(`Stopped: your yes was read, but ${UNWRITTEN}.`); process.exit(2); }
     return { said: t, at, via: 'terminal' };
   }
   const put = `Put this question to the maker, word for word, and wait for their reply:\n\n  ${line}\n\nThen run this again with ${flag} "<their whole reply>". Only the maker's own words count, typed in the chat after they saw it; a plain yes is enough.`;
   if (ask && (!quote || quote === true)) { console.error(`This needs the maker's own yes. ${put}\n${terminalHelp()}`); process.exit(2); }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
-  const r = find(quote, { since, folder, fits, ask: line, key: key || `${what}|${path.resolve(folder || '.')}` });
+  const r = find(quote, { since, folder, fits, ask: line, once, key: key || `${what}|${path.resolve(folder || '.')}` });
   if (!r.row) { console.error(`Refused: ${r.why}.${ask ? '\n' + put : ''}${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
   return { said: String(quote), at: r.row.at, chat: r.row.chat };
 }
@@ -215,11 +235,12 @@ export function answer(q, { asks = [], chats = [], typed = [], key = '' } = {}) 
     const put = new Set([...t.shown.matchAll(/^\W*(.+?): may I pay for it with (.+?)\?/gm)].map(m => shotKey(m[1] + ' with ' + m[2])));
     if (A.other && !A.mine) { if (!last?.yes) last = { why: 'their answer is not a plain yes to this one' }; }
     else if (isPlain && put.size > 1 && !A.mine && !/\b(?:both|all)\b/i.test(t.text)) last = { why: `they saw ${put.size} questions at once, and their answer does not say which one it is for` };
+    else if (isPlain && put.size && !A.mine && /[?\u061F\uFF1F](?![\w=&])/.test(/\byes or no\?/i.test(t.shown) ? t.shown.split(/\byes or no\?/i).at(-1) : t.shown.split(/: may I pay for it with .+?\?/).at(-1).replace(/Go on with it\?|what is the most it may spend, in [^?\n]*\?/g, ' '))) last = { why: 'something else was asked after this question, and their answer does not say which one it is for' };
     else if (isPlain && !t.answered) last = { why: 'the chat has not taken up their last message yet: run this again' };
     else if (isPlain && key && usedElsewhere(t.id, key)) last = { why: 'that message was already their yes to something else, and one yes counts for one thing' };
     else if (isPlain) yes('this chat'); else if (isNo(t.text)) no(); else last = { why: 'their answer is not a plain yes' };
   }
-  if (last?.yes && last.id && key) use(last.id, key);
+  if (last?.yes && last.id && key && use(last.id, key) === 'used') return { why: 'that message was already their yes to something else, and one yes counts for one thing' };
   return last || { why: 'they have not answered it in this chat' };
 }
 // Did the maker say these words, as whole sentences of a message of theirs, and has nothing they typed since taken it back (rights.mjs --choose)?
@@ -231,7 +252,7 @@ export function chose(words, { chats = [], from = '', key = '' } = {}) {
     if (!from) for (let i = 0; i < Z.length && !whole; i++) for (let j = i; j < Z.length && !whole; j++) if (Z.slice(i, j + 1).map(plain).join(' ') === want) { whole = true; no = [...Z.slice(0, i).filter(x => !/chang\w+ my mind/i.test(x)), ...Z.slice(j + 1)].some(refuses); } // the rest of the same message may say no
     if (whole && !no && t.answered) { if (key && usedElsewhere(t.id, key)) S.used = true; else { S.said = true; S.ended = false; S.at = t.at; S.id = t.id; } } else if (S.said && no) S.ended = true;
   }
-  if (S.said && !S.ended && key && S.id) use(S.id, key); delete S.id; if (S.said) S.used = false;
+  if (S.said && !S.ended && key && S.id && use(S.id, key) === 'used') { S.said = false; S.used = true; } delete S.id; if (S.said) S.used = false;
   return S;
 }
 // Has the maker said this tool is unlimited for them? { read, says: true | false (they said it is not) | null, at }. The last word on it counts.
@@ -243,10 +264,12 @@ export function unlimited(name, { chats = [], from = '' } = {}) {
   }
   return S;
 }
-// Was this very line put to the maker, and is the last answer after it a plain yes? { at, session } or null
-export function yesToLine(line, { chats = [], easy = '', key = '' } = {}) {
-  const t = (inChats(chats) || []).filter(x => shotKey(x.shown).includes(shotKey(line))).at(-1); if (!t || !t.answered || !isYes(t.text, 0, 0, easy) || (key && usedElsewhere(t.id, key))) return null;
-  if (key) use(t.id, key); return { at: t.at, session: t.session };
+// Was this very line the last thing put to the maker, is the last answer to it a plain yes, and has nothing since taken it back? { at, session } or null.
+// once: as in find
+export function yesToLine(line, { chats = [], easy = '', key = '', once = false } = {}) {
+  const L = inChats(chats) || [], i = L.findLastIndex(x => shotKey(x.shown).includes(shotKey(line))), t = L[i];
+  if (!t || !t.answered || !putLast(t, line) || !replyYes(t.text, easy) || L.slice(i + 1).some(x => ends(x.text)) || (key && (once ? usedAtAll(t.id) : usedElsewhere(t.id, key)))) return null;
+  if (key) { const u = use(t.id, key, once); if (u === 'used' || (!u && once)) return null; } return { at: t.at, session: t.session };
 }
 
 const strings = (v, out = []) => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') for (const x of Object.values(v)) strings(x, out); return out; };

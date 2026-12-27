@@ -284,14 +284,23 @@ function paid(input, now, what, name) {
 }
 // the maker's own answers are theirs to give: an assistant does not write their answer file or their chat log, run the commands
 // only they may type, or point spend.mjs at another chat
-const OWN = new RegExp(SAID.replace('.', '\\.') + '|used-yes\\.json|trusted-transcripts\\.json|\\.claude[\\\\/]+projects[\\\\/][^\\s"\']*\\.jsonl', 'i'), WRITES = /\b(tee|cp|mv|rm|truncate|dd|ln)\b|\bsed\s+-i|-Content\b|Out-File|(write|append)\w*\(|(Copy|Move|Remove|New)-Item/i;
+const OWN = new RegExp(SAID.replace('.', '\\.') + '|used-yes\\.json|used-once-|trusted-transcripts\\.json|\\.claude[\\\\/]+projects[\\\\/][^\\s"\']*\\.jsonl', 'i'), WRITES = /\b(tee|cp|mv|rm|truncate|dd|ln)\b|\bsed\s+-i|-Content\b|Out-File|(write|append)\w*\(|(Copy|Move|Remove|New)-Item/i;
 // a line of code that loads the reader of the maker's yes, or what waits for it, or makes a pipe look like a terminal, answers for them
-const FAKES = raw => /\b(node|bun|deno|tsx)\b/i.test(raw) && (/\b(?:import|require|from)\b[^;|&\n]{0,240}\b(?:makersaid|makernotes|upload)\.mjs/i.test(raw) || /\bisTTY\b['"\]\s]*(?:=(?!=)|:|,\s*\{)|\bisatty\b\s*=(?!=)/.test(raw));
+// (code: typed on the line, piped in, or written to a file there; a script merely run from a folder called "import" is none)
+const FLAG = '\\s["\']?(?:-(?:e|p|pe|r)\\b|--(?:eval|print|import|require|input-type|loader|experimental-loader)\\b)';
+const INLINE = new RegExp(`(?:\\b(?:node|bun|deno|tsx)\\b|\\$\\{?\\w+)[^;&|\\n]*?${FLAG}|\\bNODE_OPTIONS\\b|\\bdeno\\s+eval\\b`, 'i'), CARRIED = /<|\|\s*\S*(?:node|bun|deno|tsx)\b|\btee\b|-Content\b|Out-File/i;
+// the flags count only behind the program that takes them, in its own part of the command ("mkdir -p out && node ..." has none); an echo, only when it is written or piped somewhere
+const inCode = raw => { const r = raw.replace(/[\\`]\r?\n|\\[;&|]|\d?>&\d/g, ' ').replace(/&>/g, ' >'), bare = r.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""'); return INLINE.test(r) || INLINE.test(bare) || CARRIED.test(r) || (/\b(?:echo|printf)\b/i.test(r) && /[|>]/.test(r.replace(/\|\||\d?>\s*(?:&\d|["']?(?:\/dev\/null|\$null|nul)\b["']?)/gi, ' '))); };
+const FAKES = raw => /\b(node|bun|deno|tsx)\b/i.test(raw) && (inCode(raw) && /\b(?:import|require|from)\b[^;|&\n]{0,240}\b(?:makersaid|makernotes|upload)\.mjs/i.test(raw) || /\bisTTY\b['"\]\s]*(?:=(?!=)|:|,\s*\{)|\bisatty\b\s*=(?!=)/.test(raw));
+// ways to run a script so that it no longer sees which chat it runs in, or thinks a person sits at a terminal
+const HIDES = /\bCLAUDE(?:CODE|_CODE_SESSION_ID|_CONFIG_DIR)\b["'}\]]*\s*=|(?:-u|env:)[\s\\/]*CLAUDE|\bunset\b[^;|&\n]*CLAUDE|SetEnvironmentVariable\s*\(\s*["']CLAUDE|\benv\b[^;|&\n]*\s(?:-i\b|--ignore-environment\b|-\s)|\bscript\s+-[a-z]|\bpty\b[^\n]*\bspawn\b/i;
 const owned = (text, input) => OWN.test(text) || (!!input?.transcript_path && text.includes(String(input.transcript_path)));
 const into = raw => (raw.match(/>\s*("[^"]*"|'[^']*'|[^\s;&|>]+)/g) || []).join(' '); // where a command's output is sent
 const mineOnly = { deny: true, why: `This would write the maker's own answer for them. Only the maker says yes: show them the question (node scripts/spend.mjs <project> --question "<shot>") and wait for what they type in this chat, or in a terminal window of their own.` };
 // the Greenlight's records are written by greenlight.mjs alone, after the maker's yes. A project that is already off may still have its project.json written
-const GLFILE = /(^|[\\/\s"'])greenlight(?:-notes)?\.json\b/i, OFFKEY = /\bgreenlightOff\b/;
+const GLFILE = /(^|[\\/\s"'])greenlight(?:-notes)?\.json\b/i, OFFKEY = /\bgreenlightOff\b/, GLNOTES = /greenlight-notes\.json/i;
+// a command that names the key: does its output land where it could switch the gate off? Reading it into a text file, or into nothing, does not
+const offSent = raw => { const to = into(raw).split(/>\s*/).map(x => x.trim()).filter(x => x && !/^["']?(\/dev\/null|\$null|nul)["']?$/i.test(x)); return to.some(x => /json|\$/i.test(x)) || (to.length > 0 && /greenlightOff\\?["'\]]*\s*[:=|]/.test(raw)); };
 const greenOnly = { deny: true, why: `This would write the Greenlight by hand. Only greenlight.mjs writes it, after the maker's own yes: node scripts/greenlight.mjs sign <project>, which prints the question to put to them (or off, to switch the gate off).` };
 const greenWrite = (t, cwd) => { const f = String(t.file_path || ''); if (GLFILE.test(f)) return true; if (!/(^|[\\/])project\.json$/i.test(f) || !OFFKEY.test([t.content, t.new_string, ...(Array.isArray(t.edits) ? t.edits.map(e => e?.new_string) : [])].join('\n'))) return false; try { return !JSON.parse(fs.readFileSync(path.resolve(cwd || '.', f), 'utf8')).greenlightOff } catch { return true } };
 // Everything the hook checks: the maker's own rules, a key written out, their private words, then Odysseus's own rules (rule). null, or
@@ -315,9 +324,9 @@ function broken(input, now) {
   if (/^(Bash|PowerShell)$/.test(tool)) {
     // quoted text (a commit message, an echo) is words, not a command
     const raw = String(t.command || ''), cmd = raw.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
-    const own = raw => owned(into(raw), input) || (owned(raw, input) && WRITES.test(raw)) || /\bspend\.mjs\b[^|;&]*\s--(answer|free-first)\b/.test(raw) || (/\b(spend|rights|project|greenlight|agents|harvest|upload)\.mjs\b/.test(raw) && /\bCLAUDE(CODE|_CODE_SESSION_ID|_CONFIG_DIR)\s*=|(-u|unset|env:)\s*CLAUDE/.test(raw));
+    const own = raw => owned(into(raw), input) || (owned(raw, input) && WRITES.test(raw)) || /\bspend\.mjs\b[^|;&]*\s--(answer|free-first)\b/.test(raw) || (/\b(spend|rights|project|greenlight|agents|harvest|upload)\.mjs\b/.test(raw) && HIDES.test(raw));
     if (own(raw) || FAKES(raw)) return mineOnly; // a refusal comes before a question
-    if (GLFILE.test(into(raw)) || (OFFKEY.test(raw) && (WRITES.test(raw) || into(raw))) || (GLFILE.test(raw) && /(write|append)\w*\(|\btee\b|\bsed\s+-i|(Set|Add)-Content\b|Out-File/i.test(raw))) return greenOnly;
+    if (GLFILE.test(into(raw)) || (OFFKEY.test(raw) && (WRITES.test(raw) || offSent(raw))) || (GLNOTES.test(raw) && WRITES.test(raw)) || (GLFILE.test(raw) && /(write|append)\w*\(|\btee\b|\bsed\s+-i|(Set|Add)-Content\b|Out-File/i.test(raw))) return greenOnly;
     const pay = PAID_HOSTS.test(raw) && SENDS.test(raw) ? paid(input, now, 'This command sends work to a paid service, so it', raw.match(PAID_HOSTS)[0]) : null; if (pay?.deny) return pay;
     for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return { why: `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).${preview(String(t.command || ''), input?.cwd, isPS(tool, String(t.command || '')))}` };
     if (pay) return pay;

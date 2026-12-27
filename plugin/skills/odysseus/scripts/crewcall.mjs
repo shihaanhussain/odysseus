@@ -175,7 +175,7 @@ export function production(s, stage) {
     throw Error('Mentes must resolve budget conflicts with the owner: '+orders.conflicts.join(', '));
   const spent = {};
   for (const x of p.spend || []) {
-    if (!Number.isFinite(x.amount) || x.amount<0) throw Error('Mentes needs valid spending for '+x.unit);
+    if (!Number.isFinite(x.amount) || (x.amount<0 && !x.refund)) throw Error('Mentes needs valid spending for '+x.unit);
     spent[x.unit] = (spent[x.unit] || 0) + x.amount;
   }
   const tokens = Object.values(p.tokens || {}).reduce((sum, t) => sum + (t.fresh || 0) + (t.reread || 0) + (t.out || 0), 0);

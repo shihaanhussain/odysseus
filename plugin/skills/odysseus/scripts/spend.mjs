@@ -21,7 +21,9 @@
 //                                      two rejected results from one tool in a project stop its paid work: change the plan, or the maker says go on
 //   node scripts/spend.mjs <project> --add 0 --tool "Kling 720p" --shot "shot 3" --what "failed: timed out"    a call that failed and cost nothing
 //   node scripts/spend.mjs <project> --accept "shot 5"                    a try paid with no record: asks the maker, and reads their own yes to it
-//   node scripts/spend.mjs --own "Magnific" [--unlimited]                 a tool the maker already pays for; unlimited only in their own words
+//   node scripts/spend.mjs <project> --refund 40 --tool "Kling 720p" --what "charged twice"    money that came back: asks the maker, and only
+//                                      their own yes takes it off the total, once and never below zero
+//   node scripts/spend.mjs --own "Magnific" [--unlimited]                a tool the maker already pays for; unlimited only in their own words
 //   node scripts/spend.mjs <project> --audit                              paid tries with no record, or not judged yet (exit 2)
 //   node scripts/spend.mjs <project> --failed timeout|refused|error|bad|charged --tool "Kling 720p" --what "shot 3" [--why "..."] [--json]
 //                                      a paid step failed: the next steps in order (look, log, ask, retake only after a yes);
@@ -267,6 +269,8 @@ if (str('price')) {
 const d = pos[0]; if (!d || !fs.existsSync(pj(d))) { console.error('spend.mjs <project folder> --cap | --free | --ask | --check | --add | --result  (a folder with project.json)'); process.exit(1); }
 const p = readP(d), D = Q(d), unit = str('unit') || 'credits', save = () => writeP(d, p), shot = str('shot'), tool = str('tool'), now = () => new Date().toISOString();
 const inside = f => { for (const x of [path.resolve(d, f), path.resolve(f)]) { const r = path.relative(path.resolve(d), x); if (r && !r.startsWith('..') && !path.isAbsolute(r) && fs.existsSync(x) && fs.statSync(x).isFile()) return r.split(path.sep).join('/'); } return ''; };
+// an amount is a number, 0 or more: one below zero would take the total down, and one that is no number would break every total after it
+for (const k of ['cap', 'total', 'check', 'add', 'quoted']) if (str(k) && !(/\d/.test(str(k)) && Number.isFinite(num(k)) && num(k) >= 0)) stop(`--${k} takes a number, 0 or more, and "${str(k)}" is not one. Nothing was saved. Money that came back: ${S} ${D} --refund <amount> --tool "<tool>" --what "<why>", which asks the maker.`);
 if (str('cap')) { p.caps = { ...(p.caps || {}), [unit]: num('cap') }; save(); say(`Cap set: ${num('cap')} ${unit} for this project.`); }
 if (str('total')) { const [ok, s] = verdict(p, num('total'), unit); console.log(`${s.replace(' Log it after: --add.', '')}${ok ? ' A quote only: each shot still needs its own free try and yes (--ask), then --check.' : ''}`); process.exit(ok ? 0 : 2); }
 if (str('free-first')) { mineOnly('Switching this gate'); const f = readSaid(), off = str('free-first') === 'off', rest = (f.off || []).filter(x => x.project !== path.resolve(d)); f.off = off ? [...rest, { project: path.resolve(d), at: now() }] : rest; writeSaid(f); say(`Free first is ${off ? `off for this project. Back on: ${S} ${D} --free-first on` : 'on again for this project'}.`); }
@@ -322,6 +326,19 @@ if (o.accept !== undefined) {
   const K = `${r.shot || s}: ${r.amount} ${r.unit} went to ${r.tool || 'a paid tool'} on ${r.date} with no free try and no yes before it. Do you accept it as spent?`, say1 = x => { r.accepted = { ...x, at: now() }; save(); say(`Recorded: the maker accepts it (${x.by}).`); };
   if (terminal()) { const w = await typedLine(K + ' Type yes or no: '); if (!isYes(w)) stop('Not recorded.'); say1({ by: 'their own terminal' }); }
   const t = yesToLine(K, { chats: [session], easy: 'i know about it', key: 'accept|' + path.resolve(d) + '|' + K }); if (t) say1({ by: 'this chat', session: t.session });
+  stop(`${K}\n\n(For the assistant: put the line above to the maker word for word, wait for their own reply, then run this again. Never answer for them.)`);
+}
+// money that came back: the one thing that takes the total down, and only on the maker's own yes to this one question. One yes, one refund. A pilot's own
+// count stays as it is, so a refund never opens room under a pilot's cap
+if (o.refund !== undefined) {
+  const n = num('refund'), had = totals(p)[unit] || 0, left = +(had - n).toFixed(4), what = str('what').replace(/[?\s]+/g, ' ').trim();
+  if (!/\d/.test(str('refund')) || !Number.isFinite(n) || n <= 0) stop('--refund takes a number above 0: the amount that came back.');
+  if (!tool || wordsOf(what).length < 2) stop('Say which tool gave it back, and why: --refund 40 --tool "Runway" --what "the clip was charged twice".');
+  if (left < 0) stop(`Not taken off: ${had} ${unit} is logged as spent here, so ${n} cannot have come back. A refund never takes the total below zero.`);
+  const K = `${tool} gave back ${n} ${unit} (${what}), so what this project has spent goes from ${had} to ${left} ${unit}. Did that money come back?`;
+  const back = by => { p.spend = [...(p.spend || []), { amount: -n, unit, tool, what: 'refund: ' + what, date: now().slice(0, 10), refund: true, yes: { ...by, at: now() } }]; save(); say(`Refund logged on the maker's own yes (${by.by}). Total ${left} ${unit}.`); };
+  if (terminal()) { const w = await typedLine(K + ' Type yes or no: '); if (!isYes(w)) stop('Not recorded.'); back({ by: 'their own terminal' }); }
+  const t = yesToLine(K, { chats: [session], easy: 'it did came back refund refunded', key: 'refund|' + path.resolve(d) + '|' + K, once: true }); if (t) back({ by: 'this chat', session: t.session });
   stop(`${K}\n\n(For the assistant: put the line above to the maker word for word, wait for their own reply, then run this again. Never answer for them.)`);
 }
 if (o.audit !== undefined) { const [bad, L] = paidState(d); console.log([...L, ...bad.map(x => 'PROBLEM: ' + x)].join('\n') || 'No paid work in this project.'); process.exit(bad.length ? 2 : 0); }
