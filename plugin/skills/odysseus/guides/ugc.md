@@ -160,7 +160,7 @@ No on-screen text, no subtitles, no music.
 
 ## 11. Draft low, pay once
 
-Try everything at the lowest resolution the model offers (480p), until the performance, the words and the product are right; render the winner once at full quality, or upscale the draft already liked. Quote the tool's own current price before each run. Check the frame rate of the file that comes back: phone footage is 30 or 60 fps, so a 24 fps clip is interpolated before it goes out.
+Score the shots first: `node scripts/gate.mjs odds shots.md` (free; under 70 in 100 a shot is reworked in words, not paid for). Then try everything at the lowest resolution the model offers (480p), until the performance, the words and the product are right; render the winner once at full quality, or upscale the draft already liked. Quote the tool's own current price before each run. Check the frame rate of the file that comes back: phone footage is 30 or 60 fps, so a 24 fps clip is interpolated before it goes out.
 
 ## 12. Make it look like it came off a phone
 

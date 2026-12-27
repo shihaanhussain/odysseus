@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // Battle documentaries in 3D on real terrain: one timeline JSON (sides, units with dated waypoints, movement arrows, front
 // lines, places, events and camera beats per phase) becomes a directed film page on the real elevation of the battle's
 // box, which render.mjs records like any film. Free: elevation from the open Terrain Tiles via terrain.mjs, no key, no AI.
@@ -626,7 +627,7 @@ export async function make(file, f) {
   const land = await landFor(N, { flat, zoom });
   const html = page(N, land, { seconds: sec, w, h, look });
   fs.mkdirSync(f.out, { recursive: true }); const out = path.join(f.out, 'film.html'); fs.writeFileSync(out, html);
-  const scripts = posix(path.relative(process.cwd(), here) || '.'), each = sec / N.phases.length;
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.'), each = sec / N.phases.length;
   return [...(each < 6 ? [`note: ${N.phases.length} phases in ${sec} s is ${each.toFixed(1)} s a phase, so the camera hurries between them; 6 s or more reads calmly (--seconds auto gives ${autoSeconds(N)} s), or cut the file to fewer phases`] : []),
     `wrote ${out} (${N.title || 'battle'}, ${w}x${h}, ${sec} s, look ${look}, ${N.phases.length} phases, ${N.units.length} units, land: ${land.source})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(out)}" "${posix(path.join(f.out, 'battle.mp4'))}" --shape ${w}x${h} --fps 30`,
@@ -638,7 +639,7 @@ export function example(name, f) {
   if (!f.out) fail('--out <file> is needed, for example --out battle.json');
   const b = exampleHK(), r = validate(b); if (r.faults.length) fail('the converted example does not pass its own check:\n' + r.faults.join('\n'));
   fs.mkdirSync(path.dirname(path.resolve(f.out)), { recursive: true }); fs.writeFileSync(f.out, JSON.stringify(b, null, 1) + '\n');
-  return `wrote ${f.out}: ${b.units.length} units, ${b.arrows.length} arrows, ${b.fronts.length} front lines, ${b.places.length} places, ${b.events.length} events, ${b.phases.length} phases (from keithligh/battle-of-hong-kong-1941 at ${HK_SHA.slice(0, 7)}; data CC BY 4.0, credit Keith Li)\nnext: node ${posix(path.relative(process.cwd(), here) || '.')}/battle.mjs make "${posix(f.out)}" --out <folder>`;
+  return `wrote ${f.out}: ${b.units.length} units, ${b.arrows.length} arrows, ${b.fronts.length} front lines, ${b.places.length} places, ${b.events.length} events, ${b.phases.length} phases (from keithligh/battle-of-hong-kong-1941 at ${HK_SHA.slice(0, 7)}; data CC BY 4.0, credit Keith Li)\nnext: node ${posix(path.relative(process.cwd(), SCRIPTS) || '.')}/battle.mjs make "${posix(f.out)}" --out <folder>`;
 }
 
 // ---------- self-check ----------

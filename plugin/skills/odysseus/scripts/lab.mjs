@@ -488,7 +488,7 @@ async function plan(labArg) {
   const W = { hold: 0, linear: 1, 'ease-in': 1.5, 'ease-out': 1.5, 'ease-in-out': 2, shake: 2, 'overshoot-spring': 3 };
   const hard = s => (W[s.motion.class] ?? 1) + (s.text.length ? 1 : 0) + 0.5 * s.sound.length + ((s.picture || {}).dof > 2.2 ? 1 : 0) + Math.min(2, (s.motion.peak || 0) / 10) + (s.pathflags || []).length * 0.5;
   const order = [...M.shots].sort((a, b) => hard(b) - hard(a)), H = n => (M.hypotheses.shots.find(h => h.n === n) || { candidates: [] }).candidates;
-  const price = t => { if (!t || !PAID.test(t)) return 'free: your computer\'s time'; const r = node('spend.mjs', ['--price', t]); return 'PAID, stated and never spent here: ' + (r.stdout || '').trim().split(/\r?\n/).slice(0, 2).join(' ') + ` Before it: node scripts/spend.mjs <project> --check <amount>, and the maker's yes.`; };
+  const price = t => { if (!t || !PAID.test(t)) return 'free: your computer\'s time'; const r = node('spend.mjs', ['--price', t]); return 'PAID, stated and never spent here: ' + (r.stdout || '').trim().split(/\r?\n/).slice(0, 2).join(' ') + ` Before it: node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>", and the maker's yes.`; };
   const road = proj && fs.existsSync(path.join(proj, 'project.json')) ? (node('project.mjs', ['road', proj]).stdout || '').trim() : null;
   for (const s of order.slice(0, 6)) for (const c of H(s.n).slice(0, 1)) B.trayAdd(d, J.project, 'research', { t: 'used', kind: 'technique', key: c.technique, src: 'lab.mjs plan' });
   const tgt = s => T.filter(r => r.shot === s.n).map(r => `${r.measure}: ${r.pick === 'better' && r.better ? 'BETTER ' + r.better : 'match ' + r.match}`);

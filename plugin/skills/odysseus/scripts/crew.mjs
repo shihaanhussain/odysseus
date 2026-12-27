@@ -4,6 +4,7 @@
 //        sound, colourist, stunts, effects, casting, producer, secondunit
 // Methods only. Never copy their shots, scenes, melodies, lines, designs or titles, and never say a film was made by them.
 // A writer's rules run against a script with: node scripts/script.mjs --check script.txt --writer <id>
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 const C = JSON.parse(fs.readFileSync(new URL('./crew.json', import.meta.url), 'utf8'));
 const KINDS = Object.keys(C).filter(k => Array.isArray(C[k]));

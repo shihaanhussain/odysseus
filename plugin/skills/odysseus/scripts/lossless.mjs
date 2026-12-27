@@ -47,6 +47,25 @@ function keyframes(f) {
   const t0 = parseFloat(run(FP, ['-v', 'error', '-show_entries', 'format=start_time', '-of', 'csv=p=0', f]).stdout) || 0; // counted from the file's own start, as --from and -ss are
   return q.stdout.split(/\r?\n/).map(l => parseFloat(l.split(',').find(x => x && x !== 'N/A')) - t0).filter(Number.isFinite).map(x => +Math.max(0, x).toFixed(6)).sort((a, b) => a - b);
 }
+// pieces of one film, made by one encoder with the same settings, joined as one file and then measured: every frame there, and every
+// frame the same time after the one before. A hole at a join (0.133 s in one film) or a lost frame is refused, not sent on.
+export function joinPieces(files, out) {
+  const facts = f => { const q = run(FP, ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_data_hash', 'md5', '-show_entries', 'stream=codec_name,width,height,pix_fmt,r_frame_rate,time_base,extradata_hash,nb_read_packets', '-of', 'json', f]); try { return JSON.parse(q.stdout).streams[0] } catch { throw Error(`A piece of the film cannot be read: ${f}. Delete it and run the same command again`) } };
+  const I = files.map(facts), n = I.reduce((a, x) => a + +x.nb_read_packets, 0);
+  I.forEach((x, i) => { for (const [k, name] of [['codec_name', 'codec'], ['width', 'width'], ['height', 'height'], ['pix_fmt', 'pixel format'], ['r_frame_rate', 'frame rate'], ['time_base', 'timebase'], ['extradata_hash', 'encoder settings']]) if (x[k] !== I[0][k]) throw Error(`${path.basename(files[i])} was made with another ${name} than ${path.basename(files[0])}, so joining them would leave a seam. Delete the pieces and render again`) });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-join-')), list = path.join(dir, 'list.txt');
+  try { fs.writeFileSync(list, files.map(f => `file '${path.resolve(f).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n') + '\n');
+    done(run(FF, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-map', '0:v:0', '-c', 'copy', '-video_track_timescale', I[0].time_base.split('/')[1], '-movflags', '+faststart', out]), out) } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  const s = seams(out); if (s.frames !== n || s.gaps.length) throw Error(`The joined film is not whole: ${s.frames} frames from ${n}${s.gaps.length ? `, uneven frame times at ${s.gaps.slice(0, 4).join(', ')}` : ''}. Delete the pieces and render again`);
+  return s;
+}
+// every frame's time in a film, against a steady rate: where a frame comes late, early or twice
+export function seams(file) {
+  const [a, b] = run(FP, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file]).stdout.trim().split('/').map(Number), step = (b || 1) / a;
+  const T = run(FP, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file]).stdout.split(/\r?\n/).map(parseFloat).filter(Number.isFinite).sort((x, y) => x - y), gaps = [];
+  for (let i = 1; i < T.length; i++) if (Math.abs(T[i] - T[i - 1] - step) > step * .05) gaps.push(`${T[i - 1].toFixed(3)} s (${((T[i] - T[i - 1]) * 1000).toFixed(0)} ms)`);
+  return { frames: T.length, gaps };
+}
 const done = (r, out) => { if (r.status) throw Error('ffmpeg: ' + String(r.stderr).trim().split('\n').pop()); return out; };
 
 if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)) === fs.realpathSync(b) } catch { return path.resolve(a) === b } })(process.argv[1], fileURLToPath(import.meta.url))) {

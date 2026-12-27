@@ -46,6 +46,7 @@ Textures: 512 for small props, 1024 or 2048 for most things, 4096 only for the p
 - **Clean shape.** Applied scale and rotation, the origin where it touches the floor or where it is held, no loose bits, no faces inside faces, normals facing out.
 - **UVs.** No overlaps unless mirrored on purpose, seams on hidden edges, and the same texel density across the model (a crate does not get sharper pixels than the wall behind it). Add a second UV channel if the engine bakes light.
 - **LODs** (simpler copies for distance): LOD0 is full detail; LOD1 has about half the triangles and keeps the big forms; LOD2 has 15–30 % and keeps the silhouette; LOD3 has 5–10 %, a blob or a flat card. Check each one from the distance it is used at. Name them `SM_Name_LOD0`, `_LOD1` and so on.
+- **File size for web and phones:** `node scripts/glb.mjs pack bike.glb` writes a smaller copy with gltfpack. Tried December 2026 on five bikes and tuk-tuks: 66 to 74% smaller as files, with no difference to see. Measure against what the page really sends: a game that already packed its models and used gzip saved 33% this way, and 51% by packing its own format with the meshoptimizer library instead. It refuses a copy that lost a part name, a material or triangles. The page needs three.js's meshopt decoder, and a named part can become a group with its mesh inside, so test steering and wheels after swapping.
 - **Collision** (invisible shapes the player bumps into): boxes, capsules and spheres where they fit, a few convex pieces for odd shapes, never the detailed mesh. Make them slightly smaller than the model, closed with no holes, and with scale applied. For Unreal, name them `UCX_SM_Name_01`. Test that the player cannot fall through anything or hit an invisible wall. `node scripts/glb.mjs collide prop.glb` gives the one simple shape (box, ball or upright capsule) from the model's own bounds, with the lines for three.js and Rapier, and warns when one shape would block an empty part.
 - **Names:** `SM_` for a still model, `SK_` for a skinned one, `MAT_` for a material, `AN_` for an animation clip, and a collection for each asset.
 - **Characters:** a T-pose or an A-pose, the root bone at the origin, one clip per action (idle, walk, run, jump), and root motion written down if it is used (`guides/characters.md` for the look).
@@ -91,7 +92,9 @@ Check the grey box by eye for four things before any model is made or bought; de
 
 Stand a 1.8 m capsule in it to judge every size.
 
-**The numbers, by rule.** Write the grey box as `game/level.json`: boxes with a centre and a size, doors, stairs, and the player's width, height and tallest step (`node scripts/play.mjs level example` prints one to edit). `node scripts/play.mjs level <project>` then names what the eye misses: a piece that floats, a door or stair too narrow or low for the player, a door filled by its own wall, risers taller than the player's step, a stair that ends in the air. `play.mjs test` runs it by itself and says when a level that passed no longer does. It does not check headroom over a stair, jump gaps, or that a route runs from the start to the goal: walk the level in the engine for those. Idea from BlockoutBench (non-commercial licence: the idea only, none of its code or data).
+**The numbers, by rule.** Write the grey box as `game/level.json`: boxes with a centre and a size, doors, stairs, and the player's width, height and tallest step (`node scripts/play.mjs level example` prints one to edit). `node scripts/play.mjs level <project>` then names what the eye misses: a piece that floats, a door or stair too narrow or low for the player, a door filled by its own wall, risers taller than the player's step, a stair that ends in the air. `play.mjs test` runs it by itself and says when a level that passed no longer does. Add `"start"` and `"goal"` (where the player's feet begin and end) and the way between them is walked on the numbers too: no way through is named, with how close the player got. It does not know jumps, ladders, lifts or moving parts, nor the headroom under a stair: walk the level in the engine for those. Idea from BlockoutBench (non-commercial licence: the idea only, none of its code or data).
+
+**A map you can walk.** `node scripts/play.mjs map <project> --title "The lamp house"` turns the checked level into `game/index.html`: arrow keys or four thumb buttons, the camera above, walls that open where they hide the player. The page moves by the same rule the check uses, so a way that is checked is a way that is played. It writes a brief whose lines walk the map from the start to the goal with real keys, `play.mjs test` plays them, and `play.mjs record` films the walk at true speed. A level with a fault makes no map. It is a grey box in the film's palette (`--bg --ink --accent --box`), for judging the place before anything is modelled, not the finished game.
 
 ## A generated or downloaded model: check before it goes in
 
@@ -185,9 +188,21 @@ For a small game that goes with a film (a playable teaser, a web game for a chan
 
 1. **Brief.** Ask the maker, all at once: the title, the genre, the goal, the controls and how you lose. `node scripts/play.mjs brief <project> --title ... --genre ... --goal ... --controls ... --lose ...` writes `game/brief.md`, one line per promise.
 2. **Build** `game/index.html` as one page in the film's look: the chosen style's palette and prompts (`styles.json`), its own drawn or pixel sprites (`pixelcore` for pixel art), no stock UI. It sets `window.play = { state() { return { ... } } }` with the numbers the checks read (position, score, lives, won), and `window.film = { ready: Promise.resolve() }`.
-3. **Give each line its check:** `- [ ] Right arrow moves the hero | keys: ArrowRight x20 | expect: s.x > s0.x`. `s0` is the state before the keys, `s` after. "Name xN" holds a key for N frames.
+3. **Give each line its check:** `- [ ] Right arrow moves the hero | keys: ArrowRight x20 | expect: s.x > s0.x`. `s0` is the state before the keys, `s` after. "Name xN" holds a key for N frames; "Name *N" taps it N times.
 4. **Play it.** `node scripts/play.mjs test <project>` opens the page fresh for each line in a headless browser, presses the keys, screenshots the result and marks the line BUILT, BROKEN or MISSING; the brief is ticked and `game/playtest.md` written. It exits 2 while any line is not built.
 5. **Trailer from real play.** `node scripts/play.mjs record <project> --keys "ArrowRight x60, Space, ArrowRight x30"` records real play to `game/play.mp4` for the trailer's edit. Never cut a game trailer from mock-ups.
+
+**Three players, one fair game.** Controls that work do not make a game. Give the brief three more lines, each a whole round:
+
+- [ ] A good player wins | keys: (the winning route) | expect: s.won
+- [ ] A weak player gets part of the way | keys: (the same route, late and with gaps) | expect: !s.won && s.score > 0
+- [ ] Doing nothing loses | keys: F13 x600 | expect: !s.won && s.lives === 0
+
+F13 is a key no game uses, so holding it is standing still. If the idle player wins, or the good one cannot, the game is broken however nice it looks. Idea from [OpenGame](https://github.com/nexu-io/opengame) (Apache-2.0), run here with `play.mjs` on 2026-12-23.
+
+**Will it run on WebGPU?** Measured here on 2026-12-23 with three.js r188: a character with a skeleton and 43 movements, a head with 51 face shapes and see-through skin all drew on `WebGPURenderer` at about 55 frames a second. A hand-written `ShaderMaterial` does not draw there: three.js says "not compatible" and leaves the object out. Rewrite those as node materials (TSL), or keep that game on WebGL. A model file is not the problem; old custom shaders are.
+
+**When the people look wrong**, judge them on one sheet at the size the player sees them and close up: the same light, line and colour rule as the world; no torn neckline or gap at the sleeve; hands and feet that touch; at least four faces, builds and haircuts, not one copied; weight in the pose. Fix the look before buying or making more models. A realistic person: `guides/tools/humanoit.md`.
 
 **The playtest remembers.** Every `play.mjs test` adds one line to `game/playtest-log.md`. A line that was built at the last playtest and is not now is marked WORSE and counted at the end, so a new version never quietly loses what the old one had.
 

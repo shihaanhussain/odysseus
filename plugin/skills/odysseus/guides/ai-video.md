@@ -230,6 +230,9 @@ Review every take, never just the first. After the 4 fps sheet, crop close-ups w
 - **One bad moment:** cut away to a reaction or detail and back.
 - **One bad second, or one bad patch, in a clip that is otherwise right:** pay for that second again, not for the clip. `node scripts/clipfix.mjs span clip.mp4 --from 2.1 --to 3.4 [--box x,y,w,h]` cuts the piece out with the good frame on each side of it: those are the start and end pictures for the new take. `node scripts/clipfix.mjs mend clip-patch new-take.mp4` fits its length, size and colour, puts it in that place, keeps every other frame and the sound, and refuses a join that jumps. Draw a box with good picture all round the fault. (Idea from fixslop; written fresh.)
 - **Small flaws:** mask and patch in the edit, or cover with a caption only if the caption belongs there.
+- **Roll again, or rewrite?** The prompt already says the right thing: it was a bad roll, run the same words once more. Wrong the same way twice: find the words, or the picture, that told the model to do it, change only that and say which. The same note a third time means the wrong kind of fix: if you changed words, change the picture or the seconds.
+- **Usual causes.** A prop vanishes: no hand held it in that shot, so write whose hand and what it does. Two people move in step: they were given the same action. Stop and go: every shot ends on a finished pose, so cut while something still moves. A phone or tripod in the picture: it was named. Words nobody wrote are spoken: a sound description was read aloud. Someone hidden at the start: open on them in plain view.
+- **A happy accident goes in the prompt** before the next take, or it will not come back.
 - **Still wrong after three tries:** change the shot (a wider size, a different angle, a still with a camera move).
 
 
@@ -319,6 +322,8 @@ Built from: [stuttlepress/ComfyUI-Wan-VACE-Prep](https://github.com/stuttlepress
 From scenario-labs/skills (MIT).
 
 - **Write from the frame, not the plan.** When the last frame of a clip becomes the next start still, write the next prompt from what that frame shows: where each person stands, which way they face, which side the camera is on.
+- **Hold the room between parts.** For one scene made in several clips, a place sheet alone is not enough: the model picks a new view of it each time and the window or lamp jumps at the join. Make part 1 and get the yes. Take a still near its end and give it to every later part as a *reference* picture, not as the start frame (many tools drop every other reference beside a start frame: read what yours says). Look at that still and write the background thing by thing with its place in the picture ("round window upper left, lamp at the right edge"). A tool that refuses a real-looking person: first edit the people out of the still and change nothing else.
+- **Each part stands alone.** It knows nothing of the others: write every person, thing and its state out in full in each part, never "the same as before". Open on the state the last part ended in, and split where a sentence ends, never in the middle of one.
 - **An Extend prompt says what happens next.** Open with "the shot continues", keep the same light and cast, and never describe the clip the model already sees.
 - **Extend lengths count new seconds only.** One model's continuation opens on a 1.6 s copy of the source's end and runs a little long (2 s gave 2.1, 3 s gave 3.5). Cut from 1.7 s before joining.
 - **Chained shots are arithmetic first.** N shots need N + 1 boundary stills, and each clip has a minimum length (4 s on one model): eight shots take at least 32 s, not 24. Check the sum before making stills.
@@ -412,6 +417,8 @@ Ending state: One line is visible. The board stays in place.
 Camera and pace: Fixed overhead view at normal speed. Both hands and the pencil tip stay in frame.
 Reject if: The line appears ahead of the pencil, the square shifts without being moved, or the sleeves change.
 ```
+
+Then **score the odds, before any paid try**: `gate.mjs odds shots.md` takes points off 100 for each thing models usually get wrong (no saved picture of someone who returns, a mirror, words to spell, a stunt in a close shot, a line too long for its seconds) and prints the free fix beside each. 85 and up: go. 70 to 84: fix first, or expect a few tries. Under 70 it stops. It reads words, so a wrong guess is set aside with its reason: `Not a risk: reflection (the mirror is covered)`. The points are an estimate, not a measurement; your own takes are the better number once you have some.
 
 Track the object from brief to brief: marks, holes, screws, scraps, wet surfaces, clamps and debris carry forward, and every new change needs a visible cause or a labelled time jump.
 

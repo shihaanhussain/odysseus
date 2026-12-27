@@ -2,11 +2,15 @@
 // The pronunciation sheet: every name in the script with how to say it, so the voice says it right and the captions spell it right.
 //   node scripts/say.mjs <project>                 lists the names in script.txt that say.md does not cover yet (exit 2 if any)
 //   node scripts/say.mjs <project> --voice out.txt  the script with each name swapped for how to say it: give this to the voice tool
+//        refused while a claim has no source or a number is not its source's (facts.mjs --before-voice)
 //   node scripts/say.mjs test
 // say.md lines: "Odysseus = oh-DISS-ee-us". Captions keep the real spelling; only the voice gets the spoken one.
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { unmarked } from './planned.mjs';
 
 const COMMON = new Set('I A The And But So Then When What Why How Who Where This That These Those It Its He She They We You Our Your His Her Their In On At Of For To From With By As If Or Not No Yes All One Two Three First Last Now Here There Every Each Some Most More Just Even Still After Before Over Under Into Out Up Down SEE HEAR SHOT VO'.split(' '));
 // names: capitalised words (or runs of them) that are not the first word of a sentence and not common words
@@ -40,7 +44,10 @@ const d = argv[0], read = f => fs.existsSync(path.join(d || '', f)) ? fs.readFil
 if (!d || !read('script.txt')) { console.error('node scripts/say.mjs <project folder with script.txt> [--voice out.txt]'); process.exit(1); }
 const S = sheet(read('say.md')), all = names(read('script.txt')), missing = all.filter(n => !S[n] && !n.split(' ').every(w => S[w]));
 const vi = argv.indexOf('--voice');
-if (vi > 0) { fs.writeFileSync(argv[vi + 1], spoken(read('script.txt'), S)); console.log(`wrote ${argv[vi + 1]}: the script with ${Object.keys(S).length} names spelled as they are said. Give this to the voice tool, never the captions.`); }
+if (vi > 0) { // the words go to a voice tool from here, so the facts gate stands here: facts.mjs --before-voice
+  const f = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'facts.mjs'), '--before-voice', path.join(d, 'script.txt'), '--facts', path.join(d, 'facts.md')], { encoding: 'utf8' });
+  if (f.status) { console.error(`STOPPED before the voice: ${(f.stdout + f.stderr).trim()}`); process.exit(2); } console.log(f.stdout.trim());
+  fs.writeFileSync(argv[vi + 1], spoken(unmarked(read('script.txt')), S)); console.log(`wrote ${argv[vi + 1]}: the script with ${Object.keys(S).length} names spelled as they are said. Give this to the voice tool, never the captions.`); }
 if (!missing.length) { console.log(`Every name in the script (${all.length}) is on the sheet.`); process.exit(0); }
 if (!read('say.md')) fs.writeFileSync(path.join(d, 'say.md'), '# How to say the names (name = how it sounds)\n\n');
 console.log(`${missing.length} name(s) are not on say.md yet. Add each with how it is said (look it up: a dictionary, the person's own videos, the place's own guide), one per line:\n` + missing.map(n => `${n} = ?`).join('\n') + '\nAsk the maker for any name about them, their family, brand or town.');

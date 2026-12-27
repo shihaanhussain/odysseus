@@ -1,0 +1,26 @@
+{
+ "note": "Every number interest.mjs judges by. Each is a guess until real viewing results correct it. The results come in with: node scripts/measure.mjs --retention curve.csv --interest <project>. After 3 films: node scripts/interest.mjs numbers --set <name>=<value> (kept in the maker's own folder, so an update never undoes it).",
+ "numbers": {
+  "gap_short": { "value": 6, "unit": "s", "status": "guess", "bears_on": "empty", "what": "longest stretch with nothing new in the words or the picture, in a film up to 90 s" },
+  "gap_long": { "value": 12, "unit": "s", "status": "guess", "bears_on": "empty", "what": "the same, in a film over 90 s" },
+  "new_ideas": { "value": 2, "unit": "ideas", "status": "guess", "bears_on": "empty", "what": "ideas not said before that make a line new (a new number, name or question is enough alone)" },
+  "picture_holds_for": { "value": 3, "unit": "s", "status": "guess", "bears_on": "empty", "what": "how long one new picture keeps a viewer looking" },
+  "new_picture": { "value": 0.12, "unit": "share of the frame", "status": "guess", "bears_on": "empty", "what": "how much must differ from every picture shown so far, after a zoom or pan is undone, to count as a new thing, place or state" },
+  "new_thing": { "value": 0.03, "unit": "share of the frame", "status": "guess", "bears_on": "empty", "what": "the same for one thing that appears at once in a picture that otherwise stands still" },
+  "new_shot": { "value": 0.33, "unit": "share of the frame", "status": "guess", "bears_on": "stills", "what": "how much must change at once to count as a cut to another picture, not a change inside the same one" },
+  "new_size": { "value": 1.3, "unit": "times", "status": "guess", "bears_on": "empty", "what": "how much closer or wider a cut must go to count as a new size" },
+  "repeat_share": { "value": 0.5, "unit": "share of a line's ideas", "status": "guess", "bears_on": "repeat", "what": "how much of a line was already said before it counts as a repeat" },
+  "repeat_lines": { "value": 2, "unit": "lines", "status": "guess", "bears_on": "repeat", "what": "repeated lines in a row before the stretch is dull" },
+  "same_stills": { "value": 3, "unit": "stills", "status": "guess", "bears_on": "stills", "what": "still pictures in a row with the same slow move before the next one stops counting as a change" },
+  "same_move": { "value": 0.35, "unit": "share", "status": "guess", "bears_on": "stills", "what": "how far one still's zoom speed may be from the usual one and still be the same move" },
+  "slide_stills": { "value": 4, "unit": "stills", "status": "guess", "bears_on": "stills", "what": "fewest stills in a film before it can be refused as a slide show" },
+  "slide_share": { "value": 0.95, "unit": "share of the film", "status": "guess", "bears_on": "stills", "what": "how much of the film must be stills before it can be refused as a slide show" },
+  "list_joins": { "value": 0.2, "unit": "share of lines", "status": "guess", "bears_on": "stills", "what": "the most lines joined to another (but, so, because, until) in what is still only a list of facts" },
+  "fact_share": { "value": 0.5, "unit": "share of lines", "status": "guess", "bears_on": "stills", "what": "how many lines must state what a thing is, has or measures before the words are only a list of facts" },
+  "step_share": { "value": 0.3, "unit": "share of lines", "status": "guess", "bears_on": "stills", "what": "how many lines must be steps before the film is a how-to, whose tension is the next step" },
+  "hold_share": { "value": 0.5, "unit": "share of the film", "status": "guess", "bears_on": "stills", "what": "how much of a film of stills the script must hold on purpose before it is not refused" },
+  "tell_window": { "value": 3, "unit": "s", "status": "guess", "bears_on": "tell", "what": "how near the picture must change to the moment a viewer would tell a friend" },
+  "viewers_leave": { "value": 1.5, "unit": "times the usual loss", "status": "guess", "bears_on": "all", "what": "how much faster than elsewhere viewers must leave in a stretch before its flag is called right" },
+  "stretch": { "value": 8, "unit": "s", "status": "guess", "bears_on": "all", "what": "the length of one stretch in the table" }
+ }
+}

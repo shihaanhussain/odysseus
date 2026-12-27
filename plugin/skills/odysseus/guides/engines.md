@@ -9,7 +9,7 @@ Licences and prices change; these were checked on the date in `scripts/fresh.jso
 For pixel fire, impacts or spells, see [Game art in a film](game.md#game-art-in-a-film). The built-in sprite tool uses ffmpeg.
 
 <!-- contents -->
-**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
+**Contents:** A method guide for each tool · 3D: worlds, characters, cameras · The hybrid route · Pick by machine and the timing test · 2D animation and motion graphics · New open tools and when Odysseus picks them · The open-source survey · Editing, compositing, finishing · Characters, motion and capture · Other Claude skills that make films · Connectors and helper skills around the film · How to offer them
 <!-- /contents -->
 
 ## A method guide for each tool
@@ -25,7 +25,7 @@ Each has when to use it and not, the licence and install, how Claude drives it, 
 - Real places and acted motion: `guides/tools/gaussian-splat.md` (scan a real place, fly through it), `guides/tools/mocap.md` (act it yourself onto a character)
 - Looks and kits from other skills and connectors (each guide says what it makes and how Odysseus hands it the build): `guides/tools/directing-stickman-videos.md` (stickman and whiteboard, 20 looks), `guides/tools/papercraft.md` (pop-up paper worlds), `guides/tools/pixelcore.md` and `guides/tools/pixelfx.md` (lit pixel art and pixel effects), `guides/tools/holo-card-studio.md` (foil and lenticular cards), `guides/tools/openmotion.md` (a motion-film studio), `guides/tools/roblox-in-this-town.md` (Roblox story Shorts)
 - Everything else makers have sent, one line and a licence each, none tested: `guides/tools/more-tools.md`
-- 3D helpers: `guides/tools/3dviz-pro-max.md` (measured 3D decisions), `guides/tools/scales-blender-mcp.md` (a Blender connector that builds, checks and renders a shot), `guides/tools/sculta.md` (exact mechanical props from text), `guides/tools/gamefactory-3a.md` (game assets and playable scenes)
+- 3D helpers: `guides/tools/3dviz-pro-max.md` (measured 3D decisions), `guides/tools/scales-blender-mcp.md` (a Blender connector that builds, checks and renders a shot), `guides/tools/exact-parts.md` (machines, products and prints from real measurements, by code), `guides/tools/sculta.md` (exact mechanical props from text), `guides/tools/gamefactory-3a.md` (game assets and playable scenes)
 - Paid model hub and code reading: `guides/tools/scenario.md` (many paid AI models in one connector; opt-in, quote first), `guides/tools/rea.md` (how a website or app works, read from its code; not a video tool)
 - Characters and motion: `guides/tools/mpfb.md`, `guides/tools/meshy.md`, `guides/tools/mixamo.md`, `guides/tools/metahuman.md`, `guides/tools/rhubarb.md`; a character that talks, drawn, 3D or filmed: `guides/talking-characters.md`
 
@@ -71,9 +71,11 @@ For a **golden frame**, run `node scripts/render.mjs film.html shot.png --still 
 
 ## Pick by machine and the timing test
 
+**This picks the program, never the level of detail.** Plan the full picture first, then read the machine (`guides/picture-first.md`).
+
 `node scripts/engines.mjs pick [--seconds 60 --fps 24 --budget 8 --look toon]` reads the graphics card and its memory (`local.mjs check` reads the same), the CPU and RAM, and suggests a render route with the reason: a strong card (NVIDIA, 12 GB or more) gets Cycles for finals; a mid card (6 GB or more, other discrete cards, Apple silicon) gets Eevee; a weak machine or none gets three.js (the hybrid route). A stylised look points to the hybrid route on any machine. It also says which heavy tools this machine cannot run (splat training needs an NVIDIA card with 8 GB; Unreal and O3DE 8 GB of video memory).
 
-`node scripts/engines.mjs bench [--seconds 60 --fps 24 --frames 3 --size 960x540]` renders the same small scene (ground, twelve objects, a sun with shadows, a moving camera) a few frames in Blender Cycles, Blender Eevee, three.js in software (how `render.mjs` renders by default) and three.js on the graphics card (`FILM_GPU=1`). It prints seconds a frame and the projected time for the film, skips any engine that is not installed and says so (never a made-up number), throws the frames away and saves the timings to `bench.json` in the brain folder. Measured numbers override the guess: `pick` then suggests the best-looking engine whose projected time fits the budget. The camera, look and make briefs show the suggestion.
+`node scripts/engines.mjs bench [--seconds 60 --fps 24 --frames 3 --size 960x540]` renders the same small scene (ground, twelve objects, a sun with shadows, a moving camera) a few frames in Blender Cycles, Blender Eevee, three.js in software (how `render.mjs` renders by default) and three.js on the graphics card (`FILM_GPU=1`). It prints seconds a frame and the projected time for the film, skips any engine that is not installed and says so (never a made-up number), throws the frames away and saves the timings to `bench.json` in the brain folder. Measured numbers override the guess: `pick` then suggests the best-looking engine whose projected time fits the budget. The make brief shows the route without naming the card; the design briefs do not show the machine at all.
 
 **Never install for the maker.** Every tool's install line is printed (`engines.mjs route` and `engines.mjs tools`); install only after their yes, from the official link.
 
@@ -130,6 +132,34 @@ Licences checked on 2026-12-10 on each tool's official repository or site. `node
 | **The steered asset loop**, with **AnyMachine** and **AnyPainter** (optional) | Odysseus's own script; AnyMachine MIT, AnyPainter MIT (a fal key only to generate new materials, paid) | A 3D model built from one piece of concept art: builder agent, fresh reviewer, the maker steering | Any (AnyPainter: macOS or Linux, WSL on Windows) | A model built by script in Blender (`guides/asset-loop.md`, `guides/tools/anymachine.md`) |
 
 **The routing as code sees it** (`RULES` in `scripts/engines.mjs`): a 3D model from concept art: the steered asset loop, then AnyMachine, then AnyPainter; maths: Manim; explainer or diagram: Remotion, HyperFrames, Motion Canvas, Revideo; icons and UI: Lottie, dotLottie; interactive vector character: Rive; real place, FPV or 360 of a real location: nerfstudio, then SuperSplat, then Spark; act it yourself: MediaPipe, FreeMoCap; weighted keyframes: Cascadeur; hand-drawn: OpenToonz, Krita, Pencil2D, Synfig; cut-out: Synfig; glass and caustics: LuxCoreRender, Mitsuba; procedural textures: Material Maker; big real-time world: Unreal, O3DE; toon or stylised 3D with many frames: the hybrid route; browser physics: Babylon.js; product viewer: Filament; compositing: Natron.
+
+## The open-source survey
+
+One free tool for each everyday job, from a survey of 130 tools. Each licence below was read on the tool's own repository, model card or site on 2026-12-21. The list lives in `TOOLS` in `scripts/engines.mjs` and is read only when asked: `node scripts/engines.mjs route "<the job>"` names the tool, its licence, the date it was read and the install line; `node scripts/engines.mjs stage <stage>` shows what a stage's brief names by itself (`agents.mjs brief` prints the same lines for research, board, look, make, edit, sound, finish and package). Nothing is installed without the maker's yes.
+
+| Job | Tool | Licence (read 2026-12-21) | Needs | Install |
+|---|---|---|---|---|
+| Rig a figure | **Rigify**, inside Blender | GPL, as part of Blender (the rig and renders are yours) | Blender | Preferences > Add-ons > Rigify |
+| Clean a cutout | **rembg** with BiRefNet (`cutout.mjs` drives it) | MIT | Python 3 | `pip install "rembg[cpu,cli]"` |
+| Steady a clip | **ffmpeg** (`deshake`, or vid.stab when the build has it) | LGPL-2.1-or-later; GPL-2.0-or-later in most ready-made builds | Any | winget, brew or the package manager |
+| Word-timed captions | **WhisperX**, then faster-whisper; **whisper.cpp** first on a machine without Python | BSD-2-Clause, MIT, MIT | Python 3 (not whisper.cpp) | `pip install whisperx` |
+| Enlarge a small picture | **Real-ESRGAN** (realesrgan-ncnn-vulkan) | BSD-3-Clause; the program MIT | Any | its release zip |
+| Smooth a choppy clip | **RIFE** (rife-ncnn-vulkan) | MIT | Any | its release zip |
+| Cut the silences | **auto-editor**, then `tighten.mjs --check` | Unlicense | Any | its official binary |
+| Find the cuts in a reference | **PySceneDetect** | BSD-3-Clause | Python 3 | `pip install scenedetect --upgrade` |
+| Split a voice from its music | **Demucs** (the maintained fork; the first repository is archived) | MIT | Any | `uv tool install demucs` |
+| A free voice | **Kokoro-82M**, then Qwen3-TTS (8 GB card), then Chatterbox (watermarks every file; its makers retired it in August 2026) | Apache-2.0, Apache-2.0, MIT | Python 3 | `pip install "kokoro>=0.9.4" soundfile` |
+| New words on a mouth | **LatentSync** (`local.mjs relip`) | code Apache-2.0, weights OpenRAIL++ | NVIDIA card, 8 GB | guides/local-ai.md, "Relip a clip" |
+| A reference video to study | **yt-dlp** | Unlicense | Any | winget, brew or its binary |
+| Free skies, materials, models | **Poly Haven**, ambientCG, Quaternius | CC0 | Any | nothing |
+
+- **A voice is offered, never chosen.** The maker picks the voice tool; a free voice comes with a sample, as one whole take.
+- **GPL and AGPL tools are separate programs.** They are run; none of their code is copied into Odysseus or the film's code. The answer says so on every such tool.
+- **Non-commercial weights are never picked.** Wav2Lip (research and personal use only), MMAudio, F5-TTS and MusicGen (weights CC-BY-NC) and XTTS-v2 (Coqui's non-commercial model licence, which can no longer be bought out) are named only to say why: NOT for a monetised channel.
+- **A machine without Python** gets the tool that is one program first (whisper.cpp before WhisperX), and a Python tool's install line says Python comes first.
+- **Free first.** A paid tool is offered only after the free one failed on a real shot, then the price, then the maker's yes.
+
+Local models for pictures, video and music (Wan, Z-Image, ACE-Step and the rest) are in `guides/local-ai.md`, with their licences.
 
 ## Editing, compositing, finishing
 
@@ -209,10 +239,14 @@ Not film tools, but they help a stage. Offer one only when that stage needs it; 
 | Tool | Licence | Helps with | Not for |
 |---|---|---|---|
 | **BlenderKit** | Add-on open source (GPL); some assets free, a paid plan for the rest | Ready-made models, materials and HDRI skies dropped into a Blender set (`guides/tools/blender.md`) | Anything outside Blender; assets used without checking their licence |
+| **theSVG** (glincker) | Code MIT; every logo still belongs to its brand; its own interface icons CC BY 4.0; AWS icons may not be changed | A clean brand logo or country flag at any size, one file at a time from thesvg.org, when the film names that company or country. A row in rights.md for each. Not tried here | Decoration, or anything that looks like the brand backs the film |
 | **Kubai Icons** (kubai087) | Icons MIT; the skill itself source-available (no selling, no changed copies) | Animated icons in one matching style, and 5,300 ready icons for labels, lists and end cards | Characters and scenes |
+| **Humanoit** (azakhary) | Its own code MIT; the bodies, faces and rigs are Epic's MetaHuman data under Epic's terms, and photo-made hair is for non-commercial research only | A realistic person made in the browser: body measurements, face, combed hair, sewn clothes, then a rigged GLB. Tried in the browser on 2026-12-23: a convincing face and clean shapes, but few ready faces, haircuts and movements, and the instant haircut looks like a wig. The game-ready file has 52 bones with Mixamo, Godot or Unreal names and 51 face shapes. Nothing was exported: Epic lets other engines use it but asks makers to read the agreement before selling, and only the maker accepts it | Drawn or cartoon casts; a project that must be free of other companies' terms Method: `guides/tools/humanoit.md` |
+| **OpenGame** (nexu-io) | Apache-2.0; check each template's own art before using it | 25 small playable games with full source to learn a mechanic from (squad gates, pull the pin, a periscope hunt, a lane runner) and playable-ad exports. Its hosted studio is a separate service. Four were played on 2026-12-23 with the internet blocked: no errors, about 56 frames a second, 90 to 250 lines each, simple and short. "A 3D game from one prompt" was not tested, and its racers are flat pictures scaled to look deep | A finished game: a template with new colours is still that template Method: `guides/tools/opengame.md` |
+| **huashu-motion** (alchaincyf) | MIT | Launch films written as pages, with a studio where the maker points at a frame to change it; music written as notes. Not tried here | Story films; the maker's own songs, which stay real recordings |
 | **Blender MCP** (ahujasid/mcp-for-blender) | Open source (GPL), community add-on | Claude building and changing scenes in the open Blender (`guides/tools/blender.md`) | Anything outside Blender |
 | **Playwright** | Open source (Apache) | The headless browser this skill can render with; also reading sites for research | It is already the fallback in `render.mjs` |
-| **chrome-devtools-mcp** | Open source (Apache) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
+| **chrome-devtools-mcp** | Open source (BSD-3-Clause) | Finding why a `film.html` page breaks (console errors, slow frames) | Rendering films |
 | **claude-video** (bradautomates, the `/watch` skill) | MIT | Watching any video: scene-change frames, captions or a transcript, optionally Gemini watching it. Odysseus uses it to look at a reference before `brain.mjs analyze` and at every finished cut. Install: `/plugin marketplace add bradautomates/claude-video` then `/plugin install watch@claude-video` | Measuring cuts and pace: `brain.mjs analyze` keeps those numbers |
 | **claude-video-effects** (Vibha-Ramprakash, `/effects`) | PolyForm Shield: free for the maker's own videos and client work; never bundled or resold | 56 talking-head effects run locally with ffmpeg (words behind the head, spotlight, tier list, comment box, speed ramp), face kept clear. A draft to check, with no sound or captions | Anything but a person talking to camera |
 | **Competitive Ads Extractor** (awesome-claude-skills) | Free, open source | The ad stage: pulling a rival's live ads from the public ad libraries to study their offer, hook and picture before writing ours (`guides/kits.md`) | Copying an ad: take the angle they missed, never their words or pictures |

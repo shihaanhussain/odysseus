@@ -107,6 +107,18 @@ Starting values, on colour from 0 to 1:
 
 Film and era shortcuts: slide film is deep primaries and contrast; a portrait negative is soft contrast, faded blacks, warm skin and grain; a tungsten cine stock is a cool balance with halation; cross-processed is green-yellow highlights, cyan shadows, oversaturated; the 70s are a yellow-green cast with faded blacks; 80s home video is magenta and cyan at low contrast; a 90s music video is crushed blacks and cyan shadows.
 
+**In a picture prompt, name the stock instead of "cinematic"**, and say what it looks like, since not every model knows the name:
+
+| The scene | Stock | What it gives |
+|---|---|---|
+| Faces, weddings, indoor daylight | Kodak Portra 400 | Soft contrast, natural skin |
+| Party, flash, a 2000s snapshot | Fuji Superia 400 | Direct colour, a little green in the shadows |
+| Travel, coast, open daylight | Kodak Ektachrome E100 | Clean, punchy, deep blue sky |
+| Sport, grit, black and white | Kodak Tri-X 400 | Deep blacks, visible grain |
+| Night, neon, wet streets | CineStill 800T | Cool colour, a red glow round every light (halation) |
+
+`find.mjs --prompt` picks one from the subject; a style that names its own keeps it, and a drawn style has none. One film keeps one stock per place and time. For footage already shot, use the grades above.
+
 These values were tuned on a soft, slightly flat source. On contrasty or already graded footage, cut the contrast and saturation amounts by about a third. Test every new look on two or three stills from different moments before rendering video. No look may clip or turn skin orange. Name a look by what it does ("Scorched Desert"), never by a film title or a film-stock brand.
 
 ### Relight and one kept colour

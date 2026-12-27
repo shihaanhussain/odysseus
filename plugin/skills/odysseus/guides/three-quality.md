@@ -8,6 +8,10 @@ Two tools for any film page that sets `window.film` (heart, terrainviewer, ocean
 Both find the film's three.js renderer, scene and camera on their own through `scripts/threehook.mjs`, which
 watches `renderer.render` on the page and in every scene iframe. A film needs no changes for either tool.
 
+<!-- contents -->
+**Contents:** worldcheck: is the picture well made? · A real lens by averaging · pathtrace: the slow, photoreal pass
+<!-- /contents -->
+
 ## worldcheck: is the picture well made?
 
 ```
@@ -55,6 +59,26 @@ LOOK: the sky-heavy frame reads cool against a warm-sun preset.
 Limits: shapes moved on the GPU (displaced terrain, ocean waves, skinned characters) are measured at their CPU
 shape, so floating and depth are approximate there; z-fighting finds axis-aligned planes only; warmth is a mean
 of red minus blue.
+
+## A real lens by averaging
+
+A blur filter guesses at depth of field and leaves halos round near things. The honest way draws each frame many times, moves the camera a little across the lens each time while it keeps looking at the same focus point, and averages. The same drawings can move the light across its own width (soft shadows) and shift by part of a pixel (smooth edges), and the shutter adds motion blur. `render.mjs --blur 24` does the averaging; the page only has to listen:
+
+```js
+const eye = camera.position.clone(), focus = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(), up = new THREE.Vector3();
+let S = { px: 0, py: 0, lx: 0, ly: 0 }; // draw(t) without render.mjs --blur: a sharp picture
+window.film.sample = s => { S = s };
+function shoot() { // the last step of draw(t), after it has set eye and focus for this time
+  camera.position.copy(eye); camera.lookAt(focus); camera.updateMatrixWorld();
+  right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
+  camera.position.addScaledVector(right, S.lx * APERTURE).addScaledVector(up, S.ly * APERTURE); camera.lookAt(focus); // APERTURE: lens radius in scene units
+  sun.position.copy(sunHome).add(new THREE.Vector3(S.ly, 0, S.lx).multiplyScalar(SUN)); // SUN: how wide the light is
+  camera.setViewOffset(innerWidth, innerHeight, S.px, S.py, innerWidth, innerHeight);
+  renderer.render(scene, camera);
+}
+```
+
+Start with a lens radius of 1 to 2% of the distance to the focus point. Under 16 drawings the blur shows as separate copies; 24 to 32 is clean. It costs that many drawings a frame, so time it first (`estimate.mjs film.html --blur 24`). `--shutter 0` keeps time still when only the lens is wanted. A still (`--still`) is always the sharp picture: render one second to judge the blur.
 
 ## pathtrace: the slow, photoreal pass
 

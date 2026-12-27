@@ -3,7 +3,7 @@
 // {n} is replaced with the live style count from data/styles.json.
 
 export const site = {
-  title: 'Odysseus',
+  title: 'Odysseus Studio',
   description:
     '{n} animation, motion and image styles, each with an AI image prompt, a negative prompt and a video plan. A free Claude skill that makes the pictures and finished films too.',
   github: 'https://github.com/shihaanhussain/odysseus',
@@ -43,7 +43,7 @@ export const films = {
   title: 'Films made with the skill.',
   note: 'Most are drawn in code from each style’s plan, with sound and no credits; the storybook shot used an AI video model. Pick one and it plays here.',
   specials: [
-    { file: 'launch', style: '', name: 'Launch film', title: 'Odysseus, made with Odysseus' },
+    { file: 'launch', style: '', name: 'Launch film', title: 'Odysseus Studio, made with Odysseus Studio' },
     { file: 'light', style: 'ukiyo-e-woodblock', name: 'Light mode', title: 'One command, a free voice, no credits' },
     { file: 'storybook', style: '', name: 'AI video route', title: 'A Blender camera move, painted by Seedance 2.5' },
   ],
@@ -111,7 +111,7 @@ export const voyage = {
   ports: ['Set sail', 'The flat sea', 'Every style', 'The crew', 'The films', 'Landfall'],
   hero: {
     title: ['Every style there is.', 'One voyage to the finished film.'],
-    note: '{n} animation, motion and image styles, each with an image prompt, a negative prompt and a video plan. Odysseus is a free Claude skill that sails one sentence all the way to a finished film.',
+    note: '{n} animation, motion and image styles, each with an image prompt, a negative prompt and a video plan. Odysseus Studio is a free Claude skill that sails one sentence all the way to a finished film.',
   },
   flat: [
     'Most AI video is the same video.',

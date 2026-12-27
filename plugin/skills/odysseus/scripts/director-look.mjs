@@ -1,5 +1,6 @@
 // A director's grade as an ffmpeg filter chain, built from the palette in directors.json:
 // shadows lean to the 2nd colour, mids to the 3rd, highlights to the 5th, then saturation, contrast and black lift.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lean = (h, k) => { const c = rgb(h), m = (c[0] + c[1] + c[2]) / 3; return c.map(x => Math.max(-0.12, Math.min(0.12, (x - m) * k)).toFixed(3)) };
 export function directorChain(p) {

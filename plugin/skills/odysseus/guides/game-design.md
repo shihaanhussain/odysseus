@@ -76,6 +76,12 @@ Pick three library styles with `find.mjs`: one for models and world, one for lig
   - **Walking legs that do not flicker:** never decide "walking" from how far the hero moved between two drawn frames; blend between clips over about 0.16 s.
 - **Balance, before art.** Run the rules with no picture, three times with a fixed random seed: a good player must win, a weak one must struggle, one who does nothing must lose (a cosy or open game skips the last). Then 20 to 50 seeds. A puzzle is made backwards from its solution, so it can always be solved. Never change the pass line to make a test pass.
 
+- **Proof, not "make it better"** (from a maker's post on r/ClaudeGameDev; our own words):
+  - **Write the experience down as rules that can be counted** ("a new player wins one of the first three rounds", "no fight lasts over 40 s") and run them after every change: the brief lines of `play.mjs`, and the seeded runs above. A rule nobody can count is a wish.
+  - **Name the slowest device you promise,** and keep one benchmark for it: the same scene, the same camera path, the busiest moment, the same length. After each big change write down the middle and the slowest 1 % of frame times, the draw calls and the download size beside the last ones. Slower than the promise, or 10 % slower than before: fix it before going on.
+  - **Look at one thing without starting the game:** a page that shows one model from every side with its colours and its far versions, first in flat light for shape, then under the game's real light. `branch.mjs check` does this for a story with choices.
+  - **Ask for the evidence that fits the change.** "It should look the same but run faster": pictures of the same moments before and after, and the count of pixels that differ (zero). "The walk is wrong": a chart of when each foot is down. "It looks better": before and after side by side, under the game's own light.
+
 ## 6. The fun test (free, before any art)
 
 Plain shapes only. It has to prove four things: the core loop is fun for a full run, the controls work on keyboard and with one thumb, the rule that makes the game different reads without text, and the phone stays smooth at the busiest moment (hundreds of enemies: draw them in batches, reuse them instead of making new ones, and check collisions with a grid). The maker plays it. If it is not fun, fix the rules before any art.

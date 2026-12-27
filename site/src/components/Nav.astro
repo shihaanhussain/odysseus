@@ -2,13 +2,13 @@
 import { nav } from '../content/home';
 ---
 <header class="nav" aria-label="Site">
-  <a class="home" href="./" aria-label="Odysseus home">
+  <a class="home" href="./" aria-label="Odysseus Studio home">
     <svg viewBox="0 0 54 16" width="44" height="13" aria-hidden="true">
       <path d="M5 0h4v5h5v4H9v5H5V9H0V5h5z" />
       <path d="M25 0l7 7-7 7-7-7z" />
       <path d="M40 14V7a7 7 0 0 1 7-7h6v7a7 7 0 0 1-7 7z" />
     </svg>
-    <span>Odysseus</span>
+    <span>Odysseus Studio</span>
   </a>
   <nav class="links" aria-label="Main">
     {nav.links.map((l) => <a href={l.href}>{l.label}</a>)}

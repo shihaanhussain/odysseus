@@ -13,14 +13,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const SR = 48000, CH = 2, HALF = Math.round(0.0175 * SR), LATE = 0.35; // half the overlap; the longest a cut waits for a word to end, s
+export const SR = 48000, CH = 2; const HALF = Math.round(0.0175 * SR), LATE = 0.35; // half the overlap; the longest a cut waits for a word to end, s
 const ff = (a, o = {}) => { const r = spawnSync(process.env.ODYSSEUS_FFMPEG || 'ffmpeg', ['-v', 'error', ...a], { maxBuffer: 2 ** 31 - 1, ...o }); if (r.error) throw Error('ffmpeg was not found: install it (guides/tools/ffmpeg.md) and run this again'); if (r.status) throw Error('ffmpeg: ' + String(r.stderr).trim().split('\n').pop()); return r.stdout; };
 
 // is anyone speaking, every 10 ms: the floor is the quietest 8% of the film, speech is 14 dB over it
+export const quietLine = db => Math.max(-60, Float32Array.from(db).sort()[Math.floor(db.length * 0.08)]) + 14;
 function speaking(pcm) {
   const hop = SR / 100, n = Math.floor(pcm.length / CH / hop), db = new Float32Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < hop * CH; j++) s += pcm[i * hop * CH + j] ** 2; db[i] = 10 * Math.log10(s / (hop * CH) + 1e-10); }
-  const line = Math.max(-60, [...db].sort((a, b) => a - b)[Math.floor(n * 0.08)]) + 14;
+  const line = quietLine(db);
   return t => (db[Math.floor(t * 100)] ?? -100) > line;
 }
 // the pieces to keep, in whole frames: the cuts taken out, each edge moved off a word that is still sounding
@@ -35,19 +36,24 @@ export function keep(cuts, frames, fps, talking = () => false) {
   }
   if (at < frames) out.push([at, frames]); return out;
 }
-// the sound of those pieces, joined: overlap-add centred on each edit
-export function join(pcm, pieces, fps) {
-  const pos = f => Math.round(f / fps * SR), total = pieces.reduce((n, [a, b]) => n + pos(b) - pos(a), 0), out = new Float32Array(total * CH), N = pcm.length / CH; let w = 0;
-  pieces.forEach(([fa, fb], k) => {
-    const a = pos(fa), b = pos(fb), first = k === 0, last = k === pieces.length - 1;
-    for (let i = first ? a : a - HALF; i < (last ? b : b + HALF); i++) {
-      const o = w + i - a; if (i < 0 || i >= N || o < 0 || o >= total) continue;
-      const up = first ? 1 : Math.min(1, (i - (a - HALF)) / (2 * HALF)), down = last ? 1 : Math.min(1, (b + HALF - i) / (2 * HALF)), g = Math.sin(up * Math.PI / 2) * Math.sin(down * Math.PI / 2);
-      for (let c = 0; c < CH; c++) out[o * CH + c] += pcm[i * CH + c] * g;
+// the sound of pieces laid end to end, joined: overlap-add centred on each edit. A piece is { take, a, b } in samples of its own recording,
+// so a join may go from one recording to another (talkcut.mjs). read(take, i, j) gives those samples, silence outside the recording.
+export function overlap(read, pieces, from = 0, to = pieces.reduce((n, p) => n + p.b - p.a, 0)) {
+  const out = new Float32Array((to - from) * CH); let w = 0;
+  pieces.forEach(({ take, a, b }, k) => {
+    const first = k === 0, last = k === pieces.length - 1, shift = w - a; w += b - a;
+    const i0 = Math.max(first ? a : a - HALF, from - shift), i1 = Math.min(last ? b : b + HALF, to - shift); if (i1 <= i0) return;
+    const pcm = read(take, i0, i1);
+    for (let i = i0; i < i1; i++) {
+      const up = first ? 1 : Math.min(1, (i - (a - HALF)) / (2 * HALF)), down = last ? 1 : Math.min(1, (b + HALF - i) / (2 * HALF)), g = up === 1 && down === 1 ? 1 : Math.sin(up * Math.PI / 2) * Math.sin(down * Math.PI / 2);
+      for (let c = 0; c < CH; c++) out[(i + shift - from) * CH + c] += pcm[(i - i0) * CH + c] * g;
     }
-    w += b - a;
   });
   return out;
+}
+export function join(pcm, pieces, fps) {
+  const pos = f => Math.round(f / fps * SR);
+  return overlap((_, i, j) => { const part = new Float32Array((j - i) * CH), a = Math.max(0, i); part.set(pcm.subarray(a * CH, Math.max(a, j) * CH), (a - i) * CH); return part }, pieces.map(([a, b]) => ({ a: pos(a), b: pos(b) })));
 }
 const probe = f => { const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'json', f], { encoding: 'utf8' }), j = JSON.parse(r.stdout || '{}'), [n, d] = String(j.streams?.[0]?.r_frame_rate || '0/1').split('/').map(Number); return { fps: n / d, fr: j.streams?.[0]?.r_frame_rate, seconds: +j.format?.duration || 0 }; };
 

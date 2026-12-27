@@ -52,10 +52,10 @@ The order matters. `mix.mjs` does a gentle version of steps 1 to 4:
 Allowed, if you say so where the platform asks, and if the words are yours. Make it sound human:
 
 - Write for speaking: short sentences, contractions, a question now and then.
-- Generate line by line, not the whole script at once, and choose the best take of each.
+- Generate the whole script as one take, in one voice with one setting. Never line by line: each line then has its own pace and pitch, and the joins are heard.
 - Add pauses where a person would breathe or think. Speed up lists, slow down the reveal.
 - **Names first.** Before voicing, list every name and how it is said (`node scripts/say.mjs <project>`), and give the voice the spoken spelling (Circe becomes "Sir-see") while the captions keep the real one. Listen to every name once the voice is made.
-- **One wrong word: re-voice that line only,** with the same voice and model, and splice it into its old slot, each piece padded and trimmed to its exact length (ffmpeg `apad,atrim`). Check the whole voice is still exactly as long, so nothing after it drifts out of sync.
+- **One wrong word: fix the script and make one whole new take,** with the same voice and settings, after saying its price. A re-voiced line is never cut into the old take: the join is heard, and the film is timed to the take. Find wrong words before the voice (`say.mjs`, and `facts.mjs --fresh` for anything topical), not after.
 - Never use a real person's voice without their written yes.
 - An AI voice reading stock pictures with no point of view is what platforms now refuse to pay for ("inauthentic content" on YouTube since July 2025). The voice is a tool; the thinking must be yours.
 
@@ -101,7 +101,7 @@ A narrator reads a direction; a reader reads words. Before the session, `direct.
 
 The voice is the clock. Every picture, cut and sound is timed to it, never the other way round.
 
-- **One take, one voice.** The whole narration is one voice from one tool with the same settings. A fixed line is re-voiced in that voice and spliced in (see "An AI voice").
+- **One take, one voice.** The whole narration is one voice from one tool with the same settings. A fixed line means one whole new take (see "An AI voice"), never a patch.
 - **Never bend speech to fit a shot.** No slowing, speeding, padding or re-recording a line because a shot is too long or too short. The pictures move to the voice: hold a frame, cut the shot or re-time the clip (`fit.mjs`, which refuses the voice file).
 - **Air at the ends.** About 0.15 s before the first word and 0.35 s after the last.
 - **The voice tool's style box stays empty** unless the line needs acting. When it does, set stability around 30 to 40 % for a tense line and 65 to 75 % for a steady explaining one, and test one short line before voicing the script.
@@ -239,6 +239,8 @@ From scenario-labs/skills (MIT).
 
 ### Mixing music under a voice
 
+**A narrated film, in one command.** `node scripts/mixplan.mjs build <folder> --voice <take>` reads the shot plan and the timed words and writes `sound/mix.wav`: the voice untouched, a music bed that changes at the script's paragraphs (made in code and free, or `--music a.mp3,b.mp3`), room tone from the first frame to the last, and a sound on each cut. The music sits 19 LU under the voice and goes lower under a line said quietly, so it is never closer than 16. Sounds bound by `sounddesign.mjs` land on their times; a planned sound with no file stops the mix and is named. An approved screenplay's cues, rooms and silences become `sound/spots.json` on the take's own times. A bare voice on purpose: `"voiceOnly": "<the maker's words>"` in project.json.
+
 - **16 to 20 dB under the voice** while someone speaks; up between lines. `mix.mjs` dips it automatically (`--duck 10` is the default, more for busy music).
 - Fade in over half a second, never a hard start unless it is a hit.
 - End the music on the end of a phrase, not in the middle of a bar.
@@ -346,7 +348,7 @@ Generate an effect only when none of these has it, and price it first (a single 
 
 From the free finn-vox-maps kit (no author or licence stated, so ideas and numbers only, in our own words).
 
-- **Voice polish before the mix:** atempo 1.12 to 1.15 (only if the read is slow), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
+- **Voice polish before the mix:** never a change of speed (a slow read is re-voiced, whole), high-pass 75 Hz, +2.2 dB at 3.2 kHz (Q 1.2), compressor −18 dB at 2.5:1 with a 10 ms attack and 120 ms release. Then mix to −14 LUFS as usual.
 - **Bed:** 102 bpm, a new chord every 4 beats: D3 A3 C4 E4, then Bb2 F3 A3 D4, then C3 G3 C4 E4, then A2 E3 A3 C4. Each chord has a bass note an octave below, a soft pluck on the off-beats and a tick on every beat (2,600 Hz on the beat, 3,400 Hz off it). Fade in over 0.5 s and out over 1.2 s, 16 to 20 dB under the voice.
 - **Cues:** a paper flip (0.22 s) on each map cut and a high tick (1,700 Hz) on each pin. One sub-boom only, on the closing number: a sweep from 104 to 36 Hz over 1.8 s. In `sound.mjs` terms: scratch or pop for the flip, pop for the pin, thud for the boom.
 
@@ -428,6 +430,8 @@ Do not add more sounds first. Find the fault:
 From stickman-video-director (MIT).
 
 ## 5. The mix and loudness
+
+**One pass, with its stems and a receipt.** `node scripts/mix.mjs --voice sound/voice.wav --music sound/music.wav --sfx sound/sfx.wav --ambience sound/room.wav sound/mix.wav --for shorts --stems sound/stems` also writes each layer as it sits in the mix (`dialogue.wav`, `music.wav`, `effects.wav`, `room.wav`: cleaned, at its level, the music already dipped, before the one final levelling) and `mix.json`, which names every input, every level and the mix by its hash. The finish gate reads that receipt: Thelxiepeia (the re-recording mixer) is measured on those stems, the music at least 16 LU under the voice wherever the voice speaks, and Molpe (the mastering engineer) on each platform's master (guides/departments.md, "Colour, mix and master"). A cut with its own timeline (the Short beside the long film) has its own mix: write it to `sound/shorts/mix.wav` with `--stems sound/shorts/stems`, and `out/shorts.mp4` is held to that one. The mix is levelled once: `export.mjs` and `finish.mjs` leave a mix already at its level alone. A `.wav` mix is 48 kHz, 24-bit. `mix.mjs --check` does not judge the loudness range of a piece under 10 s: a range is read over 3 s windows and says 0 to 1 LU on a short piece whatever the mix does. **Under 3 LU is not always flat.** With the music 16 LU under a narrator who hardly stops, the range is his own: real narrated films read 1.6 to 2.6. So when the mix's stems are beside it, `--check` gives the range as a number and judges the mixer's own work: at least 1 pause of 0.25 s in every 10 s, the music up 3 LU or more in those pauses and no more than 30 LU under the voice there, and 1 effect standing out in every 20 s. A mix that misses one is refused as flat, with the flag and number that fix it (`--music-gain`, `--duck`, `--sfx-gain`). With no stems beside it, under 3 LU is refused.
 
 ### Levels
 
@@ -513,10 +517,27 @@ Idea: [fadelabs/phantom](https://github.com/fadelabs/phantom) (licence unclear: 
 5. `node scripts/mix.mjs --check film.mp4 --for <platform>` shows no problems.
 6. The music and effects are yours, licensed, or from the platform's library for that platform.
 
+### Stems
+
+The sound handed over in parts, so the film can be dubbed, re-cut or sold later. `archive.mjs --pack` makes them by itself; by hand:
+
+```sh
+node scripts/stems.mjs deliver <project>                 # out/stems/: dialogue, music, effects, music-and-effects, full-mix
+node scripts/stems.mjs sources <project>                 # which sounds went in as an MP3 or another lossy copy
+node scripts/stems.mjs surround <project>/out/stems      # a 5.1 bed (--layout 7.1): dialogue in the centre
+node scripts/stems.mjs spatial <project>/out/stems --at sounds.json   # AmbiX for a 360 or dome film
+```
+
+- **What you get:** 48 kHz 24-bit WAV files, all as long as the mix to the sample. They are held against the mix: a part left out, a part from another mix, a part changed after `mix.mjs` saved it, an empty part, or a voice left in the music and effects is refused, and nothing is handed over. So is a hole of two seconds or more, also in music far under a voice, and the answer gives the time.
+- **From another editor:** give its own exports with `--dialogue`, `--music`, `--effects` and `--mix`. When an equaliser or a lossy export changed that mix as a whole, a hole in quiet music cannot be measured. The answer then says `NOT CHECKED`, names the part and where it is silent: listen to that file alone from start to end before it goes out. A missing sound shorter than two seconds, or one under -70 dB, can also slip by.
+- **Lossy sources:** an MP3 cannot be made whole again. Ask the voice tool and the music library for the WAV. An MP3 saved as WAV is found too, by the pitch where its sound stops dead. When no WAV exists the maker says so once (`--lossy-ok "why"`), and the stems carry those words.
+- **Surround:** the bed is made by rule and measured (folded to two speakers it is within 1.5 dB of the stereo mix). It is not a mix made by ear in a cinema, and it is not Dolby Atmos, which needs Dolby's own tools.
+- **Spatial:** each sound can be placed by hand: `[{"file":"door.wav","at":12.4,"az":90,"el":0,"gain":-3}]`, degrees to the left and up. First-order ambisonics, the kind YouTube 360 takes.
+
 ## Levels
 
 **First video.** Phone close to your mouth in a soft room, ten seconds of room tone, one song from the platform library, `mix.mjs` to mix and check. Listen on a phone.
 
-**Getting good.** A real microphone (a clip-on or a small USB one), takes chosen line by line, music changed per section and cut on beats with `beats.mjs`, layered impacts, room tone under every gap, J and L cuts in dialogue.
+**Getting good.** A real microphone (a clip-on or a small USB one), one whole read done again until it is right, music changed per section and cut on beats with `beats.mjs`, layered impacts, room tone under every gap, J and L cuts in dialogue.
 
 **Pro.** Recorded foley, ambience per place, a full voice chain by ear, music written or edited to the cut, stems kept apart (voice, music, effects) so you can make versions for other languages and platforms, and a loudness check of every export.

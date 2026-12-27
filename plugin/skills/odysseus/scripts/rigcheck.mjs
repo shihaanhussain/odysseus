@@ -24,6 +24,7 @@
 //           Numbers from a study of two diorama story reels (guides/style-kits.md); ideas only, this check is new code.
 // pathcheck.mjs and motioncheck.mjs still own the finished picture. This script owns the rig and the path.
 // Exit 2 when a check fails. Practices from nocodehack/animation-engine (Apache-2.0); this file is new code.
+import './oops.js'; // plain-English errors; a script of an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

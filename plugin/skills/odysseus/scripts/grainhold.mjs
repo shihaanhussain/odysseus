@@ -11,6 +11,7 @@
 //     to show (the same number as the frame before = held). The overlay picks its grain offset from it (guides/remotion.md).
 //     --lim is in pixels of the picture squashed to 128 x 128: 0.5 is about 4 px a frame on a 1080-wide film.
 //   node scripts/grainhold.mjs test
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -6,6 +6,7 @@
 // A patch (16 x 28 grid) is flagged when its change across one frame is over 7 levels and over 4 times its own typical change
 // in the 6 frames before and after, the frame as a whole changes under 30 % as much (not a cut), and the patch stays at its new
 // value (the 6 frames after are closer to the new frame than to the old). A planned moment with a reason is skipped. Exit 2 on a flag.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : null; }, f = a.find(x => !x.startsWith('--') && a[a.indexOf(x) - 1]?.startsWith('--') !== true);

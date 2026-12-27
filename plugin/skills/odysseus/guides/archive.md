@@ -15,6 +15,7 @@ node scripts/archive.mjs --next project-folder                    # the next vid
 |---|---|---|
 | The final export per platform | Reposting, compilations, a reel of your work | `out/` |
 | The project file (edit, Remotion, HyperFrames, Blender) and the script | Fixing an error, a new cut, a translation | the project folder |
+| The stems in `out/stems/` (`--pack` makes them) | A dub, a re-cut or a sale needs the voice, music and effects apart | with the final export |
 | The rights sheet and proofs | A claim can arrive a year later | `rights.md`, kept with the project |
 | Reusable parts: characters, voices, music cues, sounds, titles, templates, looks | Speed and a recognisable channel | your library (`--keep`) |
 | The numbers and the lesson | The second brain | `project.json` (`project.mjs log`, `learn`) |

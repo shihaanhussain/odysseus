@@ -16,6 +16,7 @@
 //   node scripts/loops.mjs schedule [folder]               the one line for Task Scheduler, cron or a Claude Code scheduled task (installs nothing)
 //   node scripts/loops.mjs --test
 import './oops.js'; // plain-English errors
+import { lasting } from './skillpin.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -339,15 +340,15 @@ if (cmd === 'starters') {
   console.log(`Three standing loops this channel could run (none made yet: offer them, and add one only with the maker's yes):\n\n` + Object.entries(STARTERS).map(([k, s]) => `${s.name}: ${{ trends: 'a weekly trend digest, from the trend scout', results: 'the 2, 7 and 28 day check-ins, every day, stopping cleanly when nothing is owed', comments: 'a comment sweep every 3 days: replies drafted, never posted' }[k]}${have.includes(s.name) ? ' (already there)' : `\n  node scripts/loops.mjs add ${q(c)} --starter ${k}`}`).join('\n\n')); process.exit(0);
 }
 if (cmd === 'schedule') {
-  const root = path.resolve(rest[0] || '.'), node = process.execPath, me = path.join(here, 'loops.mjs');
+  const root = path.resolve(rest[0] || '.'), node = process.execPath, [file, ...words] = lasting('loops.mjs'), me = [`"${file}"`, ...words].join(' '); // never a version folder: a scheduler's line outlives this version
   console.log(`Loops run whenever a chat opens (wake lists the due ones). To run them with no chat open, add ONE of these lines yourself; Odysseus installs none of them:
 
 Windows Task Scheduler (every day at 9:00):
-  schtasks /Create /TN "Odysseus loops" /SC DAILY /ST 09:00 /TR "\\"${node}\\" \\"${me}\\" tick \\"${root}\\""
+  schtasks /Create /TN "Odysseus loops" /SC DAILY /ST 09:00 /TR "\\"${node}\\" ${me.replaceAll('"', '\\"')} tick \\"${root}\\""
 Mac or Linux cron (crontab -e, every day at 9:00):
-  0 9 * * * "${node}" "${me}" tick "${root}" >> "${path.join(root, 'loops.log')}" 2>&1
+  0 9 * * * "${node}" ${me} tick "${root}" >> "${path.join(root, 'loops.log')}" 2>&1
 A Claude Code scheduled task (daily), with this prompt:
-  Run node "${me}" tick "${root}". For each brief it writes, do it and record it with loops.mjs report. Never spend credits or post: hold those for me.
+  Run node ${me} tick "${root}". For each brief it writes, do it and record it with loops.mjs report. Never spend credits or post: hold those for me.
 
 A scheduler runs the script loops by itself; a loop whose job is a brief waits for the next chat (or the Claude Code task). Allowing that one command is your choice: guides/permissions.md says in plain words what allowing a command means, and how to undo it.`); process.exit(0);
 }

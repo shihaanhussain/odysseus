@@ -15,16 +15,24 @@
 //        a review page on this computer only: stop the film, mark the picture (pin, box, arrow or pencil), say what is wrong.
 //        Each note is saved with its time, where the mark is, and notes/note-N.jpg (that frame with the mark drawn on it),
 //        so the agent looks at the same spot. Done notes show on the page with what was changed.
+//   A client or a partner without this computer: share makes a page to send, and the file they send back becomes notes here (clientnotes.mjs)
+//   node scripts/notes.mjs <project> share [film.mp4] [--send]   review/<film>.html: the film, a note at the exact frame, one file to save.
+//        agents.mjs makes it at the last stop. --send puts page and film in one folder for the maker to send; nothing is uploaded
+//   node scripts/notes.mjs <project> take [file.json]           their file (or every new one in review/back/) into the list; twice adds nothing
+//   node scripts/notes.mjs <project> price 3 140 [--unit credits]   what a client's change costs (0 = free); a change is not made before it has a price
+//   node scripts/notes.mjs <project> yes 3 --maker-said "their words"     the maker's yes to a paid change, checked against what they typed
+//   node scripts/notes.mjs <project> drop 3 --maker-said "their words"    the maker declines it
+//   node scripts/notes.mjs <project> ignore <file> --because "why"  a file in review/back/ that is not notes
 //   node scripts/notes.mjs test
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { timeOf, open, clock, waits, line, next, client } from './clientnotes.mjs'; // a client's notes, their prices and the maker's yes
+export { timeOf, open, waits, line };
 import { spawn, spawnSync } from 'node:child_process';
 
 // "0:42", "1:02:05" or "42s" at the start of a note, in seconds; null when the note has no time
-export const timeOf = s => { const m = s.match(/^\s*(?:(\d+):)?(\d+):(\d{2})(?:\.\d+)?\b|^\s*(\d+(?:\.\d+)?)\s*s\b/); return !m ? null : m[4] ? +m[4] : (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3]; };
-export const open = p => (p.notes || []).filter(n => !n.done);
 
 export const textPage = (name, text) => `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Notes on ${esc(name)}</title><style>
 :root{color-scheme:light dark}body{font:17px/1.55 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:28px 16px 120px}h1{font-size:22px}.l{display:grid;grid-template-columns:38px 1fr;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:6px;padding:5px 6px;cursor:pointer}.l:hover,.l:focus-visible{background:#8882}.l i{font-style:normal;opacity:.55;font-size:13px;padding-top:3px}.l.has{background:#d9a54133}
@@ -69,7 +77,6 @@ export function markFilter(m, W, H) {
 // "bytes=a-b" of a file of that size: { a, b }, null when it starts past the end, undefined when the whole file is asked for
 export function range(h, size) { if (!h) return undefined; const m = String(h).match(/^bytes=(\d*)-(\d*)$/); if (!m || (!m[1] && !m[2])) return undefined; const a = m[1] ? +m[1] : Math.max(0, size - +m[2]), b = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1; return a >= size || a > b ? null : { a, b }; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clock = s => s === null || s === undefined ? '--:--' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 // the review page: the film, a drawing layer over it, four tools, a note box. No outside links; works offline.
 export function notesPage({ title = 'Review', notes = [] }) {
   const li = n => '<li' + (n.done ? ' class="done"' : '') + '><b>' + esc(n.n) + '.</b> ' + esc(clock(n.at)) + ' ' + esc(n.note) + ' <i>(' + esc(n.by || 'maker') + ')</i>' + (n.mark ? ' <span>[' + esc(where(n.mark)) + ']</span>' : '') + (n.done ? ' <em>Done ' + esc(n.done) + (n.how ? ': ' + esc(n.how) : '') + '</em>' : '') + '</li>';
@@ -128,8 +135,9 @@ if (pos[0] === 'test') {
   console.log('notes self-test: ok'); process.exit(0);
 }
 const d = pos[0], f = d && path.join(d, 'project.json');
-if (!f || !fs.existsSync(f)) { console.error('node scripts/notes.mjs <project folder> [add "0:42 note" | done N | --all]'); process.exit(1); }
+if (!f || !fs.existsSync(f)) { console.error('node scripts/notes.mjs <project folder> [add "0:42 note" | done N | page | share | take | price N <amount> | yes N | drop N | --all]'); process.exit(1); }
 const p = JSON.parse(fs.readFileSync(f, 'utf8')), save = () => fs.writeFileSync(f, JSON.stringify(p, null, 2) + '\n'), today = new Date().toISOString().slice(0, 10);
+if (['share', 'take', 'price', 'yes', 'drop', 'ignore'].includes(pos[1])) client(argv);
 const FILM = /\.(mp4|webm|mov|m4v)$/i; // page: a film is reviewed on the picture, any text line by line
 if (pos[1] === 'page' && (FILM.test(pos[2] || '') || !/\.(txt|md|csv|json|srt|vtt|fountain)$/i.test(pos[2] || ''))) {
   const film = pos[2] && path.resolve(pos[2]); if (!film || !fs.existsSync(film) || !/\.(mp4|webm|mov|m4v)$/i.test(film)) { console.error('Say which film to review: notes.mjs ' + d + ' page edit/cut.mp4 [--by client] [--port 0] [--timeout 1800] [--open yes], or which text: page script.txt'); process.exit(1); }
@@ -155,7 +163,7 @@ if (pos[1] === 'page' && (FILM.test(pos[2] || '') || !/\.(txt|md|csv|json|srt|vt
         if (url === '/finish') { finished = true; send(200, 'ok'); console.log(added + ' note' + (added === 1 ? '' : 's') + ' added on the picture. Read them: node scripts/notes.mjs ' + d); srv.close(); return setTimeout(() => process.exit(0), 100); }
         let m; try { m = cleanMark(JSON.parse(body)); } catch { m = null; }
         if (!m) return send(400, 'the mark was not understood: a time, a tool, a place inside the picture and a note are needed');
-        const P = JSON.parse(fs.readFileSync(f, 'utf8')), n = (P.notes || []).length + 1, pic = path.join('notes', 'note-' + n + '.jpg'); // read again: the agent may have closed a note meanwhile
+        const P = JSON.parse(fs.readFileSync(f, 'utf8')), n = next(P), pic = path.join('notes', 'note-' + n + '.jpg'); // read again: the agent may have closed a note meanwhile
         fs.mkdirSync(path.join(d, 'notes'), { recursive: true });
         const made = dim[0] > 0 && spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(m.t), '-i', film, '-frames:v', '1', '-vf', markFilter(m, dim[0], dim[1]), '-q:v', '3', path.join(d, pic)], { encoding: 'utf8' }).status === 0;
         P.notes = [...(P.notes || []), { n, at: m.t, note: m.text, by, date: today, mark: { kind: m.kind, pts: m.pts }, film: path.basename(film), ...(made ? { picture: pic.replace(/\\/g, '/') } : {}) }];
@@ -174,7 +182,7 @@ if (pos[1] === 'page' && (FILM.test(pos[2] || '') || !/\.(txt|md|csv|json|srt|vt
 } else
 if (pos[1] === 'add') {
   const text = pos.slice(2).join(' ').trim(); if (!text) { console.error('Say the note: add "0:42 the map moves too fast"'); process.exit(1); }
-  const n = (p.notes || []).length + 1; p.notes = [...(p.notes || []), { n, at: timeOf(text), note: text, by: o.by && o.by !== true ? String(o.by) : 'maker', date: today }]; save();
+  const n = next(p), by = o.by && o.by !== true ? String(o.by) : 'maker'; p.notes = [...(p.notes || []), { n, at: timeOf(text), note: text, by, date: today, ...(/client|customer/i.test(by) ? { request: true } : {}) }]; save();
   console.log(`Note ${n} added${timeOf(text) === null ? ' (no time given: ask where in the film, if it is about one moment)' : ' at ' + clock(timeOf(text))}. ${open(p).length} open.`); process.exit(0);
 }
 else if (pos[1] === 'page') { // a text (a film has its own page above)
@@ -183,15 +191,17 @@ else if (pos[1] === 'page') { // a text (a film has its own page above)
 }
 else if (pos[1] === 'import') {
   if (!pos[2] || !fs.existsSync(pos[2])) { console.error('Which file? notes.mjs <project> import notes.txt'); process.exit(1); } const block = fs.readFileSync(pos[2], 'utf8'), name = readNotes(block).file, src = name && path.join(d, path.basename(name)), got = readNotes(block, src && fs.existsSync(src) ? fs.readFileSync(src, 'utf8') : '');
-  if (!got.notes.length) { console.error('No notes in it. A note looks like: [line 12] change | "the line" | what to change'); process.exit(1); } let n = (p.notes || []).length, add = 0; p.notes = p.notes || [];
+  if (!got.notes.length) { console.error('No notes in it. A note looks like: [line 12] change | "the line" | what to change'); process.exit(1); } let n = next(p) - 1, add = 0; p.notes = p.notes || [];
   for (const x of got.notes) { const note = `${name}${x.line ? ':' + x.line : ' (this line is gone)'} "${x.quote.slice(0, 80)}": ${x.note}`; if (p.notes.some(q => q.note === note)) continue; p.notes.push({ n: ++n, at: null, note, by: o.by && o.by !== true ? String(o.by) : 'maker', date: today, ...(x.k === 'keep' ? { done: today, how: 'kept' } : {}) }); add++; } save();
   console.log(`${add} notes added, ${got.notes.filter(x => !x.line).length} on lines that are gone. ${open(p).length} open: node scripts/notes.mjs ${d}`); process.exit(0);
 }
 else if (pos[1] === 'done') {
   const x = (p.notes || []).find(n => n.n === +pos[2]); if (!x) { console.error(`No note ${pos[2]}.`); process.exit(1); }
+  if (x.request && !x.price) { console.error(`Note ${x.n} is a client's change with no price yet: notes.mjs ${d} price ${x.n} <amount, 0 when free>.`); process.exit(1); }
+  if (x.request && x.price.amount > 0 && !x.yes) { console.error(`Note ${x.n} costs ${x.price.amount} ${x.price.unit} and the maker has not said yes: ask them, then notes.mjs ${d} yes ${x.n} --maker-said "their words".`); process.exit(1); }
   x.done = today; if (o.how && o.how !== true) x.how = String(o.how); save(); console.log(`Note ${x.n} done. ${open(p).length} open.`); process.exit(0);
 }
 else {
 const L = (o.all ? p.notes || [] : open(p)).slice().sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9));
-console.log(L.length ? L.map(n => `${String(n.n).padStart(3)}. ${clock(n.at)}  ${n.note.replace(/^\s*(\d+:)?\d+:\d{2}(\.\d+)?\s*|^\s*\d+(\.\d+)?\s*s\s+/, '')}  (${n.by})${n.mark ? `  [${where(n.mark)}${n.picture ? '; look at ' + path.join(d, n.picture) : ''}]` : ''}${n.done ? `  DONE ${n.done}${n.how ? ': ' + n.how : ''}` : ''}`).join('\n') + (o.all ? '' : `\n\nFix each, then: notes.mjs ${d} done <number> --how "what changed". The next stop waits for all of them.`) : 'No open notes.');
+console.log(L.length ? L.map(n => line(n) + (n.mark ? `  [${where(n.mark)}${n.picture ? '; look at ' + path.join(d, n.picture) : ''}]` : '')).join('\n') + (o.all ? '' : `\n\nFix each, then: notes.mjs ${d} done <number> --how "what changed". The next stop waits for all of them.`) : 'No open notes.');
 }

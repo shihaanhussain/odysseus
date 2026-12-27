@@ -43,6 +43,7 @@
 //   furniture), a section plane with capped cuts instead of deleted walls, the three-quarter rest view, a camera path
 //   sampled by distance and a shadow box fitted to the shot (scripts/rig3d.mjs).
 import './oops.js';
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -1109,7 +1110,7 @@ function make(file, f) {
     lines.push(`wrote ${ed}: open it in Chrome or Edge, drag the corners, then Save (pick ${path.resolve(file)} to write over it)`);
   }
   if (res.faults.length) lines.push(`check: ${res.faults.length} fault${res.faults.length === 1 ? '' : 's'} (node scripts/room.mjs check "${posix(file)}"): ${res.faults[0]}`);
-  lines.push(`render: node "${posix(path.join(here, 'render.mjs'))}" "${posix(out)}" "${posix(path.join(f.out, camera + '.mp4'))}" --fps 30 --shape ${w}x${h}`);
+  lines.push(`render: node "${posix(path.join(SCRIPTS, 'render.mjs'))}" "${posix(out)}" "${posix(path.join(f.out, camera + '.mp4'))}" --fps 30 --shape ${w}x${h}`);
   lines.push('three.js is read from the skill folder on disk: if the skill folder moves, make the page again');
   return lines.join('\n');
 }

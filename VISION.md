@@ -1,6 +1,6 @@
-# What Odysseus is for
+# What Odysseus Studio is for
 
-Odysseus is an agentic operating system for making things: a planner that takes an idea from the first spark to release, reads how it did, and decides what comes next. It is not only for videos. Ads, campaigns, films, series, a brand, anything under the sun goes through the same road.
+Odysseus Studio is an agentic operating system for making things: a planner that takes an idea from the first spark to release, reads how it did, and decides what comes next. It is not only for videos. Ads, campaigns, films, series, a brand, anything under the sun goes through the same road.
 
 ## The maker's own words
 

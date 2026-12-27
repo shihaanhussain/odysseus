@@ -14,6 +14,7 @@
 //   node scripts/pins.mjs verify order.json film.mp4 [--edit edit.json] [--tol 2] [--sheet pins-sheet.jpg]
 //       measures the delivered film against the order: every planned cut lands within --tol frames, the length matches, the shots
 //       play in order (edit.json pieces carry "shot"), and a sheet of the frame at every pin to compare with its lines
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

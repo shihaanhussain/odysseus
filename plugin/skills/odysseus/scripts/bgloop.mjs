@@ -23,6 +23,7 @@
 // enonforetsam/fluid (MIT), dependency-free WebGL backgrounds; noisefactorllc/noisemaker (MIT), composable shader effects
 // (warp, grain, palette ramps); mxgmn/WaveFunctionCollapse (licence unclear, so the idea only), the overlapping model.
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -247,7 +248,7 @@ function make(look, f) {
   const [w, h] = size(f.size, '1080x1920'), seed = +(f.seed || 1);
   const { html, pal } = page(look, { seconds, w, h, palette: f.palette, seed });
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);
-  const scripts = posix(path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   const lines = [`wrote ${file} (${look}, ${w}x${h}, ${seconds} s loop, palette ${pal.hexes.join(',')}, seed ${seed})`];
   if (pal.slop) lines.push('warning: this palette is a purple to blue gradient, on the no-slop floor (guides/no-slop.md); use the style\'s own colours');
   lines.push(`make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'bg.mp4'))}" --shape ${w}x${h} --fps 30`);

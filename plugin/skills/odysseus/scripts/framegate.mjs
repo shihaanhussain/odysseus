@@ -93,6 +93,7 @@ if (cmd === 'handover') {
   if (fs.existsSync(file + '.build.json')) { const pv = spawnSync(process.execPath, [path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(\w:)/, '$1')), 'provenance.mjs'), 'check', file], { encoding: 'utf8' }); L.push((pv.stdout.match(/^Provenance:.*$/m) || ['Provenance: checked'])[0]); if (pv.status) bad.push('provenance: ' + (pv.stdout.match(/^REFUSED (.*)$/m) || [, 'the file or its sources changed after the build'])[1]); }
   else L.push('Provenance: no build record (render.mjs and export.mjs write one; a file without one cannot be shown to come from its sources: provenance.mjs record)');
   if (o.project) {
+    { const { release } = await import('./rights.mjs'), r = release(o.project); L.push(r.line); if (r.bad.length) bad.push('rights: ' + r.say); } // the project's one rights choice, and every item against it
     const ej = path.join(o.project, 'edit', 'edit.json');
     if (fs.existsSync(ej)) { const r = edl(ej); L.push(`Edit gate: ${r.n} pieces, ${r.P.length} problems`); if (r.P.length) bad.push('the edit list fails its gate'); }
     const qc = path.join(o.project, 'out', 'qc.txt');

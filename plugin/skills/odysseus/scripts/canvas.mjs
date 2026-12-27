@@ -69,5 +69,5 @@ export async function openCanvas(url, w, h) {
   if (errors.length) throw Error(errors[0]);
   if (!(await run('!!window.film'))) throw Error('the page never set window.film');
   await run('Promise.all([document.fonts.ready, window.film.ready]).then(()=>1)');
-  return { run, errors, close: async () => { }, shot: async format => format === 'png' ? screen.encode('png') : screen.encode('jpeg', 95), engine: 'canvas' };
+  return { run, errors, close: async () => { }, shot: async format => format === 'png' ? screen.encode('png') : screen.encode('jpeg', 95), frame: async () => screen.encode('png'), engine: 'canvas', drawn: 'Drawn on the processor by the canvas engine: no working browser was found, so no graphics card is used' };
 }

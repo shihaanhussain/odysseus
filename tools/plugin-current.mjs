@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { older as behind } from '../plugin/skills/odysseus/scripts/skillpin.mjs'; // one way to compare versions; the copy a script finds by itself is there too
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ID = 'odysseus@odysseus';
@@ -48,8 +49,7 @@ export function copyLines(list, main) {
     : `ok   ${c.path} is Odysseus ${c.version}`);
 }
 
-const num = v => String(v).split('.').map(n => +n || 0);
-export function behind(a, b) { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; }
+export { behind };
 
 export function verdict(inst, main) {
   if (!inst) return { code: 0, line: `ok   Odysseus is not installed as a plugin here (nothing to keep current)` };

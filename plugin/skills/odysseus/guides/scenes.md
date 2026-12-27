@@ -33,6 +33,7 @@ Every scene page keeps one contract: `window.film = { seconds, ready, draw(t), p
 | Starlings, birds, fish, insects, crowds, particle life | `flock.mjs` | murmuration, 3d-life-sim |
 | A koi pond or any interactive three.js page filmed exactly | `scene.mjs` | koi-pond-garden |
 | An A380 at the gate, taking off or in cutaway | `airliner.mjs` | entity/pla.ne |
+| Letters or shapes that learn to move by trial and error, then race | `learn.mjs` | our own |
 | Creatures evolving in a tide pool | `tidepool.mjs` | V1999B/tidepool |
 | A medieval kingdom living out its history | `kingdom.mjs` | emollick/annals-kingdom |
 | A beating heart under a scanner | `heart.mjs` | carolinacherry/cardia-survey |
@@ -47,6 +48,7 @@ Every scene page keeps one contract: `window.film = { seconds, ready, draw(t), p
 | Interface sounds (clicks, toggles, chimes) on cue | `foley.mjs` | eakbulut/foley |
 | A house or set from a floor plan: walk-through, dollhouse orbit, top view, corner shot (`guides/3d-recipes.md`) | `room.mjs`, `rig3d.mjs` | laanlabs/openPlan3D, viettranx/3dviz-pro-max (ideas) |
 | A machine cutaway or exploded view with timed labels and flow arrows (`guides/cutaway.md`) | `cutaway.mjs` | wheresryan22/anatomy (ideas) |
+| A rich 3D scene in one of 630 looks, drawn by a C++ program: rainy neon street, claymation, glass, underwater (`guides/cpp-films.md`) | `cppfilm.mjs` | petergpt/cpp-3d-styles (code fetched on request) |
 | Volumetric clouds, a sky timelapse or a flight through clouds, from a real day's weather if wanted (`guides/clouds.md`) | `clouds.mjs` | lovisdotio/cloud-lab (ideas) |
 | A look check of any three.js film: sheet, verdict, 20 art directions (`guides/three-quality.md`) | `worldcheck.mjs` | StarKnightt/world-taste |
 | A photoreal path traced pass on a three.js film (`guides/three-quality.md`) | `pathtrace.mjs` | gkjohnson/three-gpu-pathtracer |

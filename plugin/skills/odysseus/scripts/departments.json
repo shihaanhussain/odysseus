@@ -3,14 +3,14 @@
  "purpose": [
   {
    "role": "producer",
-   "duty": "Who it is for, where it plays, what they do after, how long, what we already have: five answers from the maker, none a guess.",
+   "duty": "Agamemnon receives limits from Mentes and gives Odysseus the schedule, budget and token count. Who it is for, where it plays, what they do after, how long, what we already have: five answers from the maker, none a guess.",
    "light": true,
    "catches": "a video for everyone, which is for no one",
    "greats": "producers"
   },
   {
    "role": "executive producer",
-   "duty": "Where the money and the rights come from, and the whole job from start to release: the promise kept, each stage moving, and somebody stepping in when one is not (oversee.mjs <project>, run by every agents.mjs go). Call the ghost director on a stage sent back twice; bring the maker in when its orders fail too.",
+   "duty": "Mentes sets studio notes and budget limits for Agamemnon within the owner's authority. Where the money and the rights come from, and the whole job from start to release: the promise kept, each stage moving, and somebody stepping in when one is not (oversee.mjs <project>, run by every agents.mjs go). Call the ghost director on a stage sent back twice; bring the maker in when its orders fail too.",
    "catches": "a stage that goes round and round with nobody stopping it",
    "greats": "producers"
   },
@@ -29,7 +29,7 @@
   },
   {
    "role": "legal counsel",
-   "duty": "Flag anything that will need a release, a licence, a disclosure or an age gate before a cent is spent.",
+   "duty": "Flag anything that will need a release, a licence, a disclosure or an age gate before a cent is spent. Solon reads the script and the titles for this at the gates (roles.mjs).",
    "catches": "a finished film that cannot be posted"
   },
   {
@@ -94,7 +94,7 @@
   },
   {
    "role": "line producer",
-   "duty": "The day-to-day money and time on every project, filmed or not: a cap before the first paid call, spend against the cap at every stage (oversee.mjs), and the dear shot made first.",
+   "duty": "The day-to-day money and time on every project, filmed or not: the whole-film forecast (forecast.mjs exits 0, its total adds up from its own lines), a cap before the first paid call, spend against the cap at every stage (oversee.mjs), and the dear shot made first.",
    "catches": "a budget gone before the last shot"
   },
   {
@@ -233,7 +233,7 @@
   },
   {
    "role": "sensitivity and legal read",
-   "duty": "No claim about a real person that is not sourced, nothing that needs a disclaimer without one, nothing that reads as advice it is not licensed to give.",
+   "duty": "No claim about a real person that is not sourced, nothing that needs a disclaimer without one, nothing that reads as advice it is not licensed to give. Solon stops an accusation with no primary source.",
    "catches": "a line that gets the video removed"
   },
   {
@@ -366,7 +366,7 @@
  "camera": [
   {
    "role": "cinematographer",
-   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat.",
+   "duty": "A SHOT line per shot from the storyboard; camera.mjs --check passes; every move serves a beat; every drone, orbit and 3D push has its moving rough (follow.mjs).",
    "light": true,
    "catches": "a move with no reason",
    "greats": "cinematographers",
@@ -552,7 +552,7 @@
  "make": [
   {
    "role": "maker",
-   "duty": "Every shot made as briefed; one action per clip; framegate.mjs audit on each; the price before every paid try.",
+   "duty": "Every shot made as briefed; one action per clip; framegate.mjs audit on each; a free try before every paid one, and the price before every paid try.",
    "light": true,
    "catches": "a clip with a skip or a flash"
   },
@@ -568,7 +568,7 @@
   },
   {
    "role": "render supervisor",
-   "duty": "estimate.mjs before any long render; nothing over 30 minutes starts without a ten-frame test the maker saw and their yes; every render under watch.mjs with resume; render.mjs reads the page's words for contrast before a film is drawn and says how many it read and how many it could not measure: a refusal is fixed, or passed with --contrast off and said to the maker.",
+   "duty": "estimate.mjs before any long render; nothing over 30 minutes starts without a ten-frame test the maker saw and their yes; every render under watch.mjs with resume; render.mjs reads the page's words for contrast before a film is drawn and says how many it read and how many it could not measure: a refusal is fixed, or passed with --contrast off and said to the maker. Daedalus holds the model versions, Cerberus their licences (roles.mjs).",
    "catches": "eight hours spent on a broken film"
   },
   {
@@ -594,7 +594,7 @@
   },
   {
    "role": "assistant editor",
-   "duty": "Every source's cuts in the edit list (framegate.mjs cuts); every piece named by shot; the edit list is the only truth.",
+   "duty": "Every source's cuts in the edit list (framegate.mjs cuts); every piece named by shot; the edit list is the only truth, also after someone else's editor (handoff.mjs --back).",
    "catches": "a piece nobody can trace"
   },
   {
@@ -683,7 +683,7 @@
     "balance: levels per scene, the voice clear on a phone speaker",
     "carve: the 1 to 4 kHz pocket in the music under the voice; duck where needed",
     "pan and space: sides from the picture, one weight layer centred",
-    "check: soundcheck.mjs bed under the voice 16 to 26 dB; sounddesign.mjs pocket >= 3 dB",
+    "check: soundcheck.mjs bed under the voice 16 to 26 dB; sounddesign.mjs pocket >= 3 dB; stems.mjs sources finds no MP3 in the mix",
     "review: report to the head of sound"
    ],
    "greats": "sound",
@@ -732,12 +732,12 @@
   },
   {
    "role": "caption and title designer",
-   "duty": "Captions readable over the brightest and darkest frame on a phone, inside the safe area, spelled as the fact sheet spells; every on-screen word checked against the picture.",
+   "duty": "Captions readable over the brightest and darkest frame on a phone, inside the safe area, spelled as the fact sheet spells; every on-screen word checked against the picture. Aristarchus holds the captions to the script at the gate.",
    "catches": "a caption that contradicts the picture"
   },
   {
    "role": "mastering",
-   "duty": "Codec, colour tags, loudness and faststart per platform (export.mjs --check); the build record written (provenance.mjs).",
+   "duty": "Codec, colour tags, loudness and faststart per platform (export.mjs --check); the build record written (provenance.mjs). For cinema, buyers or HDR: one 10-bit master, measured (masters.mjs master, check).",
    "catches": "a hand-patched export"
   },
   {
@@ -834,7 +834,7 @@
   },
   {
    "role": "platform compliance",
-   "duty": "Length, shape, labels and rights rules of the platform checked against the post before it goes.",
+   "duty": "Length, shape, labels and rights rules of the platform checked against the post before it goes. Themis releases only when every row passes.",
    "catches": "a post taken down in an hour"
   },
   {
@@ -895,7 +895,7 @@
  "archive": [
   {
    "role": "archivist",
-   "duty": "Backup off this drive, checked file by file, before anything is deleted; reusable parts in the library with licences.",
+   "duty": "The sound kept in stems that add up to the mix (stems.mjs); backup off this drive, checked file by file, before anything is deleted; reusable parts in the library with licences.",
    "catches": "the lost master"
   },
   {
@@ -1144,7 +1144,7 @@
   },
   {
    "role": "compositor",
-   "duty": "Edges, light direction, shadows, grain and colour matched to the plate; checked frame by frame (fit.mjs ghosts, score.mjs).",
+   "duty": "Edges, light direction, shadows, grain and colour matched to the plate; checked frame by frame (fit.mjs ghosts, score.mjs). Ariadne measures every cut-out edge at the make gate.",
    "catches": "a halo round a cut-out",
    "also": [
     "VFX artists"

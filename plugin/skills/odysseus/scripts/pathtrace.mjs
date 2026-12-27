@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // An optional high-quality render pass for three.js films: every frame is path traced (light that bounces, soft
 // shadows, glass, mirror and rough reflections) with three-gpu-pathtracer on the film's own scene and camera, then
 // recorded by render.mjs like any frame. Slow on purpose: seconds to minutes a frame instead of milliseconds.
@@ -152,7 +153,7 @@ async function wrap(rest) {
   console.log(`wrote ${out} (${o.samples} samples, ${o.bounces} bounces, ${o.tiles}x${o.tiles} tiles a sample)`);
   if (info) console.log(`the film: ${w}x${h}, ${fps} fps, ${info.seconds} s, so ${Math.ceil(info.seconds * fps)} frames of ${o.samples} samples each`);
   else console.log('note: no browser here to read the film\'s size and frame rate; the command below assumes 1920x1080 at 24 fps');
-  const cmd = `node "${fwd(path.join(here, 'render.mjs'))}" "${fwd(out)}" "${fwd(out.replace(/\.html?$/i, '.mp4'))}" --fps ${fps} --shape ${w}x${h}`;
+  const cmd = `node "${fwd(path.join(SCRIPTS, 'render.mjs'))}" "${fwd(out)}" "${fwd(out.replace(/\.html?$/i, '.mp4'))}" --fps ${fps} --shape ${w}x${h}`;
   console.log('render (on the graphics card):'); for (const l of gpuCommand(cmd)) console.log('  ' + l);
   console.log('try one frame first: node scripts/pathtrace.mjs compare <film.html> --at 2 --samples ' + o.samples);
   return out;

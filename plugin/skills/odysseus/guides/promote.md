@@ -142,7 +142,7 @@ Most good videos keep finding viewers for months, mostly through search, suggest
 ## Check after the first week
 
 1. The pinned comment is there and every real comment in the first day was answered.
-2. At least one cut-down (or the native post on a second platform) is out, linked back.
+2. At least one cut-down (or the native post on a second platform) is out, linked back. In a project, save cut-downs in `out/cut-downs/`: a video directly in `out/` is taken for the film itself and reviewed again.
 3. One share in one real community, with value in the post.
 4. Nothing bought, no engagement bait (`promote.mjs --check` passes).
 5. The week's numbers are logged (`project.mjs log`, `guides/measure.md`).

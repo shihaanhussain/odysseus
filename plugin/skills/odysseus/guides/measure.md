@@ -77,6 +77,15 @@ Export the audience retention of one video (Studio, Advanced mode, audience rete
 - **Bumps:** the line goes up where people rewound or skipped to. These are your best moments: make more like them and cut them into shorts (`guides/promote.md`).
 - **The end:** a big drop before the end means people felt it was over. End sooner, or tease the next video before the ending.
 
+Add `--interest <project>` to lay the line beside the dull stretches `interest.mjs` flagged in that film:
+
+```sh
+node scripts/measure.mjs --retention curve.csv --interest my-film
+node scripts/interest.mjs numbers
+```
+
+It says which flags were right, which were wrong, and where viewers left with nothing flagged. Every number `interest.mjs` uses is a guess until then. When nearly the whole film was flagged there is nothing to compare with: it says so and keeps nothing. After 3 films with results, a number that proved wrong can be changed: `node scripts/interest.mjs numbers --set <name>=<value>`.
+
 Fix the first dip first. Everything after it is watched by fewer people.
 
 ## One change at a time

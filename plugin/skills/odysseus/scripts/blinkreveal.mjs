@@ -39,6 +39,7 @@
 // (16/9 + 8 pi sa^2 b / N) / N with sa^2 = s^2 + a^2/12; Thompson, Larson and Webb 2002 for the plain s / sqrt(N)).
 // Built from: jungmannlab/picasso (MIT), DNA-PAINT simulation and localization precision (ported ideas, commit a1e639a22fc3e96c9ebdfb4c5bee4acf92e2b5bb)
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -326,7 +327,7 @@ async function make(pic, f) {
   }
   const p = plan(ink, o), html = page(p, { palette: f.palette, labels: /^(yes|true|1)$/i.test(f.labels || '') });
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);
-  const scripts = posix(path.relative(process.cwd(), path.dirname(fileURLToPath(import.meta.url))) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   return [`wrote ${file} (${from}, ${o.W}x${o.H}, ${o.seconds} s, ${o.points} emitters, ${p.locs.length} blinks, blur sigma ${p.sigmaPx.toFixed(1)} px, marks within ${p.prec.toFixed(2)} px, at most ${p.cap} glowing at once, stages ${o.stages.join(',')}, seed ${o.seed})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'blink.mp4'))}" --shape ${o.W}x${o.H} --fps 30`].join('\n');
 }

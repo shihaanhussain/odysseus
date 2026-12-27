@@ -16,6 +16,7 @@
 // --band sets the watermark band when --watermark is given, else the caption band. Bands are fractions of the frame height.
 // From the 2026-12-10 blind-spot audit: a blurred caption band (planted f18) and a dropped watermark passed every other check.
 // Exit 2 on any fault. Needs ffmpeg and ffprobe.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import { winReader, readFolder } from './ocr-win.js';
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; }, flag = k => argv.includes('--' + k);
 const f = argv[0]; if (!f || !fs.existsSync(f)) { console.error('usage: node scripts/bandcheck.mjs film.mp4 [--watermark "@name"] [--watermark-band 0.90-0.98] [--caption-band 0.66-0.84] [--channel channel.json]'); process.exit(1); }

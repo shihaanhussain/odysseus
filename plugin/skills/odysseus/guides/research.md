@@ -6,11 +6,12 @@ Viewers forgive a plain edit; they do not forgive a wrong fact. One wrong number
 node scripts/facts.mjs --sheet "the Great Molasses Flood" facts.md      # a blank fact sheet
 node scripts/facts.mjs --check facts.md                                 # every claim has two independent sources, a primary one for numbers
 node scripts/facts.mjs --script script.txt --facts facts.md             # every number, year, name, quote and "biggest" in the script is on the sheet
+node scripts/facts.mjs --before-voice script.txt --facts facts.md       # the gate before any voice, in light mode too
 node scripts/facts.mjs --cite facts.md                                  # on-screen source lines and the description source list
 ```
 
 <!-- contents -->
-**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals · Where it goes: a sankey · Open data, structured facts and offline sources
+**Contents:** Start with the question · The source ladder · The two-source rule · Reading a study · Numbers · Papers · Quotes · Pictures, footage and maps · Chatbots and AI search · Stories, myths, sacred texts and adaptations · Names and how they are said · The fact sheet · Saying what is uncertain · Citing on screen and in the description · Corrections · Legal basics (not legal advice) · No slop in research · Check before the script is final · Levels · Data and archive connectors · Your own manuals · Where it goes: a sankey · Open data, structured facts and offline sources · Facts that move
 <!-- /contents -->
 
 ## Start with the question
@@ -114,6 +115,8 @@ Keep one fact sheet per video (`facts.mjs --sheet` makes it): a table of every c
 | 21 people died | Puleo, Dark Tide, 2003 | https://www.mass.gov/... | primary | death records |
 ```
 
+**Before the voice, in every mode,** `facts.mjs --before-voice` runs by itself (light mode, long form, card reels, the Greenlight and `say.mjs --voice`). A number, year, quote or "biggest" claim with no source, or a number that is not its claim's, stops there with the line quoted. Fix the line, or add the claim to facts.md with its source. The maker's own figure counts: write "the maker" and the day they said it.
+
 `facts.mjs --check` flags claims with no source, one source, sources from the same place, numbers with no primary source, weak sources (chatbots, social posts, list sites, blogs), Wikipedia cited directly, hidden sources ("studies show", "experts say") and round numbers that might need "about".
 
 Then check the script against the sheet: `facts.mjs --script script.txt --facts facts.md` lists every number, year, name, quote and strong word ("first", "biggest", "invented") in the script that is not on the sheet. Add each with its sources, or cut it. A fact added during the edit goes on the sheet before it goes in the video.
@@ -215,3 +218,7 @@ Tools the maker may connect; none is bundled and each asks first. All are free t
 - **Structured facts:** WikidataMCP (github.com/wmde/WikidataMCP, BSD-3-Clause) looks up dates, places and numbers with their references. Wikidata is a secondary source: follow the reference it gives.
 - **No web:** openzim-mcp (github.com/cameronrye/openzim-mcp, MIT) reads an offline Wikipedia file (ZIM). Same rule as Wikipedia: a place to start, never the second source.
 - **Places and routes for map films:** the list at github.com/sparkgeo/geo-mcp-servers (MIT) names geocoding and routing servers; `osm.mjs` already draws the map.
+
+## Facts that move
+
+Topical facts (news, leaks, release dates) carry two more columns on the fact sheet: a Checked date with its time, and a Label (confirmed, leak or theory). They are checked again in the 24 hours before the voice: `node scripts/facts.mjs --fresh facts.md` names each one that is too old.

@@ -112,14 +112,17 @@ window.film = { seconds: 30, draw(t) { K.begin(t, '#fff') /* the frame at time t
 7. **Render, sound, finish, review** with the plan's numbers:
 
 ```sh
-node scripts/render.mjs film.html picture.mp4 --fps 24 --hold 2 --shape 9:16
+node scripts/render.mjs film.html picture.mp4 --fps 24 --hold 2 --shape 9:16 --crf 0
 node scripts/sound.mjs film.html sound.wav
 node scripts/finish.mjs picture.mp4 film.mp4 --style stick-figure --audio sound.wav
 node scripts/review.mjs film.mp4
 node scripts/pace.mjs film.mp4
+node scripts/steady.mjs film.mp4
 ```
 
-   For a voice, always ask the maker which, every video, and never pick for them: their own recording, the computer's built-in voice, Kokoro (free), or a voice tool they have, such as ElevenLabs or Fish (quote the credits first). When they pick the computer voice, make it with the computer's own voice, `node scripts/ways.mjs --say lines.txt voice.wav` (Windows, Mac or Linux; free, offline, robotic), and say in one line that a natural voice needs a voice tool or Kokoro/Piper. Put each line at its shot time, and mix it over `sound.wav` with ffmpeg. Use `--keepmotion yes` only when the page already sets its own frame rate.
+   `render.mjs` uses the graphics card where there is one and says so when there is none (`FILM_GPU=0` keeps it on the processor). `--subs captions.ass` burns the captions in the same encode. `--crf 0` keeps the picture lossless for `finish.mjs`, which makes the only lossy encode. `steady.mjs` watches every frame for jitter, stutter and dead stretches; `finish.mjs --style` tells it the style's step.
+
+   For a voice, always ask the maker which, every video, and never pick for them: their own recording, the computer's built-in voice, Kokoro (free), or a voice tool they have, such as ElevenLabs or Fish (quote the credits first). When they pick the computer voice, make it with the computer's own voice, `node scripts/ways.mjs --say lines.txt voice.wav` (Windows, Mac or Linux; free, offline, robotic), and say in one line that a natural voice needs a voice tool or Kokoro/Piper. A film told by a narrator is timed by its voice: `shotplan.mjs plan <folder> --voice voice.wav` cuts the shots on the words, then `assemble.mjs <folder> --voice voice.wav --style <slug>` makes the film from a picture or clip per shot, with its captions and its sound mixed once. Never write your own assembler. For a `film.html` drawn by hand, take its cut times from `shots.json` and lay the sound with `mixplan.mjs build`. Use `--keepmotion yes` only when the page already sets its own frame rate.
 8. **Accept it** only if every line under "Accept it only if" in the plan is true. Then give the user the film, what it cost, and anything that is weaker than the style deserves.
 
 ### What a stick figure request gives

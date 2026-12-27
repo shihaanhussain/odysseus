@@ -199,6 +199,19 @@ else {
   if (sudden.length) story(`Paid off but never planted earlier: ${[...new Set(sudden.map(q => q.key))].join(', ')}. Show it early, small, in passing.`);
   if (!loose.length && !sudden.length) ok(`${plants.length} set-up${plants.length === 1 ? "" : "s"}, all paid off on a later line.`);
 }
+// A word is explained before the script leans on it: [TERM: x] marks the line that explains x (guides/script.md, "Explain it before you use it").
+{
+  const said = raw.split(/\r?\n/).map((l, i) => ({ line: i + 1, l })), heard = said.some(x => /\bHEAR:/i.test(x.l)), terms = [...raw.matchAll(/\[TERM:\s*([^\]]+)\]/gi)].map(m => ({ key: m[1].trim(), line: raw.slice(0, m.index).split('\n').length }));
+  const text = said.filter(x => heard ? /\bHEAR:/i.test(x.l) : !/^\s*(#|SEE:)/i.test(x.l)).map(x => ({ line: x.line, t: x.l.replace(/^.*?\bHEAR:/i, '').replace(/\b(SEE|SHOT|AT):.*$/, '').replace(/\[[^\]]*\]/g, ' ') }));
+  const early = [], never = [];
+  for (const t of terms.filter((t, i) => terms.findIndex(u => u.key.toLowerCase() === t.key.toLowerCase()) === i)) {
+    const re = new RegExp('(?<![\\p{L}\\p{N}])' + t.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + "(?:s|es|['\u2019]s)?(?![\\p{L}\\p{N}])", 'iu'), first = text.find(x => re.test(x.t));
+    if (!first) never.push(t.key); else if (first.line < t.line) early.push(`"${t.key}" on line ${first.line}, explained on line ${t.line}`);
+  }
+  if (early.length) story(`Used before it is explained: ${early.join('; ')}. Explain it first, say it in plain words there, or cut it.`);
+  if (never.length) story(`A [TERM] names a word the script never says: ${never.join(', ')}. Spell it as the line does, or drop the mark.`);
+  if (terms.length && !early.length && !never.length) ok(`${terms.length} word${terms.length === 1 ? '' : 's'} explained before use.`);
+}
 // Story logic (guides/script.md, "Story logic marks"), each only when its marks are used. Idea from raea's story check (Shane Murphy), written again.
 {
   const mk = kind => [...raw.matchAll(new RegExp(`\\[${kind}:\\s*([^\\]]+)\\]`, 'gi'))].filter(m => !SERIES_REF.test(m[1].trim())).map(m => ({ key: m[1].trim().toLowerCase().replace(/\s*\/\s*/g, ' / '), line: raw.slice(0, m.index).split('\n').length }));

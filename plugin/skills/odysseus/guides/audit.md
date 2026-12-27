@@ -47,6 +47,11 @@ node scripts/frames.mjs <frames folder or film.mp4> --sheet flags.jpg
 Since 3.45.0 the scanner also flags JITTER (the frame rocks back and forth for 4 frames or more), DUP (one frame repeated inside motion: a dropped or doubled frame) and LAZY (a shot held over 2.5 s with nothing moving). Each is a place to look; the watchdog's verdict needs each named as meant, or the cut goes back.
 
 ### 1b. Too small to see: measure it (motioncheck.mjs, every cut and the final)
+Light mode, long form, `assemble.mjs` and the watchdog run this section's checks by themselves, on every frame of a film of any length. By hand, all at once:
+```sh
+node scripts/steady.mjs film.mp4 --folder <project>     # exit 2 = a fault, 1 = a check could not run (not a pass)
+```
+A style drawn 12 times a second is known from the `rate.json` that `film.mjs` and `finish.mjs --style` write beside the film. Its step is not a fault; a drawing stuck longer than its step is. Planned moments go in the project's `planned.json` or `film.planned.json`, each with its reason: no script writes over them (the build-on's own times are in `build.planned.json`).
 A one-frame fault does not show on a sheet, a strip or a few spot frames, and a full-frame flash check misses a fault that changes only part of the picture. So numbers decide, never the eye alone:
 ```sh
 node scripts/motioncheck.mjs film.mp4 --planned film.planned.json     # exit 2 = an unplanned fault
@@ -116,7 +121,7 @@ node scripts/qc.mjs film.mp4 --project <folder>                         # flashi
 From huashu-design (MIT); from OpenMotion (Apache-2.0)
 
 ## 4. Words and sound
-- Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, re-voice that one line with the same voice, spelled the way it sounds (Circe -> "Sir-see"), and splice it into its old slot, each piece padded to its exact length so nothing after it drifts. Check the voice length is unchanged. Captions keep the real spelling.
+- Every name said right (the project's `say.md`, made with `node scripts/say.mjs <project>`; listen to each name once the voice is made): if one is wrong, spell it the way it sounds in the spoken copy (Circe -> "Sir-see") and make one whole new take with the same voice and settings, after saying its price. A re-voiced line is never cut into the old take. Captions keep the real spelling.
 - Every big story beat has its sound (a god's thunder, a door, a splash), under the voice, never over it. Flashes stay under 3 a second.
 - Names heard, not trusted: `node scripts/transcript.mjs film.mp4 script.txt` reads `say.md` and fails (`NAME "x" not heard`, exit 2) when a name the script uses is not heard near its place, by spelling or by its sound.
 - Captions against the script: `node scripts/captions.mjs --check out.ass --script script.txt` fails (`CAPTION "x" shown as "y"`, exit 2) on any name or number missing or misspelt; other word differences are warnings.

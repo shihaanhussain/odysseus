@@ -11,6 +11,7 @@
 //   Exit 2 on any flag. Fix: cut each piece at the quietest point between words, one speed per line (or halves within 0.08x,
 //   split only in a real pause), never overlap the cuts. Waveform matching cannot hear a repeat played at a different speed, so
 //   without the plan this check refuses to guess (exit 1).
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 const a = process.argv.slice(2), opt = k => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : null; };
 const file = a[0], fit = opt('fit');

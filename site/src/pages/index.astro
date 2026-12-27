@@ -20,7 +20,7 @@ const ld = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'WebSite', name: site.title, url: base + '/', description: fill(site.description) },
-    { '@type': 'SoftwareSourceCode', name: 'Odysseus Claude skill', codeRepository: site.github, programmingLanguage: 'JavaScript', license: 'https://opensource.org/licenses/MIT' },
+    { '@type': 'SoftwareSourceCode', name: 'Odysseus Studio', codeRepository: site.github, programmingLanguage: 'JavaScript', license: 'https://opensource.org/licenses/MIT' },
   ],
 };
 const short = (s: string) => { const t = (s || '').split(/[,.;]/)[0].trim(); return t.length > 70 ? t.slice(0, 68) + '…' : t; };
@@ -34,7 +34,7 @@ const reel = [
 ];
 const crewPics = ['ukiyo-e-woodblock', 'thing-explainer', 'roman-mosaic', 'film-noir', 'comic-strip', 'synthwave', 'stained-glass', 'low-poly', 'cross-stitch', 'pop-art', 'tarot-card', 'cave-painting'];
 const links = nav.links.filter((l) => !l.href.startsWith('#'));
-const title = `Odysseus: ${n} animation, motion and image styles, and a Claude skill that makes the films`;
+const title = `Odysseus Studio: ${n} animation, motion and image styles, and a Claude skill that makes the films`;
 ---
 <!doctype html>
 <html lang="en">
@@ -91,6 +91,7 @@ a { color: inherit; }
 .charts { position: fixed; top: 18px; right: clamp(16px, 3vw, 40px); z-index: 41; display: flex; gap: 6px; align-items: center; font-size: 14px; }
 .charts a { text-decoration: none; padding: 8px 10px; border-radius: 3px; color: var(--sc-ink); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .charts a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.charts .name { position: fixed; left: clamp(20px, 3vw, 38px); top: 18px; font: italic 26px/1.2 var(--sc-font-display); padding: 4px 0; }
 .charts .take { background: var(--sc-accent); color: var(--sc-accent-ink); text-shadow: none; font-weight: 600; margin-left: 6px; }
 .charts.on-paper a:not(.take) { color: var(--paper-ink); text-shadow: none; }
 
@@ -200,7 +201,7 @@ a { color: inherit; }
 @media (max-width: 699px) {
   :root { --margin: 0px; }
   .route { display: none; }
-  .charts a:not(.take) { display: none; }
+  .charts a:not(.take, .name) { display: none; }
   .plane--sea { top: -12vh; }
 
   .ship { left: 4vw; bottom: 16vh; width: 92vw; }
@@ -254,6 +255,7 @@ a { color: inherit; }
   </ol>
 </nav>
 <div class="charts">
+  <a class="name" href="./">Odysseus Studio</a>
   {links.map((l) => <a href={l.href}>{l.label}</a>)}
   <a class="take" href="#port-5">{voyage.action}</a>
 </div>

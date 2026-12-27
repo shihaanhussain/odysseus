@@ -18,6 +18,7 @@
 // (its simplex and fractal terrain noise, layered height colours, bump-mapped lighting with shiny water, and the lit
 // noise clouds of its atmosphere, redrawn here as a cloud shell; the craters, the gas bands and the rim are our own code).
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -476,7 +477,7 @@ function make(kind, f) {
   if (!findThree()) fail(THREE_MISSING);
   const { html, pal, cfg } = page(kind, { seconds, w, h, seed, turns, palette: f.palette, atmosphere: yesno(f.atmosphere, 'atmosphere'), clouds: yesno(f.clouds, 'clouds') });
   fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, html);
-  const scripts = posix(path.relative(process.cwd(), here) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   return [`wrote ${file} (${kind}, ${w}x${h}, ${turns} turn${turns === 1 ? '' : 's'} in ${seconds} s, seed ${seed}, palette ${pal.hexes.join(',')}, atmosphere ${cfg.atmosphere ? 'yes' : 'no'}, clouds ${cfg.clouds ? 'yes' : 'no'})`,
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'planet.mp4'))}" --shape ${w}x${h} --fps 30`,
     'the last frame leads straight back into the first, so the MP4 can repeat with no seam (FILM_GPU=1 renders much faster on a GPU)',

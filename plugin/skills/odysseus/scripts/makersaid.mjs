@@ -9,6 +9,7 @@
 //   - the transcript format is the host's, not a public contract: a file written after it was shown that no longer reads as one
 //     (no sessionId on any line, turns with no uuid, or typed user turns with no turnOrigin) fails closed, and the maker is asked again
 //   - the host has answered it (a later line names it as its parent), so a line appended on its own does not count
+//   - one yes counts for one thing: a message that was the yes to one gate is refused at another
 //   - the maker's chats are private: the claimed words are compared in here and the answer is yes or no, with the time and the last 6
 //     characters of the chat's id. No message, or piece of one, is ever printed, saved or hinted at, whoever runs this
 // What this does not stop: a process running as the same user that writes a forged line into the host's transcript. That is
@@ -16,11 +17,13 @@
 //   node scripts/makersaid.mjs check "<their whole message>" [--since <ms>]   is it there? exit 2 when not
 //   node scripts/makersaid.mjs trust <folder> --maker-said "<words>"   another host transcript folder (a CLAUDE_CONFIG_DIR install)
 // Hosts without these transcripts: the maker runs the command at a terminal, where it asks them to type their yes.
+import './oops.js'; // plain-English errors; a script of an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { UN, about, holds, isNo, isYes, leftOut, plain, refuses, saysUnlimited, sentences, shotKey, takesBack } from './yeswords.mjs'; // what counts as a yes, a no, a choice: rules about words, no reading
 
 const HOME = os.userInfo().homedir; // the account's home, not an environment variable
 export const PINNED = path.join(HOME, '.odysseus'); // F8 records live here whatever ODYSSEUS_BRAIN says
@@ -58,31 +61,61 @@ function* backLines(file) {
 const kids = (d, f) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(f).map(e => path.join(d, e.name)); } catch { return []; } };
 const stamp = l => Date.parse((l.match(/"timestamp":"([^"]+)"/) || [])[1] || '') || 0;
 
+// one chat's turns the maker typed, newest first: { id, at, ms, text, chat, answered (the host has replied to it), picked, shown }. shown is what
+// the assistant had put in front of them since their turn before; it is read only when asked for (withShown), and so are answers picked in a
+// question box. Null when the file no longer reads as a chat. Private: never exported, never printed.
+function chatTurns(f, since, withShown = false) {
+  const sid = path.basename(f, '.jsonl'), answered = new Set(), out = [], boxes = new Map(); let lines = 0, sids = 0, turns = 0, known = 0, users = 0, origin = 0, later = null;
+  try {
+    for (const l of backLines(f)) {
+      const t = stamp(l); if (t && t < since) break;
+      lines++; if (l.includes('"sessionId"')) sids++; const turn = /"type":\s*"(user|assistant)"/.exec(l), box = l.includes('"tool_use_id"'); if (turn) { turns++; if (l.includes('"uuid"')) known++; if (turn[1] === 'user' && !box) { users++; if (l.includes('"turnOrigin"')) origin++; } }
+      const human = l.includes('"turnOrigin":"human"'), pick = withShown && box && turn?.[1] === 'user' && l.includes('"answers"');
+      if (human || pick || (withShown && turn && (l.includes('"text"') || l.includes('AskUserQuestion')))) {
+        let r; try { r = JSON.parse(l); } catch { r = null; }
+        const own = r && !r.isMeta && !r.isSidechain && !r.isCompactSummary && r.sessionId === sid, row = text => ({ id: r.uuid || '', at: r.timestamp, ms: t, text, chat: sid.slice(-6), session: sid, answered: answered.has(r.uuid), shown: '' });
+        if (own && r.type === 'user' && r.turnOrigin === 'human' && typed(r.message && r.message.content)) {
+          const text = typed(r.message && r.message.content);
+          if (text && !/^(this session is being continued from a previous conversation|\[request interrupted)/i.test(text)) { later = row(text); out.push(later); }
+        } else if (own && pick && r.type === 'user' && Array.isArray(r.message?.content) && r.toolUseResult?.answers) {
+          const at = r.message.content.find(b => b?.type === 'tool_result')?.tool_use_id; if (at) { later = { ...row(Object.values(r.toolUseResult.answers).flat().join(', ')), picked: true }; boxes.set(at, later); }
+        } else if (own && withShown && r.type === 'assistant') {
+          const c = r.message?.content, S = [];
+          for (const p of typeof c === 'string' ? [{ type: 'text', text: c }] : Array.isArray(c) ? c : []) {
+            if (p.type === 'text') S.push(p.text);
+            else if (p.type === 'tool_use' && p.name === 'AskUserQuestion') { S.push(JSON.stringify(p.input).replace(/\\[nt]/g, ' ')); if (boxes.has(p.id)) out.push(boxes.get(p.id)); }
+          }
+          if (later && S.length) later.shown = '\n' + S.join('\n') + later.shown;
+        }
+      }
+      const p = (l.match(/^\{"parentUuid":"([^"]+)"/) || [])[1]; if (p) answered.add(p);
+    }
+  } catch { return null; }
+  return lines && (!sids || (turns && !known) || (users && !origin)) ? null : out; // the host changed its format: nothing in it can be read as a yes
+}
+const logs = pick => roots().flatMap(root => kids(root, e => e.isDirectory()).filter(pick).flatMap(dir => kids(dir, e => e.isFile() && e.name.endsWith('.jsonl'))));
 // every message the maker typed after `since`, newest first, each answered by the host; out.unread counts files that no longer read.
-// Private: never exported, never printed. `pick` chooses which chat folders are opened
+// `pick` chooses which chat folders are opened
 function said({ since = 0, pick = () => true } = {}) {
   const out = []; out.unread = 0;
-  for (const root of roots()) for (const dir of kids(root, e => e.isDirectory()).filter(pick)) for (const f of kids(dir, e => e.isFile() && e.name.endsWith('.jsonl'))) {
+  for (const f of logs(pick)) {
     let st; try { st = fs.statSync(f); } catch { continue; } if (st.mtimeMs < since) continue;
-    const sid = path.basename(f, '.jsonl'), answered = new Set(); let lines = 0, sids = 0, turns = 0, known = 0, users = 0, origin = 0;
-    try {
-      for (const l of backLines(f)) {
-        const t = stamp(l); if (t && t < since) break;
-        lines++; if (l.includes('"sessionId"')) sids++; const turn = /"type":\s*"(user|assistant)"/.exec(l); if (turn) { turns++; if (l.includes('"uuid"')) known++; if (turn[1] === 'user' && !l.includes('"tool_use_id"')) { users++; if (l.includes('"turnOrigin"')) origin++; } }
-        if (l.includes('"turnOrigin":"human"')) {
-          let r; try { r = JSON.parse(l); } catch { r = null; }
-          if (r && r.type === 'user' && r.turnOrigin === 'human' && !r.isMeta && !r.isSidechain && r.sessionId === sid && answered.has(r.uuid)) {
-            const text = typed(r.message && r.message.content);
-            if (text && !/^this session is being continued from a previous conversation/i.test(text)) out.push({ at: r.timestamp, ms: t, text, chat: sid.slice(-6) });
-          }
-        }
-        const p = (l.match(/^\{"parentUuid":"([^"]+)"/) || [])[1]; if (p) answered.add(p);
-      }
-    } catch { out.unread++; continue; }
-    if (lines && (!sids || (turns && !known) || (users && !origin))) out.unread++; // the host changed its format: nothing in it can be read as a yes
+    const T = chatTurns(f, since); if (T) out.push(...T.filter(t => t.answered)); else out.unread++;
   }
   return out.sort((a, b) => b.ms - a.ms);
 }
+// the named chats' turns, oldest first, with what was shown before each, or null when none of them can be read. An id, never a path: a log
+// somewhere else is not the maker's chat
+function inChats(ids, since = 0) {
+  const want = new Set(ids.filter(x => /^[\w-]+$/.test(String(x || '')))), L = want.size ? logs(() => true).filter(f => want.has(path.basename(f, '.jsonl'))).map(f => chatTurns(f, since, true)).filter(Boolean) : [];
+  return L.length ? L.flat().sort((a, b) => a.ms - b.ms) : null;
+}
+
+// one yes, one thing: which gate a message was the yes to, by a mark that says nothing about its words
+const USED = path.join(PINNED, 'used-yes.json'), mark = id => crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
+const usedMap = () => { try { return JSON.parse(fs.readFileSync(USED, 'utf8')) || {}; } catch { return {}; } };
+const usedElsewhere = (id, key) => { const k = usedMap()[mark(id)]; return !!k && k !== mark(key); };
+function use(id, key) { const m = usedMap(); if (m[mark(id)]) return; m[mark(id)] = mark(key); try { fs.mkdirSync(PINNED, { recursive: true }); fs.writeFileSync(USED, JSON.stringify(m) + '\n'); } catch { /* a read-only home only loses this memory */ } }
 
 // the host names a chat's folder after the folder it was opened in: this one, or one it sits in, by the path as
 // given or its real one (a Mac's /tmp and /var are links, so is a junction)
@@ -93,12 +126,13 @@ function ownChats(folder) {
 }
 // is the quote a whole message the maker typed after `since`? This folder's own chats are read first, the others only when it is not there.
 // A no never says how close it was: "part of a message" would let anyone fish for the rest
-export function find(quote, { since = 0, folder = process.cwd() } = {}) {
+export function find(quote, { since = 0, folder = process.cwd(), key = '' } = {}) {
   const q = norm(quote);
   if (!words(q)) return { why: 'the quote is empty: quote the maker\'s whole message, as they typed it' };
   if (!roots().length) return { why: 'this assistant keeps no chat record Odysseus can read' };
-  const own = ownChats(folder); let unread = 0;
-  for (const pick of [own, d => !own(d)]) { const all = said({ since, pick }), hit = all.find(r => norm(r.text) === q); if (hit) return { row: { at: hit.at, chat: hit.chat } }; unread += all.unread; }
+  const own = ownChats(folder); let unread = 0, taken = false;
+  for (const pick of [own, d => !own(d)]) { const all = said({ since, pick }), same = all.filter(r => norm(r.text) === q), hit = same.find(r => !key || !usedElsewhere(r.id, key)); if (hit) { if (key) use(hit.id, key); return { row: { at: hit.at, chat: hit.chat } }; } taken ||= same.length > 0; unread += all.unread; }
+  if (taken) return { why: 'that message was already their yes to something else, and one yes counts for one thing. Show them this one and quote their new answer' };
   if (unread) return { why: `can't read the approval record (the host's transcript format changed: ${unread} file(s) written since then no longer read as one). Ask the maker again` };
   return { why: `"${quote}" is not a message the maker typed after this was shown to them (a piece of a longer message, and text from other assistants, tools and summaries, do not count): show it to them and quote their whole answer` };
 }
@@ -113,7 +147,7 @@ function terminalHelp() {
 
 // the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none. chatOnly: the caller
 // always passes a quote and takes no terminal yes (a check passed by hand, a second opinion from a person), so the refusal offers none
-export function needYes(quote, what, { since = 0, folder, chatOnly = false } = {}) {
+export function needYes(quote, what, { since = 0, folder, chatOnly = false, key } = {}) {
   if ((!quote || quote === true) && process.stdin.isTTY) {
     process.stdout.write(`${what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
@@ -121,9 +155,61 @@ export function needYes(quote, what, { since = 0, folder, chatOnly = false } = {
     return { said: t, at: new Date().toISOString(), via: 'terminal' };
   }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
-  const r = find(quote, { since, folder });
+  const r = find(quote, { since, folder, key: key || `${what}|${path.resolve(folder || '.')}` });
   if (!r.row) { console.error(`Refused: ${r.why}.${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
   return { said: String(quote), at: r.row.at, chat: r.row.chat };
+}
+
+// ---------- what the scripts ask about the maker's words. Each judges in here and gives back yes, no or a plain reason, with the time and the
+// chat's id: never a message, and never what a message was about.
+// The answer to one written question about paid work (spend.mjs): { yes, by, id, at, session } | { no } | { why }. chats: the ids of the chats
+// it was asked and answered in; typed: what the maker answered in their own terminal ({ at, yes }). Only a plain yes, typed after they saw
+// the shot, the tool, the price and the free try, counts. The last word wins: a no or a stop typed after the yes ends it.
+export function answer(q, { asks = [], chats = [], typed = [], key = '' } = {}) {
+  const most = +(q.price * q.tries).toFixed(4), names = q.shot + ' ' + q.tool, L = inChats(chats, Date.parse(q.at) || 0);
+  if (!L && !typed.length) return { why: 'this chat has no log to read their answer from', blind: true };
+  let last = null, since = 0;
+  for (const t of [...(L || []), ...typed.map(x => ({ ...x, ms: Date.parse(x.at) || 0, terminal: true }))].filter(t => t.at >= q.at).sort((a, b) => a.ms - b.ms)) {
+    const yes = by => { last = { yes: true, by, id: t.id || '', at: t.at, session: t.session || '' }; since = 0; }, no = () => { last = { no: true, at: t.at, session: t.session || '' }; };
+    if (t.terminal) { t.yes ? yes('their own terminal') : no(); continue; }
+    const isPlain = isYes(t.text, most, q.price, names), gap = leftOut(q, t.shown), A = about(t.text, q, asks); since++;
+    if (last?.yes) { const b = takesBack(t.text, t.shown, q, asks, since === 1); if (b === 'no') { no(); continue; } if (b) { last = { why: 'something they typed after their yes may take it back' }; continue; } }
+    if (gap.length) { if (isYes(t.text) && gap.length < 5 && !last?.yes && !last?.no) last = { why: `the question they saw left out ${gap.join(', ')}` }; continue; }
+    const put = new Set([...t.shown.matchAll(/^\W*(.+?): may I pay for it with (.+?)\?/gm)].map(m => shotKey(m[1] + ' with ' + m[2])));
+    if (A.other && !A.mine) { if (!last?.yes) last = { why: 'their answer is not a plain yes to this one' }; }
+    else if (isPlain && put.size > 1 && !A.mine && !/\b(?:both|all)\b/i.test(t.text)) last = { why: `they saw ${put.size} questions at once, and their answer does not say which one it is for` };
+    else if (isPlain && !t.answered) last = { why: 'the chat has not taken up their last message yet: run this again' };
+    else if (isPlain && key && usedElsewhere(t.id, key)) last = { why: 'that message was already their yes to something else, and one yes counts for one thing' };
+    else if (isPlain) yes('this chat'); else if (isNo(t.text)) no(); else last = { why: 'their answer is not a plain yes' };
+  }
+  if (last?.yes && last.id && key) use(last.id, key);
+  return last || { why: 'they have not answered it in this chat' };
+}
+// Did the maker say these words, as whole sentences of a message of theirs, and has nothing they typed since taken it back (rights.mjs --choose)?
+// { read, said, ended, at }. from: only look for a later no, after that time.
+export function chose(words, { chats = [], from = '', key = '' } = {}) {
+  const L = inChats(chats); if (!L) return { read: false }; const want = plain(words), S = { read: true, said: !!from, ended: false, at: from, used: false };
+  for (const t of L) {
+    if (from && !(t.at > from)) continue; const Z = sentences(t.text); let whole = false, no = refuses(t.text);
+    if (!from) for (let i = 0; i < Z.length && !whole; i++) for (let j = i; j < Z.length && !whole; j++) if (Z.slice(i, j + 1).map(plain).join(' ') === want) { whole = true; no = [...Z.slice(0, i).filter(x => !/chang\w+ my mind/i.test(x)), ...Z.slice(j + 1)].some(refuses); } // the rest of the same message may say no
+    if (whole && !no && t.answered) { if (key && usedElsewhere(t.id, key)) S.used = true; else { S.said = true; S.ended = false; S.at = t.at; S.id = t.id; } } else if (S.said && no) S.ended = true;
+  }
+  if (S.said && !S.ended && key && S.id) use(S.id, key); delete S.id; if (S.said) S.used = false;
+  return S;
+}
+// Has the maker said this tool is unlimited for them? { read, says: true | false (they said it is not) | null, at }. The last word on it counts.
+export function unlimited(name, { chats = [], from = '' } = {}) {
+  const L = inChats(chats, Date.parse(from) || 0), S = { read: !!L, says: null, at: '' };
+  for (const t of L || []) {
+    if (from && !(t.at > from)) continue; const asked = t.shown.split(/(?<=[.!?])\s|\n/).some(x => /\?/.test(x) && holds(x, name) && UN.test(x)), v = /\?/.test(t.text) ? null : saysUnlimited(t.text, name);
+    const says = v !== null ? v : asked ? (isYes(t.text, 0, 0, name + ' unlimited') ? true : isNo(t.text) ? false : null) : null; if (says === false || (says && t.answered)) { S.says = says; S.at = t.at; }
+  }
+  return S;
+}
+// Was this very line put to the maker, and is the last answer after it a plain yes? { at, session } or null
+export function yesToLine(line, { chats = [], easy = '', key = '' } = {}) {
+  const t = (inChats(chats) || []).filter(x => shotKey(x.shown).includes(shotKey(line))).at(-1); if (!t || !t.answered || !isYes(t.text, 0, 0, easy) || (key && usedElsewhere(t.id, key))) return null;
+  if (key) use(t.id, key); return { at: t.at, session: t.session };
 }
 
 const strings = (v, out = []) => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') for (const x of Object.values(v)) strings(x, out); return out; };

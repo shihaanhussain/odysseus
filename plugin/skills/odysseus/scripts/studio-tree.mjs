@@ -3,6 +3,7 @@
 import { boardShots } from './board-script.js';
 import fs from 'node:fs';
 import { lensPlan } from './studio-lens.js';
+import { spoken } from './studio-tree-store.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const departments = JSON.parse(fs.readFileSync(new URL('departments.json',import.meta.url)));
@@ -19,6 +20,85 @@ function drawnLook(look){
 const checker = fileURLToPath(new URL('script.mjs',import.meta.url));
 const lines = s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const clean = s=>typeof s==='string'?s.replace(/<!--[\s\S]*?-->/g,'').trim():'';
+// Marks, template lines and unfilled blanks are never content.
+const seeds=/^(?:One idea per line\.|One shot per block\.|See guides\/|Where things are:|What to do next:|Budget\. One line per paid step|"tries" is how many|Costs are in your unit|(?:- )?none yet$|Every thing in the video you did not make|Kinds: music, )/i;
+export function readable(text){
+ const result=[];let head='';
+ for(let s of clean(text).split(/\r?\n/)){
+  const bold=/^\s*(?:[-*]\s+)?\*\*[^*]+:?\*\*:?\s*$/.test(s);
+  s=s.trim();
+  // A table with only its headings, or its "e.g." row, has not been filled in.
+  if(/^\|\s*e\.g\.\s/i.test(s))continue;
+  if(/^\|[\s:|-]+\|?$/.test(s)&&result.at(-1)?.includes(' · ')){head=result.pop();continue}
+  if(head&&s.startsWith('|')){result.push(head);head=''}
+  if(!s||/_{4,}/.test(s)||bold||/^#\s/.test(s)||/^\|[\s:|-]+\|?$/.test(s)||/^`{3}/.test(s))continue;
+  s=s.replace(/^#{2,}\s*/,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/(^|[\s("'])\*([^*\s][^*]*)\*(?=$|[\s.,;:!?)"'])/g,'$1$2').replaceAll('`','')
+   .replace(/!?\[([^\]]+)\]\([^)\s]+\)/g,'$1').replace(/^>\s?/,'').replace(/^[*+]\s+/,'- ');
+  if(s.startsWith('|'))s=s.split('|').map(x=>x.trim()).filter(x=>x&&x!=='-').join(' · ');
+  if(s&&!seeds.test(s))result.push(s)
+ }
+ return result.join('\n');
+}
+// budget.txt starts with sample prices. Until one of them changes it is nobody's budget.
+const sampleBudget=s=>/^video clips, 5 s, 720p\s*\| 12 \| 140 \| 3\s*$/m.test(s)&&/^start stills\s*\| 12 \| 30\s*\| 2\s*$/m.test(s)&&/^upscale finished film\s*\| 1\s*\| 200 \| 1\s*$/m.test(s);
+const same=(a,b)=>a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()===b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// The idea: his brief, else the one line in ideas.txt when it is more than the title, else what the research says it is.
+function ideaOf(brief,ideas,facts,title=''){
+ const said=readable(field(brief,'The idea in one sentence'));
+ if(said)return {text:said};
+ const list=lines(ideas).filter(x=>!x.startsWith('#')).map(x=>x.replace(/\s*\|.*$/,''));
+ if(list.length===1&&!same(list[0],title))return {text:readable(list[0]),from:'ideas.txt'};
+ const hook=/^The one surprising fact[^:\n]*:[ \t]*(\S.*)$/im.exec(facts)?.[1];
+ return hook&&!/_{3,}/.test(hook)?{text:readable(hook).replace(/^./,c=>c.toUpperCase()),from:'the research'}:{text:''};
+}
+// "none (calm pace)" means no named director, and a note. The note is the direction.
+function directionOf(text){
+ const rest=/^none(?:\s*$|\s*([:(,.-].*)$)/is.exec(text);
+ if(!rest)return text;
+ let note=(rest[1]||'').replace(/^[:(,.\s-]+/,'');
+ if(/^\s*\(/.test(rest[1]||''))note=note.replace(/\)\.?$/,'');
+ return note.replace(/^./,c=>c.toUpperCase());
+}
+const clock=s=>{const m=/^(?:(\d+):)?(\d+(?:\.\d+)?)/.exec(s||'');return m?(+m[1]||0)*60+ +m[2]:undefined};
+// His yes at a stop covers every stage that stop asked about. Without his recorded words there is no tick.
+const stops={light:['purpose','idea','research','plan','rights','script','board','look','camera'],package:['make','edit','sound','finish','screen']};
+function acceptedBy(project,k){
+ if(!project.approved?.[k]||clean(project.redo?.[k])||['sent back','refused'].includes(project.watchdog?.[k]?.verdict))return false;
+ const own=x=>!!project.approved?.[x]&&!project.auto?.[x]&&!!clean(project.makerWords?.[x]);
+ return own(k)||Object.entries(stops).some(([stop,list])=>list.includes(k)&&own(stop));
+}
+// Scenes are named only by the maker's own headings: "## The rise" above a shot, or a Scene column in the shot list.
+function sceneNames(script,board){
+ const names=new Map();let name='',shot=0,seen=false,wide=false;
+ for(const raw of script.split(/\r?\n/)){
+  const s=raw.trim(),h=/^#{2,3}\s*(?:scene\s*\d*\s*[:.-]?\s*)?(.+)$/i.exec(s);
+  if(h){name=readable(h[1]);continue}
+  if(!s||s.startsWith('#'))continue;
+  if(s.startsWith('[')||seen&&/^SEE:/i.test(s)||!shot){shot++;seen=false}
+  if(/\bSEE:/i.test(s))seen=true;
+  if(name&&!names.has(shot))names.set(shot,name)
+ }
+ for(const s of board.split(/\r?\n/)){
+  const cells=s.split('|').map(x=>x.trim());
+  if(/^#$/.test(cells[1]))wide=cells.findIndex(c=>/^scene$/i.test(c));
+  else if(wide>0&&/^\d+$/.test(cells[1])&&cells[wide])names.set(+cells[1],readable(cells[wide]))
+ }
+ return names;
+}
+export function scenesOf(shots,names=new Map()){
+ const groups=[];
+ if(shots.length&&shots.every(s=>names.get(s.n)))for(const s of shots){
+  if(groups.at(-1)?.name!==names.get(s.n))groups.push({name:names.get(s.n),shots:[]});
+  groups.at(-1).shots.push(s.n)
+ }
+ if(groups.length>1&&groups.length<=14)return groups;
+ const size=Math.max(1,shots.length>12?Math.max(5,Math.ceil(shots.length/10)):1),plain=[];
+ for(let i=0;i<shots.length;i+=size){
+  const part=shots.slice(i,i+size).map(s=>s.n);
+  plain.push({name:part.length>1?'Shots '+part[0]+' to '+part.at(-1):'Shot '+part[0],shots:part})
+ }
+ return plain;
+}
 const field = (s,key)=>lines(s.replaceAll('**','')).find(x=>x.toLowerCase().startsWith(key.toLowerCase()+':'))?.slice(key.length+1).trim()||'';
 const sources = {
  purpose:['brief.md'],idea:['brief.md','ideas.txt'],research:['facts.md'],plan:['budget.txt','brief.md'],
@@ -66,7 +146,7 @@ function checks(resolve,hasScript){
    results.Structure=verdict(x.structure);
    if(x.loops)results.Loops=verdict(x.loops.passed)+' · '+x.loops.opened+' opened, '+x.loops.closed+' closed';
   }
-  const answers=resolve('coldread/answers.md');
+  let answers;try{answers=resolve('coldread/answers.md');fs.accessSync(answers)}catch{return results}
   const cold=fileURLToPath(new URL('coldread.mjs',import.meta.url));
   const c=spawnSync(process.execPath,[cold,'check',file,'--answers',answers],{encoding:'utf8',timeout:6000,windowsHide:true});
   if(/^Cold read:/m.test(c.stdout)&&[0,2].includes(c.status))results['Cold read']=verdict(c.status===0);
@@ -78,6 +158,12 @@ export function credit(record) {
  const owner=record?.who==='maker'||(!record?.who&&record?.by==='maker');
  const name=owner?'Owner':(record?.who==='agent'?record.author:record?.by)?.trim?.()||'not recorded';
  return {name,style:owner?'hand':'attribution'};
+}
+// Named as one shot, scene or clip: "shot-02", "film_sh010", "s06", a bare number or frame range, or one of a numbered run ("01-hook", "02-peak").
+function isClip(name,files){
+ const dir=name.slice(0,name.lastIndexOf('/')+1),stem=name.slice(dir.length).replace(/\.[^.]+$/,''),lead=s=>/^(\d{1,3})[ ._-]/.exec(s)?.[1];
+ if(/(?:^|[^a-z])(?:shots?|scenes?|clips?|sh|sc|sb)[ ._-]*\d/i.test(stem)||/^(?:s|takes?|beat|segment)[ ._-]*\d+(?![\d]*e\d)/i.test(stem)||/^(?:0\d*|\d{1,3})[a-z]?(?:-\d+)?$/i.test(stem))return true;
+ return !!lead(stem)&&!/\bfinal\b/i.test(stem.replaceAll('_',' '))&&files.some(f=>f.kind==='video'&&f.name.startsWith(dir)&&![undefined,lead(stem)].includes(lead(f.name.slice(dir.length))));
 }
 export function filmTree(stages,project,files,read,resolve,drafts=[]){
  const script=clean(read('script.txt')),brief=clean(read('brief.md'));
@@ -97,13 +183,15 @@ export function filmTree(stages,project,files,read,resolve,drafts=[]){
   for(const key of ['time','see','hear','camera'])entry[key] ||= clean(x[key]);
  }
  for(const row of lines(clean(read('board/shots.md')))){
-  const [,n,time,,beat,camera,see,hear]=row.split('|').map(s=>s.trim());
+  const [,n,time,length,beat,camera,see,hear]=row.split('|').map(s=>s.trim());
   if(!/^\d+$/.test(n)||see===undefined)continue;
   // A populated storyboard field supersedes the imported note for this shot.
   const entry=shotFor(+n);
   for(const [key,value] of Object.entries({time,beat,camera,see,hear}))if(value)entry[key]=value;
+  if(parseFloat(length)>0){entry.at=clock(time);entry.seconds=parseFloat(length)}
  }
- const scriptShots=boardShots(script);
+ // Narration alone is a script, not a shot list: it never becomes "300 shots planned".
+ const scriptShots=boardShots(script).filter((s,_,all)=>all.some(x=>x.see||x.shot));
  scriptShots.forEach(({see,shot,hear,beat},i)=>{
   const entry=shotFor(i+1);
   // A live SHOT line replaces the whole camera direction, including removed settings.
@@ -116,6 +204,7 @@ export function filmTree(stages,project,files,read,resolve,drafts=[]){
   rank.set(x.n,rank.size);
   if(clean(x.file))placements.set(x.file,x.n);
   const shot=shotFor(x.n);
+  if(x.b>x.a){shot.at=+x.a;shot.seconds=x.b-x.a}
   if(!stages.length || !scriptShots[x.n-1]?.shot){
    const camera=[...new Set((Array.isArray(x.pins)?x.pins:[]).map(p=>clean(p?.Camera)).filter(Boolean))];
    shot.camera=[shot.camera,...camera,clean(x.move)].filter(Boolean).join(' · ');
@@ -123,19 +212,26 @@ export function filmTree(stages,project,files,read,resolve,drafts=[]){
   shot.see ||= clean(x.id);
  }
  const footage=files.filter(f=>['video','image'].includes(f.kind)&&!f.name.startsWith('refs/'));
- const exports=footage.filter(f=>f.kind==='video'&&/^out\/[^/]+$/i.test(f.name)&&!/(?:^|[ /_-])(?:short|cover|thumb|cut|preview|trailer)(?:[ ._-]|$)/i.test(f.name));
- const modified=f=>{try{return fs.statSync(resolve(f.name)).mtimeMs}catch{return 0}};
- const final=exports.sort((a,b)=>modified(b)-modified(a))[0]?.name;
  for(const f of footage){
   // A waiting picture can have a shot number without being a rendered try.
   if(f.name===notes?.waiting && !placements.has(f.name))continue;
   const n=placements.get(f.name)??/(?:^|\/)shot[-_ ]?(\d+)(?:\D|$)/i.exec(f.name)?.[1];
-  if(!n||f.name.startsWith('out/'))continue;
+  if(!n||f.name.startsWith('out/')||f.real)continue;
   const shot=shotFor(+n);
   (shot.tries??=[]).push(f.name);
  }
+ // A film the maker pointed to wins. Then the usual places, where parts, tests and silent pictures are not the film,
+ // and neither is a shot's try or a numbered clip.
+ const tried=new Set([...byNumber.values()].flatMap(s=>s.tries||[]));
+ const linked=footage.filter(f=>f.kind==='video'&&f.name.startsWith('film/')&&f.real);
+ const usual=footage.filter(f=>f.kind==='video'&&!f.real&&!tried.has(f.name)&&!isClip(f.name,footage)&&(/^(?:out|final|finals|exports?|renders?|deliver(?:y|ed|ables?)?)\/[^/]+$/i.test(f.name)||/^[^/]*\bfinal\b[^/]*$/i.test(f.name.replaceAll('_',' ')))&&!/(?:^|[ /_-])(?:short|cover|thumb|cut|preview|trailer|draft|test|picture|silent|template|proof)(?:\d*[ ._-]|$)/i.test(f.name));
+ const exports=linked.length?linked:usual;
+ const modified=f=>{try{return fs.statSync(f.real||resolve(f.name)).mtimeMs}catch{return 0}};
+ const newest=exports.sort((a,b)=>modified(b)-modified(a))[0],final=newest?.name,finalAt=newest?modified(newest):undefined;
  const shots=[...byNumber.values()];
  if(rank.size)shots.sort((a,b)=>(rank.get(a.n)??Infinity)-(rank.get(b.n)??Infinity));
+ const idea=ideaOf(brief,clean(read('ideas.txt')),clean(read('facts.md')),clean(project.title));
+ const words=spoken(typeof read('script.txt')==='string'?read('script.txt'):'');
  const nodes={};
  const sections=imported?['idea','script','board','camera','plan','look','sound'].filter(k=>
   clean(imported[k])||(['board','camera'].includes(k)&&shots.length)||(k==='sound'&&files.some(f=>f.kind==='audio'))):[];
@@ -148,62 +244,55 @@ export function filmTree(stages,project,files,read,resolve,drafts=[]){
   const crew=(departments[k]||[]).map(({role,duty})=>({role,duty,done:work.get(role)}));
   const docs=(sources[k]||[k+'.md']).map(proof=>[proof,clean(read(proof))]).filter(([,s])=>s);
   const picks=[...docs,['departments/'+k+'.md',sheet]].flatMap(([proof,s])=>library(s,proof,k));
-  const full=docs.map(([,s])=>s).join('\n\n');
+  // The brief belongs to every stage, so a stage shows its own line of it and never the whole form.
+  const own=docs.filter(([proof,s])=>proof!=='brief.md'&&!(k==='camera'&&sources.camera.includes(proof))&&!(k==='plan'&&sampleBudget(s))).map(([,s])=>readable(s)).filter(Boolean);
+  const full=(k==='purpose'?['Who','After watching they will','Where','Length and shape'].map(f=>[f,readable(field(brief,f))]).filter(([,v])=>v).map(([f,v])=>f+': '+v):own).join('\n\n');
   const note=crew.map(r=>r.done).filter(Boolean).join('\n');
   const summary={
-   idea:field(brief,'The idea in one sentence')||clean(read('ideas.txt')),purpose:field(brief,'Who'),plan:field(brief,'Budget'),
-   look:field(brief,'Look'),script:lines(script).filter(x=>/^HEAR:/i.test(x)).map(x=>x.slice(5).replace(/\[[^\]]+\]/g,'').trim()).join('\n'),
+   idea:idea.text,purpose:readable(field(brief,'Who')),plan:readable(field(brief,'Budget')),
+   look:readable(field(brief,'Look')),script:words.map(w=>w.text).join('\n'),
    board:shots.map(s=>s.see).filter(Boolean).join('\n'),camera:shots.map(s=>s.camera).filter(Boolean).join('\n'),
-   director:note||field(brief,'Direction'),measure:project.results?.at?.(-1)?.note
+   director:note||directionOf(readable(field(brief,'Direction'))),measure:project.results?.at?.(-1)?.note
   }[k];
-  const text=clean(imported?.[k])||summary||note||(k==='idea'||k==='director'?'':lines(full).filter(x=>!/^#/.test(x)).join('\n'));
+  const text=clean(imported?.[k])||summary||note||(k==='idea'||k==='director'?'':full);
   const back=project.watchdog?.[k]?.verdict==='sent back';
   const auto=!!project.auto?.[k];
-  const versions=drafts.filter(d=>({screenplay:"board",direction:"director"}[d.key]||d.key)===k).map(d=>({name:d.name,text:clean(read(d.name))}));
+  const versions=drafts.filter(d=>({screenplay:"board",direction:"director"}[d.key]||d.key)===k).map(d=>({name:d.name,text:readable(read(d.name))}));
   const agent=({idea:'ideas',script:'writer',board:'board artist',director:'Odysseus, director',camera:'cinematographer',plan:'planner',look:'art director',sound:'sound designer'})[k]||crew[0]?.role;
-  nodes[k]={agent,handedIn:!!project.handedIn?.[k],redoBy:clean(project.redo?.[k])?{who:'maker'}:{who:'agent',author:'Watchdog'},versions,crew,picks,text,full:clean(imported?.[k])||full||text,auto,words:auto?'':clean(project.makerWords?.[k]),redo:clean(project.redo?.[k])||(back?clean(project.watchdog[k].notes):'')};
-  if(k==='script')nodes[k].checks=checks(resolve,lines(script).some(x=>!x.startsWith('#')));
+  nodes[k]={agent,accepted:acceptedBy(project,k),handedIn:!!project.handedIn?.[k],redoBy:clean(project.redo?.[k])?{who:'maker'}:{who:'agent',author:'Watchdog'},versions,crew,picks,text,full:clean(imported?.[k])||(k==='script'?script:full)||text,auto,words:auto?'':clean(project.makerWords?.[k]),redo:clean(project.redo?.[k])||(back?clean(project.watchdog[k].notes):'')};
+  // A finished film shows what was made. Its old checks would read as faults, and cost seconds to run.
+  if(k==='script')nodes[k].checks=final?{}:checks(resolve,lines(script).some(x=>!x.startsWith('#')));
  }
  const listed=name=>footage.find(f=>f.name===name)?.name;
  const opening=shots.find(s=>s.n===notes?.openingShot);
  if(opening)opening.preview=listed(notes.waiting);
  for(const shot of shots)Object.assign(shot,lensPlan(shot));
  const drawn=drawnLook(clean(project.picks?.look)||clean(project.picks?.style)||clean(project.look)||field(brief,'Look')||clean(imported?.look));
- return {drawn,nodes,shots,final,choiceWho:clean(imported?.choiceWho),sections,title:clean(imported?.title),waiting:listed(notes?.waiting),
+ return {drawn,nodes,shots,clips:footage.filter(f=>f.kind==='video'&&!f.real&&isClip(f.name,footage)).map(f=>f.name),final,finalAt,words,scenes:scenesOf(shots,sceneNames(script,clean(read('board/shots.md')))),
+  ideaFrom:imported?undefined:idea.from,shape:clean(project.shape),results:Array.isArray(project.results)?project.results.length:0,choiceWho:clean(imported?.choiceWho),sections,title:clean(imported?.title),waiting:listed(notes?.waiting),
   choice:listed(imported?.choice),choiceLabel:clean(imported?.choiceLabel),choiceWords:clean(imported?.choiceWords)};
 }
 
-// Use measured border boxes. Curves turn only in the empty bands between ranks.
-// The middle item can stay on the trunk even with unequal branches.
-export function layoutTree(rows) {
- let bottom=0,radius=0,previous=[],trunk;
- const latest=rows.map(r=>r.items.some(b=>b.yes)).lastIndexOf(true);
- const edges=[],boxes=[];
- for(const [index,{items,center,gap=42,rise=90,collect=false}] of rows.entries()){
-  const chosen=items[center]?.yes?items[center]:items.find(b=>b.yes)||items[center??Math.floor(items.length/2)];
-  const width=items.reduce((w,b)=>w+b.w+gap,-gap);
-  let left=center==null?-width/2:-items.slice(0,center).reduce((w,b)=>w+b.w+gap,0)-items[center].w/2;
-  const top=bottom+(previous.length?rise:0),joint=previous.length?bottom+rise*.44:0;
-  const row=items.map(item=>{
-   const x=left+item.w/2,y=top+(item.drop||0);
-   left+=item.w+gap;
-   radius=Math.max(radius,Math.abs(x)+item.w/2);
-   const box={...item,x,y};boxes.push(box);
-   if(previous.length)edges.push({x:0,y:joint,u:x,v:top-10,end:y-10,heavy:item.yes||index<=latest&&item===chosen,tip:true});
-   return box;
-  });
-  if(!previous.length&&center!=null){
-   const root=row[center];
-   for(const p of row)if(p!==root&&p.y>42){
-    edges.push({x:Math.sign(p.x)*(root.w/2+8),y:30,u:p.x,v:p.y-10,heavy:p.yes,tip:true});
-   }
+// What a change to these words reaches. The page shows it before he saves; nothing is remade by it.
+// Self-contained, because the page runs this same function.
+export function touches({tree,files=[],lanes={}},on){
+ const [kind,value]=String(on).split(':'),items=[],steps=new Set(),shots=[];
+ const made=s=>!!(s?.tries?.length||s?.preview||tree.stills?.[s?.n]),named=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list.at(-1);
+ const film=()=>{if(tree.final){items.push('the finished film');steps.add('film')}};
+ if(kind==='line'||kind==='shot'){
+  const n=kind==='shot'?+value:tree.words.find(w=>w.line===+value)?.shot,shot=tree.shots.find(s=>s.n===n);
+  if(kind==='line'&&lanes.Voice?.length){items.push('the voice take');steps.add('edit')}
+  if(shot){shots.push(n);items.push('shot '+n);steps.add('shots')}
+  if(kind==='line'&&files.some(f=>f.kind==='captions')){items.push('the captions');steps.add('edit')}
+  if(kind==='line'&&tree.recipe?.length){items.push('the build steps '+named(tree.recipe));steps.add('edit')}
+ }else{
+  if(kind==='idea'&&tree.words.length){items.push('the script');steps.add('script')}
+  if(tree.shots.length){
+   const done=tree.shots.filter(made);
+   items.push(done.length?'all '+done.length+' shots made so far':'the plan for '+tree.shots.length+' shots');steps.add('shots');
+   shots.push(...done.map(s=>s.n))
   }
-  for(const p of previous)if(collect||p.x===0||previous.length===1||index<=latest&&p===trunk){
-   edges.push({x:p.x,start:p.y+p.h,y:bottom+6,u:0,v:joint,heavy:index<=latest&&p===trunk});
-  }
-  bottom=Math.max(...row.map(p=>p.y+p.h));
-  trunk=row[items.indexOf(chosen)];
-  previous=row;
  }
- return {boxes,edges,radius,height:bottom};
+ film();
+ return {items,steps:[...steps],shots,say:items.length?named(items):'nothing made yet'}
 }

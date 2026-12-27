@@ -16,6 +16,7 @@
 //       (smooth slow motion, a low-frame-rate source). Writes <out>.planned.txt, the window the ghost check then accepts.
 //       [--engine auto|rife|ffmpeg] [--model rife-v4.6|rife-anime|<folder>]: RIFE (rife-ncnn-vulkan) when it is installed, else
 //       ffmpeg's minterpolate. Built from: nihui/rife-ncnn-vulkan and hzwer/ECCV2022-RIFE, hzwer/Practical-RIFE (MIT).
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

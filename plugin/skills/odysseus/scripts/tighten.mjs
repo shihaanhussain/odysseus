@@ -8,7 +8,7 @@
 //       gap: a silence over --gap seconds inside the speech, kept when the next word is a number (the pause before a number) or the
 //            script marks a beat there ([beat] or (beat) after the word)
 //       each cut keeps 0.15 s of air after the last kept word on a vertical film, 0.30 s on a wide one, and 0.05 s before the next word,
-//       so no first word is ever clipped. Prints the cut list and writes film.mp4.tighten.json.
+//       so no first word is ever clipped. Prints the cut list and writes film.mp4.tighten.json (its drops name every word that goes).
 //       --check: exit 2 when anything is left to cut in talking footage (a project whose pipeline is talk, footage or film, or no
 //       project given). Another kind of film is listed but "not judged".
 //   Word times: --words (whisperX JSON or a list of {word, start, end}), else film.mp4.words.json when newer than the film, else
@@ -42,7 +42,7 @@ if (o.project && o.project !== true) {
 }
 
 // 3. the words heard, with times
-const norm = s => String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(Boolean);
+const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\p{M}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
 let W = [], source = '';
 // whisperX aligns each word to the sound (whisper.cpp's own word times swallow the pauses), so it is used first when the Python in
 // ODYSSEUS_PY has it and its models are already on this machine; it runs offline and never downloads
@@ -86,11 +86,11 @@ if (wordsFile) {
   for (const s of J.transcription || []) {
     const raw = String(s.text || '').trim(), from = (s.offsets ? s.offsets.from : 0) / 1000, to = (s.offsets ? s.offsets.to : 0) / 1000;
     if (/^\[.*\]$/.test(raw)) continue; // [BLANK_AUDIO], [Music]
-    if (!/\w/.test(raw)) { if (W.length && /[.?!]/.test(raw)) W[W.length - 1].raw += raw; continue; } // a full stop on its own ends the last word's sentence
+    if (!/[\p{L}\p{N}]/u.test(raw)) { if (W.length && /[.?!]/.test(raw)) W[W.length - 1].raw += raw; continue; } // a full stop on its own ends the last word's sentence
     W.push({ raw, start: from, end: Math.max(from, to) });
   }
 }
-W = W.filter(x => /\w/.test(x.raw)).sort((a, b) => a.start - b.start).map(x => ({ ...x, w: norm(x.raw).join(' ') }));
+W = W.filter(x => /[\p{L}\p{N}]/u.test(x.raw)).sort((a, b) => a.start - b.start).map(x => ({ ...x, w: norm(x.raw).join(' ') }));
 if (!W.length) { console.error('No words heard in ' + film + ': nothing to tighten (is it the right file?)'); process.exit(1); }
 
 // 4. the script: its sentences (a line said twice on purpose is kept), its doubled words, and where it marks a beat
@@ -98,7 +98,7 @@ const st = fs.readFileSync(script, 'utf8'), heardLines = st.split(/\r?\n/).map(l
 const spoken = (heardLines.length ? heardLines : st.split(/\r?\n/).filter(l => !/^\s*(\[|#|SEE:)/i.test(l))).join(' ');
 const scriptSentences = spoken.replace(/\[(?:beat|pause)\]|\((?:beat|pause)\)/gi, '.').split(/[.?!]+/).map(s => norm(s).join(' ')).filter(Boolean);
 const scriptWords = norm(spoken.replace(/\[(?:beat|pause)\]|\((?:beat|pause)\)/gi, ' '));
-const beatWords = new Set([...spoken.matchAll(/([\w'’-]+)[\s.,!?;:]*(?:\[(?:beat|pause)\]|\((?:beat|pause)\))/gi)].map(m => norm(m[1]).join(' ')));
+const beatWords = new Set([...spoken.matchAll(/([\p{L}\p{N}\p{M}'’-]+)[\s.,!?;:]*(?:\[(?:beat|pause)\]|\((?:beat|pause)\))/giu)].map(m => norm(m[1]).join(' ')));
 const scriptDoubles = new Set(scriptWords.filter((x, i) => x === scriptWords[i + 1]));
 const scriptFillers = new Set(scriptWords.filter(x => /^(um+|uh+|er+m?|ah+|hmm+|mm+)$/.test(x)));
 const NUM = /^(\d[\d,.]*%?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion|half|dozen|first|second|third)$/;
@@ -145,7 +145,7 @@ if (!kept.length) add(Math.max(0, W[0].start - PRE), W[W.length - 1].end, [...wh
 const count = k => cuts.flatMap(c => c.why.split('; ')).filter(r => r.startsWith(k)).length, total = cuts.reduce((s, c) => s + c.seconds, 0);
 for (const c of cuts) console.log(`CUT ${fmt(c.from)} to ${fmt(c.to)} (${c.seconds.toFixed(2)} s): ${c.why}`);
 const out = o.out && o.out !== true ? String(o.out) : film + '.tighten.json';
-fs.writeFileSync(out, JSON.stringify({ film: path.resolve(film), shape, air: AIR, talking, why, source, words: W.length, cuts, keptPauses: kept_, ran: new Date().toISOString() }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ film: path.resolve(film), shape, air: AIR, talking, why, source, words: W.length, cuts, gap: GAP, drops: [...why_].map(([i, r]) => ({ word: W[i].raw, start: W[i].start, end: W[i].end, why: r })), keptPauses: kept_, ran: new Date().toISOString() }, null, 1));
 const summary = `${count('retake')} retake${count('retake') === 1 ? '' : 's'}, ${count('filler') + count('restart')} filler${count('filler') + count('restart') === 1 ? '' : 's'} or restart${count('filler') + count('restart') === 1 ? '' : 's'}, ${count('gap')} gap${count('gap') === 1 ? '' : 's'} over ${GAP} s`;
 const keptNote = kept_.numbers + kept_.beats ? ` Kept: ${kept_.numbers} pause${kept_.numbers === 1 ? '' : 's'} before a number, ${kept_.beats} beat${kept_.beats === 1 ? '' : 's'} the script marks.` : '';
 if (o.check && talking && cuts.length) console.log(`REFUSED ${cuts.length} thing${cuts.length > 1 ? 's' : ''} left to cut in talking footage (${summary}): make the cuts above, ${AIR.toFixed(2)} s of air each (${shape}), or mark a meant pause in the script with [beat] after its word.`);

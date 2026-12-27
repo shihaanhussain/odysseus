@@ -19,7 +19,7 @@ The first lists the methods. The second prints the beats with their times and ho
 ## Before you write: five answers
 
 1. **The promise.** What will the viewer get? One sentence. The title and thumbnail make this promise; the script must keep it.
-2. **The viewer.** Who exactly, and what do they already know?
+2. **The viewer.** Who exactly, and what do they already know? List the words and ideas they walk in with. Everything else gets explained before a line leans on it.
 3. **The feeling.** One word: wonder, fear, laughter, anger, calm, hope.
 4. **The surprise.** The one fact or turn they will not expect. Without one, find one before writing.
 5. **The length.** From the platform (see `guides/lifecycle.md`). Then words: about 2.5 spoken words per second, so 60 seconds is about 150 words. Fast shorts reach 3 per second; calm documentaries 2.
@@ -276,6 +276,17 @@ Read your beats with "and then" between them. If that sounds right, the story is
 - **Mark them in the script.** Put `[PLANT: rope]` on the line that sets it up and `[PAYOFF: rope]` on the line where it matters. The marks are not spoken. `script.mjs --check` flags a plant that never pays off and a payoff that was never planted.
 
 Most scripts need two or three: one for the hook's question, one for the headfake, one for the ending.
+
+### Explain it before you use it
+
+A viewer who meets an idea nobody explained is lost, often with no hard word in sight. So each beat does two jobs: it uses only what the viewer knows by now, and it adds something the next beat can use.
+
+- **Known or explained.** Before writing, split the words and ideas in two: what this viewer brings (answer 2 above) and what the video must explain. Too many of the second kind makes a slow opening: cut the idea, or pick a viewer who has it.
+- **Name and meaning together.** Land the idea and its word in the same line: "the ship bends like a ruler, and that bending is called hogging".
+- **Mark it.** Put `[TERM: hogging]` on the line that explains it. The mark is not spoken. `script.mjs --check --story` refuses a script that says the word on an earlier line. A teasing hook may still use it: then say it in plain words there and name it later.
+- **An idea without a word** cannot be checked by a script. The cold read asks its stranger for those.
+
+Idea from Matt Pocock's writing-beats skill (MIT), written fresh.
 
 ### Story logic marks
 
@@ -573,6 +584,15 @@ For a rewrite, judge the new draft against the old one blind: `taste.mjs brief s
 Readers favour one side of a pair whatever is in it. `--both yes` writes a second brief with the two scripts swapped, for a second fresh critic, and a quality counts as won only when the new draft wins it both ways round. Use it when the choice matters: the pilot, a paid ad, a script that was close the first time.
 
 Is the critic any good? After it has scored a script, the maker scores the same six themselves: `taste.mjs mine script.txt HOOK=4 SPECIFIC=3 SURPRISE=2 VOICE=4 EARNED=3 TIGHT=3`. From 12 scores on it says how often the critic agrees, which way it leans with a 95 % range, and how much it passed that the maker failed: TRUSTED, GENEROUS, HARSH or NOT TRUSTED (`taste.mjs agree` repeats it). A proven generous lean is taken off the average in the check (`ODYSSEUS_TASTE_LEAN=off` turns that off); a harsh critic is said, the gate is never loosened.
+
+### Check that it stays interesting
+
+`node scripts/interest.mjs words <project>` reads the script as time. For each stretch it says what is new in the words (a fact, a number, a name, a question), how long the viewer waits for it, and whether the tension rises. It names each dull stretch by its times, says why, and gives one thing to change. It never gives a score, and it only warns: taste is the maker's. The script stage runs it by itself. Two marks go in `script.txt`; neither is ever spoken:
+
+- `[TELL: the gull steals the ring]` on the line a viewer would tell a friend about. Ask the maker which moment it is, or let the writer name it. One for each film. The edit looks for it again in the cut.
+- `[HOLD: let the empty chair sink in]` on a shot held on purpose, with the reason. It excuses that shot only; in a script of spoken words with no SEE lines, the line it follows and the pause after it. A hold with no reason does not count.
+
+It cannot know if a line is funny, moving or true, and it can miss a repeat told in wholly different words. The cold read and the blind critic judge those.
 
 ### Check it against a writer
 

@@ -3,7 +3,7 @@
 import { footer, site } from '../content/home';
 import { siteMap } from '../../../tools/seo.mjs';
 const map = siteMap(site.github);
-const cols: [string, [string, string][]][] = [['Odysseus', map.make.map(([l, h]) => [l, h === 'gallery/#films' ? '#films' : h])], ['Style lists', map.lists], ['Guides', map.guides]];
+const cols: [string, [string, string][]][] = [['Odysseus Studio', map.make.map(([l, h]) => [l, h === 'gallery/#films' ? '#films' : h])], ['Style lists', map.lists], ['Guides', map.guides]];
 ---
 <footer class="foot">
   <div class="map">

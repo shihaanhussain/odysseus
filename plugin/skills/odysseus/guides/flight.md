@@ -33,6 +33,12 @@ There is no motion pulsed on syllables. The world moves all the time, and the ac
 
 The camera never parks. A fast eased move of 0.3 to 0.6 s brings in each picture, then it drifts slowly with 1 to 3 degrees of roll. Transitions are moves: a moving dissolve of 6 to 10 frames with both shots moving the same way, a pull-back from a macro detail, a tilt up to the face, following the object, an orbit, a foreground wipe, pushing through a door or into an object, a look-through (mirror or porthole), a speed whip, or an X-ray dive into the mechanism. Alternate scale (macro, wide, face) and never put two medium shots in a row. Heads are small, about 7 % of the frame width; save close-ups for reactions.
 
+**How fast is too fast** (the kit's frame study of its reference moves, at 720 px wide): a move takes about 23 frames at 30 fps, some 10 to speed up and 10 to slow down, and peaks near 14 px a frame. The kit's own film that looked cheap reached 115 px a frame after 3 frames. So ease both ends, and when a move has to cross more than half the frame's width or change the size by more than 40 %, cut instead. Only a blurred whip goes faster (45 to 93 px a frame). `flight.mjs` cannot measure moves this fast; read them off the camera path.
+
+**Eyes and faces.** Blink every 0.5 to 2.3 s over 4 frames (half, shut, shut, half) and on every change of expression, which comes 0 to 3 frames before its word.
+
+**Ink lines** stay about 3 px at 1080 px wide whether near or far, are found from depth and surface direction, and are drawn before the depth blur. Lines painted in a texture are a little thinner (0.7 to 0.9 of that) at half the contrast.
+
 ## Faults the kit paid for once
 
 Each of these reached a finished render in the kit's own films before it was caught. Check them on the storyboard and the preview, not after the full render.

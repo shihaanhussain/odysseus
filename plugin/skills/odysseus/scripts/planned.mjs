@@ -11,6 +11,7 @@
 //             covering every number: what a generator such as mkplanned.mjs writes.
 //   node scripts/planned.mjs check <list>   prints every window and its reason, or what is missing (exit 1)
 //   node scripts/planned.mjs test
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -82,6 +83,9 @@ export function readPlanned(spec) {
     return needWhy({ ...s, why: m[2] }, '--planned');
   });
 }
+
+// the two marks the interest check reads, taken out of whatever a voice, a caption or a blind reader gets, with a reason or without one
+export const unmarked = t => String(t).replace(/[ \t]*\[\s*(?:TELL|HOLD)\b[^\]]*\]/gi, '');
 
 // the entry that covers a flag from a to b (seconds), within tol; or null
 export const plannedFor = (list, a, b = a, tol = 0.15) => list.find(p => p.to >= a - tol && p.from <= b + tol) || null;

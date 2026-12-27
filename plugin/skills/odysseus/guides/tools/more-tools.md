@@ -25,8 +25,8 @@ The setup, memory sizes and prompts for local models are in `guides/local-ai.md`
 | openai/shap-e | MIT | Rough 3D shapes from words; old, so the asset loop is usually better |
 | facebookresearch/map-anything | Apache-2.0 | A real place rebuilt in 3D from photos, at true size |
 | kohya-ss/musubi-tuner | none | Teaching an open video model a character or style |
-| microsoft/TRELLIS | MIT | A 3D model from a picture |
-| microsoft/TRELLIS.2 | MIT | The newer version of the same |
+| microsoft/TRELLIS | MIT, but it installs nvdiffrast (research and evaluation only) | A 3D model from a picture. Linux and a 16 GB NVIDIA card. Read nvdiffrast's licence before using it in work that earns |
+| microsoft/TRELLIS.2 | MIT, with the same nvdiffrast limit | The newer version of the same. Linux and a 24 GB card |
 | VAST-AI-Research/TripoSR | MIT | A very fast rough 3D model from one picture |
 | facebookresearch/sam-3d-objects | Other | One object in a photo turned into 3D |
 | VAST-AI-Research/SkinTokens | MIT | Automatic rigging research |
@@ -72,7 +72,9 @@ Most need paid keys for the models behind them. State the price first (`spend.mj
 | wrong-nebula/hullyeah | Other | Lighter meshes, levels of detail and collision shapes; for one simple collision shape the built-in way is `glb.mjs collide` |
 | TiElixir/blender-anything | MIT | A place filmed on a phone rebuilt in Blender at real size |
 | Prithvi-Web/cinematic-city-blender | MIT | A city flight built in code; read it for how it stays detailed |
-| maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns |
+| maria-korosteleva/GarmentCode | MIT | Clothes made from real sewing patterns. The author's older Garment-Pattern-Generator (needs Maya) and Garment-Pattern-Estimation (guesses a pattern from a 3D garment) are research code: read, not run. Drape the clothes with Blender's cloth: GarmentCode's own simulator (NvidiaWarp-GarmentCode) is licensed for research and evaluation only, and Body-Shape-Estimation needs a body model that is non-commercial too, so neither may be used in work that earns |
+| jpcy/xatlas | MIT | Unwrapping models inside your own C++ or Python program; in Blender its own Smart UV Project does the job |
+| zeux/meshoptimizer (gltfpack) | MIT | Smaller GLB files for a web page or a phone game: `glb.mjs pack` runs it and checks the copy (`guides/game.md`) |
 | DLR-RM/BlenderProc | GPL-3.0 | Many photoreal pictures made by script, mostly for training models |
 
 ## Drawn, stick figure and code-made films
@@ -185,7 +187,7 @@ For a film about how something moves, or a real product shown exactly. The physi
 | Project | Licence | Use it when |
 |---|---|---|
 | earthtojake/text-to-cad | MIT | An exact product or part from a description |
-| gAmUssA/cadquery-skills | MIT | The same, written as CadQuery code |
+| gAmUssA/cadquery-skills | MIT | The same, written as CadQuery code (`guides/tools/exact-parts.md`) |
 | google-deepmind/mujoco | Apache-2.0 | Accurate joints and contact, such as a walking robot |
 | google-deepmind/mujoco_menagerie | Other | Ready robot models; each has its own licence |
 | Genesis-Embodied-AI/genesis-world | Apache-2.0 | Robots, liquids and soft things simulated together |

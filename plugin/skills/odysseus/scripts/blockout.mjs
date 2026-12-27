@@ -7,6 +7,9 @@
 //   node scripts/blockout.mjs shot01.blockout.json [--out <folder>] [--dry]
 //        writes <out>/blockout.py and blockout.plan.json, renders, and writes camera-move.mp4, first-frame.png, last-frame.png
 //        --dry writes the script and the plan only (no Blender); BLENDER=<path> picks the Blender to run
+//        with no Blender on the PC (or --draw) this script draws the rough itself: plain boxes on a checked floor, the same camera path
+//        It also writes camera-path.json (the camera on every frame) and camera-rig.py, which puts that same path on the camera of the
+//        finished scene and reads a finished scene's camera back (follow.mjs compares it, and the finished clip, with this plan)
 //   node scripts/blockout.mjs check shot01.blockout.json [--json]      finds camera-path faults on the plan alone (no Blender), before any
 //        render or prompt: the camera inside a box, a stand-in (a 0.25 m cylinder) or outside the room; the target or a stand-in's
 //        head or feet leaving the frame (the target also within 5 % of an edge); an orbit centred more than 0.3 m off its stand-in;
@@ -24,6 +27,8 @@
 //     "pillar": { "at": "end", "gap": 0.4 },           a foreground pillar that fills the frame at the end (or "start") for a pillar wipe
 //     "camera": { "path": "orbit", "lens": 35, "from": -35, "to": 28, "radius": 4.2, "height": 1.45, "ease": "in" } }
 //   ease: inout (default), in, out or linear. With a pillar the default is "in" for one at the end and "out" for one at the start,
+//   A drone: "camera": { "path": "drone", "from": { "angle": -40, "distance": 18, "height": 3 }, "to": { "angle": 20, "distance": 30, "height": 14 } }.
+//   Leave "room" out for a shot outdoors: it stands on open ground. "why": one line on why the camera moves (a project's rough needs it).
 //   so the camera passes the pillar at full speed and the wipe takes a few frames instead of a second of plain wood.
 // Built from (ideas only, in our own words, no code taken): alchaincyf/seedance-skill (MIT): check the blockout camera path for
 //   geometry faults before writing the prompt; HaD0Yun/CozyClay (AGPL-3.0): browser previs with several cuts, the idea only.
@@ -33,6 +38,7 @@ import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { createHash } from 'crypto';
 
 const PATHS = {
   orbit: 'circles the target at one distance (from/to are angles; 0 is straight in front). The storybook move; reveals depth and sells the room as 3D.',
@@ -41,6 +47,7 @@ const PATHS = {
   truck: 'slides sideways past the scene, looking straight ahead (from/to are x offsets). Good with foreground objects passing.',
   pan: 'stands still and turns (from/to are angles the view swings through). A look around a room.',
   crane: 'rises or falls at one distance (from/to are heights). An opening or a closing.',
+  drone: 'flies round, out and up at once (from/to are { angle, distance, height }). A reveal, a fly-over, a pull-away; outdoors leave the room out.',
   static: 'does not move. For a held shot where only the character acts.'
 };
 const DEF = { size: [1280, 720], fps: 24, seconds: 8, camera: { path: 'orbit', lens: 35, ease: 'inout' } };
@@ -51,6 +58,7 @@ const CAM_DEF = {
   truck: { from: -1.5, to: 1.5, distance: 4, height: 1.45 },
   pan: { from: -30, to: 30, distance: 4, height: 1.45 },
   crane: { from: 0.6, to: 2.6, distance: 4.5, angle: 0 },
+  drone: { from: { angle: -40, distance: 18, height: 3 }, to: { angle: 20, distance: 30, height: 14 } },
   static: { distance: 4, angle: 0, height: 1.45 }
 };
 
@@ -88,6 +96,7 @@ export function resolve(spec) {
   if (s.fps < 24) bad.push(`fps ${s.fps}: reference videos need 24 fps or more`);
   if (s.seconds < 2 || s.seconds > 30) bad.push(`seconds ${s.seconds}: reference videos must be 2 to 30 s`);
   if (!Array.isArray(s.size) || s.size.length !== 2 || s.size.some(n => !(n >= 16))) bad.push('size must be [width, height] in pixels');
+  if (p === 'drone') for (const k of ['from', 'to']) { const v = s.camera[k] = { ...CAM_DEF.drone[k], ...(typeof s.camera[k] === 'object' ? s.camera[k] : { angle: NaN }) }; if (![v.angle, v.distance, v.height].every(Number.isFinite) || v.distance <= 0) bad.push(`camera.${k} of a drone needs { "angle", "distance", "height" } as numbers`) }
   s.standins = s.standins || []; s.boxes = s.boxes || [];
   for (const b of s.boxes) if (!Array.isArray(b.at) || b.at.length !== 3 || !Array.isArray(b.size) || b.size.length !== 3) bad.push(`box "${b.name || '?'}" needs at [x, y, z] and size [w, d, h]`);
   for (const b of [...s.boxes, ...s.standins]) if (b.colour && !hex(b.colour)) bad.push(`"${b.name || '?'}" colour ${b.colour} is not #rrggbb`);
@@ -107,6 +116,7 @@ export function cameraPath(s) {
     else if (c.path === 'push-in' || c.path === 'pull-out') { const a = rad(c.angle - 90), d = lerp(c.from, c.to); pos = [T[0] + d * Math.cos(a), T[1] + d * Math.sin(a), c.height] }
     else if (c.path === 'truck') { const x = lerp(c.from, c.to); pos = [T[0] + x, T[1] - c.distance, c.height]; look = [T[0] + x, T[1], T[2]] }
     else if (c.path === 'pan') { pos = [T[0], T[1] - c.distance, c.height]; const a = rad(lerp(c.from, c.to)); look = [pos[0] + Math.sin(a) * c.distance, pos[1] + Math.cos(a) * c.distance, T[2]] }
+    else if (c.path === 'drone') { const g = k => lerp(c.from[k], c.to[k]), a = rad(g('angle') - 90); pos = [T[0] + g('distance') * Math.cos(a), T[1] + g('distance') * Math.sin(a), g('height')] }
     else if (c.path === 'crane') { const a = rad(c.angle - 90); pos = [T[0] + c.distance * Math.cos(a), T[1] + c.distance * Math.sin(a), lerp(c.from, c.to)] }
     else { const a = rad(c.angle - 90); pos = [T[0] + c.distance * Math.cos(a), T[1] + c.distance * Math.sin(a), c.height] }
     out.push({ pos: r3(pos), look: r3(look) });
@@ -126,7 +136,7 @@ export function pillarFor(s, cams) {
 
 // floor, walls and a window gap with a bright pane, from the room card
 export function roomBoxes(R) {
-  if (!R) return [];
+  if (!R) return [{ name: 'floor', at: [0, 0, -0.05], size: [600, 600, 0.1], colour: '#6b6f5a' }]; // outdoors: open ground, so the move can be seen
   const w = R.w || 8, d = R.d || 8, h = R.h || 3, t = 0.2, wall = '#8c806b', out = [{ name: 'floor', at: [0, 0, -0.05], size: [w, d, 0.1], colour: '#594733' }];
   const W = R.window, walls = R.walls || ['back', 'left'];
   for (const side of walls) {
@@ -206,9 +216,10 @@ export function project(cam, p, lens, w, h) {
 
 export function check(spec) {
   const P = plan(spec), c = P.camera, n = P.frames, T = P.target, room = spec && spec.room ? { w: spec.room.w || 8, d: spec.room.d || 8, h: spec.room.h || 3 } : null;
-  const param = { orbit: 'radius', 'push-in': 'to distance', 'pull-out': 'from distance', truck: 'distance', pan: 'distance', crane: 'distance', static: 'distance' }[c.path];
+  const param = { orbit: 'radius', 'push-in': 'to distance', 'pull-out': 'from distance', truck: 'distance', pan: 'distance', crane: 'distance', drone: 'distance', static: 'distance' }[c.path];
   const backOff = dl => c.path === 'orbit' ? `make the radius ${(c.radius + dl).toFixed(1)} m or more` : c.path === 'push-in' ? `end the push-in at ${(c.to + dl).toFixed(1)} m or more` : c.path === 'pull-out' ? `start the pull-out at ${(c.from + dl).toFixed(1)} m or more` : `move the camera ${dl.toFixed(2)} m further back (a larger ${param})`;
   const solid = P.boxes.filter(b => b.name !== 'pillar' && b.name !== 'window_light');
+  const held = solid.filter(b => b.name !== 'floor' && inBox(T, b)), own = b => !/^wall_/.test(b.name) && held.some(h => h.at.every((v, i) => Math.abs(v - b.at[i]) <= (h.size[i] + b.size[i]) / 2)); // parts joined to the thing the camera looks at (a jet's own wing)
   const subj = P.standins.slice().sort((p, q) => axisDist(T, p) - axisDist(T, q))[0] || null;
   const chest = s => `"target": [${r3([s.at[0], s.at[1] - 0.15, s.height * 0.62]).join(', ')}]`;
   const hits = new Map(), hit = (f, key, kind, what, fix, score = 0) => {
@@ -256,7 +267,7 @@ export function check(spec) {
       });
     }
     // something between the camera and the target (the planned pillar is meant to)
-    for (const b of solid) if (b.name !== 'floor' && !inBox(T, b) && segBox(p, T, b)) occl.set(b.name, [...(occl.get(b.name) || []), f]);
+    for (const b of solid) if (b.name !== 'floor' && !inBox(T, b) && !own(b) && segBox(p, T, b)) occl.set(b.name, [...(occl.get(b.name) || []), f]);
     for (const s of P.standins) if (!inCyl(T, s) && segCyl(p, T, s)) occl.set(s.name, [...(occl.get(s.name) || []), f]);
   }
   if (c.path === 'orbit' && subj && axisDist(T, subj) > NEAR) {
@@ -314,7 +325,87 @@ bpy.ops.render.render(animation=True)
 `;
 }
 
-function findBlender() {
+// the camera rig script for the finished scene (its own .blend): "apply" keys the planned path on the scene's camera and saves a copy,
+// "read" writes where the scene's camera really is on every frame, for follow.mjs --camera
+export function rigPython(P) {
+  const J = x => JSON.stringify(x);
+  return `# The planned camera path for the finished scene, written by Odysseus scripts/blockout.mjs. The scene file itself is never changed.
+#   blender -b shot.blend -P camera-rig.py -- apply shot-camera.blend     the planned path on the scene's camera, saved as a new file
+#   blender -b shot-camera.blend -P camera-rig.py -- read camera-final.json     where the scene's camera is on every frame
+import bpy, json, sys
+from mathutils import Vector
+P = json.loads(${J(J({ fps: P.fps, lens: P.lens, cams: P.cams }))})
+mode, out = (sys.argv[sys.argv.index('--') + 1:] + ['', ''])[:2] if '--' in sys.argv else ('', '')
+sc = bpy.context.scene
+if mode not in ('apply', 'read') or not out: sys.exit('Say what to do after --: apply <new.blend> or read <file.json>')
+if mode == 'apply':
+    cd = bpy.data.cameras.new('planned camera'); cd.lens = P['lens']; cd.sensor_width = 36
+    cam = bpy.data.objects.new('planned camera', cd); sc.collection.objects.link(cam); sc.camera = cam
+    cam.rotation_mode = 'QUATERNION'; sc.render.fps = P['fps']; sc.render.fps_base = 1; sc.frame_end = sc.frame_start + len(P['cams']) - 1; last = None
+    for i, c in enumerate(P['cams']):
+        f = sc.frame_start + i; p = Vector(c['pos']); q = (Vector(c['look']) - p).to_track_quat('-Z', 'Y')
+        if last and last.dot(q) < 0: q.negate()
+        last = q.copy(); cam.location = p; cam.rotation_quaternion = q
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
+    bpy.ops.wm.save_as_mainfile(filepath=bpy.path.abspath(out) if out.startswith('//') else out, copy=True)
+    print('planned camera path on', len(P['cams']), 'frames saved in', out)
+else:
+    if not sc.camera: sys.exit('This scene has no camera')
+    cams = []
+    for f in range(sc.frame_start, sc.frame_end + 1):
+        sc.frame_set(f); m = sc.camera.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world
+        d = -(m.to_3x3().col[2]).normalized(); cams.append({'pos': [round(v, 5) for v in m.translation], 'dir': [round(v, 6) for v in d], 'lens': sc.camera.data.lens})
+    json.dump({'fps': sc.render.fps / sc.render.fps_base, 'scene': bpy.data.filepath, 'cams': cams}, open(out, 'w'))
+    print('read the camera on', len(cams), 'frames of', bpy.data.filepath)
+`;
+}
+
+// a ray caster for the plan's boxes and stand-ins: cast(o, dx, dy, dz) gives the distance to the nearest one (0 = sky) and sets
+// cast.thing and cast.n (which face; 3 = a stand-in). Plain numbers only: drawRough calls it for every pixel
+export function caster(P) {
+  const B = P.boxes.map(b => [b.at[0] - b.size[0] / 2, b.at[0] + b.size[0] / 2, b.at[1] - b.size[1] / 2, b.at[1] + b.size[1] / 2, b.at[2] - b.size[2] / 2, b.at[2] + b.size[2] / 2]), F = new Float64Array(B.flat()), nb = B.length;
+  const cast = (o, dx, dy, dz) => {
+    let best = 1e9, who = -1, face = 0; const ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12);
+    for (let k = 0, q = 0; k < nb; k++, q += 6) {
+      let u = (F[q] - o[0]) * ix, v = (F[q + 1] - o[0]) * ix, w, t0, t1, n = 0; if (u > v) { w = u; u = v; v = w } t0 = u; t1 = v;
+      u = (F[q + 2] - o[1]) * iy; v = (F[q + 3] - o[1]) * iy; if (u > v) { w = u; u = v; v = w } if (u > t0) { t0 = u; n = 1 } if (v < t1) t1 = v;
+      u = (F[q + 4] - o[2]) * iz; v = (F[q + 5] - o[2]) * iz; if (u > v) { w = u; u = v; v = w } if (u > t0) { t0 = u; n = 2 } if (v < t1) t1 = v;
+      if (t0 > 1e-3 && t0 <= t1 && t0 < best) { best = t0; who = k; face = n }
+    }
+    for (let k = 0; k < P.standins.length; k++) { // an upright cylinder
+      const c = P.standins[k], r = c.height * 0.16, ox = o[0] - c.at[0], oy = o[1] - c.at[1], A = dx * dx + dy * dy, H = ox * dx + oy * dy, D = H * H - A * (ox * ox + oy * oy - r * r);
+      if (A < 1e-12 || D < 0) continue; const t = (-H - Math.sqrt(D)) / A, z = o[2] + t * dz; if (t > 1e-3 && z >= 0 && z <= c.height && t < best) { best = t; who = nb + k; face = 3 }
+    }
+    cast.n = face; cast.thing = who; return who < 0 ? 0 : best;
+  };
+  return cast;
+}
+export function viewOf(cam, lens, w, h) { const f = unit(sub(cam.look, cam.pos)), r = unit(cross(f, [0, 0, 1])), u = cross(r, f), tx = Math.tan(hfov(lens, w, h) / 2), ty = tx * h / w; return (X, Y) => unit(f.map((v, i) => v + r[i] * X * tx + u[i] * Y * ty)) }
+
+// the rough drawn here, with no Blender: every pixel is a ray into the plan's boxes, checked every half metre so a move shows
+export function drawRough(P, mp4, { long = 384, cams = P.cams, fps = P.fps, grain = 0 } = {}) {
+  const [W, H] = P.size, k = long / Math.max(W, H), w = Math.max(2, Math.round(W * k / 2) * 2), h = Math.max(2, Math.round(H * k / 2) * 2);
+  const buf = Buffer.alloc(w * h * 3 * cams.length), cast = caster(P), rgb = [...P.boxes, ...P.standins].map(b => (hex(b.colour) || [0.6, 0.6, 0.6]).slice(0, 3).map(v => 255 * Math.sqrt(v))), sky = [216, 228, 239], light = [0.8, 0.9, 1.05, 0.95];
+  const hash = (a, b, c) => { let n = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296 };
+  const tx = Math.tan(hfov(P.lens, W, H) / 2), ty = tx * H / W, byte = v => v < 0 ? 0 : v > 255 ? 255 : v; let q = 0;
+  for (const cam of cams) {
+    const o = cam.pos, f = unit(sub(cam.look, o)), r = unit(cross(f, [0, 0, 1])), u = cross(r, f);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const X = ((x + 0.5) / w * 2 - 1) * tx, Y = (1 - (y + 0.5) / h * 2) * ty, dx = f[0] + r[0] * X + u[0] * Y, dy = f[1] + r[1] * X + u[1] * Y, dz = f[2] + r[2] * X + u[2] * Y, t = cast(o, dx, dy, dz); let c = sky, l = 1;
+      if (t) {
+        const n = cast.n, k = 1 / (t > 25 ? 4 : t > 8 ? 2 : 0.5), a = n === 0 ? 0 : Math.floor((o[0] + dx * t) * k), b = n === 1 ? 0 : Math.floor((o[1] + dy * t) * k), e = n === 2 ? 0 : Math.floor((o[2] + dz * t) * k);
+        c = rgb[cast.thing]; l = light[n] * ((a + b + e) & 1 ? 0.78 : 1) * (grain ? 1 + grain * (hash(a, b, e) - 0.5) : 1);
+      }
+      buf[q++] = byte(c[0] * l); buf[q++] = byte(c[1] * l); buf[q++] = byte(c[2] * l);
+    }
+  }
+  const e = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${w}x${h}`, '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', mp4], { input: buf, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (e.error || e.status !== 0) throw new Error('ffmpeg could not make the mp4: ' + (e.error ? e.error.message + ' (node scripts/doctor.mjs says if ffmpeg is installed)' : e.stderr));
+}
+export const planHash = spec => createHash('sha1').update(JSON.stringify({ ...plan(spec), v: 1 })).digest('hex').slice(0, 12);
+
+export function findBlender() {
+  if (process.env.BLENDER === 'none') return null; // as if it were not installed
   if (process.env.BLENDER) return process.env.BLENDER;
   const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['blender'], { encoding: 'utf8' });
   if (which.status === 0 && which.stdout.trim()) return which.stdout.trim().split(/\r?\n/)[0];
@@ -324,13 +415,22 @@ function findBlender() {
 }
 
 // write the script and plan; with Blender, render and encode. Returns what it made.
-export function build(spec, out, { dry = false } = {}) {
+export function build(spec, out, { dry = false, draw = false } = {}) {
   const P = withWipe(plan(spec)); fs.mkdirSync(out, { recursive: true });
   const framesDir = path.join(out, 'frames'), py = path.join(out, 'blockout.py');
   fs.writeFileSync(py, python(P, path.resolve(framesDir)));
   fs.writeFileSync(path.join(out, 'blockout.plan.json'), JSON.stringify({ ...P, cams: undefined, first: P.cams[0], last: P.cams.at(-1) }, null, 2));
+  const hash = planHash(spec), pathFile = by => fs.writeFileSync(path.join(out, 'camera-path.json'), JSON.stringify({ plan: hash, madeBy: by, fps: P.fps, seconds: P.seconds, lens: P.lens, size: P.size, axes: 'metres, z up (three.js: x, z, -y)', cams: P.cams }));
+  fs.writeFileSync(path.join(out, 'camera-rig.py'), rigPython(P)); pathFile(null);
   if (dry) return { P, py };
-  const bl = findBlender(); if (!bl) throw new Error('Blender is not installed or not found. Install it from blender.org (free), or set BLENDER=<path to blender>. --dry writes blockout.py without it.');
+  const bl = draw ? null : findBlender();
+  if (!bl) { // no Blender here: the same path through the same boxes, drawn by this script
+    const mp4 = path.join(out, 'camera-move.mp4'), first = path.join(out, 'first-frame.png'), last = path.join(out, 'last-frame.png'); drawRough(P, mp4);
+    const pull = (n, f) => { const e = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp4, '-vf', `select=eq(n\\,${n}),scale=${P.size[0]}:${P.size[1]}`, '-frames:v', '1', f], { encoding: 'utf8' }); if (e.status !== 0 || !fs.existsSync(f)) throw new Error('ffmpeg could not save ' + path.basename(f) + ': ' + e.stderr) };
+    pull(0, first); pull(P.frames - 1, last);
+    const clear = P.wipe && P.pillar.when === 'start' && P.wipe.clear > 0 ? path.join(out, 'clear-frame.png') : null; if (clear) pull(P.wipe.clear, clear);
+    pathFile('drawn by blockout.mjs'); return { P, py, mp4, first, last, clear, by: 'drawn' };
+  }
   fs.rmSync(framesDir, { recursive: true, force: true }); fs.mkdirSync(framesDir, { recursive: true });
   const r = spawnSync(bl, ['-b', '--factory-startup', '-P', py], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const got = fs.readdirSync(framesDir).filter(f => /^f_\d+\.png$/.test(f)).sort();
@@ -343,7 +443,7 @@ export function build(spec, out, { dry = false } = {}) {
   const clear = P.wipe && P.pillar.when === 'start' && P.wipe.clear > 0 ? path.join(out, 'clear-frame.png') : null;
   if (clear) fs.copyFileSync(path.join(framesDir, got[P.wipe.clear]), clear);
   fs.rmSync(framesDir, { recursive: true, force: true });
-  return { P, py, mp4, first, last, clear };
+  pathFile('Blender'); return { P, py, mp4, first, last, clear, by: 'Blender' };
 }
 
 const NEXT = P => [
@@ -371,9 +471,9 @@ if (main) {
   }
   else if (a[0] === 'paths') for (const [k, v] of Object.entries(PATHS)) console.log(`${k.padEnd(9)} ${v}  Defaults: ${JSON.stringify(CAM_DEF[k])}`);
   else if (a[0] && fs.existsSync(a[0])) {
-    const out = arg('--out') || path.join(path.dirname(path.resolve(a[0])), 'blockout'), dry = flag('--dry');
-    const spec = JSON.parse(fs.readFileSync(a[0], 'utf8')), r = build(spec, out, { dry });
-    console.log(dry ? `Wrote ${r.py} and blockout.plan.json (no render: --dry).` : `Made ${r.mp4} (${r.P.seconds} s, ${r.P.fps} fps, ${r.P.size.join('x')}), first-frame.png and last-frame.png in ${out}.`);
+    const out = arg('--out') || path.join(path.dirname(path.resolve(a[0])), 'blockout'), dry = flag('--dry'), draw = flag('--draw');
+    const spec = JSON.parse(fs.readFileSync(a[0], 'utf8')), r = build(spec, out, { dry, draw });
+    console.log(dry ? `Wrote ${r.py} and blockout.plan.json (no render: --dry).` : `Made ${r.mp4} (${r.P.seconds} s, ${r.P.fps} fps, ${r.P.size.join('x')}), first-frame.png and last-frame.png in ${out}.${r.by === 'drawn' ? ' Drawn by this script' + (draw ? '' : ', because Blender was not found') + ': a small, plain picture of the same camera path.' : ''}`);
     const W = r.P.wipe, sec = f => (f / r.P.fps).toFixed(2) + ' s';
     console.log(`Camera: ${r.P.camera.path}, ${r.P.lens} mm, ease ${r.P.camera.ease}.`);
     if (W) console.log(`Pillar: ${r.P.pillar.size[0]} m wide at ${r.P.pillar.at.slice(0, 2).join(', ')}. ` + (r.P.pillar.when === 'start' ? `It covers the frame to ${sec(W.covered)} and is gone by ${sec(W.clear)}.` : `It starts to enter at ${sec(W.clear)} and covers the frame from ${sec(W.covered)}.`) + (W.ok ? '' : ' WARNING: it never covers the whole frame; move it closer (a smaller gap) or widen it.'));
@@ -399,6 +499,9 @@ async function selfTest() {
   const v = plan({ ...EXAMPLE, size: [720, 1280] }); ok(v.pillar.size[0] < pl.size[0], 'a vertical frame needs a narrower pillar');
   const push = plan({ ...EXAMPLE, pillar: null, camera: { path: 'push-in' } }); ok(d(push.cams[0]) > d(push.cams.at(-1)) && Math.abs(d(push.cams.at(-1)) - 2.2) < 0.01, 'a push-in closes in');
   const pan = plan({ ...EXAMPLE, pillar: null, camera: { path: 'pan' } }); ok(pan.cams.every(c => c.pos.join() === pan.cams[0].pos.join()) && pan.cams[0].look[0] < pan.cams.at(-1).look[0], 'a pan stands still and turns');
+  const dr = plan({ standins: EXAMPLE.standins, camera: { path: 'drone' } }), dd = c => Math.hypot(c.pos[0] - dr.target[0], c.pos[1] - dr.target[1]);
+  ok(Math.abs(dd(dr.cams[0]) - 18) < 0.01 && Math.abs(dd(dr.cams.at(-1)) - 30) < 0.01 && dr.cams[0].pos[2] === 3 && dr.cams.at(-1).pos[2] === 14 && dr.boxes[0].name === 'floor' && check({ standins: EXAMPLE.standins, camera: { path: 'drone' } }).faults.length === 0, 'a drone flies round, out and up over open ground');
+  { let threw = ''; try { plan({ camera: { path: 'drone', from: 3 } }) } catch (e) { threw = e.message } ok(/from of a drone needs/.test(threw), 'a drone with a bare number is refused') }
   const cr = plan({ ...EXAMPLE, pillar: null, camera: { path: 'crane', from: 0.5, to: 3 } }); ok(cr.cams[0].pos[2] === 0.5 && cr.cams.at(-1).pos[2] === 3, 'a crane rises');
   ok(roomBoxes(EXAMPLE.room).filter(b => /^wall_back/.test(b.name)).length === 4 && roomBoxes(EXAMPLE.room).some(b => b.name === 'window_light'), 'the back wall is built around the window');
   for (const [bad, why] of [[{ fps: 12 }, 'fps'], [{ seconds: 40 }, 'seconds'], [{ camera: { path: 'whip' } }, 'path'], [{ boxes: [{ name: 'x', at: [0, 0] }] }, 'box'], [{ pillar: { gap: 9 } }, 'gap']]) {
@@ -411,9 +514,11 @@ async function selfTest() {
   ok(has(K({ target: [1.3, 1.95, 1.0] }), 'off-centre', /clockmaker/), 'check: an orbit 1 m off the stand-in is off-centre');
   ok(has(K({ camera: { path: 'crane', from: 1, to: 4 } }), 'outside-room', /ceiling/), 'check: a crane through the ceiling is outside the room');
   ok(has(K({ boxes: [{ name: 'shelf', at: [0.3, 0, 1.2], size: [1.5, 0.3, 2.4] }], camera: { path: 'static' } }), 'covered', /shelf/), 'check: a tall shelf between camera and target covers it');
+  { const jet = b => ({ target: [0, 0, 2.2], boxes: [{ name: 'body', at: [0, 0, 2.2], size: [18, 2.2, 2] }, b], camera: { path: 'drone', from: { angle: -35, distance: 24, height: 3 }, to: { angle: 25, distance: 36, height: 13 } } }); ok(!check(jet({ name: 'wing', at: [-2, 0, 2.4], size: [5, 13, 0.3] })).faults.length && has(check(jet({ name: 'hangar', at: [0, -8, 6], size: [40, 1, 12] })).faults, 'covered', /hangar/), 'check: a jet\'s own wing does not cover the jet, a hangar in front does') }
   ok(has(K({ camera: { path: 'truck', from: -3, to: 3, distance: 2 } }), 'subject-out', /target/), 'check: a wide truck loses the target');
   ok(/TRACK_TO/.test(python(P, '/tmp/x')) && /cams/.test(python(P, '/tmp/x')), 'the Blender script carries the camera keys');
   const bl = findBlender(), ff = spawnSync('ffmpeg', ['-version']).status === 0;
+  if (ff) { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'blockout-draw-')), r = build({ ...EXAMPLE, size: [128, 72], seconds: 2 }, tmp, { draw: true }), j = JSON.parse(fs.readFileSync(path.join(tmp, 'camera-path.json'), 'utf8')); ok(r.by === 'drawn' && [r.mp4, r.first, r.last].every(f => fs.statSync(f).size > 0) && j.cams.length === 48 && j.madeBy && j.plan === planHash({ ...EXAMPLE, size: [128, 72], seconds: 2 }), 'with no Blender the rough is drawn here, with the camera on every frame'); fs.rmSync(tmp, { recursive: true, force: true }) }
   if (bl && ff) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'blockout-test-'));
     const r = build({ ...EXAMPLE, size: [128, 72], seconds: 2, fps: 24 }, tmp);

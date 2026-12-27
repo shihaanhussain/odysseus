@@ -65,6 +65,8 @@ Sound decides whether people keep watching. Get it right here; it can't be fully
 
 ## Talking to camera
 
+Several takes of the same lines become one cut on Studio's Talk page: `guides/talk-cut.md`. Leave a second of quiet before and after each line.
+
 - **Talk to one person.** Look into the lens as if it were a friend's eyes.
 - **Short sections, many takes.** Do one idea at a time, then the next. Start each take with a beat of silence and end with a beat, so it can be cut.
 - **Bullet points, not a script read aloud,** unless you use a teleprompter app placed right beside the lens.

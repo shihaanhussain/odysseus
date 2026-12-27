@@ -12,7 +12,7 @@
 // Learned on the Odyssey Short (2026-12-08): the eye found more than the numbers (a cast that pops in one frame late,
 // an actor washed see-through by haze, the dead crew back on deck). Always also read a 1-per-second sheet against the script.
 import './oops.js';
-import fs from 'fs'; import { spawnSync } from 'child_process';
+import fs from 'fs'; import { spawnSync } from 'child_process'; import { grayFrames, probe as facts } from './framestream.mjs';
 const f = process.argv[2]; if (!f) { console.log('usage: node scripts/frames.mjs <film.mp4 or frames folder> [--sheet out.jpg] [--fps 30]'); process.exit(1) }
 const si = process.argv.indexOf('--sheet'), sheet = si > 0 ? process.argv[si + 1] : null;
 const W = 64, H = 112, fa = process.argv.indexOf('--fps');
@@ -26,16 +26,16 @@ if (fs.existsSync(f) && fs.statSync(f).isDirectory()) {
   const [num, ext] = one.split('.');
   src = ['-framerate', String(FPS), '-start_number', String(+num), '-i', f + '/%0' + num.length + 'd.' + ext];
 }
-const r = spawnSync('ffmpeg', ['-v', 'error', ...src, '-vf', `scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
-if (r.status !== 0) { console.log('ffmpeg could not read', f); process.exit(1) }
-const B = r.stdout, N = Math.floor(B.length / (W * H)), px = W * H;
-const diff = (i, j) => { let s = 0; for (let k = 0; k < px; k++) s += Math.abs(B[i * px + k] - B[j * px + k]); return s / px };
-const D = [0]; for (let i = 1; i < N; i++) D.push(diff(i, i - 1));
+const px = W * H, D = [], D2 = []; // D: how far each frame is from the one before; D2: from the one two before. Three frames are held at a time.
+const far = (A, B) => { let s = 0; for (let k = 0; k < px; k++) s += Math.abs(A[k] - B[k]); return s / px }, isFilm = !fs.statSync(f).isDirectory();
+let want = null; if (isFilm) try { want = facts(f).frames } catch (e) { console.log(e.message); process.exit(1) }
+try { for await (const [i, at] of grayFrames(f, { w: W, h: H, input: src, flags: 'bicubic', back: 2, expect: want })) { D[i] = i ? far(at(i), at(i - 1)) : 0; D2[i] = i > 1 ? far(at(i), at(i - 2)) : 0 } } catch (e) { console.log(e.message); process.exit(1) }
+const N = D.length;
 const CUT = 30;                                   // a change this big is a cut
 const cuts = [0]; for (let i = 1; i < N; i++) if (D[i] > CUT) cuts.push(i); cuts.push(N);
 const out = [], at = [];
 const tc = i => (i / FPS).toFixed(2) + ' s (frame ' + i + ')';
-for (let i = 1; i < N - 1; i++) if (D[i] > 12 && D[i + 1] > 12 && diff(i + 1, i - 1) < .35 * Math.min(D[i], D[i + 1])) { out.push('FLASH  ' + tc(i)); at.push(i) }
+for (let i = 1; i < N - 1; i++) if (D[i] > 12 && D[i + 1] > 12 && D2[i + 1] < .35 * Math.min(D[i], D[i + 1])) { out.push('FLASH  ' + tc(i)); at.push(i) }
 for (let c = 0; c < cuts.length - 1; c++) { const a = cuts[c], b = cuts[c + 1]; if (b - a < 12 && a > 0 && b < N) { out.push('STUB   ' + tc(a) + ': ' + (b - a) + ' frames between two cuts'); at.push(a) } }
 for (let i = 3, run = 0; i < N; i++) {
   run = D[i] < .02 ? run + 1 : 0;
@@ -43,7 +43,7 @@ for (let i = 3, run = 0; i < N; i++) {
   if (run === 3 && m > .8) { out.push('FREEZE ' + tc(i - 2) + ' inside a moving stretch'); at.push(i - 2) }
 }
 // JITTER: the picture rocks back and forth frame to frame (each frame undoes the last) for 4 frames or more: a shaky hold, a fighting ease
-for (let i = 2, run = 0; i < N - 1; i++) { const rock = D[i] > 3 && D[i + 1] > 3 && diff(i + 1, i - 1) < .3 * Math.min(D[i], D[i + 1]) && D[i] < CUT; run = rock ? run + 1 : 0; if (run === 4) { out.push('JITTER ' + tc(i - 4) + ': the frame rocks back and forth'); at.push(i - 2) } }
+for (let i = 2, run = 0; i < N - 1; i++) { const rock = D[i] > 3 && D[i + 1] > 3 && D2[i + 1] < .3 * Math.min(D[i], D[i + 1]) && D[i] < CUT; run = rock ? run + 1 : 0; if (run === 4) { out.push('JITTER ' + tc(i - 4) + ': the frame rocks back and forth'); at.push(i - 2) } }
 // DUP: one frame repeated inside motion (a dropped or doubled frame the eye feels as a skip); not for films that hold every drawing two frames or more
 let singles = 0; for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] >= .02 && D[i + 1] >= .02) singles++; const heldFilm = singles > N * .3;
 if (!heldFilm) for (let i = 2; i < N - 1; i++) if (D[i] < .02 && D[i - 1] > 1 && D[i + 1] > 1 && D[i - 1] < CUT && D[i + 1] < CUT) { out.push('DUP    ' + tc(i) + ': one frame repeated inside motion'); at.push(i) }
@@ -55,16 +55,15 @@ for (let i = 1, s = -1; i <= N; i++) { const still = i < N && D[i] < .05; if (st
 // fell and 20 caption swaps blinking out were missed by every other flag.
 {
   const BW2 = 144, BH2 = 256, GX = 16, GY = 28, PW = BW2 / GX, PH = BH2 / GY;
-  const rb = spawnSync('ffmpeg', ['-v', 'error', ...src, '-vf', `scale=${BW2}:${BH2}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 2 ** 31 });
-  if (rb.status === 0) {
-    const Q = rb.stdout, M = Math.min(N, Math.floor(Q.length / (BW2 * BH2))), P = [];
-    for (let k = 0; k < M; k++) { const a = new Float32Array(GX * GY); for (let y = 0; y < BH2; y++) for (let x = 0; x < BW2; x++) a[Math.floor(y / PH) * GX + Math.floor(x / PW)] += Q[k * BW2 * BH2 + y * BW2 + x]; for (let i = 0; i < a.length; i++) a[i] /= PW * PH; P.push(a) }
-    const hits = [];
-    for (let k = 1; k < M - 1; k++) {
+  {
+    const P = [null, null, null], hits = [];
+    try { for await (const [m, at] of grayFrames(f, { w: BW2, h: BH2, input: src, expect: want })) {
+      const Q = at(m), a = new Float32Array(GX * GY); for (let y = 0; y < BH2; y++) for (let x = 0; x < BW2; x++) a[Math.floor(y / PH) * GX + Math.floor(x / PW)] += Q[y * BW2 + x]; for (let i = 0; i < a.length; i++) a[i] /= PW * PH;
+      P.shift(); P.push(a); const k = m - 1; if (k < 1) continue;
       if (D[k] > 12 || D[k + 1] > 12) continue;   // a cut or a whole-frame FLASH, judged above
-      let n = 0; for (let i = 0; i < GX * GY; i++) { const a = P[k - 1][i], b = P[k][i], c = P[k + 1][i], j = Math.min(Math.abs(b - a), Math.abs(c - b)); if (j > 10 && Math.abs(c - a) < j * .35) n++ }
+      let n = 0; for (let i = 0; i < GX * GY; i++) { const a = P[0][i], b = P[1][i], c = P[2][i], j = Math.min(Math.abs(b - a), Math.abs(c - b)); if (j > 10 && Math.abs(c - a) < j * .35) n++ }
       if (n >= 2) hits.push([k, n]);
-    }
+    } } catch (e) { console.log(e.message); process.exit(1) }
     for (let h = 0; h < hits.length;) { let e = h; while (e + 1 < hits.length && hits[e + 1][0] - hits[e][0] <= 3) e++; const n = hits.slice(h, e + 1).reduce((s, x) => s + x[1], 0); out.push('BLINK  ' + tc(hits[h][0]) + ': part of the picture flickers (' + (e - h + 1) + ' frame' + (e > h ? 's' : '') + ', ' + n + ' patches)'); at.push(hits[h][0]); h = e + 1 }
   }
 }

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const fadeEnds = x => { const y = Float32Array.from(x), n = Math.min(480, y.length >> 1); for (let i = 0; i < n; i++) { y[i] *= i / n; y[y.length - 1 - i] *= i / n; } return y; };
 const SR = 48000, db =x => 20 * Math.log10(Math.max(x, 1e-12));
 export function samples(f) {
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-ac', '1', '-rematrix_maxval', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }); // maxval 1: ffmpeg otherwise folds stereo to mono 3 dB hot, and a clean sound reads as clipped
   if (r.status !== 0) throw Error(`ffmpeg could not read ${f}`);
   const b = r.stdout; return new Float32Array(b.buffer, b.byteOffset, Math.floor(b.length / 4));
 }

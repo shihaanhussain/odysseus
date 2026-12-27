@@ -44,4 +44,5 @@ const total = perFrame * frames, minutes = total / 60;
 const est = { file: path.resolve(file), frames, perFrameSeconds: +perFrame.toFixed(3), minutes: +minutes.toFixed(1), how, measured: new Date().toISOString() };
 fs.writeFileSync(file + '.estimate.json', JSON.stringify(est, null, 2) + '\n');
 console.log(`${frames} frames at ${perFrame.toFixed(2)} s a frame (${how}): ${verdict(minutes)}\nWritten: ${file}.estimate.json (watch.mjs reads it).`);
+if (minutes > LIMIT_MIN) console.log('Do not thin the picture to get under it. Tell the maker how long it takes, what they would lose by making it faster, and where else it could render (overnight, another computer, a rented card with its price). They choose (guides/picture-first.md).');
 process.exit(minutes > LIMIT_MIN ? 2 : 0);

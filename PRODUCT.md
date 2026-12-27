@@ -15,7 +15,7 @@ Beginners and experienced makers weigh the same in every decision.
 
 ## Product Purpose
 
-Odysseus is a free Claude skill (also for Codex, OpenCode and others) and a library of 5,100 animation, motion and image styles. Each style has an image prompt, a negative prompt and a video plan. Say one sentence and it makes a finished video with its title, description and thumbnail. "Full mode" runs 21 agents from idea to results, stopping for the maker's yes twice.
+Odysseus Studio (Odysseus or ody for short) is a free Claude skill (also for Codex, OpenCode and others) and a library of 5,100 animation, motion and image styles. Each style has an image prompt, a negative prompt and a video plan. Say one sentence and it makes a finished video with its title, description and thumbnail. "Full mode" runs 21 agents from idea to results, stopping for the maker's yes twice.
 
 The website, odysseus.click, exists to get people to install the skill. The gallery, guides and films show what it can do; installing it is the goal.
 
@@ -47,7 +47,7 @@ These are firm; every page and every film keeps them:
 - **Plain English.** Simple words. Few questions, asked all at once. Nothing that needs code knowledge to understand.
 - **Beyond video.** It is an agentic OS for making anything: ads, campaigns, films and series, not only a video tool.
 
-The name is Odysseus. Made by Shihaan Hussain Irshad.
+The name is Odysseus Studio, always in full where people first meet it. "Odysseus" and "ody" are the short names. The screen with the board and timeline is just "the Studio". Made by Shihaan Hussain Irshad.
 
 ## Evidence on Hand
 

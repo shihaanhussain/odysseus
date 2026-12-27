@@ -1,4 +1,5 @@
 import './oops.js'; // plain-English errors
+import { SCRIPTS } from './skillpin.mjs'; // printed commands name the current copy
 // Cosmic size comparisons as films: real objects (asteroids, moons, planets, stars, black holes, nebulae, galaxies, the
 // observable universe) drawn at their true relative sizes. Free: no AI, no credits, no network, no images.
 //   node scripts/scale.mjs make --out <folder> [--from bennu --to "observable universe"] [--pick "earth,jupiter,sun"]
@@ -342,7 +343,7 @@ const posix = p => p.replace(/\\/g, '/');
 function make(f) {
   if (!f.out) fail('--out <folder> is needed');
   const B = build(f); fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, 'film.html'); fs.writeFileSync(file, page(B));
-  const scripts = posix(path.relative(process.cwd(), here) || '.');
+  const scripts = posix(path.relative(process.cwd(), SCRIPTS) || '.');
   return [`wrote ${file} (${B.line ? 'a row' : 'a journey'}, ${B.W}x${B.H}, ${B.seconds} s, ${B.objs.length} objects; live params: ${paramsFor(B).map(p => p.name).join(', ')})`,
     ...B.plan.map(k => `  ${k.t0.toFixed(1).padStart(5)} s  ${k.label || '(no label)'}`),
     `make the MP4: node ${scripts}/render.mjs "${posix(file)}" "${posix(path.join(f.out, 'scale.mp4'))}" --shape ${B.W}x${B.H} --fps 30`].join('\n');

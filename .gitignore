@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 /.toon-test/
 /.work/
+
+# a share of the harness while it runs (tools/harness-part.mjs)
+tools/harness-share-*.tmp.mjs

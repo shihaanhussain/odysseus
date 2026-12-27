@@ -6,6 +6,7 @@
 //   node scripts/ladder.mjs zoom <from size> <to size> [--seconds 4] [--fps 30]   frame widths for an even zoom (log space)
 //   node scripts/ladder.mjs --test
 // A list row: name, size with its unit (490 m, 6779 km, 1.5 AU, 93 Gly), source link. CSV: name,size,source. JSON: [{name,size,source}].
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import fs from 'fs'; import path from 'path';
 
 const UNIT = { nm: 1e-9, um: 1e-6, 'µm': 1e-6, mm: 1e-3, cm: 1e-2, m: 1, km: 1e3, au: 1.495978707e11, ly: 9.4607304725808e15, pc: 3.0856775814913673e16,

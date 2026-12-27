@@ -15,6 +15,7 @@
 //   SOUND    always printed: numbers show levels and timing, never whether an impact feels right or one sound masks another.
 //            Say so to the maker unless someone listened.
 // From make-the-film (JamesDimachkie, 2026), step 5 "Deliver what you saw", and the 2026-12-10 blind-spot audit. Exit 2 on any fault.
+import './skillpin.mjs'; // an old installed copy says so, and its checks stop
 import { spawnSync } from 'node:child_process'; import fs from 'node:fs';
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; }, opt = k => arg(k) == null ? null : +arg(k);
 const f = argv[0]; if (!f || !fs.existsSync(f)) { console.error('usage: node scripts/delivercheck.mjs film.mp4 [--seconds s] [--size WxH] [--fps n] [--peak -1] [--lufs -14] [--channels n]'); process.exit(1); }
