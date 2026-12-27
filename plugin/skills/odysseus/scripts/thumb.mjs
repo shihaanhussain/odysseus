@@ -356,7 +356,7 @@ async function selfTest() {
   ok(qrCodewords([...Buffer.from('hello')], 1).length === 26 && (() => { const c = qrCodewords([...Buffer.from('hello')], 1), g = rsDivisor(17); return rsRemainder(c, g).every(v => v === 0) })(), 'the error correction words fit their data (dividing the whole block leaves nothing)');
   ok(JSON.stringify(qrMatrix('https://example.com/').m) === JSON.stringify(q.m) && JSON.stringify(qrMatrix('https://example.com/a').m) !== JSON.stringify(q.m), 'the same text gives the same code, another text another code');
   if ((await import('./drawtext.mjs')).ffmpegHas('quirc')) {
-    for (const text of ['https://example.com/', 'https://www.youtube.com/@watchsuppa?sub_confirmation=1', 'Zürich café 東京', 'x'.repeat(119)]) {
+    for (const text of ['https://example.com/', 'https://www.youtube.com/@yourchannel?sub_confirmation=1', 'Zürich café 東京', 'x'.repeat(119)]) {
       const r = spawnSync(process.execPath, [process.argv[1], '--qr', text, path.join(tmp, 'qr' + text.length)], { encoding: 'utf8' });
       ok(r.status === 0 && /Read back: the code says exactly/.test(r.stdout), 'a real decoder reads the code back (' + text.slice(0, 30) + '): ' + (r.stderr || r.stdout).slice(-200));
     }

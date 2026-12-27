@@ -43,6 +43,7 @@
 - **The model check understands CAD files.** `glb.mjs` called every CAD part full of holes, because CAD programs save each face as its own surface; it now joins them first, still finds a face that is really missing, and says when a part was saved in millimetres.
 - **Waves are not news.** The interest check sometimes took slow waves for something new and missed a dull stretch. It now knows movement that comes and goes all shot long.
 - **C++ films try every compiler you have**, not only the first one found.
+- **A graphics card that never paints no longer hangs a film.** After 15 seconds the processor draws it instead, and tiny films no longer open a tiny, slow browser window.
 
 ## 3.136.0
 
