@@ -5,3 +5,5 @@ The style descriptions, prompts, data (`data/styles.json`, `docs/data.js`, `plug
 You may share and adapt them, including commercially, if you credit "Odysseus" with a link to this repository and say what you changed.
 
 This covers only rights the project holds. AI-generated pictures may not be protected by copyright in some countries. No licence is given for names, trademarks, characters or likenesses that belong to others.
+
+The MIT licence in `LICENSE` covers the code: `tools/`, `docs/lib.js`, `docs/site.css`, the scripts in the HTML pages, and `plugin/skills/odysseus/scripts/`.
