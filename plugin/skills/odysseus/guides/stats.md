@@ -70,11 +70,11 @@ Safety: read-only with `ODYSSEUS_GA_TOKEN`; sends only the property id.
 When: the video and its package are approved and the maker wants it in Studio as a draft.
 
     node scripts/upload.mjs youtube final.mp4 --meta package.json [--thumb cover.jpg] [--unlisted]
-    node scripts/upload.mjs youtube final.mp4 --meta package.json --yes --maker-said "<their whole message>"
+    node scripts/upload.mjs youtube final.mp4 --meta package.json --yes --maker-said "<their whole reply>"
 
-The meta file has `title`, `description`, `tags` (a list or a comma string), optional `thumbnail`, `categoryId` and `containsSyntheticMedia` (true for AI-made footage: YouTube's altered or synthetic content label). A `youtube` object inside it is used if present. Without `--yes` it prints the plan (file, size, title, description start, tags, thumbnail, privacy) and uploads nothing. With `--yes` and the token it does a resumable upload in 8 MB pieces as **private**, sets the thumbnail if given, prints the youtu.be link and logs the action to `upload-log.json` (no token in it).
+The meta file has `title`, `description`, `tags` (a list or a comma string), optional `thumbnail`, `categoryId` and `containsSyntheticMedia` (true for AI-made footage: YouTube's altered or synthetic content label). A `youtube` object inside it is used if present. Without `--yes` it prints the plan (file, size, title, description start, tags, thumbnail, privacy) and the question to put to the maker word for word, and uploads nothing. With `--yes` and the token it does a resumable upload in 8 MB pieces as **private**, sets the thumbnail if given, prints the youtu.be link and logs the action to `upload-log.json` (no token in it).
 
-Safety: never public. A meta asking for public, or `--public`, is refused. Unlisted is refused unless `--unlisted` is given. `--yes` without `ODYSSEUS_YT_UPLOAD_TOKEN` refuses in one line. `--yes` counts only with the maker's own message, typed after they saw the plan and after the video and the meta were last changed; one yes covers one upload or one change. A maker at their own terminal can leave `--maker-said` out and type the yes when it asks. The maker opens Studio, checks it, and presses publish.
+Safety: never public. A meta asking for public, or `--public`, is refused. Unlisted is refused unless `--unlisted` is given. `--yes` without `ODYSSEUS_YT_UPLOAD_TOKEN` refuses in one line. `--yes` counts only with the maker's own plain yes, typed right after they saw that question and after the video and the meta were last changed; one yes covers one upload or one change. A maker at their own terminal can leave `--maker-said` out and type the yes when it asks. The maker opens Studio, checks it, and presses publish.
 
 ## upload update
 

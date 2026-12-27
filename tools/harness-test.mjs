@@ -1648,7 +1648,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     const dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
     T('greenlight: a paid tool inside a project with no Greenlight is denied, not asked about', () => dn.status === 0 && dn.out?.hookSpecificOutput?.permissionDecision === 'deny' && /No Greenlight yet/.test(dn.out.hookSpecificOutput.permissionDecisionReason));
     fs.writeFileSync(path.join(pj, 'script.txt'), 'A lighthouse keeper counts ships.\n'); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pj, 'project.json'), 'utf8')), approved: { script: '2026-12-21' } }));
-    say('yes, make it'); const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
+    say('yes, make it', { shown: spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj], { encoding: 'utf8' }).stderr }); const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
     T('greenlight: signed in the maker\'s words on the approved script', () => sg.status === 0 && /Greenlight signed/.test(sg.stdout));
   }
   const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
@@ -2112,7 +2112,7 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   T('queue: a failed render holds the make stage by name', () => { const s = st('make', A); return s.state !== 'done' && /1 render\(s\) failed \(shotA/.test(s.note) });
   r = sh('queue.mjs', 'cloud', A, '--price', '0.5', '--source', 'https://example.com/prices', '--speed', '4'); T('queue: a rented machine is a plan on paper, beside the free way, with its sum', () => r.code === 0 && /Nothing is rented/.test(r.out) && /The free way/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')) && /Total: 0\.29 USD/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')));
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: before the Greenlight a rented machine is not ready', () => r.code === 2 && /No Greenlight yet/.test(r.out));
-  say('yes, that is the script for the big moves'); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script for the big moves');
+  say('yes, that is the script for the big moves', { shown: sh('greenlight.mjs', 'sign', A).out }); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script for the big moves');
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: with it, the free way and the maker\'s yes to the price are still asked for', () => r.code === 2 && /Free first/i.test(r.out));
   sh('spend.mjs', A, '--no-free', 'this PC needs it for other work all week', '--shot', 'renders');
   { const f = path.join(A, 'render-cloud.md'), t = fs.readFileSync(f, 'utf8'); sh('spend.mjs', A, '--cap', '5', '--unit', 'USD'); env.CLAUDE_CODE_SESSION_ID = 'chat-q'; const ask = sh('spend.mjs', A, '--ask', '0.29', '--unit', 'USD', '--tool', 'rented machine', '--shot', 'renders').out;
@@ -2590,7 +2590,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     J('user', 'from now on never put a whoosh on every cut')].join('\n') + '\n');
   const env = { ...process.env, ODYSSEUS_BRAIN: brain, ODYSSEUS_HARVEST: 'on' }; // the hook is off until the maker turns it on
   const words = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify('file://' + S('brain-store.js').replace(/\\/g, '/')) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout;
-  const own = path.join(HV, 'own terminal.mjs'); fs.writeFileSync(own, 'process.stdin.isTTY = true; process.stdout.isTTY = true;\n'); for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID']) delete env[k]; // the maker's own terminal: only there does harvest show their words
+  const own = path.join(HV, 'own terminal.mjs'); fs.writeFileSync(own, "import tty from 'node:tty'; tty.isatty = () => true; process.stdin.isTTY = true; process.stdout.isTTY = true;\n"); for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID', 'CODEX_SANDBOX', 'GEMINI_CLI', 'CURSOR_AGENT']) delete env[k]; // the maker's own terminal: only there does harvest show their words
   const hv = (a, input) => { const q = spawnSync(process.execPath, ['--import', pathToFileURL(own).href, S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const l1 = hv([log]);
@@ -4488,7 +4488,7 @@ refuse('ads: a person with no yes on file is refused', /no yes on file/, S('ads.
   q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:9' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: an assistant\'s --pay yes alone buys nothing: no Greenlight, nothing sent', () => q.code === 1 && /Not spent: No Greenlight yet/.test(q.t) && !fs.existsSync(path.join(O, 'a.wav')));
   // the record a paid read needs, as the maker's chat leaves it: the script approved and signed, a free take that was wrong, the price asked, their yes
   const pjO = f => { const p = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')); f(p); fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify(p)); }, chatV = { ODYSSEUS_BRAIN: path.join(P, 'brain'), CLAUDE_CODE_SESSION_ID: 'chat-v' }, nodeV = (f, ...a) => { const r = spawnSync(process.execPath, [S(f), ...a], { cwd: P, encoding: 'utf8', env: { ...process.env, ...chatV } }); return r.stdout + r.stderr; };
-  pjO(p => { p.approved = { script: '2026-12-21' }; p.kind = 'fiction'; }); say('yes, that is the script'); nodeV('greenlight.mjs', 'sign', 'paid', '--words', 'yes, that is the script');
+  pjO(p => { p.approved = { script: '2026-12-21' }; p.kind = 'fiction'; }); say('yes, that is the script', { shown: nodeV('greenlight.mjs', 'sign', 'paid') }); nodeV('greenlight.mjs', 'sign', 'paid', '--words', 'yes, that is the script');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1', path.join(O, 'free.wav')]); nodeV('spend.mjs', 'paid', '--free', 'Kokoro', '--shot', 'voice', '--file', 'free.wav', '--wrong', 'it sounds flat');
   hostLine('chat-v', { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: nodeV('spend.mjs', 'paid', '--ask', '0.05', '--unit', 'dollars', '--tool', 'OpenAI gpt-4o-mini-tts', '--shot', 'voice', '--tries', '2') }] } }); hostLine('chat-v', { type: 'user', message: { role: 'user', content: 'yes' } });
   pjO(p => { p.caps = { dollars: 0.005 }; });

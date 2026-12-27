@@ -73,6 +73,13 @@ export function takesBack(text, shownThen, q, asks, next) {
   return other ? '' : no ? 'no' : next && !/\?/.test(shownThen) && isNo(s) && NEG.test(C[0] || '') && !left(C[0].replace(NEG, ' ')).length ? 'unclear' : '';
 }
 export const isNo = t => /^[\s"'*]*(?:no|nope|nah|don['’]?t|stop|never|nein|non|nahi|नहीं|нет|いいえ|不)(?![\p{L}])/iu.test(t);
+// does a message the maker typed for something shown to them agree to it? Looser than isYes (they may say it in their own way), but a no, a
+// question, a wait and talk about something else are no yes
+const AGREES = /(?<!\p{L})(?:approv\p{L}*|accept\p{L}*|agree\p{L}*|right|correct|good|great|perfect|love|happy|pass|proceed|go|trust|pin)(?!\p{L})/iu;
+const UNRUN = /\b(?:that|which)\s+(?:did|could|was|were|has|have)(?:\s+not|n['’]?t)\s+(?:be\s+|been\s+)?(?:run|ran|checked|read|measured)\b/giu; // "the check that did not run may pass": the not is about the check
+export const agrees = t => { const s = flat(t).replace(EASY, ' ').replace(UNRUN, ' '); return !/\?/.test(s) && !NOT.test(s) && !HARD.test(s) && (YES.test(s) || AGREES.test(s)); };
+// a later word of theirs that ends a yes: a no, a stop, a wait
+export const ends = t => isNo(flat(t).replace(EASY, ' ')) || HARD.test(t) || /^\W*(?:wait|hold on|pause)\b/i.test(t);
 // what the question left out, of everything the maker has to know before a yes counts
 export function leftOut(q, shown) {
   const w = q.free.wrong ? wordsOf(q.free.wrong).filter(x => x.length > 3) : [], seen = new Set(wordsOf(shown)), out = [];

@@ -251,9 +251,11 @@ function renderer() {
   FF = has('ffmpeg');
   const b = findBrowser(); if (!b) throw new Use('No Edge or Chrome found to draw the SVGs as PNG. Install one, or set ODYSSEUS_BROWSER to its path. The SVGs are written either way.');
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'channelkit-browser-'));
+  // shown as a picture: a browser then runs no script in it and opens nothing it names, whoever drew the logo
   const shot = (svgFile, png, w, h) => { try { fs.unlinkSync(png); } catch {}
+    const page = path.join(prof, 'page.html'); fs.writeFileSync(page, `<!doctype html><style>body{margin:0}img{display:block}</style><img width="${w}" height="${h}" src="data:image/svg+xml;base64,${fs.readFileSync(svgFile).toString('base64')}">`);
     run(b, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--default-background-color=00000000', '--disable-extensions', '--no-first-run',
-      `--user-data-dir=${prof}`, `--screenshot=${path.resolve(png)}`, `--window-size=${w},${h}`, pathToFileURL(path.resolve(svgFile)).href], { timeout: 90000 });
+      `--user-data-dir=${prof}`, `--screenshot=${path.resolve(png)}`, `--window-size=${w},${h}`, pathToFileURL(page).href], { timeout: 90000 });
     return fs.existsSync(png); };
   return { shot, done: () => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} } };
 }

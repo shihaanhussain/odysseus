@@ -23,7 +23,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 import { fileURLToPath } from 'node:url';
 
 class Refuse extends Error { constructor(m, exit = 1) { super(m); this.exit = exit } }
@@ -174,7 +174,7 @@ with V.FaceLandmarker.create_from_options(opt) as L, open(out, 'w') as f:
             if r.facial_transformation_matrixes: d['matrix'] = [[float(x) for x in row] for row in r.facial_transformation_matrixes[0]]
         f.write(json.dumps(d) + '\\n'); n += 1
 `;
-function findPython(given) { for (const p of given ? [given] : [process.env.ODYSSEUS_MEDIAPIPE_PYTHON, 'python3', 'python'].filter(Boolean)) { const r = spawnSync(p, ['-c', 'import mediapipe, cv2; print("ok")'], { encoding: 'utf8', timeout: 60000 }); if (r.status === 0 && /ok/.test(r.stdout)) return p } return null }
+function findPython(given) { for (const p of given ? [given] : [process.env.ODYSSEUS_MEDIAPIPE_PYTHON, 'python3', 'python'].filter(Boolean)) { const r = spawnSync(p, pyRun('import mediapipe, cv2; print("ok")'), { encoding: 'utf8', timeout: 60000 }); if (r.status === 0 && /ok/.test(r.stdout)) return p } return null }
 async function track(video, o) {
   need(video, 'the video: node scripts/facecap.mjs track <video> --out performance.json --mine yes'); if (!o.out) fail('Give the result a name: --out performance.json'); const who = await whose(o), py = findPython(o.python);
   if (!py) fail(`No MediaPipe was found${o.python ? ' in ' + o.python : ' on this computer'}: install Python, then pip install mediapipe opencv-python (free, Apache-2.0), or point to one with --python. ${ROAD}`, 2); if (!o.model) fail('MediaPipe needs its face model file: download face_landmarker.task from the MediaPipe Face Landmarker page of Google AI Edge (free), then add --model <file>', 2); need(o.model, 'the model');

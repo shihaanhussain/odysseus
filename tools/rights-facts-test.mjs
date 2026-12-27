@@ -87,10 +87,10 @@ try {
   { const d = path.join(tmp, 'long'); fs.mkdirSync(d); W(d, 'script.txt', GOOD.replace('twenty-one', '25')); F(d, ...ROWS); const x = run('longform.mjs', [d, '--minutes', '1', '--style', 'warli', '--voice', 'computer']);
     T('facts, planted: the long-form road stops on the same wrong number', x.s === 2 && /STOPPED before the voice/.test(x.t) && x.t.includes('It killed 25 people.') && !fs.existsSync(path.join(d, 'voice-raw.wav')), x); }
   { const { d } = project('full mode'), script = t => W(d, 'script.txt', t), pj = path.join(d, 'project.json'); F(d, ...ROWS); fs.writeFileSync(pj, JSON.stringify({ ...J(pj), approved: { script: '2026-12-21' } }));
-    script(GOOD.replace('twenty-one', '25')); typed('yes, make it'); const g = run('greenlight.mjs', ['sign', d, '--words', 'yes, make it']);
+    script(GOOD.replace('twenty-one', '25')); typed('yes, make it', { shown: run('greenlight.mjs', ['sign', d]).t }); const g = run('greenlight.mjs', ['sign', d, '--words', 'yes, make it']);
     T('facts, planted: full mode, no Greenlight on a script with a wrong number (the yes every paid voice waits for)', g.s === 2 && g.t.includes('It killed 25 people.') && !fs.existsSync(path.join(d, 'greenlight.json')), g);
     const v = run('say.mjs', [d, '--voice', path.join(d, 'voice-script.txt')]); T('facts, planted: full mode, no script is written out for the voice tool either', v.s === 2 && /STOPPED before the voice/.test(v.t) && !fs.existsSync(path.join(d, 'voice-script.txt')), v);
-    script(GOOD); typed('yes, make it'); const s = run('greenlight.mjs', ['sign', d, '--words', 'yes, make it']); T('facts, good: the right script is signed', s.s === 0 && /Greenlight signed/.test(s.t), s);
+    script(GOOD); typed('yes, make it', { shown: run('greenlight.mjs', ['sign', d]).t }); const s = run('greenlight.mjs', ['sign', d, '--words', 'yes, make it']); T('facts, good: the right script is signed', s.s === 0 && /Greenlight signed/.test(s.t), s);
     const w = run('say.mjs', [d, '--voice', path.join(d, 'voice-script.txt')]); T('facts, good: and written out for the voice', fs.existsSync(path.join(d, 'voice-script.txt')), w);
     fs.rmSync(path.join(d, 'facts.md')); const q = JSON.parse(run('project.mjs', ['stage', 'script', d]).t).stage; T('facts, planted: with the fact sheet gone the script stage does not pass in silence', q.state === 'started' && /facts\.md|fact sheet/.test(q.note), JSON.stringify(q)); }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }) }

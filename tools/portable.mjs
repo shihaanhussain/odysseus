@@ -46,6 +46,9 @@ export const RULES = [
   { id: 'where-planted', lesson: 'where lists the current folder first whatever the environment says, so a planted blender.exe was run by its full path',
     file: (t, f) => path.dirname(f) !== path.join(root, 'tools'), line: l => /'where'[^\]]*\[/.test(l) && !/\$PATH:/.test(l) && (/\.stdout/.test(l) || (/=\s*spawnSync\(/.test(l) && !/\.status/.test(l))),
     fix: "ask where for '$PATH:' + name" },
+  { id: 'planted-module', lesson: 'python -c imports from the current folder first: a cv2.py lying in a project ran in place of the real one',
+    file: () => true, line: l => /spawn(Sync)?\((?!\s*['"]git['"])[^,]+,\s*\[\s*['"]-c['"]/.test(l),
+    fix: 'pyRun(code, ...args) from exepath.js, which starts Python with -I' },
 ];
 // does a script load exepath.js before anything else runs, by itself or through what it imports?
 const reaches = (f, seen = new Set()) => { if (path.basename(f) === 'exepath.js') return true; if (seen.has(f) || !fs.existsSync(f)) return false; seen.add(f); return [...fs.readFileSync(f, 'utf8').matchAll(/(?:^|;)\s*(?:import|export)\b[^'"\n;]*['"](\.\/[\w.-]+)['"]/gm)].some(m => reaches(path.join(path.dirname(f), m[1]), seen)) };
@@ -76,6 +79,7 @@ function selfTest() {
   fs.writeFileSync(path.join(tmp, 'exepath.js'), ''); w('mid.mjs', "import fs from 'node:fs'; import './exepath.js';\n");
   bad.push(w('p.mjs', "import { spawn } from 'node:child_process';\n"), w('l.mjs', "const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['blender']);\n")); want.push('planted-program', 'where-planted');
   good.push(w('m.mjs', "import './mid.mjs';\nimport { spawn } from 'node:child_process';\n"), w('n.mjs', "const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', [process.platform === 'win32' ? '$PATH:blender' : 'blender']);\n"));
+  bad.push(w('q.mjs', "spawnSync(py, ['-c', HELPER, dir]);\n")); want.push('planted-module'); good.push(w('r.mjs', "spawnSync(py, pyRun(HELPER, dir)); spawnSync(py, ['-I', '-c', PY]); spawnSync('git', ['-c', 'a=b']);\n"));
   bad.forEach((f, i) => { if (!hit(f).some(x => x.rule === want[i])) { console.error('FAIL portable: missed ' + want[i]); process.exit(1); } });
   good.forEach(f => { const h = hit(f); if (h.length) { console.error('FAIL portable: false alarm ' + JSON.stringify(h)); process.exit(1); } });
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -17,7 +17,7 @@ import './oops.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 import { winReader, readFolder, misread } from './ocr-win.js';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
@@ -26,7 +26,7 @@ if (pos[0] === 'test' && !fs.existsSync('test')) { await selfTest(); process.exi
 const [target] = pos; if (!target || !fs.existsSync(target)) { console.log('node scripts/ocr.mjs film.mp4|thumb.jpg|folder --project <folder> [--py python] [--fps 1] [--small 0.25] [--overlap]'); process.exit(1); }
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
 const saved = /\.json$/i.test(target) ? JSON.parse(fs.readFileSync(target, 'utf8')).clips : null; // a reading made earlier
-const probe = saved ? { status: 0, stdout: 'ok' } : spawnSync(py, ['-c', 'import rapidocr_onnxruntime, cv2; print("ok")'], { encoding: 'utf8' });
+const probe = saved ? { status: 0, stdout: 'ok' } : spawnSync(py, pyRun('import rapidocr_onnxruntime, cv2; print("ok")'), { encoding: 'utf8' });
 const windows = !saved && (probe.error || probe.status || !/ok/.test(probe.stdout)) && !(o.py && o.py !== true) && winReader(); // no Python: the reader Windows already has
 if (!windows && (probe.error || probe.status || !/ok/.test(probe.stdout))) { console.error(`The OCR model is not installed for ${py}. Free and local (about 60 MB): ${py} -m pip install rapidocr-onnxruntime opencv-python-headless\nAsk the maker before installing; until then the words on screen are the eye check (the frame sheet, caption by caption).`); process.exit(1); }
 // the project's own words: anything on screen should be one of them
@@ -74,7 +74,7 @@ for (const clip of clips) {
   if (saved) fps = saved[clip].fps || 1;
   else if (still) spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, path.join(tmp, 'f0001.jpg')]);
   else spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, '-vf', `fps=${fps}`, '-q:v', '2', path.join(tmp, 'f%04d.jpg')]);
-  let r = null, seen = null; if (windows) try { seen = readFolder(tmp, still ? small : 0); } catch (e) { r = { stderr: String(e.message || e) }; } else if (!saved) r = spawnSync(py, ['-c', HELPER, tmp, still ? String(small) : '0'], { encoding: 'utf8', timeout: 1800000 });
+  let r = null, seen = null; if (windows) try { seen = readFolder(tmp, still ? small : 0); } catch (e) { r = { stderr: String(e.message || e) }; } else if (!saved) r = spawnSync(py, pyRun(HELPER, tmp, still ? String(small) : '0'), { encoding: 'utf8', timeout: 1800000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   let res; if (saved) res = saved[clip].frames_; else if (windows) res = seen; else try { res = JSON.parse(r.stdout.trim().split('\n').pop() || 'null'); } catch { res = null; }
   if (!res) { console.error(`The OCR did not run on ${path.basename(clip)}: ${(r.stderr || '').trim().slice(-300)}`); process.exit(1); }

@@ -37,7 +37,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url'; import { folders, readable, fileUrl } from './browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SKILL = path.dirname(HERE);
 const KIT_FILE = path.join(SKILL, 'data', 'kit.json');
@@ -322,22 +322,24 @@ function moduleData(file, ctx, stack) {
   if (ctx.memo.has(file)) return ctx.memo.get(file);
   if (stack.includes(file)) { ctx.notes.push('two modules import each other, left as a link: ' + path.basename(file)); return null }
   if (!fs.existsSync(file)) { ctx.notes.push('not found, left as a link: ' + file); return null }
-  const src = rewriteImports(fs.readFileSync(file, 'utf8'), path.dirname(file), ctx, [...stack, file]);
+  const src = rewriteImports(ctx.read(file).toString('utf8'), path.dirname(file), ctx, [...stack, file]);
   const d = 'data:text/javascript;base64,' + Buffer.from(src).toString('base64'); ctx.memo.set(file, d); return d;
 }
 export function inlineLocal(html, dir) {
-  const ctx = { notes: [], memo: new Map() };
+  const may = folders(pathToFileURL(path.join(path.resolve(dir), 'film.html')).href), ctx = { notes: [], memo: new Map(), read(f) { // a file to send holds only what the film may open itself
+    if (!readable(pathToFileURL(f).href, may)) fail(`share.html not written: the page asks for a file outside its project, and it would have been sent along: ${f}. If it belongs to the film, copy it beside the page, or name its folder in ODYSSEUS_FILM_FOLDERS and run this again`);
+    return fs.readFileSync(f) } };
   html = html.replace(/<script([^>]*?)\ssrc=["']([^"']+)["']([^>]*)><\/script>/gi, (m, a, src, b) => {
     const f = resolveSpec(src, dir) || (/^[\w.-][^:]*$/.test(src) ? path.resolve(dir, src) : null); if (!f) return m;
     if (!fs.existsSync(f)) { ctx.notes.push('not found, left as a link: ' + src); return m }
-    let code = fs.readFileSync(f, 'utf8'); if (/type=["']module/i.test(a + b)) code = rewriteImports(code, path.dirname(f), ctx);
+    let code = ctx.read(f).toString('utf8'); if (/type=["']module/i.test(a + b)) code = rewriteImports(code, path.dirname(f), ctx);
     return `<script${a}${b}>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
   });
   html = rewriteImports(html, dir, ctx);
   html = html.replace(/(["'])(file:\/\/\/[^"']+)\1/gi, (m, q, url) => { // import maps and any other file:// link
     let f; try { f = fileURLToPath(url) } catch { return m }
     if (!fs.existsSync(f)) { ctx.notes.push('not found, left as a link: ' + url); return m }
-    return q + (/\.m?js$/i.test(f) ? moduleData(f, ctx, []) : `data:${mimeOf(f)};base64,` + fs.readFileSync(f).toString('base64')) + q;
+    return q + (/\.m?js$/i.test(f) ? moduleData(f, ctx, []) : `data:${mimeOf(f)};base64,` + ctx.read(f).toString('base64')) + q;
   });
   return { html, notes: ctx.notes };
 }
@@ -360,11 +362,11 @@ export function servePlayer(dir, { title, size, port = 0 } = {}) {
   const page = playerHtml({ title, film: rewritten, size }), base = path.resolve(dir);
   const inside = (root, f) => { const r = path.relative(root, f); return r && !r.startsWith('..') && !path.isAbsolute(r) };
   return new Promise(async (ok, no) => {
-    const http = await import('node:http'), { folders, readable, fileUrl } = await import('./browser.mjs'), { localRequest } = await import('./pick.mjs'), may = folders(fileUrl(path.join(base, 'film.html'))), allowed = f => readable(pathToFileURL(f).href, may);
+    const http = await import('node:http'), { localRequest } = await import('./pick.mjs'), may = folders(fileUrl(path.join(base, 'film.html'))), allowed = f => readable(pathToFileURL(f).href, may);
     for (const f of new Set(roots)) if (!allowed(f)) console.error(`not served, it lies outside the film's project: ${f}. Copy it beside the film, or name its folder in ODYSSEUS_FILM_FOLDERS`);
     const srv = http.createServer((req, res) => {
       if (!localRequest(req, srv.address().port)) { res.writeHead(403); return res.end('refused: from another site') }
-      const u = decodeURIComponent(new URL(req.url, 'http://x').pathname); let f = null;
+      let u, f = null; try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { res.writeHead(400); return res.end('that is not an address') }
       if (u === '/' || u === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(page) }
       const m = /^\/__file\/(\d+)\/(.+)$/.exec(u);
       if (m && roots[+m[1]]) { const r = roots[+m[1]], c = path.resolve(path.dirname(r), m[2]); f = c === r || inside(path.dirname(r), c) ? c : null }
@@ -487,7 +489,7 @@ export const NOTHING = ['bake a chocolate cake', 'file my tax return', 'translat
 const pick = (req, want) => { const top = rank(req)[0]; if (!top) return null; const e = top.e; return e.id === want || e.tool === want + '.mjs' || e.bundled === want ? want : e.id };
 async function test() {
   let pass = 0, failed = 0; const ok = (name, c) => { let v = false; try { v = typeof c === 'function' ? c() : c } catch (e) { name += ' (' + e.message + ')' } v ? pass++ : failed++; console.log((v ? 'ok   ' : 'FAIL ') + name) };
-  const me = fileURLToPath(import.meta.url), one = (name, re, ...args) => { const q = spawnSync(process.execPath, [me, ...args], { encoding: 'utf8' }), t = (q.stdout + q.stderr).trim(); ok('refuse: ' + name + (q.status !== 0 && re.test(t) && !t.includes('\n') ? '' : ` (got: ${t.slice(0, 300)})`), q.status !== 0 && re.test(t) && !t.includes('\n')) };
+  const me = fileURLToPath(import.meta.url), one = (name, re, ...args) => { const q = spawnSync(process.execPath, [me, ...args], { encoding: 'utf8' }), t = (q.stdout + q.stderr).trim().replace(/^This page uses files from the folder above it[^\n]*\n/, ''); /* one refusal, one line; that note comes before it */ ok('refuse: ' + name + (q.status !== 0 && re.test(t) && !t.includes('\n') ? '' : ` (got: ${t.slice(0, 300)})`), q.status !== 0 && re.test(t) && !t.includes('\n')) };
   const K = loadKit();
   ok('catalogue: every entry has id, name, makes, words, outputs, interactive, source, needs, notes', K.every(e => e.id && e.name && e.makes && Array.isArray(e.words) && e.words.length >= 4 && e.outputs.length && typeof e.interactive === 'boolean' && e.source && e.needs.length && typeof e.notes === 'string' && ('command' in e)));
   ok('catalogue: outputs and needs use the agreed words', K.every(e => e.outputs.every(o => ['film', 'interactive', 'data', 'sound', 'picture'].includes(o)) && e.needs.every(n => ['browser', 'network', 'ffmpeg', 'nothing'].includes(n))));
@@ -540,6 +542,11 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
     const get = u => new Promise(res => http.get(base.replace(/\/$/, '') + u, r2 => { let b = ''; r2.on('data', c => b += c); r2.on('end', () => res({ code: r2.statusCode, body: b })) }).on('error', e => res({ code: 0, body: e.message })));
     const home = await get('/'), m = /\/__file\/0\/main\.js/.test(home.body), mod = await get('/__file/0/main.js'), rel = await get('/__file/0/helper.js'), out1 = await get('/../secret.txt'), out2 = await get('/__file/0/../../secret.txt'), own = await get('/film.html');
     const far1 = await get('/__file/1/a.js'), far2 = await get('/__file/1/note.txt'), name = await new Promise(res => http.get(base, { headers: { host: 'evil.example' } }, r2 => { r2.resume(); res(r2.statusCode) }));
+    const odd = await get('/%zz'), after = await get('/'); ok('serve: a broken address is answered with 400, and the player goes on', odd.code === 400 && after.code === 200);
+    // the one-file copy: the same folders as the server, so nothing private is sent along
+    const send = (name, html) => { const f = path.join(far, name); fs.mkdirSync(f); fs.writeFileSync(path.join(f, 'project.json'), '{}'); fs.writeFileSync(path.join(f, 'near.js'), 'window.near=1'); fs.writeFileSync(path.join(f, 'film.html'), `<script>window.film={seconds:1,draw(){}}</script>${html}`); const q = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'interactive', f, '--export', 'yes'], { encoding: 'utf8' }); return { ...q, share: path.join(f, 'share.html') } }, note = path.join(far, 'note.txt');
+    for (const [n, html] of [['a script', '<script src="../note.txt"></script>'], ['a link', `<script>const a='${link(note)}'</script>`], ['an import', `<script type="module">import '${link(note)}'</script>`]]) { const q = send(n, html); ok('export: ' + n + ' outside the project stops it, and the file is named', q.status === 1 && q.stderr.includes('note.txt') && /ODYSSEUS_FILM_FOLDERS/.test(q.stderr) && !fs.existsSync(q.share)) }
+    { const q = send('own', '<script src="near.js"></script>'); ok('export: a film with its own files is written as before', q.status === 0 && fs.readFileSync(q.share, 'utf8').includes('window.near=1')) }
     server.close(); fs.rmSync(far, { recursive: true, force: true });
     ok('serve: a page that names a file elsewhere on the disk opens neither it nor its folder', far1.code === 404 && far2.code === 404);
     ok('serve: a request under another site\'s name is refused', name === 403);

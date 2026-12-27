@@ -128,7 +128,7 @@ export function client(argv) {
   }
   if (act === 'yes' || act === 'drop') {
     const x = one(); if (act === 'yes' && !x.price) out(`Note ${x.n} has no price yet, so there is nothing to say yes to: price ${x.n} <amount>.`, 1);
-    const y = needYes(o['maker-said'], act === 'yes' ? `Note ${x.n} costs ${x.price.amount} ${x.price.unit}: it needs the maker's yes.` : `Dropping note ${x.n} needs the maker's own words.`, { folder: d });
+    const y = needYes(o['maker-said'], act === 'yes' ? `Note ${x.n} costs ${x.price.amount} ${x.price.unit}: it needs the maker's yes.` : `Dropping note ${x.n} needs the maker's own words.`, { folder: d, any: act === 'drop' });
     if (act === 'yes') x.yes = { said: y.said, date: today }; else { x.done = today; x.declined = y.said; }
     save(); out(act === 'yes' ? `Note ${x.n}: yes to ${x.price.amount} ${x.price.unit}. Still run spend.mjs --check before the paid call.` : `Note ${x.n} declined. Tell whoever wrote it. ${open(p).length} open.`);
   }

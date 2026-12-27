@@ -33,7 +33,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chose } from './makersaid.mjs'; // did the maker really type it: yes or no, never their words
+import { atKeys, chose } from './makersaid.mjs'; // did the maker really type it: yes or no, never their words
 import { readSaid, writeSaid } from './makernotes.mjs'; // the maker's own file, which no assistant may write
 import { unclear } from './yeswords.mjs';
 import { sha } from './provenance.mjs';
@@ -198,7 +198,7 @@ export function rightsLine(from) {
   const c = choiceOf(from), by = c.creditOk ? ', CC BY with its credit line' : '';
   return c.copyrighted ? `Rights: copyrighted material allowed, the maker's own choice (${c.date}: "${c.words}").` : c.rights === 'licensed' ? 'Rights: licensed (each item with a licence and proof).' : `Rights: copyright free (${c.note || `music, sounds, pictures, fonts, footage and AI models all need a clean licence${by}`}).`;
 }
-export function choose(dir, what, words, { env = process.env, tty = !!process.stdin.isTTY && !!process.stdout.isTTY, creditOk } = {}) {
+export function choose(dir, what, words, { env = process.env, tty = atKeys() && !!process.stdout.isTTY, creditOk } = {}) {
   const d = homeOf(dir) || path.resolve(dir), p = readP(d) || { title: path.basename(d) }, today = new Date().toISOString().slice(0, 10), save = () => fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p, null, 2) + '\n');
   if (!fs.existsSync(d)) return { ok: false, say: `No folder ${d}.` };
   if (fs.existsSync(path.join(d, 'project.json')) && !readP(d)) return { ok: false, say: `Nothing recorded and nothing changed: ${path.join(d, 'project.json')} cannot be read (a missing bracket, or a comma too many). Mend that file, or put back its last good copy, then run this again.` };

@@ -23,7 +23,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { needYes } from './makersaid.mjs';
+import { askLine, needYes } from './makersaid.mjs';
 
 const TOKEN = 'ODYSSEUS_YT_UPLOAD_TOKEN', UP = 'https://www.googleapis.com/upload/youtube/v3', YTD = 'https://www.googleapis.com/youtube/v3';
 const CHUNK = 8 * 1024 * 1024;
@@ -50,13 +50,15 @@ export function checkMeta(m) {
   return p;
 }
 // the maker's yes to exactly this, or the end of the run (needYes exits 2). The plan is shown first, so they can see what they say yes to
-function theirYes(ctx, o, what, of, files) {
+function theirYes(ctx, o, doing, of, files, dry) {
   const h = crypto.createHash('sha256').update(JSON.stringify(of)), b = Buffer.alloc(1 << 20);
   for (const f of files) { const fd = fs.openSync(f, 'r'); try { for (let n; (n = fs.readSync(fd, b, 0, b.length, null));) h.update(b.subarray(0, n)); } finally { fs.closeSync(fd); } }
+  const key = h.digest('hex'), what = `${doing} (${key.slice(0, 12)})`; // the mark ties the question to these very bytes and words
+  if (dry) return say(ctx, `Dry run: ${dry}. Put this question to the maker, word for word, and when they say yes run this again with --yes --maker-said "<their whole reply>":\n\n  ${askLine(what, ctx.cwd)}\n`);
   const since = Math.max(...[o.meta, ...files].map(f => fs.statSync(f).mtimeMs)) - 1000;
-  if (ctx.approve) return ctx.approve({ quote: o['maker-said'], what, key: h.digest('hex'), since });
+  if (ctx.approve) return ctx.approve({ quote: o['maker-said'], what, key, since });
   for (const l of ctx.lines.splice(0)) console.log(l);
-  needYes(o['maker-said'], what, { since, folder: ctx.cwd || process.cwd(), key: 'upload|' + h.digest('hex') });
+  needYes(o['maker-said'], what, { since, folder: ctx.cwd || process.cwd(), ask: true, key: 'upload|' + key });
 }
 const mb = n => (n / 1048576).toFixed(1) + ' MB';
 const say = (ctx, s) => ctx.lines.push(s);
@@ -98,11 +100,12 @@ async function youtubeUpload(ctx, file, o) {
   if (m.synthetic !== undefined) say(ctx, `  altered or synthetic content: ${m.synthetic ? 'yes' : 'no'}`);
   say(ctx, '  You press publish yourself in YouTube Studio. Nothing is ever made public from here.');
   if (probs.length) { say(ctx, 'Fix first: ' + probs.join('; ') + '.'); return 1; }
-  if (!o.yes) return say(ctx, 'Dry run: nothing was uploaded. After the maker\'s yes, add --yes --maker-said "<their whole message>" to upload it as ' + pv.privacy + '.'), 0;
+  const yes = dry => theirYes(ctx, o, `uploading ${path.basename(file)} to YouTube as ${pv.privacy}: "${m.title}"`, { up: 'youtube', m, privacy: pv.privacy, thumb: thumb || '' }, [file, ...(thumb && fs.existsSync(thumb) ? [thumb] : [])], dry);
+  if (!o.yes) return yes('nothing was uploaded'), 0;
   const token = ctx.env[TOKEN];
   if (!token) return say(ctx, `Refused: set ${TOKEN} first (scope youtube.upload; guides/stats.md says how). Nothing was uploaded.`), 1;
   try { readList(logFile(ctx, o)) } catch (e) { return say(ctx, e.message.replace('nothing was written', 'nothing was uploaded') + '.'), 1 }
-  theirYes(ctx, o, `Uploading ${path.basename(file)} to YouTube as ${pv.privacy}: "${m.title}"`, { up: 'youtube', m, privacy: pv.privacy, thumb: thumb || '' }, [file, ...(thumb && fs.existsSync(thumb) ? [thumb] : [])]);
+  yes();
   const status = { privacyStatus: pv.privacy };
   if (m.synthetic !== undefined) status.containsSyntheticMedia = !!m.synthetic;
   const body = { snippet: { title: m.title, description: m.description, tags: m.tags, categoryId: String(m.categoryId || 22) }, status };
@@ -165,10 +168,11 @@ async function update(ctx, id, o) {
   if (snip && !d.length) return say(ctx, 'Nothing to change: the meta matches the video.'), 0;
   const probs = checkMeta({ title: after.title ?? snip?.title, description: after.description ?? snip?.description ?? '', tags: after.tags ?? snip?.tags ?? [] });
   if (probs.length) return say(ctx, 'Fix first: ' + probs.join('; ') + '.'), 1;
-  if (!o.yes) return say(ctx, 'Dry run: nothing was changed. After the maker\'s yes, add --yes --maker-said "<their whole message>" to apply it.'), 0;
+  const yes = dry => theirYes(ctx, o, `changing video ${id} on YouTube: "${m.title ?? snip?.title ?? id}"`, { up: 'update', id, m }, [], dry);
+  if (!o.yes) return yes('nothing was changed'), 0;
   if (!token) return say(ctx, `Refused: set ${TOKEN} first (scope youtube.force-ssl to edit; guides/stats.md). Nothing was changed.`), 1;
   readList(logFile(ctx, o)); // a broken log stops the change: it is where the old values go
-  theirYes(ctx, o, `Changing video ${id} on YouTube: "${m.title ?? snip.title}"`, { up: 'update', id, m }, []);
+  yes();
   const snippet = { title: after.title ?? snip.title, description: after.description ?? snip.description, tags: after.tags ?? snip.tags, categoryId: snip.categoryId };
   if (snip.defaultLanguage) snippet.defaultLanguage = snip.defaultLanguage;
   if (snip.defaultAudioLanguage) snippet.defaultAudioLanguage = snip.defaultAudioLanguage; // a full snippet PUT clears what it leaves out

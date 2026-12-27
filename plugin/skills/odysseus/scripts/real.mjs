@@ -13,7 +13,7 @@
 import './oops.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
@@ -34,7 +34,7 @@ if (!world) { world = 'camera'; why = 'no project or Look line given, so judged 
 if (world !== 'camera') { console.log(`Phone look: not judged, this style is clean on purpose (${why}).`); process.exit(0); }
 
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
-const probe = spawnSync(py, ['-c', 'import cv2, numpy; print("ok")'], { encoding: 'utf8' });
+const probe = spawnSync(py, pyRun('import cv2, numpy; print("ok")'), { encoding: 'utf8' });
 if (probe.error || probe.status || !/ok/.test(probe.stdout)) { console.error(`OpenCV is not installed for ${py}. Free and local: ${py} -m pip install opencv-python-headless numpy\nAsk the maker before installing anything; --py names another Python, or set ODYSSEUS_PY.`); process.exit(1); }
 
 const HELPER = `
@@ -70,7 +70,7 @@ const NOISE = +(o.noise || 1.2), SHARP = +(o.sharp || 900), SAT = +(o.sat || 0.4
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const res = [], bad = [];
 for (const c of clips) {
-  const r = spawnSync(py, ['-c', HELPER, c, String(o.fps || 2)], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync(py, pyRun(HELPER, c, String(o.fps || 2)), { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (r.status || !r.stdout.trim()) { console.error(`${path.basename(c)}: ${(r.stderr || '').trim().split('\n').pop()}`); process.exit(1); }
   const rows = JSON.parse(r.stdout).rows, name = path.basename(c);
   const noise = med(rows.map(x => x.noise)), sharp = med(rows.map(x => x.sharp)), sat = med(rows.map(x => x.sat));

@@ -10,9 +10,14 @@
 //     (no sessionId on any line, turns with no uuid, or typed user turns with no turnOrigin) fails closed, and the maker is asked again
 //   - the host has answered it (a later line names it as its parent), so a line appended on its own does not count
 //   - one yes counts for one thing: a message that was the yes to one gate is refused at another
+//   - it has to agree: a no, a question, a "wait" and talk about something else are refused (yeswords.mjs). For the Greenlight, its off
+//     switch, a pilot and an upload the very question must have been put to them, and a plain yes be their reply to it (needYes, ask)
+//   - a yes typed at a terminal counts only at a real one (the system says so, not process.stdin.isTTY) with no assistant's session around it
 //   - the maker's chats are private: the claimed words are compared in here and the answer is yes or no, with the time and the last 6
 //     characters of the chat's id. No message, or piece of one, is ever printed, saved or hinted at, whoever runs this
-// What this does not stop: a process running as the same user that writes a forged line into the host's transcript. That is
+// What this does not stop: a process running as the same user that writes a forged line into the host's transcript or into
+// the records in ~/.odysseus, opens a made-up terminal with the session variables taken out, or loads this file in a program of its own with
+// its checks replaced. The guard hook (toolguard.mjs) refuses the plain commands for that, not a script saved to a file first. That is
 // tampering with the host's records, not a command any script here offers; only another account or a service could close it.
 //   node scripts/makersaid.mjs check "<their whole message>" [--since <ms>]   is it there? exit 2 when not
 //   node scripts/makersaid.mjs trust <folder> --maker-said "<words>"   another host transcript folder (a CLAUDE_CONFIG_DIR install)
@@ -21,9 +26,10 @@ import './oops.js'; // plain-English errors; a script of an old installed copy s
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import tty from 'node:tty';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { UN, about, holds, isNo, isYes, leftOut, plain, refuses, saysUnlimited, sentences, shotKey, takesBack } from './yeswords.mjs'; // what counts as a yes, a no, a choice: rules about words, no reading
+import { UN, about, agrees, ends, holds, isNo, isYes, leftOut, plain, refuses, saysUnlimited, sentences, shotKey, takesBack } from './yeswords.mjs'; // what counts as a yes, a no, a choice: rules about words, no reading
 
 const HOME = os.userInfo().homedir; // the account's home, not an environment variable
 export const PINNED = path.join(HOME, '.odysseus'); // F8 records live here whatever ODYSSEUS_BRAIN says
@@ -130,40 +136,64 @@ function ownChats(folder) {
   for (const start of [given, real]) for (let x = start; ; x = path.dirname(x)) { names.add(x.replace(/[^a-z0-9]/gi, '-').toLowerCase()); if (path.dirname(x) === x) break; }
   return dir => names.has(path.basename(dir).toLowerCase());
 }
+// the messages that quote says, each with `no` when it was not their reply to this very question. What was shown to them is read only in the
+// chats that hold the message, and in the one this runs in (an answer picked in a question box is kept with what was shown)
+function replies(ask, { since, pick, q }) {
+  const out = []; out.unread = 0; const here = process.env.CLAUDE_CODE_SESSION_ID || '-';
+  for (const f of logs(pick)) {
+    try { if (fs.statSync(f).mtimeMs < since) continue; } catch { continue; } const T = chatTurns(f, since); if (!T) { out.unread++; continue; }
+    if (path.basename(f, '.jsonl') !== here && !T.some(t => norm(t.text) === q)) continue;
+    const L = (chatTurns(f, since - 864e5, true) || []).sort((a, b) => a.ms - b.ms); // the question may have been put a day before their reply
+    L.forEach((t, i) => { if (t.answered && t.ms >= since) out.push({ ...t, no: !shotKey(t.shown).includes(shotKey(ask)) ? 'the question was not put to them just before it, word for word' : L.slice(i + 1).some(x => ends(x.text)) ? 'something they typed after it takes it back' : '' }); });
+  }
+  return out.sort((a, b) => b.ms - a.ms);
+}
 // is the quote a whole message the maker typed after `since`? This folder's own chats are read first, the others only when it is not there.
 // A no never says how close it was: "part of a message" would let anyone fish for the rest
-export function find(quote, { since = 0, folder = process.cwd(), key = '' } = {}) {
+export function find(quote, { since = 0, folder = process.cwd(), key = '', fits, ask = '' } = {}) {
   const q = norm(quote);
   if (!words(q)) return { why: 'the quote is empty: quote the maker\'s whole message, as they typed it' };
   if (!roots().length) return { why: 'this assistant keeps no chat record Odysseus can read' };
-  const own = ownChats(folder); let unread = 0, taken = false;
-  for (const pick of [own, d => !own(d)]) { const all = said({ since, pick }), same = all.filter(r => norm(r.text) === q), hit = same.find(r => !key || !usedElsewhere(r.id, key)); if (hit) { if (key) use(hit.id, key); return { row: { at: hit.at, chat: hit.chat } }; } taken ||= same.length > 0; unread += all.unread; }
+  const own = ownChats(folder); let unread = 0, taken = false, other = '';
+  for (const pick of [own, d => !own(d)]) { const all = ask ? replies(ask, { since, pick, q }) : said({ since, pick }), here = all.filter(r => norm(r.text) === q), same = here.filter(r => !(r.no ||= fits && !fits(r.text) ? 'it is not a yes: a no, a question, a "wait", a condition or talk about something else' : '')); other ||= here.find(r => r.no)?.no || ''; const hit = same.find(r => !key || !usedElsewhere(r.id, key)); if (hit) { if (key) use(hit.id, key); return { row: { at: hit.at, chat: hit.chat } }; } taken ||= same.length > 0; unread += all.unread; }
   if (taken) return { why: 'that message was already their yes to something else, and one yes counts for one thing. Show them this one and quote their new answer' };
+  if (other) return { why: `"${quote}" does not count as their yes, because ${other}. Ask them again; a plain "yes" settles it` };
   if (unread) return { why: `can't read the approval record (the host's transcript format changed: ${unread} file(s) written since then no longer read as one). Ask the maker again` };
   return { why: `"${quote}" is not a message the maker typed after this was shown to them (a piece of a longer message, and text from other assistants, tools and summaries, do not count): show it to them and quote their whole answer` };
 }
 
-// this same command without --maker-said, for the maker to type themselves where the chat cannot be read (another assistant, or Claude run
+// this same command without their words, for the maker to type themselves where the chat cannot be read (another assistant, or Claude run
 // by a program). Quoted for PowerShell and bash (PowerShell also reads curly quotes as quotes): nothing in it can run as a command
 const quoted = s => /^[\w./:=,@+-]+$/.test(s) ? s : /[$`"!%\r\n\u2018-\u201f]/.test(s) ? "'" + s.replace(/['"\u2018-\u201f]/g, '\u02bc') + "'" : '"' + s + '"';
 function terminalHelp() {
-  const a = process.argv.slice(2), i = a.indexOf('--maker-said'); if (i >= 0) a.splice(i, a[i + 1] === undefined || a[i + 1].startsWith('--') ? 1 : 2);
+  const a = process.argv.slice(2); for (const k of ['--maker-said', '--words']) { const i = a.indexOf(k); if (i >= 0) a.splice(i, a[i + 1] === undefined || a[i + 1].startsWith('--') ? 1 : 2); }
   return `If this is not a normal Claude Code chat (another assistant, or Claude started by a program), their yes cannot be read here, and an assistant's word never counts. The maker opens a terminal, types this, and then their yes when it asks:\n  cd ${quoted(process.cwd())}\n  node ${[path.resolve(process.argv[1]), ...a].map(quoted).join(' ')}`;
 }
 
+// a person at the keys of a real terminal, with no assistant's session around it
+const SESSION = ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID', 'CODEX_SANDBOX', 'GEMINI_CLI', 'CURSOR_AGENT'];
+export const atKeys = () => !SESSION.some(k => process.env[k]) && tty.isatty(0);
+// the question a yes is the reply to, as it has to be put to the maker
+export const askLine = (what, folder) => `Project ${path.basename(path.resolve(folder || '.'))}: do you say yes to ${what.replace(/[.\s]+$/, '')}?`;
+const YESWORDS = ' it right good script words look start sign signed switch turn off gate allow test upload send change'; // words a plain yes to one of these may hold
+
 // the yes a gate needs: --maker-said "<their whole message>", or typed at a terminal. Exits 2 when there is none. chatOnly: the caller
-// always passes a quote and takes no terminal yes (a check passed by hand, a second opinion from a person), so the refusal offers none
-export function needYes(quote, what, { since = 0, folder, chatOnly = false, key } = {}) {
-  if ((!quote || quote === true) && process.stdin.isTTY) {
-    process.stdout.write(`${what}\nType your yes in your own words (or nothing to stop): `);
+// always passes a quote and takes no terminal yes (a check passed by hand, a second opinion from a person), so the refusal offers none.
+// ask: the question itself (askLine) must have been put to them, and a plain yes be their reply. any: their own words are enough (turning a note down)
+export function needYes(quote, what, { since = 0, folder, chatOnly = false, key, ask = false, any = false, flag = '--maker-said' } = {}) {
+  const line = ask ? askLine(what, folder) : '', fits = any ? null : ask ? t => isYes(t, 0, 0, what + YESWORDS) : agrees;
+  if ((!quote || quote === true) && atKeys()) {
+    process.stdout.write(`${line || what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
-    const t = b.slice(0, n).toString('utf8').trim(); if (!t) { console.error('Stopped: no yes.'); process.exit(2); }
+    const t = b.slice(0, n).toString('utf8').trim(); if (!t || (fits && !fits(t))) { console.error(t ? 'Stopped: that is not a plain yes. Nothing was done.' : 'Stopped: no yes.'); process.exit(2); }
     const at = new Date().toISOString(); use('terminal ' + at, key || `${what}|${path.resolve(folder || '.')}`);
     return { said: t, at, via: 'terminal' };
   }
+  const put = `Put this question to the maker, word for word, and wait for their reply:\n\n  ${line}\n\nThen run this again with ${flag} "<their whole reply>". Only the maker's own words count, typed in the chat after they saw it; a plain yes is enough.`;
+  if (ask && (!quote || quote === true)) { console.error(`This needs the maker's own yes. ${put}\n${terminalHelp()}`); process.exit(2); }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
-  const r = find(quote, { since, folder, key: key || `${what}|${path.resolve(folder || '.')}` });
-  if (!r.row) { console.error(`Refused: ${r.why}.${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
+  const r = find(quote, { since, folder, fits, ask: line, key: key || `${what}|${path.resolve(folder || '.')}` });
+  if (!r.row) { console.error(`Refused: ${r.why}.${ask ? '\n' + put : ''}${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
   return { said: String(quote), at: r.row.at, chat: r.row.chat };
 }
 

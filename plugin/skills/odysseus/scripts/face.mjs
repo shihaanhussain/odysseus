@@ -10,13 +10,13 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [ref, target] = pos; if (!ref || !target || !fs.existsSync(ref) || !fs.existsSync(target)) { console.log('node scripts/face.mjs ref.jpg clip.mp4|folder [--py python] [--fps 2] [--min 0.45]'); process.exit(1); }
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
-const probe = spawnSync(py, ['-c', 'import insightface, onnxruntime, numpy; print("ok")'], { encoding: 'utf8' });
+const probe = spawnSync(py, pyRun('import insightface, onnxruntime, numpy; print("ok")'), { encoding: 'utf8' });
 if (probe.error || probe.status || !/ok/.test(probe.stdout)) {
   console.error(`The face model is not installed for ${py}. Free and local (about 300 MB of model files on first run): ${py} -m pip install insightface onnxruntime opencv-python-headless\nAsk the maker before installing; until then the face gate is the eye check (gate.mjs face, the dailies sheet).`);
   process.exit(1);
@@ -44,7 +44,7 @@ for (const clip of clips) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ody-face-')), fps = +(o.fps || 2);
   if (/\.(jpg|jpeg|png)$/i.test(clip)) fs.copyFileSync(clip, path.join(tmp, 'f0001.jpg'));
   else spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', clip, '-vf', `fps=${fps}`, '-q:v', '2', path.join(tmp, 'f%04d.jpg')]);
-  const r = spawnSync(py, ['-c', HELPER, path.resolve(ref), tmp], { encoding: 'utf8', timeout: 1800000 });
+  const r = spawnSync(py, pyRun(HELPER, path.resolve(ref), tmp), { encoding: 'utf8', timeout: 1800000 });
   fs.rmSync(tmp, { recursive: true, force: true });
   let res; try { res = JSON.parse((r.stdout.trim().split('\n').pop()) || 'null'); } catch { res = null; }
   if (!res) { console.error(`The face model did not run on ${path.basename(clip)}: ${(r.stderr || '').trim().slice(-300)}`); process.exit(1); }

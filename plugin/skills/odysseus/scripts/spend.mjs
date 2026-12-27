@@ -43,7 +43,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { judge } from './toolguard.mjs';
-import { state as greenlight, pilotOf } from './greenlight.mjs';
+import { state as greenlight, keepSpent, pilotOf, pilotUsed } from './greenlight.mjs';
 import { linesOf } from './chatlog.mjs'; // a chat's log, line by line, for the audit
 import { answer, unlimited, yesToLine } from './makersaid.mjs'; // the one reader of the maker's chat: it answers yes or no, never with their words
 import { readSaid, terminal, writeSaid } from './makernotes.mjs'; // what the maker settled for themselves
@@ -332,9 +332,11 @@ if (str('check')) {
   // the Greenlight comes first (audit fault F1: credits were spent on an empty script): no price check passes without the maker's
   // logged yes on this exact script, or a pilot the maker allowed for this one failure mode, under its own cap
   const pl = str('pilot') ? pilotOf(p, str('pilot'), path.resolve(d)) : null, g = str('pilot') ? null : greenlight(path.resolve(d)), n = num('check');
-  const no = str('pilot') ? (!pl ? `There is no pilot "${str('pilot')}" on this project. The maker allows one first: node scripts/greenlight.mjs pilot <project> --mode "${str('pilot')}" --cap <n> --words "their own words".`
+  const used = pl && pilotUsed(pl, d); if (used) pl.spent = used.spent;
+  const no = str('pilot') ? (!pl ? `There is no pilot "${str('pilot')}" on this project. The maker allows one first: node scripts/greenlight.mjs pilot <project> --mode "${str('pilot')}" --cap <n> (it prints the question to put to them).`
     : pl.unit !== unit ? `The pilot "${pl.mode}" is capped in ${pl.unit}, not ${unit}.`
-    : (pl.spent || 0) + n > pl.cap ? `Over the pilot's cap: "${pl.mode}" has spent ${pl.spent || 0} ${unit}, this needs ${n}, its cap is ${pl.cap}. A pilot is one small test: the rest waits for the Greenlight.` : '') : g.ok ? '' : g.why;
+    : used.why ? used.why
+    : pl.spent + n > pl.cap ? `Over the pilot's cap: "${pl.mode}" has spent ${pl.spent || 0} ${unit}, this needs ${n}, its cap is ${pl.cap}. A pilot is one small test: the rest waits for the Greenlight.` : '') : g.ok ? '' : g.why;
   // a refused check closes what the one before it opened: the guard reads the last check, whatever it said
   const refuse = m => { try { const f = path.join(BRAIN(), 'spend-checked.json'); if (tool && fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: n, unit, session, tool, shot, refused: m.split('\n')[0] })); } catch {} stop(m); };
   if (no) refuse(no);
@@ -354,7 +356,7 @@ if (str('add')) {
   if (!un && ask && row.amount === 0 && (ask.calls || []).length > gone(ask)) { if (!row.what) stop('A call that cost nothing: say what happened to it: --what "failed: timed out".'); ask.calls = ask.calls.slice(0, -1); row.failed = true; } // it gives its try back
   if (!un && !own && row.amount > 0 && !freeOff(d)) row.noRecord = true;
   // a pilot's spend counts against its own cap too: the pilot named here, else the pilot of the last passed price check
-  const pl = pilotOf(p, str('pilot') || lc.pilot); if (pl) { pl.spent = (pl.spent || 0) + row.amount; row.pilot = pl.mode; }
+  const pl = pilotOf(p, str('pilot') || lc.pilot); if (pl) { pl.spent = pilotUsed(pl, d).spent + Math.max(0, row.amount); keepSpent(pl, d); row.pilot = pl.mode; }
   const g = un ? (p.spend || []).findLastIndex(r => r.by === 'guard' && !r.shot && unlimitedTool(r.tool)?.name === un.name) : -1; // the guard already logged this use: its row is filled in, not doubled
   if (g >= 0) p.spend[g] = { ...p.spend[g], ...row }; else p.spend = [...(p.spend || []), row]; save();
   if (row.tool && g < 0) toLedger({ ...row, project: path.basename(path.resolve(d)) });

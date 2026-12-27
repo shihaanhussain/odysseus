@@ -17,7 +17,7 @@
 import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -65,9 +65,9 @@ const wf = film + '.words.json', fresh = f => fs.existsSync(f) && fs.statSync(f)
 let wordsFile = o.words && o.words !== true ? String(o.words) : fresh(wf) ? wf : null;
 if (!wordsFile) {
   const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
-  const has = spawnSync(py, ['-c', 'import whisperx'], { encoding: 'utf8' });
+  const has = spawnSync(py, pyRun('import whisperx'), { encoding: 'utf8' });
   if (!has.error && has.status === 0) {
-    const r = spawnSync(py, ['-c', WX, film, String(o.wxmodel && o.wxmodel !== true ? o.wxmodel : 'medium.en')], { encoding: 'utf8', timeout: 1800000, maxBuffer: 1 << 28 });
+    const r = spawnSync(py, pyRun(WX, film, String(o.wxmodel && o.wxmodel !== true ? o.wxmodel : 'medium.en')), { encoding: 'utf8', timeout: 1800000, maxBuffer: 1 << 28 });
     try { const list = JSON.parse((r.stdout || '').trim().split('\n').pop()); if (Array.isArray(list)) { fs.writeFileSync(wf, JSON.stringify(list)); wordsFile = wf; source = 'whisperX'; } } catch { }
   }
 }
