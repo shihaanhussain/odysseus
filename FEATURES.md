@@ -81,3 +81,23 @@ console.log(warli.prompt);
 | `palette`, `avoid`, `best`, `reference` | Extra notes, where known |
 | `original` | `true`: built from the template and style text used for the picture. `false`: written afterwards to match |
 | `noPicture` | There is no picture for this style |
+
+## Build the site
+
+Edit `data/styles.json` or `config.json`, then run:
+
+```sh
+node tools/build.mjs
+```
+
+It needs only Node. It rebuilds `docs/`, the skill's data and the front page from `tools/README.template.md`.
+
+```
+data/styles.json   every style
+data/video/        motion recipes, story shapes and image notes
+docs/              the website (GitHub Pages)
+plugin/            the skill, for Claude Code, Codex and others
+tools/             build script and templates
+```
+
+The grid pictures in `docs/sprites/` are found by each style's `slot`. After adding styles and their pictures, run `node tools/sprites.mjs` (it gives new styles the next free slots and builds any missing grid picture), then `node tools/build.mjs`.

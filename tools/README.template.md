@@ -4,12 +4,14 @@
 
 <h1 align="center">{{TITLE}}</h1>
 
-<p align="center"><b>{{N}} animation, motion and image styles, from cave art to games and memes. Each has a detailed AI prompt, a negative prompt and a video plan. Free gallery and Claude skill.</b></p>
+<p align="center"><b>Type one sentence and get a finished video, in any of {{N}} animation, motion and image styles, from cave art to games and memes.</b><br>
+A free, open-source skill for Claude Code, Codex and other AI apps, with a free gallery.</p>
 
 <p align="center">
   <a href="{{BASE}}/"><b>Open the gallery</b></a> ·
-  <a href="#start-in-one-minute">Skill for Claude, Codex, OpenCode and more</a> ·
-  <a href="data/styles.json">Data</a> ·
+  <a href="#start-in-one-minute">Install the skill</a> ·
+  <a href="#films-made-with-it">Watch films</a> ·
+  <a href="FEATURES.md">Everything inside</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -21,25 +23,22 @@
   <a href="LICENSE-CONTENT.md"><img src="https://img.shields.io/badge/content-CC%20BY%204.0-blue" alt="Content: CC BY 4.0"></a>
 </p>
 
-<p align="center">Made by <a href="https://github.com/shihaanhussain">Shihaan Hussain Irshad</a></p>
-
-<p align="center">
-  <a href="{{BASE}}/films/launch.mp4"><img src="docs/films/launch.gif" width="320" alt="The launch film: a flood of library pictures, the count thousands of styles, then one sentence turning into a stick figure, watercolor and blueprint film"></a><br>
-  <sub>The launch film, 35 seconds, made with the skill: library pictures, films drawn in code, a Fish voice and music written in code. <a href="{{BASE}}/films/launch.mp4">Play with sound</a> · <a href="{{BASE}}/films/six.mp4">How each picture builds</a></sub>
-</p>
-
 ## One sentence in, a finished video out
 
-Say *"make a video about why octopuses have three hearts"*. A couple of minutes later you have the video, its title, a description and a thumbnail. It is free, it runs on your own computer, and nothing is uploaded or posted for you.
+> make a quick free video about why octopuses have three hearts
 
-**In 30 seconds, what you get:**
-- **A finished video on the first try:** script, voice, a film in one of {{N}} styles, captions, plus a title, description and thumbnail. A "Made with Odysseus" line sits at the end of the description; delete it if you like.
-- **Free by default:** every step runs in code with free, open-source tools. If you already pay for an image model or a voice (ElevenLabs, Fish Audio), it plugs them in, and it asks before spending a single credit.
-- **A whole crew when you want more:** say *"full mode"* and 21 agents take it from idea to results, stopping for your yes only twice.
+A couple of minutes later you have `video.mp4` with a voice and captions, plus a title, a description and a thumbnail.
 
-**See one made on the full road:** [*Why isn't the sky purple?*]({{BASE}}/demo/why-isnt-the-sky-purple.mp4) (42 s, watercolor painted in code, a Fish Audio voice). Every file behind it, from the brief and the sources to the film and the mix, is in [examples/project-sky](plugin/skills/odysseus/examples/project-sky).
+<p align="center">
+  <a href="{{BASE}}/films/light.mp4"><img src="docs/films/light.gif" width="240" alt="A light-mode video: a ukiyo-e woodblock picture builds on screen while a free voice reads six short lines, with bold captions"></a><br>
+  <sub>Made with one command: a free voice (Kokoro), ukiyo-e style, nothing paid. <a href="{{BASE}}/films/light.mp4">Play with sound</a></sub>
+</p>
 
-<p align="center"><a href="{{BASE}}/demo/why-isnt-the-sky-purple.mp4"><img src="docs/demo/why-isnt-the-sky-purple.jpg" width="280" alt="Why isn't the sky purple? A blue sunset on Mars, painted in watercolor"></a><br><sub><a href="{{BASE}}/demo/why-isnt-the-sky-purple.mp4">Play with sound</a></sub></p>
+- **Free by default.** Films are drawn in code with free, open-source tools. If you already pay for an image model or a voice (ElevenLabs, Fish Audio), it can use them, and it asks before spending a credit.
+- **On your own computer.** The free road uploads nothing, and nothing is ever posted for you.
+- **More when you want it.** Say *"full mode"* and 21 agents take the video from idea to results: research, script, storyboard, sound, edit and the checks before posting. They stop for your yes twice.
+
+Here is one made in full mode: [*Why isn't the sky purple?*]({{BASE}}/demo/why-isnt-the-sky-purple.mp4) (42 seconds, watercolor painted in code, a Fish Audio voice). [Every file behind it](plugin/skills/odysseus/examples/project-sky) is here, from the brief and the sources to the mix.
 
 ## Start in one minute
 
@@ -84,7 +83,9 @@ git clone --depth 1 -b agents https://github.com/{{OWNER}}/{{REPO}} ~/.agents/sk
 
 </details>
 
-Then just ask:
+**To make films** you also need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts/doctor.mjs` checks for them. The scripts install nothing, work with the network off, and are tested on Windows, macOS and Linux with every push.
+
+## Things to ask for
 
 | You say | You get |
 |---|---|
@@ -95,45 +96,31 @@ Then just ask:
 | *Turn these four photos into a cyanotype film* | Your pictures, built on screen the way that style is made |
 | *Surprise me* | Styles you did not know existed |
 
-You do not need the exact name. "naruto", "watercolour", "claymaton" and "make it look like an old map" all find something. It asks before spending credits on anything.
+You don't need the exact name. "naruto", "watercolour", "claymaton" and "make it look like an old map" all find something.
 
-### Your first video in two minutes, free
-
-Say *"make a quick free video about why octopuses have three hearts"*. That is light mode: no questions, no credits, nothing uploaded. Claude writes the script, a voice reads it (your Fish Audio or ElevenLabs voice if you have one, else your pick of the free voice built into your computer or Kokoro), the film is built in a style for as long as the voice, captions are burned in, and you get `video.mp4` with `title.txt`, `description.txt` and a thumbnail. A first-time maker gets light mode without asking for it. When you want more (pictures of your subject, a paid voice, sound design, the checks before posting), say *"full mode"*.
-
-<p align="center"><a href="{{BASE}}/films/light.mp4"><img src="docs/films/light.gif" width="240" alt="A light-mode video: a ukiyo-e woodblock picture builds on screen while a free voice reads six short lines, with bold captions"></a><br><sub>Made in light mode with one command: Kokoro voice, ukiyo-e style, pop captions, nothing paid.</sub></p>
-
-Films need Node 18 or newer, ffmpeg, and Chrome, Edge or Chromium. `node scripts/doctor.mjs` checks. The scripts install nothing, and work with the network off. Every push is tested on Windows, macOS and Linux.
-
-## What you get
-
-- **{{N}} styles**, each with a detailed prompt, a negative prompt and a video plan. Plain text, for any image model.
-- **A film from your pictures.** Every style has a command that builds your pictures into a film on your computer, free.
-- **Help from idea to results:** research, script, storyboard, sound, edit, captions, thumbnail, posting checklists and what to change next time.
-- **Guides you can read on their own**, such as [scripts]({{BASE}}/script-guide/), [camera]({{BASE}}/camera-guide/), [editing]({{BASE}}/editing-guide/), [sound]({{BASE}}/sound-guide/) and [avoiding the AI look]({{BASE}}/no-slop-guide/).
-- **Open data.** One line of JSON per style.
-
-[Everything inside, the scripts and the data format](FEATURES.md) · [Roadmap](ROADMAP.md)
+In light mode, the voice is your Fish Audio or ElevenLabs voice if you have one. If not, you pick a free one: the voice built into your computer, or Kokoro. A "Made with Odysseus" line sits at the end of the description; delete it if you like.
 
 ## Films made with it
 
 Drawn in code from the style's own plan, with sound. No video model and no credits. Click one to play it.
 
-<table><tr><td width="33%"><a href="{{BASE}}/films/stickman.mp4"><img src="docs/films/stickman.gif" width="100%" alt="Why you cannot tickle yourself"></a><br><b>Stick figure</b><br>Why you cannot tickle yourself</td><td width="33%"><a href="{{BASE}}/films/silhouette.mp4"><img src="docs/films/silhouette.gif" width="100%" alt="The fox who wanted the moon"></a><br><b>Silhouette animation</b><br>The fox who wanted the moon</td><td width="33%"><a href="{{BASE}}/films/pixel.mp4"><img src="docs/films/pixel.gif" width="100%" alt="Coins make coins"></a><br><b>Pixel-game explainer</b><br>Coins make coins</td></tr><tr><td width="33%"><a href="{{BASE}}/films/blueprint.mp4"><img src="docs/films/blueprint.gif" width="100%" alt="How a pulley halves the pull"></a><br><b>Thing Explainer blueprint</b><br>How a pulley halves the pull</td><td width="33%"><a href="{{BASE}}/films/woodblock.mp4"><img src="docs/films/woodblock.gif" width="100%" alt="A wave is printed, then breaks"></a><br><b>Ukiyo-e woodblock</b><br>A wave is printed, then breaks</td><td width="33%"><a href="{{BASE}}/films/oil.mp4"><img src="docs/films/oil.gif" width="100%" alt="One tree, one day"></a><br><b>Oil painting</b><br>One tree, one day</td></tr><tr><td width="33%"><a href="{{BASE}}/films/textile.mp4"><img src="docs/films/textile.gif" width="100%" alt="A cottage, day to night"></a><br><b>Cross-stitch</b><br>A cottage, day to night</td><td width="33%"><a href="{{BASE}}/films/comic.mp4"><img src="docs/films/comic.gif" width="100%" alt="The last biscuit"></a><br><b>Comic strip</b><br>The last biscuit</td><td width="33%"><a href="{{BASE}}/films/poster.mp4"><img src="docs/films/poster.gif" width="100%" alt="Night train"></a><br><b>Mid-Century Travel Poster</b><br>Night train</td></tr><tr><td width="33%"><a href="{{BASE}}/films/chart.mp4"><img src="docs/films/chart.gif" width="100%" alt="The billions came faster"></a><br><b>Chart</b><br>The billions came faster</td><td width="33%"><a href="{{BASE}}/films/geometric.mp4"><img src="docs/films/geometric.gif" width="100%" alt="Point, line, plane, city"></a><br><b>Bauhaus</b><br>Point, line, plane, city</td><td width="33%"><a href="{{BASE}}/films/map.mp4"><img src="docs/films/map.gif" width="100%" alt="One canal, two voyages"></a><br><b>Route map</b><br>One canal, two voyages</td></tr><tr><td width="33%"><a href="{{BASE}}/films/kinetic.mp4"><img src="docs/films/kinetic.gif" width="100%" alt="A third of a life, asleep"></a><br><b>Kinetic type</b><br>A third of a life, asleep</td><td width="33%"><a href="{{BASE}}/films/papercut.mp4"><img src="docs/films/papercut.gif" width="100%" alt="One tree, four seasons"></a><br><b>Paper cut-outs</b><br>One tree, four seasons</td><td width="33%"><a href="{{BASE}}/films/generative.mp4"><img src="docs/films/generative.gif" width="100%" alt="Nobody leads this flock"></a><br><b>Generative art</b><br>Nobody leads this flock</td></tr><tr><td width="33%"><a href="{{BASE}}/films/watercolor.mp4"><img src="docs/films/watercolor.gif" width="100%" alt="A harbour painted wet into wet"></a><br><b>Watercolor</b><br>A harbour painted wet into wet</td><td width="33%"><a href="{{BASE}}/films/inkwash.mp4"><img src="docs/films/inkwash.gif" width="100%" alt="Bamboo in the mist"></a><br><b>Ink wash (sumi-e)</b><br>Bamboo in the mist</td><td width="33%"><a href="{{BASE}}/films/chalkboard.mp4"><img src="docs/films/chalkboard.gif" width="100%" alt="Why does the moon change shape?"></a><br><b>Chalkboard animation</b><br>Why does the moon change shape?</td></tr><tr><td width="33%"><a href="{{BASE}}/films/neon.mp4"><img src="docs/films/neon.gif" width="100%" alt="The noodle bar wakes up"></a><br><b>Neon sign</b><br>The noodle bar wakes up</td><td width="33%"><a href="{{BASE}}/films/stainedglass.mp4"><img src="docs/films/stainedglass.gif" width="100%" alt="A rose window at dawn"></a><br><b>Stained glass</b><br>A rose window at dawn</td><td width="33%"><a href="{{BASE}}/films/crayon.mp4"><img src="docs/films/crayon.gif" width="100%" alt="My family"></a><br><b>Crayon</b><br>My family</td></tr><tr><td width="33%"><a href="{{BASE}}/films/ascii.mp4"><img src="docs/films/ascii.gif" width="100%" alt="Launch from the terminal"></a><br><b>ASCII art</b><br>Launch from the terminal</td><td width="33%"><a href="{{BASE}}/films/isometric.mp4"><img src="docs/films/isometric.gif" width="100%" alt="An island town builds itself"></a><br><b>Isometric illustration</b><br>An island town builds itself</td><td width="33%"><a href="{{BASE}}/films/clay.mp4"><img src="docs/films/clay.gif" width="100%" alt="Waiting for toast"></a><br><b>Claymation</b><br>Waiting for toast</td></tr><tr><td width="33%"><a href="{{BASE}}/films/puppet.mp4"><img src="docs/films/puppet.gif" width="100%" alt="The lantern in the wood"></a><br><b>Puppet stop-motion</b><br>The lantern in the wood</td><td width="33%"><a href="{{BASE}}/films/noir.mp4"><img src="docs/films/noir.gif" width="100%" alt="Heels stop outside"></a><br><b>Film noir</b><br>Heels stop outside</td><td width="33%"><a href="{{BASE}}/films/anime.mp4"><img src="docs/films/anime.gif" width="100%" alt="Snow on the blade"></a><br><b>Samurai anime</b><br>Snow on the blade</td></tr><tr><td width="33%"><a href="{{BASE}}/films/risograph.mp4"><img src="docs/films/risograph.gif" width="100%" alt="Why do your ears pop?"></a><br><b>Risograph</b><br>Why do your ears pop?</td><td width="33%"></td><td width="33%"></td></tr></table>
+<table><tr><td width="33%"><a href="{{BASE}}/films/stickman.mp4"><img src="docs/films/stickman.gif" width="100%" alt="Why you cannot tickle yourself"></a><br><b>Stick figure</b><br>Why you cannot tickle yourself</td><td width="33%"><a href="{{BASE}}/films/watercolor.mp4"><img src="docs/films/watercolor.gif" width="100%" alt="A harbour painted wet into wet"></a><br><b>Watercolor</b><br>A harbour painted wet into wet</td><td width="33%"><a href="{{BASE}}/films/pixel.mp4"><img src="docs/films/pixel.gif" width="100%" alt="Coins make coins"></a><br><b>Pixel-game explainer</b><br>Coins make coins</td></tr><tr><td width="33%"><a href="{{BASE}}/films/clay.mp4"><img src="docs/films/clay.gif" width="100%" alt="Waiting for toast"></a><br><b>Claymation</b><br>Waiting for toast</td><td width="33%"><a href="{{BASE}}/films/woodblock.mp4"><img src="docs/films/woodblock.gif" width="100%" alt="A wave is printed, then breaks"></a><br><b>Ukiyo-e woodblock</b><br>A wave is printed, then breaks</td><td width="33%"><a href="{{BASE}}/films/noir.mp4"><img src="docs/films/noir.gif" width="100%" alt="Heels stop outside"></a><br><b>Film noir</b><br>Heels stop outside</td></tr></table>
 
-The source of each film is in [`examples`](plugin/skills/odysseus/examples).
+[See all 28 films](FILMS.md) · [The launch film]({{BASE}}/films/launch.mp4) · [How each picture builds]({{BASE}}/films/six.mp4)
 
 ## A few styles
 
 {{SAMPLES}}
 
-[See all {{N}}]({{BASE}}/)
+Every style has a detailed prompt, a negative prompt and a video plan, in plain text that works with any image model. [See all {{N}} in the gallery]({{BASE}}/), or take the [data](data/styles.json).
 
-## Sections
+<details><summary><b>How many styles are in each section</b></summary>
 
 | Section | Styles |
 |---|--:|
 {{SECTIONS}}
+
+</details>
 
 ## What to expect
 
@@ -143,6 +130,12 @@ The source of each film is in [`examples`](plugin/skills/odysseus/examples).
 - An automatic check rendered the film command for every style. None comes out blank, and all but two very dark game styles (`atari-blocks`, `vector-arcade`) move as much as it asks. The films shown above were also checked by eye, from start to finish.
 - The film command moves pictures with a camera, depth and a build. It does not make a character walk or talk. For that, the skill draws the scene in code or uses a video model.
 
+## Learn more
+
+- **Guides to read on their own:** [scripts]({{BASE}}/script-guide/), [camera]({{BASE}}/camera-guide/), [editing]({{BASE}}/editing-guide/), [sound]({{BASE}}/sound-guide/) and [avoiding the AI look]({{BASE}}/no-slop-guide/).
+- **Everything inside:** every tool, the scripts and the data format are in [FEATURES.md](FEATURES.md). What comes next is in the [roadmap](ROADMAP.md).
+- **Help out:** [CONTRIBUTING.md](CONTRIBUTING.md) shows how to fix a style or a script. You don't have to write code.
+
 ## How the pictures were made
 
 All pictures are AI-generated, most with GPT Image through Magnific. They illustrate a style. They are not historic works, or the work of any creator, studio or community named here.
@@ -151,27 +144,9 @@ Some styles are named after a creator, studio, meme or character. Their pictures
 
 This is a big list, but no list of styles is ever complete. [Suggest one that is missing](../../issues/new/choose).
 
-## Build the site
-
-Edit `data/styles.json` or `config.json`, then run:
-
-```sh
-node tools/build.mjs
-```
-
-It needs only Node. It rebuilds `docs/`, the skill's data and this README from `tools/README.template.md`.
-
-```
-data/styles.json   every style
-data/video/        motion recipes, story shapes and image notes
-docs/              the website (GitHub Pages)
-plugin/            the skill, for Claude Code, Codex and others
-tools/             build script and templates
-```
-
-The grid pictures in `docs/sprites/` are found by each style's `slot`. After adding styles and their pictures, run `node tools/sprites.mjs` (it gives new styles the next free slots and builds any missing grid picture), then `node tools/build.mjs`.
-
 ## Licence and credits
+
+Made by [Shihaan Hussain Irshad](https://github.com/shihaanhussain).
 
 Code is [MIT](LICENSE). Text and pictures are [CC BY 4.0](LICENSE-CONTENT.md), as far as rights in them exist. See [CREDITS.md](CREDITS.md) for names, trademarks and takedown requests.
 
