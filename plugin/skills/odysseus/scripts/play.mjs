@@ -39,6 +39,8 @@ const ev = (type, name) => { const [key, code] = keyOf(name); return `(()=>{cons
 const PAINT = '(window.play&&play.manual&&play.tick&&(play.tick(),play.tick()),paint())';
 async function press(b, steps, each) { for (const k of steps) { await b.run(ev('keydown', k.name)); for (let i = 0; i < k.frames; i++) { await b.run(PAINT); if (each) await each() } await b.run(ev('keyup', k.name)); for (let i = 0; i < (k.after || 0); i++) { await b.run(PAINT); if (each) await each() } if (!k.after) await b.run('paint()') } }
 const state = b => b.run('JSON.stringify(window.play&&typeof window.play.state==="function"?window.play.state():null)').then(JSON.parse);
+// what a brief line expects, asked inside the game's own page: a brief is a file anybody can write, so its words never run in Node
+export const expects = (b, line, s, s0) => b.run(`((s,s0)=>!!(${line}\n))(${JSON.stringify(s ?? null)},${JSON.stringify(s0 ?? null)})`);
 const lines = t => t.split('\n').map((l, i) => { const m = /^- \[[ x!]\]\s+(.*)$/.exec(l), was = /^- \[x\]/.test(l); if (!m) return null; const [what, ...parts] = m[1].split(' | '), f = Object.fromEntries(parts.map(p => { const i = p.indexOf(':'); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] })); return { i, was, what: what.trim(), keys: f.keys || '', expect: f.expect || '' } }).filter(Boolean);
 // what the last playtest had built and this one has not: the game got worse there between two versions
 // (reportBefore: the last game/playtest.md, for the lines the playtest adds by itself, which the brief does not hold)
@@ -248,6 +250,8 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
           ok(JSON.stringify(seq('ArrowUp *3')) === JSON.stringify(Array(3).fill({ name: 'ArrowUp', frames: 0, after: 2 })), 'keys are read: Name *N taps N times');
           const pg = mapPage({ ...ex, start: [0, -4, 0], goal: [4, 2, 3] }, { title: 'T' }); ok(/window\.play\s*=/.test(pg) && /window\.film\s*=/.test(pg) && !/https?:\/\//.test(pg), 'the map page keeps the game contract and loads nothing from outside');
         }
+        { let asked = ''; await expects({ run: async x => { asked = x; return true } }, 'globalThis.ranInNode = 1', { a: 1 }, { a: 0 }); ok(!globalThis.ranInNode && /ranInNode/.test(asked), 'what a brief expects is handed to the page and never run in Node');
+          const page = async (line, s, s0) => (0, eval)(await new Promise(r => expects({ run: async x => r(x) }, line, s, s0))); ok(await page('s.a > s0.a && !s0.b', { a: 2 }, { a: 1 }) === true && await page('s.a === 5 // five', { a: 2 }, null) === false, 'a normal expect line still reads s and s0') }
         ok(await levelLine(d) === null, 'a game with no level file gets no level line');
         fs.writeFileSync(path.join(d, 'level.json'), JSON.stringify(LEVEL_EXAMPLE)); let v = await levelLine(d);
         ok(v && v.mark === 'BUILT' && /play\.mjs level/.test(v.what), 'a sound level is checked by itself and named: ' + JSON.stringify(v));
@@ -300,7 +304,7 @@ if (process.argv[1] && ((a, b) => { try { return fs.realpathSync(path.resolve(a)
         if (l.keys && l.expect) {
           const b = await open(url, W, H);
           try { const s0 = await state(b); if (s0 === null) { why = 'the game has no window.play.state()'; } else { await press(b, seq(l.keys)); const s = await state(b); fs.writeFileSync(path.join(shots, String(n + 1).padStart(2, '0') + '.jpg'), await b.shot());
-              let ok; try { ok = !!new Function('s', 's0', `return (${l.expect})`)(s, s0) } catch (e) { ok = null; why = 'the expect line fails: ' + e.message }
+              let ok; try { ok = !!await expects(b, l.expect, s, s0) } catch (e) { ok = null; why = 'the expect line fails: ' + e.message }
               if (ok === true) { mark = 'BUILT'; why = '' } else if (ok === false) { mark = 'BROKEN'; why = `after ${l.keys}: ${JSON.stringify(s).slice(0, 120)} (before ${JSON.stringify(s0).slice(0, 120)})` } }
             if (b.errors.length) { if (mark === 'BUILT') mark = 'BROKEN'; why += (why ? '; ' : '') + 'page error: ' + b.errors[0]; } // a page that throws is not built, whatever the check says
           } finally { await b.close() }

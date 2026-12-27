@@ -253,7 +253,7 @@ function paid(input, now, what, name) {
     const g = greenlight(proj); let pilot = false;
     // a pilot's price check lets through what fits under the pilot's cap: once the spend is logged and the cap is used, the same check opens nothing more
     let over = '';
-    if (!g.ok && mine && s.pilot && same(s.project, proj)) try { const pl = pilotOf(JSON.parse(fs.readFileSync(path.join(proj, 'project.json'), 'utf8')), s.pilot); pilot = !!pl && (pl.spent || 0) + (+s.amount || 0) <= pl.cap; if (pl && !pilot) over = ` The pilot "${pl.mode}" has spent ${pl.spent || 0} of its ${pl.cap} ${pl.unit}: a pilot is one small test, the rest waits for the Greenlight.`; } catch {}
+    if (!g.ok && mine && s.pilot && same(s.project, proj)) try { const pl = pilotOf(JSON.parse(fs.readFileSync(path.join(proj, 'project.json'), 'utf8')), s.pilot, proj); pilot = !!pl && (pl.spent || 0) + (+s.amount || 0) <= pl.cap; if (pl && !pilot) over = ` The pilot "${pl.mode}" has spent ${pl.spent || 0} of its ${pl.cap} ${pl.unit}: a pilot is one small test, the rest waits for the Greenlight.`; } catch {}
     if (!g.ok && !pilot) return { deny: true, why: `${what} would spend money or credits in ${path.basename(proj)}. ${g.why}${over}` };
     // free first: the shot the last price check named, judged again now (a result logged or rejected since counts); with none, any shot that holds a yes
     const ours = s && s.tool && same(s.project, proj), about = `the last price check was for ${s?.tool}, ${s?.shot}`, fit = ours ? fits(call, s.tool) : 'same', own = `node scripts/spend.mjs ${proj} --check <amount> --tool "${call.label || '<tool>'}" --shot "<shot>" says what this one still needs`;
@@ -288,6 +288,10 @@ const OWN = new RegExp(SAID.replace('.', '\\.') + '|used-yes\\.json|trusted-tran
 const owned = (text, input) => OWN.test(text) || (!!input?.transcript_path && text.includes(String(input.transcript_path)));
 const into = raw => (raw.match(/>\s*("[^"]*"|'[^']*'|[^\s;&|>]+)/g) || []).join(' '); // where a command's output is sent
 const mineOnly = { deny: true, why: `This would write the maker's own answer for them. Only the maker says yes: show them the question (node scripts/spend.mjs <project> --question "<shot>") and wait for what they type in this chat, or in a terminal window of their own.` };
+// the Greenlight's records are written by greenlight.mjs alone, after the maker's yes. A project that is already off may still have its project.json written
+const GLFILE = /(^|[\\/\s"'])greenlight\.json\b/i, OFFKEY = /\bgreenlightOff\b/;
+const greenOnly = { deny: true, why: `This would write the Greenlight by hand. Only greenlight.mjs writes it, after the maker's own yes: node scripts/greenlight.mjs sign <project> --words "their own words" (or off, to switch the gate off).` };
+const greenWrite = (t, cwd) => { const f = String(t.file_path || ''); if (GLFILE.test(f)) return true; if (!/(^|[\\/])project\.json$/i.test(f) || !OFFKEY.test([t.content, t.new_string, ...(Array.isArray(t.edits) ? t.edits.map(e => e?.new_string) : [])].join('\n'))) return false; try { return !JSON.parse(fs.readFileSync(path.resolve(cwd || '.', f), 'utf8')).greenlightOff } catch { return true } };
 // Everything the hook checks: the maker's own rules, a key written out, their private words, then Odysseus's own rules (rule). null, or
 // { why, deny }: deny blocks outright, else the maker is asked. Where one check asks and another refuses, the call is refused.
 export async function verdict(input, now = Date.now()) {
@@ -305,12 +309,13 @@ export function rule(input, now = Date.now()) {
 function broken(input, now) {
   const tool = String(input?.tool_name || ''), t = input?.tool_input || {};
   if (tool === 'Read') return KEYFILE.test(String(t.file_path || '')) ? `This ${KEYWHY}` : null;
-  if (/^(Write|Edit|MultiEdit)$/.test(tool)) return owned(String(t.file_path || ''), input) ? mineOnly : null;
+  if (/^(Write|Edit|MultiEdit)$/.test(tool)) return owned(String(t.file_path || ''), input) ? mineOnly : greenWrite(t, input?.cwd) ? greenOnly : null;
   if (/^(Bash|PowerShell)$/.test(tool)) {
     // quoted text (a commit message, an echo) is words, not a command
     const raw = String(t.command || ''), cmd = raw.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
-    const own = raw => owned(into(raw), input) || (owned(raw, input) && WRITES.test(raw)) || /\bspend\.mjs\b[^|;&]*\s--(answer|free-first)\b/.test(raw) || (/\b(spend|rights|project|greenlight|agents|harvest)\.mjs\b/.test(raw) && /\bCLAUDE(CODE|_CODE_SESSION_ID|_CONFIG_DIR)\s*=|(-u|unset|env:)\s*CLAUDE/.test(raw));
+    const own = raw => owned(into(raw), input) || (owned(raw, input) && WRITES.test(raw)) || /\bspend\.mjs\b[^|;&]*\s--(answer|free-first)\b/.test(raw) || (/\b(spend|rights|project|greenlight|agents|harvest|upload)\.mjs\b/.test(raw) && /\bCLAUDE(CODE|_CODE_SESSION_ID|_CONFIG_DIR)\s*=|(-u|unset|env:)\s*CLAUDE/.test(raw));
     if (own(raw)) return mineOnly; // a refusal comes before a question
+    if (GLFILE.test(into(raw)) || (OFFKEY.test(raw) && (WRITES.test(raw) || into(raw))) || (GLFILE.test(raw) && /(write|append)\w*\(|\btee\b|\bsed\s+-i|(Set|Add)-Content\b|Out-File/i.test(raw))) return greenOnly;
     const pay = PAID_HOSTS.test(raw) && SENDS.test(raw) ? paid(input, now, 'This command sends work to a paid service, so it', raw.match(PAID_HOSTS)[0]) : null; if (pay?.deny) return pay;
     for (const [re, why] of DESTRUCTIVE) if (re.test(cmd)) return { why: `This command ${why}. Odysseus deletes nothing without the maker's yes (and moves to an Old folder when it can).${preview(String(t.command || ''), input?.cwd, isPS(tool, String(t.command || '')))}` };
     if (pay) return pay;

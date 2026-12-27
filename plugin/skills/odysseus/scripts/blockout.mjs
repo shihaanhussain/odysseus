@@ -407,7 +407,7 @@ export const planHash = spec => createHash('sha1').update(JSON.stringify({ ...pl
 export function findBlender() {
   if (process.env.BLENDER === 'none') return null; // as if it were not installed
   if (process.env.BLENDER) return process.env.BLENDER;
-  const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['blender'], { encoding: 'utf8' });
+  const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', [process.platform === 'win32' ? '$PATH:blender' : 'blender'], { encoding: 'utf8' });
   if (which.status === 0 && which.stdout.trim()) return which.stdout.trim().split(/\r?\n/)[0];
   if (process.platform === 'win32') { const d = 'C:/Program Files/Blender Foundation'; try { return fs.readdirSync(d).sort().reverse().map(v => path.join(d, v, 'blender.exe')).find(f => fs.existsSync(f)) || null } catch { return null } }
   for (const f of ['/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender']) if (fs.existsSync(f)) return f;

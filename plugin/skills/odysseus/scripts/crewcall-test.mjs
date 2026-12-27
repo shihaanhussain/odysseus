@@ -631,7 +631,7 @@ pj.caps = { credits: 10 }; pj.mentes = { caps: { credits: 2 } };
 write('project.json', pj);
 if (SAYS) { // the yes to the script and the free try have their own tests: both are switched off here by the maker, so the cap itself is read
 fs.mkdirSync(path.dirname(SAYS.saidFile), { recursive: true }); fs.writeFileSync(SAYS.saidFile, JSON.stringify({ off: [{ project: path.resolve(d), at: new Date().toISOString() }] }));
-pj.greenlightOff = { words: 'bench: only the cap is tested here', date: '2026-12-01' }; write('project.json', pj);
+SAYS.say('bench: only the cap is tested here'); run('greenlight', ['off', d, '--words', 'bench: only the cap is tested here']);
 assert.match(run('spend', [d, '--check', '3'], 2), /Over the cap.*the cap is 2 \(the limit Mentes set; the maker's cap is 10\)/);
 assert.ok(!fs.existsSync(checked) || json(checked).refused, 'a refused spend left an open spend-check receipt');
 assert.match(run('spend', [d, '--check', '2']), /brings it to 2 of 2/);

@@ -6,10 +6,10 @@ import './oops.js'; // plain-English errors
 import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 
 export const INSTALL = 'npm install --prefix ' + path.join(os.homedir(), '.odysseus') + ' @napi-rs/canvas';
-// the canvas package from the user's folder, this skill's folder or ~/.odysseus
+// the canvas package from this skill's folder or ~/.odysseus, by its full path: never from the folder a project stands in, or one above it
 export function canvasLib() {
-  for (const d of [process.cwd(), fileURLToPath(new URL('..', import.meta.url)), path.join(os.homedir(), '.odysseus')])
-    try { return createRequire(path.join(d, 'noop.js'))('@napi-rs/canvas') } catch { }
+  for (const d of [fileURLToPath(new URL('..', import.meta.url)), path.join(os.homedir(), '.odysseus')])
+    try { return createRequire(import.meta.url)(path.join(d, 'node_modules', '@napi-rs', 'canvas')) } catch { }
 }
 
 // A browser takes the first font in a list that is installed. Skia does not see "Arial Black" as a family

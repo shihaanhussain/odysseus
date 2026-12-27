@@ -18,7 +18,7 @@
 // on brief.md instead. A script the maker sent back (agents.mjs gate script --redo) ends the Greenlight until it is approved again.
 // The words are the maker's, typed by the maker or copied from what they wrote: an agent never writes them for the maker.
 import './oops.js'; // plain-English errors
-import { needYes } from './makersaid.mjs'; import fs from 'node:fs';
+import { granted, needYes } from './makersaid.mjs'; import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -37,14 +37,23 @@ export function projectOf(from) {
   for (let i = 0; i < 5; i++) { const p = readJ(pjf(x)); if (p && typeof p === 'object' && ((p.title && (p.created || p.done)) || p.caps || p.approved || p.spend || p.pilots)) return x; const up = path.dirname(x); if (up === x) break; x = up; }
   return '';
 }
+// what each yes was asked for, word for word: greenlight.json and project.json come with the project and anybody can write them, so each
+// counts only when the maker's yes to these very words is in their own record (makersaid.mjs, granted)
+const ASK = {
+  sign: (locked, h) => `the Greenlight on ${locked} (${h.slice(0, 12)}): paid work may start from these exact words.`,
+  off: 'switching the Greenlight gate off for this project: paid work without a yes to the script',
+  pilot: x => `a small paid test of "${x.mode}", at most ${x.cap} ${x.unit}`,
+};
+const isOff = (p, d) => !!p.greenlightOff && granted(ASK.off, d);
 const lockedName = p => ((p.skip || {}).script ? 'brief.md' : 'script.txt');
 // a paid job with no script (one picture, a thumbnail): a new project still has the script stage on its road, so the refusals name the way
 const NOSCRIPT = 'A job with no script (one picture, a thumbnail): node scripts/project.mjs road <project> --skip script --why "<why, in the maker\'s words>", and the Greenlight is then signed on brief.md.';
 // Is paid or batch work allowed in this project now? { ok, why, off }
 export function state(d) {
   const p = readJ(pjf(d)); if (!p) return { ok: false, why: `No project.json in ${d}.` };
-  if (p.greenlightOff) return { ok: true, off: true, why: `The Greenlight gate is off for this project (the maker, ${p.greenlightOff.date}: "${p.greenlightOff.words}").` };
-  const g = readJ(glf(d)), S = 'node scripts/greenlight.mjs';
+  if (isOff(p, d)) return { ok: true, off: true, why: `The Greenlight gate is off for this project (the maker, ${p.greenlightOff.date}: "${p.greenlightOff.words}").` };
+  const g = readJ(glf(d)), S = 'node scripts/greenlight.mjs', NOREC = 'is in the project\'s files but not in the maker\'s own record on this computer (signed on another computer, before the record was kept, the folder was moved, or not by them)';
+  if (p.greenlightOff && !g?.sha256) return { ok: false, why: `The off switch for the Greenlight ${NOREC}, so the gate is on. Ask the maker, then: ${S} off <project> --words "their own words", or sign the script: ${S} sign <project> --words "their own words".` };
   if (!g || !g.sha256) return { ok: false, why: `No Greenlight yet: the maker has not said yes to this script. Nothing paid and no batch starts before it. After their yes: ${S} sign <project> --words "their own words". A small test first is a pilot: ${S} pilot <project> --mode "<what could fail>" --cap <n> --words "their own words". ${NOSCRIPT}` };
   // the yes was to an approved script: sent back by the maker (or its approval gone), it covers nothing, though no word has changed yet.
   // Several chats work one video, and a chat in the middle of a batch must stop at the maker's no.
@@ -52,15 +61,16 @@ export function state(d) {
   if ((g.locked || 'script.txt') !== lockedName(p)) return { ok: false, why: `The Greenlight of ${g.signed} was a yes to ${g.locked}, and this project now has a script: nothing paid until the maker has read script.txt and said yes: ${S} sign <project> --words "their own words".` };
   const now = sha(path.join(d, g.locked || 'script.txt'));
   if (now !== g.sha256) return { ok: false, why: `The ${g.locked || 'script.txt'} changed after the Greenlight of ${g.signed} (${now ? 'its words are not the ones the maker said yes to' : 'it is empty or gone'}). Nothing paid until the maker has read the new one and said yes again: ${S} sign <project> --words "their own words".` };
+  if (!granted(ASK.sign(g.locked || 'script.txt', g.sha256), d)) return { ok: false, why: `The Greenlight of ${g.signed} ${NOREC}. Nothing is lost and the script has not changed: show the maker the script once more, and after their yes: ${S} sign <project> --words "their own words".` };
   return { ok: true, why: `Greenlight of ${g.signed}: "${g.words}".` };
 }
-// a pilot the maker allowed: the row, or null
-export const pilotOf = (p, mode) => (p.pilots || []).find(x => x.mode.toLowerCase() === String(mode || '').toLowerCase().trim()) || null;
+// a pilot the maker allowed: the row, or null. With the project's folder it must be in the maker's own record too, at this cap
+export const pilotOf = (p, mode, d) => (p.pilots || []).find(x => x.mode.toLowerCase() === String(mode || '').toLowerCase().trim() && (!d || granted(ASK.pilot(x), d))) || null;
 // before the script is approved, may this (a look test, an asset loop) start? '' = yes, else the refusal. --pilot "<mode>" names an allowed pilot.
 export function early(d, pilot) {
-  const p = readJ(pjf(d)); if (!p || p.greenlightOff) return '';
+  const p = readJ(pjf(d)); if (!p || isOff(p, d)) return '';
   if ((p.skip || {}).script || (p.approved || {}).script) return '';
-  if (pilot && pilotOf(p, pilot)) return '';
+  if (pilot && pilotOf(p, pilot, d)) return '';
   return `The script is not approved yet, so nothing is built on it: the look and the assets come after the script (${p.title || path.basename(d)}). Finish and hand in the script first (node scripts/agents.mjs gate script <project>). A small test before that is a pilot the maker allows: node scripts/greenlight.mjs pilot <project> --mode "<what could fail>" --cap <n> --words "their own words", then add --pilot "<mode>" here.`;
 }
 
@@ -87,7 +97,7 @@ if (isMain) {
     const still = hasTest ? fs.readdirSync(path.join(d, 'look')).find(f => /^test-still\./.test(f)) : '';
     const g = { words: '', ...(str('when') ? { when: str('when') } : {}), signed: new Date().toISOString().slice(0, 16).replace('T', ' '), locked, sha256: h, lookSlug: (p.picks || {}).look || p.look || '', look, ...(still ? { testStill: still, testStillSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(d, 'look', still))).digest('hex') } : {}), caps: p.caps || {} };
     try { const c = contractCopy(d); if (c) g.contract = c; } catch (e) { stop('Not signed: ' + e.message + '. The Greenlight names the channel rules it was given under; fix the file or ask the maker.'); }
-    g.words = words(d, `the Greenlight on ${locked} (${h.slice(0, 12)}): paid work may start from these exact words.`, fs.statSync(path.join(d, locked)).mtimeMs - 1000); // last, so a refusal above never uses their yes up
+    g.words = words(d, ASK.sign(locked, h), fs.statSync(path.join(d, locked)).mtimeMs - 1000); // last, so a refusal above never uses their yes up
     const old = readJ(glf(d)); if (old) g.earlier = [...(old.earlier || []), { signed: old.signed, sha256: old.sha256, words: old.words }]; // an earlier yes is kept, never dropped
     fs.writeFileSync(glf(d), JSON.stringify(g, null, 2) + '\n');
     console.log(`Greenlight signed on ${locked} (${h.slice(0, 12)}): "${g.words}". Look: ${look}.${g.contract ? ` Under the channel contract version ${g.contract.version} (${g.contract.rules.length} rule${g.contract.rules.length > 1 ? 's' : ''}, copied in).` : ''}${Object.keys(g.caps).length ? '' : ' No cap is set yet: spend.mjs <project> --cap <n> before the first paid call.'}\nThe price is still said and a yes waited for before every spend (spend.mjs --check). One changed word of ${locked} ends this Greenlight.`);
@@ -98,12 +108,12 @@ if (isMain) {
     const d = need(), mode = str('mode'), cap = +str('cap').replace(/[,$£€]/g, ''), unit = str('unit') || 'credits'; words();
     if (!mode) stop('Name what could fail: --mode "the voice take" (one pilot per failure mode).');
     if (!(cap > 0)) stop('A pilot has a cap: --cap <n> (the most it may cost).');
-    if (pilotOf(readJ(pjf(d)), mode)) stop(`There is already a pilot for "${mode}" on this project: one pilot per failure mode. If it failed again, that is a new decision for the maker, not a second pilot.`);
-    const w = words(d, `a small paid test of "${mode}", at most ${cap} ${unit}`);
-    save(d, p => { p.pilots = [...(p.pilots || []), { mode, cap, unit, words: w, date: today(), spent: 0 }]; });
+    if (pilotOf(readJ(pjf(d)), mode, d)) stop(`There is already a pilot for "${mode}" on this project: one pilot per failure mode. If it failed again, that is a new decision for the maker, not a second pilot.`);
+    const w = words(d, ASK.pilot({ mode, cap, unit }));
+    save(d, p => { p.pilots = [...(p.pilots || []).filter(x => x.mode.toLowerCase() !== mode.toLowerCase()), { mode, cap, unit, words: w, date: today(), spent: 0 }]; });
     console.log(`Pilot allowed: "${mode}", at most ${cap} ${unit} ("${w}"). Before its paid call: node scripts/spend.mjs ${d} --check <n> --pilot "${mode}" --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (its free try and price go on record first: --free, --ask).\nAfter it, log it: node scripts/spend.mjs ${d} --add <n> --tool "<tool>" --shot "<shot>"${unit === 'credits' ? '' : ' --unit ' + unit} (it counts against this pilot's cap).`); process.exit(0);
   }
-  if (cmd === 'off') { const d = need(), w = words(d, 'switching the Greenlight gate off for this project: paid work without a yes to the script'); save(d, p => { p.greenlightOff = { words: w, date: today() }; p.overrides = [...(p.overrides || []), { date: today(), stage: 'greenlight', by: 'greenlight.mjs off', because: w }]; }); console.log(`The Greenlight gate is off for this project ("${w}"). It is listed in project.mjs status. Back on: node scripts/greenlight.mjs on ${d}`); process.exit(0); }
+  if (cmd === 'off') { const d = need(), w = words(d, ASK.off); save(d, p => { p.greenlightOff = { words: w, date: today() }; p.overrides = [...(p.overrides || []), { date: today(), stage: 'greenlight', by: 'greenlight.mjs off', because: w }]; }); console.log(`The Greenlight gate is off for this project ("${w}"). It is listed in project.mjs status. Back on: node scripts/greenlight.mjs on ${d}`); process.exit(0); }
   if (cmd === 'on') { const d = need(); save(d, p => { delete p.greenlightOff; }); const s = state(d); console.log(`The Greenlight gate is on again. ${s.why}`); process.exit(0); }
 
   console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).map(l => l.slice(3)).join('\n'));

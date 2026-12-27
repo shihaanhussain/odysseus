@@ -117,6 +117,12 @@ const usedMap = () => { try { return JSON.parse(fs.readFileSync(USED, 'utf8')) |
 const usedElsewhere = (id, key) => { const k = usedMap()[mark(id)]; return !!k && k !== mark(key); };
 function use(id, key) { const m = usedMap(); if (m[mark(id)]) return; m[mark(id)] = mark(key); try { fs.mkdirSync(PINNED, { recursive: true }); fs.writeFileSync(USED, JSON.stringify(m) + '\n'); } catch { /* a read-only home only loses this memory */ } }
 
+// was the maker's yes to exactly this, in this folder, taken here before? What a project's own files say is only a claim: this record is the proof
+export function granted(what, folder) {
+  const d = path.resolve(folder), m = new Set(Object.values(usedMap())); let real = d; try { real = fs.realpathSync(d); } catch {}
+  return [d, real].flatMap(x => [x, x.replace(/^[a-z]:/i, c => c.toUpperCase()), x.replace(/^[a-z]:/i, c => c.toLowerCase())]).some(x => m.has(mark(`${what}|${x}`)));
+}
+
 // the host names a chat's folder after the folder it was opened in: this one, or one it sits in, by the path as
 // given or its real one (a Mac's /tmp and /var are links, so is a junction)
 function ownChats(folder) {
@@ -152,7 +158,8 @@ export function needYes(quote, what, { since = 0, folder, chatOnly = false, key 
     process.stdout.write(`${what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
     const t = b.slice(0, n).toString('utf8').trim(); if (!t) { console.error('Stopped: no yes.'); process.exit(2); }
-    return { said: t, at: new Date().toISOString(), via: 'terminal' };
+    const at = new Date().toISOString(); use('terminal ' + at, key || `${what}|${path.resolve(folder || '.')}`);
+    return { said: t, at, via: 'terminal' };
   }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
   const r = find(quote, { since, folder, key: key || `${what}|${path.resolve(folder || '.')}` });

@@ -331,7 +331,7 @@ if (str('check')) {
   if (tool && unlimitedTool(tool)) { stamp({ unlimited: true }); say('OK: ' + freeFirst(d, { tool, shot }).why); }
   // the Greenlight comes first (audit fault F1: credits were spent on an empty script): no price check passes without the maker's
   // logged yes on this exact script, or a pilot the maker allowed for this one failure mode, under its own cap
-  const pl = str('pilot') ? pilotOf(p, str('pilot')) : null, g = str('pilot') ? null : greenlight(path.resolve(d)), n = num('check');
+  const pl = str('pilot') ? pilotOf(p, str('pilot'), path.resolve(d)) : null, g = str('pilot') ? null : greenlight(path.resolve(d)), n = num('check');
   const no = str('pilot') ? (!pl ? `There is no pilot "${str('pilot')}" on this project. The maker allows one first: node scripts/greenlight.mjs pilot <project> --mode "${str('pilot')}" --cap <n> --words "their own words".`
     : pl.unit !== unit ? `The pilot "${pl.mode}" is capped in ${pl.unit}, not ${unit}.`
     : (pl.spent || 0) + n > pl.cap ? `Over the pilot's cap: "${pl.mode}" has spent ${pl.spent || 0} ${unit}, this needs ${n}, its cap is ${pl.cap}. A pilot is one small test: the rest waits for the Greenlight.` : '') : g.ok ? '' : g.why;

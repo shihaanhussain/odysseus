@@ -32,7 +32,7 @@ for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) o[rest[i].sl
 const usage = () => { console.log('node scripts/critic.mjs brief <stage> <folder> | run <stage> <folder> [--with codex|claude] [--model m] | read <stage> <folder> | pin <codex|claude> --maker-said "<words>"'); process.exit(1); };
 const k = pos[0]; if (!cmd || !k) usage();
 // the critic's binary: its real path (an npm shim on Windows is codex.cmd), pinned once by the maker so a look-alike earlier on the PATH is not it
-const exe = c => { const w = (spawnSync(process.platform === 'win32' ? 'where' : 'which', [c], { encoding: 'utf8' }).stdout || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); const x = (process.platform === 'win32' && w.find(x => /\.(cmd|exe|bat)$/i.test(x))) || w[0]; try { return x && fs.realpathSync(x); } catch { return x || null; } };
+const exe = c => { const w = (spawnSync(process.platform === 'win32' ? 'where' : 'which', [process.platform === 'win32' ? '$PATH:' + c : c], { encoding: 'utf8' }).stdout || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); const x = (process.platform === 'win32' && w.find(x => /\.(cmd|exe|bat)$/i.test(x))) || w[0]; try { return x && fs.realpathSync(x); } catch { return x || null; } };
 const PIN = path.join(PINNED, 'critic-pin.json'), pins = () => { try { return JSON.parse(fs.readFileSync(PIN, 'utf8')); } catch { return {}; } };
 if (cmd === 'pin') {
   if (!['codex', 'claude'].includes(k)) usage(); const x = exe(k); if (!x) { console.error(`${k} is not on the PATH.`); process.exit(2); }

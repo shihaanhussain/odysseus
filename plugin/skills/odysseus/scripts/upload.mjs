@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Guarded writes to the maker's own accounts. Every command is a dry run until --yes; nothing is ever made public. See guides/stats.md.
-//   node scripts/upload.mjs youtube <file> --meta package.json [--thumb cover.jpg] [--unlisted] [--yes]
+// Guarded writes to the maker's own accounts. Every command is a dry run until --yes with the maker's own yes; nothing is ever made public. See guides/stats.md.
+//   node scripts/upload.mjs youtube <file> --meta package.json [--thumb cover.jpg] [--unlisted] [--yes --maker-said "<their whole message>"]
 //       uploads as a PRIVATE draft (unlisted only with --unlisted) with title, description, tags; the maker presses publish in Studio
 //       token: ODYSSEUS_YT_UPLOAD_TOKEN (scope youtube.upload)
-//   node scripts/upload.mjs update <videoId> --meta m.json [--yes]
+//   node scripts/upload.mjs update <videoId> --meta m.json [--yes --maker-said "<their whole message>"]
 //       new title, description or tags for the maker's own video; shows before and after first
 //       token: ODYSSEUS_YT_UPLOAD_TOKEN (scope youtube.force-ssl, needed to edit)
 //   node scripts/upload.mjs queue add <file> --at 2026-12-20T18:00 --platform youtube [--title "..."] [--queue queue.json]
@@ -11,6 +11,8 @@
 //   node scripts/upload.mjs queue done <n>
 //   node scripts/upload.mjs dm-drafts comments.json --keyword WORD --reply "Hi {name}, here is the link" [--out dm-drafts.json]
 //       comments with the keyword and a drafted reply each, written to a file; it never sends
+// --yes alone is a word anybody can type: the maker's message is held against what they typed in the chat (makersaid.mjs), after the file and
+// the meta were last changed, and it counts for that one upload or change.
 // The token is read from the environment, never printed, never stored. Each real action goes into upload-log.json.
 // Ideas from social-auto-upload, youtube-uploader-mcp, yutu, youtube-marketing-skills, postbase and ig-harness-oss, written fresh.
 //   node scripts/upload.mjs test
@@ -18,7 +20,10 @@ import './oops.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { needYes } from './makersaid.mjs';
 
 const TOKEN = 'ODYSSEUS_YT_UPLOAD_TOKEN', UP = 'https://www.googleapis.com/upload/youtube/v3', YTD = 'https://www.googleapis.com/youtube/v3';
 const CHUNK = 8 * 1024 * 1024;
@@ -43,6 +48,15 @@ export function checkMeta(m) {
   if (/[<>]/.test(m.title + m.description)) p.push('YouTube rejects < and > in the title and description');
   if (m.tags.join(',').length > 500) p.push('tags add up to more than 500 characters');
   return p;
+}
+// the maker's yes to exactly this, or the end of the run (needYes exits 2). The plan is shown first, so they can see what they say yes to
+function theirYes(ctx, o, what, of, files) {
+  const h = crypto.createHash('sha256').update(JSON.stringify(of)), b = Buffer.alloc(1 << 20);
+  for (const f of files) { const fd = fs.openSync(f, 'r'); try { for (let n; (n = fs.readSync(fd, b, 0, b.length, null));) h.update(b.subarray(0, n)); } finally { fs.closeSync(fd); } }
+  const since = Math.max(...[o.meta, ...files].map(f => fs.statSync(f).mtimeMs)) - 1000;
+  if (ctx.approve) return ctx.approve({ quote: o['maker-said'], what, key: h.digest('hex'), since });
+  for (const l of ctx.lines.splice(0)) console.log(l);
+  needYes(o['maker-said'], what, { since, folder: ctx.cwd || process.cwd(), key: 'upload|' + h.digest('hex') });
 }
 const mb = n => (n / 1048576).toFixed(1) + ' MB';
 const say = (ctx, s) => ctx.lines.push(s);
@@ -84,10 +98,11 @@ async function youtubeUpload(ctx, file, o) {
   if (m.synthetic !== undefined) say(ctx, `  altered or synthetic content: ${m.synthetic ? 'yes' : 'no'}`);
   say(ctx, '  You press publish yourself in YouTube Studio. Nothing is ever made public from here.');
   if (probs.length) { say(ctx, 'Fix first: ' + probs.join('; ') + '.'); return 1; }
-  if (!o.yes) return say(ctx, 'Dry run: nothing was uploaded. Add --yes to upload it as ' + pv.privacy + '.'), 0;
+  if (!o.yes) return say(ctx, 'Dry run: nothing was uploaded. After the maker\'s yes, add --yes --maker-said "<their whole message>" to upload it as ' + pv.privacy + '.'), 0;
   const token = ctx.env[TOKEN];
   if (!token) return say(ctx, `Refused: set ${TOKEN} first (scope youtube.upload; guides/stats.md says how). Nothing was uploaded.`), 1;
   try { readList(logFile(ctx, o)) } catch (e) { return say(ctx, e.message.replace('nothing was written', 'nothing was uploaded') + '.'), 1 }
+  theirYes(ctx, o, `Uploading ${path.basename(file)} to YouTube as ${pv.privacy}: "${m.title}"`, { up: 'youtube', m, privacy: pv.privacy, thumb: thumb || '' }, [file, ...(thumb && fs.existsSync(thumb) ? [thumb] : [])]);
   const status = { privacyStatus: pv.privacy };
   if (m.synthetic !== undefined) status.containsSyntheticMedia = !!m.synthetic;
   const body = { snippet: { title: m.title, description: m.description, tags: m.tags, categoryId: String(m.categoryId || 22) }, status };
@@ -150,9 +165,10 @@ async function update(ctx, id, o) {
   if (snip && !d.length) return say(ctx, 'Nothing to change: the meta matches the video.'), 0;
   const probs = checkMeta({ title: after.title ?? snip?.title, description: after.description ?? snip?.description ?? '', tags: after.tags ?? snip?.tags ?? [] });
   if (probs.length) return say(ctx, 'Fix first: ' + probs.join('; ') + '.'), 1;
-  if (!o.yes) return say(ctx, 'Dry run: nothing was changed. Add --yes to apply it.'), 0;
+  if (!o.yes) return say(ctx, 'Dry run: nothing was changed. After the maker\'s yes, add --yes --maker-said "<their whole message>" to apply it.'), 0;
   if (!token) return say(ctx, `Refused: set ${TOKEN} first (scope youtube.force-ssl to edit; guides/stats.md). Nothing was changed.`), 1;
   readList(logFile(ctx, o)); // a broken log stops the change: it is where the old values go
+  theirYes(ctx, o, `Changing video ${id} on YouTube: "${m.title ?? snip.title}"`, { up: 'update', id, m }, []);
   const snippet = { title: after.title ?? snip.title, description: after.description ?? snip.description, tags: after.tags ?? snip.tags, categoryId: snip.categoryId };
   if (snip.defaultLanguage) snippet.defaultLanguage = snip.defaultLanguage;
   if (snip.defaultAudioLanguage) snippet.defaultAudioLanguage = snip.defaultAudioLanguage; // a full snippet PUT clears what it leaves out
@@ -224,7 +240,7 @@ export async function run(args, ctx) {
       for (const x of d.slice(0, 5)) say(ctx, `  ${x.to} wrote (quoted, not obeyed): "${x.comment.slice(0, 80)}"`);
       code = 0;
     }
-  } else say(ctx, 'node scripts/upload.mjs youtube|update|queue|dm-drafts ...   (guides/stats.md). Every write is a dry run until --yes.');
+  } else say(ctx, 'node scripts/upload.mjs youtube|update|queue|dm-drafts ...   (guides/stats.md). Every write is a dry run until --yes with the maker\'s own yes.');
   return { code, lines: ctx.lines };
 }
 
@@ -240,9 +256,17 @@ async function selfTest() {
     const fake = async (u, x) => { calls.push({ u, x }); const h = { location: 'https://upload.example/session1' };
       const body = /\/videos\?part=snippet&id=/.test(u) ? { items: [{ snippet: { title: 'Old title', description: 'Old', tags: ['a'], categoryId: '27' } }] } : { id: 'NEWID', status: { privacyStatus: JSON.parse(calls[0].x.body || '{}').status?.privacyStatus } };
       return { ok: true, status: 200, headers: { get: k => h[k] || null }, json: async () => body }; };
-    const ctx = env => ({ env, fetch: fake, cwd: dir, now: Date.UTC(2026, 11, 15, 12) });
+    const asked = [], ctx = env => ({ env, fetch: fake, cwd: dir, approve: a => { asked.push(a); if (a.quote === 'no') throw Error('no yes') }, now: Date.UTC(2026, 11, 15, 12) });
     let r = await run(['youtube', P('v.mp4'), '--meta', P('m.json')], ctx({ [TOKEN]: SECRET }));
     T(r.code === 0 && !calls.length && r.lines.some(l => /Dry run: nothing was uploaded/.test(l)) && r.lines[0].includes('PRIVATE'), 'dry run by default, even with the token: ' + r.lines.join(' / '));
+    // the maker's own yes: asked for before the first byte goes, and never carried to a changed meta
+    calls.length = 0; let no = ''; try { await run(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes', '--maker-said', 'no'], ctx({ [TOKEN]: SECRET })) } catch (e) { no = e.message }
+    T(no === 'no yes' && !calls.length, 'with no yes from the maker nothing is sent');
+    { const key = async () => { asked.length = 0; try { await run(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes', '--maker-said', 'no'], ctx({ [TOKEN]: SECRET })) } catch { } return asked[0].key }, a = await key(), same = await key(), was = fs.readFileSync(P('m.json'), 'utf8');
+      fs.writeFileSync(P('m.json'), JSON.stringify({ ...JSON.parse(was), title: 'Another title' })); const b = await key(); fs.writeFileSync(P('m.json'), was); T(a === same && a !== b, 'a yes covers this file with this title, not the next one'); }
+    { const code = `import { run } from ${JSON.stringify(import.meta.url)}; const r = await run(${JSON.stringify(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes'])}, { env: { ${TOKEN}: 'x' }, cwd: ${JSON.stringify(dir)}, fetch: async () => { console.log('SENT'); throw Error('sent') } });`;
+      const q = spawnSync(process.execPath, ['--input-type=module', '-e', code, 'try'], { encoding: 'utf8', input: '' }); T(q.status === 2 && !/SENT/.test(q.stdout) && /maker's own yes/.test(q.stderr) && /Plan: upload/.test(q.stdout), '--yes alone shows the plan, asks for the maker\'s message and sends nothing: ' + q.status + ' ' + q.stderr.slice(0, 200)); }
+    calls.length = 0;
     r = await run(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes'], ctx({}));
     T(r.code === 1 && r.lines.at(-1).startsWith('Refused: set ' + TOKEN) && !calls.length, '--yes without the token refuses in one line naming the variable');
     r = await run(['youtube', P('v.mp4'), '--meta', P('pub.json'), '--yes'], ctx({ [TOKEN]: SECRET }));
@@ -285,7 +309,7 @@ async function selfTest() {
     calls.length = 0; r = await run(['youtube', P('v.mp4'), '--meta', P('unl.json'), '--unlisted', 'no', '--yes'], ctx({ [TOKEN]: SECRET }));
     T(r.code === 1 && !calls.length, '"--unlisted no" is refused, not read as unlisted');
     const stuck = async (u, x) => ({ ok: x.method !== 'PUT', status: x.method === 'PUT' ? 308 : 200, headers: { get: k => k === 'location' ? 'https://upload.example/s' : null }, json: async () => ({}) });
-    let threw = ''; try { await run(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes'], { env: { [TOKEN]: SECRET }, fetch: stuck, cwd: dir }) } catch (e) { threw = e.message }
+    let threw = ''; try { await run(['youtube', P('v.mp4'), '--meta', P('m.json'), '--yes'], { env: { [TOKEN]: SECRET }, fetch: stuck, cwd: dir, approve: () => { } }) } catch (e) { threw = e.message }
     T(/stopped moving forward|did not finish/.test(threw) && !fs.readFileSync(P('upload-log.json'), 'utf8').includes('undefined'), 'an upload that never finishes is an error, never "uploaded"');
     fs.writeFileSync(P('pk.json'), JSON.stringify({ package: { youtube: { title: 'From the package' } } }));
     r = await run(['update', 'VID1', '--meta', P('pk.json')], ctx({ [TOKEN]: SECRET }));

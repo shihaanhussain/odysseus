@@ -1,6 +1,6 @@
 // A tiny driver for an installed Chrome or Edge. No packages to install.
 import './oops.js'; // plain-English errors
-import { spawn, spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
+import { spawn, spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const env = process.env, home = os.homedir(), win = process.platform === 'win32';
 const ls = d => { try { return fs.readdirSync(d).sort().reverse().map(x => path.join(d, x)) } catch { return [] } };
 // a launcher script can point at a browser that was never installed (as /usr/bin/chromium does in some containers): such a script must answer --version
@@ -20,8 +20,24 @@ export function findBrowser({ requireChrome = false } = {}) {
     for (const v of ls(d)) for (const k of ls(v)) for (const n of ['chrome', 'chrome.exe', 'headless_shell', 'chrome-headless-shell', 'chrome-headless-shell.exe', 'Chromium.app/Contents/MacOS/Chromium', 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing']) if (fs.existsSync(path.join(k, n))) return path.join(k, n);
 }
 const HELP = 'It needs Chrome, Edge or Chromium. Set CHROME to its path, or run: npx playwright install chromium';
+// Which files a page may read: the folder it is in, its project (the folder with project.json, up to five up) or, with no project, the folder above it, this skill,
+// what the script that opened it names (allow) and what the maker names in ODYSSEUS_FILM_FOLDERS. Never a whole drive or the home folder, and the folder
+// above counts only when it is not one where all sorts of files lie (Downloads, Desktop, the temporary folder): a page somebody sent must not reach the rest of the computer through it.
+const SKILL = fileURLToPath(new URL('..', import.meta.url)), real = p => { try { return fs.realpathSync.native(p) } catch { return path.resolve(p) } };
+const within = (d, f) => { const r = path.relative(d, f); return !r || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r)) };
+const whole = d => path.dirname(d) === d || within(real(d), real(home)); // a drive, the folder of all users, the home folder itself
+const mixed = d => whole(d) || real(d) === real(os.tmpdir()) || /^(\..*|temp|tmp|desktop|documents|downloads|pictures|videos|movies|music|onedrive.*|dropbox|appdata|library|windows|etc|var|users|home|root|volumes|mnt|media)$/i.test(path.basename(d));
+export function folders(url, allow = []) {
+  const l = [SKILL, ...allow, ...(env.ODYSSEUS_FILM_FOLDERS || '').split(path.delimiter).filter(Boolean)];
+  if (/^[a-z]:[\\/]/i.test(url)) url = pathToFileURL(url).href; // a plain Windows path, which the browser opens too
+  if (/^file:/i.test(url)) { const d = path.dirname(fileURLToPath(url)), up = path.dirname(d); l.push(d); let x = d, i = 0; while (i < 6 && !whole(x) && !fs.existsSync(path.join(x, 'project.json'))) { x = path.dirname(x); i++ } if (i < 6 && !whole(x)) l.push(x); else if (!mixed(up)) l.push(up) }
+  return [...new Set(l.flatMap(d => [path.resolve(d), real(d)]))];
+}
+// a file: address inside those folders, links followed. A network share outside them is never touched, not even to look
+const at = new Map(), landed = f => { const d = path.dirname(f); if (!at.has(d)) at.set(d, real(d)); try { if (fs.lstatSync(f).isSymbolicLink()) return real(f) } catch { } return path.join(at.get(d), path.basename(f)) }; // following links is slow, so once per folder
+export function readable(url, roots) { let f; try { f = path.resolve(fileURLToPath(url.replace(/[?#].*$/s, ''))) } catch { return false } if (!roots.some(d => within(d, f))) return false; const r = landed(f); return roots.some(d => within(d, r)) }
 // talks to the browser over a pipe, so it also works where the network is blocked
-async function start(exe, w, h, extra, listen, card = env.FILM_GPU === '1') {
+async function start(exe, w, h, extra, listen, card = env.FILM_GPU === '1', roots = []) {
   const dir = temp();
   const proc = spawn(exe, ['--headless=new', '--remote-debugging-pipe', '--user-data-dir=' + dir, '--hide-scrollbars', '--mute-audio', '--disable-dev-shm-usage', '--disable-accelerated-2d-canvas', ...(card ? ['--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--allow-file-access-from-files', '--force-device-scale-factor=1', `--window-size=${Math.max(w, 640)},${Math.max(h, 360)}`, ...extra, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], ...(win ? { env: { ...env, TEMP: dir, TMP: dir } } : process.platform === 'linux' && dir.length < 60 ? { env: { ...env, TMPDIR: dir } } : {}) }); // what the browser unpacks, and on Linux its own com.google.Chrome folder, goes inside the folder deleted at the end; a socket path on Linux may be 107 characters, on a Mac 103 with a long temporary folder to begin with
   const drop = () => { proc.kill('SIGKILL'); for (let i = 0, clean = 0; i < 20 && clean < 2; i++) { try { clean = fs.existsSync(dir) ? 0 : clean + 1; fs.rmSync(dir, { recursive: true, force: true }) } catch { clean = 0 } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100) } }; // the browser's helpers can write the folder back once: it is gone when it stays gone
@@ -29,18 +45,29 @@ async function start(exe, w, h, extra, listen, card = env.FILM_GPU === '1') {
   const [tx, rx] = [proc.stdio[3], proc.stdio[4]]; tx.on('error', () => { }); rx.on('error', () => { });
   const gone = new Promise(r => { proc.once('exit', r); proc.once('error', r) });
   const close = async () => { process.off('exit', drop); proc.kill(); await Promise.race([gone, new Promise(r => setTimeout(r, 5000))]); for (let i = 0, clean = 0; i < 20 && clean < 2; i++) { try { clean = fs.existsSync(dir) ? 0 : clean + 1; fs.rmSync(dir, { recursive: true, force: true }) } catch { clean = 0 } if (clean < 2) await new Promise(r => setTimeout(r, 100)) } };
-  let id = 0, sid, parts = []; const wait = new Map(), errors = [];
-  const got = m => { if (m.id) { const p = wait.get(m.id); wait.delete(m.id); if (p) m.error ? p[1](Error(m.error.message)) : p[0](m.result) } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); else if (m.method === 'Inspector.targetCrashed') fail('the page crashed'); if (!m.id && listen) listen(m) };
+  let id = 0, sid, mine, parts = []; const wait = new Map(), errors = [];
+  // every file a page asks for stops here first: the page's own, its frames', its workers' and those of any window it opens
+  const refused = new Set(), guard = s => Promise.all([send('Fetch.enable', { patterns: [{ urlPattern: 'file:*' }] }, LIMIT, s), send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, LIMIT, s)].map(p => p.catch(() => { })));
+  const ask = m => { const { requestId, request: { url } } = m.params, ok = readable(url, roots); send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'AccessDenied' }, LIMIT, m.sessionId).catch(() => { }); if (!ok) refuse(url) };
+  const refuse = url => { if (!refused.has(url)) { refused.add(url); let f = url; try { f = fileURLToPath(url) } catch { } errors.push(`The page asked for a file outside its project, and it was not opened: ${f}. If it belongs to the film, copy it beside the page, or name its folder in ODYSSEUS_FILM_FOLDERS and run this again`); console.error(errors.at(-1) + '.') } };
+  // a worker cannot be asked file by file, so it gets the folders as a list before its first line runs; one whose list is not taken, or whose own script lies outside, never runs
+  const lit = d => pathToFileURL(d).href.replace(/\/$/, '').replace(/[\\:*?+(){}\[\]]/g, '\\$&').replace(/^file\\:/, 'file:') + '/*';
+  const fence = async (s, url) => { if (/^file:/i.test(url) && !readable(url, roots)) { refuse(url); return false }
+    try { await send('Network.enable', {}, LIMIT, s); await send('Network.setBlockedURLs', { urlPatterns: [...roots.map(d => ({ urlPattern: lit(d), block: false })), { urlPattern: 'file:///*', block: true }, { urlPattern: 'file://*/*', block: true }] }, LIMIT, s); return true } catch { return send('Network.setBlockedURLs', { urls: ['file:*'] }, LIMIT, s).then(() => true, () => false) } };
+  const joined = async m => { const { sessionId: s, targetInfo: { targetId, type, url } } = m.params; if (targetId === mine) return; const [ok] = await Promise.all([/worker/.test(type) ? fence(s, url) : true, guard(s)]); if (ok) await send('Runtime.runIfWaitingForDebugger', {}, LIMIT, s).catch(() => { }) };
+  const got = m => { if (m.method === 'Fetch.requestPaused') return ask(m); if (m.method === 'Target.attachedToTarget') return joined(m); if (m.sessionId && sid && m.sessionId !== sid && !m.id) return; if (m.id) { const p = wait.get(m.id); wait.delete(m.id); if (p) m.error ? p[1](Error(m.error.message)) : p[0](m.result) } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); else if (m.method === 'Inspector.targetCrashed') fail('the page crashed'); if (!m.id && listen) listen(m) };
   rx.on('data', d => { for (let k; (k = d.indexOf(0)) >= 0; d = d.subarray(k + 1)) { parts.push(d.subarray(0, k)); const t = Buffer.concat(parts).toString(); parts = []; got(JSON.parse(t)) } if (d.length) parts.push(d) });
   const fail = t => { for (const p of wait.values()) p[1](Error(t)); wait.clear() };
   let dead = false; gone.then(() => { dead = true; fail('browser closed') });
   const LIMIT = 1000 * +(env.FILM_CDP_TIMEOUT || 180);
   const capture = async params => { for (let i = 0; ; i++) { try { return await send('Page.captureScreenshot', params, Math.min(LIMIT, 30000)) } catch (e) { if (i >= 2 || !/did not answer/.test(e.message)) throw e; await send('Runtime.evaluate', { expression: 'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))', awaitPromise: true }).catch(() => { }); } } };
-  const send = (method, params = {}, limit = LIMIT) => new Promise((a, b) => { if (dead) return b(Error('browser closed')); const n = ++id, tm = setTimeout(() => { if (wait.delete(n)) b(Error(`the browser did not answer ${method} in ${limit / 1000} s (a busy machine, or a page that never finishes a frame). FILM_CDP_TIMEOUT raises the limit`)) }, limit); tm.unref?.(); wait.set(n, [v => { clearTimeout(tm); a(v) }, e => { clearTimeout(tm); b(e) }]); tx.write(JSON.stringify({ id: n, method, params, ...(sid ? { sessionId: sid } : {}) }) + '\0') });
+  const send = (method, params = {}, limit = LIMIT, to = sid) => new Promise((a, b) => { if (dead) return b(Error('browser closed')); const n = ++id, tm = setTimeout(() => { if (wait.delete(n)) b(Error(`the browser did not answer ${method} in ${limit / 1000} s (a busy machine, or a page that never finishes a frame). FILM_CDP_TIMEOUT raises the limit`)) }, limit); tm.unref?.(); wait.set(n, [v => { clearTimeout(tm); a(v) }, e => { clearTimeout(tm); b(e) }]); tx.write(JSON.stringify({ id: n, method, params, ...(to ? { sessionId: to } : {}) }) + '\0') });
   const limit = (p, t) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('browser did not answer')), t).unref())]);
   try {
     const { targetId } = await limit(send('Target.createTarget', { url: 'about:blank' }), 20000);
-    sid = (await limit(send('Target.attachToTarget', { targetId, flatten: true }), 10000)).sessionId;
+    mine = targetId; sid = (await limit(send('Target.attachToTarget', { targetId, flatten: true }), 10000)).sessionId;
+    await limit(send('Fetch.enable', { patterns: [{ urlPattern: 'file:*' }] }), 10000); await limit(send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }), 10000);
+    await limit(send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'browser', exclude: true }, { type: 'tab', exclude: true }, {}] }, LIMIT, ''), 10000);
     await limit(send('Runtime.evaluate', { expression: '1' }), 10000);
   } catch (e) { await close(); throw e }
   return { send, capture, errors, close };
@@ -51,12 +78,12 @@ export const software = name => !name || /swiftshader|llvmpipe|softpipe|software
 const NAME = "(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),x=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)):''}catch(e){return ''}})()";
 // card: 'auto' (render.mjs) uses the graphics card where there is one and the processor where there is none, and says which.
 // FILM_GPU=1 asks for the card, FILM_GPU=0 for the processor (the same picture byte for byte on every computer).
-export async function open(url, w, h, { card = null } = {}) {
+export async function open(url, w, h, { card = null, allow = [] } = {}) {
   // no working browser: play 2D pages with @napi-rs/canvas instead (FILM_ENGINE=canvas forces it)
   const exe = env.FILM_ENGINE === 'canvas' ? null : findBrowser();
   if (!exe) { const { openCanvas, canvasLib, INSTALL } = await import('./canvas.mjs'); if (canvasLib() || env.FILM_ENGINE === 'canvas') return openCanvas(url, w, h); throw Error('No browser found. ' + HELP + '. Or, for films drawn with kit.js, run: ' + INSTALL) }
   // inside a container or another program's sandbox the browser cannot start its own; it only opens the local film page
-  const asked = env.FILM_GPU === '1' ? true : env.FILM_GPU === '0' || card !== 'auto' ? false : null, up = on => start(exe, w, h, [], undefined, on).catch(() => start(exe, w, h, ['--no-sandbox'], undefined, on));
+  const asked = env.FILM_GPU === '1' ? true : env.FILM_GPU === '0' || card !== 'auto' ? false : null, roots = folders(url, allow), up = on => start(exe, w, h, [], undefined, on, roots).catch(() => start(exe, w, h, ['--no-sandbox'], undefined, on, roots));
   let drawn = asked === false ? 'Drawn on the processor' + (env.FILM_GPU === '0' ? ', as FILM_GPU=0 asks' : '') : 'No graphics card was found on this computer: drawn on the processor, the same picture but slower';
   const first = async () => { if (asked === false || (asked === null && !cardLikely())) return up(false);
     const s = await up(true).catch(e => { if (asked) throw e; return null }), name = s && (await s.send('Runtime.evaluate', { expression: NAME, returnByValue: true }).catch(() => null))?.result?.value;
@@ -74,16 +101,16 @@ export async function open(url, w, h, { card = null } = {}) {
   await run('window.paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1)))),1');
   // a card that says it is there and never paints (a virtual Mac's, a broken driver) would hang the whole film: the processor draws it instead
   if (asked === null && !/processor/i.test(drawn)) { const wait = +(env.FILM_PAINT_TIMEOUT || 15), ok = wait > 0 && await Promise.race([run('paint()').then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 1000 * wait))]); // 0: as if the card were dead, for the tests
-    if (!ok) { await close(); const again = await open(url, w, h, { card: null }); again.drawn = 'The graphics card did not paint a frame: drawn on the processor, the same picture but slower'; return again } }
+    if (!ok) { await close(); const again = await open(url, w, h, { card: null, allow }); again.drawn = 'The graphics card did not paint a frame: drawn on the processor, the same picture but slower'; return again } }
   // shot: a small JPEG for sheets and looks; frame: every pixel as drawn, for the film itself (a JPEG first was one encode too many)
   return { run, errors, close, drawn, shot: async format => Buffer.from((await capture(format === 'png' ? { format } : { format: 'jpeg', quality: 95 })).data, 'base64'), frame: async () => Buffer.from((await capture({ format: 'png', optimizeForSpeed: true })).data, 'base64') };
 }
 // any web page (not a film page): init scripts run before the page's own, busy() counts requests still loading,
 // shot(clip) takes a PNG of part of the page. Used by framestudy.mjs capture.
-export async function openPage(url, w, h, { init = [], args: extra = [], features = [], requireChrome = false } = {}) {
+export async function openPage(url, w, h, { init = [], args: extra = [], features = [], requireChrome = false, allow = [] } = {}) {
   const exe = findBrowser({ requireChrome }); if (!exe) throw Error('No browser found. ' + HELP);
   const loading = new Set(), listen = m => { const id = m.params?.requestId; if (m.method === 'Network.requestWillBeSent') loading.add(id); else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') loading.delete(id) };
-  const st = await start(exe, w, h, extra, listen).catch(() => start(exe, w, h, [...extra, '--no-sandbox'], listen)).catch(e => { throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
+  const card = env.FILM_GPU === '1', roots = folders(url, allow), st = await start(exe, w, h, extra, listen, card, roots).catch(() => start(exe, w, h, [...extra, '--no-sandbox'], listen, card, roots)).catch(e => { throw Error(`${exe} did not start (${e.message}). If this tool runs commands in a sandbox, allow this command to run outside it. ${HELP}`) });
   const { send, capture, errors, close } = st;
   const run = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value };
   try {

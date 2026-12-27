@@ -2,6 +2,7 @@
 // (Homebrew's on a Mac has none of them), so every script asks here before it uses one, and has a way without it.
 // ODYSSEUS_FFMPEG_AS=mac makes this ffmpeg answer like Homebrew's, so a Windows or Linux machine can test the Mac road
 // before a push (tools/ready.mjs --full does); ODYSSEUS_NO_DRAWTEXT=1 turns off drawtext alone.
+import './exepath.js'; // programs come from PATH, never from the current folder
 import { spawnSync } from 'node:child_process';
 let list;
 const MAC_LEAVES_OUT = ['drawtext', 'subtitles', 'ass', 'zscale'];

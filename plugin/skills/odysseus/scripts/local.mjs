@@ -715,7 +715,8 @@ async function runGraph(raw, o, file) {
   for (const f of outputsOf(h)) {
     const r = await fetch(srv.url + '/view?' + new URLSearchParams({ filename: f.filename, subfolder: f.subfolder || '', type: f.type || 'output' }));
     if (!r.ok) continue;
-    const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + f.filename); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
+    const name = f.filename.split(/[\\/:]/).pop(); if (!name || /^\.+$/.test(name)) continue; // the name is the server's word: it never picks a folder
+    const to = path.join(o.out, (f.type === 'temp' ? 'preview-' : '') + name); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); files.push(to);
   }
   const text = Object.values(h.outputs || {}).flatMap(x => Array.isArray(x.text) ? x.text.filter(v => typeof v === 'string') : []);
   const rec = { out: o.out, when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), server: srv.url, workflow: file.startsWith('template ') ? file : path.resolve(file), changes: o.set, uploads: o.upload, seed: o.seed ?? null, models: usedModels(graph), gpu: gpu()?.name || null, files: files.map(f => path.basename(f)), note: 'Check each model\'s licence before posting: guides/local-ai.md, "Licences".' };
@@ -734,10 +735,12 @@ async function batch(o) {
   const t = loadTemplate(o.template); let made = 0, kept = 0;
   try { for (const sh of shots) {
     if (!sh.shot) throw Error(`A shot in ${list} has no "shot" name`);
+    if (/[\\/:*?"<>|\x00-\x1f]|^\.+$/.test(String(sh.shot))) throw Error(`"${sh.shot}" in ${list} cannot be a shot name: it names a folder in ${o.out}, so no slashes, colons or dots alone`);
+    if (sh.url) console.log(`shot ${sh.shot}: the "url" in the list is left out. The server is the one you give: --url or COMFY_URL`);
     if (sh.approved) { kept++; continue }
     const out = path.join(o.out, String(sh.shot)), last = path.join(out, 'local-run.json');
     const seed = sh.seed ?? (fs.existsSync(last) ? JSON.parse(fs.readFileSync(last, 'utf8')).seed : undefined) ?? crypto.randomInt(2 ** 32);
-    const so = { ...o, ...sh, out, quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
+    const so = { ...o, ...sh, url: o.url, out, quiet: true, set: [], upload: [] }, { set, upload } = fillSlots(t, so);
     const rec = await runGraph(t.graph, { ...so, set, upload, seed: Number(seed) }, 'template ' + o.template);
     console.log(`shot ${sh.shot}: ${rec.files.length} file${rec.files.length === 1 ? '' : 's'}, seed ${seed}, ${rec.seconds} s`); made++;
   } } finally { // a rented GPU bills while idle: the maker's own stop command runs once, after success or failure

@@ -37,7 +37,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SKILL = path.dirname(HERE);
 const KIT_FILE = path.join(SKILL, 'data', 'kit.json');
@@ -352,21 +352,24 @@ export function diskLinks(html) {
 
 // ---------- serve: the plain way to open a player by hand ----------
 // a tiny static server on 127.0.0.1: the player at /, the film folder's own files, and each file:// file the page names
-// at /__file/<n>/<name> (plus files beside it, for relative imports). Nothing else on the disk is reachable.
+// at /__file/<n>/<name> (plus files beside it, for relative imports), as long as they lie where a film may read from: its own folder,
+// its project and this skill (folders() in browser.mjs). Nothing else on the disk is reachable, and only this computer's own browser is answered.
 export function servePlayer(dir, { title, size, port = 0 } = {}) {
   const film = fs.readFileSync(path.join(dir, 'film.html'), 'utf8'), roots = [];
   const rewritten = film.replace(/(["'])(file:\/\/\/[^"']+)\1/gi, (m, q, url) => { let f; try { f = fileURLToPath(url) } catch { return m } roots.push(f); return `${q}/__file/${roots.length - 1}/${encodeURIComponent(path.basename(f))}${q}` });
   const page = playerHtml({ title, film: rewritten, size }), base = path.resolve(dir);
   const inside = (root, f) => { const r = path.relative(root, f); return r && !r.startsWith('..') && !path.isAbsolute(r) };
   return new Promise(async (ok, no) => {
-    const http = await import('node:http');
+    const http = await import('node:http'), { folders, readable, fileUrl } = await import('./browser.mjs'), { localRequest } = await import('./pick.mjs'), may = folders(fileUrl(path.join(base, 'film.html'))), allowed = f => readable(pathToFileURL(f).href, may);
+    for (const f of new Set(roots)) if (!allowed(f)) console.error(`not served, it lies outside the film's project: ${f}. Copy it beside the film, or name its folder in ODYSSEUS_FILM_FOLDERS`);
     const srv = http.createServer((req, res) => {
+      if (!localRequest(req, srv.address().port)) { res.writeHead(403); return res.end('refused: from another site') }
       const u = decodeURIComponent(new URL(req.url, 'http://x').pathname); let f = null;
       if (u === '/' || u === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(page) }
       const m = /^\/__file\/(\d+)\/(.+)$/.exec(u);
       if (m && roots[+m[1]]) { const r = roots[+m[1]], c = path.resolve(path.dirname(r), m[2]); f = c === r || inside(path.dirname(r), c) ? c : null }
       else { const c = path.resolve(base, '.' + u); f = inside(base, c) ? c : null }
-      if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('not here') }
+      if (!f || !allowed(f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('not here') }
       res.writeHead(200, { 'content-type': mimeOf(f), 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(res);
     });
     srv.once('error', no); srv.listen(port, '127.0.0.1', () => ok({ server: srv, url: `http://127.0.0.1:${srv.address().port}/` }));
@@ -531,10 +534,15 @@ set(p){if('ink' in p)return false;Object.assign(S,p);for(const q of this.params)
     one('export refuses a page whose module is missing, and writes nothing', /share\.html not written/, 'interactive', md, '--export', 'yes');
     // the local server: the player, the film folder, the named file, and nothing else (127.0.0.1 only)
     fs.writeFileSync(path.join(md, 'film.html'), modPage); fs.writeFileSync(path.join(dir, 'secret.txt'), 'no');
+    const far = fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMPDIR || '/tmp', 'kit far ')), link = f => pathToFileURL(f).href; fs.writeFileSync(path.join(far, 'a.js'), '1'); fs.writeFileSync(path.join(far, 'note.txt'), 'private');
+    fs.writeFileSync(path.join(md, 'film.html'), modPage + `<script>const L='${link(path.join(far, 'a.js'))}'</script>`);
     const { server, url: base } = await servePlayer(md, { title: 'Fake film' }), http = await import('node:http');
     const get = u => new Promise(res => http.get(base.replace(/\/$/, '') + u, r2 => { let b = ''; r2.on('data', c => b += c); r2.on('end', () => res({ code: r2.statusCode, body: b })) }).on('error', e => res({ code: 0, body: e.message })));
     const home = await get('/'), m = /\/__file\/0\/main\.js/.test(home.body), mod = await get('/__file/0/main.js'), rel = await get('/__file/0/helper.js'), out1 = await get('/../secret.txt'), out2 = await get('/__file/0/../../secret.txt'), own = await get('/film.html');
-    server.close();
+    const far1 = await get('/__file/1/a.js'), far2 = await get('/__file/1/note.txt'), name = await new Promise(res => http.get(base, { headers: { host: 'evil.example' } }, r2 => { r2.resume(); res(r2.statusCode) }));
+    server.close(); fs.rmSync(far, { recursive: true, force: true });
+    ok('serve: a page that names a file elsewhere on the disk opens neither it nor its folder', far1.code === 404 && far2.code === 404);
+    ok('serve: a request under another site\'s name is refused', name === 403);
     ok('serve: the player is at /, file:// imports point at /__file/, the module and its neighbour are served', home.code === 200 && m && mod.code === 200 && /four/.test(mod.body) && rel.code === 200 && own.code === 200);
     ok('serve: nothing outside the film folder or beside the named files is reachable', out1.code === 404 && out2.code === 404);
     fs.rmSync(dir, { recursive: true, force: true }); }

@@ -2,6 +2,7 @@
 // no Python, no download, nothing leaves the computer. ocr.mjs and bandcheck.mjs use it when RapidOCR is not there.
 // It gives no confidence, so every frame is read twice (as it is, and enlarged): a line both readings agree on is trusted (0.9), any
 // other is a smudge (0.5), which the checks leave alone. It reads the languages Windows has installed.
+import './exepath.js'; // programs come from PATH, never from the current folder
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
