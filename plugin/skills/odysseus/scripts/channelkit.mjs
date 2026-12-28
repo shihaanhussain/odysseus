@@ -254,8 +254,10 @@ function renderer() {
   // shown as a picture: a browser then runs no script in it and opens nothing it names, whoever drew the logo
   const shot = (svgFile, png, w, h) => { try { fs.unlinkSync(png); } catch {}
     const page = path.join(prof, 'page.html'); fs.writeFileSync(page, `<!doctype html><style>body{margin:0}img{display:block}</style><img width="${w}" height="${h}" src="data:image/svg+xml;base64,${fs.readFileSync(svgFile).toString('base64')}">`);
-    run(b, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--default-background-color=00000000', '--disable-extensions', '--no-first-run',
+    const draw = (...more) => run(b, [...more, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--default-background-color=00000000', '--disable-extensions', '--no-first-run',
       `--user-data-dir=${prof}`, `--screenshot=${path.resolve(png)}`, `--window-size=${w},${h}`, pathToFileURL(page).href], { timeout: 90000 });
+    // the root user of a Linux box or a container: the browser refuses its sandbox and names the way out. Only then without it, and the page holds one picture and no script
+    if (/--no-sandbox/.test(draw().stderr || '') && !fs.existsSync(png)) draw('--no-sandbox');
     return fs.existsSync(png); };
   return { shot, done: () => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} } };
 }

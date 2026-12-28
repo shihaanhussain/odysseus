@@ -39,9 +39,11 @@ function above(url, d, up) {
   const upTo = (q, x) => new RegExp(`^[^${/["'`]/.test(q) ? q : '"\'`()'}\\\\/?#<>\\n]{0,200}`).exec(x)[0];
   const addr = (q, x) => new RegExp(`^[^${/["'`]/.test(q) ? q : '"\'`()'}?#<>\\n]*`).exec(x)[0];
   // a full file: address is held against the folder by the place it leads to, not by its spelling: ~ may be written %7E, and a Mac's /var is /private/var
-  const inUp = x => { try { const f = fileURLToPath('file:///' + x); for (const u of [up, real(up)]) if (within(u, f)) return path.relative(u, f).split(path.sep)[0] } catch { } return '' };
+  // When neither spelling fits (the page came by one name, the file by a second, the place has a third), the file's own true place is asked, on this drive only; the folder then opens under that spelling too (same)
+  const same = new Set(), inUp = x => { try { const f = fileURLToPath('file:///' + x), top = real(up), drive = p => path.parse(p).root.toLowerCase(); for (const u of [up, top]) if (within(u, f)) return path.relative(u, f).split(path.sep)[0];
+    const r = [drive(up), drive(top)].includes(drive(f)) && real(f); if (r && r !== top && within(top, r)) { const [n, ...rest] = path.relative(top, r).split(path.sep), as = path.join(f, ...rest.map(() => '..')); if (fs.existsSync(as) && real(as) === path.join(top, n)) same.add(as); return n } } catch { } return '' };
   for (const t of [page, ...[...new Set(near)].slice(0, 50).map(text)]) for (const m of [...[...t.matchAll(/(["'`(=\s])\.\.[\\/]+/g)].map(m => [0, upTo(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 201))]), ...[...t.matchAll(/(^|[^])file:\/\/\//gi)].map(m => [0, encodeURIComponent(inUp(addr(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 1200))))])]) { let n = m[1].trim(); try { n = decodeURIComponent(n) } catch { } if (!/^\.*$/.test(n) && !/[\\/:]/.test(n) && path.join(up, n) !== d && fs.existsSync(path.join(up, n))) names.add(path.join(up, n)) }
-  const L = [...names], say = L.map(f => path.basename(f)).join(', '); if (L.length && !told.has(say + up)) { told.add(say + up); console.error(`This page uses files from the folder above it, and may read them: ${say} (in ${up}).`) } return L;
+  const L = [...names], say = L.map(f => path.basename(f)).join(', '); if (L.length && !told.has(say + up)) { told.add(say + up); console.error(`This page uses files from the folder above it, and may read them: ${say} (in ${up}).`) } return [...L, ...same];
 }
 // send: for a page that is packed to be sent (kit.mjs --export). What it names in the folder above is then left out: shown here is not the same as sent along
 export function folders(url, allow = [], send = false) {
