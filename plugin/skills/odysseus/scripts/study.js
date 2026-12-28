@@ -1,5 +1,6 @@
 // Measures a video the same way every time, so a reference and the maker's own version can be compared number by number.
 // Needs ffmpeg; yt-dlp for links; whisper.cpp for the words (WHISPER_CLI and WHISPER_MODEL, or the usual install places).
+import './exepath.js'; // programs come from PATH, never from the current folder
 import { label } from './drawtext.mjs';
 import fs from 'fs';
 import os from 'os';

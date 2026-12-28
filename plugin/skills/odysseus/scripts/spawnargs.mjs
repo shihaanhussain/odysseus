@@ -2,6 +2,7 @@
 // argument on every system. On Windows a .cmd or .bat (npm, npx) can only start through the shell, which splits on
 // spaces, so there each argument is quoted first; everything else starts with no shell at all.
 // node spawnargs.mjs test
+import './exepath.js'; // programs come from PATH, never from the current folder
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ export const needsShell = cmd => {
   if (!WIN || cmd === process.execPath) return false;
   if (/\.(cmd|bat)$/i.test(cmd)) return true;
   if (path.extname(cmd)) return false;
-  if (!found.has(cmd)) found.set(cmd, String(spawnSync('where', [cmd], { encoding: 'utf8' }).stdout || '').split(/\r?\n/).map(l => l.trim()).find(l => /\.(exe|com|cmd|bat)$/i.test(l)) || ''); // where lists the Unix "npm" before npm.cmd; Windows runs only these
+  if (!found.has(cmd)) found.set(cmd, String(spawnSync('where', ['$PATH:' + cmd], { encoding: 'utf8' }).stdout || '').split(/\r?\n/).map(l => l.trim()).find(l => /\.(exe|com|cmd|bat)$/i.test(l)) || ''); // where lists the Unix "npm" before npm.cmd; Windows runs only these
   return /\.(cmd|bat)$/i.test(found.get(cmd));
 };
 const plan = (cmd, args, opts) => needsShell(cmd) ? [[cmd, ...args].map(winQuote).join(' '), [], { ...opts, shell: true }] : [cmd, args, { ...opts, shell: false }];

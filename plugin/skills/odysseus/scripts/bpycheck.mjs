@@ -33,7 +33,7 @@ except Exception as e: enums['engine'] = [w.strip(" '") for w in str(e).split('(
 open(sys.argv[-1], 'w').write(json.dumps({'version': bpy.app.version_string, 'ops': ops, 'types': [t for t in dir(bpy.types) if not t.startswith('_')], 'enums': enums}))
 `;
 function findBlender() {
-  if (process.env.BLENDER) return process.env.BLENDER; const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['blender'], { encoding: 'utf8' }); if (w.status === 0 && w.stdout.trim()) return w.stdout.trim().split(/\r?\n/)[0];
+  if (process.env.BLENDER) return process.env.BLENDER; const w = spawnSync(process.platform === 'win32' ? 'where' : 'which', [process.platform === 'win32' ? '$PATH:blender' : 'blender'], { encoding: 'utf8' }); if (w.status === 0 && w.stdout.trim()) return w.stdout.trim().split(/\r?\n/)[0];
   if (process.platform === 'win32') { const d = 'C:/Program Files/Blender Foundation'; try { return fs.readdirSync(d).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).map(v => path.join(d, v, 'blender.exe')).find(f => fs.existsSync(f)) || null } catch { return null } }
   return ['/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender'].find(f => fs.existsSync(f)) || null;
 }

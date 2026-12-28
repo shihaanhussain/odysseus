@@ -28,6 +28,7 @@ import './oops.js'; // plain-English errors
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { localRequest } from './pick.mjs';
 import { timeOf, open, clock, waits, line, next, client } from './clientnotes.mjs'; // a client's notes, their prices and the maker's yes
 export { timeOf, open, waits, line };
 import { spawn, spawnSync } from 'node:child_process';
@@ -147,7 +148,8 @@ if (pos[1] === 'page' && (FILM.test(pos[2] || '') || !/\.(txt|md|csv|json|srt|vt
   let added = 0, finished = false;
   const srv = http.createServer((req, res) => {
     const send = (code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(body); };
-    const url = (req.url || '/').split('?')[0], me = srv.address().port;
+    if (!localRequest(req, srv.address().port)) return send(403, 'refused: from another site');
+    const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/index.html')) return send(200, notesPage({ title: 'Review: ' + path.basename(film), notes: JSON.parse(fs.readFileSync(f, 'utf8')).notes || [] }), 'text/html; charset=utf-8');
     if (req.method === 'GET' && url === '/film') { // only this one file, in the pieces the player asks for
       const r = range(req.headers.range, size), type = /\.webm$/i.test(film) ? 'video/webm' : 'video/mp4';
@@ -156,7 +158,6 @@ if (pos[1] === 'page' && (FILM.test(pos[2] || '') || !/\.(txt|md|csv|json|srt|vt
       return fs.createReadStream(film, r ? { start: r.a, end: r.b } : {}).pipe(res);
     }
     if (req.method === 'POST' && (url === '/note' || url === '/finish')) {
-      const origin = req.headers.origin; if (origin && origin !== 'http://127.0.0.1:' + me && origin !== 'http://localhost:' + me) return send(403, 'refused: from another site');
       if (!/application\/json/.test(req.headers['content-type'] || '')) return send(415, 'send JSON');
       let body = ''; req.on('data', c => { body += c; if (body.length > 2e5) req.destroy(); });
       req.on('end', () => {

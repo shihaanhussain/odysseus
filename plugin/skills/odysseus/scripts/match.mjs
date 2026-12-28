@@ -11,13 +11,13 @@ import './oops.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process'; import { pyRun } from './exepath.js';
 
 const argv = process.argv.slice(2), o = {}, pos = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i]; else pos.push(argv[i]);
 const [film, script] = pos; if (!film || !script || !fs.existsSync(film) || !fs.existsSync(script)) { console.log('node scripts/match.mjs film.mp4 script.txt [--py python] [--rank 3] [--offset 0.5]'); process.exit(1); }
 const py = (o.py && o.py !== true && String(o.py)) || process.env.ODYSSEUS_PY || 'python3';
-const probe = spawnSync(py, ['-c', 'import open_clip, torch, PIL; print("ok")'], { encoding: 'utf8' });
+const probe = spawnSync(py, pyRun('import open_clip, torch, PIL; print("ok")'), { encoding: 'utf8' });
 if (probe.error || probe.status || !/ok/.test(probe.stdout)) { console.error(`The picture-and-text model is not installed for ${py}. Free and local (about 600 MB of weights on first run): ${py} -m pip install open_clip_torch\nAsk the maker before installing; until then the picture-against-line check is the eye check (the frame sheet beside the script).`); process.exit(1); }
 // the lines: [m:ss] SEE: what is on screen  (HEAR: on the same or the next line is not used here)
 const lines = [];
@@ -39,7 +39,7 @@ with torch.no_grad():
         out.append((I @ T.T)[0].tolist())
 print(json.dumps(out))
 `;
-const r = spawnSync(py, ['-c', HELPER, tmp, JSON.stringify(lines.map(l => l.see))], { encoding: 'utf8', timeout: 3600000 });
+const r = spawnSync(py, pyRun(HELPER, tmp, JSON.stringify(lines.map(l => l.see))), { encoding: 'utf8', timeout: 3600000 });
 fs.rmSync(tmp, { recursive: true, force: true });
 let S; try { S = JSON.parse(r.stdout.trim().split('\n').pop() || 'null'); } catch { S = null; }
 if (!S || S.length !== lines.length) { console.error(`The picture-and-text model did not run: ${(r.stderr || '').trim().slice(-400)}`); process.exit(1); }

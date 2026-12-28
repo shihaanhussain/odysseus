@@ -375,7 +375,7 @@ async function benchThree(o, dir, gpuMode) {
   const src = o.three ? fileUrl(o.three) : 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
   const page = path.join(dir, 'bench.html'); fs.writeFileSync(page, PAGE(src, o.w, o.h));
   const was = process.env.FILM_GPU; if (gpuMode) process.env.FILM_GPU = '1'; else delete process.env.FILM_GPU;
-  let b; try { b = await open(fileUrl(page), o.w, o.h) } catch (e) { return { skipped: `three.js did not load (${e.message.slice(0, 120)}). Offline? Pass --three <three.module.js>.` } }
+  let b; try { b = await open(fileUrl(page), o.w, o.h, { allow: o.three ? [path.dirname(path.resolve(o.three))] : [] }) } catch (e) { return { skipped: `three.js did not load (${e.message.slice(0, 120)}). Offline? Pass --three <three.module.js>.` } }
   finally { if (was === undefined) delete process.env.FILM_GPU; else process.env.FILM_GPU = was }
   try {
     const times = [];

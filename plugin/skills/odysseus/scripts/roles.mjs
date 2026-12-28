@@ -6,6 +6,7 @@
 //   { faults: [...] }                refused, in plain words with the next step
 //   { value, say }                   locked in the role's own file under studio/
 // Off for one project: "<role>": {"off": "why"} in project.json, the maker's word, logged at every use.
+import './exepath.js'; // programs come from PATH, never from the current folder
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

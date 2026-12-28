@@ -2,6 +2,7 @@
 // wobblecheck and frames.mjs (before, each loaded the whole film: past about 11 minutes some stopped without a word).
 //   for await (const [i, F] of grayFrames(film, { w, h, vf, back })) ...   F(k) is frame k, for the last `back` frames only
 // It reads to the last frame or it throws: a film that breaks off is "not checked", never "passed".
+import './exepath.js'; // programs come from PATH, never from the current folder
 import { spawn, spawnSync } from 'node:child_process';
 
 // width, height, the file's own frame rate and how many frames it holds: what the file says or what is really in it, whichever is more

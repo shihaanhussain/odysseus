@@ -378,7 +378,7 @@ async function check(rest) {
   fs.mkdirSync(shotsDir, { recursive: true });
   const { openPage } = await import('./browser.mjs');
   const url = pathToFileURL(path.resolve(film)).href, URL3 = pathToFileURL(threePath()).href;
-  const t0 = Date.now(), b = await openPage(url, size ? size[0] : 1920, size ? size[1] : 1080, { init: [hookScript({})], args: ['--allow-file-access-from-files'] });
+  const t0 = Date.now(), b = await openPage(url, size ? size[0] : 1920, size ? size[1] : 1080, { init: [hookScript({})] });
   const report = { film: path.resolve(film), at: new Date().toISOString(), shots: [], must: [], look: [], notes: [] };
   let info = null, depthW = 0, depthH = 0, times = [];
   try {

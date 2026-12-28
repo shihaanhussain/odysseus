@@ -16,7 +16,7 @@ Run the scripts from this skill's folder (the one with this file; when the shell
 
 - `node scripts/doctor.mjs` says what works on this machine, and which fast-changing facts (models, platform limits, loudness, safe areas) are past their check date in `scripts/fresh.json`. Run it once before the first film. Before choosing a video or image model, read `guides/models.md`.
 - If commands run in a sandbox and the browser does not start, ask to run that command outside it. Do not give up on the film.
-- No working browser (ChatGPT, bare containers): run the command doctor gives to install `@napi-rs/canvas` from npm. Then render.mjs and sound.mjs play films drawn with `kit.js` without a browser, at the same quality. Pages from `film.mjs` need WebGL, so draw the film with `kit.js` instead.
+- No working browser (ChatGPT, bare containers): run the command doctor gives to install `@napi-rs/canvas` from npm. Then, with `FILM_ENGINE=canvas` set, render.mjs and sound.mjs play films drawn with `kit.js` without a browser, at the same quality. Only for a film you or the user made: without a browser the page's code can do anything on the computer. Pages from `film.mjs` need WebGL, so draw the film with `kit.js` instead.
 - No browser or ffmpeg and no way to install them: give the user the `film.html`, which plays in any browser (open it and add a play loop if the page has none), and say that it is not an MP4. Do not draw the film again in your own code (Python, Pillow, a new canvas) to get an MP4: it loses the style and looks generic.
 - A picture: use the image tool you have (built in or connected), with the prompt from `parts/make.md` (Picture).
 

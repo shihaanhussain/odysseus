@@ -1,5 +1,6 @@
 // Plain-English errors: a script that crashes says in one sentence what went wrong and what to do, not a stack trace.
 // Every script imports it first. STYLE_DEBUG=1 shows the full stack for whoever fixes the skill.
+import './exepath.js'; // programs come from PATH, never from the folder a project stands in
 import './skillpin.mjs'; // a script of an old installed copy says so, and a check stops
 import fs from 'node:fs';
 import os from 'node:os';

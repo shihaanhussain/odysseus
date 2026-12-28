@@ -55,7 +55,8 @@ function autoAccent(file) {
   return best;
 }
 const accent = a.accent && a.accent !== 'auto' ? a.accent : look === 'yellow-box' && !a.accent ? '#FFD400' : look === 'circle' && !a.accent ? '#FF2A2A' : autoAccent(a.pic);
-const url = f => pathToFileURL(path.resolve(f)).href;
+const named = []; // the picture and font the maker named: the page is made in the temporary folder and may open these
+const url = f => { named.push(path.resolve(f)); return pathToFileURL(path.resolve(f)).href };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const lines = (a.text || '').split('|').map(s => s.trim()).filter(Boolean);
 const accented = s => esc(s).replace(/\*([^*]+)\*/g, '<b class="ac">$1</b>');
@@ -153,7 +154,7 @@ const made = {}, sizes = {}, notes = [];
 for (const k of kinds) {
   const [W, H] = SZ[k], dir = temp(), f = path.join(dir, 'thumb.html');
   fs.writeFileSync(f, page(k, W, H));
-  const b = await open(pathToFileURL(f).href, W, H);
+  const b = await open(pathToFileURL(f).href, W, H, { allow: named });
   try {
     await b.run('paint()');
     sizes[k] = await b.run('[...document.querySelectorAll(".fit")].map(f=>+f.dataset.size)');
@@ -245,10 +246,10 @@ async function fontSheet() {
   fs.mkdirSync(dir, { recursive: true });
   const tmp = temp(), page = path.join(tmp, 'fonts.html'); let ok = [], shot;
   try {
-    fs.writeFileSync(page, html(cand, 200)); let b = await open(pathToFileURL(page).href, W, 200);
+    fs.writeFileSync(page, html(cand, 200)); let b = await open(pathToFileURL(page).href, W, 200, { allow: cand.map(x => path.dirname(x.file)) });
     try { const c = await b.run('window.covers()'); ok = cand.filter((_, i) => c[i]).slice(0, max) } finally { await b.close() }
     if (!ok.length) { console.error('None of the ' + cand.length + ' fonts tried can draw "' + text + '". Try other words, or another --from folder.'); process.exit(1) }
-    const H = Math.ceil(ok.length / cols) * rowH; fs.writeFileSync(page, html(ok, H)); b = await open(pathToFileURL(page).href, W, H);
+    const H = Math.ceil(ok.length / cols) * rowH; fs.writeFileSync(page, html(ok, H)); b = await open(pathToFileURL(page).href, W, H, { allow: ok.map(x => path.dirname(x.file)) });
     try { await b.run('paint()'); shot = await b.shot() } finally { await b.close() }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   fs.writeFileSync(path.join(dir, 'fonts.jpg'), shot);

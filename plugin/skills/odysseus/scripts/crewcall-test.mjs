@@ -631,7 +631,7 @@ pj.caps = { credits: 10 }; pj.mentes = { caps: { credits: 2 } };
 write('project.json', pj);
 if (SAYS) { // the yes to the script and the free try have their own tests: both are switched off here by the maker, so the cap itself is read
 fs.mkdirSync(path.dirname(SAYS.saidFile), { recursive: true }); fs.writeFileSync(SAYS.saidFile, JSON.stringify({ off: [{ project: path.resolve(d), at: new Date().toISOString() }] }));
-pj.greenlightOff = { words: 'bench: only the cap is tested here', date: '2026-12-01' }; write('project.json', pj);
+{ const asked = /Project .*\?/.exec(run('greenlight', ['off', d], 2))?.[0]; assert.ok(asked, 'off without words prints the question'); SAYS.say('yes', { shown: asked }); run('greenlight', ['off', d, '--words', 'yes']); }
 assert.match(run('spend', [d, '--check', '3'], 2), /Over the cap.*the cap is 2 \(the limit Mentes set; the maker's cap is 10\)/);
 assert.ok(!fs.existsSync(checked) || json(checked).refused, 'a refused spend left an open spend-check receipt');
 assert.match(run('spend', [d, '--check', '2']), /brings it to 2 of 2/);
@@ -721,7 +721,7 @@ assert.deepEqual(handins(), [{ file: 'out/shorts.mp4', sha256: sha256(movie) }])
 Object.assign(pj, json(path.join(d, 'project.json')));
 pj.notes = [{ note: 'Do not prime the critic', done: false }];
 pj.caps = { credits: 10 };
-pj.spend = [{ unit: 'credits', amount: 4 }];
+pj.spend = [{ unit: 'credits', amount: 5 }, { unit: 'credits', amount: -1, refund: true }]; // money that came back is no fault
 pj.tokens = { purpose: { fresh: 11, reread: 2, out: 3 } };
 write('project.json', pj);
 const blind = agents('brief', 'critic', 'purpose', d);
@@ -732,7 +732,7 @@ assert.equal(updated.spent.credits, 4);
 assert.equal(updated.caps.credits, 10);
 pj.mentes = { caps: { credits: 2 }, notes: ['Keep the wide shot'] };
 write('project.json', pj);
-assert.match(run('agents', ['brief', 'purpose', d], 2), /Mentes.*credits/);
+assert.match(run('agents', ['brief', 'purpose', d], 2), /4 credits spent, over the cap of/);
 pj.mentes.caps.credits = 5;
 pj.post = { date: '2031-03-02' };
 write('project.json', pj);
@@ -792,7 +792,7 @@ assert.equal(isolated.status, 0, (isolated.stdout + isolated.stderr).slice(-1500
   fs.writeFileSync(file, source.replace(call, ''));
   const cut = alone('coverage');
   assert.notEqual(cut.status, 0, 'coverage stayed green with the live hand-off removed');
-  assert.match(cut.stdout + cut.stderr, /has a receipt before its brief|ENOENT.*handoffs/);
+  assert.match(cut.stdout + cut.stderr, /has a receipt before its brief|A file or folder is missing \(purpose\.json\)/);
   fs.writeFileSync(file, source);
 }
 for (const [source, code] of [['// empty', 2], ['process.exitCode=1', 1]]) {

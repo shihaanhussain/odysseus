@@ -627,7 +627,7 @@ if (cmd === 'gate') {
     if ((k === 'script' || k === stopAt('script')) && fs.existsSync(path.join(d, 'script.txt'))) { // the script the maker said yes to is kept, so a later draft can be checked against it (watchdog: humanize.mjs kept --cuts and compare). Script is not a maker stop: on the normal road the yes comes at its stop (stop 1, the light gate), so the copy is saved, or renewed, there as well as at gate script --approve; cuts named for the last draft are filed, never deleted
       fs.copyFileSync(path.join(d, 'script.txt'), path.join(d, 'script.approved.txt')); const rm = path.join(d, 'script.removed.txt'); if (fs.existsSync(rm)) { fs.mkdirSync(path.join(d, 'watchdog', 'old'), { recursive: true }); fs.renameSync(rm, path.join(d, 'watchdog', 'old', `script.removed-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`)); } }
     save(d, p => { for (const x of p.overrides || []) if (x.shown && !x.seen) x.seen = today(); }); // the maker answered a stop that listed them
-    if (k === 'light') console.log(`Stop 1 is a yes to the plan. Before any paid call or batch, the Greenlight in the maker's own words: ${S('greenlight.mjs')} sign ${rest[1] || d} --words "<what they wrote>" (spend.mjs --check refuses without it).`);
+    if (k === 'light') console.log(`Stop 1 is a yes to the plan. Before any paid call or batch, the Greenlight in the maker's own words: ${S('greenlight.mjs')} sign ${rest[1] || d} (it prints the question to put to them; spend.mjs --check refuses without it).`);
     const nx = s.road[s.road.indexOf(k) + 1];
     await mind('decision', `${path.basename(path.resolve(d))}: the maker approved the ${k} stage (${ok}).`);
     const watched = wdOk(s.project, k, s);

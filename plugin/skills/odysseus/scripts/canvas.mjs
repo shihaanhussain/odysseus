@@ -1,15 +1,17 @@
 // Plays a film.html with no browser: the page's own code draws on a canvas from @napi-rs/canvas.
 // For places with no working browser (ChatGPT's workspace, bare containers). Only 2D pages work here:
 // films drawn with kit.js. Pages built on engine.js or picture.js need WebGL, so they need a real browser.
+// Only when the maker sets FILM_ENGINE=canvas, and only for a film they made or trust: Node's vm is no sandbox, so with no browser round it
+// the page's code can do anything the maker can on this computer. browser.mjs never comes here by itself.
 // Install once: npm install --prefix ~/.odysseus @napi-rs/canvas   (or in this skill's folder)
 import './oops.js'; // plain-English errors
 import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 
 export const INSTALL = 'npm install --prefix ' + path.join(os.homedir(), '.odysseus') + ' @napi-rs/canvas';
-// the canvas package from the user's folder, this skill's folder or ~/.odysseus
+// the canvas package from this skill's folder or ~/.odysseus, by its full path: never from the folder a project stands in, or one above it
 export function canvasLib() {
-  for (const d of [process.cwd(), fileURLToPath(new URL('..', import.meta.url)), path.join(os.homedir(), '.odysseus')])
-    try { return createRequire(path.join(d, 'noop.js'))('@napi-rs/canvas') } catch { }
+  for (const d of [fileURLToPath(new URL('..', import.meta.url)), path.join(os.homedir(), '.odysseus')])
+    try { return createRequire(import.meta.url)(path.join(d, 'node_modules', '@napi-rs', 'canvas')) } catch { }
 }
 
 // A browser takes the first font in a list that is installed. Skia does not see "Arial Black" as a family
@@ -30,8 +32,12 @@ function fixFont(F, v) {
   return v;
 }
 
-export async function openCanvas(url, w, h) {
+let warned = false;
+// may(file): the same folders a page may read in the browser (folders() in browser.mjs)
+export async function openCanvas(url, w, h, may) {
   const C = canvasLib(); if (!C) throw Error('No browser and no @napi-rs/canvas. Run: ' + INSTALL);
+  if (!warned) { warned = true; console.error('FILM_ENGINE=canvas: this film plays without a browser, so its code can do anything you can on this computer. Only for a film you made or trust.') }
+  const read = f => { if (!may(f)) throw Error(`The page asked for a file outside its project, and it was not opened: ${f}. If it belongs to the film, copy it beside the page, or name its folder in ODYSSEUS_FILM_FOLDERS and run this again`); return fs.readFileSync(f) };
   const proto = Object.getPrototypeOf(C.createCanvas(1, 1).getContext('2d')), fd = Object.getOwnPropertyDescriptor(proto, 'font');
   if (fd?.set && !proto.__odysseusFont) Object.defineProperty(proto, 'font', { configurable: true, get: fd.get, set(v) { fd.set.call(this, fixFont(C.GlobalFonts, v)) } }), proto.__odysseusFont = 1;
   const file = url.startsWith('file:') ? fileURLToPath(url) : url, dir = path.dirname(file), html = fs.readFileSync(file, 'utf8');
@@ -50,7 +56,7 @@ export async function openCanvas(url, w, h) {
   const screen = canvases[0], body = element('body'), find = sel => { sel = sel.trim(); const id = /#([\w-]+)/.exec(sel)?.[1]; if (id) return byId[id] || null; if (/^canvas\b/i.test(sel)) return screen; if (sel === 'body') return body; return null };
   const fonts = { ready: Promise.resolve(), load: async () => [], add: noop, check: () => true, forEach: noop, status: 'loaded' };
   const document = { readyState: 'complete', body, documentElement: element('html'), head: element('head'), fonts, querySelector: find, querySelectorAll: s => { const e = find(s); return /^canvas\b/i.test(s.trim()) ? canvases : e ? [e] : [] }, getElementById: id => byId[id] || null, getElementsByTagName: t => /canvas/i.test(t) ? canvases : [], createElement: t => /^canvas$/i.test(t) ? canvas() : element(t), createElementNS: (_, t) => element(t), addEventListener: noop, removeEventListener: noop, title: '' };
-  class Image extends C.Image { set src(v) { try { super.src = fs.readFileSync(/^data:/.test(v) ? v : path.resolve(dir, decodeURI(String(v).replace(/^file:\/\/\/?/, '').replace(/[?#].*$/, '')))) } catch (e) { errors.push('image ' + v + ': ' + e.message) } } get src() { return '' } }
+  class Image extends C.Image { set src(v) { try { super.src = /^data:/.test(v) ? v : read(path.resolve(dir, decodeURI(String(v).replace(/^file:\/\/\/?/, '').replace(/[?#].*$/, '')))) } catch (e) { errors.push('image ' + v + ': ' + e.message) } } get src() { return '' } }
   const t0 = performance.now(), g = {
     document, innerWidth: w, innerHeight: h, devicePixelRatio: 1, console, performance, setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask, structuredClone, Promise,
     requestAnimationFrame: cb => setTimeout(() => cb(performance.now() - t0), 0), cancelAnimationFrame: clearTimeout,
@@ -62,12 +68,12 @@ export async function openCanvas(url, w, h) {
   vm.runInContext('window.paint = () => Promise.resolve(1)', ctx);
   // the page's scripts, in order, the way a browser runs them
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[1])?.[1], code = src ? fs.readFileSync(path.resolve(dir, src), 'utf8') : m[2];
+    const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[1])?.[1], code = src ? read(/^file:/i.test(src) ? fileURLToPath(src) : path.resolve(dir, src)).toString('utf8') : m[2];
     try { vm.runInContext(code, ctx, { filename: src || path.basename(file) }) } catch (e) { errors.push(e?.stack?.split('\n').slice(0, 2).join(' ') || String(e)) }
   }
   const run = async expression => { const r = vm.runInContext(expression, ctx); return await r };
   if (errors.length) throw Error(errors[0]);
   if (!(await run('!!window.film'))) throw Error('the page never set window.film');
   await run('Promise.all([document.fonts.ready, window.film.ready]).then(()=>1)');
-  return { run, errors, close: async () => { }, shot: async format => format === 'png' ? screen.encode('png') : screen.encode('jpeg', 95), frame: async () => screen.encode('png'), engine: 'canvas', drawn: 'Drawn on the processor by the canvas engine: no working browser was found, so no graphics card is used' };
+  return { run, errors, close: async () => { }, shot: async format => format === 'png' ? screen.encode('png') : screen.encode('jpeg', 95), frame: async () => screen.encode('png'), engine: 'canvas', drawn: 'Drawn on the processor by the canvas engine, as FILM_ENGINE=canvas asks: no browser and no graphics card is used' };
 }

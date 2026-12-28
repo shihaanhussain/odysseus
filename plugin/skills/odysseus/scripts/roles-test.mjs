@@ -1,6 +1,7 @@
 // The crew roles held to the ways they were once fooled, and to honest work they once refused. Each case: the fault first, then more of the
 // same kind, then an everyday input that must pass. Run by crewcall-test.mjs; alone: node scripts/roles-test.mjs [words of a case].
 import assert from 'node:assert/strict';
+import './exepath.js'; // programs come from PATH, never from the current folder
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

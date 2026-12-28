@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.137.1
+
+A security release. Please update.
+
+- **A film page from somebody else is kept in its place.** A page opened from the disk reads its own folder, its project and the skill, and what it names in the folder above. It reaches no site on the internet but the font and script libraries the guides name. To allow more: `ODYSSEUS_FILM_FOLDERS` and `ODYSSEUS_FILM_HOSTS`. If your network needs a proxy, save the libraries beside the page, or set `ODYSSEUS_FILM_HOSTS=*` for a page you trust.
+- **A film packed to send takes nothing along from outside its folders.** The message names the file and how to allow it.
+- **Your yes is yours.** It counts for the question that was put to you last, one yes sends one upload, and "scratch that" or "wrong button" takes it back. A yes with a change in it is asked again. If your yes cannot be written down, the step stops and says so.
+- **More plain yeses count:** "sounds good", "works for me", "turn it off" and "upload it" to their own question, and a button marked "(Recommended)".
+- **Money that came back** is logged with `spend.mjs --refund`, on your yes. An amount below zero is refused.
+- **The guard** knows more ways round a gate, and no longer stops honest commands such as making a folder before an upload.
+
 ## 3.137.0
 
 - **Odysseus is now Odysseus Studio.** The new name is on the gallery, the README, the skill and the Codex listing. Nothing you use changes: the install command, the links, `/odysseus:odysseus`, "Odysseus" and "ody" all work as before, and "ody studio", "studio ody" or just "studio" open it too. The page with the board and the timeline is now called the Studio.

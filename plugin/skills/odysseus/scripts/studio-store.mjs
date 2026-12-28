@@ -1,4 +1,5 @@
 // Studio data is kept in the project. Only the opt-in belongs in the maker's brain.
+import './exepath.js'; // programs come from PATH, never from the current folder
 import fs from 'node:fs';
 import { lensRequest } from './studio-lens.js';
 import path from 'node:path';

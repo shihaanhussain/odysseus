@@ -31,6 +31,7 @@ run('plugin-current: a chat loading an Odysseus older than main fails, a current
 run('checkmap: a core gap, a missing route file, ok without a check and more open rows each fail', /checkmap self-test: ok/, fileURLToPath(new URL('./checkmap.mjs', import.meta.url)), 'test');
 run('crew: who is called for which format, and each of the second half with its planted fault, on the real gates', /PASS \+ FAULT dike/, fileURLToPath(new URL('./crew-test.mjs', import.meta.url)), 'crewcall-test', '--cast-only');
 run('crew: each role against what once fooled it and the honest work it once refused', /Crew roles: all \d+ cases pass/, fileURLToPath(new URL('./crew-test.mjs', import.meta.url)), 'roles-test');
+run('safe: a project somebody sent runs no program, reads nothing outside its folder and writes nothing there', /safe-test: ok/, fileURLToPath(new URL('./safe-test.mjs', import.meta.url)));
 run('portable: the platform traps CI used to find are caught on any machine', /portable self-test: ok/, fileURLToPath(new URL('./portable.mjs', import.meta.url)), 'test');
 refuse('inked stop motion rejects five frames', /at least 6 frames/, S('find.mjs'), '--video', 'inked-stop-motion', '--subject', 'courier', '--seconds', '0.2');
 run('inked stop motion fits six frames', /Pace check: passes/, S('sheet.mjs'), 'inked-stop-motion', '--seconds', '0.25');
@@ -39,6 +40,14 @@ fs.writeFileSync(path.join(root, 'ink-words.json'), JSON.stringify([{ word: 'Hit
 judge('short voiced shot leaves no inked sheet', r => r.q.status === 1 && /shot 1 \(4 frames\)/.test(r.t) && !fs.existsSync(path.join(root, 'ink.json')),
   [S('sheet.mjs'), 'inked-stop-motion', '--lines', 'ink-lines.txt', '--words', 'ink-words.json', '--json', 'ink.json']);
 run('doctor', /MP4 films: yes/, S('doctor.mjs'));
+// same share as the one before
+{ // a browser that starts, answers, and then never opens a page. On a Mac it did so while macOS asked for a keychain nobody could see (a fresh home folder): planted here, no browser is started
+  const plant = always => { const f = path.join(root, always ? 'stuck.mjs' : 'keychain.mjs'); fs.writeFileSync(f, `import cp from 'node:child_process'; import { EventEmitter } from 'node:events'; import { PassThrough, Writable } from 'node:stream'; import { syncBuiltinESMExports } from 'node:module';
+process.env.CHROME = process.execPath; process.env.FILM_CDP_TIMEOUT = '4'; Object.defineProperty(process, 'platform', { value: 'darwin' });
+cp.spawn = (exe, args) => { const p = new EventEmitter(), out = new PassThrough(), up = setInterval(() => { }, 1000), stuck = ${always} || !args.includes('--use-mock-keychain'), say = m => stuck && m.method === 'Page.navigate' || out.write(JSON.stringify({ id: m.id, result: { targetId: 't', sessionId: 's', data: Buffer.alloc(300).toString('base64'), result: { value: true } } }) + '\\0');
+  p.stdio = [null, null, null, new Writable({ write(b, e, done) { for (const x of String(b).split('\\0')) if (x) say(JSON.parse(x)); done() } }), out]; p.kill = () => { clearInterval(up); p.emit('exit', 0) }; return p }; syncBuiltinESMExports();\n`); return pathToFileURL(f).href };
+  run('doctor: on a Mac the browser never waits for the keychain', /ok   browser[\s\S]*MP4 films: yes/, '--import', plant(false), S('doctor.mjs'));
+  run('doctor: a browser that never opens a page is said in plain words, and doctor still finishes', /MISSING browser: it opened no page in 4 s[\s\S]*MP4 films: no[\s\S]*fresh\.json/, '--import', plant(true), S('doctor.mjs')); }
 { const q = spawnSync(process.execPath, [fileURLToPath(new URL('./integrity-test.mjs', import.meta.url)), '--skill', sourceSkill], { encoding: 'utf8', timeout: 600000 }), ok = q.status === 0 && /^F8: 47 assertions, all passed$/m.test(q.stdout) && (q.stdout.match(/^ok   /gm) || []).length === 47; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', 'F8: no gate takes the agent\'s own yes (integrity-test.mjs)', ok ? '' : '\n' + (q.stdout + q.stderr).slice(-1500)); }
 { // Studio: on a Windows CI runner the test browser is named here; elsewhere on Windows the test asks for CHROME, so it never opens the maker's own browser
   const had = process.env.CHROME; if (process.env.CI && process.platform === 'win32' && !had) process.env.CHROME = (await import(new URL('../plugin/skills/odysseus/scripts/browser.mjs', import.meta.url).href)).findBrowser() || '';
@@ -1647,7 +1656,7 @@ spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', \`aevalsrc=\${e}:
     const dn = hook({ tool_name: 'mcp__abc__images_generate', tool_input: { prompt: 'x' }, cwd: pj });
     T('greenlight: a paid tool inside a project with no Greenlight is denied, not asked about', () => dn.status === 0 && dn.out?.hookSpecificOutput?.permissionDecision === 'deny' && /No Greenlight yet/.test(dn.out.hookSpecificOutput.permissionDecisionReason));
     fs.writeFileSync(path.join(pj, 'script.txt'), 'A lighthouse keeper counts ships.\n'); fs.writeFileSync(path.join(pj, 'project.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pj, 'project.json'), 'utf8')), approved: { script: '2026-12-21' } }));
-    say('yes, make it'); const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
+    say('yes, make it', { shown: spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj], { encoding: 'utf8' }).stderr }); const sg = spawnSync(process.execPath, [S('greenlight.mjs'), 'sign', pj, '--words', 'yes, make it'], { encoding: 'utf8' });
     T('greenlight: signed in the maker\'s words on the approved script', () => sg.status === 0 && /Greenlight signed/.test(sg.stdout));
   }
   const chk = spawnSync(process.execPath, [S('spend.mjs'), pj, '--check', '140', ...PAY], { encoding: 'utf8' });
@@ -2111,7 +2120,7 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   T('queue: a failed render holds the make stage by name', () => { const s = st('make', A); return s.state !== 'done' && /1 render\(s\) failed \(shotA/.test(s.note) });
   r = sh('queue.mjs', 'cloud', A, '--price', '0.5', '--source', 'https://example.com/prices', '--speed', '4'); T('queue: a rented machine is a plan on paper, beside the free way, with its sum', () => r.code === 0 && /Nothing is rented/.test(r.out) && /The free way/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')) && /Total: 0\.29 USD/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')));
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: before the Greenlight a rented machine is not ready', () => r.code === 2 && /No Greenlight yet/.test(r.out));
-  say('yes, that is the script for the big moves'); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script for the big moves');
+  say('yes, that is the script', { shown: sh('greenlight.mjs', 'sign', A).out }); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script');
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: with it, the free way and the maker\'s yes to the price are still asked for', () => r.code === 2 && /Free first/i.test(r.out));
   sh('spend.mjs', A, '--no-free', 'this PC needs it for other work all week', '--shot', 'renders');
   { const f = path.join(A, 'render-cloud.md'), t = fs.readFileSync(f, 'utf8'); sh('spend.mjs', A, '--cap', '5', '--unit', 'USD'); env.CLAUDE_CODE_SESSION_ID = 'chat-q'; const ask = sh('spend.mjs', A, '--ask', '0.29', '--unit', 'USD', '--tool', 'rented machine', '--shot', 'renders').out;
@@ -2589,7 +2598,7 @@ window.play={state:()=>({x:s.x,y:s.y})};window.film={ready:Promise.resolve()};</
     J('user', 'from now on never put a whoosh on every cut')].join('\n') + '\n');
   const env = { ...process.env, ODYSSEUS_BRAIN: brain, ODYSSEUS_HARVEST: 'on' }; // the hook is off until the maker turns it on
   const words = () => spawnSync(process.execPath, ['--input-type=module', '-e', "const B = await import(" + JSON.stringify('file://' + S('brain-store.js').replace(/\\/g, '/')) + "); console.log(B.lessons(await B.open(), 'proposed').map(l => l.text).join('\\n'))"], { encoding: 'utf8', env, cwd: root }).stdout;
-  const own = path.join(HV, 'own terminal.mjs'); fs.writeFileSync(own, 'process.stdin.isTTY = true; process.stdout.isTTY = true;\n'); for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID']) delete env[k]; // the maker's own terminal: only there does harvest show their words
+  const own = path.join(HV, 'own terminal.mjs'); fs.writeFileSync(own, "import tty from 'node:tty'; tty.isatty = () => true; process.stdin.isTTY = true; process.stdout.isTTY = true;\n"); for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CODEX_THREAD_ID', 'CODEX_SANDBOX', 'GEMINI_CLI', 'CURSOR_AGENT']) delete env[k]; // the maker's own terminal: only there does harvest show their words
   const hv = (a, input) => { const q = spawnSync(process.execPath, ['--import', pathToFileURL(own).href, S('harvest.mjs'), ...a], { encoding: 'utf8', env, cwd: root, input }); return { code: q.status, out: q.stdout + q.stderr } };
   const T = (t, f) => { let ok = false; try { ok = !!f() } catch {} if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + t) };
   const l1 = hv([log]);
@@ -4487,7 +4496,7 @@ refuse('ads: a person with no yes on file is refused', /no yes on file/, S('ads.
   q = go({ OPENAI_API_KEY: 'test-key', ODYSSEUS_OPENAI_URL: 'http://127.0.0.1:9' }, 'openai', 'paid/line.txt', 'paid/a.wav', '--project', 'paid', '--pay', 'yes'); T('voice: an assistant\'s --pay yes alone buys nothing: no Greenlight, nothing sent', () => q.code === 1 && /Not spent: No Greenlight yet/.test(q.t) && !fs.existsSync(path.join(O, 'a.wav')));
   // the record a paid read needs, as the maker's chat leaves it: the script approved and signed, a free take that was wrong, the price asked, their yes
   const pjO = f => { const p = JSON.parse(fs.readFileSync(path.join(O, 'project.json'), 'utf8')); f(p); fs.writeFileSync(path.join(O, 'project.json'), JSON.stringify(p)); }, chatV = { ODYSSEUS_BRAIN: path.join(P, 'brain'), CLAUDE_CODE_SESSION_ID: 'chat-v' }, nodeV = (f, ...a) => { const r = spawnSync(process.execPath, [S(f), ...a], { cwd: P, encoding: 'utf8', env: { ...process.env, ...chatV } }); return r.stdout + r.stderr; };
-  pjO(p => { p.approved = { script: '2026-12-21' }; p.kind = 'fiction'; }); say('yes, that is the script'); nodeV('greenlight.mjs', 'sign', 'paid', '--words', 'yes, that is the script');
+  pjO(p => { p.approved = { script: '2026-12-21' }; p.kind = 'fiction'; }); say('yes, that is the script', { shown: nodeV('greenlight.mjs', 'sign', 'paid') }); nodeV('greenlight.mjs', 'sign', 'paid', '--words', 'yes, that is the script');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=1', path.join(O, 'free.wav')]); nodeV('spend.mjs', 'paid', '--free', 'Kokoro', '--shot', 'voice', '--file', 'free.wav', '--wrong', 'it sounds flat');
   hostLine('chat-v', { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: nodeV('spend.mjs', 'paid', '--ask', '0.05', '--unit', 'dollars', '--tool', 'OpenAI gpt-4o-mini-tts', '--shot', 'voice', '--tries', '2') }] } }); hostLine('chat-v', { type: 'user', message: { role: 'user', content: 'yes' } });
   pjO(p => { p.caps = { dollars: 0.005 }; });
