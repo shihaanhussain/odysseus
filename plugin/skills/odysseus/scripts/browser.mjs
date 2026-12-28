@@ -25,17 +25,22 @@ const NONE = install => `No way to have one here (ChatGPT, a bare container)? A 
 // names (allow) and what the maker names in ODYSSEUS_FILM_FOLDERS. Never a whole drive or the home folder. With no project, what the page itself names in the
 // folder above (../assets/a.png) opens too, and is said aloud: nothing else there does, and nothing at all where all sorts of files lie (Downloads, Desktop,
 // the temporary folder). A page somebody sent must not reach the rest of the computer through it.
-const SKILL = fileURLToPath(new URL('..', import.meta.url)), real = p => { try { return fs.realpathSync.native(p) } catch { return path.resolve(p) } };
+const SKILL = fileURLToPath(new URL('..', import.meta.url));
+// a name that cannot be found as it is written (an accent written the other way) still lies in a folder that can: so a short Windows name or a link on the way to it is followed
+const real = p => { try { return fs.realpathSync.native(p) } catch { const f = path.resolve(p), up = path.dirname(f); return up === f ? f : path.join(real(up), path.basename(f)) } };
 const within = (d, f) => { const r = path.relative(d.normalize('NFC'), f.normalize('NFC')); /* an accent may be written as one sign or two: the same name */ return !r || (r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r)) };
 const whole = d => path.dirname(d) === d || within(real(d), real(home)); // a drive, the folder of all users, the home folder itself
 const mixed = d => whole(d) || real(d) === real(os.tmpdir()) || /^(\..*|temp|tmp|desktop|documents|downloads|pictures|videos|movies|music|onedrive.*|dropbox|appdata|library|windows|etc|var|users|home|root|volumes|mnt|media)$/i.test(path.basename(d));
 // what a page, or a script or style beside it, names in the folder above: only those files and folders
 const told = new Set(), text = f => { try { return fs.statSync(f).size < 2e7 ? fs.readFileSync(f, 'utf8') : '' } catch { return '' } };
 function above(url, d, up) {
-  const page = text(fileURLToPath(url.replace(/[?#].*$/s, ''))), near = [...page.matchAll(/["']([^"'\n:]{1,200}\.(?:m?js|css|json))["']/g)].map(m => path.resolve(d, m[1])).filter(f => within(d, f)), base = pathToFileURL(up).href + '/', names = new Set();
+  const page = text(fileURLToPath(url.replace(/[?#].*$/s, ''))), near = [...page.matchAll(/["']([^"'\n:]{1,200}\.(?:m?js|css|json))["']/g)].map(m => path.resolve(d, m[1])).filter(f => within(d, f)), names = new Set();
   // inside quotes a name runs to the closing quote (photo (1).png, Ana's.png); without quotes it ends at a bracket or a quote
   const upTo = (q, x) => new RegExp(`^[^${/["'`]/.test(q) ? q : '"\'`()'}\\\\/?#<>\\n]{0,200}`).exec(x)[0];
-  for (const t of [page, ...[...new Set(near)].slice(0, 50).map(text)]) for (const m of [...[...t.matchAll(/(["'`(=\s])\.\.[\\/]+/g)].map(m => [0, upTo(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 201))]), ...[...t.matchAll(new RegExp('(^|[^])' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'))].map(m => [0, upTo(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 201))])]) { let n = m[1].trim(); try { n = decodeURIComponent(n) } catch { } if (!/^\.*$/.test(n) && !/[\\/:]/.test(n) && path.join(up, n) !== d && fs.existsSync(path.join(up, n))) names.add(path.join(up, n)) }
+  const addr = (q, x) => new RegExp(`^[^${/["'`]/.test(q) ? q : '"\'`()'}?#<>\\n]*`).exec(x)[0];
+  // a full file: address is held against the folder by the place it leads to, not by its spelling: ~ may be written %7E, and a Mac's /var is /private/var
+  const inUp = x => { try { const f = fileURLToPath('file:///' + x); for (const u of [up, real(up)]) if (within(u, f)) return path.relative(u, f).split(path.sep)[0] } catch { } return '' };
+  for (const t of [page, ...[...new Set(near)].slice(0, 50).map(text)]) for (const m of [...[...t.matchAll(/(["'`(=\s])\.\.[\\/]+/g)].map(m => [0, upTo(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 201))]), ...[...t.matchAll(/(^|[^])file:\/\/\//gi)].map(m => [0, encodeURIComponent(inUp(addr(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 1200))))])]) { let n = m[1].trim(); try { n = decodeURIComponent(n) } catch { } if (!/^\.*$/.test(n) && !/[\\/:]/.test(n) && path.join(up, n) !== d && fs.existsSync(path.join(up, n))) names.add(path.join(up, n)) }
   const L = [...names], say = L.map(f => path.basename(f)).join(', '); if (L.length && !told.has(say + up)) { told.add(say + up); console.error(`This page uses files from the folder above it, and may read them: ${say} (in ${up}).`) } return L;
 }
 // send: for a page that is packed to be sent (kit.mjs --export). What it names in the folder above is then left out: shown here is not the same as sent along

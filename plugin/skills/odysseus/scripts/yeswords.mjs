@@ -95,7 +95,9 @@ export const isNo = t => /^[\s"'*]*(?:no|nope|nah|don['’]?t|stop|never|nein|no
 // question, a wait and talk about something else are no yes
 const AGREES = /(?<!\p{L})(?:approv\p{L}*|accept\p{L}*|agree\p{L}*|right|correct|good|great|perfect|love|happy|pass|proceed|go|trust|pin)(?!\p{L})/iu;
 const UNRUN = /\b(?:that|which)\s+(?:did|could|was|were|has|have)(?:\s+not|n['’]?t)\s+(?:be\s+|been\s+)?(?:run|ran|checked|read|measured)\b/giu; // "the check that did not run may pass": the not is about the check
-export const agrees = t => { const s = flat(t).replace(EASY, ' ').replace(UNRUN, ' '); return !ASKS.test(s) && !NOSIGN.test(s) && !NOT.test(s) && !HARD.test(s) && (YES.test(s) || AGREES.test(s)); };
+// the points where Odysseus waits for them are called stops: "Stop 1 is fine" names one and says yes to it. Only with such a word right after it; any other stop is a stop
+const OURSTOP = /\b(?:stop (?:one|two|three|[1-3])|(?:the|this|that) (?:purpose|idea|research|plan|finance|rights|crew|script|board|look|locations|camera|schedule|light|make|edit|sound|finish|screen|package|deliver|publish|promote|measure|money|archive) stop(?: of (?:the |this |that |my )?(?:film|video|episode|project)(?: \d+)?)?) (?:is|looks) (?=(?:right|fine|good|great|ok|okay|perfect|approved)\b)/gi;
+export const agrees = t => { const s = flat(t).replace(EASY, ' ').replace(UNRUN, ' ').replace(OURSTOP, ' '); return !ASKS.test(s) && !NOSIGN.test(s) && !NOT.test(s) && !HARD.test(s) && (YES.test(s) || AGREES.test(s)); };
 // A later word of theirs that ends a yes: a no, a stop, a wait or a condition, with or without a word before it ("actually, no"), and a part of the
 // message that says nothing but no ("great, but don't do it"). A no about something else in a later part ("the title should not be red") does not.
 // When nobody can tell, it ends the yes: they are asked again

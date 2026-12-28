@@ -2112,7 +2112,7 @@ run('testworth: planted empty tests found, a break in an unchecked line gets thr
   T('queue: a failed render holds the make stage by name', () => { const s = st('make', A); return s.state !== 'done' && /1 render\(s\) failed \(shotA/.test(s.note) });
   r = sh('queue.mjs', 'cloud', A, '--price', '0.5', '--source', 'https://example.com/prices', '--speed', '4'); T('queue: a rented machine is a plan on paper, beside the free way, with its sum', () => r.code === 0 && /Nothing is rented/.test(r.out) && /The free way/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')) && /Total: 0\.29 USD/.test(fs.readFileSync(path.join(A, 'render-cloud.md'), 'utf8')));
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: before the Greenlight a rented machine is not ready', () => r.code === 2 && /No Greenlight yet/.test(r.out));
-  say('yes, that is the script for the big moves', { shown: sh('greenlight.mjs', 'sign', A).out }); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script for the big moves');
+  say('yes, that is the script', { shown: sh('greenlight.mjs', 'sign', A).out }); sh('greenlight.mjs', 'sign', A, '--words', 'yes, that is the script');
   r = sh('queue.mjs', 'cloud', A, '--check'); T('queue: with it, the free way and the maker\'s yes to the price are still asked for', () => r.code === 2 && /Free first/i.test(r.out));
   sh('spend.mjs', A, '--no-free', 'this PC needs it for other work all week', '--shot', 'renders');
   { const f = path.join(A, 'render-cloud.md'), t = fs.readFileSync(f, 'utf8'); sh('spend.mjs', A, '--cap', '5', '--unit', 'USD'); env.CLAUDE_CODE_SESSION_ID = 'chat-q'; const ask = sh('spend.mjs', A, '--ask', '0.29', '--unit', 'USD', '--tool', 'rented machine', '--shot', 'renders').out;
