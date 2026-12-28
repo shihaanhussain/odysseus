@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { judge } from './toolguard.mjs';
 import { state as greenlight, keepSpent, pilotOf, pilotUsed } from './greenlight.mjs';
 import { linesOf } from './chatlog.mjs'; // a chat's log, line by line, for the audit
-import { answer, unlimited, yesToLine } from './makersaid.mjs'; // the one reader of the maker's chat: it answers yes or no, never with their words
+import { answer, keysAt, place, places, unlimited, yesToLine } from './makersaid.mjs'; // the one reader of the maker's chat: it answers yes or no, never with their words
 import { readSaid, terminal, writeSaid } from './makernotes.mjs'; // what the maker settled for themselves
 import { bare, holds, isNo, isYes, like, sameTool, shotKey, shotNums, wordsOf } from './yeswords.mjs'; // how words are read
 import { pastForecast } from './forecast.mjs';
@@ -111,13 +111,13 @@ function takenBack(t, hookLog) {
   return checked[t.name] = no;
 }
 const idOf = log => log ? path.basename(String(log), '.jsonl') : ''; // the chat a hook was called from, by its id: the log itself is read only where the host keeps it (makersaid.mjs)
-const freeOff = d => (readSaid().off || []).find(x => x.project === path.resolve(d)) || null;
+const freeOff = d => (readSaid().off || []).find(x => places(d).includes(x.project)) || null;
 
 // the maker's answer to one question: { yes, no, by, id, session } or { why }. Read by makersaid.mjs from the chats Claude Code keeps (the one it was
 // asked in, the one it was answered in, this one), or typed by the maker in their own terminal. A "yes" in project.json is only a note.
 export function answerTo(q, d, hookLog = '') {
   const chats = [...new Set([idOf(hookLog), q.session, q.yes?.session, q.no?.session, process.env.CLAUDE_CODE_SESSION_ID].filter(Boolean))];
-  return answer(q, { asks: readP(d).asks || [], chats, typed: (readSaid().answers || []).filter(x => x.project === path.resolve(d) && x.asked === q.at), key: 'paid|' + path.resolve(d) });
+  return answer(q, { asks: readP(d).asks || [], chats, typed: (readSaid().answers || []).filter(x => places(d).includes(x.project) && x.asked === q.at), key: keysAt('paid', d) });
 }
 
 const S = 'node scripts/spend.mjs', Q = x => /^[\w./\\:-]+$/.test(x) ? x : `"${x}"`;
@@ -273,7 +273,7 @@ const inside = f => { for (const x of [path.resolve(d, f), path.resolve(f)]) { c
 for (const k of ['cap', 'total', 'check', 'add', 'quoted']) if (str(k) && !(/\d/.test(str(k)) && Number.isFinite(num(k)) && num(k) >= 0)) stop(`--${k} takes a number, 0 or more, and "${str(k)}" is not one. Nothing was saved. Money that came back: ${S} ${D} --refund <amount> --tool "<tool>" --what "<why>", which asks the maker.`);
 if (str('cap')) { p.caps = { ...(p.caps || {}), [unit]: num('cap') }; save(); say(`Cap set: ${num('cap')} ${unit} for this project.`); }
 if (str('total')) { const [ok, s] = verdict(p, num('total'), unit); console.log(`${s.replace(' Log it after: --add.', '')}${ok ? ' A quote only: each shot still needs its own free try and yes (--ask), then --check.' : ''}`); process.exit(ok ? 0 : 2); }
-if (str('free-first')) { mineOnly('Switching this gate'); const f = readSaid(), off = str('free-first') === 'off', rest = (f.off || []).filter(x => x.project !== path.resolve(d)); f.off = off ? [...rest, { project: path.resolve(d), at: now() }] : rest; writeSaid(f); say(`Free first is ${off ? `off for this project. Back on: ${S} ${D} --free-first on` : 'on again for this project'}.`); }
+if (str('free-first')) { mineOnly('Switching this gate'); const f = readSaid(), off = str('free-first') === 'off', rest = (f.off || []).filter(x => !places(d).includes(x.project)); f.off = off ? [...rest, { project: place(d), at: now() }] : rest; writeSaid(f); say(`Free first is ${off ? `off for this project. Back on: ${S} ${D} --free-first on` : 'on again for this project'}.`); }
 // the free try on this real shot: a file somebody can look at, and what was wrong with it
 if (o.free !== undefined || o['no-free'] !== undefined) {
   if (!shot) stop('Say which shot: --shot "shot 3".');
@@ -294,7 +294,7 @@ if (o.free !== undefined || o['no-free'] !== undefined) {
 const lastAsk = s => (p.asks || []).filter(q => shotKey(q.shot) === shotKey(s)).at(-1);
 const put = q => `${question(p, d, q)}\n\n(For the assistant: put the lines above to the maker word for word, then stop and wait. Never answer for them: --check reads what they type.)`;
 if (o.question !== undefined) { const q = lastAsk(str('question') || shot); if (!q) stop('No question has been written for that shot yet: --ask.'); say(put(q)); }
-if (o.answer !== undefined) { mineOnly("The maker's answer"); const q = lastAsk(str('answer') || shot); if (!q) stop('No question is waiting for that shot.'); console.log(question(p, d, q)); const words = await typedLine('> '); if (!isYes(words, most(q), q.price, q.shot + ' ' + q.tool) && !isNo(words)) stop('Not recorded: type a plain yes or no.'); const f = readSaid(); f.answers = [...(f.answers || []), { project: path.resolve(d), shot: q.shot, asked: q.at, yes: isYes(words, most(q), q.price, q.shot + ' ' + q.tool), at: now() }]; writeSaid(f); say(`Recorded: ${f.answers.at(-1).yes ? 'yes' : 'no'}.`); }
+if (o.answer !== undefined) { mineOnly("The maker's answer"); const q = lastAsk(str('answer') || shot); if (!q) stop('No question is waiting for that shot.'); console.log(question(p, d, q)); const words = await typedLine('> '); if (!isYes(words, most(q), q.price, q.shot + ' ' + q.tool) && !isNo(words)) stop('Not recorded: type a plain yes or no.'); const f = readSaid(); f.answers = [...(f.answers || []), { project: place(d), shot: q.shot, asked: q.at, yes: isYes(words, most(q), q.price, q.shot + ' ' + q.tool), at: now() }]; writeSaid(f); say(`Recorded: ${f.answers.at(-1).yes ? 'yes' : 'no'}.`); }
 if (str('ask')) {
   const price = num('ask'), tries = str('tries') ? num('tries') : 2, plan = str('plan'), f = shot ? freeOf(p, shot) : null;
   if (!tool || !shot || !(price > 0)) stop('The question needs the price, the paid tool and the shot: --ask 140 --tool "Kling 720p" --shot "shot 3".');
@@ -325,7 +325,7 @@ if (o.accept !== undefined) {
   const s = str('accept'), rows = (p.spend || []).filter(r => r.noRecord && !r.accepted), r = rows.find(x => shotKey(x.shot || x.what || x.tool || 'it') === shotKey(s)); if (!r) stop(rows.length ? `No unrecorded paid try for ${s || 'that shot'}. There is one for: ${rows.map(x => x.shot || x.what || x.tool || 'it').join(', ')}.` : 'No paid try here is waiting for this.');
   const K = `${r.shot || s}: ${r.amount} ${r.unit} went to ${r.tool || 'a paid tool'} on ${r.date} with no free try and no yes before it. Do you accept it as spent?`, say1 = x => { r.accepted = { ...x, at: now() }; save(); say(`Recorded: the maker accepts it (${x.by}).`); };
   if (terminal()) { const w = await typedLine(K + ' Type yes or no: '); if (!isYes(w)) stop('Not recorded.'); say1({ by: 'their own terminal' }); }
-  const t = yesToLine(K, { chats: [session], easy: 'i know about it', key: 'accept|' + path.resolve(d) + '|' + K }); if (t) say1({ by: 'this chat', session: t.session });
+  const t = yesToLine(K, { chats: [session], easy: 'i know about it', key: keysAt('accept', d, '|' + K) }); if (t) say1({ by: 'this chat', session: t.session });
   stop(`${K}\n\n(For the assistant: put the line above to the maker word for word, wait for their own reply, then run this again. Never answer for them.)`);
 }
 // money that came back: the one thing that takes the total down, and only on the maker's own yes to this one question. One yes, one refund. A pilot's own
@@ -338,12 +338,12 @@ if (o.refund !== undefined) {
   const K = `${tool} gave back ${n} ${unit} (${what}), so what this project has spent goes from ${had} to ${left} ${unit}. Did that money come back?`;
   const back = by => { p.spend = [...(p.spend || []), { amount: -n, unit, tool, what: 'refund: ' + what, date: now().slice(0, 10), refund: true, yes: { ...by, at: now() } }]; save(); say(`Refund logged on the maker's own yes (${by.by}). Total ${left} ${unit}.`); };
   if (terminal()) { const w = await typedLine(K + ' Type yes or no: '); if (!isYes(w)) stop('Not recorded.'); back({ by: 'their own terminal' }); }
-  const t = yesToLine(K, { chats: [session], easy: 'it did came back refund refunded', key: 'refund|' + path.resolve(d) + '|' + K, once: true }); if (t) back({ by: 'this chat', session: t.session });
+  const t = yesToLine(K, { chats: [session], easy: 'it did came back refund refunded', key: keysAt('refund', d, '|' + K), once: true }); if (t) back({ by: 'this chat', session: t.session });
   stop(`${K}\n\n(For the assistant: put the line above to the maker word for word, wait for their own reply, then run this again. Never answer for them.)`);
 }
 if (o.audit !== undefined) { const [bad, L] = paidState(d); console.log([...L, ...bad.map(x => 'PROBLEM: ' + x)].join('\n') || 'No paid work in this project.'); process.exit(bad.length ? 2 : 0); }
 // a check that passed is noted for the guard hook (toolguard.mjs), which lets the paid call through for ten minutes
-const stamp = x => { p.lastCheck = { tool, shot, ...x }; save(); try { const st = path.join(BRAIN(), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: num('check'), unit, session, tool, shot, ...x })); } catch {} };
+const stamp = x => { p.lastCheck = { tool, shot, ...x }; save(); try { const st = path.join(BRAIN(), 'spend-checked.json'); fs.mkdirSync(path.dirname(st), { recursive: true }); fs.writeFileSync(st, JSON.stringify({ at: Date.now(), project: place(d), amount: num('check'), unit, session, tool, shot, ...x })); } catch {} };
 if (str('check')) {
   if (tool && unlimitedTool(tool)) { stamp({ unlimited: true }); say('OK: ' + freeFirst(d, { tool, shot }).why); }
   // the Greenlight comes first (audit fault F1: credits were spent on an empty script): no price check passes without the maker's
@@ -355,7 +355,7 @@ if (str('check')) {
     : used.why ? used.why
     : pl.spent + n > pl.cap ? `Over the pilot's cap: "${pl.mode}" has spent ${pl.spent || 0} ${unit}, this needs ${n}, its cap is ${pl.cap}. A pilot is one small test: the rest waits for the Greenlight.` : '') : g.ok ? '' : g.why;
   // a refused check closes what the one before it opened: the guard reads the last check, whatever it said
-  const refuse = m => { try { const f = path.join(BRAIN(), 'spend-checked.json'); if (tool && fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ at: Date.now(), project: path.resolve(d), amount: n, unit, session, tool, shot, refused: m.split('\n')[0] })); } catch {} stop(m); };
+  const refuse = m => { try { const f = path.join(BRAIN(), 'spend-checked.json'); if (tool && fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify({ at: Date.now(), project: place(d), amount: n, unit, session, tool, shot, refused: m.split('\n')[0] })); } catch {} stop(m); };
   if (no) refuse(no);
   // then free first: the free try, what was wrong with it, the price and the maker's yes, and no third try after two rejected results
   const F = freeFirst(d, { tool, shot, amount: n, unit }); if (!F.ok) { const q = lastAsk(shot), A = q && answerTo(q, d); if (A?.no) { q.no = { at: A.at, session: A.session }; save(); } refuse(F.why); }

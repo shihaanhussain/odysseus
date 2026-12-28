@@ -33,7 +33,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { atKeys, chose } from './makersaid.mjs'; // did the maker really type it: yes or no, never their words
+import { atKeys, chose, keysAt, place, places } from './makersaid.mjs'; // did the maker really type it: yes or no, never their words
 import { readSaid, writeSaid } from './makernotes.mjs'; // the maker's own file, which no assistant may write
 import { unclear } from './yeswords.mjs';
 import { sha } from './provenance.mjs';
@@ -180,7 +180,7 @@ const DANGER = 'The risk: the platform can mute, block or take down the video, i
 const readP = d => { try { const p = JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8').replace(/^\uFEFF/, '')); return p && typeof p === 'object' && !Array.isArray(p) ? p : null; } catch { return null; } };
 const homeOf = from => { let x = path.resolve(from || '.'); for (let i = 0; i < 5; i++) { if (fs.existsSync(path.join(x, 'project.json'))) return x; const up = path.dirname(x); if (up === x) break; x = up; } return ''; };
 const ASK_COPY = 'Ask the maker once, in plain words: "Copyright free only, or do you choose to use copyrighted material, knowing the video can be muted, blocked or taken down?" and record their answer as they wrote it';
-const wordKey = d => 'rights|' + path.resolve(d), kept = (d, r) => (readSaid().rights || []).filter(x => x.project === path.resolve(d) && x.at === r.at).at(-1);
+const wordKey = d => keysAt('rights', d), kept = (d, r) => (readSaid().rights || []).filter(x => places(d).includes(x.project) && x.at === r.at).at(-1);
 // the choice every check uses: { rights, creditOk, chosen, copyrighted, money, dir, note, words, date }
 export function choiceOf(from) {
   const d = homeOf(from), p = d ? readP(d) : null, s = savedRights(p), r = s.said, base = { rights: s.rights === 'licensed' ? 'licensed' : 'copyright-free', creditOk: s.creditOk, chosen: !!s.rights, copyrighted: false, money: !!p?.money, dir: d, note: d && !p ? `${path.join(d, 'project.json')} cannot be read, so nothing is chosen` : '' };
@@ -217,7 +217,7 @@ export function choose(dir, what, words, { env = process.env, tty = atKeys() && 
     if (!S.said) return { ok: false, say: `${not}"${w}" is not in any message the maker wrote in this chat, as a whole sentence. An assistant never makes this choice. ${ASK_COPY}` };
     how = 'their message in this chat';
   } else if (!tty) return { ok: false, say: `${not}this did not come from a person at a terminal, and there is no chat to read, so nobody can see that the maker said it. ${terminal}` };
-  try { const s = readSaid(); s.rights = [...(s.rights || []).filter(x => x.project !== path.resolve(d)), { project: path.resolve(d), at }]; writeSaid(s); } catch {}
+  try { const s = readSaid(); s.rights = [...(s.rights || []).filter(x => !places(d).includes(x.project)), { project: place(d), at }]; writeSaid(s); } catch {}
   setRights(p, 'copyrighted', { words: w, date: today, at, how, ...(id ? { chat: id } : {}) });
   p.overrides = [...(p.overrides || []), { date: today, stage: 'rights', by: 'rights.mjs --choose', because: w }]; // shown to the maker at the next stop and in project.mjs status
   save(); return { ok: true, say: `Recorded as the maker's own choice: copyrighted material is allowed in this project ("${w}").\n${DANGER}\nBack to copyright free: rights.mjs --choose copyright-free --project ${d}` };

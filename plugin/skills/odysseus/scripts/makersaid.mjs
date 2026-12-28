@@ -117,24 +117,36 @@ function inChats(ids, since = 0) {
   return L.length ? L.flat().sort((a, b) => a.ms - b.ms) : null;
 }
 
+// The one name a project's folder has in the maker's record: its true place, whatever link or spelling led there (a Mac's /var and /tmp are
+// links, so is a junction). Everything that writes or reads the record asks here
+export const place = d => { const p = path.resolve(d || '.'); for (const f of [fs.realpathSync.native, fs.realpathSync]) try { return f(p); } catch {} return p; };
+// the names it may have in a record kept before that, its true place first: as typed, with no link on the way, and a Mac's own short names. A
+// yes kept under the name of any other link is asked for again: nobody can tell whether that link led here when they said it
+export function places(d) {
+  const t = place(d), drive = x => path.parse(x).root.toLowerCase(); let r = t; try { const x = fs.realpathSync(path.resolve(d || '.')); if (drive(x) === drive(t)) r = x; } catch {}
+  return [...new Set([t, r, process.platform === 'darwin' ? t.replace(/^\/private(?=\/(?:var|tmp|etc)\/)/, '') : t].flatMap(x => [x, x.replace(/^[a-z]:/i, c => c.toUpperCase()), x.replace(/^[a-z]:/i, c => c.toLowerCase())]))];
+}
+// what a yes is kept under: the first is written, any of them is found
+export const keysAt = (what, d, end = '') => places(d).map(x => `${what}|${x}${end}`);
+
 // one yes, one thing: which gate a message was the yes to, by a mark that says nothing about its words
-const USED = path.join(PINNED, 'used-yes.json'), mark = id => crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20);
+const USED = path.join(PINNED, 'used-yes.json'), mark = id => crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 20), marks = key => [key].flat().map(mark);
 // only a missing record is an empty one. One that cannot be read is never taken for empty, and never written over
 const readUsed = () => { let s; try { s = fs.readFileSync(USED, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return {}; throw e; } const m = JSON.parse(s); if (!m || typeof m !== 'object' || Array.isArray(m)) throw Error('not a record'); return m; };
 const usedMap = () => { try { return readUsed(); } catch { console.error(`Stopped: the record of which yes was used for what cannot be read (${USED}). Nothing was done, and the file was left as it is. Put back a good copy of it, or move it away and answer the open questions again.`); process.exit(2); } };
-const usedElsewhere = (id, key) => { const k = usedMap()[mark(id)]; return !!k && k !== mark(key); };
+const usedElsewhere = (id, key) => { const k = usedMap()[mark(id)]; return !!k && !marks(key).includes(k); };
 const onceFile = id => path.join(PINNED, 'used-once-' + mark(id)), usedAtAll = id => !!usedMap()[mark(id)] || fs.existsSync(onceFile(id));
 const LOCK = USED + '.lock', nap = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), again = (f, ms) => { for (const end = Date.now() + ms; ;) try { return f(); } catch (e) { if (!/^(EEXIST|EPERM|EACCES|EBUSY)$/.test(e.code) || Date.now() > end) throw e; nap(25); } };
 // Writes down that this yes was used: true, 'used' (it was already, for something else, or at all for once), or false when it cannot be written.
 // once: a small file of its own, which only one of two runs at the same moment can make. The shared record is changed by one run at a time, and
 // swapped in whole, so no run loses what another wrote
 function use(id, key, once = false) {
-  const k = mark(id), v = mark(key), part = `${USED}.${process.pid}.tmp`; let held = false;
+  const k = mark(id), own = marks(key), v = own[0], part = `${USED}.${process.pid}.tmp`; let held = false;
   try {
     fs.mkdirSync(PINNED, { recursive: true });
     if (once) try { fs.writeFileSync(onceFile(id), v + '\n', { flag: 'wx' }); } catch (e) { return e.code === 'EEXIST' ? 'used' : false; }
     again(() => fs.writeFileSync(LOCK, String(process.pid), { flag: 'wx' }), 5000); held = true;
-    const m = readUsed(); if (m[k]) return once || m[k] !== v ? 'used' : true;
+    const m = readUsed(); if (m[k]) return once || !own.includes(m[k]) ? 'used' : true;
     fs.writeFileSync(part, JSON.stringify({ ...m, [k]: v }) + '\n'); again(() => fs.renameSync(part, USED), 2000); return true;
   } catch { try { fs.rmSync(part, { force: true }); } catch { } return false; } finally { if (held) try { again(() => fs.rmSync(LOCK, { force: true }), 1000); } catch { } }
 }
@@ -142,8 +154,7 @@ const UNWRITTEN = `that it was used cannot be written down, so it does not count
 
 // was the maker's yes to exactly this, in this folder, taken here before? What a project's own files say is only a claim: this record is the proof
 export function granted(what, folder) {
-  const d = path.resolve(folder), m = new Set(Object.values(usedMap())); let real = d; try { real = fs.realpathSync(d); } catch {}
-  return [d, real].flatMap(x => [x, x.replace(/^[a-z]:/i, c => c.toUpperCase()), x.replace(/^[a-z]:/i, c => c.toLowerCase())]).some(x => m.has(mark(`${what}|${x}`)));
+  const m = new Set(Object.values(usedMap())); return marks(keysAt(what, folder)).some(x => m.has(x));
 }
 
 // the host names a chat's folder after the folder it was opened in: this one, or one it sits in, by the path as
@@ -206,13 +217,13 @@ export function needYes(quote, what, { since = 0, folder, chatOnly = false, key,
     process.stdout.write(`${line || what}\nType your yes in your own words (or nothing to stop): `);
     const b = Buffer.alloc(2048); let n = 0; try { n = fs.readSync(0, b, 0, b.length, null); } catch {}
     const t = b.slice(0, n).toString('utf8').trim(); if (!t || (fits && !fits(t))) { console.error(t ? 'Stopped: that is not a plain yes. Nothing was done.' : 'Stopped: no yes.'); process.exit(2); }
-    const at = new Date().toISOString(); if (use('terminal ' + at, key || `${what}|${path.resolve(folder || '.')}`, once) !== true) { console.error(`Stopped: your yes was read, but ${UNWRITTEN}.`); process.exit(2); }
+    const at = new Date().toISOString(); if (use('terminal ' + at, key || keysAt(what, folder), once) !== true) { console.error(`Stopped: your yes was read, but ${UNWRITTEN}.`); process.exit(2); }
     return { said: t, at, via: 'terminal' };
   }
   const put = `Put this question to the maker, word for word, and wait for their reply:\n\n  ${line}\n\nThen run this again with ${flag} "<their whole reply>". Only the maker's own words count, typed in the chat after they saw it; a plain yes is enough.`;
   if (ask && (!quote || quote === true)) { console.error(`This needs the maker's own yes. ${put}\n${terminalHelp()}`); process.exit(2); }
   if (!quote || quote === true) { console.error(`${what}\nThis needs the maker's own yes: show it to them, then quote their whole answer: --maker-said "<their message>". It is checked against what they typed in the chat; an agent's own words are refused.\n${terminalHelp()}`); process.exit(2); }
-  const r = find(quote, { since, folder, fits, ask: line, once, key: key || `${what}|${path.resolve(folder || '.')}` });
+  const r = find(quote, { since, folder, fits, ask: line, once, key: key || keysAt(what, folder) });
   if (!r.row) { console.error(`Refused: ${r.why}.${ask ? '\n' + put : ''}${chatOnly ? ' This one counts only from words typed in a normal Claude Code chat.' : '\n' + terminalHelp()}`); process.exit(2); }
   return { said: String(quote), at: r.row.at, chat: r.row.chat };
 }

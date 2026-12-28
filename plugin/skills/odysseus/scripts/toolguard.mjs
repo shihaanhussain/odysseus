@@ -47,7 +47,7 @@ import { touches, unproven } from './guard-shell.js';
 export { touches };
 import { state as greenlight, projectOf, pilotOf, pilotUsed } from './greenlight.mjs';
 import { freeFirst, anyOpen, freeRoute, unlimitedTool, logUse, countCall } from './spend.mjs'; // the one rule for paid work
-import { SAID } from './makernotes.mjs';
+import { SAID } from './makernotes.mjs'; import { place } from './makersaid.mjs';
 import { brandsIn, shotNums } from './yeswords.mjs';
 
 export const STAMP = () => path.join(process.env.ODYSSEUS_BRAIN || path.join(os.homedir(), '.odysseus'), 'spend-checked.json');
@@ -243,7 +243,7 @@ function fits(c, want) {
 function paid(input, now, what, name) {
   let s = null; try { s = JSON.parse(fs.readFileSync(STAMP(), 'utf8')) } catch {}
   let fresh; const sid = String(input?.session_id || process.env.CLAUDE_CODE_SESSION_ID || ''), live = !!s && now - s.at < FRESH, mine = live && !(s.session && sid && s.session !== sid);
-  fresh = live; const same = (a, b) => !!a && !!b && path.resolve(a) === path.resolve(b), proj = (input?.cwd ? projectOf(input.cwd) : '') || (mine && s.project) || '';
+  fresh = live; const same = (a, b) => !!a && !!b && place(a) === place(b), proj = (input?.cwd ? projectOf(input.cwd) : '') || (mine && s.project) || '';
   const log = String(input?.transcript_path || ''), call = callee(input);
   const un = unlimitedTool(name, log); if (un) { if (!input.dry) try { logUse(proj, un.name, name.trim().slice(0, 80)) } catch {} return null; } // unlimited, in the maker's own words: logged, never blocked
   if (proj) {
@@ -278,7 +278,7 @@ function paid(input, now, what, name) {
   if (!fresh) return { why: `${what} may spend money or credits, and no price was checked in the last 10 minutes: tell the maker the price, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
   // a check counts only in the chat that ran it, and only for work under the project it named (a chat working elsewhere asks again)
   if (!mine) return { why: `${what} may spend money or credits, and the last price check was made in another chat: tell the maker the price here, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
-  const inside = (a, b) => { const r = path.relative(path.resolve(b), path.resolve(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
+  const inside = (a, b) => { const r = path.relative(place(b), place(a)); return !r || (!r.startsWith('..') && !path.isAbsolute(r)) };
   if (s.project && input?.cwd && !inside(input.cwd, s.project) && !inside(s.project, input.cwd)) return { why: `${what} may spend money or credits, and the last price check was for another project (${path.basename(s.project)}): tell the maker this one's price, then run node scripts/spend.mjs <project> --check <amount> --tool "<tool>" --shot "<shot>" before the call (guides/money.md).` };
   return null;
 }
