@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Card reel, pro</title>
+<style>
+html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="cardreel.data.js"></script>
+<script src="cardreel-fonts.js"></script>
+<script>
+// The card reel page in the pro style ("style": "pro"; cardreel.mjs copies it into the reel as film.html; never edited per reel).
+// guides/card-reel.md. The same layout and seven looks as cardreel.html (keep the two LOOKS tables the same: tools/cardreel-test.mjs
+// checks), with a camera move on every photo, a headline that pops word by word, marks on the photo and a different cut each time.
+// A card's "move" and "trans" always arrive filled in by cardreel.mjs. Every frame comes from t alone.
+const W = 1080, H = 1920, PH = Math.round(H * 0.68), D = window.REEL, C = D.cards, cv = document.getElementById('c'); let g = cv.getContext('2d');
+const LOOKS = {
+  journal:   { bg: '#1f1b21', ink: '#f4efe6', acc: '#d8b46a', sub: '#9a9298', head: 'Cormorant Garamond', w: 600, filter: 'contrast(1.04) saturate(0.95)', cut: 0, grain: 0.035 },
+  newspaper: { bg: '#efe8d8', ink: '#1b1915', acc: '#9b2d20', sub: '#5d574c', head: 'Playfair Display', w: 900, filter: 'grayscale(1) contrast(1.2)', cut: 0.38, grain: 0.05 },
+  scrapbook: { bg: '#e9dfcc', ink: '#2a2420', acc: '#c0563b', sub: '#6d6259', head: 'Caveat', w: 700, filter: 'sepia(0.22) saturate(0.88) contrast(1.05)', cut: 0.42, grain: 0.04 },
+  film:      { bg: '#121110', ink: '#efe7d6', acc: '#e3a33b', sub: '#8d857a', head: 'Oswald', w: 600, filter: 'sepia(0.45) contrast(1.15) brightness(0.95) saturate(0.8)', cut: 0.34, grain: 0.09 },
+  letter:    { bg: '#f1e7d3', ink: '#2b2118', acc: '#8a2f2a', sub: '#7a6a58', head: 'EB Garamond', w: 600, filter: 'sepia(0.55) contrast(1.05)', cut: 0.45, grain: 0.045 },
+  museum:    { bg: '#1a1d1f', ink: '#f2efe9', acc: '#c9a45c', sub: '#9aa1a3', head: 'Bodoni Moda', w: 600, filter: 'contrast(1.08) saturate(0.92)', cut: 0.5, grain: 0.03 },
+  ledger:    { bg: '#f1ece2', ink: '#141414', acc: '#c0281e', sub: '#6f6a62', head: 'Playfair Display', w: 700, filter: 'grayscale(1) contrast(1.12) brightness(1.03)', cut: 0.32, grain: 0.035 },
+};
+const L = { ...LOOKS[D.look] || LOOKS.journal, ...(D.accent ? { acc: D.accent } : {}) };
+const ST = D.starts, END = ST[ST.length - 1];
+C.forEach((c, i) => { c.i = i; c.t0 = ST[i]; c.t1 = ST[i + 1]; c.d = c.t1 - c.t0; });
+const clamp = x => Math.max(0, Math.min(1, x)), ease = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10) }, out3 = x => 1 - Math.pow(1 - clamp(x), 3);
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const IMG = {}, PROC = {};
+function proc(k) { if (PROC[k] || !IMG[k]) return PROC[k]; const im = IMG[k], s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const x = c.getContext('2d'); x.filter = L.filter; x.drawImage(im, 0, 0, c.width, c.height); return (PROC[k] = c) }
+function wrap(text, font, maxW) { g.font = font; const out = []; let line = ''; for (const w of String(text).split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w } else line = t } if (line) out.push(line); return out }
+// ---------- PRO template: per-card camera moves, kinetic headline, mark-up on the photo, hits, varied transitions ----------
+const dark = h => parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11 < 128, wordKey = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+const easeBack = x => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2) };
+let TR = { x: 0, y: 0, w: 1, h: 1 };
+function hand(t) { return { dx: 3.2 * Math.sin(t * 2.3) + 2 * Math.sin(t * 5.7), dy: 2.6 * Math.sin(t * 1.9 + 1) + 1.6 * Math.sin(t * 6.1), r: 0.0016 * Math.sin(t * 1.7) } }
+function photo(c, lt) {
+  const im = proc(c.img), k = clamp(lt / Math.max(0.1, c.d)), e = out3(k), mv = c.move; if (!im) { number(c, k); TR = { x: 0, y: 0, w: W, h: PH }; markup(c, lt); return }
+  let z = 1.12, ox = 0, oy = 0;
+  if (mv === 'push') z = 1.06 + 0.17 * e; else if (mv === 'pull') z = 1.24 - 0.16 * e; else if (mv === 'zoomFace') z = 1.05 + 0.34 * easeBack(k * 1.1);
+  else if (mv === 'panR') { z = 1.17; ox = (0.5 - e) * 150 } else if (mv === 'panL') { z = 1.17; ox = (e - 0.5) * 150 } else if (mv === 'tiltUp') { z = 1.17; oy = (0.5 - e) * 120 }
+  const s = Math.max(W / im.width, PH / im.height) * z, w = im.width * s, h = im.height * s, hd = hand(c.t0 + lt);
+  let x = W / 2 - (c.fx ?? 0.5) * w + ox + hd.dx, y = PH * 0.42 - (c.fy ?? 0.35) * h + oy + hd.dy;
+  x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(PH - h, y)); TR = { x, y, w, h };
+  g.save(); g.beginPath(); g.rect(0, 0, W, PH); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, W, PH); g.translate(W / 2, PH / 2); g.rotate(hd.r); g.translate(-W / 2, -PH / 2); g.drawImage(im, x, y, w, h);
+  // vignette that breathes
+  const vg = g.createRadialGradient(W / 2, PH / 2, PH * 0.35, W / 2, PH / 2, PH * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.38 + (c.hit ? 0.18 * Math.exp(-lt * 6) : 0)})`); g.fillStyle = vg; g.fillRect(0, 0, W, PH); g.restore();
+  const fade = g.createLinearGradient(0, PH - 160, 0, PH); fade.addColorStop(0, L.bg + '00'); fade.addColorStop(1, L.bg); g.fillStyle = fade; g.fillRect(0, PH - 160, W, 161);
+  if (c.credit) { g.save(); g.font = `600 19px ${SF}`; g.fillStyle = L.sub; g.textAlign = 'right'; g.fillText(c.credit, W - 36, PH + 30); g.restore() }
+  markup(c, lt);
+}
+// a point with no photo: its number, large, in the accent, and the reel's title above it (as in cardreel.html)
+function number(c, k) {
+  if (!c.num) return; const z = 1 + 0.06 * ease(k); g.save(); g.translate(W / 2, PH * 0.55); g.scale(z, z); g.textAlign = 'center'; g.font = `800 480px ${SF}`; g.fillStyle = L.acc; g.fillText(String(c.num), 0, 160);
+  const below = g.measureText(String(c.num)).actualBoundingBoxDescent || 0; g.font = `600 34px ${SF}`; g.letterSpacing = '8px'; g.fillStyle = L.sub; g.fillText(`${c.num} OF ${c.of}`, 0, 160 + Math.max(100, below + 70)); g.restore();
+  if (D.title) { g.save(); g.textAlign = 'center'; g.font = `${L.w} 84px ${HF}`; g.fillStyle = L.ink; wrap(D.title, g.font, 960).forEach((l, n) => g.fillText(l, W / 2, 170 + n * 92)); g.restore() }
+}
+function P(c, u, v) { return [TR.x + u * TR.w, TR.y + v * TR.h] }
+function markup(c, lt) {
+  g.save(); g.beginPath(); g.rect(0, 0, W, PH); g.clip();
+  if (c.circle) { const [cx, cy] = P(c, c.circle.u, c.circle.v), rx = (c.circle.r ?? 0.16) * W, ry = rx * 1.22, p = out3((lt - 0.5) / 0.55); if (p > 0) { g.strokeStyle = L.acc; g.lineWidth = 9; g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 6; g.beginPath(); const N = 90, end = N * p * 1.08; for (let n = 0; n <= end; n++) { const a = -2.2 + n / N * Math.PI * 2 * 1.04, wob = 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), X = cx + Math.cos(a) * rx * wob * (1 + n / N * 0.05), Y = cy + Math.sin(a) * ry * wob * (1 + n / N * 0.05); n ? g.lineTo(X, Y) : g.moveTo(X, Y) } g.stroke() } }
+  if (c.tag) { const p = ease((lt - 0.2) / 0.35); if (p > 0) { g.font = `800 30px ${SF}`; g.letterSpacing = '3px'; const all = g.measureText(c.tag.toUpperCase()).width; if (all > 900) g.font = `800 ${30 * 900 / all}px ${SF}`; const tw = g.measureText(c.tag.toUpperCase()).width + 64, x = -tw + (tw + 40) * p, y = PH - 150; g.fillStyle = L.ink; g.fillRect(x, y, tw, 64); g.fillStyle = L.acc; g.fillRect(x, y, 12, 64); g.fillStyle = dark(L.ink) ? '#fff' : L.bg; g.textAlign = 'left'; g.fillText(c.tag.toUpperCase(), x + 34, y + 43) } }
+  if (c.stamp) { const st = c.stamp, p = easeBack((lt - (st.at ?? 0.45)) / 0.28); if (lt > (st.at ?? 0.45)) { g.save(); g.translate((st.x ?? 0.5) * W, (st.y ?? 0.45) * PH); g.rotate((st.rot ?? -0.12)); const sc = 1 + (1 - p) * 1.8; g.scale(sc, sc); g.globalAlpha = clamp(p * 1.4) * 0.95; g.font = `800 120px ${SF}`; g.textAlign = 'center'; let tw = g.measureText(st.text).width; if (tw > 860) { g.scale(860 / tw, 860 / tw) } g.strokeStyle = L.acc; g.lineWidth = 10; g.strokeRect(-tw / 2 - 28, -100, tw + 56, 140); g.fillStyle = L.acc; g.fillText(st.text, 0, 0); g.restore() } }
+  if (c.count) { const ct = c.count, p = ease((lt - 0.3) / 1.1), v = ((ct.from ?? 0) + (ct.to - (ct.from ?? 0)) * p).toFixed((String(ct.to).split('.')[1] || '').length), a = clamp((lt - 0.2) / 0.2); g.globalAlpha = a; g.fillStyle = 'rgba(15,15,15,0.72)'; g.font = `800 130px ${SF}`; g.fillRect(60, PH - 330, Math.max(440, g.measureText(String(ct.to)).width + 60), 170); g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(v, 90, PH - 215); g.fillStyle = L.acc; g.font = `800 34px ${SF}`; g.letterSpacing = '4px'; g.fillText((ct.label || '').toUpperCase(), 90, PH - 175); g.globalAlpha = 1 }
+  g.restore();
+}
+function words(c, lt) {
+  const pay = !!c.payoff, hl = (c.hl || []).map(wordKey), y = PH + 118 + (pay ? 30 : 0), small = c.small ? wrap(c.small, `italic 500 52px ${HF}`, 900).length : 0;
+  // smaller only when a long line, or a wider spare font, would run into the spoken words
+  let size = pay ? 108 : 92, font, ls, lh, idx = 0; for (; ; size -= 4) { font = `${L.w} ${size}px ${HF}`; ls = wrap(c.big || '', font, 940); lh = size * 1.1; if (size <= 52 || (y + (ls.length - 1) * lh + (small ? lh + 44 + 60 * (small - 1) : 29) <= 1730 && ls.every(l => g.measureText(l).width <= 980))) break }
+  g.save(); g.font = font; g.textAlign = 'left';
+  ls.forEach((l, li) => {
+    const ws = l.split(' '), sp = g.measureText(' ').width, wd = ws.map(w => g.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); let x = W / 2 - tot / 2;
+    ws.forEach((w, wi) => { const t0 = 0.06 + idx * 0.085, p = c.i === 0 ? 1 : easeBack((lt - t0) / 0.3), a = c.i === 0 ? 1 : clamp((lt - t0) / 0.12), isHl = hl.includes(wordKey(w));
+      if (a > 0) { g.save(); g.globalAlpha = a; g.translate(x + wd[wi] / 2, y + li * lh - size * 0.3); const sc = 0.72 + 0.28 * p; g.scale(sc, sc); g.rotate((1 - p) * (idx % 2 ? 0.05 : -0.05)); g.textAlign = 'center'; g.fillStyle = isHl || pay ? L.acc : L.ink; g.fillText(w, 0, size * 0.3 + (1 - p) * 26); g.restore() }
+      x += wd[wi] + sp; idx++ }) });
+  if (c.i > 0 && !(c.hl && c.hl.length)) { g.font = font; const lw = g.measureText(ls[ls.length - 1]).width, pr = out3((lt - 0.3 - ls.reduce((n, l) => n + l.split(' ').length, 0) * 0.04) / 0.4); g.fillStyle = pay ? L.ink : L.acc; g.fillRect(W / 2 - lw / 2, y + (ls.length - 1) * lh + 22, lw * pr, 7) }
+  if (c.small) { g.globalAlpha = c.i === 0 ? 1 : out3((lt - 0.6) / 0.35); g.textAlign = 'center'; g.font = `italic 500 52px ${HF}`; g.fillStyle = pay ? L.ink : L.acc; wrap(c.small, g.font, 900).forEach((l, i) => g.fillText(l, W / 2, y + ls.length * lh + 30 + i * 60)) }
+  g.restore();
+}
+function captions(t) {
+  const WD = D.words; if (!WD || !WD.length) return; let i = WD.findIndex(w => t < w.e + 0.05); if (i < 0 || t < WD[i].s - 0.25) return;
+  const first = i - WD[i].c, chunk = WD.slice(first, first + 3).filter(w => w.g === WD[i].g);
+  g.save(); g.font = `800 64px ${SF}`; g.textAlign = 'left'; const ws = chunk.map(w => g.measureText(w.w).width), gap = 18, tot = ws.reduce((a, b) => a + b, 0) + gap * (chunk.length - 1);
+  let x = W / 2 - tot / 2; const y = H - 120; if (tot > 1000) { const q = 1000 / tot; g.translate(W / 2, y); g.scale(q, q); g.translate(-W / 2, -y) } // three long words still fit the width
+  chunk.forEach((w, n) => { const on = first + n === i; const p = Math.min(1, Math.max(0, (t - w.s) / 0.14)), pb = easeBack(p); if (on) { const sc = 1 + 0.2 * (1 - pb), bw = (ws[n] + 20) * sc, bh = 78 * sc; g.save(); g.translate(0, -8 * (1 - pb)); g.fillStyle = L.acc; g.fillRect(x + ws[n] / 2 - bw / 2, y - 19 - bh / 2, bw, bh); g.fillStyle = '#fff'; g.fillText(w.w, x, y); g.restore() } else { g.fillStyle = L.ink; g.fillText(w.w, x, y) } x += ws[n] + gap });
+  g.restore();
+}
+function progress(t) { g.save(); g.fillStyle = 'rgba(20,20,20,0.18)'; g.fillRect(60, H - 52, W - 120, 8); g.fillStyle = L.acc; g.fillRect(60, H - 52, (W - 120) * Math.min(1, t / END), 8); g.restore() }
+function channel() { if (!D.channel) return; g.save(); g.font = `600 24px ${SF}`; g.letterSpacing = '7px'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,0.82)'; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.fillText(D.channel.toUpperCase(), W / 2, 90); g.restore() }
+function card(c, lt) {
+  g.fillStyle = L.bg; g.fillRect(0, 0, W, H); g.save();
+  if (c.hit && lt < 0.5) { const a = 16 * Math.exp(-lt * 13); g.translate(a * Math.sin(lt * 95), a * 0.7 * Math.cos(lt * 83)); const pz = 1 + 0.045 * Math.exp(-lt * 10); g.translate(W / 2, H / 2); g.scale(pz, pz); g.translate(-W / 2, -H / 2) }
+  photo(c, lt); words(c, lt); g.restore();
+  if (c.hit && lt < 0.18) { g.fillStyle = `rgba(255,255,255,${0.42 * (1 - lt / 0.18)})`; g.fillRect(0, 0, W, H) }
+}
+const OFF = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c });
+function into(c, lt, cnv) { const keep = g; g = cnv.getContext('2d'); card(c, lt); g = keep; return cnv }
+const GR = [];
+function grain(t) { if (!L.grain) return; if (!GR.length) for (let n = 0; n < 4; n++) { const c = document.createElement('canvas'); c.width = 540; c.height = 960; const x = c.getContext('2d'), id = x.createImageData(540, 960); for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255 } x.putImageData(id, 0, 0); GR.push(c) }
+  g.save(); g.globalAlpha = L.grain; g.globalCompositeOperation = 'overlay'; g.drawImage(GR[Math.floor(t * 24) % 4], 0, 0, W, H); g.restore() }
+const TDUR = { wipe: 0.32, slide: 0.34, zoom: 0.3, flash: 0.16, glitch: 0.26 };
+function draw(t) {
+  t = Math.max(0, Math.min(t, END - 1e-6)); const i = C.findIndex(c => t < c.t1), c = C[i < 0 ? C.length - 1 : i], lt = t - c.t0, tr = c.trans, td = TDUR[tr];
+  if (c.i === 0 || lt >= td) card(c, lt);
+  else { const p = C[c.i - 1], A = into(p, p.d + lt, OFF[0]), B = into(c, lt, OFF[1]), e = ease(lt / td);
+    if (tr === 'wipe') { g.drawImage(A, 0, 0); g.save(); g.beginPath(); g.rect(0, 0, W * e, H); g.clip(); g.drawImage(B, 0, 0); g.restore(); g.fillStyle = L.acc; g.fillRect(W * e - 14, 0, 14, H) }
+    else if (tr === 'slide') { g.drawImage(A, -e * W * 0.35, 0); g.fillStyle = `rgba(0,0,0,${0.5 * e})`; g.fillRect(0, 0, W, H); g.drawImage(B, W * (1 - e), 0); g.fillStyle = L.acc; g.fillRect(W * (1 - e) - 10, 0, 10, H) }
+    else if (tr === 'zoom') { g.drawImage(B, 0, 0); g.save(); g.globalAlpha = Math.max(0, 1 - e * 1.9); const s = 1 + e * 0.4; g.translate(W / 2, PH * 0.45); g.scale(s, s); g.translate(-W / 2, -PH * 0.45); g.drawImage(A, 0, 0); g.restore() }
+    else if (tr === 'flash') { g.drawImage(e < 0.5 ? A : B, 0, 0); g.fillStyle = `rgba(255,255,255,${0.95 * (1 - Math.abs(2 * e - 1))})`; g.fillRect(0, 0, W, H) }
+    else { const src = e < 0.5 ? A : B; g.drawImage(src, 0, 0); let sd = Math.floor(lt * 60) + 7; const r2 = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let n = 0; n < 9; n++) { const sy = r2() * H, sh = 40 + r2() * 160, dx = (r2() - 0.5) * 130; g.drawImage(src, 0, sy, W, sh, dx, sy, W, sh) } g.globalAlpha = 0.22; g.fillStyle = L.acc; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; g.drawImage(src, 14, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' } }
+  channel(); captions(t); progress(t); grain(t);
+}
+// a photo that does not load stops the page and is named, never drawn as an empty card
+const load = () => { const lost = []; return Promise.all([...new Set(C.map(c => c.img).filter(Boolean))].map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; r() }; i.onerror = () => { lost.push(k); r() }; i.src = 'photos/' + k + '.jpg' }))).then(() => { if (lost.length) { const m = lost.map(k => `photos/${k}.jpg is missing or cannot be opened`).join('; ') + '. Fetch it again: node scripts/cardreel.mjs photos <reel>'; throw Object.assign(Error(m), { stack: m }) } }) };
+let ready = null;
+async function setup() {
+  await load(); await settleFonts();
+  Object.keys(IMG).forEach(proc);
+}
+window.film = { seconds: END, smooth: true, note: '', draw: async t => { if (!ready) ready = setup(); await ready; draw(t) } };
+</script></body></html>

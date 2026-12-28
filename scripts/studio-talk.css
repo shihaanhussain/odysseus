@@ -1,0 +1,26 @@
+/* The Talk page: the words are a script sheet, the picture and the wave stay beside them */
+#nav button[hidden]{display:none}
+.talk{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:34px;padding:14px 18px 40px;align-items:start}
+.talkLeft{position:sticky;top:76px;display:grid;gap:14px;min-width:0}.talkRight{min-width:0;display:grid;gap:14px}
+.talk .talkStage{height:min(46dvh,480px);background:#1b2138;border-radius:3px}.talk .talkStage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.talk .talkStage p{color:#e9eae3;margin:0}
+.talkBar{display:grid;gap:8px}.talkBar input{margin:0;min-width:0}
+.talk .row button:not(.primary){background:#f7f7f2}.talk .row button:not(.primary):hover{background:#fff}.talkBar b{font-variant-numeric:tabular-nums}
+.talk #words{padding:22px 26px;max-height:calc(100dvh - 300px);min-height:240px;overflow:auto;border:0;border-radius:2px;background:#fcfcf7;user-select:none}
+.talkLine{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:9px 0;border-top:1px solid #1b234618}.talkLine:first-child{border-top:0}
+.talkLine .num{color:var(--muted);font:15px Georgia,serif}.talkLine .said{margin:0;font:21px/1.6 Georgia,serif}
+.talk .w{border-radius:2px;padding:2px 1px;cursor:pointer}.talk .w:hover{background:#1b23460f}.talk .w.now{box-shadow:inset 0 -3px #a0193c}
+.talk .w[aria-selected=true]{background:#a0193c;color:#fff}.talk .w:focus-visible{outline:2px solid #1b2346;outline-offset:1px}
+.talk .quietPart{font:italic 15px Georgia,serif}
+.talk .try{font-size:13px;padding:4px 9px;background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:4px;white-space:nowrap}.talk .try:disabled{text-decoration:none;opacity:1}
+.talkLine.missing .said{color:#a0193c;font-size:18px}.talkLine.missing .try{color:#a0193c}
+.talk .join{font:700 13px/1 Arial;min-width:24px;padding:4px 7px;overflow:visible;margin:0 6px 0 0;border:1px solid #a0193c;color:#a0193c;background:none;border-radius:2px;vertical-align:2px}.talk .join.heard{border-color:#35654f;color:#35654f}
+.talkWave{position:relative;height:112px;background:#fcfcf7;border-radius:2px;overflow:hidden;touch-action:none}.talkWave canvas{position:absolute;inset:0 0 26px;width:100%;height:86px}
+.talkWave .shade{position:absolute;top:0;bottom:0;background:#dcddd4c9;pointer-events:none}.talkWave .shade.start{left:0}.talkWave .shade.end{right:0}
+.talkWave .tw{position:absolute;bottom:4px;font-size:12px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:clip;pointer-events:none}
+.talkWave .handle{position:absolute;top:0;bottom:0;width:22px;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:ew-resize;touch-action:none;transform:translateX(-11px)}.talkWave .handle:after{content:"";position:absolute;top:0;bottom:0;left:9px;width:4px;background:#a0193c}
+.talkWave .handle.start{transform:translateX(-9px)}.talkWave .handle.end{transform:translateX(-13px)}
+.edgeName{margin:0}.talkEdge{display:grid;gap:8px}
+.talkFoot{display:grid;gap:14px}.talkCheck{border:0;border-radius:2px;background:#fcfcf7;padding:18px 26px}.talkCheck p{margin:0}.finding{border-left:3px solid #a0193c;padding-left:10px}.talk .finding button{font-size:13px;padding:2px 8px;border:0;background:none;color:#a0193c;text-decoration:underline;text-underline-offset:3px}
+.talkEmpty{max-width:620px;margin:8vh auto;padding:28px}.talk:has(.talkEmpty){display:block}.talkSaid{white-space:pre-wrap;font-size:13px}
+.oneTry{margin:10px 0}.oneTry.picked{outline:2px solid #35654f}
+@media(max-width:999px){.talk{grid-template-columns:minmax(0,1fr);padding:8px 10px 40px;gap:16px}.talkLeft{position:static}.talk .talkStage{height:30dvh}.talk #words{max-height:none;padding:12px}.talkLine{grid-template-columns:22px minmax(0,1fr)}.talk .try{grid-column:2;justify-self:start}}
