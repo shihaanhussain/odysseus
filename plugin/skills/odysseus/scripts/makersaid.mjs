@@ -119,7 +119,11 @@ function inChats(ids, since = 0) {
 
 // The one name a project's folder has in the maker's record: its true place, whatever link or spelling led there (a Mac's /var and /tmp are
 // links, so is a junction). Everything that writes or reads the record asks here
-export const place = d => { const p = path.resolve(d || '.'); for (const f of [fs.realpathSync.native, fs.realpathSync]) try { return f(p); } catch {} return p; };
+export const place = d => {
+  const p = path.resolve(d || '.');
+  // a folder that is not there yet stands inside one that is: the true place of that one, then the rest of the name
+  for (let up = p, rest = ''; ; rest = path.join(path.basename(up), rest), up = path.dirname(up)) { for (const f of [fs.realpathSync.native, fs.realpathSync]) try { return rest ? path.join(f(up), rest) : f(up); } catch {} if (path.dirname(up) === up) return p; }
+};
 // the names it may have in a record kept before that, its true place first: as typed, with no link on the way, and a Mac's own short names. A
 // yes kept under the name of any other link is asked for again: nobody can tell whether that link led here when they said it
 export function places(d) {
